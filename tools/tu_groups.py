@@ -112,7 +112,7 @@ class UnionFind:
 # Only per-TU data is a group marker. `.sdata2` is the compiler's literal pool;
 # `.rodata` here is dominated by per-TU strings and jump tables. Globals in
 # `.sdata`/`.data`/`.bss` are shared across TUs and are deliberately excluded.
-MARKER_SECTIONS = {"sdata2", "rodata"}
+MARKER_SECTIONS = {"sdata2"}
 
 
 def build_groups() -> tuple[dict[str, dict], dict[str, list[str]]]:

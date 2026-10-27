@@ -158,7 +158,7 @@ def sync(conn: sqlite3.Connection) -> None:
         sys.exit(f"missing {BUILD_CONFIG}; run dtk dol split first")
     data = json.loads(BUILD_CONFIG.read_text())
     conn.execute("DELETE FROM function")
-    conn.execute("DELETE FROM unit")
+    seen: set[tuple[str, str]] = set()
 
     symbols = {"main": parse_symbols("main")}
     modules = [("main", data)] + [(m["name"], m) for m in data["modules"]]
@@ -181,12 +181,29 @@ def sync(conn: sqlite3.Connection) -> None:
                      info["address"] if info else 0, size,
                      info["kind"] if info else "Function"),
                 )
+            seen.add((module_name, unit["name"]))
+            src = (ROOT / "src" / "GF7E01" /
+                   (unit["name"] + (".cp" if (ROOT / "src" / "GF7E01" /
+                    (unit["name"] + ".cp")).is_file() else ".c")))
+            matched = 1 if src.is_file() else 0
             conn.execute(
-                "INSERT OR REPLACE INTO unit(name, module, kind, text_size, data_size, functions) "
-                "VALUES (?,?,?,?,?,?)",
+                "INSERT INTO unit(name, module, kind, text_size, data_size, functions, "
+                "status, match_pct, c_path) VALUES (?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(module, name) DO UPDATE SET "
+                "kind=excluded.kind, text_size=excluded.text_size, "
+                "data_size=excluded.data_size, functions=excluded.functions, "
+                "status=CASE WHEN excluded.status='matched' THEN 'matched' ELSE unit.status END, "
+                "match_pct=CASE WHEN excluded.status='matched' THEN 100 ELSE unit.match_pct END, "
+                "c_path=COALESCE(excluded.c_path, unit.c_path)",
                 (unit["name"], module_name, "code" if unit["code_size"] else "data",
-                 text_size, unit["data_size"], len(funcs)),
+                 text_size, unit["data_size"], len(funcs),
+                 "matched" if matched else "asm", 100.0 if matched else 0.0,
+                 str(src.relative_to(ROOT)) if matched else None),
             )
+    stale = [(r["module"], r["name"]) for r in conn.execute("SELECT module,name FROM unit")]
+    for module, name in stale:
+        if (module, name) not in seen:
+            conn.execute("DELETE FROM unit WHERE module=? AND name=?", (module, name))
     conn.commit()
     units = conn.execute("SELECT COUNT(*) FROM unit").fetchone()[0]
     funcs = conn.execute("SELECT COUNT(*) FROM function").fetchone()[0]
