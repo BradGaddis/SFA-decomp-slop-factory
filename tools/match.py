@@ -409,6 +409,83 @@ def section_bytes(obj: Path) -> dict[str, bytes]:
     return out
 
 
+_DEF_CACHE: dict[str, set[str]] = {}
+_REF_CACHE: dict[str, set[str]] = {}
+
+
+def defined_symbols(obj: Path) -> set[str]:
+    key = str(obj)
+    if key in _DEF_CACHE:
+        return _DEF_CACHE[key]
+    out: set[str] = set()
+    for line in run([str(BIN / "powerpc-eabi-readelf"), "-sW", str(obj)]).stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 8 or not parts[0].endswith(":") or parts[6] == "UND":
+            continue
+        if parts[3] in ("FUNC", "OBJECT", "NOTYPE"):
+            out.add(parts[7])
+    _DEF_CACHE[key] = out
+    return out
+
+
+def referenced_symbols(obj: Path) -> set[str]:
+    key = str(obj)
+    if key in _REF_CACHE:
+        return _REF_CACHE[key]
+    out: set[str] = set()
+    for line in run([str(BIN / "powerpc-eabi-readelf"), "-rW", str(obj)]).stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 5 and parts[0] and parts[0][0] in "0123456789abcdefABCDEF":
+            out.add(parts[4])
+    _REF_CACHE[key] = out
+    return out
+
+
+def is_closed(module: str, unit: str) -> bool:
+    """True when no other retail object references a symbol this unit defines.
+
+    A promoted unit must keep every global symbol its split object provided
+    (extab/extabindex labels, data, functions). If another object references
+    one of them, replacing the unit with C would leave that reference dangling,
+    so promotion is unsafe.
+    """
+    retail = unit_paths(module, unit)["retail"]
+    if not retail.is_file():
+        return False
+    mine = defined_symbols(retail)
+    if not mine:
+        return True
+    for other in retail.parent.glob("*.o"):
+        if other == retail:
+            continue
+        if mine & referenced_symbols(other):
+            return False
+    return True
+
+
+def missing_referenced_symbols(module: str, unit: str, candidate: Path) -> set[str]:
+    """Symbols the retail unit provided, the candidate does not, and others use.
+
+    A promoted unit may drop a symbol as long as nothing else references it.
+    Functions and named globals are re-emitted by the C object; compiler-local
+    extab/pool labels are not, so those are the ones that must be checked.
+    """
+    retail = unit_paths(module, unit)["retail"]
+    if not retail.is_file() or not candidate.is_file():
+        return set()
+    missing = defined_symbols(retail) - defined_symbols(candidate)
+    if not missing:
+        return set()
+    bad: set[str] = set()
+    for other in retail.parent.glob("*.o"):
+        if other == retail:
+            continue
+        bad |= missing & referenced_symbols(other)
+        if bad:
+            break
+    return bad
+
+
 def reloc_types(obj: Path) -> dict[str, list[tuple[int, str]]]:
     """section -> [(offset, type)], ignoring which symbol is referenced.
 

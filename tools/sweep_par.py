@@ -248,7 +248,9 @@ def main(argv: list[str]) -> int:
                 # names) and still link to the same bytes.
                 promotable = (r["pct"] == 100.0
                               and r["sections"].get(".text") == "ok"
-                              and r.get("promotable", False))
+                              and r.get("promotable", False)
+                              and not M.missing_referenced_symbols(
+                                  module, unit, Path(r.get("candidate", ""))))
                 if not promotable:
                     conn.execute(
                         "UPDATE unit SET status='needs-tu', notes=? WHERE module=? AND name=?",
