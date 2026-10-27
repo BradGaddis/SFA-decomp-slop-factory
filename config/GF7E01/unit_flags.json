@@ -853,6 +853,8 @@
  ],
  "auto_fn_800238AC_text": [
   "-Cpp_exceptions",
+  "on",
+  "-use_lmw_stmw",
   "on"
  ],
  "auto_fn_80023914_text": [
@@ -6843,6 +6845,8 @@
  ],
  "auto_fn_801EF160_text": [
   "-Cpp_exceptions",
+  "on",
+  "-use_lmw_stmw",
   "on"
  ],
  "auto_fn_801EF1DC_text": [

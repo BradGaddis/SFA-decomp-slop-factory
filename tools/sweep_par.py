@@ -137,6 +137,18 @@ def work(task: tuple[str, str, str]) -> dict:
     r = M.score(module, unit, obj)
     if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
             and r.get("promotable", False)):
+        # Signedness fallback: m2c writes unsigned all-ones where the retail
+        # code compares against signed -1 (cmpwi vs cmplwi).
+        alt = text.replace("-1U", "-1")
+        if alt != text:
+            cpath.write_text(alt)
+            if M.build(cpath, obj, compiler, extra)[0]:
+                r2 = M.score(module, unit, obj)
+                if r2["pct"] > r["pct"]:
+                    r = r2
+                    text = alt
+    if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
+            and r.get("promotable", False)):
         # Control-flow fallback: the goto form often matches where the
         # reconstructed if/switch tree does not.
         alt_text = lift_text_gotos(module, unit)
