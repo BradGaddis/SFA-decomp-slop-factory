@@ -28,7 +28,7 @@ SFA-Decomp is not the same game as the game we are trying to decomp. That game i
 * You must not refer to a lane as "dead". Rather, use "potentially exhausted"
 * You must use the dtk tools to their fullest
 * You must never edit the plan or the AGENT.md files
-* All tools must live in the project and be in the database. /tmp/ is strictly for outputs and testing
+* All tools must live in the project and be in the database. /tmp/ is strictly for outputs and testing. Never for tools.
 
 these rules extend to you and your subagents.
 
