@@ -12,3 +12,24 @@ Sections:
 	.sbss       type:bss align:8
 	.sdata2     type:rodata align:32
 	.sbss2      type:bss align:4
+
+sdk_os_OSExec_c:
+	.text       start:0x801306B0 end:0x801306F0
+
+sdk_os_OSLink_c:
+	.text       start:0x8013402C end:0x80134044
+
+sdk_os_OSTime_c:
+	.text       start:0x80136FA8 end:0x8013702C
+
+sdk_pad_Pad_c:
+	.text       start:0x80143684 end:0x80143700
+
+sdk_gx_GXBump_c:
+	.text       start:0x8015AD5C end:0x8015ADB0
+
+sdk_amcstubs_AmcExi2Stubs_c:
+	.text       start:0x80200038 end:0x80200040
+
+sdk_odenotstub_odenotstub_c:
+	.text       start:0x80200AC0 end:0x80200AC8

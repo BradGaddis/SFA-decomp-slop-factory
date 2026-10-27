@@ -84,7 +84,9 @@ def build_plan() -> tuple[list[dict], list[str]]:
         if any(n not in covered for n in inside):
             continue  # a gap would be dropped from the link
         compiler = compiler_for(members[0][1])
-        unit = f"sdk/{source}"
+        # dtk treats '/' in a unit name as a directory and then cannot order the
+        # carved range against the auto units, so flatten the name.
+        unit = "sdk_" + source.replace("/", "_").replace(".", "_")
         units.append({
             "unit": unit,
             "source": source,
