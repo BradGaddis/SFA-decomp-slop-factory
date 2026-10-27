@@ -288,7 +288,23 @@ def load_unit_flags() -> Dict[str, List[str]]:
     path = Path("config") / config.version / "unit_flags.json"
     if not path.is_file():
         return {}
-    return json.loads(path.read_text())
+    raw = json.loads(path.read_text())
+    # Flags that take an argument must carry it: a bare -use_lmw_stmw/-schedule
+    # is a hard compiler error. Normalize here so every producer of this file is
+    # safe.
+    out: Dict[str, List[str]] = {}
+    for unit, flags in raw.items():
+        normalized: List[str] = []
+        i = 0
+        while i < len(flags):
+            flag = str(flags[i])
+            normalized.append(flag)
+            if flag in ("-use_lmw_stmw", "-use_lm_stmw", "-schedule") and (
+                    i + 1 >= len(flags) or str(flags[i + 1]).startswith("-")):
+                normalized.append("off" if flag == "-schedule" else "on")
+            i += 1
+        out[unit] = normalized
+    return out
 
 
 UNIT_FLAGS = load_unit_flags()
@@ -299,7 +315,23 @@ def load_extab_renames() -> Dict[str, List[str]]:
     path = Path("config") / config.version / "extab_rename.json"
     if not path.is_file():
         return {}
-    return json.loads(path.read_text())
+    raw = json.loads(path.read_text())
+    # Flags that take an argument must carry it: a bare -use_lmw_stmw/-schedule
+    # is a hard compiler error. Normalize here so every producer of this file is
+    # safe.
+    out: Dict[str, List[str]] = {}
+    for unit, flags in raw.items():
+        normalized: List[str] = []
+        i = 0
+        while i < len(flags):
+            flag = str(flags[i])
+            normalized.append(flag)
+            if flag in ("-use_lmw_stmw", "-use_lm_stmw", "-schedule") and (
+                    i + 1 >= len(flags) or str(flags[i + 1]).startswith("-")):
+                normalized.append("off" if flag == "-schedule" else "on")
+            i += 1
+        out[unit] = normalized
+    return out
 
 
 EXTAB_RENAMES = load_extab_renames()
