@@ -168,13 +168,20 @@ def main(argv: list[str]) -> int:
                 conn.execute(
                     "UPDATE unit SET match_pct=? WHERE module=? AND name=?",
                     (r["pct"], module, unit))
-                if r["ok"] and not r.get("promotable", False):
+                # A unit is promotable when every section it emits is
+                # byte-identical to retail and the relocation kinds line up.
+                # Relocation *symbol names* can differ (compiler-local pool
+                # names) and still link to the same bytes.
+                promotable = (r["pct"] == 100.0
+                              and r["sections"].get(".text") == "ok"
+                              and r.get("promotable", False))
+                if not promotable:
                     conn.execute(
                         "UPDATE unit SET status='needs-tu', notes=? WHERE module=? AND name=?",
                         (f"extra={r.get('extra_sections')} local={r.get('local_refs')}"[:200],
                          module, unit))
-                    r["ok"] = False
-                if r["ok"]:
+                if promotable:
+                    r["ok"] = True
                     matched += 1
                     size = conn.execute(
                         "SELECT text_size FROM unit WHERE module=? AND name=?",

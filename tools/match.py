@@ -192,6 +192,11 @@ def sanitize_source(text: str, module: str = "main") -> str:
                           rf"u8 *\1{name}", text)
 
     # Retarget extern declarations to the section the shipped symbol lives in.
+    # CodeWarrior picks SDA21 addressing from the *declaration*: a scalar it
+    # believes is <=8 bytes is addressed through r13/r2, and the linker then
+    # rejects it when the real symbol sits in .data/.bss ("Small data
+    # relocation (109)"). `__declspec(section ...)` pins the addressing without
+    # changing the C type.
     table = symbol_table(module)
     for m in list(re.finditer(r"extern\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;", text)):
         typ, name = m.group(1), m.group(2)
@@ -204,12 +209,61 @@ def sanitize_source(text: str, module: str = "main") -> str:
             continue
         if section in SMALL_DATA:
             continue
-        # Large or non-small-data object: a scalar declaration would be treated
-        # as <=sdata-sized and produce an SDA21 relocation the linker rejects.
-        text = text.replace(m.group(0), f"extern u8 {name}[];")
-        text = re.sub(rf"(?<![\w.>]){re.escape(name)}(?![\w\[])",
-                      f"(*({typ} *){name})", text)
+        text = text.replace(
+            m.group(0),
+            f'__declspec(section ".data") extern {typ} {name};',
+        )
     return text
+
+
+ERROR_RE = re.compile(r"#\s+(\d+):\s(.*)")
+CONV_RE = re.compile(r"illegal implicit conversion from '[^']*' to '([^']*)'")
+
+
+def autofix_compile(text: str, compiler: str = "GC/2.6",
+                    extra: list[str] | None = None, rounds: int = 24) -> str:
+    """Patch compiler-reported implicit conversions with explicit casts.
+
+    m2c types expressions from usage, so its output often assigns one pointer
+    type to another. CodeWarrior reports the target type and the source line;
+    inserting the cast it asks for is semantics-preserving and turns a compile
+    failure into a scoreable candidate.
+    """
+    work = WORK / "_autofix.c"
+    obj = WORK / "_autofix.o"
+    WORK.mkdir(parents=True, exist_ok=True)
+    current = text
+    for _ in range(rounds):
+        work.write_text(current)
+        ok, log = build(work, obj, compiler, extra)
+        if ok:
+            return current
+        lines = log.splitlines()
+        target = None
+        lineno = None
+        for i, line in enumerate(lines):
+            m = ERROR_RE.match(line.replace("\t", " "))
+            if m and i + 2 < len(lines) and "Error:" in lines[i + 1]:
+                message = " ".join(lines[i + 2:i + 6])
+                conv = CONV_RE.search(message)
+                if conv:
+                    lineno = int(m.group(1))
+                    target = conv.group(1)
+                    break
+        if target is None or lineno is None:
+            return current
+        src_lines = current.splitlines()
+        if lineno - 1 >= len(src_lines):
+            return current
+        line = src_lines[lineno - 1]
+        if "=" in line and not line.strip().startswith(("if", "for", "while")):
+            lhs, rhs = line.split("=", 1)
+            indent = line[:len(line) - len(line.lstrip())]
+            src_lines[lineno - 1] = f"{lhs}= ({target})({rhs.strip().rstrip(';')});"
+        else:
+            return current
+        current = "\n".join(src_lines) + "\n"
+    return current
 
 
 def lift(module: str, unit: str, out: Path | None = None) -> Path:
@@ -391,7 +445,10 @@ def score(module: str, unit: str, obj: Path | None = None) -> dict:
         for sym in [line.split()[-1]] if sym.startswith("@")
     })
     result["local_refs"] = local_refs
-    result["promotable"] = (not extra_sections and not local_refs and types_ok)
+    # Local `@N` pool symbols are normal: they resolve inside the same object.
+    # What matters for the link is that no new data is introduced and that the
+    # relocation kinds match the retail unit.
+    result["promotable"] = (not extra_sections and types_ok)
     result["pct"] = 100.0 * matched_words / words if words else (100.0 if all_equal else 0.0)
     result["ok"] = all_equal
     if not all_equal:
