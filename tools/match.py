@@ -284,7 +284,12 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
                 continue
             if m_ident:
                 name = m_ident.group(1)
-                if not re.search(rf"\b{name}\b\s*[;=]", current):
+                if name.startswith("fn_"):
+                    current = f"extern u32 {name}();\n" + current
+                elif name.startswith("sp") or not re.search(
+                        rf"\b{name}\b\s*[;=]", current):
+                    # m2c's stack pseudo-variables; declaring them makes the
+                    # unit scoreable even if the frame model is imperfect.
                     current = f"extern u32 {name};\n" + current
                 continue
             if m_nonfn:
