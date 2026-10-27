@@ -1,0 +1,8 @@
+#include "types.h"
+
+u32 fn_801E5250(u32 arg0) {
+    if (arg0 == 0) {
+        return 0U;
+    }
+    return M2C_FIELD(arg0, u32 *, 4);
+}

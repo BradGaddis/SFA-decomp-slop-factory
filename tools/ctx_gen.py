@@ -94,13 +94,69 @@ def build_index() -> dict[str, tuple[Path, int, int, list[str]]]:
     return out
 
 
+PRIMITIVES = {"void", "char", "short", "int", "long", "unsigned", "signed",
+              "s8", "u8", "s16", "u16", "s32", "u32", "s64", "u64",
+              "f32", "f64", "float", "double"}
+
+
+def sanitize_type(t: str) -> str:
+    """Reduce a project type to one m2c's context parser understands."""
+    t = t.strip()
+    base = t.replace("*", " ").replace("const", " ").replace("volatile", " ")
+    words = [w for w in base.split() if w]
+    if words and all(w in PRIMITIVES for w in words):
+        return t
+    if "*" in t:
+        return "void *"
+    return "s32"
+
+
+def matched_source_prototypes() -> dict[str, str]:
+    """Prototypes from already-matched C units, which are byte-verified.
+
+    As units are matched, their verified signatures become context for the
+    remaining units: a caller of a matched function then reconstructs the call
+    with the right arity and parameter types instead of guessing.
+    """
+    out: dict[str, str] = {}
+    roots = [ROOT / "src" / "GF7E01"]
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for path in sorted(root.iterdir()):
+            if path.suffix not in (".c", ".cp"):
+                continue
+            text = path.read_text(errors="replace")
+            for m in re.finditer(
+                    r"(?m)^([A-Za-z_][\w \*]*?)\b(\w+)\s*\(([^;{}]*)\)\s*\{",
+                    text):
+                ret, name, params = m.group(1).strip(), m.group(2), m.group(3)
+                if not params.strip():
+                    params = "void"
+                # m2c's context parser does not know the project's helper
+                # typedefs; fold them back to primitive types.
+                repl = {"M2C_UNK64": "s64", "M2C_UNK32": "s32",
+                        "M2C_UNK16": "s16", "M2C_UNK8": "s8", "M2C_UNK": "s32"}
+                for k, v in repl.items():
+                    ret = ret.replace(k, v)
+                    params = params.replace(k, v)
+                ret = sanitize_type(ret)
+                params = ", ".join(sanitize_type(p) for p in params.split(","))
+                out[name] = f"extern {ret} {name}({params});"
+    return out
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = ap.parse_args(argv)
     index = build_index()
+    verified = matched_source_prototypes()
     lines: list[str] = []
     for name, (asm, _addr, _size, block) in sorted(index.items()):
+        if name in verified:
+            lines.append(verified[name])
+            continue
         counts = arg_counts(asm, block)
         if counts is None:
             continue

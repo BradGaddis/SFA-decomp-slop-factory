@@ -86,6 +86,33 @@ def lift_text_gotos(module: str, unit: str) -> str | None:
     return '#include "types.h"\n\n' + M.sanitize_source(text, module)
 
 
+def lift_text_variant(module: str, unit: str, extra_args: list[str]) -> str | None:
+    """Lift with an alternate m2c reconstruction option set."""
+    from m2c import main as m2c_main  # noqa: PLC0415
+
+    path = M.unit_paths(module, unit)["asm"]
+    buf = io.StringIO()
+    old = sys.argv
+    ctx = ROOT / "build" / "GF7E01" / "ctx.h"
+    try:
+        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax", *extra_args]
+        if ctx.is_file():
+            sys.argv += ["--context", str(ctx)]
+        sys.argv.append(str(path))
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            m2c_main.main()
+    except SystemExit:
+        pass
+    except Exception:  # noqa: BLE001
+        return None
+    finally:
+        sys.argv = old
+    text = buf.getvalue()
+    if not text.strip() or "Decompilation failure" in text:
+        return None
+    return '#include "types.h"\n\n' + M.sanitize_source(text, module)
+
+
 def work(task: tuple[str, str, str]) -> dict:
     module, unit, compiler = task
     cpath = LIFT / f"{module}__{unit}.c"
@@ -179,6 +206,24 @@ def work(task: tuple[str, str, str]) -> dict:
                     r = r2
                     text = alt
                     cpath.write_text(text)
+    if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
+            and r.get("promotable", False)):
+        # Reconstruction variants: a different if/switch/and-or shape can match
+        # the retail instruction stream where the default tree does not.
+        for opts in (["--no-switches"], ["--no-ifs"], ["--no-andor"]):
+            alt_text = lift_text_variant(module, unit, opts)
+            if not alt_text:
+                continue
+            alt_path = cpath.with_suffix(f".{opts[0][2:]}.c")
+            alt_path.write_text(alt_text)
+            if M.build(alt_path, obj, compiler, extra)[0]:
+                r2 = M.score(module, unit, obj)
+                if (r2["pct"] == 100.0 and r2["sections"].get(".text") == "ok"
+                        and r2.get("promotable", False)):
+                    r = r2
+                    text = alt_text
+                    cpath.write_text(text)
+                    break
     if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
             and r.get("promotable", False)):
         # Optimization-profile fallback: a few TUs were built at -O2/-O3.
