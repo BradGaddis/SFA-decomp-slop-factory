@@ -44,6 +44,9 @@
  "auto_fn_800464D8_text": [
   "@7=@etb_80006450"
  ],
+ "auto_fn_80054F7C_text": [
+  "@7=@etb_80006620"
+ ],
  "auto_fn_8005711C_text": [
   "@23=@etb_80006688"
  ],
@@ -68,11 +71,17 @@
  "auto_fn_80088334_text": [
   "@52=@etb_80006E68"
  ],
+ "auto_fn_8008B4C0_text": [
+  "@7=@etb_80006F48"
+ ],
  "auto_fn_800A012C_text": [
   "@8=@etb_80007380"
  ],
  "auto_fn_800A0E4C_text": [
   "@17=@etb_800073C8"
+ ],
+ "auto_fn_800A2164_text": [
+  "@7=@etb_80007428"
  ],
  "auto_fn_800A2210_text": [
   "@7=@etb_80007430"
@@ -86,11 +95,17 @@
  "auto_fn_800C4068_text": [
   "@11=@eti_8000BFF8"
  ],
+ "auto_fn_800D3F50_text": [
+  "@13=@etb_80007B28"
+ ],
  "auto_fn_800D5654_text": [
   "@12=@etb_80007B40"
  ],
  "auto_fn_800D56C4_text": [
   "@10=@etb_80007B48"
+ ],
+ "auto_fn_800D6DF4_text": [
+  "@5=@etb_80007C00"
  ],
  "auto_fn_800E8EEC_text": [
   "@9=@etb_80007E10"
