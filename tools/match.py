@@ -191,6 +191,16 @@ def sanitize_source(text: str, module: str = "main") -> str:
             text = re.sub(rf"\bvoid \*(\s*\*?\s*){re.escape(name)}\b",
                           rf"u8 *\1{name}", text)
 
+    # m2c emits `&sym + byte_offset` for unknown structs. If the declaration is
+    # a 4-byte scalar the compiler scales the offset by 4 and the instruction
+    # differs (retail `addi r3,r6,0x2c`, compiled `addi r3,r6,0xb0`). Cast the
+    # base to a byte pointer so the offset stays a byte offset.
+    for sym in set(re.findall(r"&(\w+)\s*\+", text)):
+        info = symbol_table(module).get(sym)
+        if info is None or info[2] == "function":
+            continue
+        text = re.sub(rf"&{re.escape(sym)}\s*\+", f"(u8 *)&{sym} +", text)
+
     # Retarget extern declarations to the section the shipped symbol lives in.
     # CodeWarrior picks SDA21 addressing from the *declaration*: a scalar it
     # believes is <=8 bytes is addressed through r13/r2, and the linker then
@@ -244,7 +254,8 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
         for i, line in enumerate(lines):
             m = ERROR_RE.match(line.replace("\t", " "))
             if m and i + 2 < len(lines) and "Error:" in lines[i + 1]:
-                message = " ".join(lines[i + 2:i + 6])
+                message = " ".join(l.lstrip("# ").strip()
+                                   for l in lines[i + 2:i + 6])
                 conv = CONV_RE.search(message)
                 if conv:
                     lineno = int(m.group(1))
