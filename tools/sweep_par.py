@@ -52,7 +52,7 @@ def lift_text(module: str, unit: str) -> str | None:
     text = buf.getvalue()
     if not text.strip() or "Decompilation failure" in text:
         return None
-    return '#include "types.h"\n\n' + text
+    return '#include "types.h"\n\n' + M.sanitize_source(text, module)
 
 
 def work(task: tuple[str, str, str]) -> dict:
@@ -66,7 +66,17 @@ def work(task: tuple[str, str, str]) -> dict:
     if text is None:
         return {"module": module, "unit": unit, "stage": "lift", "why": "m2c failed"}
     cpath.write_text(text)
-    ok, log = M.build(cpath, obj, compiler)
+    # The retail object's extab tells us whether the original TU was compiled
+    # with C++ exceptions. Reproduce that choice: a unit whose retail object has
+    # extab must emit extab, one that does not must not.
+    retail = M.unit_paths(module, unit)["retail"]
+    try:
+        has_extab = " extab " in M.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW",
+                                        str(retail)]).stdout
+    except Exception:  # noqa: BLE001
+        has_extab = False
+    extra = ["-Cpp_exceptions", "on"] if has_extab else []
+    ok, log = M.build(cpath, obj, compiler, extra)
     if not ok:
         # The retail objects carry extab: most TUs are C++. Retry as C++ so the
         # failure mode is a real source problem, not the wrong language.

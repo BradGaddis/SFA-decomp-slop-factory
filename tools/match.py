@@ -148,6 +148,70 @@ def augment_with_jump_tables(asm_text: str, module: str) -> str:
     return appended
 
 
+_SYMBOL_CACHE: dict[str, dict[str, tuple[str, int, str]]] = {}
+
+
+def symbol_table(module: str) -> dict[str, tuple[str, int, str]]:
+    """name -> (section, size, kind) from the module's symbols.txt."""
+    if module in _SYMBOL_CACHE:
+        return _SYMBOL_CACHE[module]
+    path = ROOT / "config" / "GF7E01" / ("symbols.txt" if module == "main"
+                                        else f"{module}/symbols.txt")
+    table: dict[str, tuple[str, int, str]] = {}
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            m = re.match(r"^(\S+)\s*=\s*\.(\w+):0x[0-9A-Fa-f]+;\s*//(.*)$", line.strip())
+            if not m:
+                continue
+            attrs = m.group(3)
+            size = re.search(r"size:0x([0-9A-Fa-f]+)", attrs)
+            kind = "function" if "type:function" in attrs else "object"
+            table[m.group(1)] = (m.group(2), int(size.group(1), 16) if size else 0, kind)
+    _SYMBOL_CACHE[module] = table
+    return table
+
+
+# Sections the compiler addresses through r13/r2. Everything else must be
+# reached with lis/addi, which requires a declaration the compiler cannot treat
+# as a small-data scalar.
+SMALL_DATA = {"sdata", "sbss", "sdata2", "sbss2"}
+
+
+def sanitize_source(text: str, module: str = "main") -> str:
+    """Make m2c output compile under CodeWarrior C without changing semantics.
+
+    m2c types an unknown pointer as `void *` and then performs pointer
+    arithmetic on it, which CodeWarrior rejects (`illegal type`). Any such
+    variable is really a byte pointer, so the declaration is widened to `u8 *`;
+    the addressing mode and the generated code are unchanged.
+    """
+    names = set(re.findall(r"\bvoid \*(\w+)", text))
+    for name in names:
+        if re.search(rf"\b{name}\s*(?:\+=|-=|\+|\-|\[)", text):
+            text = re.sub(rf"\bvoid \*(\s*\*?\s*){re.escape(name)}\b",
+                          rf"u8 *\1{name}", text)
+
+    # Retarget extern declarations to the section the shipped symbol lives in.
+    table = symbol_table(module)
+    for m in list(re.finditer(r"extern\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;", text)):
+        typ, name = m.group(1), m.group(2)
+        info = table.get(name)
+        if info is None:
+            continue
+        section, size, kind = info
+        if kind == "function" or name.startswith("fn_"):
+            text = text.replace(m.group(0), f"extern void {name}();")
+            continue
+        if section in SMALL_DATA:
+            continue
+        # Large or non-small-data object: a scalar declaration would be treated
+        # as <=sdata-sized and produce an SDA21 relocation the linker rejects.
+        text = text.replace(m.group(0), f"extern u8 {name}[];")
+        text = re.sub(rf"(?<![\w.>]){re.escape(name)}(?![\w\[])",
+                      f"(*({typ} *){name})", text)
+    return text
+
+
 def lift(module: str, unit: str, out: Path | None = None) -> Path:
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
@@ -169,9 +233,20 @@ def lift(module: str, unit: str, out: Path | None = None) -> Path:
     )
     text = proc.stdout
     if "Decompilation failure" in text or not text.strip():
+        # A goto-based body is uglier but compiles from the same machine code and
+        # often succeeds where m2c's structured reconstruction gives up.
+        alt = run(
+            [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax",
+             "--gotos-only", str(asm_path)],
+            cwd=str(ROOT), env={**os.environ, "PYTHONPATH": str(ROOT / "tools")},
+        ).stdout
+        if alt.strip() and "Decompilation failure" not in alt:
+            text = alt
+    if "Decompilation failure" in text or not text.strip():
         # Keep the failure visible: a unit that m2c cannot lift is a finding.
         print(text[:2000], file=sys.stderr)
         return out
+    text = sanitize_source(text, module)
     if "#include" not in text:
         text = '#include "types.h"\n\n' + text
     out.write_text(text)
@@ -185,6 +260,10 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         return False, f"missing compiler {exe}"
     obj.parent.mkdir(parents=True, exist_ok=True)
     flags = list(CFLAGS)
+    # The project build passes -lang=c explicitly; matching it here means a unit
+    # that scores cannot still fail later at the project compile step.
+    if cpath.suffix.lower() == ".c":
+        flags += ["-lang=c"]
     if cpath.suffix.lower() in (".cp", ".cpp", ".cc"):
         # The game's translation units are C++: the shipped objects carry extab
         # and extabindex, which only a C++ compile with exceptions emits.
@@ -213,6 +292,28 @@ def section_bytes(obj: Path) -> dict[str, bytes]:
             continue
         data = obj.read_bytes()[int(off, 16):int(off, 16) + int(size, 16)]
         out[name] = data
+    return out
+
+
+def reloc_types(obj: Path) -> dict[str, list[tuple[int, str]]]:
+    """section -> [(offset, type)], ignoring which symbol is referenced.
+
+    Two objects whose relocation *kinds* line up produce the same linked bytes
+    as long as the symbols resolve to the same addresses; a mismatch here means
+    the C compiler chose a different addressing mode and the link will differ.
+    """
+    out: dict[str, list[tuple[int, str]]] = {}
+    cur = ""
+    proc = run([str(BIN / "powerpc-eabi-readelf"), "-rW", str(obj)])
+    for line in proc.stdout.splitlines():
+        m = re.match(r"Relocation section '\.rela?(\S+)'", line)
+        if m:
+            cur = m.group(1)
+            out.setdefault(cur, [])
+            continue
+        m = re.match(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]{8})\s+(\S+)", line.strip())
+        if m and cur:
+            out[cur].append((int(m.group(1), 16), m.group(3)))
     return out
 
 
@@ -266,6 +367,10 @@ def score(module: str, unit: str, obj: Path | None = None) -> dict:
             for i in range(twords):
                 if tdata[i * 4:i * 4 + 4] == cdata[i * 4:i * 4 + 4]:
                     matched_words += 1
+    tt = reloc_types(target)
+    ct = reloc_types(obj)
+    types_ok = tt == ct
+    result["reloc_types_equal"] = types_ok
     tr = relocations(target)
     cr = relocations(obj)
     reloc_ok = tr == cr
@@ -286,7 +391,7 @@ def score(module: str, unit: str, obj: Path | None = None) -> dict:
         for sym in [line.split()[-1]] if sym.startswith("@")
     })
     result["local_refs"] = local_refs
-    result["promotable"] = (not extra_sections and not local_refs)
+    result["promotable"] = (not extra_sections and not local_refs and types_ok)
     result["pct"] = 100.0 * matched_words / words if words else (100.0 if all_equal else 0.0)
     result["ok"] = all_equal
     if not all_equal:

@@ -192,8 +192,10 @@ def sync(conn: sqlite3.Connection) -> None:
                 "ON CONFLICT(module, name) DO UPDATE SET "
                 "kind=excluded.kind, text_size=excluded.text_size, "
                 "data_size=excluded.data_size, functions=excluded.functions, "
-                "status=CASE WHEN excluded.status='matched' THEN 'matched' ELSE unit.status END, "
-                "match_pct=CASE WHEN excluded.status='matched' THEN 100 ELSE unit.match_pct END, "
+                "status=CASE WHEN excluded.status='matched' THEN 'matched' "
+                "WHEN unit.status='needs-tu' THEN 'needs-tu' ELSE 'asm' END, "
+                "match_pct=CASE WHEN excluded.status='matched' THEN 100 "
+                "WHEN unit.status='needs-tu' THEN unit.match_pct ELSE 0 END, "
                 "c_path=COALESCE(excluded.c_path, unit.c_path)",
                 (unit["name"], module_name, "code" if unit["code_size"] else "data",
                  text_size, unit["data_size"], len(funcs),

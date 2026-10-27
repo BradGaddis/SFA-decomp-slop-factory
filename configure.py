@@ -282,13 +282,28 @@ config.warn_missing_source = False
 # Decompiled units are discovered from the source tree: a C file at
 # src/GF7E01/<unit>.c takes the place of that unit's split assembly in the
 # link. The file stem must be the dtk unit name (see build/GF7E01/asm).
+def load_unit_flags() -> Dict[str, List[str]]:
+    """Per-unit extra_cflags implied by the retail objects (tools/unit_flags.py)."""
+    import json
+    path = Path("config") / config.version / "unit_flags.json"
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text())
+
+
+UNIT_FLAGS = load_unit_flags()
+
+
 def discover_main_units() -> List[Object]:
     src_root = Path("src") / config.version
     if not src_root.is_dir():
         return []
     units = []
     for cfile in sorted(src_root.glob("*.c")):
-        units.append(Object(Matching, cfile.stem, source=cfile.name))
+        units.append(Object(
+            Matching, cfile.stem, source=cfile.name,
+            extra_cflags=UNIT_FLAGS.get(cfile.stem),
+        ))
     return units
 
 

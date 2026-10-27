@@ -51,9 +51,22 @@ def load_symbols() -> dict[str, dict]:
     return out
 
 
+def current_unit_names() -> set[str]:
+    """Unit names from the last dtk split (config.json is authoritative)."""
+    import json
+    cfg = BUILD / "config.json"
+    if not cfg.is_file():
+        return set()
+    data = json.loads(cfg.read_text())
+    return {u["name"] for u in data["units"]}
+
+
 def load_units() -> dict[str, dict]:
     units = {}
+    wanted = current_unit_names()
     for asm in sorted((BUILD / "asm").glob("*.s")):
+        if wanted and asm.stem not in wanted:
+            continue
         text = asm.read_text(errors="replace")
         start = end = None
         pending = None
