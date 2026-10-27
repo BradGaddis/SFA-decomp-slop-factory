@@ -84,6 +84,19 @@ CREATE TABLE IF NOT EXISTS finding (
     evidence TEXT NOT NULL,
     confidence TEXT NOT NULL DEFAULT 'medium'
 );
+CREATE TABLE IF NOT EXISTS diff_sig (
+    unit TEXT PRIMARY KEY,
+    module TEXT NOT NULL,
+    words INTEGER NOT NULL,
+    diff_words INTEGER NOT NULL,
+    extra_words INTEGER NOT NULL,
+    first_off INTEGER NOT NULL,
+    retail_insn TEXT,
+    cand_insn TEXT,
+    sig TEXT NOT NULL,
+    ts REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS diff_sig_sig ON diff_sig(sig);
 CREATE TABLE IF NOT EXISTS metric (
     ts REAL NOT NULL,
     name TEXT NOT NULL,

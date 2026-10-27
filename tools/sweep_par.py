@@ -205,7 +205,7 @@ def main(argv: list[str]) -> int:
     conn = connect()
     init(conn)
     q = ("SELECT name, module, text_size FROM unit WHERE module=? AND status!='matched' "
-         "AND name NOT LIKE 'sdk\_%' ESCAPE '\\'")
+         "AND name NOT LIKE 'sdk_%'")
     params: list = [args.module]
     if not args.all:
         q += " AND text_size<=? AND text_size>=?"
