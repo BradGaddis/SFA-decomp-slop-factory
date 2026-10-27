@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Project database: the single record of tools, units, attempts and findings.
+
+AGENTS.md forbids ledgers outside git; measurements live here instead. The file
+is scratch/data/project.db (gitignored, regenerable from the shipped objects by
+`python3 tools/db.py sync`).
+
+Usage:
+    python3 tools/db.py init
+    python3 tools/db.py sync            # units + functions from build config.json
+    python3 tools/db.py status          # progress summary
+    python3 tools/db.py units [--module M] [--limit N] [--order size]
+    python3 tools/db.py funcs <unit>
+    python3 tools/db.py tool-add NAME --kind K --path P --purpose T [--version V]
+    python3 tools/db.py tools
+    python3 tools/db.py attempt UNIT --approach A --pct P [--ok] [--notes N]
+    python3 tools/db.py finding --topic T --claim C --evidence E [--confidence C]
+    python3 tools/db.py findings
+    python3 tools/db.py metric --name N --value V [--unit U]
+    python3 tools/db.py metrics
+    python3 tools/db.py query "SQL"
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = ROOT / "scratch" / "data" / "project.db"
+BUILD_CONFIG = ROOT / "build" / "GF7E01" / "config.json"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS tool (
+    name TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    path TEXT,
+    version TEXT,
+    purpose TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ready',
+    notes TEXT
+);
+CREATE TABLE IF NOT EXISTS unit (
+    name TEXT NOT NULL,
+    module TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text_size INTEGER NOT NULL DEFAULT 0,
+    data_size INTEGER NOT NULL DEFAULT 0,
+    functions INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'asm',
+    match_pct REAL NOT NULL DEFAULT 0,
+    c_path TEXT,
+    notes TEXT,
+    PRIMARY KEY (module, name)
+);
+CREATE TABLE IF NOT EXISTS function (
+    module TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    name TEXT NOT NULL,
+    address INTEGER NOT NULL,
+    size INTEGER NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'Function',
+    status TEXT NOT NULL DEFAULT 'asm',
+    match_pct REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (module, name)
+);
+CREATE TABLE IF NOT EXISTS attempt (
+    ts REAL NOT NULL,
+    unit TEXT NOT NULL,
+    approach TEXT NOT NULL,
+    tool TEXT,
+    match_pct REAL NOT NULL DEFAULT 0,
+    bytes_equal INTEGER NOT NULL DEFAULT 0,
+    notes TEXT
+);
+CREATE TABLE IF NOT EXISTS finding (
+    ts REAL NOT NULL,
+    topic TEXT NOT NULL,
+    claim TEXT NOT NULL,
+    evidence TEXT NOT NULL,
+    confidence TEXT NOT NULL DEFAULT 'medium'
+);
+CREATE TABLE IF NOT EXISTS metric (
+    ts REAL NOT NULL,
+    name TEXT NOT NULL,
+    value REAL NOT NULL,
+    unit TEXT
+);
+CREATE INDEX IF NOT EXISTS unit_module ON unit(module);
+CREATE INDEX IF NOT EXISTS unit_status ON unit(status);
+CREATE INDEX IF NOT EXISTS function_unit ON function(unit);
+"""
+
+
+def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA)
+    conn.commit()
+
+
+SYMBOL_RE = re.compile(
+    r"^(?P<name>\S+)\s*=\s*(?:\.(?P<section>\w+))?:(?P<addr>0x[0-9A-Fa-f]+);"
+    r"\s*//\s*(?P<attrs>.*)$"
+)
+
+
+def parse_symbols(module: str) -> dict[str, dict]:
+    """name -> {addr, size, kind} from the module's symbols.txt."""
+    path = ROOT / "config" / "GF7E01" / ("symbols.txt" if module == "main"
+                                         else f"{module}/symbols.txt")
+    out: dict[str, dict] = {}
+    if not path.is_file():
+        return out
+    for line in path.read_text().splitlines():
+        m = SYMBOL_RE.match(line.strip())
+        if not m:
+            continue
+        attrs = m.group("attrs")
+        kind = "Function" if "type:function" in attrs else "Object"
+        sm = re.search(r"size:0x([0-9A-Fa-f]+)", attrs)
+        out[m.group("name")] = {
+            "module": module,
+            "address": int(m.group("addr"), 16),
+            "size": int(sm.group(1), 16) if sm else 0,
+            "kind": kind,
+        }
+    return out
+
+
+def parse_asm_units() -> dict[tuple[str, str], tuple[str, list[str]]]:
+    """(module, asm stem) -> (module, [function names]) using the .fn directives."""
+    out: dict[tuple[str, str], tuple[str, list[str]]] = {}
+    base = ROOT / "build" / "GF7E01"
+    for path in sorted(base.glob("asm/*.s")) + sorted(base.glob("*/asm/*.s")):
+        module = "main" if path.parent.parent.name == "GF7E01" else path.parent.parent.name
+        funcs = []
+        for line in path.read_text(errors="replace").splitlines():
+            if line.startswith(".fn "):
+                funcs.append(line[4:].split(",")[0].strip())
+        out[(module, path.stem)] = (module, funcs)
+    return out
+
+
+def sync(conn: sqlite3.Connection) -> None:
+    if not BUILD_CONFIG.is_file():
+        sys.exit(f"missing {BUILD_CONFIG}; run dtk dol split first")
+    data = json.loads(BUILD_CONFIG.read_text())
+    conn.execute("DELETE FROM function")
+    conn.execute("DELETE FROM unit")
+
+    symbols = {"main": parse_symbols("main")}
+    modules = [("main", data)] + [(m["name"], m) for m in data["modules"]]
+    for name, module in modules[1:]:
+        symbols[name] = parse_symbols(name)
+
+    unit_funcs = parse_asm_units()
+    for module_name, module in modules:
+        for unit in module["units"]:
+            funcs = unit_funcs.get((module_name, unit["name"]), (module_name, []))[1]
+            text_size = data_size = 0
+            for fname in funcs:
+                info = symbols[module_name].get(fname)
+                size = info["size"] if info else 0
+                text_size += size
+                conn.execute(
+                    "INSERT OR REPLACE INTO function(module, unit, name, address, size, kind) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (module_name, unit["name"], fname,
+                     info["address"] if info else 0, size,
+                     info["kind"] if info else "Function"),
+                )
+            conn.execute(
+                "INSERT OR REPLACE INTO unit(name, module, kind, text_size, data_size, functions) "
+                "VALUES (?,?,?,?,?,?)",
+                (unit["name"], module_name, "code" if unit["code_size"] else "data",
+                 text_size, unit["data_size"], len(funcs)),
+            )
+    conn.commit()
+    units = conn.execute("SELECT COUNT(*) FROM unit").fetchone()[0]
+    funcs = conn.execute("SELECT COUNT(*) FROM function").fetchone()[0]
+    print(f"synced {units} units, {funcs} functions")
+
+
+def status(conn: sqlite3.Connection) -> None:
+    rows = conn.execute(
+        "SELECT module, COUNT(*) n, SUM(text_size) text_bytes, SUM(functions) funcs, "
+        "SUM(CASE WHEN status='matched' THEN 1 ELSE 0 END) matched_units "
+        "FROM unit GROUP BY module ORDER BY text_bytes DESC"
+    ).fetchall()
+    total_text = sum(r["text_bytes"] or 0 for r in rows)
+    total_funcs = sum(r["funcs"] or 0 for r in rows)
+    matched = conn.execute(
+        "SELECT COALESCE(SUM(text_size),0) FROM unit WHERE status='matched'"
+    ).fetchone()[0]
+    print(f"modules: {len(rows)}  units: "
+          f"{conn.execute('SELECT COUNT(*) FROM unit').fetchone()[0]}  "
+          f"functions: {total_funcs}  text: {total_text} bytes")
+    pct = 100.0 * matched / total_text if total_text else 0.0
+    print(f"matched text: {matched} / {total_text} ({pct:.2f}%)")
+    print(f"{'module':8s} {'units':>6s} {'matched':>7s} {'funcs':>6s} {'text':>9s}")
+    for r in rows:
+        print(f"{r['module']:8s} {r['n']:6d} {r['matched_units']:7d} "
+              f"{r['funcs']:6d} {r['text_bytes']:9d}")
+
+
+def cmd_units(conn: sqlite3.Connection, args) -> None:
+    q = "SELECT * FROM unit"
+    params: list = []
+    if args.module:
+        q += " WHERE module=?"
+        params.append(args.module)
+    q += " ORDER BY text_size DESC" if args.order == "size" else " ORDER BY name"
+    q += f" LIMIT {args.limit}"
+    for r in conn.execute(q, params):
+        print(f"{r['name']:32s} {r['module']:6s} {r['kind']:5s} "
+              f"{r['text_size']:7d} {r['functions']:4d} {r['status']}")
+
+
+def cmd_funcs(conn: sqlite3.Connection, args) -> None:
+    for r in conn.execute(
+        "SELECT name, address, size, status, match_pct FROM function WHERE unit=? "
+        "ORDER BY address", (args.unit,)
+    ):
+        print(f"{r['address']:08X} {r['size']:5d} {r['match_pct']:6.2f} "
+              f"{r['status']:8s} {r['name']}")
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("command")
+    ap.add_argument("arg", nargs="?")
+    ap.add_argument("--module")
+    ap.add_argument("--limit", type=int, default=50)
+    ap.add_argument("--order", choices=["name", "size"], default="size")
+    ap.add_argument("--kind")
+    ap.add_argument("--path")
+    ap.add_argument("--version")
+    ap.add_argument("--purpose")
+    ap.add_argument("--status")
+    ap.add_argument("--notes")
+    ap.add_argument("--approach")
+    ap.add_argument("--tool")
+    ap.add_argument("--pct", type=float, default=0.0)
+    ap.add_argument("--ok", action="store_true")
+    ap.add_argument("--topic")
+    ap.add_argument("--claim")
+    ap.add_argument("--evidence")
+    ap.add_argument("--confidence", default="medium")
+    ap.add_argument("--name")
+    ap.add_argument("--value", type=float)
+    ap.add_argument("--unit")
+    args = ap.parse_args(argv)
+
+    conn = connect()
+    init(conn)
+
+    if args.command == "init":
+        print(f"{DB_PATH} ready")
+    elif args.command == "sync":
+        sync(conn)
+    elif args.command == "status":
+        status(conn)
+    elif args.command == "units":
+        cmd_units(conn, args)
+    elif args.command == "funcs":
+        cmd_funcs(conn, args)
+    elif args.command == "tool-add":
+        if not (args.arg and args.kind and args.purpose):
+            sys.exit("usage: tool-add NAME --kind K --purpose T [--path P]")
+        conn.execute(
+            "INSERT OR REPLACE INTO tool(name,kind,path,version,purpose,status,notes) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (args.arg, args.kind, args.path, args.version, args.purpose,
+             args.status or "ready", args.notes),
+        )
+        conn.commit()
+        print(f"tool {args.arg}")
+    elif args.command == "tools":
+        for r in conn.execute("SELECT * FROM tool ORDER BY kind, name"):
+            print(f"{r['name']:20s} {r['kind']:12s} {r['status']:8s} {r['purpose']}")
+    elif args.command == "attempt":
+        if not (args.arg and args.approach):
+            sys.exit("usage: attempt UNIT --approach A")
+        conn.execute(
+            "INSERT INTO attempt(ts,unit,approach,tool,match_pct,bytes_equal,notes) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (time.time(), args.arg, args.approach, args.tool, args.pct,
+             1 if args.ok else 0, args.notes),
+        )
+        conn.commit()
+        print("recorded")
+    elif args.command == "finding":
+        if not (args.topic and args.claim and args.evidence):
+            sys.exit("usage: finding --topic T --claim C --evidence E")
+        conn.execute(
+            "INSERT INTO finding(ts,topic,claim,evidence,confidence) VALUES (?,?,?,?,?)",
+            (time.time(), args.topic, args.claim, args.evidence, args.confidence),
+        )
+        conn.commit()
+        print("recorded")
+    elif args.command == "findings":
+        for r in conn.execute("SELECT * FROM finding ORDER BY ts"):
+            print(f"[{r['topic']}] {r['claim']}\n    evidence: {r['evidence']} "
+                  f"({r['confidence']})")
+    elif args.command == "metric":
+        if not (args.name and args.value is not None):
+            sys.exit("usage: metric --name N --value V [--unit U]")
+        conn.execute("INSERT INTO metric(ts,name,value,unit) VALUES (?,?,?,?)",
+                     (time.time(), args.name, args.value, args.unit))
+        conn.commit()
+        print("recorded")
+    elif args.command == "metrics":
+        for r in conn.execute("SELECT * FROM metric ORDER BY ts"):
+            print(f"{time.strftime('%H:%M:%S', time.localtime(r['ts']))} "
+                  f"{r['name']}={r['value']} {r['unit'] or ''}")
+    elif args.command == "query":
+        cur = conn.execute(args.arg)
+        cols = [d[0] for d in cur.description]
+        print(" | ".join(cols))
+        for row in cur:
+            print(" | ".join(str(v) for v in row))
+    else:
+        sys.exit(f"unknown command {args.command}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

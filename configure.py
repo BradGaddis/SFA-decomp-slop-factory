@@ -164,6 +164,8 @@ config.binutils_path = Path("build/tools/binutils")
 # GC titles build with -multibyte, so sjiswrap is never invoked. The path is a
 # documented placeholder to satisfy the template's build-graph contract.
 config.sjiswrap_path = Path("build/tools/sjiswrap.exe")
+# GC sources use -multibyte, so the Shift-JIS conversion rule is never needed.
+config.shift_jis = False
 
 # Project
 config.config_path = Path("config") / config.version / "config.yml"
@@ -276,7 +278,30 @@ Equivalent = config.non_matching  # Object should be linked when configured with
 
 config.warn_missing_config = True
 config.warn_missing_source = False
-config.libs = []
+
+# Decompiled units are discovered from the source tree: a C file at
+# src/GF7E01/<unit>.c takes the place of that unit's split assembly in the
+# link. The file stem must be the dtk unit name (see build/GF7E01/asm).
+def discover_main_units() -> List[Object]:
+    src_root = Path("src") / config.version
+    if not src_root.is_dir():
+        return []
+    units = []
+    for cfile in sorted(src_root.glob("*.c")):
+        units.append(Object(Matching, cfile.stem, source=cfile.name))
+    return units
+
+
+config.libs = [
+    {
+        "lib": "game",
+        "mw_version": "GC/2.6",
+        "cflags": cflags_base,
+        "progress_category": "game",
+        "src_dir": str(Path("src") / config.version),
+        "objects": discover_main_units(),
+    },
+]
 
 # Optional callback to adjust link order.
 def link_order_callback(module_id: int, objects: List[str]) -> List[str]:
