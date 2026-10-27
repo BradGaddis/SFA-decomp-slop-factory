@@ -307,7 +307,39 @@ def discover_main_units() -> List[Object]:
     return units
 
 
+def discover_sdk_units() -> List[Object]:
+    import json
+    path = Path("config") / config.version / "sdk_units.json"
+    if not path.is_file():
+        return []
+    objects = []
+    for unit in json.loads(path.read_text()):
+        objects.append(Object(
+            Matching, unit["unit"], source=unit["source"],
+            src_dir=unit["src_dir"], mw_version=unit["mw_version"],
+            cflags=unit["cflags"],
+        ))
+    return objects
+
+
+SDK_UNITS = discover_sdk_units()
+
 config.libs = [
+    {
+        "lib": "sdk",
+        "mw_version": "GC/1.2.5n",
+        "cflags": [
+            "-nodefaults", "-proc", "gekko", "-align", "powerpc", "-enum", "int",
+            "-fp", "hardware", "-Cpp_exceptions", "off", "-maxerrors", "1",
+            "-nosyspath", "-fp_contract", "on", "-str", "reuse", "-multibyte",
+            "-O4,p", "-inline", "auto", "-D__GEKKO__", "-DSDK_REVISION=1",
+            "-I-", "-Iinclude", "-Iinclude/libc", "-Isrc", "-ir", "src",
+            "-cwd", "source",
+        ],
+        "progress_category": "sdk",
+        "src_dir": "src/sdk",
+        "objects": SDK_UNITS,
+    },
     {
         "lib": "game",
         "mw_version": "GC/2.6",
