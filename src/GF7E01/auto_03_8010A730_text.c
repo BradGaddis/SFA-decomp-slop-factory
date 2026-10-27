@@ -1,12 +1,12 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802DC610;
-extern void *lbl_803863B8;
+extern void *__restrict lbl_803863B8;
 
 s32 fn_8010A730(void *__restrict arg0, f32 farg0) {
     s32 temp_r0;
     s32 temp_r3;
-    void *temp_r6;
+    void *__restrict temp_r6;
 
     if ((void *) lbl_803863B8 == NULL) {
         return 0;

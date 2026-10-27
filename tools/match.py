@@ -277,6 +277,17 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
     return current
 
 
+def restrict_source(text: str) -> str:
+    """Mark every pointer parameter `__restrict`.
+
+    MWCC's alias analysis hoists or sinks loads depending on whether a pointer
+    may alias another object. The retail code was written against non-aliasing
+    buffers; adding the qualifier reproduces its load placement. This is only
+    used as a fallback variant: the unqualified source is always tried first.
+    """
+    return re.sub(r"void \*(\w+)", r"void *__restrict \1", text)
+
+
 def lift(module: str, unit: str, out: Path | None = None) -> Path:
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():

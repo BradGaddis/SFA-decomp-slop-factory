@@ -97,6 +97,22 @@ def work(task: tuple[str, str, str]) -> dict:
                 break
         return {"module": module, "unit": unit, "stage": "compile", "why": why}
     r = M.score(module, unit, obj)
+    if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
+            and r.get("promotable", False)):
+        # Alias-analysis fallback: the retail load order often needs the
+        # parameters declared non-aliasing.
+        alt = M.restrict_source(text)
+        if alt != text:
+            cpath.write_text(alt)
+            ok2, _ = M.build(cpath, obj, compiler, extra)
+            if ok2:
+                r2 = M.score(module, unit, obj)
+                if r2["pct"] > r["pct"] or (r2["pct"] == 100.0
+                                            and r2["sections"].get(".text") == "ok"
+                                            and r2.get("promotable", False)):
+                    r = r2
+                    text = alt
+                    cpath.write_text(text)
     r["compiler"] = compiler
     r["cpath"] = str(cpath)
     return r
