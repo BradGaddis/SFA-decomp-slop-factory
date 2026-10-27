@@ -75,7 +75,7 @@ def lift(module: str, unit: str, out: Path | None = None) -> Path:
     out = out or paths["src"]
     out.parent.mkdir(parents=True, exist_ok=True)
     proc = run(
-        [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", str(paths["asm"])],
+        [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax", str(paths["asm"])],
         cwd=str(ROOT), env={**os.environ, "PYTHONPATH": str(ROOT / "tools")},
     )
     text = proc.stdout
