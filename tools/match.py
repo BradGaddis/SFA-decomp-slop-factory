@@ -68,14 +68,103 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
+TABLE_DATA_CACHE: dict[str, str] = {}
+
+
+def _load_data_asm(module: str) -> str:
+    """Concatenated .data/.rodata asm for a module (jump tables live there)."""
+    if module in TABLE_DATA_CACHE:
+        return TABLE_DATA_CACHE[module]
+    base = BUILD if module == "main" else BUILD / module
+    chunks = []
+    for asm in sorted(base.glob("asm/*.s")):
+        try:
+            text = asm.read_text(errors="replace")
+        except OSError:
+            continue
+        if ".obj " in text:
+            chunks.append(text)
+    TABLE_DATA_CACHE[module] = "\n".join(chunks)
+    return TABLE_DATA_CACHE[module]
+
+
+def augment_with_jump_tables(asm_text: str, module: str) -> str:
+    """Append the jumptable_* data blocks this unit references.
+
+    m2c needs the table contents in the same input file as the bctr. dtk keeps
+    them in a separate data unit, so they are copied in and the entries are
+    rewritten from `fn_X+0xNN` to the `.L_<address>` labels m2c understands.
+    """
+    names = set(re.findall(r"jumptable_[0-9A-Fa-f]+", asm_text))
+    if not names:
+        return asm_text
+    data = _load_data_asm(module)
+    lines = data.splitlines()
+    blocks = []
+    for name in sorted(names):
+        start = None
+        for i, line in enumerate(lines):
+            if line.startswith(f".obj {name}"):
+                start = i
+                break
+        if start is None:
+            continue
+        block = []
+        for line in lines[start:]:
+            if line.startswith(".endobj"):
+                break
+            block.append(line)
+        rendered = [f"{name}:"]
+        for line in block[1:]:
+            m = re.match(r"\s*\.4byte\s+(\S+)\+0x([0-9A-Fa-f]+)", line)
+            if m:
+                base_sym, off = m.group(1), int(m.group(2), 16)
+                addr = None
+                sym_m = re.match(r"fn_([0-9A-Fa-f]{8})$", base_sym)
+                if sym_m:
+                    addr = int(sym_m.group(1), 16) + off
+                if addr is not None:
+                    rendered.append(f"\t.4byte .L_{addr:08X}")
+                    continue
+            rendered.append(line)
+        blocks.append("\n".join(rendered))
+    if not blocks:
+        return asm_text
+    appended = asm_text + "\n.section .data\n" + "\n".join(blocks) + "\n"
+    # A jump-table target may not have a branch pointing at it, so dtk never
+    # emitted its label. Add the label on the instruction line it addresses.
+    used = set(re.findall(r"\.L_([0-9A-Fa-f]{8})", "\n".join(blocks)))
+    defined = set(re.findall(r"^\.L_([0-9A-Fa-f]{8}):", appended, flags=re.M))
+    missing = used - defined
+    if missing:
+        out_lines = []
+        for line in appended.splitlines():
+            if line.startswith("/* "):
+                addr = line[3:11]
+                if addr in missing:
+                    out_lines.append(f".L_{addr}:")
+            out_lines.append(line)
+        appended = "\n".join(out_lines) + "\n"
+    return appended
+
+
 def lift(module: str, unit: str, out: Path | None = None) -> Path:
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
         sys.exit(f"missing asm {paths['asm']}")
     out = out or paths["src"]
     out.parent.mkdir(parents=True, exist_ok=True)
+    asm_text = paths["asm"].read_text(errors="replace")
+    augmented = augment_with_jump_tables(asm_text, module)
+    if augmented != asm_text:
+        tmp = WORK / f"{module}__{unit}.lift.s"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(augmented)
+        asm_path = tmp
+    else:
+        asm_path = paths["asm"]
     proc = run(
-        [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax", str(paths["asm"])],
+        [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax", str(asm_path)],
         cwd=str(ROOT), env={**os.environ, "PYTHONPATH": str(ROOT / "tools")},
     )
     text = proc.stdout
@@ -95,7 +184,13 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
     if not exe.is_file():
         return False, f"missing compiler {exe}"
     obj.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [str(WIBO), str(exe), *CFLAGS, *(extra or []), "-c", "-o", str(obj), str(cpath)]
+    flags = list(CFLAGS)
+    if cpath.suffix.lower() in (".cp", ".cpp", ".cc"):
+        # The game's translation units are C++: the shipped objects carry extab
+        # and extabindex, which only a C++ compile with exceptions emits.
+        i = flags.index("-Cpp_exceptions")
+        flags[i + 1] = "on"
+    cmd = [str(WIBO), str(exe), *flags, *(extra or []), "-c", "-o", str(obj), str(cpath)]
     proc = run(cmd)
     ok = proc.returncode == 0 and obj.is_file()
     return ok, (proc.stdout + proc.stderr)[-2000:]
@@ -178,6 +273,20 @@ def score(module: str, unit: str, obj: Path | None = None) -> dict:
         all_equal = False
         result["sections"]["relocations"] = "diff"
     result["reloc_equal"] = reloc_ok
+    # A unit can only replace its split object if it does not need data the
+    # retail unit does not own: extra content sections change the link layout,
+    # and local compiler-generated symbols (@9, @etb_...) are not in symbols.txt.
+    extra_sections = sorted(
+        name for name, data in cb.items()
+        if data and name not in tb and name not in (".text",)
+    )
+    result["extra_sections"] = extra_sections
+    local_refs = sorted({
+        sym for rels in cr.values() for line in rels
+        for sym in [line.split()[-1]] if sym.startswith("@")
+    })
+    result["local_refs"] = local_refs
+    result["promotable"] = (not extra_sections and not local_refs)
     result["pct"] = 100.0 * matched_words / words if words else (100.0 if all_equal else 0.0)
     result["ok"] = all_equal
     if not all_equal:

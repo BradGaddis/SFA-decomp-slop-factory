@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Parallel version of sweep.py.
+
+Sequential sweeping spends most of its time in interpreter startup (one m2c
+process and one wibo process per unit). This driver lifts with m2c in-process
+per worker and compiles with the same one-process-per-file rule the build uses,
+fanning out over all cores. Results are recorded once, in the parent.
+
+    python3 tools/sweep_par.py --module main --workers 12 --max-size 4096
+    python3 tools/sweep_par.py --module main --all
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import os
+import shutil
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "m2c"))
+
+import match as M  # noqa: E402
+from db import connect, init  # noqa: E402
+
+LIFT = ROOT / "build" / "scratch" / "lift"
+
+
+def lift_text(module: str, unit: str) -> str | None:
+    """Run m2c in-process and return the C text."""
+    from m2c import main as m2c_main  # noqa: PLC0415
+
+    path = M.unit_paths(module, unit)["asm"]
+    buf = io.StringIO()
+    old = sys.argv
+    try:
+        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax", str(path)]
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            m2c_main.main()
+    except SystemExit:
+        pass
+    except Exception:  # noqa: BLE001 - a lift failure is data, not a crash
+        return None
+    finally:
+        sys.argv = old
+    text = buf.getvalue()
+    if not text.strip() or "Decompilation failure" in text:
+        return None
+    return '#include "types.h"\n\n' + text
+
+
+def work(task: tuple[str, str, str]) -> dict:
+    module, unit, compiler = task
+    cpath = LIFT / f"{module}__{unit}.c"
+    obj = LIFT / f"{module}__{unit}.o"
+    try:
+        text = lift_text(module, unit)
+    except Exception as exc:  # noqa: BLE001
+        return {"module": module, "unit": unit, "stage": "lift", "why": str(exc)[:160]}
+    if text is None:
+        return {"module": module, "unit": unit, "stage": "lift", "why": "m2c failed"}
+    cpath.write_text(text)
+    ok, log = M.build(cpath, obj, compiler)
+    if not ok:
+        # The retail objects carry extab: most TUs are C++. Retry as C++ so the
+        # failure mode is a real source problem, not the wrong language.
+        cpp = cpath.with_suffix(".cp")
+        cpp.write_text(text)
+        ok, log = M.build(cpp, obj, compiler)
+        if ok:
+            cpath = cpp
+    if not ok:
+        why = "compile failed"
+        lines = log.splitlines()
+        for idx, line in enumerate(lines):
+            if "Error:" in line:
+                msg = next((l.strip("# ").strip() for l in lines[idx + 1:]
+                            if l.strip("# ").strip()), "")
+                src = lines[idx - 1].strip("# ").strip() if idx else ""
+                why = f"{msg} | {src}"[:200]
+                break
+        return {"module": module, "unit": unit, "stage": "compile", "why": why}
+    r = M.score(module, unit, obj)
+    r["compiler"] = compiler
+    r["cpath"] = str(cpath)
+    return r
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--module", default="main")
+    ap.add_argument("--max-size", type=int, default=4096)
+    ap.add_argument("--min-size", type=int, default=1)
+    ap.add_argument("--min-funcs", type=int, default=1)
+    ap.add_argument("--max-funcs", type=int, default=1000)
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--workers", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--compiler", default="GC/2.6")
+    ap.add_argument("--compiler-sweep", action="store_true")
+    ap.add_argument("--promote", action="store_true", default=True)
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+
+    conn = connect()
+    init(conn)
+    q = "SELECT name, module, text_size FROM unit WHERE module=? AND status!='matched'"
+    params: list = [args.module]
+    if not args.all:
+        q += " AND text_size<=? AND text_size>=?"
+        params += [args.max_size, args.min_size]
+    q += " AND functions>=? AND functions<=? ORDER BY text_size ASC"
+    params += [args.min_funcs, args.max_funcs]
+    if args.limit:
+        q += f" LIMIT {args.limit}"
+    units = conn.execute(q, params).fetchall()
+    print(f"{len(units)} units, {args.workers} workers", flush=True)
+    LIFT.mkdir(parents=True, exist_ok=True)
+
+    tasks = [(r["module"], r["name"], args.compiler) for r in units]
+    matched = 0
+    matched_bytes = 0
+    lift_fail = compile_fail = 0
+    t0 = time.time()
+    versions_file = LIFT / "compilers.json"
+    versions = json.loads(versions_file.read_text()) if versions_file.is_file() else {}
+
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        futures = {pool.submit(work, t): t for t in tasks}
+        for i, fut in enumerate(as_completed(futures), 1):
+            r = fut.result()
+            module, unit = r["module"], r["unit"]
+            if i % 50 == 0:
+                conn.commit()
+            if r.get("stage") == "lift":
+                lift_fail += 1
+                conn.execute("UPDATE unit SET notes='m2c failed' WHERE module=? AND name=?",
+                             (module, unit))
+            elif r.get("stage") == "compile":
+                compile_fail += 1
+                conn.execute(
+                    "INSERT INTO attempt(ts,unit,approach,tool,match_pct,bytes_equal,notes) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (time.time(), unit, "sweep-par", args.compiler, 0.0, 0,
+                     ("compile: " + r["why"])[:160]))
+            else:
+                conn.execute(
+                    "INSERT INTO attempt(ts,unit,approach,tool,match_pct,bytes_equal,notes) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (time.time(), unit, "sweep-par", r.get("compiler", args.compiler),
+                     r["pct"], 1 if r["ok"] else 0, ""))
+                conn.execute(
+                    "UPDATE unit SET match_pct=? WHERE module=? AND name=?",
+                    (r["pct"], module, unit))
+                if r["ok"] and not r.get("promotable", False):
+                    conn.execute(
+                        "UPDATE unit SET status='needs-tu', notes=? WHERE module=? AND name=?",
+                        (f"extra={r.get('extra_sections')} local={r.get('local_refs')}"[:200],
+                         module, unit))
+                    r["ok"] = False
+                if r["ok"]:
+                    matched += 1
+                    size = conn.execute(
+                        "SELECT text_size FROM unit WHERE module=? AND name=?",
+                        (module, unit)).fetchone()[0]
+                    matched_bytes += size
+                    if args.promote and not args.dry_run:
+                        dest = (M.SRC / "GF7E01" / (unit + ".c") if module == "main"
+                                else M.SRC / "GF7E01" / module / (unit + ".c"))
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(r["cpath"], dest)
+                        if r.get("compiler", "GC/2.6") != "GC/2.6":
+                            versions[f"{module}/{unit}"] = r["compiler"]
+            if i % 100 == 0:
+                print(f"[{i}/{len(units)}] matched={matched} lift_fail={lift_fail} "
+                      f"compile_fail={compile_fail} {time.time()-t0:.0f}s", flush=True)
+    conn.commit()
+    if versions:
+        versions_file.write_text(json.dumps(versions, indent=2, sort_keys=True) + "\n")
+    print(f"done: {len(units)} tried, {matched} matched, {matched_bytes} bytes, "
+          f"{lift_fail} lift failures, {compile_fail} compile failures, "
+          f"{time.time()-t0:.0f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
