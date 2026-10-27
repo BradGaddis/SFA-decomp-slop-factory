@@ -5,6 +5,9 @@
  "auto_fn_80016FA8_text": [
   "@19=@etb_80005850"
  ],
+ "auto_fn_80019F64_text": [
+  "@12=@etb_80005928"
+ ],
  "auto_fn_8001B188_text": [
   "@9=@etb_80005990"
  ],
@@ -37,6 +40,9 @@
  ],
  "auto_fn_800260E4_text": [
   "@8=@etb_80005D50"
+ ],
+ "auto_fn_80026448_text": [
+  "@8=@etb_80005D68"
  ],
  "auto_fn_80028F78_text": [
   "@10=@etb_80005DF0"
@@ -152,6 +158,9 @@
  "auto_fn_8008EDB8_text": [
   "@5=@etb_80007000"
  ],
+ "auto_fn_80092E60_text": [
+  "@12=@etb_800070E0"
+ ],
  "auto_fn_800A012C_text": [
   "@8=@etb_80007380"
  ],
@@ -166,6 +175,9 @@
  ],
  "auto_fn_800A2C7C_text": [
   "@9=@etb_80007450"
+ ],
+ "auto_fn_800A7134_text": [
+  "@9=@etb_80007530"
  ],
  "auto_fn_800A9904_text": [
   "@7=@etb_800075C0"
@@ -203,11 +215,17 @@
  "auto_fn_800D6470_text": [
   "@8=@etb_80007BA0"
  ],
+ "auto_fn_800D6CA0_text": [
+  "@13=@etb_80007BF8"
+ ],
  "auto_fn_800D6DF4_text": [
   "@5=@etb_80007C00"
  ],
  "auto_fn_800E8EEC_text": [
   "@9=@etb_80007E10"
+ ],
+ "auto_fn_800F66DC_text": [
+  "@7=@etb_800080B0"
  ],
  "auto_fn_80104950_text": [
   "@8=@etb_800082C0"
