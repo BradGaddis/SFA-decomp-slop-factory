@@ -1,10 +1,10 @@
 #include "types.h"
 
-M2C_UNK fn_80042DE4(u8, void *, f32);
-s32 fn_80091A44(u8, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, f32, f32);
-M2C_UNK fn_800CA5C4(void *, M2C_UNK);
+M2C_UNK fn_80042DE4(u8, void *, f32);               /* extern */
+s32 fn_80091A44(u8, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, f32, f32); /* extern */
+M2C_UNK fn_800CA5C4(void *, M2C_UNK);               /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern f32 lbl_803871EC;
+extern const f32 lbl_803871EC;
 extern const f32 lbl_80387200;
 
 s32 fn_80030804(void *arg0) {

@@ -218,6 +218,10 @@ def sanitize_source(text: str, module: str = "main") -> str:
             text = text.replace(m.group(0), f"extern void {name}();")
             continue
         if section in SMALL_DATA:
+            if section == "sdata2" and "const" not in text[max(0, m.start()-24):m.start()]:
+                # .sdata2 is read-only constant data; marking it const lets the
+                # scheduler hoist the load the way the retail code does.
+                text = text.replace(m.group(0), f"extern const {typ} {name};")
             continue
         text = text.replace(
             m.group(0),

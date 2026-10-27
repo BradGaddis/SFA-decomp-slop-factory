@@ -2,10 +2,9 @@
 
 f32 fn_8015EFD0(s16);                               /* extern */
 f32 fn_8015F068(s16);                               /* extern */
-extern f32 lbl_80386CD0;
+extern const f32 lbl_80386CD0;
 
 void fn_80013D0C(void *arg0, void *arg1, void *arg2) {
-    f32 temp_f0;
     f32 temp_f1;
     f32 temp_f27;
     f32 temp_f28;
@@ -42,8 +41,7 @@ void fn_80013D0C(void *arg0, void *arg1, void *arg2) {
         M2C_FIELD(arg0, f32 *, 0x2C) = (f32) M2C_FIELD(arg2, f32 *, 8);
         return;
     }
-    temp_f0 = lbl_80386CD0;
-    M2C_FIELD(arg0, f32 *, 0x24) = temp_f0;
-    M2C_FIELD(arg0, f32 *, 0x28) = temp_f0;
-    M2C_FIELD(arg0, f32 *, 0x2C) = temp_f0;
+    M2C_FIELD(arg0, f32 *, 0x24) = (f32) lbl_80386CD0;
+    M2C_FIELD(arg0, f32 *, 0x28) = (f32) lbl_80386CD0;
+    M2C_FIELD(arg0, f32 *, 0x2C) = (f32) lbl_80386CD0;
 }
