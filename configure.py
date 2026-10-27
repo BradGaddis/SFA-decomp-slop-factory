@@ -310,7 +310,8 @@ def discover_main_units() -> List[Object]:
     if not src_root.is_dir():
         return []
     units = []
-    for cfile in sorted(src_root.glob("*.c")):
+    sources = sorted(src_root.glob("*.c")) + sorted(src_root.glob("*.cp"))
+    for cfile in sources:
         renames = EXTAB_RENAMES.get(cfile.stem)
         postprocess = None
         if renames:

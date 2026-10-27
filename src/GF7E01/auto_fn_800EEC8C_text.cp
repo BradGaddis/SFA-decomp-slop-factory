@@ -1,5 +1,6 @@
 #include "types.h"
 
+extern "C" {
 M2C_UNK fn_800D6B68(void *, void *, f32);           /* extern */
 M2C_UNK fn_800D6CA0(void *);                        /* extern */
 M2C_UNK fn_800D6D7C(void *, void *, s32);           /* extern */
@@ -13,6 +14,7 @@ extern void *lbl_8038625C;
 extern s32 lbl_80386260;
 extern const f32 lbl_803898F0;
 extern const f32 lbl_80389910;
+}
 
 class UnkClass {
 public:

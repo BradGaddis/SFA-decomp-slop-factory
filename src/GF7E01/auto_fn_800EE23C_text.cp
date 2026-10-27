@@ -1,6 +1,8 @@
 #include "types.h"
 
+extern "C" {
 extern f32 lbl_803898F0;
+}
 
 class UnkClass {
 public:

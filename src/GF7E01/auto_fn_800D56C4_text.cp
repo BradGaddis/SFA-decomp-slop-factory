@@ -1,6 +1,8 @@
 #include "types.h"
 
+extern "C" {
 extern const f32 lbl_8038946C;
+}
 
 class CElem {
 public:
