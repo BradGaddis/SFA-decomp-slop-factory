@@ -1,0 +1,81 @@
+# Legal redistribution policy (§11). The repo must stay committable to GitHub:
+# Nintendo IP, disc bytes, disassembly dumps and proprietary tool binaries are
+# local artifacts only. `./harness --license` is the backstop that enforces this
+# at commit time; this file is the first line of defence.
+#
+# The ignore list is by artifact type, not by directory: scratch/harness/*.py is
+# committed while scratch/data/*.db is not.
+
+# --- Nintendo IP / disc bytes -------------------------------------------------
+*.rvz
+*.iso
+*.gcm
+*.dol
+*.rel
+*.elf
+*.map
+baserom/
+orig/GF7E01/files/
+orig/GF7E01/sys/
+
+# --- disassembly / strings of proprietary code --------------------------------
+*.asm
+*.s
+!src/**/*.s
+iso_strings.txt
+
+# --- build outputs ------------------------------------------------------------
+build/
+*.o
+*.a
+*.d
+.ninja_deps
+.ninja_log
+
+# --- toolchain (proprietary MetroWorks binaries; open-source tool binaries are
+#     fetched at setup time, the reference is committed in README, not the bytes)
+tools/*
+!tools/*.py
+!tools/fw/
+
+# --- local database / derived data (regenerated from the baserom by scripts) ---
+scratch/data/
+scratch/v4test/
+scratch/e1/
+scratch/analysis/*.json
+scratch/analysis/*.txt
+# dtk consumes this exact filename; it is a build input, not a ledger.
+!config/GF7E01/splits.txt
+*.db
+*.sqlite
+
+# --- generated build inputs ---------------------------------------------------
+# config/GF7E01/symbols.txt is NOT ignored: dtk runs with --no-update, so the
+# split never rewrites it and it is pinned evidence (see tools/project.py split
+# comment). The authored symbol names live there and nowhere else, so ignoring
+# it would drop every rename on a fresh checkout.
+config/GF7E01/config.json
+objdiff.json
+compile_commands.json
+__pycache__/
+*.pyc
+
+# --- CodeWarrior SDK headers (gray area, decided default-strict, §11) ---------
+include/
+
+# --- generated build graph and test dumps ---
+build.ninja
+*.bin
+
+# --- no ledger files: measurements live in the database (AGENTS.md) ---
+*.txt
+# dtk consumes these exact filenames; they are pinned build inputs, not ledgers.
+# symbols.txt holds the authored symbol names and is never rewritten (the split
+# runs with --no-update), so it must be tracked or renames vanish on checkout.
+!config/GF7E01/splits.txt
+!config/GF7E01/symbols.txt
+
+# --- candidate work directories (derived, regenerable) ---
+scratch/cand/
+scratch/e1/out/
+scratch/analysis/out_e4/
