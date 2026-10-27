@@ -44,6 +44,7 @@ def main(argv: list[str]) -> int:
         str(DTK), "dol", "split", "--no-update",
         "config/GF7E01/config.yml", "build/GF7E01",
     ])
+    step("m2c context", [PY, "tools/ctx_gen.py"])
     step("configure", [PY, "configure.py"])
     step("build", ["ninja"])
     if not args.quick:

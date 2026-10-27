@@ -336,19 +336,24 @@ def lift(module: str, unit: str, out: Path | None = None) -> Path:
         asm_path = tmp
     else:
         asm_path = paths["asm"]
-    proc = run(
-        [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax", str(asm_path)],
-        cwd=str(ROOT), env={**os.environ, "PYTHONPATH": str(ROOT / "tools")},
-    )
+    ctx = ROOT / "build" / "GF7E01" / "ctx.h"
+    m2c_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax"]
+    if ctx.is_file():
+        m2c_cmd += ["--context", str(ctx)]
+    m2c_cmd.append(str(asm_path))
+    proc = run(m2c_cmd, cwd=str(ROOT),
+               env={**os.environ, "PYTHONPATH": str(ROOT / "tools")})
     text = proc.stdout
     if "Decompilation failure" in text or not text.strip():
         # A goto-based body is uglier but compiles from the same machine code and
         # often succeeds where m2c's structured reconstruction gives up.
-        alt = run(
-            [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax",
-             "--gotos-only", str(asm_path)],
-            cwd=str(ROOT), env={**os.environ, "PYTHONPATH": str(ROOT / "tools")},
-        ).stdout
+        goto_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc",
+                    "--valid-syntax", "--gotos-only"]
+        if ctx.is_file():
+            goto_cmd += ["--context", str(ctx)]
+        goto_cmd.append(str(asm_path))
+        alt = run(goto_cmd, cwd=str(ROOT),
+                  env={**os.environ, "PYTHONPATH": str(ROOT / "tools")}).stdout
         if alt.strip() and "Decompilation failure" not in alt:
             text = alt
     if "Decompilation failure" in text or not text.strip():

@@ -40,7 +40,11 @@ def lift_text(module: str, unit: str) -> str | None:
     buf = io.StringIO()
     old = sys.argv
     try:
-        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax", str(path)]
+        ctx = ROOT / "build" / "GF7E01" / "ctx.h"
+        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax"]
+        if ctx.is_file():
+            sys.argv += ["--context", str(ctx)]
+        sys.argv.append(str(path))
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
             m2c_main.main()
     except SystemExit:
@@ -63,7 +67,11 @@ def lift_text_gotos(module: str, unit: str) -> str | None:
     buf = io.StringIO()
     old = sys.argv
     try:
-        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax", "--gotos-only", str(path)]
+        ctx = ROOT / "build" / "GF7E01" / "ctx.h"
+        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax", "--gotos-only"]
+        if ctx.is_file():
+            sys.argv += ["--context", str(ctx)]
+        sys.argv.append(str(path))
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
             m2c_main.main()
     except SystemExit:
@@ -180,6 +188,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
+    if not (ROOT / "build" / "GF7E01" / "ctx.h").is_file():
+        import ctx_gen  # noqa: PLC0415
+        ctx_gen.main([])
     conn = connect()
     init(conn)
     q = ("SELECT name, module, text_size FROM unit WHERE module=? AND status!='matched' "
