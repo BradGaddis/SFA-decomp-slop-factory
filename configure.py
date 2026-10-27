@@ -294,15 +294,33 @@ def load_unit_flags() -> Dict[str, List[str]]:
 UNIT_FLAGS = load_unit_flags()
 
 
+def load_extab_renames() -> Dict[str, List[str]]:
+    import json
+    path = Path("config") / config.version / "extab_rename.json"
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text())
+
+
+EXTAB_RENAMES = load_extab_renames()
+
+
 def discover_main_units() -> List[Object]:
     src_root = Path("src") / config.version
     if not src_root.is_dir():
         return []
     units = []
     for cfile in sorted(src_root.glob("*.c")):
+        renames = EXTAB_RENAMES.get(cfile.stem)
+        postprocess = None
+        if renames:
+            pairs = " ".join(renames)
+            obj_path = f"build/{config.version}/src/{cfile.stem}.o"
+            postprocess = f"&& $python tools/extab_rename.py {obj_path} {pairs}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
+            postprocess=postprocess,
         ))
     return units
 

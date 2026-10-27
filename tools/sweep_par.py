@@ -167,6 +167,17 @@ def work(task: tuple[str, str, str]) -> dict:
                     r = r2
                     text = alt
                     cpath.write_text(text)
+    if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
+            and r.get("promotable", False)):
+        # Optimization-profile fallback: a few TUs were built at -O2/-O3.
+        for profile in (["-O2,p"], ["-O3,p"], ["-O4,s"]):
+            if M.build(cpath, obj, compiler, extra + profile)[0]:
+                r2 = M.score(module, unit, obj)
+                if (r2["pct"] == 100.0 and r2["sections"].get(".text") == "ok"
+                        and r2.get("promotable", False)):
+                    r = r2
+                    r["profile_flags"] = profile
+                    break
     r["compiler"] = compiler
     r["cpath"] = str(cpath)
     return r
@@ -214,6 +225,7 @@ def main(argv: list[str]) -> int:
     t0 = time.time()
     versions_file = LIFT / "compilers.json"
     versions = json.loads(versions_file.read_text()) if versions_file.is_file() else {}
+    templates: dict[str, list[str]] = {}
 
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = {pool.submit(work, t): t for t in tasks}
@@ -246,11 +258,13 @@ def main(argv: list[str]) -> int:
                 # byte-identical to retail and the relocation kinds line up.
                 # Relocation *symbol names* can differ (compiler-local pool
                 # names) and still link to the same bytes.
+                pairs = M.extab_rename_pairs(
+                    module, unit, Path(r.get("candidate", ""))) \
+                    if r.get("candidate") else None
                 promotable = (r["pct"] == 100.0
                               and r["sections"].get(".text") == "ok"
                               and r.get("promotable", False)
-                              and not M.missing_referenced_symbols(
-                                  module, unit, Path(r.get("candidate", ""))))
+                              and pairs is not None)
                 if not promotable:
                     conn.execute(
                         "UPDATE unit SET status='needs-tu', notes=? WHERE module=? AND name=?",
@@ -258,6 +272,14 @@ def main(argv: list[str]) -> int:
                          module, unit))
                 if promotable:
                     r["ok"] = True
+                    if pairs:
+                        templates[unit] = pairs
+                    profile = r.get("profile_flags")
+                    if profile:
+                        flag_path = ROOT / "config" / "GF7E01" / "unit_flags.json"
+                        cur = json.loads(flag_path.read_text()) if flag_path.is_file() else {}
+                        cur[unit] = list(dict.fromkeys([*cur.get(unit, []), *profile]))
+                        flag_path.write_text(json.dumps(cur, indent=1, sort_keys=True) + "\n")
                     matched += 1
                     size = conn.execute(
                         "SELECT text_size FROM unit WHERE module=? AND name=?",
@@ -274,6 +296,11 @@ def main(argv: list[str]) -> int:
                 print(f"[{i}/{len(units)}] matched={matched} lift_fail={lift_fail} "
                       f"compile_fail={compile_fail} {time.time()-t0:.0f}s", flush=True)
     conn.commit()
+    if templates:
+        rename_path = ROOT / "config" / "GF7E01" / "extab_rename.json"
+        current = json.loads(rename_path.read_text()) if rename_path.is_file() else {}
+        current.update(templates)
+        rename_path.write_text(json.dumps(current, indent=1, sort_keys=True) + "\n")
     if versions:
         versions_file.write_text(json.dumps(versions, indent=2, sort_keys=True) + "\n")
     print(f"done: {len(units)} tried, {matched} matched, {matched_bytes} bytes, "

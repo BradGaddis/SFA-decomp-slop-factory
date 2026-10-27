@@ -1833,7 +1833,8 @@
  ],
  "auto_fn_800464D8_text": [
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-O2,p"
  ],
  "auto_fn_80046568_text": [
   "-Cpp_exceptions",
@@ -2877,7 +2878,8 @@
  ],
  "auto_fn_8007919C_text": [
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-O2,p"
  ],
  "auto_fn_80079250_text": [
   "-Cpp_exceptions",

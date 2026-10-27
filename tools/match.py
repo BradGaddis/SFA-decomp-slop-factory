@@ -486,6 +486,40 @@ def missing_referenced_symbols(module: str, unit: str, candidate: Path) -> set[s
     return bad
 
 
+def extab_rename_pairs(module: str, unit: str, candidate: Path) -> list[str] | None:
+    """Map the compiler's local extab labels to the retail @etb_/@eti_ names.
+
+    Returns None when the unit has missing symbols that are not extab labels
+    (those cannot be fixed by renaming).
+    """
+    missing = missing_referenced_symbols(module, unit, candidate)
+    if not missing:
+        return []
+    if not all(m.startswith(("@etb", "@eti")) for m in missing):
+        return None
+    secs: dict[int, str] = {}
+    for line in run([str(BIN / "powerpc-eabi-readelf"), "-SW", str(candidate)]).stdout.splitlines():
+        m = re.match(r"\s*\[\s*(\d+)\]\s+(\S+)", line)
+        if m:
+            secs[int(m.group(1))] = m.group(2)
+    local = {"extab": None, "extabindex": None}
+    for line in run([str(BIN / "powerpc-eabi-readelf"), "-sW", str(candidate)]).stdout.splitlines():
+        p = line.split()
+        if len(p) >= 8 and p[3] == "OBJECT" and p[6].isdigit():
+            sec = secs.get(int(p[6]), "")
+            if sec == "extab" and not local["extab"]:
+                local["extab"] = p[7]
+            elif sec == "extabindex" and not local["extabindex"]:
+                local["extabindex"] = p[7]
+    pairs = []
+    for sym in sorted(missing):
+        key = "extab" if sym.startswith("@etb") else "extabindex"
+        if not local[key]:
+            return None
+        pairs.append(f"{local[key]}={sym}")
+    return pairs
+
+
 def reloc_types(obj: Path) -> dict[str, list[tuple[int, str]]]:
     """section -> [(offset, type)], ignoring which symbol is referenced.
 
