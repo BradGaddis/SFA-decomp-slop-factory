@@ -1,4 +1,7 @@
 {
+ "auto_fn_80011760_text": [
+  "@5=@etb_80005660"
+ ],
  "auto_fn_80016FA8_text": [
   "@19=@etb_80005850"
  ],
@@ -29,17 +32,32 @@
  "auto_fn_80031F94_text": [
   "@19=@etb_80005FF8"
  ],
+ "auto_fn_8003AC30_text": [
+  "@15=@etb_80006128"
+ ],
+ "auto_fn_8003AF6C_text": [
+  "@5=@etb_80006140"
+ ],
  "auto_fn_8003B208_text": [
   "@8=@etb_80006150"
  ],
  "auto_fn_8003C614_text": [
   "@28=@etb_800061A8"
  ],
+ "auto_fn_8003C8FC_text": [
+  "@8=@etb_800061D8"
+ ],
  "auto_fn_8003D9D4_text": [
   "@7=@etb_80006238"
  ],
+ "auto_fn_80040BC0_text": [
+  "@15=@etb_800062D0"
+ ],
  "auto_fn_800421E4_text": [
   "@10=@etb_80006330"
+ ],
+ "auto_fn_800446B8_text": [
+  "@15=@etb_800063E0"
  ],
  "auto_fn_800464D8_text": [
   "@7=@etb_80006450"
@@ -49,6 +67,9 @@
  ],
  "auto_fn_8005711C_text": [
   "@23=@etb_80006688"
+ ],
+ "auto_fn_8005753C_text": [
+  "@11=@etb_800066A0"
  ],
  "auto_fn_80058F50_text": [
   "@10=@etb_80006730"
@@ -61,6 +82,9 @@
  ],
  "auto_fn_8007919C_text": [
   "@11=@etb_80006C78"
+ ],
+ "auto_fn_800809E4_text": [
+  "@5=@etb_80006D68"
  ],
  "auto_fn_80081A1C_text": [
   "@7=@etb_80006D90"
@@ -104,14 +128,29 @@
  "auto_fn_800D56C4_text": [
   "@10=@etb_80007B48"
  ],
+ "auto_fn_800D6470_text": [
+  "@8=@etb_80007BA0"
+ ],
  "auto_fn_800D6DF4_text": [
   "@5=@etb_80007C00"
  ],
  "auto_fn_800E8EEC_text": [
   "@9=@etb_80007E10"
  ],
+ "auto_fn_80104950_text": [
+  "@8=@etb_800082C0"
+ ],
  "auto_fn_80115634_text": [
   "@72=@etb_800085E8"
+ ],
+ "auto_fn_80115A94_text": [
+  "@12=@etb_80008608"
+ ],
+ "auto_fn_80115B20_text": [
+  "@12=@etb_80008610"
+ ],
+ "auto_fn_80115D10_text": [
+  "@22=@etb_80008620"
  ],
  "auto_fn_80117AFC_text": [
   "@7=@etb_80008668"
@@ -130,5 +169,8 @@
  ],
  "auto_fn_80127190_text": [
   "@24=@etb_80008A50"
+ ],
+ "auto_fn_80127DF4_text": [
+  "@7=@etb_80008AA8"
  ]
 }
