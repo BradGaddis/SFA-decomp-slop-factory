@@ -55,6 +55,29 @@ def lift_text(module: str, unit: str) -> str | None:
     return '#include "types.h"\n\n' + M.sanitize_source(text, module)
 
 
+def lift_text_gotos(module: str, unit: str) -> str | None:
+    """Lift with goto-based bodies: different control-flow shape, same code."""
+    from m2c import main as m2c_main  # noqa: PLC0415
+
+    path = M.unit_paths(module, unit)["asm"]
+    buf = io.StringIO()
+    old = sys.argv
+    try:
+        sys.argv = ["m2c", "-t", "ppc-mwcc", "--valid-syntax", "--gotos-only", str(path)]
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            m2c_main.main()
+    except SystemExit:
+        pass
+    except Exception:  # noqa: BLE001
+        return None
+    finally:
+        sys.argv = old
+    text = buf.getvalue()
+    if not text.strip() or "Decompilation failure" in text:
+        return None
+    return '#include "types.h"\n\n' + M.sanitize_source(text, module)
+
+
 def work(task: tuple[str, str, str]) -> dict:
     module, unit, compiler = task
     cpath = LIFT / f"{module}__{unit}.c"
@@ -78,11 +101,18 @@ def work(task: tuple[str, str, str]) -> dict:
     extra = ["-Cpp_exceptions", "on"] if has_extab else []
     ok, log = M.build(cpath, obj, compiler, extra)
     if not ok:
+        # Compiler-driven repair: insert the casts/prototypes mwcc asks for.
+        fixed = M.autofix_compile(text, compiler, extra)
+        if fixed != text:
+            text = fixed
+            cpath.write_text(text)
+            ok, log = M.build(cpath, obj, compiler, extra)
+    if not ok:
         # The retail objects carry extab: most TUs are C++. Retry as C++ so the
         # failure mode is a real source problem, not the wrong language.
         cpp = cpath.with_suffix(".cp")
         cpp.write_text(text)
-        ok, log = M.build(cpp, obj, compiler)
+        ok, log = M.build(cpp, obj, compiler, extra)
         if ok:
             cpath = cpp
     if not ok:
@@ -97,6 +127,22 @@ def work(task: tuple[str, str, str]) -> dict:
                 break
         return {"module": module, "unit": unit, "stage": "compile", "why": why}
     r = M.score(module, unit, obj)
+    if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
+            and r.get("promotable", False)):
+        # Control-flow fallback: the goto form often matches where the
+        # reconstructed if/switch tree does not.
+        alt_text = lift_text_gotos(module, unit)
+        if alt_text:
+            alt_path = cpath.with_suffix(".goto.c")
+            alt_path.write_text(alt_text)
+            if M.build(alt_path, obj, compiler, extra)[0]:
+                r3 = M.score(module, unit, obj)
+                if r3["pct"] > r["pct"] or (r3["pct"] == 100.0
+                                            and r3["sections"].get(".text") == "ok"
+                                            and r3.get("promotable", False)):
+                    r = r3
+                    text = alt_text
+                    cpath.write_text(text)
     if not (r["pct"] == 100.0 and r["sections"].get(".text") == "ok"
             and r.get("promotable", False)):
         # Alias-analysis fallback: the retail load order often needs the
@@ -136,7 +182,8 @@ def main(argv: list[str]) -> int:
 
     conn = connect()
     init(conn)
-    q = "SELECT name, module, text_size FROM unit WHERE module=? AND status!='matched'"
+    q = ("SELECT name, module, text_size FROM unit WHERE module=? AND status!='matched' "
+         "AND name NOT LIKE 'sdk\_%' ESCAPE '\\'")
     params: list = [args.module]
     if not args.all:
         q += " AND text_size<=? AND text_size>=?"

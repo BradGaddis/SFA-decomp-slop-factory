@@ -266,6 +266,35 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
                     target = conv.group(1)
                     break
         if target is None or lineno is None:
+            # Non-conversion diagnostics: relax prototypes / declare unknown
+            # identifiers so the unit becomes scoreable. The link gate still
+            # decides whether the result is faithful.
+            joined = " ".join(l.lstrip("# ").strip() for l in lines)
+            m_call = re.search(r"function call '(\w+)\([^)]*\)' does not match", joined)
+            m_nonfn = re.search(r"call of non-function", joined)
+            m_ident = re.search(r"undefined identifier '(\w+)'", joined)
+            if m_call:
+                name = m_call.group(1)
+                # m2c emits bare prototypes (`s32 fn_x(s32, f32);`) or extern
+                # ones. Drop the parameter list so the call site compiles; the
+                # link gate decides whether the codegen is faithful.
+                current = re.sub(
+                    rf"(?m)^((?:extern\s+)?[A-Za-z_][\w \*]*?\b){name}\s*\([^)]*\)\s*;",
+                    rf"\1{name}();", current)
+                continue
+            if m_ident:
+                name = m_ident.group(1)
+                if not re.search(rf"\b{name}\b\s*[;=]", current):
+                    current = f"extern u32 {name};\n" + current
+                continue
+            if m_nonfn:
+                # Declare every data symbol that is used as a callee as a
+                # function returning void with unspecified arguments.
+                for m in list(re.finditer(r"extern\s+([\w \*]+)\b(\w+)\s*;", current)):
+                    typ, name = m.group(1).strip(), m.group(2)
+                    if re.search(rf"\b{name}\s*\(", current):
+                        current = current.replace(m.group(0), f"extern void {name}();")
+                continue
             return current
         src_lines = current.splitlines()
         if lineno - 1 >= len(src_lines):
