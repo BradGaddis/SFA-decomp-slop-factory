@@ -284,13 +284,24 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
                 continue
             if m_ident:
                 name = m_ident.group(1)
+                decl = None
                 if name.startswith("fn_"):
-                    current = f"extern u32 {name}();\n" + current
+                    decl = f"extern u32 {name}();"
                 elif name.startswith("sp") or not re.search(
                         rf"\b{name}\b\s*[;=]", current):
                     # m2c's stack pseudo-variables; declaring them makes the
                     # unit scoreable even if the frame model is imperfect.
-                    current = f"extern u32 {name};\n" + current
+                    decl = f"extern u32 {name};"
+                if decl:
+                    # Insert after the include block: a declaration before the
+                    # include has no typedefs in scope and is a syntax error.
+                    lines2 = current.splitlines()
+                    pos = 0
+                    for idx, line in enumerate(lines2):
+                        if line.startswith("#include"):
+                            pos = idx + 1
+                    lines2.insert(pos, decl)
+                    current = "\n".join(lines2) + "\n"
                 continue
             if m_nonfn:
                 # Declare every data symbol that is used as a callee as a
