@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""One workbench for reconstructing a single split unit.
+
+Every matching wave used to rebuild its own lift/compile/score harness, rediscover
+which compiler version the unit wants, and re-parse the same assembly. This tool is
+that harness, once, for all waves:
+
+    python3 tools/unit.py info  fn_8013FE14          # asm, data refs, jump table
+    python3 tools/unit.py sweep fn_8013FE14 src.c    # compiler x -O matrix (parallel)
+    python3 tools/unit.py score fn_8013FE14 src.c    # project flags only
+    python3 tools/unit.py finish fn_8013FE14 src.c   # sweep, keep the best, record it
+
+`finish` writes <out>/<unit>.c|.cp and appends the measured record to
+<out>/results.json, which is the format `tools/stage_finals.py` consumes.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+
+OPTS = ["-O4,p", "-O3,p", "-O2,p", "-O1,p", "-O4,s"]
+EXTAB_FLAGS = ["-Cpp_exceptions", "on"]
+
+
+def retail_extab(unit: str) -> bool:
+    retail = M.unit_paths("main", unit)["retail"]
+    out = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW", str(retail)]).stdout
+    return " extab " in out
+
+
+def base_flags(unit: str, src: Path) -> list[str]:
+    flags: list[str] = []
+    if retail_extab(unit) and src.suffix.lower() == ".c":
+        flags += EXTAB_FLAGS
+    return flags
+
+
+def compilers() -> list[str]:
+    return sorted(p.name for p in M.COMPILERS.iterdir() if (p / "mwcceppc.exe").is_file())
+
+
+def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> dict:
+    obj = out / f"{unit}__{version.replace('/', '_')}_{','.join(opt)}.o"
+    ok, log = M.build(src, obj, version, base_flags(unit, src) + opt)
+    if not ok:
+        return {"compiler": version, "opt": " ".join(opt), "pct": 0.0, "error": log[-300:]}
+    r = M.score("main", unit, obj)
+    return {"compiler": version, "opt": " ".join(opt), "pct": r["pct"],
+            "sections": r["sections"], "promotable": r.get("promotable", False),
+            "obj": str(obj)}
+
+
+def sweep(unit: str, src: Path, out: Path, jobs: int = 6) -> list[dict]:
+    out.mkdir(parents=True, exist_ok=True)
+    combos = [(v, [o]) for v in compilers() for o in OPTS]
+    results: list[dict] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [pool.submit(try_one, unit, src, v, o, out) for v, o in combos]
+        for f in concurrent.futures.as_completed(futures):
+            results.append(f.result())
+    results.sort(key=lambda r: r["pct"], reverse=True)
+    return results
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("command", choices=["info", "sweep", "score", "finish"])
+    ap.add_argument("unit")
+    ap.add_argument("src", nargs="?")
+    ap.add_argument("--out", default=str(ROOT / "build" / "scratch" / "unit"))
+    ap.add_argument("--results", help="results.json to append to (finish)")
+    args = ap.parse_args(argv)
+    out = Path(args.out)
+    unit = args.unit
+    if args.command == "info":
+        paths = M.unit_paths("main", unit)
+        print(f"unit {unit}")
+        print(f"  asm    {paths['asm']}")
+        size = paths["retail"].stat().st_size if paths["retail"].is_file() else 0
+        print(f"  retail {paths['retail']} ({size} bytes)")
+        print(f"  extab  {retail_extab(unit)}")
+        import split_data
+        syms = split_data.load_symbols()
+        want = split_data.referenced_data(paths["retail"], syms) if paths["retail"].is_file() else {}
+        for name, (sec, addr, sz) in sorted(want.items()):
+            print(f"  data   {name:32s} {sec:8s} 0x{addr:08X}+0x{sz:X}")
+        return 0
+    if not args.src:
+        print("analysis needs a source file")
+        return 2
+    src = Path(args.src)
+    if args.command == "score":
+        obj = out / f"{unit}__score.o"
+        out.mkdir(parents=True, exist_ok=True)
+        ok, log = M.build(src, obj, "GC/2.6", base_flags(unit, src))
+        if not ok:
+            print(log[-1000:])
+            return 1
+        r = M.score("main", unit, obj)
+        print(json.dumps({"pct": r["pct"], "sections": r["sections"],
+                          "promotable": r.get("promotable")}, indent=1))
+        return 0
+    results = sweep(unit, src, out)
+    for r in results[:8]:
+        print(f"{r['pct']:7.2f}  {r['compiler']:10s} {r['opt']:8s} "
+              f"{r.get('sections', {}).get('.text', '')} " +
+              ("promotable" if r.get("promotable") else ""))
+    best = results[0]
+    if args.command == "finish" and best["pct"]:
+        target = Path(args.results or out)
+        target.mkdir(parents=True, exist_ok=True)
+        ext = ".cp" if src.suffix.lower() in (".cp", ".cpp") else ".c"
+        (target / f"{unit}{ext}").write_text(src.read_text())
+        rec_path = target / "results.json"
+        recs = json.loads(rec_path.read_text()) if rec_path.is_file() else {}
+        recs[unit] = {"unit": unit, "pct": best["pct"], "promotable": best.get("promotable", False),
+                      "compiler": best["compiler"], "flags": best["opt"].split(),
+                      "sections": best.get("sections")}
+        rec_path.write_text(json.dumps(recs, indent=1, sort_keys=True) + "\n")
+        print(f"finished {unit}: {best['pct']:.2f}% with {best['compiler']} {best['opt']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
