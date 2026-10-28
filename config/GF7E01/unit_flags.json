@@ -26,6 +26,9 @@
  "auto_03_8001E258_text": [
   "-O2,p"
  ],
+ "auto_03_80115308_text": [
+  "-O3,p"
+ ],
  "auto_dtor_801EF350_text": [
   "-Cpp_exceptions",
   "on"
@@ -9163,6 +9166,10 @@
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_80159B4C": [
   "-i",
   "src/sdk/gx"
  ],
