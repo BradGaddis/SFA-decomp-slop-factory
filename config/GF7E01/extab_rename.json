@@ -2,8 +2,26 @@
  "auto_fn_80011760_text": [
   "@5=@etb_80005660"
  ],
+ "auto_fn_80011D4C_text": [
+  "@5=@etb_80005678"
+ ],
+ "auto_fn_8001295C_text": [
+  "@5=@etb_800056B8"
+ ],
  "auto_fn_80013228_text": [
   "@11=@etb_800056F0"
+ ],
+ "auto_fn_800135E8_text": [
+  "@5=@etb_800056F8"
+ ],
+ "auto_fn_800139B8_text": [
+  "@5=@etb_80005738"
+ ],
+ "auto_fn_80014A04_text": [
+  "@5=@etb_80005780"
+ ],
+ "auto_fn_80014E84_text": [
+  "@5=@etb_800057B8"
  ],
  "auto_fn_80016FA8_text": [
   "@19=@etb_80005850"
@@ -271,6 +289,9 @@
  ],
  "auto_fn_800C9ADC_text": [
   "@5=@etb_80007938"
+ ],
+ "auto_fn_800CDEC0_text": [
+  "@9=@etb_80007988"
  ],
  "auto_fn_800D3F50_text": [
   "@13=@etb_80007B28"

@@ -1265,8 +1265,8 @@
   "on"
  ],
  "auto_fn_80031188_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-i",
+  "include"
  ],
  "auto_fn_800312A0_text": [
   "-Cpp_exceptions",
@@ -9066,12 +9066,24 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "fn_8013BFB4": [
+  "-i",
+  "include"
+ ],
  "fn_8013F4BC": [
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
   "-i",
   "src/sdk/dvd"
+ ],
+ "fn_8014F1C0": [
+  "-i",
+  "include"
+ ],
+ "fn_80154B60": [
+  "-i",
+  "include"
  ],
  "fn_801567CC": [
   "-Iinclude",
@@ -9143,6 +9155,18 @@
   "-i",
   "src/sdk/gx"
  ],
+ "fn_8015B8F0": [
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801602AC": [
+  "-i",
+  "include"
+ ],
+ "fn_8016106C": [
+  "-i",
+  "include"
+ ],
  "fn_8017C2FC": [
   "-schedule",
   "off"
@@ -9158,12 +9182,24 @@
  "fn_801B209C": [
   "-O2,p"
  ],
+ "fn_801CB9E8": [
+  "-i",
+  "include"
+ ],
  "fn_801D0B94": [
   "-use_lmw_stmw",
   "on"
  ],
+ "fn_801D10B4": [
+  "-i",
+  "include"
+ ],
  "fn_801E082C": [
   "-use_lmw_stmw",
   "on"
+ ],
+ "fn_80200334": [
+  "-i",
+  "include"
  ]
 }
