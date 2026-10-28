@@ -32,11 +32,30 @@ from db import connect, init  # noqa: E402
 LIFT = ROOT / "build" / "scratch" / "lift"
 
 
+def normalized_asm(module: str, unit: str) -> Path:
+    """Return an m2c-friendly copy of the assembly (stwux frames canonicalized)."""
+    path = M.unit_paths(module, unit)["asm"]
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return path
+    if "stwux r1, r1" not in text:
+        return path
+    import normalize_stwux  # noqa: PLC0415
+    norm = normalize_stwux.normalize(text)
+    if not norm:
+        return path
+    out = ROOT / "build" / "scratch" / "norm_asm" / f"{module}__{unit}.s"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(norm)
+    return out
+
+
 def lift_text(module: str, unit: str) -> str | None:
     """Run m2c in-process and return the C text."""
     from m2c import main as m2c_main  # noqa: PLC0415
 
-    path = M.unit_paths(module, unit)["asm"]
+    path = normalized_asm(module, unit)
     buf = io.StringIO()
     old = sys.argv
     try:
@@ -63,7 +82,7 @@ def lift_text_gotos(module: str, unit: str) -> str | None:
     """Lift with goto-based bodies: different control-flow shape, same code."""
     from m2c import main as m2c_main  # noqa: PLC0415
 
-    path = M.unit_paths(module, unit)["asm"]
+    path = normalized_asm(module, unit)
     buf = io.StringIO()
     old = sys.argv
     try:
