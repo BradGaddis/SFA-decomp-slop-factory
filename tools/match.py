@@ -543,7 +543,10 @@ def reloc_types(obj: Path) -> dict[str, list[tuple[int, str]]]:
             continue
         m = re.match(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]{8})\s+(\S+)", line.strip())
         if m and cur:
-            out[cur].append((int(m.group(1), 16), m.group(3)))
+            # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while GNU as and
+            # MWCC >=1.3 record it at the instruction address. Both describe the
+            # same field, so compare at instruction granularity.
+            out[cur].append((int(m.group(1), 16) & ~3, m.group(3)))
     return out
 
 
@@ -562,7 +565,7 @@ def relocations(obj: Path) -> dict[str, list[str]]:
                      line.strip())
         if m and cur:
             off, info, rtype, symval, sym = m.groups()
-            out[cur].append(f"{off} {rtype} {sym}")
+            out[cur].append(f"{int(off, 16) & ~3:08X} {rtype} {sym}")
     return out
 
 

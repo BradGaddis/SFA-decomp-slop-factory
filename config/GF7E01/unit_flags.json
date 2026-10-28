@@ -1,4 +1,25 @@
 {
+ "DVDGetDriveStatus": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd"
+ ],
+ "GXInitFifoBase": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "GXSetCPUFifo": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
  "auto_dtor_801EF350_text": [
   "-Cpp_exceptions",
   "on"
@@ -9030,6 +9051,97 @@
  "auto_tu_801F14E8": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "cb": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd"
+ ],
+ "fn_8013B984": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd"
+ ],
+ "fn_8013F4BC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd"
+ ],
+ "fn_801567CC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_80157B00": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801580D4": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_80158264": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801585B0": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_80158654": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801587BC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801588B4": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801588E8": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_8015A288": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
  ],
  "fn_8017C2FC": [
   "-schedule",
