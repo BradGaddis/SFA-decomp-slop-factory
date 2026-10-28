@@ -20,6 +20,12 @@
   "-i",
   "src/sdk/gx"
  ],
+ "auto_03_8001D2E4_text": [
+  "-O2,p"
+ ],
+ "auto_03_8001E258_text": [
+  "-O2,p"
+ ],
  "auto_dtor_801EF350_text": [
   "-Cpp_exceptions",
   "on"
@@ -9070,6 +9076,10 @@
   "-i",
   "include"
  ],
+ "fn_8013ED84": [
+  "-i",
+  "src/sdk/gx"
+ ],
  "fn_8013F4BC": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -9089,6 +9099,14 @@
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_80156D74": [
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801571F8": [
   "-i",
   "src/sdk/gx"
  ],
