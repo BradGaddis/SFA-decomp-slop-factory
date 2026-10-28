@@ -1,13 +1,13 @@
 #include "types.h"
 
 extern "C" {
-M2C_UNK fn_800D6B68(void *, void *, f32);           /* extern */
-M2C_UNK fn_800D6CA0(void *);                        /* extern */
-M2C_UNK fn_800D6D7C(void *, void *, s32);           /* extern */
-M2C_UNK fn_800D6DB4(void *);                        /* extern */
-M2C_UNK fn_800D7534(M2C_UNK *, f32, f32);           /* extern */
-M2C_UNK fn_800EE27C(void *);                        /* extern */
-M2C_UNK fn_8018898C(M2C_UNK *, M2C_UNK);            /* extern */
+extern "C" M2C_UNK fn_800D6B68(void *, void *, f32);           /* extern */
+extern "C" M2C_UNK fn_800D6CA0(void *);                        /* extern */
+extern "C" M2C_UNK fn_800D6D7C(void *, void *, s32);           /* extern */
+extern "C" M2C_UNK fn_800D6DB4(void *);                        /* extern */
+extern "C" M2C_UNK fn_800D7534(M2C_UNK *, f32, f32);           /* extern */
+extern "C" M2C_UNK fn_800EE27C(void *);                        /* extern */
+extern "C" M2C_UNK fn_8018898C(M2C_UNK *, M2C_UNK);            /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80212980;
 __declspec(section ".data") extern M2C_UNK lbl_802FA0B0;
 extern void *lbl_8038625C;

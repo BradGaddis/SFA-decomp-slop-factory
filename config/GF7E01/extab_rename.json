@@ -44,6 +44,9 @@
  "auto_fn_8002075C_text": [
   "@9=@etb_80005BB0"
  ],
+ "auto_fn_80020C78_text": [
+  "@11=@etb_80005BD8"
+ ],
  "auto_fn_80020D1C_text": [
   "@8=@etb_80005BE0"
  ],
@@ -116,6 +119,9 @@
  "auto_fn_80042EFC_text": [
   "@5=@etb_80006370"
  ],
+ "auto_fn_800431DC_text": [
+  "@5=@etb_80006388"
+ ],
  "auto_fn_800446B8_text": [
   "@15=@etb_800063E0"
  ],
@@ -137,6 +143,12 @@
  "auto_fn_8005753C_text": [
   "@11=@etb_800066A0"
  ],
+ "auto_fn_800575CC_text": [
+  "@7=@etb_800066A8"
+ ],
+ "auto_fn_80057CE0_text": [
+  "@6=@etb_800066D8"
+ ],
  "auto_fn_80058534_text": [
   "@17=@etb_800066F8"
  ],
@@ -145,6 +157,9 @@
  ],
  "auto_fn_8005927C_text": [
   "@21=@etb_80006740"
+ ],
+ "auto_fn_8005E7EC_text": [
+  "@8=@etb_80006790"
  ],
  "auto_fn_80063C28_text": [
   "@5=@etb_80006890"
@@ -157,6 +172,9 @@
  ],
  "auto_fn_8006F3A0_text": [
   "@7=@etb_80006AB0"
+ ],
+ "auto_fn_80071544_text": [
+  "@9=@etb_80006B08"
  ],
  "auto_fn_800790F4_text": [
   "@9=@etb_80006C70"
@@ -239,6 +257,9 @@
  "auto_fn_800C3B24_text": [
   "@10=@etb_80007810"
  ],
+ "auto_fn_800C3E38_text": [
+  "@7=@etb_80007830"
+ ],
  "auto_fn_800C4068_text": [
   "@11=@eti_8000BFF8"
  ],
@@ -275,17 +296,35 @@
  "auto_fn_800F29A0_text": [
   "@5=@etb_80008000"
  ],
+ "auto_fn_800F55E8_text": [
+  "@7=@etb_80008068"
+ ],
  "auto_fn_800F66DC_text": [
   "@7=@etb_800080B0"
  ],
  "auto_fn_80104950_text": [
   "@8=@etb_800082C0"
  ],
+ "auto_fn_8010506C_text": [
+  "@6=@etb_800082E0"
+ ],
  "auto_fn_801050D8_text": [
   "@9=@etb_800082F0"
  ],
  "auto_fn_80107498_text": [
   "@23=@etb_80008370"
+ ],
+ "auto_fn_80107584_text": [
+  "@7=@etb_80008378"
+ ],
+ "auto_fn_8010A7D0_text": [
+  "@8=@etb_80008440"
+ ],
+ "auto_fn_8010E7A0_text": [
+  "@6=@etb_800084B8"
+ ],
+ "auto_fn_801136AC_text": [
+  "@8=@etb_800085A0"
  ],
  "auto_fn_80115634_text": [
   "@72=@etb_800085E8"
@@ -311,6 +350,18 @@
  "auto_fn_80123974_text": [
   "@5=@etb_800088E0"
  ],
+ "auto_fn_80123AE4_text": [
+  "@12=@etb_800088F0"
+ ],
+ "auto_fn_80124904_text": [
+  "@8=@etb_80008970"
+ ],
+ "auto_fn_80124CDC_text": [
+  "@8=@etb_80008980"
+ ],
+ "auto_fn_80125138_text": [
+  "@8=@etb_800089A0"
+ ],
  "auto_fn_8012610C_text": [
   "@7=@etb_800089E0"
  ],
@@ -322,6 +373,9 @@
  ],
  "auto_fn_80126DCC_text": [
   "@11=@etb_80008A30"
+ ],
+ "auto_fn_80127158_text": [
+  "@6=@etb_80008A48"
  ],
  "auto_fn_80127190_text": [
   "@24=@etb_80008A50"

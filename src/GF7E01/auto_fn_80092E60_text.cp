@@ -5,10 +5,10 @@ typedef struct Blk {
 } Blk;
 
 extern "C" {
-void fn_80011CCC(void *, u32);
-void fn_8015D214(void *);
-void fn_80166408(u32, u32);
-void fn_80162468(u32, void *, Blk *);
+extern "C" void fn_80011CCC(void *, u32);
+extern "C" void fn_8015D214(void *);
+extern "C" void fn_80166408(u32, u32);
+extern "C" void fn_80162468(u32, void *, Blk *);
 __declspec(section ".data") extern u8 lbl_802CD650[];
 __declspec(section ".data") extern u32 lbl_802CAE80[];
 __declspec(section ".data") extern u8 lbl_802CAFF0[];

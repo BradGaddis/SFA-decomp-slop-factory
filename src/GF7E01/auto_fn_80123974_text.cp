@@ -2,7 +2,7 @@ extern "C" {
 #include "types.h"
 
 extern M2C_UNK lbl_80385760;
-extern u32 fn_8001295C(u32, u32, u32);
+extern "C" u32 fn_8001295C(u32, u32, u32);
 
 u32 fn_80123974(u32 arg0, u32 arg1, u32 arg2) {
     s16 sp8[3];

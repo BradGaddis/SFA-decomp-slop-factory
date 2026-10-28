@@ -2,7 +2,7 @@
 
 extern "C" {
 
-extern void fn_80091A44(s32, s32, s32, s32, u32, f32, f32);
+extern "C" void fn_80091A44(s32, s32, s32, s32, u32, f32, f32);
 
 typedef struct Elem {
     u8 pad[0x1C];

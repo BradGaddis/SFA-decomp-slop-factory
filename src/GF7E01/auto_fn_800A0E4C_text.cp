@@ -5,8 +5,8 @@ extern u32 lbl_80385FC8;
 extern u32 lbl_80385FCC;
 extern u32 lbl_80385FD0;
 extern u32 lbl_80385FD4;
-extern void fn_80090060(u32, u32);
-extern u32 fn_80090154(u32, u32, u32);
+extern "C" void fn_80090060(u32, u32);
+extern "C" u32 fn_80090154(u32, u32, u32);
 }
 
 extern "C" u32 fn_800A0E4C(u32 arg0, u32 arg1) {

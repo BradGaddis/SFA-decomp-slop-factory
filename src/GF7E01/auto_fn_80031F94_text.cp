@@ -2,7 +2,7 @@
 
 extern "C" {
 extern const volatile f32 lbl_80387308;
-extern u32 fn_8015F100(f32, f32);
+extern "C" u32 fn_8015F100(f32, f32);
 }
 
 extern "C" u32 fn_80031F94(f32 farg0, f32 farg1) {

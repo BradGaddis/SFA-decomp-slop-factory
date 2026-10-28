@@ -20,7 +20,7 @@ typedef struct Rec {
 } Rec;
 
 extern "C" {
-s32 fn_80194654(u32, u32, u32, u32, u32);
+extern "C" s32 fn_80194654(u32, u32, u32, u32, u32);
 __declspec(section ".data") extern Rec lbl_8029C640[];
 extern s32 lbl_80385C40;
 extern s32 lbl_80385C48;
