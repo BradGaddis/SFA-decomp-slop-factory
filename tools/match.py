@@ -43,7 +43,7 @@ CFLAGS = [
     "-fp", "hardware", "-Cpp_exceptions", "off", "-O4,p", "-inline", "auto",
     "-pragma", "cats off", "-pragma", "warn_notinlined off", "-maxerrors", "1",
     "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse",
-    "-multibyte", "-DNDEBUG=1", "-i", str(ROOT / "include"),
+    "-multibyte", "-use_lmw_stmw", "on", "-DNDEBUG=1", "-i", str(ROOT / "include"),
 ]
 
 MW_VERSIONS = ["GC/2.6", "GC/1.3.2", "GC/1.2.5n", "GC/2.0", "GC/1.3"]

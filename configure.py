@@ -210,6 +210,7 @@ cflags_base = [
     "-fp_contract on",
     "-str reuse",
     "-multibyte",
+    "-use_lmw_stmw on",
     "-i include",
     f"-i build/{config.version}/include",
     f"-DBUILD_VERSION={version_num}",
