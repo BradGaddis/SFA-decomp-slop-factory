@@ -9030,5 +9030,16 @@
  "auto_tu_801F14E8": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_8017C2FC": [
+  "-schedule",
+  "off"
+ ],
+ "fn_8017C3F0": [
+  "-schedule",
+  "off"
+ ],
+ "fn_801B209C": [
+  "-O2,p"
  ]
 }
