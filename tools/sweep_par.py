@@ -113,8 +113,20 @@ def lift_text_variant(module: str, unit: str, extra_args: list[str]) -> str | No
     return '#include "types.h"\n\n' + M.sanitize_source(text, module)
 
 
+def blacklisted(unit: str) -> bool:
+    path = ROOT / "config" / "GF7E01" / "blacklist.json"
+    if not path.is_file():
+        return False
+    try:
+        return unit in json.loads(path.read_text()).get("units", [])
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def work(task: tuple[str, str, str]) -> dict:
     module, unit, compiler = task
+    if blacklisted(unit):
+        return {"module": module, "unit": unit, "stage": "lift", "why": "blacklisted"}
     cpath = LIFT / f"{module}__{unit}.c"
     obj = LIFT / f"{module}__{unit}.o"
     try:

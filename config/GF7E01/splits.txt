@@ -16,14 +16,1808 @@ Sections:
 sdk_os_OSExec_c:
 	.text       start:0x801306B0 end:0x801306F0
 
+fn_801306F0:
+	.text       start:0x801306F0 end:0x801307B4
+
+fn_801307B4:
+	.text       start:0x801307B4 end:0x80130C38
+
+fn_80130C38:
+	.text       start:0x80130C38 end:0x80130DD4
+
+fn_80130DD4:
+	.text       start:0x80130DD4 end:0x801311B0
+
+fn_801311B0:
+	.text       start:0x801311B0 end:0x801312AC
+
+fn_801312AC:
+	.text       start:0x801312AC end:0x80131484
+
+fn_80131484:
+	.text       start:0x80131484 end:0x80131A64
+
+fn_80131A64:
+	.text       start:0x80131A64 end:0x80131BD8
+
+fn_80131BD8:
+	.text       start:0x80131BD8 end:0x80131D4C
+
+fn_80131D4C:
+	.text       start:0x80131D4C end:0x80131DB0
+
+fn_80131DB0:
+	.text       start:0x80131DB0 end:0x801320D4
+
+fn_801320D4:
+	.text       start:0x801320D4 end:0x80132214
+
+fn_80132214:
+	.text       start:0x80132214 end:0x80132350
+
+fn_80132350:
+	.text       start:0x80132350 end:0x801325F0
+
+fn_801325F0:
+	.text       start:0x801325F0 end:0x8013299C
+
+fn_8013299C:
+	.text       start:0x8013299C end:0x80132BA8
+
+fn_80132BA8:
+	.text       start:0x80132BA8 end:0x80132D18
+
+fn_80132D18:
+	.text       start:0x80132D18 end:0x80132DEC
+
+OSDisableInterrupts:
+	.text       start:0x80132DEC end:0x80132E00
+
+OSEnableInterrupts:
+	.text       start:0x80132E00 end:0x80132E14
+
+OSRestoreInterrupts:
+	.text       start:0x80132E14 end:0x80132E38
+
+__OSSetInterruptHandler:
+	.text       start:0x80132E38 end:0x80132E54
+
+fn_80132E54:
+	.text       start:0x80132E54 end:0x80132E68
+
+__OSInterruptInit:
+	.text       start:0x80132E68 end:0x80132EDC
+
+fn_80132EDC:
+	.text       start:0x80132EDC end:0x801331B4
+
+__OSMaskInterrupts:
+	.text       start:0x801331B4 end:0x8013323C
+
+__OSUnmaskInterrupts:
+	.text       start:0x8013323C end:0x801332C4
+
+fn_801332C4:
+	.text       start:0x801332C4 end:0x80133608
+
+ExternalInterruptHandler:
+	.text       start:0x80133608 end:0x80133658
+
+fn_80133658:
+	.text       start:0x80133658 end:0x8013365C
+
+fn_8013365C:
+	.text       start:0x8013365C end:0x80133660
+
+fn_80133660:
+	.text       start:0x80133660 end:0x8013391C
+
+fn_8013391C:
+	.text       start:0x8013391C end:0x80133BFC
+
+fn_80133BFC:
+	.text       start:0x80133BFC end:0x80133C20
+
+fn_80133C20:
+	.text       start:0x80133C20 end:0x80133E58
+
+fn_80133E58:
+	.text       start:0x80133E58 end:0x8013402C
+
 sdk_os_OSLink_c:
 	.text       start:0x8013402C end:0x80134044
 
 sdk_os_OSTime_c:
 	.text       start:0x80136FA8 end:0x8013702C
 
+fn_8013702C:
+	.text       start:0x8013702C end:0x801371C8
+
+fn_801371C8:
+	.text       start:0x801371C8 end:0x801373CC
+
+__init_user:
+	.text       start:0x801373CC end:0x801373EC
+
+__init_cpp:
+	.text       start:0x801373EC end:0x80137440
+
+_ExitProcess:
+	.text       start:0x80137440 end:0x80137460
+
+SetExiInterruptMask:
+	.text       start:0x80137460 end:0x80137554
+
+EXIImm:
+	.text       start:0x80137554 end:0x801377B0
+
+fn_801377B0:
+	.text       start:0x801377B0 end:0x80137850
+
+EXIDma:
+	.text       start:0x80137850 end:0x8013793C
+
+EXISync:
+	.text       start:0x8013793C end:0x80137B88
+
+EXIClearInterrupts:
+	.text       start:0x80137B88 end:0x80137BD0
+
+fn_80137BD0:
+	.text       start:0x80137BD0 end:0x80137C4C
+
+__EXIProbe:
+	.text       start:0x80137C4C end:0x80137DC0
+
+fn_80137DC0:
+	.text       start:0x80137DC0 end:0x80137E40
+
+fn_80137E40:
+	.text       start:0x80137E40 end:0x80137EF4
+
+fn_80137EF4:
+	.text       start:0x80137EF4 end:0x80138000
+
+fn_80138000:
+	.text       start:0x80138000 end:0x801380BC
+
+EXISelect:
+	.text       start:0x801380BC end:0x801381E8
+
+EXIDeselect:
+	.text       start:0x801381E8 end:0x801382F8
+
+EXIIntrruptHandler:
+	.text       start:0x801382F8 end:0x801383C0
+
+TCIntrruptHandler:
+	.text       start:0x801383C0 end:0x801385D8
+
+EXTIntrruptHandler:
+	.text       start:0x801385D8 end:0x801386A8
+
+EXIInit:
+	.text       start:0x801386A8 end:0x8013887C
+
+EXILock:
+	.text       start:0x8013887C end:0x80138970
+
+EXIUnlock:
+	.text       start:0x80138970 end:0x80138A4C
+
+fn_80138A4C:
+	.text       start:0x80138A4C end:0x80138A64
+
+UnlockedHandler:
+	.text       start:0x80138A64 end:0x80138A8C
+
+EXIGetID:
+	.text       start:0x80138A8C end:0x80138E3C
+
+fn_80138E3C:
+	.text       start:0x80138E3C end:0x80138FC8
+
+__OSEnableBarnacle:
+	.text       start:0x80138FC8 end:0x80139184
+
+fn_80139184:
+	.text       start:0x80139184 end:0x801391F4
+
+fn_801391F4:
+	.text       start:0x801391F4 end:0x801393F4
+
+fn_801393F4:
+	.text       start:0x801393F4 end:0x80139414
+
+fn_80139414:
+	.text       start:0x80139414 end:0x80139450
+
+fn_80139450:
+	.text       start:0x80139450 end:0x8013974C
+
+SIInterruptHandler:
+	.text       start:0x8013974C end:0x80139A90
+
+fn_80139A90:
+	.text       start:0x80139A90 end:0x80139B28
+
+fn_80139B28:
+	.text       start:0x80139B28 end:0x80139BF4
+
+fn_80139BF4:
+	.text       start:0x80139BF4 end:0x80139CE8
+
+SIInit:
+	.text       start:0x80139CE8 end:0x80139D9C
+
+fn_80139D9C:
+	.text       start:0x80139D9C end:0x80139FA8
+
+fn_80139FA8:
+	.text       start:0x80139FA8 end:0x8013A024
+
+fn_8013A024:
+	.text       start:0x8013A024 end:0x8013A038
+
+fn_8013A038:
+	.text       start:0x8013A038 end:0x8013A048
+
+SISetXY:
+	.text       start:0x8013A048 end:0x8013A0B4
+
+fn_8013A0B4:
+	.text       start:0x8013A0B4 end:0x8013A150
+
+fn_8013A150:
+	.text       start:0x8013A150 end:0x8013A1BC
+
+fn_8013A1BC:
+	.text       start:0x8013A1BC end:0x8013A290
+
+fn_8013A290:
+	.text       start:0x8013A290 end:0x8013A354
+
+fn_8013A354:
+	.text       start:0x8013A354 end:0x8013A3E0
+
+SITransfer:
+	.text       start:0x8013A3E0 end:0x8013A54C
+
+GetTypeCallback:
+	.text       start:0x8013A54C end:0x8013A7E4
+
+SIGetType:
+	.text       start:0x8013A7E4 end:0x8013A9A8
+
+fn_8013A9A8:
+	.text       start:0x8013A9A8 end:0x8013AAE4
+
+SISetSamplingRate:
+	.text       start:0x8013AAE4 end:0x8013ABC8
+
+fn_8013ABC8:
+	.text       start:0x8013ABC8 end:0x8013ABEC
+
+DBInit:
+	.text       start:0x8013ABEC end:0x8013AC14
+
+fn_8013AC14:
+	.text       start:0x8013AC14 end:0x8013AC5C
+
+__DBExceptionDestination:
+	.text       start:0x8013AC5C end:0x8013AC6C
+
+__DBIsExceptionMarked:
+	.text       start:0x8013AC6C end:0x8013AC88
+
+DBPrintf:
+	.text       start:0x8013AC88 end:0x8013ACD8
+
+fn_8013ACD8:
+	.text       start:0x8013ACD8 end:0x8013AD04
+
+fn_8013AD04:
+	.text       start:0x8013AD04 end:0x8013ADD0
+
+fn_8013ADD0:
+	.text       start:0x8013ADD0 end:0x8013AE04
+
+fn_8013AE04:
+	.text       start:0x8013AE04 end:0x8013AE2C
+
+fn_8013AE2C:
+	.text       start:0x8013AE2C end:0x8013AFB8
+
+fn_8013AFB8:
+	.text       start:0x8013AFB8 end:0x8013B084
+
+fn_8013B084:
+	.text       start:0x8013B084 end:0x8013B10C
+
+fn_8013B10C:
+	.text       start:0x8013B10C end:0x8013B160
+
+fn_8013B160:
+	.text       start:0x8013B160 end:0x8013B230
+
+fn_8013B230:
+	.text       start:0x8013B230 end:0x8013B2C8
+
+fn_8013B2C8:
+	.text       start:0x8013B2C8 end:0x8013B2EC
+
+fn_8013B2EC:
+	.text       start:0x8013B2EC end:0x8013B330
+
+fn_8013B330:
+	.text       start:0x8013B330 end:0x8013B350
+
+fn_8013B350:
+	.text       start:0x8013B350 end:0x8013B38C
+
+fn_8013B38C:
+	.text       start:0x8013B38C end:0x8013B460
+
+__DVDInitWA:
+	.text       start:0x8013B460 end:0x8013B4A0
+
+__DVDInterruptHandler:
+	.text       start:0x8013B4A0 end:0x8013B780
+
+fn_8013B780:
+	.text       start:0x8013B780 end:0x8013B804
+
+AlarmHandlerForTimeout:
+	.text       start:0x8013B804 end:0x8013B874
+
+fn_8013B874:
+	.text       start:0x8013B874 end:0x8013B984
+
+fn_8013B984:
+	.text       start:0x8013B984 end:0x8013BA04
+
+fn_8013BA04:
+	.text       start:0x8013BA04 end:0x8013BC9C
+
+fn_8013BC9C:
+	.text       start:0x8013BC9C end:0x8013BD30
+
+DVDLowWaitCoverClose:
+	.text       start:0x8013BD30 end:0x8013BD5C
+
+fn_8013BD5C:
+	.text       start:0x8013BD5C end:0x8013BE00
+
+DVDLowStopMotor:
+	.text       start:0x8013BE00 end:0x8013BE8C
+
+fn_8013BE8C:
+	.text       start:0x8013BE8C end:0x8013BF18
+
+fn_8013BF18:
+	.text       start:0x8013BF18 end:0x8013BFB4
+
+fn_8013BFB4:
+	.text       start:0x8013BFB4 end:0x8013C04C
+
+fn_8013C04C:
+	.text       start:0x8013C04C end:0x8013C0D8
+
+fn_8013C0D8:
+	.text       start:0x8013C0D8 end:0x8013C174
+
+DVDLowReset:
+	.text       start:0x8013C174 end:0x8013C230
+
+fn_8013C230:
+	.text       start:0x8013C230 end:0x8013C244
+
+fn_8013C244:
+	.text       start:0x8013C244 end:0x8013C260
+
+__DVDLowSetWAType:
+	.text       start:0x8013C260 end:0x8013C2A4
+
+fn_8013C2A4:
+	.text       start:0x8013C2A4 end:0x8013C2DC
+
+__DVDFSInit:
+	.text       start:0x8013C2DC end:0x8013C314
+
+fn_8013C314:
+	.text       start:0x8013C314 end:0x8013C608
+
+fn_8013C608:
+	.text       start:0x8013C608 end:0x8013C67C
+
+fn_8013C67C:
+	.text       start:0x8013C67C end:0x8013C6A0
+
+fn_8013C6A0:
+	.text       start:0x8013C6A0 end:0x8013C760
+
+fn_8013C760:
+	.text       start:0x8013C760 end:0x8013C790
+
+fn_8013C790:
+	.text       start:0x8013C790 end:0x8013C8A8
+
+fn_8013C8A8:
+	.text       start:0x8013C8A8 end:0x8013C8CC
+
+fn_8013C8CC:
+	.text       start:0x8013C8CC end:0x8013C964
+
+fn_8013C964:
+	.text       start:0x8013C964 end:0x8013C994
+
+fn_8013C994:
+	.text       start:0x8013C994 end:0x8013CA40
+
+fn_8013CA40:
+	.text       start:0x8013CA40 end:0x8013CA64
+
+fn_8013CA64:
+	.text       start:0x8013CA64 end:0x8013CAD0
+
+fn_8013CAD0:
+	.text       start:0x8013CAD0 end:0x8013CAD4
+
+DVDInit:
+	.text       start:0x8013CAD4 end:0x8013CBAC
+
+fn_8013CBAC:
+	.text       start:0x8013CBAC end:0x8013CC40
+
+fn_8013CC40:
+	.text       start:0x8013CC40 end:0x8013CCC0
+
+cbForStateError:
+	.text       start:0x8013CCC0 end:0x8013CD6C
+
+fn_8013CD6C:
+	.text       start:0x8013CD6C end:0x8013CDA0
+
+fn_8013CDA0:
+	.text       start:0x8013CDA0 end:0x8013CDC8
+
+fn_8013CDC8:
+	.text       start:0x8013CDC8 end:0x8013CE7C
+
+fn_8013CE7C:
+	.text       start:0x8013CE7C end:0x8013D0E0
+
+fn_8013D0E0:
+	.text       start:0x8013D0E0 end:0x8013D13C
+
+fn_8013D13C:
+	.text       start:0x8013D13C end:0x8013D1BC
+
+fn_8013D1BC:
+	.text       start:0x8013D1BC end:0x8013D1E4
+
+fn_8013D1E4:
+	.text       start:0x8013D1E4 end:0x8013D324
+
+fn_8013D324:
+	.text       start:0x8013D324 end:0x8013D404
+
+fn_8013D404:
+	.text       start:0x8013D404 end:0x8013D438
+
+fn_8013D438:
+	.text       start:0x8013D438 end:0x8013D46C
+
+fn_8013D46C:
+	.text       start:0x8013D46C end:0x8013D4D4
+
+fn_8013D4D4:
+	.text       start:0x8013D4D4 end:0x8013D50C
+
+fn_8013D50C:
+	.text       start:0x8013D50C end:0x8013D608
+
+fn_8013D608:
+	.text       start:0x8013D608 end:0x8013D6E0
+
+fn_8013D6E0:
+	.text       start:0x8013D6E0 end:0x8013D7D0
+
+AlarmHandler:
+	.text       start:0x8013D7D0 end:0x8013D814
+
+fn_8013D814:
+	.text       start:0x8013D814 end:0x8013D8E8
+
+fn_8013D8E8:
+	.text       start:0x8013D8E8 end:0x8013D918
+
+fn_8013D918:
+	.text       start:0x8013D918 end:0x8013D97C
+
+fn_8013D97C:
+	.text       start:0x8013D97C end:0x8013D9A4
+
+cbForStateMotorStopped:
+	.text       start:0x8013D9A4 end:0x8013DA90
+
+stateReady:
+	.text       start:0x8013DA90 end:0x8013DD78
+
+stateBusy:
+	.text       start:0x8013DD78 end:0x8013E0B8
+
+fn_8013E0B8:
+	.text       start:0x8013E0B8 end:0x8013E710
+
+fn_8013E710:
+	.text       start:0x8013E710 end:0x8013E7EC
+
+fn_8013E7EC:
+	.text       start:0x8013E7EC end:0x8013E8B8
+
+fn_8013E8B8:
+	.text       start:0x8013E8B8 end:0x8013E988
+
+DVDReadDiskID:
+	.text       start:0x8013E988 end:0x8013EA5C
+
+fn_8013EA5C:
+	.text       start:0x8013EA5C end:0x8013EB18
+
+DVDInquiryAsync:
+	.text       start:0x8013EB18 end:0x8013EBE8
+
+DVDReset:
+	.text       start:0x8013EBE8 end:0x8013EC2C
+
+fn_8013EC2C:
+	.text       start:0x8013EC2C end:0x8013EC78
+
+DVDGetDriveStatus:
+	.text       start:0x8013EC78 end:0x8013ED24
+
+fn_8013ED24:
+	.text       start:0x8013ED24 end:0x8013ED34
+
+fn_8013ED34:
+	.text       start:0x8013ED34 end:0x8013ED84
+
+fn_8013ED84:
+	.text       start:0x8013ED84 end:0x8013F000
+
+fn_8013F000:
+	.text       start:0x8013F000 end:0x8013F0AC
+
+fn_8013F0AC:
+	.text       start:0x8013F0AC end:0x8013F0D0
+
+fn_8013F0D0:
+	.text       start:0x8013F0D0 end:0x8013F0D8
+
+fn_8013F0D8:
+	.text       start:0x8013F0D8 end:0x8013F1D0
+
+fn_8013F1D0:
+	.text       start:0x8013F1D0 end:0x8013F2EC
+
+fn_8013F2EC:
+	.text       start:0x8013F2EC end:0x8013F324
+
+__DVDClearWaitingQueue:
+	.text       start:0x8013F324 end:0x8013F35C
+
+__DVDPushWaitingQueue:
+	.text       start:0x8013F35C end:0x8013F3C4
+
+__DVDPopWaitingQueue:
+	.text       start:0x8013F3C4 end:0x8013F464
+
+__DVDCheckWaitingQueue:
+	.text       start:0x8013F464 end:0x8013F4BC
+
+fn_8013F4BC:
+	.text       start:0x8013F4BC end:0x8013F51C
+
+ErrorCode2Num:
+	.text       start:0x8013F51C end:0x8013F638
+
+__DVDStoreErrorCode:
+	.text       start:0x8013F638 end:0x8013F6B4
+
+fn_8013F6B4:
+	.text       start:0x8013F6B4 end:0x8013F7AC
+
+fn_8013F7AC:
+	.text       start:0x8013F7AC end:0x8013F838
+
+fn_8013F838:
+	.text       start:0x8013F838 end:0x8013F8A8
+
+fn_8013F8A8:
+	.text       start:0x8013F8A8 end:0x8013F8D8
+
+cb:
+	.text       start:0x8013F8D8 end:0x8013F9B0
+
+__fstLoad:
+	.text       start:0x8013F9B0 end:0x8013FB18
+
+fn_8013FB18:
+	.text       start:0x8013FB18 end:0x8013FD8C
+
+fn_8013FD8C:
+	.text       start:0x8013FD8C end:0x8013FDD0
+
+fn_8013FDD0:
+	.text       start:0x8013FDD0 end:0x8013FE14
+
+fn_8013FE14:
+	.text       start:0x8013FE14 end:0x8013FEBC
+
+fn_8013FEBC:
+	.text       start:0x8013FEBC end:0x801400C0
+
+fn_801400C0:
+	.text       start:0x801400C0 end:0x80140570
+
+fn_80140570:
+	.text       start:0x80140570 end:0x801405C4
+
+fn_801405C4:
+	.text       start:0x801405C4 end:0x80140898
+
+fn_80140898:
+	.text       start:0x80140898 end:0x80140A38
+
+fn_80140A38:
+	.text       start:0x80140A38 end:0x80141240
+
+fn_80141240:
+	.text       start:0x80141240 end:0x801415D4
+
+fn_801415D4:
+	.text       start:0x801415D4 end:0x80141704
+
+fn_80141704:
+	.text       start:0x80141704 end:0x80141770
+
+fn_80141770:
+	.text       start:0x80141770 end:0x801417EC
+
+fn_801417EC:
+	.text       start:0x801417EC end:0x801417F4
+
+fn_801417F4:
+	.text       start:0x801417F4 end:0x80141830
+
+fn_80141830:
+	.text       start:0x80141830 end:0x80141898
+
+fn_80141898:
+	.text       start:0x80141898 end:0x80141934
+
+fn_80141934:
+	.text       start:0x80141934 end:0x801419CC
+
+VIGetTvFormat:
+	.text       start:0x801419CC end:0x80141A34
+
+fn_80141A34:
+	.text       start:0x80141A34 end:0x80141A70
+
+fn_80141A70:
+	.text       start:0x80141A70 end:0x80141C8C
+
+fn_80141C8C:
+	.text       start:0x80141C8C end:0x80141CEC
+
+fn_80141CEC:
+	.text       start:0x80141CEC end:0x80141E90
+
+fn_80141E90:
+	.text       start:0x80141E90 end:0x80141F54
+
+fn_80141F54:
+	.text       start:0x80141F54 end:0x80142020
+
+fn_80142020:
+	.text       start:0x80142020 end:0x801420F8
+
+fn_801420F8:
+	.text       start:0x801420F8 end:0x80142424
+
+fn_80142424:
+	.text       start:0x80142424 end:0x80142564
+
+fn_80142564:
+	.text       start:0x80142564 end:0x80142674
+
+fn_80142674:
+	.text       start:0x80142674 end:0x80142788
+
+fn_80142788:
+	.text       start:0x80142788 end:0x801428D8
+
+fn_801428D8:
+	.text       start:0x801428D8 end:0x80142BD8
+
+fn_80142BD8:
+	.text       start:0x80142BD8 end:0x80142CA4
+
+fn_80142CA4:
+	.text       start:0x80142CA4 end:0x80142D5C
+
+fn_80142D5C:
+	.text       start:0x80142D5C end:0x80142DBC
+
+fn_80142DBC:
+	.text       start:0x80142DBC end:0x80142F30
+
+fn_80142F30:
+	.text       start:0x80142F30 end:0x801430A4
+
+fn_801430A4:
+	.text       start:0x801430A4 end:0x80143514
+
+fn_80143514:
+	.text       start:0x80143514 end:0x801435D0
+
+fn_801435D0:
+	.text       start:0x801435D0 end:0x80143630
+
+fn_80143630:
+	.text       start:0x80143630 end:0x80143684
+
 sdk_pad_Pad_c:
 	.text       start:0x80143684 end:0x80143700
+
+fn_80143700:
+	.text       start:0x80143700 end:0x80143744
+
+fn_80143744:
+	.text       start:0x80143744 end:0x801437CC
+
+fn_801437CC:
+	.text       start:0x801437CC end:0x801437DC
+
+fn_801437DC:
+	.text       start:0x801437DC end:0x801437F4
+
+fn_801437F4:
+	.text       start:0x801437F4 end:0x801437FC
+
+fn_801437FC:
+	.text       start:0x801437FC end:0x801438D4
+
+fn_801438D4:
+	.text       start:0x801438D4 end:0x801438E4
+
+fn_801438E4:
+	.text       start:0x801438E4 end:0x801439C4
+
+fn_801439C4:
+	.text       start:0x801439C4 end:0x801439D8
+
+fn_801439D8:
+	.text       start:0x801439D8 end:0x80143AAC
+
+fn_80143AAC:
+	.text       start:0x80143AAC end:0x80143ABC
+
+fn_80143ABC:
+	.text       start:0x80143ABC end:0x80143AD8
+
+fn_80143AD8:
+	.text       start:0x80143AD8 end:0x80143AE8
+
+fn_80143AE8:
+	.text       start:0x80143AE8 end:0x80143B04
+
+fn_80143B04:
+	.text       start:0x80143B04 end:0x80143B14
+
+fn_80143B14:
+	.text       start:0x80143B14 end:0x80143C80
+
+fn_80143C80:
+	.text       start:0x80143C80 end:0x80143CFC
+
+fn_80143CFC:
+	.text       start:0x80143CFC end:0x80143DA8
+
+fn_80143DA8:
+	.text       start:0x80143DA8 end:0x80143E00
+
+fn_80143E00:
+	.text       start:0x80143E00 end:0x80143FE4
+
+fn_80143FE4:
+	.text       start:0x80143FE4 end:0x80144028
+
+fn_80144028:
+	.text       start:0x80144028 end:0x80144064
+
+fn_80144064:
+	.text       start:0x80144064 end:0x80144154
+
+fn_80144154:
+	.text       start:0x80144154 end:0x801441BC
+
+fn_801441BC:
+	.text       start:0x801441BC end:0x80144230
+
+fn_80144230:
+	.text       start:0x80144230 end:0x801442F4
+
+fn_801442F4:
+	.text       start:0x801442F4 end:0x801442FC
+
+fn_801442FC:
+	.text       start:0x801442FC end:0x80144374
+
+fn_80144374:
+	.text       start:0x80144374 end:0x80144394
+
+fn_80144394:
+	.text       start:0x80144394 end:0x801443A4
+
+fn_801443A4:
+	.text       start:0x801443A4 end:0x80145B98
+
+fn_80145B98:
+	.text       start:0x80145B98 end:0x80145C98
+
+fn_80145C98:
+	.text       start:0x80145C98 end:0x80145C9C
+
+fn_80145C9C:
+	.text       start:0x80145C9C end:0x80145D68
+
+fn_80145D68:
+	.text       start:0x80145D68 end:0x80145DD8
+
+fn_80145DD8:
+	.text       start:0x80145DD8 end:0x80145F34
+
+fn_80145F34:
+	.text       start:0x80145F34 end:0x80145F58
+
+fn_80145F58:
+	.text       start:0x80145F58 end:0x80145FA4
+
+fn_80145FA4:
+	.text       start:0x80145FA4 end:0x80145FBC
+
+fn_80145FBC:
+	.text       start:0x80145FBC end:0x80146030
+
+fn_80146030:
+	.text       start:0x80146030 end:0x801460E4
+
+fn_801460E4:
+	.text       start:0x801460E4 end:0x80146104
+
+fn_80146104:
+	.text       start:0x80146104 end:0x80146114
+
+fn_80146114:
+	.text       start:0x80146114 end:0x80146130
+
+fn_80146130:
+	.text       start:0x80146130 end:0x801461C4
+
+fn_801461C4:
+	.text       start:0x801461C4 end:0x80146244
+
+fn_80146244:
+	.text       start:0x80146244 end:0x801463B8
+
+fn_801463B8:
+	.text       start:0x801463B8 end:0x8014649C
+
+fn_8014649C:
+	.text       start:0x8014649C end:0x801464D0
+
+fn_801464D0:
+	.text       start:0x801464D0 end:0x801464F0
+
+fn_801464F0:
+	.text       start:0x801464F0 end:0x8014650C
+
+fn_8014650C:
+	.text       start:0x8014650C end:0x8014652C
+
+fn_8014652C:
+	.text       start:0x8014652C end:0x8014654C
+
+fn_8014654C:
+	.text       start:0x8014654C end:0x8014656C
+
+fn_8014656C:
+	.text       start:0x8014656C end:0x801465A0
+
+fn_801465A0:
+	.text       start:0x801465A0 end:0x801465BC
+
+fn_801465BC:
+	.text       start:0x801465BC end:0x801465D8
+
+fn_801465D8:
+	.text       start:0x801465D8 end:0x801465F4
+
+fn_801465F4:
+	.text       start:0x801465F4 end:0x80146830
+
+fn_80146830:
+	.text       start:0x80146830 end:0x8014683C
+
+fn_8014683C:
+	.text       start:0x8014683C end:0x80146848
+
+fn_80146848:
+	.text       start:0x80146848 end:0x80146850
+
+fn_80146850:
+	.text       start:0x80146850 end:0x8014688C
+
+fn_8014688C:
+	.text       start:0x8014688C end:0x80146F3C
+
+fn_80146F3C:
+	.text       start:0x80146F3C end:0x80146F60
+
+fn_80146F60:
+	.text       start:0x80146F60 end:0x80146F74
+
+fn_80146F74:
+	.text       start:0x80146F74 end:0x80146F7C
+
+fn_80146F7C:
+	.text       start:0x80146F7C end:0x80147134
+
+fn_80147134:
+	.text       start:0x80147134 end:0x801471F0
+
+fn_801471F0:
+	.text       start:0x801471F0 end:0x801471FC
+
+fn_801471FC:
+	.text       start:0x801471FC end:0x80147254
+
+fn_80147254:
+	.text       start:0x80147254 end:0x80147280
+
+fn_80147280:
+	.text       start:0x80147280 end:0x8014734C
+
+fn_8014734C:
+	.text       start:0x8014734C end:0x801476EC
+
+fn_801476EC:
+	.text       start:0x801476EC end:0x80147730
+
+fn_80147730:
+	.text       start:0x80147730 end:0x8014773C
+
+fn_8014773C:
+	.text       start:0x8014773C end:0x80147B34
+
+fn_80147B34:
+	.text       start:0x80147B34 end:0x80147B60
+
+fn_80147B60:
+	.text       start:0x80147B60 end:0x80147BF4
+
+fn_80147BF4:
+	.text       start:0x80147BF4 end:0x80147BFC
+
+fn_80147BFC:
+	.text       start:0x80147BFC end:0x80148348
+
+fn_80148348:
+	.text       start:0x80148348 end:0x801485C0
+
+fn_801485C0:
+	.text       start:0x801485C0 end:0x801485CC
+
+fn_801485CC:
+	.text       start:0x801485CC end:0x80148610
+
+fn_80148610:
+	.text       start:0x80148610 end:0x80148814
+
+fn_80148814:
+	.text       start:0x80148814 end:0x801488D8
+
+fn_801488D8:
+	.text       start:0x801488D8 end:0x80148934
+
+fn_80148934:
+	.text       start:0x80148934 end:0x80148980
+
+fn_80148980:
+	.text       start:0x80148980 end:0x80148A90
+
+fn_80148A90:
+	.text       start:0x80148A90 end:0x80148B34
+
+fn_80148B34:
+	.text       start:0x80148B34 end:0x80148BCC
+
+fn_80148BCC:
+	.text       start:0x80148BCC end:0x80148C64
+
+fn_80148C64:
+	.text       start:0x80148C64 end:0x80148CD0
+
+fn_80148CD0:
+	.text       start:0x80148CD0 end:0x80148D18
+
+fn_80148D18:
+	.text       start:0x80148D18 end:0x801492A0
+
+fn_801492A0:
+	.text       start:0x801492A0 end:0x801494AC
+
+fn_801494AC:
+	.text       start:0x801494AC end:0x8014963C
+
+fn_8014963C:
+	.text       start:0x8014963C end:0x80149B48
+
+fn_80149B48:
+	.text       start:0x80149B48 end:0x80149C6C
+
+fn_80149C6C:
+	.text       start:0x80149C6C end:0x80149CDC
+
+fn_80149CDC:
+	.text       start:0x80149CDC end:0x80149D28
+
+fn_80149D28:
+	.text       start:0x80149D28 end:0x80149DA0
+
+fn_80149DA0:
+	.text       start:0x80149DA0 end:0x80149EA4
+
+fn_80149EA4:
+	.text       start:0x80149EA4 end:0x8014A320
+
+fn_8014A320:
+	.text       start:0x8014A320 end:0x8014A508
+
+fn_8014A508:
+	.text       start:0x8014A508 end:0x8014A8BC
+
+fn_8014A8BC:
+	.text       start:0x8014A8BC end:0x8014A9E0
+
+fn_8014A9E0:
+	.text       start:0x8014A9E0 end:0x8014AA4C
+
+fn_8014AA4C:
+	.text       start:0x8014AA4C end:0x8014AA98
+
+fn_8014AA98:
+	.text       start:0x8014AA98 end:0x8014AB0C
+
+fn_8014AB0C:
+	.text       start:0x8014AB0C end:0x8014AB3C
+
+fn_8014AB3C:
+	.text       start:0x8014AB3C end:0x8014ACD4
+
+fn_8014ACD4:
+	.text       start:0x8014ACD4 end:0x8014AEC0
+
+fn_8014AEC0:
+	.text       start:0x8014AEC0 end:0x8014B108
+
+fn_8014B108:
+	.text       start:0x8014B108 end:0x8014B158
+
+fn_8014B158:
+	.text       start:0x8014B158 end:0x8014B268
+
+fn_8014B268:
+	.text       start:0x8014B268 end:0x8014B5B8
+
+fn_8014B5B8:
+	.text       start:0x8014B5B8 end:0x8014B788
+
+fn_8014B788:
+	.text       start:0x8014B788 end:0x8014BA50
+
+fn_8014BA50:
+	.text       start:0x8014BA50 end:0x8014BA98
+
+fn_8014BA98:
+	.text       start:0x8014BA98 end:0x8014BB38
+
+fn_8014BB38:
+	.text       start:0x8014BB38 end:0x8014BB60
+
+fn_8014BB60:
+	.text       start:0x8014BB60 end:0x8014BB88
+
+fn_8014BB88:
+	.text       start:0x8014BB88 end:0x8014BC44
+
+fn_8014BC44:
+	.text       start:0x8014BC44 end:0x8014BD0C
+
+fn_8014BD0C:
+	.text       start:0x8014BD0C end:0x8014CB88
+
+fn_8014CB88:
+	.text       start:0x8014CB88 end:0x8014CBA8
+
+fn_8014CBA8:
+	.text       start:0x8014CBA8 end:0x8014CBD0
+
+fn_8014CBD0:
+	.text       start:0x8014CBD0 end:0x8014CC3C
+
+fn_8014CC3C:
+	.text       start:0x8014CC3C end:0x8014DCB8
+
+fn_8014DCB8:
+	.text       start:0x8014DCB8 end:0x8014DCC8
+
+fn_8014DCC8:
+	.text       start:0x8014DCC8 end:0x8014DCD8
+
+fn_8014DCD8:
+	.text       start:0x8014DCD8 end:0x8014DCF0
+
+fn_8014DCF0:
+	.text       start:0x8014DCF0 end:0x8014DD04
+
+fn_8014DD04:
+	.text       start:0x8014DD04 end:0x8014DDC8
+
+fn_8014DDC8:
+	.text       start:0x8014DDC8 end:0x8014DDD0
+
+fn_8014DDD0:
+	.text       start:0x8014DDD0 end:0x8014DE40
+
+fn_8014DE40:
+	.text       start:0x8014DE40 end:0x8014DF08
+
+fn_8014DF08:
+	.text       start:0x8014DF08 end:0x8014DF58
+
+fn_8014DF58:
+	.text       start:0x8014DF58 end:0x8014E37C
+
+fn_8014E37C:
+	.text       start:0x8014E37C end:0x8014E51C
+
+fn_8014E51C:
+	.text       start:0x8014E51C end:0x8014E6A8
+
+fn_8014E6A8:
+	.text       start:0x8014E6A8 end:0x8014E748
+
+fn_8014E748:
+	.text       start:0x8014E748 end:0x8014E7DC
+
+fn_8014E7DC:
+	.text       start:0x8014E7DC end:0x8014E7E0
+
+fn_8014E7E0:
+	.text       start:0x8014E7E0 end:0x8014E814
+
+fn_8014E814:
+	.text       start:0x8014E814 end:0x8014E8EC
+
+fn_8014E8EC:
+	.text       start:0x8014E8EC end:0x8014EA04
+
+fn_8014EA04:
+	.text       start:0x8014EA04 end:0x8014EAAC
+
+fn_8014EAAC:
+	.text       start:0x8014EAAC end:0x8014EB30
+
+fn_8014EB30:
+	.text       start:0x8014EB30 end:0x8014EBF0
+
+fn_8014EBF0:
+	.text       start:0x8014EBF0 end:0x8014ECE0
+
+fn_8014ECE0:
+	.text       start:0x8014ECE0 end:0x8014EDD0
+
+fn_8014EDD0:
+	.text       start:0x8014EDD0 end:0x8014EE7C
+
+fn_8014EE7C:
+	.text       start:0x8014EE7C end:0x8014EF20
+
+fn_8014EF20:
+	.text       start:0x8014EF20 end:0x8014F1C0
+
+fn_8014F1C0:
+	.text       start:0x8014F1C0 end:0x8014F2D0
+
+fn_8014F2D0:
+	.text       start:0x8014F2D0 end:0x8014F4F4
+
+fn_8014F4F4:
+	.text       start:0x8014F4F4 end:0x8014F628
+
+fn_8014F628:
+	.text       start:0x8014F628 end:0x8014F764
+
+fn_8014F764:
+	.text       start:0x8014F764 end:0x8014F874
+
+fn_8014F874:
+	.text       start:0x8014F874 end:0x8014F920
+
+fn_8014F920:
+	.text       start:0x8014F920 end:0x8014F928
+
+fn_8014F928:
+	.text       start:0x8014F928 end:0x8014F960
+
+fn_8014F960:
+	.text       start:0x8014F960 end:0x8014FA18
+
+fn_8014FA18:
+	.text       start:0x8014FA18 end:0x8014FA7C
+
+fn_8014FA7C:
+	.text       start:0x8014FA7C end:0x8014FAAC
+
+fn_8014FAAC:
+	.text       start:0x8014FAAC end:0x8014FBFC
+
+fn_8014FBFC:
+	.text       start:0x8014FBFC end:0x8014FC94
+
+fn_8014FC94:
+	.text       start:0x8014FC94 end:0x8014FCE4
+
+fn_8014FCE4:
+	.text       start:0x8014FCE4 end:0x8014FD00
+
+fn_8014FD00:
+	.text       start:0x8014FD00 end:0x8014FE6C
+
+fn_8014FE6C:
+	.text       start:0x8014FE6C end:0x8014FFB0
+
+fn_8014FFB0:
+	.text       start:0x8014FFB0 end:0x80150074
+
+fn_80150074:
+	.text       start:0x80150074 end:0x80150BCC
+
+fn_80150BCC:
+	.text       start:0x80150BCC end:0x80150C3C
+
+fn_80150C3C:
+	.text       start:0x80150C3C end:0x80150F60
+
+fn_80150F60:
+	.text       start:0x80150F60 end:0x8015103C
+
+fn_8015103C:
+	.text       start:0x8015103C end:0x801510A0
+
+fn_801510A0:
+	.text       start:0x801510A0 end:0x80151188
+
+fn_80151188:
+	.text       start:0x80151188 end:0x801511F0
+
+fn_801511F0:
+	.text       start:0x801511F0 end:0x801511F8
+
+fn_801511F8:
+	.text       start:0x801511F8 end:0x801512CC
+
+fn_801512CC:
+	.text       start:0x801512CC end:0x80151394
+
+fn_80151394:
+	.text       start:0x80151394 end:0x801514AC
+
+fn_801514AC:
+	.text       start:0x801514AC end:0x80151548
+
+fn_80151548:
+	.text       start:0x80151548 end:0x801515F4
+
+fn_801515F4:
+	.text       start:0x801515F4 end:0x801515FC
+
+fn_801515FC:
+	.text       start:0x801515FC end:0x801516CC
+
+fn_801516CC:
+	.text       start:0x801516CC end:0x80151794
+
+fn_80151794:
+	.text       start:0x80151794 end:0x80151858
+
+fn_80151858:
+	.text       start:0x80151858 end:0x80151A08
+
+fn_80151A08:
+	.text       start:0x80151A08 end:0x80151C8C
+
+fn_80151C8C:
+	.text       start:0x80151C8C end:0x80151ECC
+
+fn_80151ECC:
+	.text       start:0x80151ECC end:0x80152150
+
+fn_80152150:
+	.text       start:0x80152150 end:0x801521DC
+
+fn_801521DC:
+	.text       start:0x801521DC end:0x8015276C
+
+fn_8015276C:
+	.text       start:0x8015276C end:0x80152794
+
+fn_80152794:
+	.text       start:0x80152794 end:0x80152860
+
+fn_80152860:
+	.text       start:0x80152860 end:0x801529DC
+
+fn_801529DC:
+	.text       start:0x801529DC end:0x80152E30
+
+fn_80152E30:
+	.text       start:0x80152E30 end:0x80152F68
+
+fn_80152F68:
+	.text       start:0x80152F68 end:0x80153108
+
+fn_80153108:
+	.text       start:0x80153108 end:0x801531A4
+
+fn_801531A4:
+	.text       start:0x801531A4 end:0x80153250
+
+fn_80153250:
+	.text       start:0x80153250 end:0x80153394
+
+fn_80153394:
+	.text       start:0x80153394 end:0x801539EC
+
+fn_801539EC:
+	.text       start:0x801539EC end:0x80153A34
+
+fn_80153A34:
+	.text       start:0x80153A34 end:0x80153A9C
+
+fn_80153A9C:
+	.text       start:0x80153A9C end:0x80153B30
+
+fn_80153B30:
+	.text       start:0x80153B30 end:0x80153C64
+
+fn_80153C64:
+	.text       start:0x80153C64 end:0x80153D58
+
+fn_80153D58:
+	.text       start:0x80153D58 end:0x80153EA8
+
+fn_80153EA8:
+	.text       start:0x80153EA8 end:0x80153FC4
+
+fn_80153FC4:
+	.text       start:0x80153FC4 end:0x80154018
+
+fn_80154018:
+	.text       start:0x80154018 end:0x80154020
+
+fn_80154020:
+	.text       start:0x80154020 end:0x80154150
+
+fn_80154150:
+	.text       start:0x80154150 end:0x80154370
+
+fn_80154370:
+	.text       start:0x80154370 end:0x80154528
+
+fn_80154528:
+	.text       start:0x80154528 end:0x80154658
+
+fn_80154658:
+	.text       start:0x80154658 end:0x8015479C
+
+fn_8015479C:
+	.text       start:0x8015479C end:0x801547E4
+
+fn_801547E4:
+	.text       start:0x801547E4 end:0x80154954
+
+fn_80154954:
+	.text       start:0x80154954 end:0x80154A04
+
+fn_80154A04:
+	.text       start:0x80154A04 end:0x80154B18
+
+fn_80154B18:
+	.text       start:0x80154B18 end:0x80154B60
+
+fn_80154B60:
+	.text       start:0x80154B60 end:0x80154C04
+
+fn_80154C04:
+	.text       start:0x80154C04 end:0x80154D14
+
+fn_80154D14:
+	.text       start:0x80154D14 end:0x80154F0C
+
+fn_80154F0C:
+	.text       start:0x80154F0C end:0x80155020
+
+fn_80155020:
+	.text       start:0x80155020 end:0x80155194
+
+fn_80155194:
+	.text       start:0x80155194 end:0x801551DC
+
+fn_801551DC:
+	.text       start:0x801551DC end:0x801552A0
+
+fn_801552A0:
+	.text       start:0x801552A0 end:0x8015539C
+
+fn_8015539C:
+	.text       start:0x8015539C end:0x801553C0
+
+fn_801553C0:
+	.text       start:0x801553C0 end:0x80155550
+
+__GXInitRevisionBits:
+	.text       start:0x80155550 end:0x801556F4
+
+GXInit:
+	.text       start:0x801556F4 end:0x80155CF4
+
+__GXInitGX:
+	.text       start:0x80155CF4 end:0x8015662C
+
+fn_8015662C:
+	.text       start:0x8015662C end:0x80156760
+
+GXInitFifoBase:
+	.text       start:0x80156760 end:0x801567CC
+
+fn_801567CC:
+	.text       start:0x801567CC end:0x8015683C
+
+fn_8015683C:
+	.text       start:0x8015683C end:0x80156848
+
+GXSetCPUFifo:
+	.text       start:0x80156848 end:0x80156970
+
+GXSetGPFifo:
+	.text       start:0x80156970 end:0x80156AE8
+
+fn_80156AE8:
+	.text       start:0x80156AE8 end:0x80156AF0
+
+fn_80156AF0:
+	.text       start:0x80156AF0 end:0x80156AF8
+
+fn_80156AF8:
+	.text       start:0x80156AF8 end:0x80156B3C
+
+__GXFifoInit:
+	.text       start:0x80156B3C end:0x80156B88
+
+fn_80156B88:
+	.text       start:0x80156B88 end:0x80156BAC
+
+fn_80156BAC:
+	.text       start:0x80156BAC end:0x80156BD0
+
+fn_80156BD0:
+	.text       start:0x80156BD0 end:0x80156C04
+
+fn_80156C04:
+	.text       start:0x80156C04 end:0x80156C34
+
+fn_80156C34:
+	.text       start:0x80156C34 end:0x80156C64
+
+fn_80156C64:
+	.text       start:0x80156C64 end:0x80156D64
+
+fn_80156D64:
+	.text       start:0x80156D64 end:0x80156D6C
+
+fn_80156D6C:
+	.text       start:0x80156D6C end:0x80156D74
+
+fn_80156D74:
+	.text       start:0x80156D74 end:0x80156FE0
+
+fn_80156FE0:
+	.text       start:0x80156FE0 end:0x8015709C
+
+fn_8015709C:
+	.text       start:0x8015709C end:0x801571C0
+
+fn_801571C0:
+	.text       start:0x801571C0 end:0x801571F8
+
+fn_801571F8:
+	.text       start:0x801571F8 end:0x80157454
+
+fn_80157454:
+	.text       start:0x80157454 end:0x801576D4
+
+fn_801576D4:
+	.text       start:0x801576D4 end:0x8015775C
+
+fn_8015775C:
+	.text       start:0x8015775C end:0x801577A0
+
+fn_801577A0:
+	.text       start:0x801577A0 end:0x801577B0
+
+fn_801577B0:
+	.text       start:0x801577B0 end:0x80157A30
+
+fn_80157A30:
+	.text       start:0x80157A30 end:0x80157A6C
+
+GXSetMisc:
+	.text       start:0x80157A6C end:0x80157B00
+
+fn_80157B00:
+	.text       start:0x80157B00 end:0x80157B5C
+
+fn_80157B5C:
+	.text       start:0x80157B5C end:0x80157CC8
+
+fn_80157CC8:
+	.text       start:0x80157CC8 end:0x80157E90
+
+fn_80157E90:
+	.text       start:0x80157E90 end:0x80157F44
+
+fn_80157F44:
+	.text       start:0x80157F44 end:0x80157FC4
+
+fn_80157FC4:
+	.text       start:0x80157FC4 end:0x80157FE8
+
+fn_80157FE8:
+	.text       start:0x80157FE8 end:0x80157FFC
+
+fn_80157FFC:
+	.text       start:0x80157FFC end:0x8015801C
+
+fn_8015801C:
+	.text       start:0x8015801C end:0x80158034
+
+fn_80158034:
+	.text       start:0x80158034 end:0x80158098
+
+fn_80158098:
+	.text       start:0x80158098 end:0x801580B0
+
+fn_801580B0:
+	.text       start:0x801580B0 end:0x801580D4
+
+fn_801580D4:
+	.text       start:0x801580D4 end:0x801580EC
+
+fn_801580EC:
+	.text       start:0x801580EC end:0x8015810C
+
+fn_8015810C:
+	.text       start:0x8015810C end:0x80158130
+
+fn_80158130:
+	.text       start:0x80158130 end:0x80158154
+
+fn_80158154:
+	.text       start:0x80158154 end:0x80158198
+
+fn_80158198:
+	.text       start:0x80158198 end:0x80158220
+
+fn_80158220:
+	.text       start:0x80158220 end:0x80158264
+
+fn_80158264:
+	.text       start:0x80158264 end:0x801582E4
+
+__GXPEInit:
+	.text       start:0x801582E4 end:0x80158358
+
+fn_80158358:
+	.text       start:0x80158358 end:0x801583D8
+
+fn_801583D8:
+	.text       start:0x801583D8 end:0x801584A8
+
+fn_801584A8:
+	.text       start:0x801584A8 end:0x80158530
+
+fn_80158530:
+	.text       start:0x80158530 end:0x80158570
+
+fn_80158570:
+	.text       start:0x80158570 end:0x801585B0
+
+fn_801585B0:
+	.text       start:0x801585B0 end:0x801585F8
+
+fn_801585F8:
+	.text       start:0x801585F8 end:0x80158620
+
+fn_80158620:
+	.text       start:0x80158620 end:0x80158654
+
+fn_80158654:
+	.text       start:0x80158654 end:0x80158678
+
+fn_80158678:
+	.text       start:0x80158678 end:0x801587BC
+
+fn_801587BC:
+	.text       start:0x801587BC end:0x80158838
+
+fn_80158838:
+	.text       start:0x80158838 end:0x801588B4
+
+fn_801588B4:
+	.text       start:0x801588B4 end:0x801588E8
+
+fn_801588E8:
+	.text       start:0x801588E8 end:0x80158A18
+
+fn_80158A18:
+	.text       start:0x80158A18 end:0x80158A3C
+
+fn_80158A3C:
+	.text       start:0x80158A3C end:0x80158A94
+
+fn_80158A94:
+	.text       start:0x80158A94 end:0x80158CCC
+
+fn_80158CCC:
+	.text       start:0x80158CCC end:0x80158D98
+
+fn_80158D98:
+	.text       start:0x80158D98 end:0x80158E10
+
+fn_80158E10:
+	.text       start:0x80158E10 end:0x80159018
+
+fn_80159018:
+	.text       start:0x80159018 end:0x8015902C
+
+fn_8015902C:
+	.text       start:0x8015902C end:0x80159194
+
+fn_80159194:
+	.text       start:0x80159194 end:0x80159320
+
+fn_80159320:
+	.text       start:0x80159320 end:0x80159358
+
+fn_80159358:
+	.text       start:0x80159358 end:0x801594E8
+
+fn_801594E8:
+	.text       start:0x801594E8 end:0x801595B8
+
+fn_801595B8:
+	.text       start:0x801595B8 end:0x801595C8
+
+fn_801595C8:
+	.text       start:0x801595C8 end:0x801595E4
+
+fn_801595E4:
+	.text       start:0x801595E4 end:0x801595F0
+
+fn_801595F0:
+	.text       start:0x801595F0 end:0x8015966C
+
+fn_8015966C:
+	.text       start:0x8015966C end:0x80159754
+
+fn_80159754:
+	.text       start:0x80159754 end:0x8015983C
+
+fn_8015983C:
+	.text       start:0x8015983C end:0x80159878
+
+fn_80159878:
+	.text       start:0x80159878 end:0x80159928
+
+fn_80159928:
+	.text       start:0x80159928 end:0x80159A84
+
+fn_80159A84:
+	.text       start:0x80159A84 end:0x80159B4C
+
+fn_80159B4C:
+	.text       start:0x80159B4C end:0x80159D98
+
+fn_80159D98:
+	.text       start:0x80159D98 end:0x80159EFC
+
+fn_80159EFC:
+	.text       start:0x80159EFC end:0x80159F04
+
+fn_80159F04:
+	.text       start:0x80159F04 end:0x80159F1C
+
+fn_80159F1C:
+	.text       start:0x80159F1C end:0x8015A098
+
+fn_8015A098:
+	.text       start:0x8015A098 end:0x8015A0EC
+
+GXInitTexCacheRegion:
+	.text       start:0x8015A0EC end:0x8015A1E0
+
+GXInitTlutRegion:
+	.text       start:0x8015A1E0 end:0x8015A218
+
+fn_8015A218:
+	.text       start:0x8015A218 end:0x8015A260
+
+fn_8015A260:
+	.text       start:0x8015A260 end:0x8015A274
+
+fn_8015A274:
+	.text       start:0x8015A274 end:0x8015A288
+
+fn_8015A288:
+	.text       start:0x8015A288 end:0x8015A304
+
+fn_8015A304:
+	.text       start:0x8015A304 end:0x8015A368
+
+fn_8015A368:
+	.text       start:0x8015A368 end:0x8015A408
+
+fn_8015A408:
+	.text       start:0x8015A408 end:0x8015A584
+
+__GXSetTmemConfig:
+	.text       start:0x8015A584 end:0x8015A8D8
+
+fn_8015A8D8:
+	.text       start:0x8015A8D8 end:0x8015A944
+
+fn_8015A944:
+	.text       start:0x8015A944 end:0x8015AABC
+
+fn_8015AABC:
+	.text       start:0x8015AABC end:0x8015AC00
+
+fn_8015AC00:
+	.text       start:0x8015AC00 end:0x8015ACEC
+
+fn_8015ACEC:
+	.text       start:0x8015ACEC end:0x8015AD10
+
+fn_8015AD10:
+	.text       start:0x8015AD10 end:0x8015AD58
+
+fn_8015AD58:
+	.text       start:0x8015AD58 end:0x8015AD5C
 
 sdk_gx_GXBump_c:
 	.text       start:0x8015AD5C end:0x8015ADB0
@@ -6109,8 +7903,452 @@ fn_801EEF9C:
 __va_arg:
 	.text       start:0x801EEFA0 end:0x801EF068
 
+__unregister_fragment:
+	.text       start:0x801F16EC end:0x801F1720
+
+__register_fragment:
+	.text       start:0x801F1720 end:0x801F1754
+
+fn_801F1754:
+	.text       start:0x801F1754 end:0x801F1760
+
+fn_801F1760:
+	.text       start:0x801F1760 end:0x801F1818
+
+fn_801F1818:
+	.text       start:0x801F1818 end:0x801F18D0
+
+exit:
+	.text       start:0x801F18D0 end:0x801F19C0
+
+fn_801F19C0:
+	.text       start:0x801F19C0 end:0x801F1A5C
+
+fn_801F1A5C:
+	.text       start:0x801F1A5C end:0x801F1ACC
+
+fn_801F1ACC:
+	.text       start:0x801F1ACC end:0x801F1B48
+
+fn_801F1B48:
+	.text       start:0x801F1B48 end:0x801F1BA0
+
+fn_801F1BA0:
+	.text       start:0x801F1BA0 end:0x801F1BF4
+
+fn_801F1BF4:
+	.text       start:0x801F1BF4 end:0x801F1D4C
+
+fn_801F1D4C:
+	.text       start:0x801F1D4C end:0x801F201C
+
+fn_801F201C:
+	.text       start:0x801F201C end:0x801F22B0
+
+fn_801F22B0:
+	.text       start:0x801F22B0 end:0x801F2388
+
+fn_801F2388:
+	.text       start:0x801F2388 end:0x801F2464
+
+fn_801F2464:
+	.text       start:0x801F2464 end:0x801F2518
+
+fn_801F2518:
+	.text       start:0x801F2518 end:0x801F26FC
+
+fn_801F26FC:
+	.text       start:0x801F26FC end:0x801F2934
+
+fn_801F2934:
+	.text       start:0x801F2934 end:0x801F29A4
+
+__close_all:
+	.text       start:0x801F29A4 end:0x801F2A4C
+
+fn_801F2A4C:
+	.text       start:0x801F2A4C end:0x801F3ACC
+
+fn_801F3ACC:
+	.text       start:0x801F3ACC end:0x801F3C70
+
+fn_801F3C70:
+	.text       start:0x801F3C70 end:0x801F4024
+
+fn_801F4024:
+	.text       start:0x801F4024 end:0x801F4520
+
+fn_801F4520:
+	.text       start:0x801F4520 end:0x801F462C
+
+fn_801F462C:
+	.text       start:0x801F462C end:0x801F5DB0
+
+fn_801F5DB0:
+	.text       start:0x801F5DB0 end:0x801F6028
+
+fn_801F6028:
+	.text       start:0x801F6028 end:0x801F6038
+
+fn_801F6038:
+	.text       start:0x801F6038 end:0x801F6048
+
+__flush_buffer:
+	.text       start:0x801F6048 end:0x801F610C
+
+__prep_buffer:
+	.text       start:0x801F610C end:0x801F6140
+
+__end_critical_region:
+	.text       start:0x801F6140 end:0x801F6144
+
+__begin_critical_region:
+	.text       start:0x801F6144 end:0x801F6148
+
+__kill_critical_regions:
+	.text       start:0x801F6148 end:0x801F614C
+
+fn_801F614C:
+	.text       start:0x801F614C end:0x801F6170
+
+__fwrite:
+	.text       start:0x801F6170 end:0x801F647C
+
+fwrite:
+	.text       start:0x801F647C end:0x801F64F8
+
+fn_801F64F8:
+	.text       start:0x801F64F8 end:0x801F6630
+
+fn_801F6630:
+	.text       start:0x801F6630 end:0x801F67EC
+
+fseek:
+	.text       start:0x801F67EC end:0x801F6858
+
+fn_801F6858:
+	.text       start:0x801F6858 end:0x801F6AC8
+
+fn_801F6AC8:
+	.text       start:0x801F6AC8 end:0x801F6BAC
+
+wcstombs:
+	.text       start:0x801F6BAC end:0x801F6CC4
+
+fn_801F6CC4:
+	.text       start:0x801F6CC4 end:0x801F6DE4
+
+fn_801F6DE4:
+	.text       start:0x801F6DE4 end:0x801F6ED0
+
+fn_801F6ED0:
+	.text       start:0x801F6ED0 end:0x801F6F1C
+
+__memrchr:
+	.text       start:0x801F6F1C end:0x801F6F48
+
+memchr:
+	.text       start:0x801F6F48 end:0x801F6F74
+
+memmove:
+	.text       start:0x801F6F74 end:0x801F7040
+
+fn_801F7040:
+	.text       start:0x801F7040 end:0x801F70EC
+
+fn_801F70EC:
+	.text       start:0x801F70EC end:0x801F71AC
+
+fn_801F71AC:
+	.text       start:0x801F71AC end:0x801F7254
+
+fn_801F7254:
+	.text       start:0x801F7254 end:0x801F7310
+
+__stdio_atexit:
+	.text       start:0x801F7310 end:0x801F7320
+
+fn_801F7320:
+	.text       start:0x801F7320 end:0x801F7400
+
+fn_801F7400:
+	.text       start:0x801F7400 end:0x801F7478
+
+vprintf:
+	.text       start:0x801F7478 end:0x801F7510
+
+fn_801F7510:
+	.text       start:0x801F7510 end:0x801F75F0
+
+fn_801F75F0:
+	.text       start:0x801F75F0 end:0x801F76D8
+
+fn_801F76D8:
+	.text       start:0x801F76D8 end:0x801F7744
+
+__FileWrite:
+	.text       start:0x801F7744 end:0x801F779C
+
+__pformatter:
+	.text       start:0x801F779C end:0x801F7F10
+
+float2str:
+	.text       start:0x801F7F10 end:0x801F862C
+
+fn_801F862C:
+	.text       start:0x801F862C end:0x801F8758
+
+double2hex:
+	.text       start:0x801F8758 end:0x801F8A90
+
+longlong2str:
+	.text       start:0x801F8A90 end:0x801F8DA4
+
+long2str:
+	.text       start:0x801F8DA4 end:0x801F8FFC
+
+parse_format:
+	.text       start:0x801F8FFC end:0x801F9500
+
+fn_801F9500:
+	.text       start:0x801F9500 end:0x801F9520
+
+fn_801F9520:
+	.text       start:0x801F9520 end:0x801F95E4
+
+fn_801F95E4:
+	.text       start:0x801F95E4 end:0x801F9674
+
+fn_801F9674:
+	.text       start:0x801F9674 end:0x801FA020
+
+fn_801FA020:
+	.text       start:0x801FA020 end:0x801FA568
+
+fn_801FA568:
+	.text       start:0x801FA568 end:0x801FA628
+
+fn_801FA628:
+	.text       start:0x801FA628 end:0x801FA690
+
+strchr:
+	.text       start:0x801FA690 end:0x801FA6C0
+
+fn_801FA6C0:
+	.text       start:0x801FA6C0 end:0x801FA700
+
+fn_801FA700:
+	.text       start:0x801FA700 end:0x801FA828
+
+fn_801FA828:
+	.text       start:0x801FA828 end:0x801FA874
+
+fn_801FA874:
+	.text       start:0x801FA874 end:0x801FA8A0
+
+fn_801FA8A0:
+	.text       start:0x801FA8A0 end:0x801FA8E4
+
+fn_801FA8E4:
+	.text       start:0x801FA8E4 end:0x801FA99C
+
+strlen:
+	.text       start:0x801FA99C end:0x801FA9B8
+
+fn_801FA9B8:
+	.text       start:0x801FA9B8 end:0x801FAA44
+
+fn_801FAA44:
+	.text       start:0x801FAA44 end:0x801FAB00
+
+fn_801FAB00:
+	.text       start:0x801FAB00 end:0x801FBB0C
+
+fn_801FBB0C:
+	.text       start:0x801FBB0C end:0x801FBBCC
+
+fn_801FBBCC:
+	.text       start:0x801FBBCC end:0x801FBCBC
+
+fn_801FBCBC:
+	.text       start:0x801FBCBC end:0x801FC0C8
+
+fn_801FC0C8:
+	.text       start:0x801FC0C8 end:0x801FC440
+
+fwide:
+	.text       start:0x801FC440 end:0x801FC4C8
+
+fn_801FC4C8:
+	.text       start:0x801FC4C8 end:0x801FC598
+
+fn_801FC598:
+	.text       start:0x801FC598 end:0x801FC7D4
+
+fn_801FC7D4:
+	.text       start:0x801FC7D4 end:0x801FCA0C
+
+fn_801FCA0C:
+	.text       start:0x801FCA0C end:0x801FCC9C
+
+fn_801FCC9C:
+	.text       start:0x801FCC9C end:0x801FCEC0
+
+fn_801FCEC0:
+	.text       start:0x801FCEC0 end:0x801FD1FC
+
+fn_801FD1FC:
+	.text       start:0x801FD1FC end:0x801FD478
+
+fn_801FD478:
+	.text       start:0x801FD478 end:0x801FDCA8
+
+fn_801FDCA8:
+	.text       start:0x801FDCA8 end:0x801FE048
+
+fn_801FE048:
+	.text       start:0x801FE048 end:0x801FE13C
+
+fn_801FE13C:
+	.text       start:0x801FE13C end:0x801FEF90
+
+fn_801FEF90:
+	.text       start:0x801FEF90 end:0x801FF030
+
+fn_801FF030:
+	.text       start:0x801FF030 end:0x801FF244
+
+fn_801FF244:
+	.text       start:0x801FF244 end:0x801FF45C
+
+fn_801FF45C:
+	.text       start:0x801FF45C end:0x801FF5A0
+
+fn_801FF5A0:
+	.text       start:0x801FF5A0 end:0x801FF5C8
+
+fn_801FF5C8:
+	.text       start:0x801FF5C8 end:0x801FF69C
+
+fn_801FF69C:
+	.text       start:0x801FF69C end:0x801FF7E4
+
+fn_801FF7E4:
+	.text       start:0x801FF7E4 end:0x801FF870
+
+fn_801FF870:
+	.text       start:0x801FF870 end:0x801FFA34
+
+fn_801FFA34:
+	.text       start:0x801FFA34 end:0x801FFB30
+
+fn_801FFB30:
+	.text       start:0x801FFB30 end:0x801FFC08
+
+fn_801FFC08:
+	.text       start:0x801FFC08 end:0x801FFC80
+
+fn_801FFC80:
+	.text       start:0x801FFC80 end:0x801FFCA0
+
+fn_801FFCA0:
+	.text       start:0x801FFCA0 end:0x801FFCC0
+
+fn_801FFCC0:
+	.text       start:0x801FFCC0 end:0x801FFCE0
+
+fn_801FFCE0:
+	.text       start:0x801FFCE0 end:0x801FFD00
+
+fn_801FFD00:
+	.text       start:0x801FFD00 end:0x801FFD20
+
+fn_801FFD20:
+	.text       start:0x801FFD20 end:0x801FFD40
+
+fn_801FFD40:
+	.text       start:0x801FFD40 end:0x801FFD60
+
+fn_801FFD60:
+	.text       start:0x801FFD60 end:0x801FFF84
+
+fn_801FFF84:
+	.text       start:0x801FFF84 end:0x801FFFA8
+
+fn_801FFFA8:
+	.text       start:0x801FFFA8 end:0x801FFFCC
+
+fn_801FFFCC:
+	.text       start:0x801FFFCC end:0x801FFFF0
+
+fn_801FFFF0:
+	.text       start:0x801FFFF0 end:0x80200010
+
+fn_80200010:
+	.text       start:0x80200010 end:0x80200014
+
+fn_80200014:
+	.text       start:0x80200014 end:0x80200018
+
+fn_80200018:
+	.text       start:0x80200018 end:0x80200020
+
+fn_80200020:
+	.text       start:0x80200020 end:0x80200028
+
+fn_80200028:
+	.text       start:0x80200028 end:0x80200030
+
+fn_80200030:
+	.text       start:0x80200030 end:0x80200034
+
+fn_80200034:
+	.text       start:0x80200034 end:0x80200038
+
 sdk_amcstubs_AmcExi2Stubs_c:
 	.text       start:0x80200038 end:0x80200040
+
+fn_80200040:
+	.text       start:0x80200040 end:0x80200044
+
+fn_80200044:
+	.text       start:0x80200044 end:0x80200048
+
+fn_80200048:
+	.text       start:0x80200048 end:0x802002A8
+
+fn_802002A8:
+	.text       start:0x802002A8 end:0x80200334
+
+fn_80200334:
+	.text       start:0x80200334 end:0x802003D0
+
+fn_802003D0:
+	.text       start:0x802003D0 end:0x80200424
+
+fn_80200424:
+	.text       start:0x80200424 end:0x8020049C
+
+fn_8020049C:
+	.text       start:0x8020049C end:0x802004DC
+
+fn_802004DC:
+	.text       start:0x802004DC end:0x80200518
+
+fn_80200518:
+	.text       start:0x80200518 end:0x802005C4
+
+fn_802005C4:
+	.text       start:0x802005C4 end:0x802006A0
+
+fn_802006A0:
+	.text       start:0x802006A0 end:0x8020077C
+
+fn_8020077C:
+	.text       start:0x8020077C end:0x80200828
+
+fn_80200828:
+	.text       start:0x80200828 end:0x80200AC0
 
 sdk_odenotstub_odenotstub_c:
 	.text       start:0x80200AC0 end:0x80200AC8
