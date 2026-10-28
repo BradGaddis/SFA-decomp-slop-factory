@@ -337,6 +337,17 @@ def load_extab_renames() -> Dict[str, List[str]]:
 EXTAB_RENAMES = load_extab_renames()
 
 
+def load_unit_mw() -> Dict[str, str]:
+    import json
+    path = Path("config") / config.version / "unit_mw.json"
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text())
+
+
+UNIT_MW = load_unit_mw()
+
+
 def discover_main_units() -> List[Object]:
     src_root = Path("src") / config.version
     if not src_root.is_dir():
@@ -353,6 +364,7 @@ def discover_main_units() -> List[Object]:
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
+            mw_version=UNIT_MW.get(cfile.stem),
             postprocess=postprocess,
         ))
     return units
