@@ -378,10 +378,11 @@ def discover_sdk_units() -> List[Object]:
         return []
     objects = []
     for unit in json.loads(path.read_text()):
+        postprocess = unit.get("postprocess")
         objects.append(Object(
             Matching, unit["unit"], source=unit["source"],
             src_dir=unit["src_dir"], mw_version=unit["mw_version"],
-            cflags=unit["cflags"],
+            cflags=unit["cflags"], postprocess=postprocess,
         ))
     return objects
 
