@@ -103,6 +103,14 @@ CREATE TABLE IF NOT EXISTS metric (
     value REAL NOT NULL,
     unit TEXT
 );
+CREATE TABLE IF NOT EXISTS hint (
+    unit TEXT PRIMARY KEY,
+    compiler TEXT NOT NULL,
+    flags TEXT NOT NULL,
+    pct REAL NOT NULL,
+    source TEXT,
+    ts REAL NOT NULL
+);
 CREATE INDEX IF NOT EXISTS unit_module ON unit(module);
 CREATE INDEX IF NOT EXISTS unit_status ON unit(status);
 CREATE INDEX IF NOT EXISTS function_unit ON function(unit);

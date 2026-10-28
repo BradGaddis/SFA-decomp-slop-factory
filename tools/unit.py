@@ -5,6 +5,7 @@ Every matching wave used to rebuild its own lift/compile/score harness, rediscov
 which compiler version the unit wants, and re-parse the same assembly. This tool is
 that harness, once, for all waves:
 
+    python3 tools/unit.py brief fn_8013FE14          # everything a wave needs, first
     python3 tools/unit.py info  fn_8013FE14          # asm, data refs, jump table
     python3 tools/unit.py sweep fn_8013FE14 src.c    # compiler x -O matrix (parallel)
     python3 tools/unit.py score fn_8013FE14 src.c    # project flags only
@@ -24,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import knowledge  # noqa: E402
 import match as M  # noqa: E402
 
 OPTS = ["-O4,p", "-O3,p", "-O2,p", "-O1,p", "-O4,s"]
@@ -58,28 +60,51 @@ def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> di
             "obj": str(obj)}
 
 
-def sweep(unit: str, src: Path, out: Path, jobs: int = 6) -> list[dict]:
+def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) -> list[dict]:
     out.mkdir(parents=True, exist_ok=True)
     combos = [(v, [o]) for v in compilers() for o in OPTS]
+    if fast:
+        hint = knowledge.hint_get(unit)
+        if hint:
+            # A previous wave already measured this unit: try the known winner first.
+            known = [(hint["compiler"], hint["flags"] or ["-O4,p"])]
+            combos = known + [c for c in combos if c[1] != known[0][1]]
     results: list[dict] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(try_one, unit, src, v, o, out) for v, o in combos]
         for f in concurrent.futures.as_completed(futures):
             results.append(f.result())
     results.sort(key=lambda r: r["pct"], reverse=True)
+    if results and results[0]["pct"]:
+        best = results[0]
+        knowledge.hint_put(unit, best["compiler"], best["opt"].split(), best["pct"], str(src))
     return results
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["info", "sweep", "score", "finish"])
+    ap.add_argument("command", choices=["brief", "info", "sweep", "score", "finish"])
     ap.add_argument("unit")
     ap.add_argument("src", nargs="?")
     ap.add_argument("--out", default=str(ROOT / "build" / "scratch" / "unit"))
     ap.add_argument("--results", help="results.json to append to (finish)")
+    ap.add_argument("--fast", action="store_true", help="try the cached compiler/flags first")
     args = ap.parse_args(argv)
     out = Path(args.out)
     unit = args.unit
+    if args.command == "brief":
+        print(knowledge.playbook())
+        print()
+        s = knowledge.screen(unit)
+        print(f"UNIT {unit}: {'BLOCKED - do not spend time on it' if s['blocked'] else 'candidate'}")
+        for kind, why in s["blocked"]:
+            print(f"  blocked [{kind}] {why}")
+        for kind, why in s["notes"]:
+            print(f"  note    [{kind}] {why}")
+        h = knowledge.hint_get(unit)
+        if h:
+            print(f"  hint    {h['compiler']} {' '.join(h['flags'])} -> {h['pct']:.2f}%")
+        return 0
     if args.command == "info":
         paths = M.unit_paths("main", unit)
         print(f"unit {unit}")
@@ -108,7 +133,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"pct": r["pct"], "sections": r["sections"],
                           "promotable": r.get("promotable")}, indent=1))
         return 0
-    results = sweep(unit, src, out)
+    results = sweep(unit, src, out, fast=args.fast)
     for r in results[:8]:
         print(f"{r['pct']:7.2f}  {r['compiler']:10s} {r['opt']:8s} "
               f"{r.get('sections', {}).get('.text', '')} " +
