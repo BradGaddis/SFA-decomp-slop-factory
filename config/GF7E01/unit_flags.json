@@ -9179,7 +9179,49 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "fn_80145FA4": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_80145FBC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_80146030": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_80146850": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
  "fn_8014688C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_80146F3C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_801471F0": [
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
@@ -9207,6 +9249,13 @@
   "-i",
   "src/sdk"
  ],
+ "fn_8014BB38": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
  "fn_8014BB88": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -9215,6 +9264,13 @@
   "src/sdk"
  ],
  "fn_8014BD0C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8014CB88": [
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
