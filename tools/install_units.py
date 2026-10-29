@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Install a batch of finished units through the full gate, in one command.
+
+Every promotion must pass the same chain, in this order, and stop at the first
+failure with a one-line reason:
+
+    sources copied  ->  instruments set  ->  dtk split  ->  configure  ->  ninja
+    ->  23-file hash gate  ->  faithfulness gate
+
+Doing that by hand is where discipline leaks: a per-unit score can be green while
+the linked bytes move, and a source that compiles can silently shift hundreds of
+symbols. This is the only path a unit should take into the tree.
+
+A manifest is a JSON list of unit descriptors:
+
+    [
+      {"unit": "fn_8014DD04", "src": "/var/tmp/dsp/fn_8014DD04.c",
+       "compiler": "GC/1.2.5n", "flags": ["-Iinclude", "-Iinclude/libc", "-Isrc"],
+       "post": "$python tools/strpool_extern.py build/.../x.o lbl_80269C70"}
+    ]
+
+    python3 tools/install_units.py --manifest m.json --check     # no writes
+    python3 tools/install_units.py --manifest m.json --apply     # install + gate
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONF = ROOT / "config" / "GF7E01"
+VERSION = "GF7E01"
+
+
+def run(cmd: list[str] | str, check: bool = True) -> subprocess.CompletedProcess:
+    p = subprocess.run(cmd, cwd=ROOT, shell=isinstance(cmd, str),
+                       capture_output=True, text=True)
+    if check and p.returncode != 0:
+        raise SystemExit(f"FAILED: {cmd if isinstance(cmd, str) else ' '.join(cmd)}\n"
+                         f"{p.stdout[-2000:]}{p.stderr[-2000:]}")
+    return p
+
+
+def load(path: Path) -> dict:
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def save(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+
+
+def stage(units: list[dict], check: bool) -> list[str]:
+    problems = []
+    src_root = ROOT / "src" / VERSION
+    mw, flags, post = load(CONF / "unit_mw.json"), load(CONF / "unit_flags.json"), load(CONF / "unit_post.json")
+    for u in units:
+        src = Path(u["src"])
+        if not src.is_file():
+            problems.append(f"{u['unit']}: source missing {src}")
+            continue
+        dest = src_root / f"{u['unit']}.c"
+        if u.get("compiler"):
+            mw[u["unit"]] = u["compiler"]
+        if u.get("flags"):
+            flags[u["unit"]] = u["flags"]
+        if u.get("post"):
+            post[u["unit"]] = u["post"]
+        if check:
+            continue
+        shutil.copyfile(src, dest)
+    if check:
+        return problems
+    save(CONF / "unit_mw.json", mw)
+    save(CONF / "unit_flags.json", flags)
+    save(CONF / "unit_post.json", post)
+    return problems
+
+
+def gate() -> int:
+    dtk = ROOT / "build" / "tools" / "bin" / "dtk"
+    print("  split", flush=True)
+    run([str(dtk), "dol", "split", "config/GF7E01/config.yml", f"build/{VERSION}"])
+    print("  configure", flush=True)
+    run([sys.executable, "configure.py"])
+    print("  build", flush=True)
+    # Ninja's own output is the only useful diagnostic when a compile fails.
+    p = subprocess.run(["ninja"], cwd=ROOT, capture_output=True, text=True)
+    if p.returncode != 0:
+        tail = (p.stdout + p.stderr).strip().splitlines()[-6:]
+        raise SystemExit("FAILED: build\n" + "\n".join(tail))
+    print("  hash gate", flush=True)
+    p = run([str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], check=False)
+    if "FAILED" in p.stdout + p.stderr:
+        bad = [l for l in (p.stdout + p.stderr).splitlines() if "FAILED" in l]
+        raise SystemExit("FAILED: hash gate\n" + "\n".join(bad[:8]))
+    print("  faithfulness", flush=True)
+    run([sys.executable, "tools/faithful.py", "--strict"])
+    run([sys.executable, "tools/db.py", "sync"], check=False)
+    prog = run([sys.executable, "configure.py", "progress"], check=False).stdout
+    print("\n".join(l for l in prog.splitlines()[:3]))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--manifest", required=True)
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args(argv)
+    units = json.loads(Path(args.manifest).read_text())
+    check = not args.apply
+    problems = stage(units, check)
+    if problems:
+        print("cannot install:")
+        for p in problems:
+            print("  " + p)
+        return 1
+    if check:
+        print(f"{len(units)} unit(s) ready: "
+              + " ".join(u["unit"] for u in units))
+        return 0
+    print(f"installing {len(units)} unit(s)")
+    return gate()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -36,8 +36,11 @@ OPTS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"],
 EXTAB_FLAGS = ["-Cpp_exceptions", "on"]
 
 
+MODULE = "main"
+
+
 def retail_extab(unit: str) -> bool:
-    retail = M.unit_paths("main", unit)["retail"]
+    retail = M.unit_paths(MODULE, unit)["retail"]
     out = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW", str(retail)]).stdout
     return " extab " in out
 
@@ -67,7 +70,7 @@ def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> di
     ok, log = M.build(src, obj, version, base_flags(unit, src) + opt)
     if not ok:
         return {"compiler": version, "opt": " ".join(opt), "pct": 0.0, "error": log[-300:]}
-    r = M.score("main", unit, obj)
+    r = M.score(MODULE, unit, obj)
     return {"compiler": version, "opt": " ".join(opt), "pct": r["pct"],
             "sections": r["sections"], "promotable": r.get("promotable", False),
             "obj": str(obj)}
@@ -110,7 +113,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--fast", action="store_true", help="try the cached compiler/flags first")
     args = ap.parse_args(argv)
     out = Path(args.out)
+    global MODULE
     unit = args.unit
+    if ":" in unit:
+        MODULE, unit = unit.split(":", 1)
     if args.command == "brief":
         print(knowledge.playbook())
         print()
@@ -125,7 +131,7 @@ def main(argv: list[str]) -> int:
             print(f"  hint    {h['compiler']} {' '.join(h['flags'])} -> {h['pct']:.2f}%")
         return 0
     if args.command == "info":
-        paths = M.unit_paths("main", unit)
+        paths = M.unit_paths(MODULE, unit)
         print(f"unit {unit}")
         print(f"  asm    {paths['asm']}")
         size = paths["retail"].stat().st_size if paths["retail"].is_file() else 0
@@ -148,7 +154,7 @@ def main(argv: list[str]) -> int:
         if not ok:
             print(log[-1000:])
             return 1
-        r = M.score("main", unit, obj)
+        r = M.score(MODULE, unit, obj)
         print(json.dumps({"pct": r["pct"], "sections": r["sections"],
                           "promotable": r.get("promotable")}, indent=1))
         return 0
