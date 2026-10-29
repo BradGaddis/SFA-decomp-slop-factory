@@ -319,6 +319,8 @@
  "sdk_odenotstub_odenotstub_c": "GC/1.0",
  "sdk_os_OSTime_c": "GC/1.2.5n",
  "sdk_pad_Pad_c": "GC/1.2.5n",
+ "tu_c05": "GC/1.3",
+ "tu_c14": "GC/1.2.5n",
  "tu_dvd": "GC/1.2.5n",
  "tu_exi": "GC/1.2.5n",
  "tu_gxinit": "GC/1.2.5n",

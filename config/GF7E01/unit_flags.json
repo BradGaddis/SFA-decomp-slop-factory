@@ -9250,6 +9250,11 @@
   "-i",
   "src/sdk/pad"
  ],
+ "tu_c14": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc"
+ ],
  "tu_dvd": [
   "-Iinclude",
   "-Iinclude/libc",
