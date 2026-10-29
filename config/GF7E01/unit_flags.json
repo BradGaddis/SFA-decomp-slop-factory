@@ -9259,6 +9259,9 @@
   "-Iinclude/libc",
   "-Isrc"
  ],
+ "tu_d18": [
+  "-O4,p"
+ ],
  "tu_dvd": [
   "-Iinclude",
   "-Iinclude/libc",
