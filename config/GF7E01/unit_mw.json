@@ -317,8 +317,6 @@
  "fn_802004DC": "GC/1.2.5n",
  "fwide": "GC/1.0",
  "memchr": "GC/1.3",
- "sdk_amcstubs_AmcExi2Stubs_c": "GC/1.2.5n",
- "sdk_odenotstub_odenotstub_c": "GC/1.0",
  "sdk_os_OSTime_c": "GC/1.2.5n",
  "sdk_pad_Pad_c": "GC/1.2.5n",
  "tu_c00": "GC/1.3",
