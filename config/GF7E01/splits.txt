@@ -4443,20 +4443,9 @@ fn_801A2884:
 fn_801A28DC:
 	.text       start:0x801A28DC end:0x801A2934
 
-fn_801A2934:
-	.text       start:0x801A2934 end:0x801A2E28
-
-fn_801A2E28:
-	.text       start:0x801A2E28 end:0x801A2E68
-
-fn_801A2E68:
-	.text       start:0x801A2E68 end:0x801A2F64
-
-fn_801A2F64:
-	.text       start:0x801A2F64 end:0x801A3164
-
 tu_d14:
-	.text       start:0x801A3164 end:0x801A4614
+	.text       start:0x801A2934 end:0x801A4614
+	.rodata     start:0x80217310 end:0x8021751C
 
 fn_801A4614:
 	.text       start:0x801A4614 end:0x801A46A0
