@@ -31,7 +31,8 @@ import match as M  # noqa: E402
 
 OPTS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"],
         ["-O4,p", "-opt", "nopeephole"], ["-O4,p", "-schedule", "off"],
-        ["-O4,p", "-fp_contract", "off"]]
+        ["-O4,p", "-fp_contract", "off"],
+        ["-O4,p", "-opt", "nopropagation"]]
 EXTAB_FLAGS = ["-Cpp_exceptions", "on"]
 
 

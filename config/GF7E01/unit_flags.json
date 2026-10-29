@@ -9250,6 +9250,10 @@
   "-i",
   "src/sdk/pad"
  ],
+ "tu_c03": [
+  "-opt",
+  "nopropagation"
+ ],
  "tu_c14": [
   "-Iinclude",
   "-Iinclude/libc",
