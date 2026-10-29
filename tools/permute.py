@@ -19,7 +19,9 @@ and reports every variant that scores better than the input.
 from __future__ import annotations
 
 import argparse
+import difflib
 import itertools
+import subprocess
 import sys
 from pathlib import Path
 
@@ -71,13 +73,28 @@ def decl_block(lines: list[str], lo: int, hi: int) -> tuple[int, int] | None:
     return (start, end - 1) if end > start else None
 
 
-def score(unit: str, src: Path, tag: str) -> float:
+def words(obj: Path) -> list[int]:
+    data = M.section_bytes(obj).get(".text", b"")
+    return [int.from_bytes(data[i:i + 4], "big") for i in range(0, len(data) - 3, 4)]
+
+
+def score(unit: str, src: Path, tag: str, compiler: str) -> float:
+    """Similarity of the instruction stream to retail.
+
+    Raw percentage is positional: one inserted word makes every later word count as
+    wrong. Sequence similarity (difflib ratio on the word lists) degrades smoothly
+    with the number of edits, which is what a search needs to climb.
+    """
     out = ROOT / "build" / "scratch" / "permute"
     out.mkdir(parents=True, exist_ok=True)
     obj = out / f"{tag}.o"
-    if not M.build(src, obj, "GC/1.3", [])[0]:
+    if not M.build(src, obj, compiler, [])[0]:
         return -1.0
-    return M.score("main", unit, obj)["pct"]
+    retail = words(M.unit_paths("main", unit)["retail"])
+    cand = words(obj)
+    if not retail or not cand:
+        return -1.0
+    return 100.0 * difflib.SequenceMatcher(a=retail, b=cand, autojunk=False).ratio()
 
 
 def main(argv: list[str]) -> int:
@@ -104,26 +121,50 @@ def main(argv: list[str]) -> int:
     a, b = block
     decls = lines[a:b + 1]
     base = M.score("main", args.unit, M.unit_paths("main", args.unit)["retail"] if False else None) if False else None
-    best = score(args.unit, src, "base")
-    print(f"baseline {best:.2f}%  ({len(decls)} declarations, {len(list(itertools.permutations(decls)))} orders)")
-    results = []
     var = ROOT / "build" / "scratch" / "permute"
     var.mkdir(parents=True, exist_ok=True)
-    for n, perm in enumerate(itertools.permutations(decls)):
-        new = lines[:a] + list(perm) + lines[b + 1:]
-        cand = var / f"v{n}.c"
-        cand.write_text("\n".join(new) + "\n")
-        pct = score(args.unit, cand, f"v{n}")
-        if pct > best:
-            results.append((pct, n, perm))
-    results.sort(reverse=True)
-    for pct, n, _perm in results[:args.limit]:
-        print(f"{pct:7.2f}%  variant {n}")
-    if results:
-        best_pct, n, _ = results[0]
-        print(f"best {best_pct:.2f}% -> {var / f'v{n}.c'}")
+    best = score(args.unit, src, "base", args.compiler)
+    print(f"baseline similarity {best:.2f}  ({len(decls)} declarations)")
+    tag = 0
+
+    def evaluate(order) -> tuple[float, Path]:
+        nonlocal tag
+        tag += 1
+        cand = var / f"v{tag}.c"
+        cand.write_text("\n".join(lines[:a] + list(order) + lines[b + 1:]) + "\n")
+        return score(args.unit, cand, f"v{tag}", args.compiler), cand
+
+    if len(decls) <= 7 and args.mode == "decls":
+        # small enough for the exact answer
+        for order in itertools.permutations(decls):
+            pct, cand = evaluate(order)
+            if pct > best:
+                best, best_src = pct, cand
+                print(f"{pct:7.2f}  {cand.name}")
     else:
-        print("no ordering improves on the baseline")
+        # hill-climb over swaps and moves: linear in the number of declarations
+        order = list(decls)
+        improved = True
+        while improved:
+            improved = False
+            for i in range(len(order)):
+                for j in range(len(order)):
+                    if i == j:
+                        continue
+                    trial = list(order)
+                    item = trial.pop(i)
+                    trial.insert(j, item)
+                    pct, cand = evaluate(trial)
+                    if pct > best + 1e-9:
+                        best, order, best_src = pct, trial, cand
+                        improved = True
+                        print(f"{pct:7.2f}  {cand.name}  (move {i}->{j})")
+                        break
+                if improved:
+                    break
+    print(f"best similarity {best:.2f}")
+    if 'best_src' in dir() or 'best_src' in locals():
+        print(f"source: {best_src}")
     return 0
 
 
