@@ -1,1 +1,6 @@
-{}
+{
+ "fn_8013ED84": "$python tools/data_fix.py build/GF7E01/src/fn_8013ED84.o fn_8013ED84",
+ "fn_8013F0D8": "$python tools/data_fix.py build/GF7E01/src/fn_8013F0D8.o fn_8013F0D8",
+ "fn_80157454": "$python tools/data_fix.py build/GF7E01/src/fn_80157454.o fn_80157454",
+ "fn_801577B0": "$python tools/data_fix.py build/GF7E01/src/fn_801577B0.o fn_801577B0"
+}

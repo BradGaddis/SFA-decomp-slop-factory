@@ -14,6 +14,13 @@
   "-schedule",
   "off"
  ],
+ "ErrorCode2Num": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
  "GXInitFifoBase": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -9084,6 +9091,20 @@
   "-opt",
   "nopeephole"
  ],
+ "fn_80139D9C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013AC14": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
  "fn_8013B984": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -9095,9 +9116,61 @@
   "-i",
   "include"
  ],
- "fn_8013ED84": [
+ "fn_8013C314": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
   "-i",
-  "src/sdk/gx"
+  "src/sdk"
+ ],
+ "fn_8013C6A0": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013C790": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013C8CC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013CBAC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013D608": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013ED84": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8013F0D8": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
  ],
  "fn_8013F4BC": [
   "-Iinclude",
@@ -9171,10 +9244,30 @@
   "src/sdk/gx"
  ],
  "fn_80156D74": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
   "-i",
   "src/sdk/gx"
  ],
  "fn_801571F8": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_80157454": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "fn_801577B0": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
   "-i",
   "src/sdk/gx"
  ],

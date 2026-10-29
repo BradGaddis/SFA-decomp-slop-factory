@@ -930,6 +930,7 @@ fn_8013ED34:
 
 fn_8013ED84:
 	.text       start:0x8013ED84 end:0x8013F000
+	.data       start:0x802643B4 end:0x802643E8
 
 fn_8013F000:
 	.text       start:0x8013F000 end:0x8013F0AC
@@ -1626,6 +1627,7 @@ fn_801571F8:
 
 fn_80157454:
 	.text       start:0x80157454 end:0x801576D4
+	.data       start:0x8026A2AC end:0x8026A2F0
 
 fn_801576D4:
 	.text       start:0x801576D4 end:0x8015775C
@@ -1638,7 +1640,7 @@ fn_801577A0:
 
 fn_801577B0:
 	.text       start:0x801577B0 end:0x80157A30
-	.data       start:0x8026A2F0 end:0x8026A30C
+	.data       start:0x8026A2F0 end:0x8026A360
 
 fn_80157A30:
 	.text       start:0x80157A30 end:0x80157A6C
