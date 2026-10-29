@@ -9249,5 +9249,37 @@
  "sdk_pad_Pad_c": [
   "-i",
   "src/sdk/pad"
+ ],
+ "tu_dvd": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd"
+ ],
+ "tu_exi": [
+  "-schedule",
+  "off",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc"
+ ],
+ "tu_gxinit": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_gxtex": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_osint": [
+  "-opt",
+  "nopeephole"
  ]
 }

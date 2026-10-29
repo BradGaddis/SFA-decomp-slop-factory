@@ -74,14 +74,16 @@ def run_batch(path: Path, write: bool, data: bool) -> int:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--units", nargs="+", required=True)
-    ap.add_argument("--name", required=True)
+    ap.add_argument("--units", nargs="+")
+    ap.add_argument("--name")
     ap.add_argument("--data", action="store_true", help="also merge the referenced data ranges")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--batch", help="file with one cluster per line: name:unit1,unit2,...")
     args = ap.parse_args(argv)
     if args.batch:
         return run_batch(Path(args.batch), args.write, args.data)
+    if not args.units or not args.name:
+        ap.error("--units and --name are required unless --batch is used")
     text = SPLITS.read_text()
     blocks = parse(text)
     names = [n for n, _ in blocks]

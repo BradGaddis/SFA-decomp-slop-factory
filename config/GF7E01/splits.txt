@@ -585,17 +585,8 @@ __OSSetInterruptHandler:
 fn_80132E54:
 	.text       start:0x80132E54 end:0x80132E68
 
-__OSInterruptInit:
-	.text       start:0x80132E68 end:0x80132EDC
-
-fn_80132EDC:
-	.text       start:0x80132EDC end:0x801331B4
-
-__OSMaskInterrupts:
-	.text       start:0x801331B4 end:0x8013323C
-
-__OSUnmaskInterrupts:
-	.text       start:0x8013323C end:0x801332C4
+tu_osint:
+	.text       start:0x80132E68 end:0x801332C4
 
 fn_801332C4:
 	.text       start:0x801332C4 end:0x80133608
@@ -645,65 +636,8 @@ __init_cpp:
 _ExitProcess:
 	.text       start:0x80137440 end:0x80137460
 
-SetExiInterruptMask:
-	.text       start:0x80137460 end:0x80137554
-
-EXIImm:
-	.text       start:0x80137554 end:0x801377B0
-
-fn_801377B0:
-	.text       start:0x801377B0 end:0x80137850
-
-EXIDma:
-	.text       start:0x80137850 end:0x8013793C
-
-EXISync:
-	.text       start:0x8013793C end:0x80137B88
-
-EXIClearInterrupts:
-	.text       start:0x80137B88 end:0x80137BD0
-
-fn_80137BD0:
-	.text       start:0x80137BD0 end:0x80137C4C
-
-__EXIProbe:
-	.text       start:0x80137C4C end:0x80137DC0
-
-fn_80137DC0:
-	.text       start:0x80137DC0 end:0x80137E40
-
-fn_80137E40:
-	.text       start:0x80137E40 end:0x80137EF4
-
-fn_80137EF4:
-	.text       start:0x80137EF4 end:0x80138000
-
-fn_80138000:
-	.text       start:0x80138000 end:0x801380BC
-
-EXISelect:
-	.text       start:0x801380BC end:0x801381E8
-
-EXIDeselect:
-	.text       start:0x801381E8 end:0x801382F8
-
-EXIIntrruptHandler:
-	.text       start:0x801382F8 end:0x801383C0
-
-TCIntrruptHandler:
-	.text       start:0x801383C0 end:0x801385D8
-
-EXTIntrruptHandler:
-	.text       start:0x801385D8 end:0x801386A8
-
-EXIInit:
-	.text       start:0x801386A8 end:0x8013887C
-
-EXILock:
-	.text       start:0x8013887C end:0x80138970
-
-EXIUnlock:
-	.text       start:0x80138970 end:0x80138A4C
+tu_exi:
+	.text       start:0x80137460 end:0x80138A4C
 
 fn_80138A4C:
 	.text       start:0x80138A4C end:0x80138A64
@@ -1038,38 +972,10 @@ fn_8013D918:
 fn_8013D97C:
 	.text       start:0x8013D97C end:0x8013D9A4
 
-cbForStateMotorStopped:
-	.text       start:0x8013D9A4 end:0x8013DA90
-
-stateReady:
-	.text       start:0x8013DA90 end:0x8013DD78
-
-stateBusy:
-	.text       start:0x8013DD78 end:0x8013E0B8
-
-fn_8013E0B8:
-	.text       start:0x8013E0B8 end:0x8013E710
-
-fn_8013E710:
-	.text       start:0x8013E710 end:0x8013E7EC
-
-fn_8013E7EC:
-	.text       start:0x8013E7EC end:0x8013E8B8
-
-fn_8013E8B8:
-	.text       start:0x8013E8B8 end:0x8013E988
-
-DVDReadDiskID:
-	.text       start:0x8013E988 end:0x8013EA5C
-
-fn_8013EA5C:
-	.text       start:0x8013EA5C end:0x8013EB18
-
-DVDInquiryAsync:
-	.text       start:0x8013EB18 end:0x8013EBE8
-
-DVDReset:
-	.text       start:0x8013EBE8 end:0x8013EC2C
+tu_dvd:
+	.text       start:0x8013D9A4 end:0x8013EC2C
+	.data       start:0x80264320 end:0x80264364
+	.bss        start:0x802DE680 end:0x802DE718
 
 fn_8013EC2C:
 	.text       start:0x8013EC2C end:0x8013EC78
@@ -1969,26 +1875,13 @@ fn_80155020:
 fn_80155194:
 	.text       start:0x80155194 end:0x801551DC
 
-fn_801551DC:
-	.text       start:0x801551DC end:0x801552A0
-
-fn_801552A0:
-	.text       start:0x801552A0 end:0x8015539C
-
-fn_8015539C:
-	.text       start:0x8015539C end:0x801553C0
-
-fn_801553C0:
-	.text       start:0x801553C0 end:0x80155550
-
-__GXInitRevisionBits:
-	.text       start:0x80155550 end:0x801556F4
-
-GXInit:
-	.text       start:0x801556F4 end:0x80155CF4
-
-__GXInitGX:
-	.text       start:0x80155CF4 end:0x8015662C
+tu_gxinit:
+	.text       start:0x801551DC end:0x8015662C
+	.data       start:0x80269FC0 end:0x8026A1FC
+	.bss        start:0x802F9A60 end:0x802FA090
+	.sdata      start:0x803858A0 end:0x803858A4
+	.sbss       start:0x803868A0 end:0x803868B8
+	.sdata2     start:0x8038AA48 end:0x8038AA70
 
 fn_8015662C:
 	.text       start:0x8015662C end:0x80156760
@@ -2293,29 +2186,8 @@ fn_8015A274:
 fn_8015A288:
 	.text       start:0x8015A288 end:0x8015A304
 
-fn_8015A304:
-	.text       start:0x8015A304 end:0x8015A368
-
-fn_8015A368:
-	.text       start:0x8015A368 end:0x8015A408
-
-fn_8015A408:
-	.text       start:0x8015A408 end:0x8015A584
-
-__GXSetTmemConfig:
-	.text       start:0x8015A584 end:0x8015A8D8
-
-fn_8015A8D8:
-	.text       start:0x8015A8D8 end:0x8015A944
-
-fn_8015A944:
-	.text       start:0x8015A944 end:0x8015AABC
-
-fn_8015AABC:
-	.text       start:0x8015AABC end:0x8015AC00
-
-fn_8015AC00:
-	.text       start:0x8015AC00 end:0x8015ACEC
+tu_gxtex:
+	.text       start:0x8015A304 end:0x8015ACEC
 
 fn_8015ACEC:
 	.text       start:0x8015ACEC end:0x8015AD10
