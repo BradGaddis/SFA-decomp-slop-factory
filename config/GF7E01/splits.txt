@@ -2459,6 +2459,7 @@ fn_8016A744:
 
 tu_c01:
 	.text       start:0x8016A76C end:0x8016EE34
+	.sdata2     start:0x8038ACC0 end:0x8038AD10
 
 fn_8016EE34:
 	.text       start:0x8016EE34 end:0x8016EE74
