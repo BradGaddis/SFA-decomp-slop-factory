@@ -121,8 +121,6 @@ def screen(unit: str) -> dict:
             matched.add("paired-single")
         elif mnem in ("mtspr", "mtmsr", "mtsrr0", "mtsrr1", "rfi", "mtcrf", "mtsprg"):
             matched.add("asm-body")
-        elif mnem in ("stmw", "lmw"):
-            matched.add("asm-body")
     for kind in sorted(matched):
         out["blocked"].append((kind, BLOCKED.get(kind, kind)))
     return out

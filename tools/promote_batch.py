@@ -44,10 +44,25 @@ def live_sources() -> list[str]:
                   if f.suffix in EXT and f"src/GF7E01/{f.name}" not in tracked)
 
 
-def park(names: list[str], q: Path) -> None:
+def tracked() -> set[str]:
+    """Sources that are already committed: never move these out of the tree."""
+    out = subprocess.run(["git", "ls-files", "src/GF7E01"], cwd=ROOT,
+                         capture_output=True, text=True).stdout.split()
+    return {Path(p).name for p in out}
+
+
+def park(names: list[str], q: Path) -> list[str]:
+    kept: list[str] = []
+    committed = tracked()
     for n in names:
-        if (SRC / n).exists():
-            shutil.move(str(SRC / n), str(q / n))
+        if not (SRC / n).exists():
+            continue
+        if n in committed:
+            print(f"refuse to park committed source {n}", flush=True)
+            kept.append(n)
+            continue
+        shutil.move(str(SRC / n), str(q / n))
+    return kept
 
 
 def restore(names: list[str], q: Path) -> None:
@@ -105,7 +120,11 @@ def main(argv: list[str]) -> int:
             print("green after minimise:", green(), flush=True)
             return 0
     if args.add:
-        waiting = sorted(f.name for f in q.iterdir() if f.suffix in EXT)
+        committed = tracked()
+        waiting = sorted(f.name for f in q.iterdir()
+                         if f.suffix in EXT and not ((SRC / f.name).exists() and f.name in committed))
+        skipped = [f.name for f in q.iterdir() if f.suffix in EXT] 
+        print(f"waiting {len(waiting)} (skipping {len(skipped) - len(waiting)} already committed)", flush=True)
 
         def grow(group: list[str]) -> int:
             """Restore as many of `group` as keep the hashes green (best effort)."""

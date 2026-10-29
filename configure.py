@@ -311,6 +311,13 @@ def load_unit_flags() -> Dict[str, List[str]]:
 UNIT_FLAGS = load_unit_flags()
 
 
+def load_unit_post() -> Dict[str, str]:
+    """Per-unit object post-processing commands (alignment, symbol renames)."""
+    import json
+    path = Path("config") / config.version / "unit_post.json"
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 def load_extab_renames() -> Dict[str, List[str]]:
     import json
     path = Path("config") / config.version / "extab_rename.json"
@@ -336,6 +343,7 @@ def load_extab_renames() -> Dict[str, List[str]]:
 
 
 EXTAB_RENAMES = load_extab_renames()
+UNIT_POST = load_unit_post()
 
 
 def load_unit_mw() -> Dict[str, str]:
@@ -362,6 +370,8 @@ def discover_main_units() -> List[Object]:
             pairs = " ".join(renames)
             obj_path = f"build/{config.version}/src/{cfile.stem}.o"
             postprocess = f"&& $python tools/extab_rename.py {obj_path} {pairs}"
+        if cfile.stem in UNIT_POST:
+            postprocess = (postprocess or "") + f" && {UNIT_POST[cfile.stem]}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),

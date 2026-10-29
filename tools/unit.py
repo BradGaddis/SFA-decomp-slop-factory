@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -46,11 +47,20 @@ def base_flags(unit: str, src: Path) -> list[str]:
 
 
 def compilers() -> list[str]:
-    return sorted(p.name for p in M.COMPILERS.iterdir() if (p / "mwcceppc.exe").is_file())
+    """Every installed compiler as family/version (GC/1.3, ProDG/..., Wii/...)."""
+    rooted = M.COMPILERS
+    out = []
+    for exe in rooted.rglob("mwcceppc.exe"):
+        rel = exe.parent.relative_to(rooted)
+        out.append(str(rel))
+    return sorted(out)
 
 
 def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> dict:
-    obj = out / f"{unit}__{version.replace('/', '_')}_{','.join(opt)}.o"
+    # wibo aborts on long object paths for the GC/1.0-1.2.5n family, which would
+    # silently drop those compilers from the sweep: keep the name short.
+    tag = hashlib.md5(f"{unit}|{version}|{' '.join(opt)}".encode()).hexdigest()[:10]
+    obj = out / f"{tag}.o"
     ok, log = M.build(src, obj, version, base_flags(unit, src) + opt)
     if not ok:
         return {"compiler": version, "opt": " ".join(opt), "pct": 0.0, "error": log[-300:]}

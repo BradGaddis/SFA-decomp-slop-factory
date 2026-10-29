@@ -6,6 +6,10 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "EXISync": [
+  "-schedule",
+  "off"
+ ],
  "GXInitFifoBase": [
   "-Iinclude",
   "-Iinclude/libc",
