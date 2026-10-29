@@ -9,6 +9,7 @@ allowed to be folklore: every entry cites the measurement behind it.
     python3 tools/knowledge.py playbook          # the compact brief
     python3 tools/knowledge.py screen <unit>     # promotability screening for a unit
     python3 tools/knowledge.py plan <listfile>   # screen a whole wave list before dispatch
+    python3 tools/knowledge.py scan [--out F]     # screen every unmatched unit, cache the result
 """
 from __future__ import annotations
 
@@ -148,11 +149,26 @@ def hint_put(unit: str, compiler: str, flags: list[str], pct: float, source: str
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["playbook", "screen", "plan"])
+    ap.add_argument("command", choices=["playbook", "screen", "plan", "scan"])
+    ap.add_argument("--out", default=str(ROOT / "scratch" / "data" / "screen.json"))
     ap.add_argument("unit", nargs="?")
     args = ap.parse_args(argv)
     if args.command == "playbook":
         print(playbook())
+        return 0
+    if args.command == "scan":
+        conn = db.connect()
+        db.init(conn)
+        rows = conn.execute("select name from unit where module='main' and status!='matched' "
+                            "and kind='code' order by text_size").fetchall()
+        out: dict[str, dict] = {}
+        for row in rows:
+            s = screen(row["name"])
+            out[row["name"]] = {"blocked": [k for k, _ in s["blocked"]],
+                                "notes": [k for k, _ in s["notes"]]}
+        Path(args.out).write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+        clean = sum(1 for v in out.values() if not v["blocked"])
+        print(f"screened {len(out)}: {clean} candidate, {len(out) - clean} blocked -> {args.out}")
         return 0
     if args.command == "plan":
         if not args.unit:

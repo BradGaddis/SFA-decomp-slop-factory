@@ -29,7 +29,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import knowledge  # noqa: E402
 import match as M  # noqa: E402
 
-OPTS = ["-O4,p", "-O3,p", "-O2,p", "-O1,p", "-O4,s"]
+OPTS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"],
+        ["-O4,p", "-opt", "nopeephole"], ["-O4,p", "-schedule", "off"],
+        ["-O4,p", "-fp_contract", "off"]]
 EXTAB_FLAGS = ["-Cpp_exceptions", "on"]
 
 
@@ -56,7 +58,7 @@ def compilers() -> list[str]:
     return sorted(out)
 
 
-def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> dict:
+def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> dict:  # noqa: PLR0913
     # wibo aborts on long object paths for the GC/1.0-1.2.5n family, which would
     # silently drop those compilers from the sweep: keep the name short.
     tag = hashlib.md5(f"{unit}|{version}|{' '.join(opt)}".encode()).hexdigest()[:10]
@@ -72,7 +74,7 @@ def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> di
 
 def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) -> list[dict]:
     out.mkdir(parents=True, exist_ok=True)
-    combos = [(v, [o]) for v in compilers() for o in OPTS]
+    combos = [(v, list(o)) for v in compilers() for o in OPTS]
     if fast:
         hint = knowledge.hint_get(unit)
         if hint:
@@ -85,6 +87,12 @@ def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) ->
         for f in concurrent.futures.as_completed(futures):
             results.append(f.result())
     results.sort(key=lambda r: r["pct"], reverse=True)
+    if not results or not results[0]["pct"]:
+        first = next((r.get("error") for r in results if r.get("error")), "")
+        print(f"NO MATCH: {unit} scored 0 with every compiler/flag combination")
+        if first:
+            print(first.strip().splitlines()[-1])
+        return results
     if results and results[0]["pct"]:
         best = results[0]
         knowledge.hint_put(unit, best["compiler"], best["opt"].split(), best["pct"], str(src))
@@ -161,6 +169,8 @@ def main(argv: list[str]) -> int:
                       "sections": best.get("sections")}
         rec_path.write_text(json.dumps(recs, indent=1, sort_keys=True) + "\n")
         print(f"finished {unit}: {best['pct']:.2f}% with {best['compiler']} {best['opt']}")
+    elif args.command == "finish":
+        print(f"NOT RECORDED: {unit} did not reach 100%")
     return 0
 
 

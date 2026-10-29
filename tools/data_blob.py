@@ -14,6 +14,7 @@ whether the result is right.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -132,7 +133,7 @@ def generate(unit: str) -> tuple[str | None, str | None]:
         for index, (start, vals) in enumerate(chunks):
             # Not static: retail's own local symbols are still referenced from
             # other units, so the definition has to be visible to the linker.
-            sym_name = name if index == 0 else f"blob_{start:08X}"
+            sym_name = name if index == 0 else f"blob_{base + start:08X}"
             lines.append(f'__declspec(section ".{sec}") u32 {sym_name}[0x{len(vals):X}] = {{')
             lines.append("    " + ", ".join(vals) + ",")
             lines.append("};")
@@ -147,6 +148,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--out", default=str(ROOT / "build" / "scratch" / "blob"))
     ap.add_argument("--min-size", type=int, default=0)
     ap.add_argument("--max-size", type=int, default=1 << 30)
+    ap.add_argument("--resume", action="store_true", help="skip units already measured as byte-exact")
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -159,7 +161,15 @@ def main(argv: list[str]) -> int:
             "select name from unit where module='main' and kind='data' and status!='matched' "
             "and data_size between ? and ? order by data_size", (args.min_size, args.max_size))]
     done = matched = 0
+    results: dict[str, dict] = {}
+    results_path = out / "results.json"
+    if args.resume and results_path.is_file():
+        results = json.loads(results_path.read_text())
     for unit in units:
+        if args.resume and results.get(unit, {}).get("pct") == 100.0:
+            matched += 1
+            done += 1
+            continue
         text, err = generate(unit)
         if text is None:
             print(f"{unit:30s} skip: {err}")
@@ -173,6 +183,9 @@ def main(argv: list[str]) -> int:
             continue
         r = M.score("main", unit, obj)
         done += 1
+        results[unit] = {"unit": unit, "pct": r["pct"], "sections": r["sections"],
+                         "source": str(src)}
+        results_path.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n")
         if r["pct"] == 100.0 and r["sections"].get(".data", "ok") == "ok":
             matched += 1
         print(f"{unit:30s} {r['pct']:6.2f}% {r['sections']}")

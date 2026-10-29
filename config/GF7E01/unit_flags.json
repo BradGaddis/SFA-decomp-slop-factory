@@ -6,6 +6,10 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "EXIGetID": [
+  "-schedule",
+  "off"
+ ],
  "EXISync": [
   "-schedule",
   "off"
@@ -9072,6 +9076,10 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "fn_801332C4": [
+  "-opt",
+  "nopeephole"
+ ],
  "fn_8013B984": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -9230,5 +9238,16 @@
  "fn_80200334": [
   "-i",
   "include"
+ ],
+ "sdk_os_OSTime_c": [
+  "-D__GEKKO__",
+  "-Iinclude/libc",
+  "-I-",
+  "-ir",
+  "src"
+ ],
+ "sdk_pad_Pad_c": [
+  "-i",
+  "src/sdk/pad"
  ]
 }

@@ -102,6 +102,9 @@ def main(argv: list[str]) -> int:
             parts = line.split()
             if len(parts) >= 5 and parts[4].startswith("jumptable_"):
                 names.append(parts[4])
+    if not names:
+        print("no jump table referenced by this unit")
+        return 0
     dol = Dol()
     for name in dict.fromkeys(names):
         if name not in syms:

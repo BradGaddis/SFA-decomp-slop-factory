@@ -337,11 +337,11 @@ def restrict_source(text: str) -> str:
     return re.sub(r"void \*(\w+)", r"void *__restrict \1", text)
 
 
-def lift(module: str, unit: str, out: Path | None = None) -> Path:
+def lift(module: str, unit: str, out: Path | str | None = None) -> Path:
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
         sys.exit(f"missing asm {paths['asm']}")
-    out = out or paths["src"]
+    out = Path(out) if out is not None else paths["src"]
     out.parent.mkdir(parents=True, exist_ok=True)
     asm_text = paths["asm"].read_text(errors="replace")
     augmented = augment_with_jump_tables(asm_text, module)
