@@ -88,5 +88,8 @@
   "fn_801BC320",
   "fn_801BC718",
   "fn_801BCD74"
+ ],
+ "tu_d18": [
+  "__AICallbackStackSwitch"
  ]
 }
