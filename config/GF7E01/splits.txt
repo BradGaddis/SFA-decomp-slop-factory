@@ -989,17 +989,11 @@ cb:
 __fstLoad:
 	.text       start:0x8013F9B0 end:0x8013FB18
 
-fn_8013FB18:
-	.text       start:0x8013FB18 end:0x8013FD8C
-
-fn_8013FD8C:
-	.text       start:0x8013FD8C end:0x8013FDD0
-
-fn_8013FDD0:
-	.text       start:0x8013FDD0 end:0x8013FE14
-
 tu_vi:
-	.text       start:0x8013FE14 end:0x80141CEC
+	.text       start:0x8013FB18 end:0x80141CEC
+	.data       start:0x80264888 end:0x80264C6C
+	.bss        start:0x802DE7A8 end:0x802DE8F0
+	.sbss       start:0x80386660 end:0x803866C8
 
 tu_d18b:
 	.text       start:0x80141CEC end:0x80142D5C
