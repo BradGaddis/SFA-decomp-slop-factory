@@ -1,0 +1,80 @@
+{
+ "EnableMetroTRKInterrupts": [
+  "*"
+ ],
+ "ExternalInterruptHandler": [
+  "*"
+ ],
+ "InitMetroTRK": [
+  "*"
+ ],
+ "InitMetroTRK_BBA": [
+  "*"
+ ],
+ "OSDisableInterrupts": [
+  "*"
+ ],
+ "OSEnableInterrupts": [
+  "*"
+ ],
+ "OSRestoreInterrupts": [
+  "*"
+ ],
+ "TRKInterruptHandler": [
+  "*"
+ ],
+ "TRKLoadContext": [
+  "*"
+ ],
+ "TRKRestoreExtended1Block": [
+  "*"
+ ],
+ "TRKSaveExtended1Block": [
+  "*"
+ ],
+ "__DBExceptionDestination": [
+  "*"
+ ],
+ "auto_03_801EF7D0_text": [
+  "*"
+ ],
+ "fn_8013B2C8": [
+  "*"
+ ],
+ "fn_8013B350": [
+  "*"
+ ],
+ "fn_80143DA8": [
+  "*"
+ ],
+ "fn_8016EE34": [
+  "*"
+ ],
+ "fn_801B0760": [
+  "*"
+ ],
+ "fn_801CC744": [
+  "*"
+ ],
+ "fn_801DF900": [
+  "*"
+ ],
+ "fn_801DF934": [
+  "*"
+ ],
+ "fn_801EB770": [
+  "*"
+ ],
+ "fn_801EB870": [
+  "*"
+ ],
+ "fn_801EBBF4": [
+  "*"
+ ],
+ "fn_801EBC18": [
+  "*"
+ ],
+ "fn_801ED3F0": [
+  "*"
+ ]
+}

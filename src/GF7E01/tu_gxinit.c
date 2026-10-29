@@ -186,10 +186,10 @@ static GXData gxData;
 GXData* const __GXData = &gxData;
 
 
-void* __memReg;
-void* __peReg;
-void* __cpReg;
-void* __piReg;
+extern void* __memReg;
+extern void* __peReg;
+extern void* __cpReg;
+extern void* __piReg;
 
 #if DEBUG
 GXBool __GXinBegin;

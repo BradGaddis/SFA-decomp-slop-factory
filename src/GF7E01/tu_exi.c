@@ -33,9 +33,9 @@ extern void* fn_80132E54(int interrupt);
 
 // prototypes
 u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext);
-static int __EXIProbe_80137C4C(s32 chan);
+int __EXIProbe_80137C4C(s32 chan);
 
-static void SetExiInterruptMask_80137460(s32 chan, EXIControl* exi) {
+void SetExiInterruptMask_80137460(s32 chan, EXIControl* exi) {
     EXIControl* exi2;
     exi2 = &Ecb_802DE2F0[2];
 
@@ -128,7 +128,7 @@ int EXIImm(s32 chan, void* buf, s32 len, u32 type, EXICallback callback) {
     return 1;
 }
 
-int EXIImmEx(s32 chan, void* buf, s32 len, u32 mode) {
+int fn_801377B0(s32 chan, void* buf, s32 len, u32 mode) {
     s32 xLen;
 
     while (len) {
@@ -231,7 +231,7 @@ u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext) {
     return cpr;
 }
 
-EXICallback EXISetExiCallback(s32 chan, EXICallback exiCallback) {
+EXICallback fn_80137BD0(s32 chan, EXICallback exiCallback) {
     EXIControl* exi;
     EXICallback prev;
     BOOL enabled;
@@ -259,7 +259,7 @@ static inline void EXIProbeReset(void) {
     __EXIProbe_80137C4C(1);
 }
 
-static int __EXIProbe_80137C4C(s32 chan) {
+int __EXIProbe_80137C4C(s32 chan) {
     EXIControl* exi;
     BOOL enabled;
     int rc;
@@ -305,7 +305,7 @@ static int __EXIProbe_80137C4C(s32 chan) {
     return rc;
 }
 
-int EXIProbe(s32 chan) {
+int fn_80137DC0(s32 chan) {
     EXIControl* exi = &Ecb_802DE2F0[chan];
     int rc;
     u32 id;
@@ -318,8 +318,8 @@ int EXIProbe(s32 chan) {
     return rc;
 }
 
-s32 EXIProbeEx(s32 chan) {
-    if (EXIProbe(chan)) {
+s32 fn_80137E40(s32 chan) {
+    if (fn_80137DC0(chan)) {
         return 1;
     }
 
@@ -352,7 +352,7 @@ static inline int __EXIAttach(s32 chan, EXICallback extCallback) {
     return 1;
 }
 
-int EXIAttach(s32 chan, EXICallback extCallback) {
+int fn_80137EF4(s32 chan, EXICallback extCallback) {
     EXIControl* exi;
     BOOL enabled;
     int rc;
@@ -360,7 +360,7 @@ int EXIAttach(s32 chan, EXICallback extCallback) {
     exi = &Ecb_802DE2F0[chan];
     ASSERTLINE(834, 0 <= chan && chan < 2);
 
-    EXIProbe(chan);
+    fn_80137DC0(chan);
     enabled = OSDisableInterrupts();
     if (exi->idTime == 0) {
         OSRestoreInterrupts(enabled);
@@ -372,7 +372,7 @@ int EXIAttach(s32 chan, EXICallback extCallback) {
     return rc;
 }
 
-int EXIDetach(s32 chan) {
+int fn_80138000(s32 chan) {
     EXIControl* exi;
     BOOL enabled;
 

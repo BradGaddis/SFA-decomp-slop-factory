@@ -2,14 +2,14 @@
 
    Three shipped SDK sources, in retail link order:
      sdk/os/OSExec.c  __OSGetExecParams, GetApploaderPosition, __OSBootDolSimple,
-                      __OSBootDol
-     sdk/os/OSFatal.c ScreenReport, ConfigureVideo, OSFatal, Halt
-     sdk/os/OSFont.c  GetFontCode, Decode, OSGetFontEncode, ReadFont, OSLoadFont,
-                      ParseStringS, OSGetFontTexel, ExpandFontSheet, OSInitFont
+                      fn_80130C38
+     sdk/os/fn_801312AC.c ScreenReport, ConfigureVideo, fn_801312AC, Halt
+     sdk/os/OSFont.c  GetFontCode, Decode, fn_80131D4C, ReadFont, OSLoadFont,
+                      fn_80132214, OSGetFontTexel, ExpandFontSheet, fn_8013299C
 
    Built with GC/1.2.5n -O4,p. The OSExec half was compiled with the peephole
    pass off (retail keeps the redundant branch chains it would otherwise fuse)
-   and read-only bytes as u8; the OSFatal half with -fp_contract off. Both are
+   and read-only bytes as u8; the fn_801312AC half with -fp_contract off. Both are
    reproduced with the #pragma directives below, which is the only way one
    translation unit can carry both halves.
 
@@ -279,15 +279,15 @@ extern OSFatalState lbl_802DD5B8;
 void __OSGetExecParams(OSExecParams* params);
 void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* regionEnd,
                        BOOL argsUseDefault, s32 argc, char** argv);
-void __OSBootDol(u32 doloffset, u32 restartCode, const char** argv);
-void OSFatal(GXColor fg, GXColor bg, const char* msg);
-u16 OSGetFontEncode(void);
+void fn_80130C38(u32 doloffset, u32 restartCode, const char** argv);
+void fn_801312AC(GXColor fg, GXColor bg, const char* msg);
+u16 fn_80131D4C(void);
 u32 OSLoadFont(OSFontHeader* fontData, void* tmp);
 char* OSGetFontTexel(const char* string, void* image, s32 pos, s32 stride, s32* width);
-int OSInitFont(OSFontHeader* fontData);
+int fn_8013299C(OSFontHeader* fontData);
 
 /* The OSExec half of this unit was built with the peephole pass off (retail
-   keeps the redundant branch chains the pass would fuse); the OSFatal/OSFont
+   keeps the redundant branch chains the pass would fuse); the fn_801312AC/OSFont
    half was not. */
 #pragma peephole off
 
@@ -481,7 +481,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
 }
 
 /* .text:0x588 | 0x80130C38 */
-void __OSBootDol(u32 doloffset, u32 restartCode, const char** argv) {
+void fn_80130C38(u32 doloffset, u32 restartCode, const char** argv) {
     char doloffInString[20];
     s32 argvlen;
     char** argvToPass;
@@ -513,7 +513,7 @@ void __OSBootDol(u32 doloffset, u32 restartCode, const char** argv) {
 #pragma peephole on
 #pragma fp_contract off
 
-/* ---------------------------------------------------------------- OSFatal */
+/* ---------------------------------------------------------------- fn_801312AC */
 
 static void Halt();
 
@@ -626,7 +626,7 @@ static void ConfigureVideo(u16 xfbW, u16 xfbH) {
 }
 
 /* .text:0xBFC | 0x801312AC */
-void OSFatal(GXColor fg, GXColor bg, const char* msg) {
+void fn_801312AC(GXColor fg, GXColor bg, const char* msg) {
     OSFatalState* fp = &lbl_802DD5B8;
     OSBootInfo* bootInfo;
     u32 count;
@@ -757,7 +757,7 @@ static void Halt() {
 
 /* ----------------------------------------------------------------- OSFont */
 
-static char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode);
+char* fn_80132214(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode);
 
 /* .text:0x13B4 | 0x80131A64 */
 static inline BOOL IsSjisLeadByte(u8 c) {
@@ -866,7 +866,7 @@ static void Decode(u8* s, u8* d) {
 }
 
 /* .text:0x169C | 0x80131D4C */
-u16 OSGetFontEncode(void) {
+u16 fn_80131D4C(void) {
     if (lbl_803857B8 != 0xFFFF) {
         return lbl_803857B8;
     }
@@ -884,7 +884,7 @@ u16 OSGetFontEncode(void) {
         lbl_803857B8 = OS_FONT_ENCODE_ANSI;
     }
 
-    lbl_803864E8 = (ParseStringCallback)ParseStringS;
+    lbl_803864E8 = (ParseStringCallback)fn_80132214;
     return lbl_803857B8;
 }
 
@@ -971,7 +971,7 @@ u32 OSLoadFont(OSFontHeader* fontData, void* tmp) {
     u16 encode;
     u32 size;
 
-    encode = OSGetFontEncode();
+    encode = fn_80131D4C();
     switch (encode) {
     case 0:
         lbl_803864E0 = fontData;
@@ -1001,7 +1001,7 @@ u32 OSLoadFont(OSFontHeader* fontData, void* tmp) {
 }
 
 /* .text:0x1B64 | 0x80132214 */
-static char* ParseStringS(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode) {
+char* fn_80132214(u16 encode, const char* string, OSFontHeader** pfont, int* pfontCode) {
     OSFontHeader* font;
     u16 code = 0;
 
@@ -1051,7 +1051,7 @@ char* OSGetFontTexel(const char* string, void* image, s32 pos, s32 stride, s32* 
     u8* colorIndex;
     u8* imageSrc;
 
-    encode = OSGetFontEncode();
+    encode = fn_80131D4C();
     string = lbl_803864E8(encode, (char*)string, &font, &fontCode);
     colorIndex = &font->c0;
 
@@ -1115,13 +1115,13 @@ static void ExpandFontSheet(OSFontHeader* font, u8* src, u8* dst) {
 }
 
 /* .text:0x22EC | 0x8013299C */
-int OSInitFont(OSFontHeader* fontData) {
+int fn_8013299C(OSFontHeader* fontData) {
     u16 encode;
     u32 size;
     void* tmp;
     u8* img;
 
-    encode = OSGetFontEncode();
+    encode = fn_80131D4C();
     switch (encode) {
     case 0:
         tmp = (void*)((u8*)fontData + 0x1D120);
