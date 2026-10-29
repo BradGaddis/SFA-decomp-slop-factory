@@ -29,8 +29,8 @@
  *   0x80142D5C  fn_80142D5C  PADSetSpec
  *   0x80142DBC  fn_80142DBC  SPEC0_MakeStatus            (static)
  *   0x80142F30  fn_80142F30  SPEC1_MakeStatus            (static)
- *   0x801430A4  fn_801430A4  SPEC2_MakeStatus            (static)
- *   0x80143514  fn_80143514  OnReset                     (static)
+ *   0x801430A4  fn_801430A4  fn_801430A4            (static)
+ *   0x80143514  fn_80143514  fn_80143514                     (static)
  *   0x801435D0  fn_801435D0  SamplingHandler             (static)
  *   0x80143630  fn_80143630  PADSetSamplingCallback
  *   0x80143684  __PADDisableRecalibration
@@ -77,7 +77,7 @@
  *   - PADReset and PADRecalibrate, on the other hand, must keep the DoReset
  *     expansion written out at their call sites: if they contain a plain
  *     DoReset() call they are small enough for mwcc to inline them into
- *     PADInit, PADRead and OnReset, which grows those three by 50-60 words.
+ *     PADInit, PADRead and fn_80143514, which grows those three by 50-60 words.
  *     Retail keeps `bl fn_80142564` / `bl fn_80142674`.
  *   - Type[4], Origin[4] and CmdProbeDevice[4] must be file-scope statics of
  *     this TU (pad.c owns that .bss run).  Only then does mwcc fold Origin into
@@ -122,7 +122,7 @@ typedef s64 OSTime;
 volatile u16 __DSPRegs[]     AT_ADDRESS(0xCC005000);
 volatile u32 __AIRegs[8]     AT_ADDRESS(0xCC006C00);
 volatile u16 __OSWirelessPadFixMode AT_ADDRESS(0x800030E0);
-volatile u8  __gUnknown800030E3     AT_ADDRESS(0x800030E3);
+u8  __gUnknown800030E3     AT_ADDRESS(0x800030E3);
 u32 __OSBusClock             AT_ADDRESS(0x800000F8);
 
 #define OS_BUS_CLOCK   __OSBusClock
@@ -300,7 +300,7 @@ extern ARQCallback lbl_80386738;   /* __AR_Callback   */
 /*
  * pad.c keeps the device tables in one .bss run: Type[4] at 0x802DE8F0,
  * Origin[4] at 0x802DE900 and CmdProbeDevice[4] at 0x802DE930.  PADInit,
- * PADTypeAndStatusCallback and SPEC2_MakeStatus reach Origin/CmdProbeDevice
+ * PADTypeAndStatusCallback and fn_801430A4 reach Origin/CmdProbeDevice
  * through that base; every other function uses the Origin symbol itself.
  */
 typedef struct {
@@ -419,8 +419,8 @@ extern void OSSetWirelessID(s32 chan, u16 id);
 #define PADSetSpec fn_80142D5C
 #define SPEC0_MakeStatus fn_80142DBC
 #define SPEC1_MakeStatus fn_80142F30
-#define SPEC2_MakeStatus fn_801430A4
-#define OnReset fn_80143514
+#define fn_801430A4 fn_801430A4
+#define fn_80143514 fn_80143514
 #define SamplingHandler fn_801435D0
 #define PADSetSamplingCallback fn_80143630
 
@@ -468,8 +468,8 @@ void PADControlMotor(s32 chan, u32 command);
 void PADSetSpec(u32 spec);
 static void SPEC0_MakeStatus(s32 chan, PADStatus* status, u32 data[2]);
 static void SPEC1_MakeStatus(s32 chan, PADStatus* status, u32 data[2]);
-static void SPEC2_MakeStatus(s32 chan, PADStatus* status, u32 data[2]);
-static BOOL OnReset(BOOL final);
+void fn_801430A4(s32 chan, PADStatus* status, u32 data[2]);
+BOOL fn_80143514(BOOL final);
 static void SamplingHandler(__OSInterrupt interrupt, OSContext* context);
 PADSamplingCallback PADSetSamplingCallback(PADSamplingCallback callback);
 BOOL __PADDisableRecalibration(BOOL disable);
@@ -900,10 +900,8 @@ void PADControlAllMotors(const u32* commandArray) {
     u32 command;
     BOOL commit;
     u32 chanBit;
-    u8 fixed;
 
     enabled = OSDisableInterrupts();
-    fixed = __gUnknown800030E3;
     commit = FALSE;
 
     for (chan = 0; chan < SI_MAX_CHAN; chan++, commandArray++) {
@@ -912,7 +910,7 @@ void PADControlAllMotors(const u32* commandArray) {
             command = *commandArray;
             if (Spec < PAD_SPEC_2 && command == PAD_MOTOR_STOP_HARD)
                 command = PAD_MOTOR_STOP;
-            if (fixed & 0x20)
+            if (__gUnknown800030E3 & 0x20)
                 command = PAD_MOTOR_STOP;
             SISetCommand(chan, (0x40 << 16) | AnalogMode | (command & (0x00000001 | 0x00000002)));
             commit = TRUE;
@@ -957,7 +955,7 @@ void PADSetSpec(u32 spec) {
     case PAD_SPEC_3:
     case PAD_SPEC_4:
     case PAD_SPEC_5:
-        MakeStatus = SPEC2_MakeStatus;
+        MakeStatus = fn_801430A4;
         break;
     }
     Spec = spec;
@@ -1043,7 +1041,7 @@ static inline u8 ClampU8(u8 var, u8 org) {
     return var -= org;
 }
 
-static void SPEC2_MakeStatus(s32 chan, PADStatus* status, u32 data[2]) {
+void fn_801430A4(s32 chan, PADStatus* status, u32 data[2]) {
     PADStatus* origin;
 
     status->button = (u16)((data[0] >> 16) & PAD_ALL);
@@ -1125,7 +1123,7 @@ static inline BOOL PADSync(void) {
     return ResettingBits == 0 && (s32)ResettingChan == 32 && !SIBusy();
 }
 
-static BOOL OnReset(BOOL final) {
+BOOL fn_80143514(BOOL final) {
     BOOL sync;
 
     if (SamplingCallback)

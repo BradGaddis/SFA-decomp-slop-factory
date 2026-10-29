@@ -995,8 +995,9 @@ tu_vi:
 	.bss        start:0x802DE7A8 end:0x802DE8F0
 	.sbss       start:0x80386660 end:0x803866C8
 
-tu_d18b:
-	.text       start:0x80141CEC end:0x80142D5C
+tu_d18:
+	.text       start:0x80141CEC end:0x80144028
+	.bss        start:0x802DE8F0 end:0x802DE940
 
 fn_80144028:
 	.text       start:0x80144028 end:0x80144064
