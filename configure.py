@@ -13,6 +13,7 @@
 ###
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -372,6 +373,13 @@ def discover_main_units() -> List[Object]:
             postprocess = f"&& $python tools/extab_rename.py {obj_path} {pairs}"
         if cfile.stem in UNIT_POST:
             postprocess = (postprocess or "") + f" && {UNIT_POST[cfile.stem]}"
+        elif re.match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", cfile.stem):
+            # A reconstructed data unit must lose mwcc's .comment (mwldeppc else
+            # drops unreferenced symbols and repacks the section) and take the
+            # retail alignment.
+            obj_path = f"build/{config.version}/src/{cfile.stem}.o"
+            postprocess = (postprocess or "") + (
+                f" && $python tools/data_fix.py {obj_path} {cfile.stem}")
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
