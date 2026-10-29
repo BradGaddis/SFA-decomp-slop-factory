@@ -30,9 +30,18 @@ def run(cmd: list[str], timeout: int = 1800) -> bool:
         return False
 
 
+def faithful() -> bool:
+    """Refuse to install a source that is not a reconstruction (see tools/faithful.py)."""
+    return subprocess.run([sys.executable, "tools/faithful.py", "--strict"], cwd=ROOT,
+                          capture_output=True).returncode == 0
+
+
 def green() -> bool:
     for stale in ("main.elf", "main.dol"):
         (ROOT / "build" / "GF7E01" / stale).unlink(missing_ok=True)
+    if not faithful():
+        print("faithful check failed: a source contains an unallowlisted asm block", flush=True)
+        return False
     return (run([sys.executable, "configure.py"]) and run(["ninja"])
             and run(["build/tools/bin/dtk", "shasum", "-q", "-c", "config/GF7E01/build.sha1"]))
 
