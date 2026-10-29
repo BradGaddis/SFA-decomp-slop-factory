@@ -9080,6 +9080,10 @@
   "-opt",
   "nopeephole"
  ],
+ "fn_8013702C": [
+  "-opt",
+  "nopeephole"
+ ],
  "fn_8013B984": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -9101,6 +9105,55 @@
   "-Isrc",
   "-i",
   "src/sdk/dvd"
+ ],
+ "fn_8014688C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_80147280": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8014AB3C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8014ACD4": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8014BB88": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8014BD0C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "fn_8014CC3C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
  ],
  "fn_8014F1C0": [
   "-i",
