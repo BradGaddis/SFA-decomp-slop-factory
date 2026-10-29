@@ -998,35 +998,11 @@ fn_8013FD8C:
 fn_8013FDD0:
 	.text       start:0x8013FDD0 end:0x8013FE14
 
-tu_d05:
-	.text       start:0x8013FE14 end:0x80141770
+tu_vi:
+	.text       start:0x8013FE14 end:0x80141CEC
 
-fn_80141770:
-	.text       start:0x80141770 end:0x801417EC
-
-fn_801417EC:
-	.text       start:0x801417EC end:0x801417F4
-
-fn_801417F4:
-	.text       start:0x801417F4 end:0x80141830
-
-fn_80141830:
-	.text       start:0x80141830 end:0x80141898
-
-fn_80141898:
-	.text       start:0x80141898 end:0x80141934
-
-fn_80141934:
-	.text       start:0x80141934 end:0x801419CC
-
-VIGetTvFormat:
-	.text       start:0x801419CC end:0x80141A34
-
-fn_80141A34:
-	.text       start:0x80141A34 end:0x80141A70
-
-tu_d18:
-	.text       start:0x80141A70 end:0x80142D5C
+tu_d18b:
+	.text       start:0x80141CEC end:0x80142D5C
 
 fn_80142D5C:
 	.text       start:0x80142D5C end:0x80142DBC
