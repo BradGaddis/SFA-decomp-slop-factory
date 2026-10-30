@@ -130,7 +130,7 @@ class Object:
             obj_dir = Path(self.options["module"]) / "src"
         obj.src_obj_path = build_dir / obj_dir / f"{base_name}.o"
         obj.asm_obj_path = build_dir / "mod" / f"{base_name}.o"
-        obj.ctx_path = build_dir / "src" / f"{base_name}.ctx"
+        obj.ctx_path = build_dir / obj_dir / f"{base_name}.ctx"
         return obj
 
 

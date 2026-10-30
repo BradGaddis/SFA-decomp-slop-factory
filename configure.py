@@ -398,12 +398,16 @@ def discover_main_units() -> List[Object]:
             mw_version=UNIT_MW.get(cfile.stem),
             postprocess=postprocess,
         ))
+    # Units are namespaced per module (build/<node>/<module>/<unit>.o and the
+    # "module:unit" object key), so _prolog/_epilog/_unresolved are only a
+    # collision inside one module.
     seen = {u.name for u in units}
+    module_seen: dict[str, set[str]] = {}
     for module, cfile in module_sources:
-        if cfile.stem in seen:
-            sys.exit(f"duplicate object name {cfile.stem} "
-                     f"(src/{config.version}/{module})")
-        seen.add(cfile.stem)
+        stems = module_seen.setdefault(module, set())
+        if cfile.stem in stems:
+            sys.exit(f"duplicate object name {module}:{cfile.stem}")
+        stems.add(cfile.stem)
         key = f"{module}:{cfile.stem}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
