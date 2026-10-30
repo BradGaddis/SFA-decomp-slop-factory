@@ -437,11 +437,19 @@ def discover_main_units() -> List[Object]:
             extra_cflags=UNIT_FLAGS.get(key) or UNIT_FLAGS.get(cfile.stem),
             mw_version=UNIT_MW.get(key) or UNIT_MW.get(cfile.stem),
             postprocess=(
-                         (f" && {UNIT_POST[key]}" if key in UNIT_POST else
-                          (f" && {UNIT_POST[cfile.stem]}"
-                           if cfile.stem in UNIT_POST else ""))
-                         + f" && $python tools/autopost.py "
-                           f"build/{config.version}/{module}/src/{cfile.stem}.o"),
+                         (f" && $python tools/data_fix.py "
+                          f"build/{config.version}/{module}/src/{cfile.stem}.o "
+                          f"{cfile.stem}"
+                          if re.match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
+                                      cfile.stem) else
+                          (f" && {UNIT_POST[key]}" if key in UNIT_POST else
+                           (f" && {UNIT_POST[cfile.stem]}"
+                            if cfile.stem in UNIT_POST else "")))
+                         + ("" if re.match(
+                             r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
+                             cfile.stem) else
+                            f" && $python tools/autopost.py "
+                            f"build/{config.version}/{module}/src/{cfile.stem}.o")),
         ))
     return units
 

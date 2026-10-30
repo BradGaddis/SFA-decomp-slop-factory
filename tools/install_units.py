@@ -172,11 +172,25 @@ def unstage(units: list[dict]) -> None:
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
             module, stem = "main", u["unit"]
+        elif not module:
+            module = "main"
         d = src_root / module if module not in ("", "main") else src_root
         for ext in (".c", ".cp"):
             p = d / f"{stem}{ext}"
             if p.exists():
                 p.unlink()
+
+
+def known_units() -> set[tuple[str, str]]:
+    """(module, unit) pairs the current split actually defines."""
+    path = ROOT / "build" / VERSION / "config.json"
+    if not path.is_file():
+        return set()
+    data = json.loads(path.read_text())
+    out = {("main", u["name"]) for u in data["units"]}
+    for module in data["modules"]:
+        out |= {(module["name"], u["name"]) for u in module["units"]}
+    return out
 
 
 def verify(units: list[dict]) -> list[dict]:
@@ -188,15 +202,21 @@ def verify(units: list[dict]) -> list[dict]:
     failure local: a unit that is not byte-exact never enters the tree.
     """
     import match as M
+    known = known_units()
     keep = []
     for u in units:
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
             module, stem = "main", u["unit"]
-        src = (ROOT / "src" / VERSION / (module if module != "main" else "")) / f"{stem}{Path(u['src']).suffix or '.c'}"
+        elif not module:
+            module = "main"
+        src = (ROOT / "src" / VERSION / ("" if module == "main" else module)) / f"{stem}{Path(u['src']).suffix or '.c'}"
         obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
         obj.parent.mkdir(parents=True, exist_ok=True)
         ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", u.get("flags") or [])
+        if (module, stem) not in known:
+            print(f"  drop {u['unit']}: no such unit in the current split")
+            continue
         if not ok:
             print(f"  drop {u['unit']}: does not compile")
             continue
@@ -308,6 +328,12 @@ def main(argv: list[str]) -> int:
         print(f"{len(units)} unit(s) ready: "
               + " ".join(u["unit"] for u in units))
         return 0
+    # Units the SDK lane already provides are not ours to install; drop them before
+    # verification so they do not surface as spurious compile failures.
+    units = [u for u in units if not u["unit"].rpartition(":")[2].startswith("sdk_")]
+    if not units:
+        print("nothing left to install (SDK-lane units only)")
+        return 0
     units = reject_asm(units)
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
@@ -317,12 +343,6 @@ def main(argv: list[str]) -> int:
     if not units:
         print("nothing verified; refusing to install")
         return 1
-    # Units the SDK lane already provides are not ours to install; drop them before
-    # verification so they do not surface as spurious compile failures.
-    units = [u for u in units if not u["unit"].rpartition(":")[2].startswith("sdk_")]
-    if not units:
-        print("nothing left to install (SDK-lane units only)")
-        return 0
     print(f"installing {len(units)} unit(s)")
     rc = gate()
     if rc == 0:
