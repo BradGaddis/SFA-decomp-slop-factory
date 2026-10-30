@@ -179,6 +179,15 @@ def verify(units: list[dict]) -> list[dict]:
                 if t.is_file():
                     subprocess.run([sys.executable, str(t), str(obj), str(retail)],
                                    capture_output=True, check=False)
+        # The build renames a unit's compiler-local extab symbols to retail's @etb_/@eti_
+        # names before linking; verify has to do the same or every such unit is dropped.
+        try:
+            renames = json.loads((CONF / "extab_rename.json").read_text()).get(stem)
+        except Exception:
+            renames = None
+        if renames:
+            subprocess.run([sys.executable, str(ROOT / "tools" / "extab_rename.py"),
+                            str(obj), *renames], capture_output=True, check=False)
         r = M.score(module, stem, obj)
         # `ok` covers every section the retail object owns: a unit that reproduces .text and
         # relocations but silently drops extab/extabindex still links, still scores 100%, and
@@ -259,6 +268,12 @@ def main(argv: list[str]) -> int:
     if not units:
         print("nothing verified; refusing to install")
         return 1
+    # Units the SDK lane already provides are not ours to install; drop them before
+    # verification so they do not surface as spurious compile failures.
+    units = [u for u in units if not u["unit"].rpartition(":")[2].startswith("sdk_")]
+    if not units:
+        print("nothing left to install (SDK-lane units only)")
+        return 0
     print(f"installing {len(units)} unit(s)")
     rc = gate()
     if rc == 0:
