@@ -231,6 +231,11 @@ def verify(units: list[dict]) -> list[dict]:
             cmd = cmd.replace("$python", sys.executable)
             subprocess.run(cmd, shell=True, capture_output=True, check=False,
                            cwd=ROOT)
+        if __import__("re").match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", stem):
+            tool = ROOT / "tools" / "data_fix.py"
+            if tool.is_file():
+                subprocess.run([sys.executable, str(tool), str(obj), stem],
+                               capture_output=True, check=False)
         if not u.get("post"):
             retail = M.unit_paths(module, stem)["retail"]
             for tool in ("jumptable_sym.py", "pool_sym.py"):
