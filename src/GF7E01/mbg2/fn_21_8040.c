@@ -19,7 +19,7 @@ __declspec(section ".data") static f32 seed(s32 n) {
     return 32768.0f * (0.5f / (f32) (n + 1) / 1000.875f);
 }
 
-s32 fn_21_8020(u16 arg) {
+s32 fn_21_8040(u16 arg) {
     f32 a;
     f32 b;
 

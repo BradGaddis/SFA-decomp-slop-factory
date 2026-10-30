@@ -181,15 +181,15 @@ extern volatile u32 MotorState_80386638;
 void DVDReset(void);
 int DVDReadDiskID(DVDCommandBlock* block, DVDDiskID* diskID, DVDCBCallback callback);
 int DVDInquiryAsync(DVDCommandBlock* block, DVDDriveInfo* info, DVDCBCallback callback);
-static void stateReady_8013DA90(void);
-static void stateBusy_8013DD78(DVDCommandBlock* block);
+void stateReady_8013DA90(void);
+void stateBusy_8013DD78(DVDCommandBlock* block);
 static void fn_8013E0B8(u32 intType);
 static inline void stateError(u32 error);
 static inline void stateTimeout(void);
 static inline void stateGettingError(void);
 static inline void stateCoverClosed(void);
 static inline void stateMotorStopped(void);
-static void cbForStateMotorStopped_8013D9A4(u32 intType);
+void cbForStateMotorStopped_8013D9A4(u32 intType);
 static inline BOOL CheckCancel(u32 resume);
 static inline BOOL IsImmCommandWithResult(u32 command);
 static inline int IsDmaCommand(u32 command);
@@ -321,13 +321,13 @@ static inline int issueCommand(s32 prio, DVDCommandBlock* block) {
 }
 
 /* ---- retail .text starts here ------------------------------------------ */
-static void cbForStateMotorStopped_8013D9A4(u32 intType) {
+void cbForStateMotorStopped_8013D9A4(u32 intType) {
     __DIRegs[1] = 0;
     (executing_803865F8)->state = DVD_STATE_COVER_CLOSED;
     stateCoverClosed();
 }
 
-static void stateReady_8013DA90(void) {
+void stateReady_8013DA90(void) {
     if (__DVDCheckWaitingQueue() == 0) {
         executing_803865F8 = NULL;
         return;
@@ -393,7 +393,7 @@ static void stateReady_8013DA90(void) {
     }
 }
 
-static void stateBusy_8013DD78(DVDCommandBlock* block) {
+void stateBusy_8013DD78(DVDCommandBlock* block) {
     DVDCommandBlock* finished;
     lbl_80386640 = stateBusy_8013DD78;
 

@@ -23,7 +23,7 @@ __declspec(section ".data") static f32 use_tail(u32 i) {
     return *(const f32 *) ((const u8 *) tail + i * 4);
 }
 
-s32 fn_21_62E0(u16 arg) {
+s32 fn_21_6300(u16 arg) {
     f32 a = lbl_21_data_7748[0];
     f32 b = 0.125f;
     return fn_801EFB1C(32768.0f * (a * b / (f32) ((s32) arg + 1) / 1000.875f));

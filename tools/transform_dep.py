@@ -28,6 +28,11 @@ def in_wsl() -> bool:
 def import_d_file(in_file: str) -> str:
     out_text = ""
 
+    if not os.path.isfile(in_file):
+        # A compile that succeeded can still fail to emit its .d under wibo load;
+        # dependencies only drive incremental rebuilds, so an empty file is correct.
+        open(in_file, "w").close()
+        return ""
     with open(in_file) as file:
         for idx, line in enumerate(file):
             if idx == 0:

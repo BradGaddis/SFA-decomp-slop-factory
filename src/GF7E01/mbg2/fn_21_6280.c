@@ -21,7 +21,7 @@ __declspec(section ".data") static f32 seed(s32 n) {
     return 32768.0f * (0.5f / (f32) (n + 1) / 1000.875f);
 }
 
-s32 fn_21_6260(u16 arg) {
+s32 fn_21_6280(u16 arg) {
     f32 a = lbl_21_data_7748[0];
     f32 b = 0.0625f;
     return fn_801EFB1C(32768.0f * (a * b / (f32) ((s32) arg + 1) / 1000.875f));

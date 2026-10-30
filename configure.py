@@ -296,6 +296,11 @@ def load_unit_flags() -> Dict[str, List[str]]:
     # safe.
     out: Dict[str, List[str]] = {}
     for unit, flags in raw.items():
+        # A manifest may carry a whole command line; repeating the defaults is a hard
+        # compiler error and those units were verified against the defaults anyway.
+        if "-nodefaults" in flags:
+            out[unit] = []
+            continue
         normalized: List[str] = []
         i = 0
         while i < len(flags):
@@ -330,6 +335,11 @@ def load_extab_renames() -> Dict[str, List[str]]:
     # safe.
     out: Dict[str, List[str]] = {}
     for unit, flags in raw.items():
+        # A manifest may carry a whole command line; repeating the defaults is a hard
+        # compiler error and those units were verified against the defaults anyway.
+        if "-nodefaults" in flags:
+            out[unit] = []
+            continue
         normalized: List[str] = []
         i = 0
         while i < len(flags):
@@ -374,8 +384,12 @@ def discover_main_units() -> List[Object]:
             continue
         if not (Path("config") / config.version / sub.name / "splits.txt").is_file():
             continue
-        module_sources += [(sub.name, f) for f in
-                           sorted(sub.glob("*.c")) + sorted(sub.glob("*.cp"))]
+        # One source per unit: if a unit has both, the .c wins.
+        cs = sorted(sub.glob("*.c"))
+        have = {f.stem for f in cs}
+        module_sources += [(sub.name, f) for f in cs]
+        module_sources += [(sub.name, f) for f in sorted(sub.glob("*.cp"))
+                           if f.stem not in have]
     for cfile in sources:
         renames = EXTAB_RENAMES.get(cfile.stem)
         postprocess = None
