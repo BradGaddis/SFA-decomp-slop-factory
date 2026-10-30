@@ -76,8 +76,9 @@ def derive(module: str, unit: str) -> list[str] | None:
     cr = M.relocations(obj)
     pairs: list[str] = []
     for section in ("extab", "extabindex"):
-        a = [line.split()[-1] for line in tr.get(section, [])]
-        b = [line.split()[-1] for line in cr.get(section, [])]
+        # relocation lines are '<off> <type> <sym>[+<addend>]'
+        a = [line.split()[-1].split('+')[0] for line in tr.get(section, [])]
+        b = [line.split()[-1].split('+')[0] for line in cr.get(section, [])]
         if len(a) != len(b):
             return None
         for want, have in zip(a, b):

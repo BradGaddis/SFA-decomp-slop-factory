@@ -107,8 +107,9 @@ def derive_extab_pairs(obj: Path, retail: Path) -> list[str] | None:
     tr, cr = M.relocations(retail), M.relocations(obj)
     pairs: list[str] = []
     for section in ("extab", "extabindex"):
-        a = [line.split()[-1] for line in tr.get(section, [])]
-        b = [line.split()[-1] for line in cr.get(section, [])]
+        # relocation lines are '<off> <type> <sym>[+<addend>]'
+        a = [line.split()[-1].split('+')[0] for line in tr.get(section, [])]
+        b = [line.split()[-1].split('+')[0] for line in cr.get(section, [])]
         if len(a) != len(b):
             return None
         for want, have in zip(a, b):
@@ -213,7 +214,19 @@ def verify(units: list[dict]) -> list[dict]:
         src = (ROOT / "src" / VERSION / ("" if module == "main" else module)) / f"{stem}{Path(u['src']).suffix or '.c'}"
         obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
         obj.parent.mkdir(parents=True, exist_ok=True)
-        ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", u.get("flags") or [])
+        flags = list(u.get("flags") or [])
+        ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", flags)
+        if ok:
+            # A unit whose retail object owns exception tables but whose source was built
+            # without them scores 100% on .text and still drops extab/extabindex. Agents
+            # routinely omit the flag, so retry once with it rather than rejecting the unit.
+            rb = M.section_bytes(M.unit_paths(module, stem)["retail"])
+            cb = M.section_bytes(obj)
+            if rb.get("extab") and not cb.get("extab") and "-Cpp_exceptions" not in flags:
+                flags = flags + ["-Cpp_exceptions", "on"]
+                ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", flags)
+                if ok:
+                    u["flags"] = flags
         if (module, stem) not in known:
             print(f"  drop {u['unit']}: no such unit in the current split")
             continue
