@@ -91,6 +91,35 @@ def stage(units: list[dict], check: bool) -> list[str]:
     return problems
 
 
+ASM_RE = __import__("re").compile(r"\basm\s+(?:static\s+)?(?:void|u32|s32)\s+(\w+)\s*\(")
+
+
+def reject_asm(units: list[dict]) -> list[dict]:
+    """Refuse transposed disassembly before anything is staged.
+
+    A reconstruction may only use an asm block where the shipped source really was
+    assembly; transcribing the retail disassembly into `asm void` reaches 100% on every
+    unit and is exactly what the project forbids. Units whose source contains an asm block
+    that is not already on the curated allow-list are dropped here.
+    """
+    allowed = {}
+    conf = CONF / "asm_allowed.json"
+    if conf.is_file():
+        allowed = json.loads(conf.read_text())
+    keep = []
+    for u in units:
+        try:
+            text = Path(u["src"]).read_text(errors="replace")
+        except OSError:
+            continue
+        names = ASM_RE.findall(text)
+        if names and not all(n in allowed for n in names):
+            print(f"  reject {u['unit']}: asm block(s) {names} not allow-listed")
+            continue
+        keep.append(u)
+    return keep
+
+
 def unstage(units: list[dict]) -> None:
     """Remove sources copied for a unit that failed verification.
 
@@ -163,6 +192,17 @@ def verify(units: list[dict]) -> list[dict]:
     return keep
 
 
+def refresh_queue() -> None:
+    """Rebuild the measured queue after an install.
+
+    Waves pull their work list from the queue table; if it is not refreshed after a
+    promotion, the next wave re-pulls units that are already matched and spends its whole
+    run re-deriving them. That happened for a 55-unit module wave.
+    """
+    subprocess.run([sys.executable, str(ROOT / "tools" / "workqueue.py"), "--build"],
+                   capture_output=True, check=False)
+
+
 def gate() -> int:
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     print("  split", flush=True)
@@ -206,6 +246,7 @@ def main(argv: list[str]) -> int:
         print(f"{len(units)} unit(s) ready: "
               + " ".join(u["unit"] for u in units))
         return 0
+    units = reject_asm(units)
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
     if dropped:
@@ -215,7 +256,10 @@ def main(argv: list[str]) -> int:
         print("nothing verified; refusing to install")
         return 1
     print(f"installing {len(units)} unit(s)")
-    return gate()
+    rc = gate()
+    if rc == 0:
+        refresh_queue()
+    return rc
 
 
 if __name__ == "__main__":
