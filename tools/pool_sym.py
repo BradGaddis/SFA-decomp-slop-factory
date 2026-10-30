@@ -285,11 +285,15 @@ def main(argv: list[str]) -> int:
                      f"{theirs.hex()} but the unit's pool entry is "
                      f"{mine.hex()} - the constants do not match retail")
 
-    # 2. every symbol living in a private section must be accounted for
+    # 2. every *referenced* symbol living in a private section must be
+    #    accounted for. An unreferenced pool entry carries no link-time
+    #    information (retail addresses the block through one base symbol plus
+    #    a displacement), so it is dropped with its section.
+    referenced = {c_sym for (_off, _type, c_sym) in c_rel}
     for i, sym in enumerate(c_syms):
         if (sym["info"] & 0x0F) == 3:  # STT_SECTION: follows its section
             continue
-        if sym["shndx"] in private and i not in rename:
+        if sym["shndx"] in private and i not in rename and i in referenced:
             sys.exit(f"pool_sym: {cand_path.name}: {cand.sym_name(sym, c_strtab)} "
                      f"in {cand.sections[sym['shndx']].name} has no retail "
                      f"counterpart - cannot delete that section")
