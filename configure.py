@@ -516,6 +516,13 @@ try:
     import subprocess as _sp
     _sp.run([sys.executable, "tools/lcf_sdata.py", "--apply"], check=False,
             capture_output=True)
+    # mwldeppc discards a section that is built from source, unreferenced inside its own
+    # module, and absent from FORCEACTIVE. Retail objects are exempt because dtk marks
+    # them, so a unit reconstructed as a leaf function silently disappears and the whole
+    # image shifts - that is how four 8-byte stubs cost 0x20 bytes. Listing every global
+    # text symbol a module's objects define is what the original link did implicitly.
+    _sp.run([sys.executable, "tools/forceactive.py", "--apply"], check=False,
+            capture_output=True)
 except Exception:
     pass
 
