@@ -592,71 +592,8 @@ EXIGetID:
 tu_exiuart:
 	.text       start:0x80138E3C end:0x801393F4
 
-fn_801393F4:
-	.text       start:0x801393F4 end:0x80139414
-
-fn_80139414:
-	.text       start:0x80139414 end:0x80139450
-
-fn_80139450:
-	.text       start:0x80139450 end:0x8013974C
-
-SIInterruptHandler:
-	.text       start:0x8013974C end:0x80139A90
-
-fn_80139A90:
-	.text       start:0x80139A90 end:0x80139B28
-
-fn_80139B28:
-	.text       start:0x80139B28 end:0x80139BF4
-
-fn_80139BF4:
-	.text       start:0x80139BF4 end:0x80139CE8
-
-SIInit:
-	.text       start:0x80139CE8 end:0x80139D9C
-
-fn_80139D9C:
-	.text       start:0x80139D9C end:0x80139FA8
-
-fn_80139FA8:
-	.text       start:0x80139FA8 end:0x8013A024
-
-fn_8013A024:
-	.text       start:0x8013A024 end:0x8013A038
-
-fn_8013A038:
-	.text       start:0x8013A038 end:0x8013A048
-
-SISetXY:
-	.text       start:0x8013A048 end:0x8013A0B4
-
-fn_8013A0B4:
-	.text       start:0x8013A0B4 end:0x8013A150
-
-fn_8013A150:
-	.text       start:0x8013A150 end:0x8013A1BC
-
-fn_8013A1BC:
-	.text       start:0x8013A1BC end:0x8013A290
-
-fn_8013A290:
-	.text       start:0x8013A290 end:0x8013A354
-
-fn_8013A354:
-	.text       start:0x8013A354 end:0x8013A3E0
-
-SITransfer:
-	.text       start:0x8013A3E0 end:0x8013A54C
-
-GetTypeCallback:
-	.text       start:0x8013A54C end:0x8013A7E4
-
-SIGetType:
-	.text       start:0x8013A7E4 end:0x8013A9A8
-
-fn_8013A9A8:
-	.text       start:0x8013A9A8 end:0x8013AAE4
+tu_sibios:
+	.text       start:0x801393F4 end:0x8013AAE4
 
 SISetSamplingRate:
 	.text       start:0x8013AAE4 end:0x8013ABC8
@@ -882,20 +819,8 @@ fn_8013F1D0:
 fn_8013F2EC:
 	.text       start:0x8013F2EC end:0x8013F324
 
-__DVDClearWaitingQueue:
-	.text       start:0x8013F324 end:0x8013F35C
-
-__DVDPushWaitingQueue:
-	.text       start:0x8013F35C end:0x8013F3C4
-
-__DVDPopWaitingQueue:
-	.text       start:0x8013F3C4 end:0x8013F464
-
-__DVDCheckWaitingQueue:
-	.text       start:0x8013F464 end:0x8013F4BC
-
-fn_8013F4BC:
-	.text       start:0x8013F4BC end:0x8013F51C
+tu_dvdqueue:
+	.text       start:0x8013F324 end:0x8013F51C
 
 tu_dvderror:
 	.text       start:0x8013F51C end:0x8013F6B4
@@ -903,20 +828,11 @@ tu_dvderror:
 tu_dvdidutils:
 	.text       start:0x8013F6B4 end:0x8013F7AC
 
-fn_8013F7AC:
-	.text       start:0x8013F7AC end:0x8013F838
+tu_dvdfatal:
+	.text       start:0x8013F7AC end:0x8013F8D8
 
-fn_8013F838:
-	.text       start:0x8013F838 end:0x8013F8A8
-
-fn_8013F8A8:
-	.text       start:0x8013F8A8 end:0x8013F8D8
-
-cb:
-	.text       start:0x8013F8D8 end:0x8013F9B0
-
-__fstLoad:
-	.text       start:0x8013F9B0 end:0x8013FB18
+tu_fstload:
+	.text       start:0x8013F8D8 end:0x8013FB18
 
 tu_vi:
 	.text       start:0x8013FB18 end:0x80141CEC
@@ -1495,95 +1411,26 @@ tu_80157A6C:
 tu_80158358:
 	.text       start:0x80158358 end:0x80158678
 
-fn_80158678:
-	.text       start:0x80158678 end:0x801587BC
+tu_gxframebuf:
+	.text       start:0x80158678 end:0x80159358
+	.sdata2     start:0x8038AA70 end:0x8038AA80
 
-fn_801587BC:
-	.text       start:0x801587BC end:0x80158838
-
-fn_80158838:
-	.text       start:0x80158838 end:0x801588B4
-
-fn_801588B4:
-	.text       start:0x801588B4 end:0x801588E8
-
-fn_801588E8:
-	.text       start:0x801588E8 end:0x80158A18
-
-fn_80158A18:
-	.text       start:0x80158A18 end:0x80158A3C
-
-fn_80158A3C:
-	.text       start:0x80158A3C end:0x80158A94
-
-fn_80158A94:
-	.text       start:0x80158A94 end:0x80158CCC
-
-fn_80158CCC:
-	.text       start:0x80158CCC end:0x80158D98
-
-fn_80158D98:
-	.text       start:0x80158D98 end:0x80158E10
-
-fn_80158E10:
-	.text       start:0x80158E10 end:0x80159018
-
-fn_80159018:
-	.text       start:0x80159018 end:0x8015902C
-
-fn_8015902C:
-	.text       start:0x8015902C end:0x80159194
-
-fn_80159194:
-	.text       start:0x80159194 end:0x80159320
-
-fn_80159320:
-	.text       start:0x80159320 end:0x80159358
-
-fn_80159358:
-	.text       start:0x80159358 end:0x801594E8
+tu_gxlight:
+	.text       start:0x80159358 end:0x80159928
 	.data       start:0x8026A540 end:0x8026A55C
-
-fn_801594E8:
-	.text       start:0x801594E8 end:0x801595B8
-
-fn_801595B8:
-	.text       start:0x801595B8 end:0x801595C8
-
-fn_801595C8:
-	.text       start:0x801595C8 end:0x801595E4
-
-fn_801595E4:
-	.text       start:0x801595E4 end:0x801595F0
-
-fn_801595F0:
-	.text       start:0x801595F0 end:0x8015966C
-
-fn_8015966C:
-	.text       start:0x8015966C end:0x80159754
-
-fn_80159754:
-	.text       start:0x80159754 end:0x8015983C
-
-fn_8015983C:
-	.text       start:0x8015983C end:0x80159878
-
-fn_80159878:
-	.text       start:0x80159878 end:0x80159928
+	.sdata2     start:0x8038AA80 end:0x8038AAB0
 
 tu_80159928:
 	.text       start:0x80159928 end:0x8015A304
 	.data       start:0x8026A560 end:0x8026A784
 	.sdata2     start:0x8038AAB0 end:0x8038AAD8
 
-tu_gxtex:
-	.text       start:0x8015A304 end:0x8015ACEC
+tu_gxtext:
+	.text       start:0x8015A304 end:0x8015A8D8
 
-tu_8015ACEC:
-	.text       start:0x8015ACEC end:0x8015AD5C
-
-sdk_gx_GXBump_c:
-	.text       start:0x8015AD5C end:0x8015ADB0
+tu_gxbump:
+	.text       start:0x8015A8D8 end:0x8015ADB0
+	.sdata2     start:0x8038AAD8 end:0x8038AADC
 
 fn_8015ADB0:
 	.text       start:0x8015ADB0 end:0x8015AE3C

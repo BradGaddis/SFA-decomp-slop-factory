@@ -10804,6 +10804,16 @@
   "-Iinclude/libc",
   "-Isrc"
  ],
+ "tu_exibios": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/exi",
+  "-O3,p",
+  "-schedule",
+  "off"
+ ],
  "tu_exiuart": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -10822,6 +10832,22 @@
   "-i",
   "src/sdk/os"
  ],
+ "tu_gxbump": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx",
+  "-O4,p"
+ ],
+ "tu_gxframebuf": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx",
+  "-O4,p"
+ ],
  "tu_gxinit": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -10829,7 +10855,24 @@
   "-i",
   "src/sdk/gx"
  ],
+ "tu_gxlight": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx",
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
  "tu_gxtex": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_gxtext": [
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
