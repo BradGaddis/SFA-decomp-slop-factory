@@ -80,6 +80,8 @@ def word_object(obj: dict) -> str | None:
         cells = []
         externs = set()
         for _, value in dirs:
+          for part in value.split(","):
+            value = part
             sym = split_symbol(value)
             n = parse_int(value)
             if sym:
@@ -95,10 +97,91 @@ def word_object(obj: dict) -> str | None:
     return None
 
 
+def expand(obj: dict) -> list[tuple[str, str]]:
+    """Directive stream with comma-separated value lists split into one entry each."""
+    out: list[tuple[str, str]] = []
+    for directive, value in obj["dirs"]:
+        if directive == ".string":
+            out.append((directive, value))
+        elif directive == ".balign":
+            out.append((directive, value))
+        else:
+            for part in value.split(","):
+                out.append((directive, part.strip()))
+    return out
+
+
+def packed_object(obj: dict) -> tuple[list[str], str] | None:
+    """Render a mixed object as a packed struct: byte runs plus pointer cells.
+
+    Retail data is packed at arbitrary offsets, but mwcc aligns every scalar, so a struct
+    under `#pragma pack(1)` is the only spelling that keeps a pointer cell at an odd offset.
+    Each symbolic 4-byte cell becomes a `u8*` member, which is what makes mwcc emit an
+    ADDR32 relocation with the right addend.
+    """
+    members: list[str] = []
+    inits: list[str] = []
+    externs: set[str] = set()
+    run: list[int] = []
+
+    def flush() -> None:
+        if run:
+            members.append(f"u8 b{len(members)}[{len(run)}]")
+            inits.append("{ " + ", ".join(f"0x{b:02X}" for b in run) + " }")
+            run.clear()
+
+    for directive, value in expand(obj):
+        if directive == ".4byte":
+            sym = split_symbol(value)
+            n = parse_int(value)
+            if sym:
+                flush()
+                members.append(f"u8* p{len(members)}")
+                inits.append(f"(u8*) {sym[0]} + 0x{sym[1]:X}")
+                externs.add(sym[0])
+                continue
+            if n is None:
+                return None
+            run += list((n & 0xFFFFFFFF).to_bytes(4, "big"))
+        elif directive == ".2byte":
+            n = parse_int(value)
+            if n is None:
+                return None
+            run += list((n & 0xFFFF).to_bytes(2, "big"))
+        elif directive == ".byte":
+            n = parse_int(value)
+            if n is None:
+                return None
+            run.append(n & 0xFF)
+        elif directive in (".float", ".double"):
+            import struct
+            run += list(struct.pack(">f" if directive == ".float" else ">d", float(value)))
+        elif directive == ".string":
+            text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
+            run += list(text) + [0]
+        elif directive == ".skip":
+            n = parse_int(value)
+            if n is None:
+                return None
+            run += [0] * n
+        elif directive == ".balign":
+            n = parse_int(value) or 4
+            while len(run) % n:
+                run.append(0)
+        else:
+            return None
+    flush()
+    if not members:
+        return None
+    typedef = f"typedef struct {{ {'; '.join(members)}; }} T_{obj['name']};"
+    decl = f"T_{obj['name']} {obj['name']} = {{ {', '.join(inits)} }};"
+    return (sorted(externs), "__PACKED__" + typedef + "\n" + decl)
+
+
 def byte_object(obj: dict) -> tuple[list[str], str] | None:
     """Render an object as a packed byte array; symbolic cells are not representable."""
     data: list[int] = []
-    for directive, value in obj["dirs"]:
+    for directive, value in expand(obj):
         if directive == ".4byte":
             n = parse_int(value)
             if n is None:
@@ -161,12 +244,21 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
         rendered = word_object(obj)
         if rendered is None:
             rendered = byte_object(obj)
-            if rendered is None:
-                return None, [f"{obj['name']}: mixed object with symbolic cells"]
+        if rendered is None:
+            rendered = packed_object(obj)
+        if rendered is None:
+            return None, [f"{obj['name']}: cannot render"]
         ex, decl = rendered
         externs |= set(ex)
         prefix = "" if obj["scope"] != "local" else "static "
-        bodies.append(prefix + decl)
+        section = obj.get("section") or ""
+        if section in SECTION_DECL and section != ".data":
+            prefix = SECTION_DECL[section] + prefix
+        if decl.startswith("__PACKED__"):
+            typedef, _, decl = decl[len("__PACKED__"):].partition("\n")
+            bodies.append('#pragma pack(1)\n' + typedef + '\n' + prefix + decl + '\n#pragma pack()')
+        else:
+            bodies.append(prefix + decl)
     lines = ['#include "types.h"', ""]
     for name in sorted(externs):
         lines.append(f'extern u8 {name}[];')
