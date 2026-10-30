@@ -1,0 +1,104 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:8
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000160
+
+fn_14_160:
+	.text       start:0x00000160 end:0x000001A8
+
+fn_14_1A8:
+	.text       start:0x000001A8 end:0x000002FC
+
+fn_14_2FC:
+	.text       start:0x000002FC end:0x000003C4
+
+fn_14_3C4:
+	.text       start:0x000003C4 end:0x000003E4
+
+fn_14_3E4:
+	.text       start:0x000003E4 end:0x00000724
+
+fn_14_724:
+	.text       start:0x00000724 end:0x00000AB4
+
+fn_14_AB4:
+	.text       start:0x00000AB4 end:0x00001060
+
+fn_14_1060:
+	.text       start:0x00001060 end:0x000013E8
+
+fn_14_13E8:
+	.text       start:0x000013E8 end:0x00001434
+
+fn_14_1434:
+	.text       start:0x00001434 end:0x000019D8
+
+fn_14_19D8:
+	.text       start:0x000019D8 end:0x00001E3C
+
+fn_14_1E3C:
+	.text       start:0x00001E3C end:0x00001EEC
+
+fn_14_1EEC:
+	.text       start:0x00001EEC end:0x00001F38
+
+fn_14_1F38:
+	.text       start:0x00001F38 end:0x00002B1C
+
+fn_14_2B1C:
+	.text       start:0x00002B1C end:0x00002EA8
+
+fn_14_2EA8:
+	.text       start:0x00002EA8 end:0x0000306C
+
+fn_14_306C:
+	.text       start:0x0000306C end:0x0000310C
+
+fn_14_310C:
+	.text       start:0x0000310C end:0x0000318C
+
+fn_14_318C:
+	.text       start:0x0000318C end:0x000033C8
+
+fn_14_33C8:
+	.text       start:0x000033C8 end:0x000033E4
+
+fn_14_33E4:
+	.text       start:0x000033E4 end:0x0000348C
+
+fn_14_348C:
+	.text       start:0x0000348C end:0x000034B0
+
+fn_14_34B0:
+	.text       start:0x000034B0 end:0x00003510
+
+fn_14_3510:
+	.text       start:0x00003510 end:0x000035A4
+
+fn_14_35A4:
+	.text       start:0x000035A4 end:0x000035BC
+
+fn_14_35BC:
+	.text       start:0x000035BC end:0x0000360C
+
+fn_14_360C:
+	.text       start:0x0000360C end:0x00003670
+
+fn_14_3670:
+	.text       start:0x00003670 end:0x00003770
+
+__init_cpp_exceptions:
+	.text       start:0x00003770 end:0x000037C8
+	.dtors      start:0x00000000 end:0x00000004

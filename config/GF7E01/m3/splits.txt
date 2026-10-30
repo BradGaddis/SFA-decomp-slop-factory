@@ -1,0 +1,122 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:16
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x000001C0
+
+fn_7_1C0:
+	.text       start:0x000001C0 end:0x000003D4
+
+fn_7_3D4:
+	.text       start:0x000003D4 end:0x00001808
+
+fn_7_1808:
+	.text       start:0x00001808 end:0x00001944
+
+fn_7_1944:
+	.text       start:0x00001944 end:0x00001AE4
+
+fn_7_1AE4:
+	.text       start:0x00001AE4 end:0x000030EC
+
+fn_7_30EC:
+	.text       start:0x000030EC end:0x00003458
+
+fn_7_3458:
+	.text       start:0x00003458 end:0x00003ACC
+
+fn_7_3ACC:
+	.text       start:0x00003ACC end:0x00003AD0
+
+fn_7_3AD0:
+	.text       start:0x00003AD0 end:0x00003CF8
+
+fn_7_3CF8:
+	.text       start:0x00003CF8 end:0x000049C0
+
+fn_7_49C0:
+	.text       start:0x000049C0 end:0x00004B4C
+
+fn_7_4B4C:
+	.text       start:0x00004B4C end:0x00004F30
+
+fn_7_4F30:
+	.text       start:0x00004F30 end:0x00005EF4
+
+fn_7_5EF4:
+	.text       start:0x00005EF4 end:0x00005FB0
+
+fn_7_5FB0:
+	.text       start:0x00005FB0 end:0x00006150
+
+fn_7_6150:
+	.text       start:0x00006150 end:0x00006264
+
+fn_7_6264:
+	.text       start:0x00006264 end:0x00007D94
+
+fn_7_7D94:
+	.text       start:0x00007D94 end:0x000081F8
+
+fn_7_81F8:
+	.text       start:0x000081F8 end:0x000082C4
+
+fn_7_82C4:
+	.text       start:0x000082C4 end:0x00008310
+
+fn_7_8310:
+	.text       start:0x00008310 end:0x000083B4
+
+fn_7_83B4:
+	.text       start:0x000083B4 end:0x0000849C
+
+fn_7_849C:
+	.text       start:0x0000849C end:0x000084D0
+
+fn_7_84D0:
+	.text       start:0x000084D0 end:0x00008700
+
+fn_7_8700:
+	.text       start:0x00008700 end:0x00008C5C
+
+fn_7_8C5C:
+	.text       start:0x00008C5C end:0x00008FE0
+
+fn_7_8FE0:
+	.text       start:0x00008FE0 end:0x000090C0
+
+fn_7_90C0:
+	.text       start:0x000090C0 end:0x00009150
+
+fn_7_9150:
+	.text       start:0x00009150 end:0x00009258
+
+fn_7_9258:
+	.text       start:0x00009258 end:0x000092D0
+
+fn_7_92D0:
+	.text       start:0x000092D0 end:0x00009424
+
+fn_7_9424:
+	.text       start:0x00009424 end:0x0000971C
+
+fn_7_971C:
+	.text       start:0x0000971C end:0x00009888
+
+fn_7_9888:
+	.text       start:0x00009888 end:0x00009AB0
+
+__init_cpp_exceptions:
+	.text       start:0x00009AB0 end:0x00009B08
+	.dtors      start:0x00000000 end:0x00000004

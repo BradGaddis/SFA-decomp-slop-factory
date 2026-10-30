@@ -1,0 +1,213 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:8
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000190
+
+fn_6_190:
+	.text       start:0x00000190 end:0x00000538
+
+fn_6_538:
+	.text       start:0x00000538 end:0x0000065C
+
+fn_6_65C:
+	.text       start:0x0000065C end:0x000006F0
+
+fn_6_6F0:
+	.text       start:0x000006F0 end:0x0000085C
+
+fn_6_85C:
+	.text       start:0x0000085C end:0x00000880
+
+fn_6_880:
+	.text       start:0x00000880 end:0x0000096C
+
+fn_6_96C:
+	.text       start:0x0000096C end:0x00000B18
+
+fn_6_B18:
+	.text       start:0x00000B18 end:0x00000CFC
+
+fn_6_CFC:
+	.text       start:0x00000CFC end:0x000015E8
+
+fn_6_15E8:
+	.text       start:0x000015E8 end:0x000022EC
+
+fn_6_22EC:
+	.text       start:0x000022EC end:0x0000276C
+
+fn_6_276C:
+	.text       start:0x0000276C end:0x00002BE4
+
+fn_6_2BE4:
+	.text       start:0x00002BE4 end:0x00003654
+
+fn_6_3654:
+	.text       start:0x00003654 end:0x00003C38
+
+fn_6_3C38:
+	.text       start:0x00003C38 end:0x00003D84
+
+fn_6_3D84:
+	.text       start:0x00003D84 end:0x00004084
+
+fn_6_4084:
+	.text       start:0x00004084 end:0x000063EC
+
+fn_6_63EC:
+	.text       start:0x000063EC end:0x000065FC
+
+fn_6_65FC:
+	.text       start:0x000065FC end:0x00006918
+
+fn_6_6918:
+	.text       start:0x00006918 end:0x00009954
+
+fn_6_9954:
+	.text       start:0x00009954 end:0x00009D7C
+
+fn_6_9D7C:
+	.text       start:0x00009D7C end:0x00009F14
+
+fn_6_9F14:
+	.text       start:0x00009F14 end:0x0000A540
+
+fn_6_A540:
+	.text       start:0x0000A540 end:0x0000AD04
+
+fn_6_AD04:
+	.text       start:0x0000AD04 end:0x0000B0B0
+
+fn_6_B0B0:
+	.text       start:0x0000B0B0 end:0x0000B188
+
+fn_6_B188:
+	.text       start:0x0000B188 end:0x0000B794
+
+fn_6_B794:
+	.text       start:0x0000B794 end:0x0000BBDC
+
+fn_6_BBDC:
+	.text       start:0x0000BBDC end:0x0000C108
+
+fn_6_C108:
+	.text       start:0x0000C108 end:0x0000C1B8
+
+fn_6_C1B8:
+	.text       start:0x0000C1B8 end:0x0000C2B8
+
+fn_6_C2B8:
+	.text       start:0x0000C2B8 end:0x0000C3CC
+
+fn_6_C3CC:
+	.text       start:0x0000C3CC end:0x0000C4F8
+
+fn_6_C4F8:
+	.text       start:0x0000C4F8 end:0x0000C90C
+
+fn_6_C90C:
+	.text       start:0x0000C90C end:0x0000CC68
+
+fn_6_CC68:
+	.text       start:0x0000CC68 end:0x0000CF40
+
+fn_6_CF40:
+	.text       start:0x0000CF40 end:0x0000D218
+
+fn_6_D218:
+	.text       start:0x0000D218 end:0x0000D27C
+
+fn_6_D27C:
+	.text       start:0x0000D27C end:0x0000D4AC
+
+fn_6_D4AC:
+	.text       start:0x0000D4AC end:0x0000D510
+
+fn_6_D510:
+	.text       start:0x0000D510 end:0x0000D5D4
+
+fn_6_D5D4:
+	.text       start:0x0000D5D4 end:0x0000D610
+
+fn_6_D610:
+	.text       start:0x0000D610 end:0x0000D830
+
+fn_6_D830:
+	.text       start:0x0000D830 end:0x0000D860
+	.ctors      start:0x00000000 end:0x00000004
+
+fn_6_D860:
+	.text       start:0x0000D860 end:0x0000DC70
+
+fn_6_DC70:
+	.text       start:0x0000DC70 end:0x0000E450
+
+fn_6_E450:
+	.text       start:0x0000E450 end:0x0000ED38
+
+fn_6_ED38:
+	.text       start:0x0000ED38 end:0x0000F480
+
+fn_6_F480:
+	.text       start:0x0000F480 end:0x0000FA40
+
+fn_6_FA40:
+	.text       start:0x0000FA40 end:0x00011184
+
+fn_6_11184:
+	.text       start:0x00011184 end:0x000113E0
+
+fn_6_113E0:
+	.text       start:0x000113E0 end:0x00011B9C
+
+fn_6_11B9C:
+	.text       start:0x00011B9C end:0x000124E0
+
+fn_6_124E0:
+	.text       start:0x000124E0 end:0x00012A04
+
+fn_6_12A04:
+	.text       start:0x00012A04 end:0x00012F44
+
+fn_6_12F44:
+	.text       start:0x00012F44 end:0x00013858
+
+fn_6_13858:
+	.text       start:0x00013858 end:0x00013F84
+
+fn_6_13F84:
+	.text       start:0x00013F84 end:0x000144B0
+
+fn_6_144B0:
+	.text       start:0x000144B0 end:0x00014AB4
+
+fn_6_14AB4:
+	.text       start:0x00014AB4 end:0x000150DC
+
+fn_6_150DC:
+	.text       start:0x000150DC end:0x000153D8
+
+fn_6_153D8:
+	.text       start:0x000153D8 end:0x00017EE4
+
+fn_6_17EE4:
+	.text       start:0x00017EE4 end:0x00017F1C
+
+fn_6_17F1C:
+	.text       start:0x00017F1C end:0x00018088
+
+__init_cpp_exceptions:
+	.text       start:0x00018088 end:0x000180E0
+	.dtors      start:0x00000000 end:0x00000004

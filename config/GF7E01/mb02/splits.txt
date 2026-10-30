@@ -1,0 +1,116 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:16
+	.data       type:data align:16
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000160
+
+fn_16_160:
+	.text       start:0x00000160 end:0x000001B8
+
+fn_16_1B8:
+	.text       start:0x000001B8 end:0x000001DC
+
+fn_16_1DC:
+	.text       start:0x000001DC end:0x00000384
+
+fn_16_384:
+	.text       start:0x00000384 end:0x000003D4
+
+fn_16_3D4:
+	.text       start:0x000003D4 end:0x00000640
+
+fn_16_640:
+	.text       start:0x00000640 end:0x000006EC
+
+fn_16_6EC:
+	.text       start:0x000006EC end:0x00000994
+
+fn_16_994:
+	.text       start:0x00000994 end:0x0000099C
+
+fn_16_99C:
+	.text       start:0x0000099C end:0x00000D4C
+
+fn_16_D4C:
+	.text       start:0x00000D4C end:0x00001040
+
+fn_16_1040:
+	.text       start:0x00001040 end:0x000012B8
+
+fn_16_12B8:
+	.text       start:0x000012B8 end:0x000013F0
+
+fn_16_13F0:
+	.text       start:0x000013F0 end:0x00001430
+
+fn_16_1430:
+	.text       start:0x00001430 end:0x000014B4
+
+fn_16_14B4:
+	.text       start:0x000014B4 end:0x00001848
+
+fn_16_1848:
+	.text       start:0x00001848 end:0x000018A4
+
+fn_16_18A4:
+	.text       start:0x000018A4 end:0x00001B9C
+
+fn_16_1B9C:
+	.text       start:0x00001B9C end:0x00001E70
+
+fn_16_1E70:
+	.text       start:0x00001E70 end:0x00001E78
+
+fn_16_1E78:
+	.text       start:0x00001E78 end:0x00001F1C
+
+fn_16_1F1C:
+	.text       start:0x00001F1C end:0x000020D8
+
+fn_16_20D8:
+	.text       start:0x000020D8 end:0x0000217C
+
+fn_16_217C:
+	.text       start:0x0000217C end:0x000021BC
+
+fn_16_21BC:
+	.text       start:0x000021BC end:0x000022D0
+
+fn_16_22D0:
+	.text       start:0x000022D0 end:0x00002458
+
+fn_16_2458:
+	.text       start:0x00002458 end:0x000024C8
+
+fn_16_24C8:
+	.text       start:0x000024C8 end:0x0000260C
+
+fn_16_260C:
+	.text       start:0x0000260C end:0x0000433C
+
+fn_16_433C:
+	.text       start:0x0000433C end:0x00004EF4
+
+fn_16_4EF4:
+	.text       start:0x00004EF4 end:0x000053A0
+
+fn_16_53A0:
+	.text       start:0x000053A0 end:0x000055B8
+
+fn_16_55B8:
+	.text       start:0x000055B8 end:0x00005804
+
+__init_cpp_exceptions:
+	.text       start:0x00005804 end:0x0000585C
+	.dtors      start:0x00000000 end:0x00000004

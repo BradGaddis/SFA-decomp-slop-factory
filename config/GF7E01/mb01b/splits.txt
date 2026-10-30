@@ -1,0 +1,176 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:8
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000160
+
+fn_15_160:
+	.text       start:0x00000160 end:0x000001B4
+
+fn_15_1B4:
+	.text       start:0x000001B4 end:0x000001D8
+
+fn_15_1D8:
+	.text       start:0x000001D8 end:0x00000338
+
+fn_15_338:
+	.text       start:0x00000338 end:0x00000454
+
+fn_15_454:
+	.text       start:0x00000454 end:0x00000474
+
+fn_15_474:
+	.text       start:0x00000474 end:0x00000AE8
+
+fn_15_AE8:
+	.text       start:0x00000AE8 end:0x00001ECC
+
+fn_15_1ECC:
+	.text       start:0x00001ECC end:0x000022B4
+
+fn_15_22B4:
+	.text       start:0x000022B4 end:0x000022BC
+
+fn_15_22BC:
+	.text       start:0x000022BC end:0x000022E8
+
+fn_15_22E8:
+	.text       start:0x000022E8 end:0x0000232C
+
+fn_15_232C:
+	.text       start:0x0000232C end:0x00002570
+
+fn_15_2570:
+	.text       start:0x00002570 end:0x00002C74
+
+fn_15_2C74:
+	.text       start:0x00002C74 end:0x00002CAC
+
+fn_15_2CAC:
+	.text       start:0x00002CAC end:0x00002CF8
+
+fn_15_2CF8:
+	.text       start:0x00002CF8 end:0x00002D18
+
+fn_15_2D18:
+	.text       start:0x00002D18 end:0x000038E0
+
+fn_15_38E0:
+	.text       start:0x000038E0 end:0x000038E8
+
+fn_15_38E8:
+	.text       start:0x000038E8 end:0x0000394C
+
+fn_15_394C:
+	.text       start:0x0000394C end:0x000039F4
+
+fn_15_39F4:
+	.text       start:0x000039F4 end:0x00003B54
+
+fn_15_3B54:
+	.text       start:0x00003B54 end:0x00003B5C
+
+fn_15_3B5C:
+	.text       start:0x00003B5C end:0x00003B88
+
+fn_15_3B88:
+	.text       start:0x00003B88 end:0x00003BCC
+
+fn_15_3BCC:
+	.text       start:0x00003BCC end:0x00003C38
+
+fn_15_3C38:
+	.text       start:0x00003C38 end:0x00003C48
+
+fn_15_3C48:
+	.text       start:0x00003C48 end:0x00003CB8
+
+fn_15_3CB8:
+	.text       start:0x00003CB8 end:0x00004360
+
+fn_15_4360:
+	.text       start:0x00004360 end:0x00004364
+
+fn_15_4364:
+	.text       start:0x00004364 end:0x000043A4
+
+fn_15_43A4:
+	.text       start:0x000043A4 end:0x000046D4
+
+fn_15_46D4:
+	.text       start:0x000046D4 end:0x00004950
+
+fn_15_4950:
+	.text       start:0x00004950 end:0x00004958
+
+fn_15_4958:
+	.text       start:0x00004958 end:0x00004984
+
+fn_15_4984:
+	.text       start:0x00004984 end:0x000049CC
+
+fn_15_49CC:
+	.text       start:0x000049CC end:0x00004A50
+
+fn_15_4A50:
+	.text       start:0x00004A50 end:0x00004C3C
+
+fn_15_4C3C:
+	.text       start:0x00004C3C end:0x00004D3C
+
+fn_15_4D3C:
+	.text       start:0x00004D3C end:0x00004D94
+
+fn_15_4D94:
+	.text       start:0x00004D94 end:0x00004DDC
+
+fn_15_4DDC:
+	.text       start:0x00004DDC end:0x0000521C
+
+fn_15_521C:
+	.text       start:0x0000521C end:0x0000535C
+
+fn_15_535C:
+	.text       start:0x0000535C end:0x000053C0
+
+fn_15_53C0:
+	.text       start:0x000053C0 end:0x00005440
+
+fn_15_5440:
+	.text       start:0x00005440 end:0x000055B4
+
+fn_15_55B4:
+	.text       start:0x000055B4 end:0x000055BC
+
+fn_15_55BC:
+	.text       start:0x000055BC end:0x000055E8
+
+fn_15_55E8:
+	.text       start:0x000055E8 end:0x0000562C
+
+fn_15_562C:
+	.text       start:0x0000562C end:0x00005698
+
+fn_15_5698:
+	.text       start:0x00005698 end:0x0000577C
+
+fn_15_577C:
+	.text       start:0x0000577C end:0x00005CCC
+
+fn_15_5CCC:
+	.text       start:0x00005CCC end:0x00005E98
+
+__init_cpp_exceptions:
+	.text       start:0x00005E98 end:0x00005EF0
+	.dtors      start:0x00000000 end:0x00000004

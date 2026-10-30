@@ -1,0 +1,242 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:8
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000160
+
+fn_17_160:
+	.text       start:0x00000160 end:0x000001D8
+
+fn_17_1D8:
+	.text       start:0x000001D8 end:0x000001FC
+
+fn_17_1FC:
+	.text       start:0x000001FC end:0x00000330
+
+fn_17_330:
+	.text       start:0x00000330 end:0x00000820
+
+fn_17_820:
+	.text       start:0x00000820 end:0x0000087C
+
+fn_17_87C:
+	.text       start:0x0000087C end:0x00002964
+
+fn_17_2964:
+	.text       start:0x00002964 end:0x00002F94
+
+fn_17_2F94:
+	.text       start:0x00002F94 end:0x0000328C
+
+fn_17_328C:
+	.text       start:0x0000328C end:0x00003594
+
+fn_17_3594:
+	.text       start:0x00003594 end:0x0000370C
+
+fn_17_370C:
+	.text       start:0x0000370C end:0x0000397C
+
+fn_17_397C:
+	.text       start:0x0000397C end:0x00003B50
+
+fn_17_3B50:
+	.text       start:0x00003B50 end:0x00003BF4
+
+fn_17_3BF4:
+	.text       start:0x00003BF4 end:0x00003F2C
+
+fn_17_3F2C:
+	.text       start:0x00003F2C end:0x00004030
+
+fn_17_4030:
+	.text       start:0x00004030 end:0x000040B4
+
+fn_17_40B4:
+	.text       start:0x000040B4 end:0x00004220
+
+fn_17_4220:
+	.text       start:0x00004220 end:0x00004684
+
+fn_17_4684:
+	.text       start:0x00004684 end:0x0000494C
+
+fn_17_494C:
+	.text       start:0x0000494C end:0x00004A94
+
+fn_17_4A94:
+	.text       start:0x00004A94 end:0x00004B2C
+
+fn_17_4B2C:
+	.text       start:0x00004B2C end:0x00004B78
+
+fn_17_4B78:
+	.text       start:0x00004B78 end:0x00004BB8
+
+fn_17_4BB8:
+	.text       start:0x00004BB8 end:0x0000535C
+
+fn_17_535C:
+	.text       start:0x0000535C end:0x00005364
+
+fn_17_5364:
+	.text       start:0x00005364 end:0x000053A4
+
+fn_17_53A4:
+	.text       start:0x000053A4 end:0x00005528
+
+fn_17_5528:
+	.text       start:0x00005528 end:0x00005570
+
+fn_17_5570:
+	.text       start:0x00005570 end:0x000055BC
+
+fn_17_55BC:
+	.text       start:0x000055BC end:0x00005730
+
+fn_17_5730:
+	.text       start:0x00005730 end:0x00005F78
+
+fn_17_5F78:
+	.text       start:0x00005F78 end:0x00005FB8
+
+fn_17_5FB8:
+	.text       start:0x00005FB8 end:0x0000624C
+
+fn_17_624C:
+	.text       start:0x0000624C end:0x0000628C
+
+fn_17_628C:
+	.text       start:0x0000628C end:0x00006448
+
+fn_17_6448:
+	.text       start:0x00006448 end:0x00006910
+
+fn_17_6910:
+	.text       start:0x00006910 end:0x00006B38
+
+fn_17_6B38:
+	.text       start:0x00006B38 end:0x00006B84
+
+fn_17_6B84:
+	.text       start:0x00006B84 end:0x00007D9C
+
+fn_17_7D9C:
+	.text       start:0x00007D9C end:0x00007FD4
+
+fn_17_7FD4:
+	.text       start:0x00007FD4 end:0x000081F4
+
+fn_17_81F4:
+	.text       start:0x000081F4 end:0x00008280
+
+fn_17_8280:
+	.text       start:0x00008280 end:0x000085E8
+
+fn_17_85E8:
+	.text       start:0x000085E8 end:0x00008BC0
+
+fn_17_8BC0:
+	.text       start:0x00008BC0 end:0x00008C10
+
+fn_17_8C10:
+	.text       start:0x00008C10 end:0x000091D8
+
+fn_17_91D8:
+	.text       start:0x000091D8 end:0x0000935C
+
+fn_17_935C:
+	.text       start:0x0000935C end:0x000093C4
+
+fn_17_93C4:
+	.text       start:0x000093C4 end:0x0000942C
+
+fn_17_942C:
+	.text       start:0x0000942C end:0x000094C0
+
+fn_17_94C0:
+	.text       start:0x000094C0 end:0x000096E0
+
+fn_17_96E0:
+	.text       start:0x000096E0 end:0x000098D0
+
+fn_17_98D0:
+	.text       start:0x000098D0 end:0x00009940
+
+fn_17_9940:
+	.text       start:0x00009940 end:0x000099BC
+
+fn_17_99BC:
+	.text       start:0x000099BC end:0x000099F8
+
+fn_17_99F8:
+	.text       start:0x000099F8 end:0x00009B88
+
+fn_17_9B88:
+	.text       start:0x00009B88 end:0x00009D90
+
+fn_17_9D90:
+	.text       start:0x00009D90 end:0x0000A0B4
+
+fn_17_A0B4:
+	.text       start:0x0000A0B4 end:0x0000A154
+
+fn_17_A154:
+	.text       start:0x0000A154 end:0x0000A194
+
+fn_17_A194:
+	.text       start:0x0000A194 end:0x0000A374
+
+fn_17_A374:
+	.text       start:0x0000A374 end:0x0000A824
+
+fn_17_A824:
+	.text       start:0x0000A824 end:0x0000A91C
+
+fn_17_A91C:
+	.text       start:0x0000A91C end:0x0000A960
+
+fn_17_A960:
+	.text       start:0x0000A960 end:0x0000AA04
+
+fn_17_AA04:
+	.text       start:0x0000AA04 end:0x0000ADA8
+
+fn_17_ADA8:
+	.text       start:0x0000ADA8 end:0x0000ADFC
+
+fn_17_ADFC:
+	.text       start:0x0000ADFC end:0x0000B2F8
+
+fn_17_B2F8:
+	.text       start:0x0000B2F8 end:0x0000B31C
+
+fn_17_B31C:
+	.text       start:0x0000B31C end:0x0000B360
+
+fn_17_B360:
+	.text       start:0x0000B360 end:0x0000B4B4
+
+fn_17_B4B4:
+	.text       start:0x0000B4B4 end:0x0000B500
+
+fn_17_B500:
+	.text       start:0x0000B500 end:0x0000B548
+
+fn_17_B548:
+	.text       start:0x0000B548 end:0x0000B574
+
+__init_cpp_exceptions:
+	.text       start:0x0000B574 end:0x0000B5CC
+	.dtors      start:0x00000000 end:0x00000004

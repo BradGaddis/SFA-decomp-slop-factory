@@ -1,0 +1,236 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:8
+	.bss        type:bss align:16
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000160
+
+fn_13_160:
+	.text       start:0x00000160 end:0x000001E4
+
+fn_13_1E4:
+	.text       start:0x000001E4 end:0x00000234
+
+fn_13_234:
+	.text       start:0x00000234 end:0x0000030C
+
+fn_13_30C:
+	.text       start:0x0000030C end:0x00000408
+
+fn_13_408:
+	.text       start:0x00000408 end:0x00000450
+
+fn_13_450:
+	.text       start:0x00000450 end:0x000004B0
+
+fn_13_4B0:
+	.text       start:0x000004B0 end:0x00000CF0
+
+fn_13_CF0:
+	.text       start:0x00000CF0 end:0x00001038
+
+fn_13_1038:
+	.text       start:0x00001038 end:0x00001080
+
+fn_13_1080:
+	.text       start:0x00001080 end:0x00001528
+
+fn_13_1528:
+	.text       start:0x00001528 end:0x0000168C
+
+fn_13_168C:
+	.text       start:0x0000168C end:0x000016C8
+
+fn_13_16C8:
+	.text       start:0x000016C8 end:0x00001810
+
+fn_13_1810:
+	.text       start:0x00001810 end:0x00001A08
+
+fn_13_1A08:
+	.text       start:0x00001A08 end:0x00001A30
+
+fn_13_1A30:
+	.text       start:0x00001A30 end:0x00001A60
+
+fn_13_1A60:
+	.text       start:0x00001A60 end:0x000021A8
+
+fn_13_21A8:
+	.text       start:0x000021A8 end:0x0000241C
+
+fn_13_241C:
+	.text       start:0x0000241C end:0x00002488
+
+fn_13_2488:
+	.text       start:0x00002488 end:0x000024DC
+
+fn_13_24DC:
+	.text       start:0x000024DC end:0x00002538
+
+fn_13_2538:
+	.text       start:0x00002538 end:0x00002560
+
+fn_13_2560:
+	.text       start:0x00002560 end:0x00002678
+
+fn_13_2678:
+	.text       start:0x00002678 end:0x000028E4
+
+fn_13_28E4:
+	.text       start:0x000028E4 end:0x0000298C
+
+fn_13_298C:
+	.text       start:0x0000298C end:0x000029FC
+
+fn_13_29FC:
+	.text       start:0x000029FC end:0x00002A28
+
+fn_13_2A28:
+	.text       start:0x00002A28 end:0x00002A50
+
+fn_13_2A50:
+	.text       start:0x00002A50 end:0x00002A80
+
+fn_13_2A80:
+	.text       start:0x00002A80 end:0x00002AF0
+
+fn_13_2AF0:
+	.text       start:0x00002AF0 end:0x00002B50
+
+fn_13_2B50:
+	.text       start:0x00002B50 end:0x00002ECC
+
+fn_13_2ECC:
+	.text       start:0x00002ECC end:0x000030C8
+
+fn_13_30C8:
+	.text       start:0x000030C8 end:0x000031C8
+
+fn_13_31C8:
+	.text       start:0x000031C8 end:0x000032B8
+
+fn_13_32B8:
+	.text       start:0x000032B8 end:0x000036C0
+
+fn_13_36C0:
+	.text       start:0x000036C0 end:0x00003A2C
+
+fn_13_3A2C:
+	.text       start:0x00003A2C end:0x00003AB4
+
+fn_13_3AB4:
+	.text       start:0x00003AB4 end:0x00003B3C
+
+fn_13_3B3C:
+	.text       start:0x00003B3C end:0x00003BC0
+
+fn_13_3BC0:
+	.text       start:0x00003BC0 end:0x00003E00
+
+fn_13_3E00:
+	.text       start:0x00003E00 end:0x00004CE0
+
+fn_13_4CE0:
+	.text       start:0x00004CE0 end:0x00004DA8
+
+fn_13_4DA8:
+	.text       start:0x00004DA8 end:0x00004DCC
+
+fn_13_4DCC:
+	.text       start:0x00004DCC end:0x00004DF0
+
+fn_13_4DF0:
+	.text       start:0x00004DF0 end:0x00004E14
+
+fn_13_4E14:
+	.text       start:0x00004E14 end:0x00005258
+
+fn_13_5258:
+	.text       start:0x00005258 end:0x00005300
+
+fn_13_5300:
+	.text       start:0x00005300 end:0x000053D4
+
+fn_13_53D4:
+	.text       start:0x000053D4 end:0x00005400
+
+fn_13_5400:
+	.text       start:0x00005400 end:0x000057FC
+
+fn_13_57FC:
+	.text       start:0x000057FC end:0x00005BA0
+
+fn_13_5BA0:
+	.text       start:0x00005BA0 end:0x00006464
+
+fn_13_6464:
+	.text       start:0x00006464 end:0x000069EC
+
+fn_13_69EC:
+	.text       start:0x000069EC end:0x00006A1C
+
+fn_13_6A1C:
+	.text       start:0x00006A1C end:0x00006AC4
+
+fn_13_6AC4:
+	.text       start:0x00006AC4 end:0x00006C70
+
+fn_13_6C70:
+	.text       start:0x00006C70 end:0x00006D34
+
+fn_13_6D34:
+	.text       start:0x00006D34 end:0x00007070
+
+fn_13_7070:
+	.text       start:0x00007070 end:0x00007154
+
+fn_13_7154:
+	.text       start:0x00007154 end:0x000079E0
+
+fn_13_79E0:
+	.text       start:0x000079E0 end:0x00007EA0
+
+fn_13_7EA0:
+	.text       start:0x00007EA0 end:0x000085E4
+
+fn_13_85E4:
+	.text       start:0x000085E4 end:0x0000887C
+
+fn_13_887C:
+	.text       start:0x0000887C end:0x000088E8
+
+fn_13_88E8:
+	.text       start:0x000088E8 end:0x00008BBC
+
+fn_13_8BBC:
+	.text       start:0x00008BBC end:0x00008CAC
+
+fn_13_8CAC:
+	.text       start:0x00008CAC end:0x00008D0C
+
+fn_13_8D0C:
+	.text       start:0x00008D0C end:0x0000A0B0
+
+fn_13_A0B0:
+	.text       start:0x0000A0B0 end:0x0000A2FC
+
+fn_13_A2FC:
+	.text       start:0x0000A2FC end:0x0000A430
+
+fn_13_A430:
+	.text       start:0x0000A430 end:0x0000A468
+
+__init_cpp_exceptions:
+	.text       start:0x0000A468 end:0x0000A4C0
+	.dtors      start:0x00000000 end:0x00000004

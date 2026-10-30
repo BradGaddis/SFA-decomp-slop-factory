@@ -1,0 +1,19 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000150
+
+__init_cpp_exceptions:
+	.text       start:0x00000150 end:0x000001A8
+	.dtors      start:0x00000000 end:0x00000004

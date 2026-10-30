@@ -1,0 +1,155 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:8
+	.bss        type:bss align:8
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x0000016C
+
+fn_4_16C:
+	.text       start:0x0000016C end:0x00000864
+
+fn_4_864:
+	.text       start:0x00000864 end:0x00000978
+
+fn_4_978:
+	.text       start:0x00000978 end:0x000009C0
+
+fn_4_9C0:
+	.text       start:0x000009C0 end:0x00000A20
+
+fn_4_A20:
+	.text       start:0x00000A20 end:0x00001354
+
+fn_4_1354:
+	.text       start:0x00001354 end:0x000014C0
+
+fn_4_14C0:
+	.text       start:0x000014C0 end:0x00001610
+
+fn_4_1610:
+	.text       start:0x00001610 end:0x0000168C
+
+fn_4_168C:
+	.text       start:0x0000168C end:0x000018E4
+
+fn_4_18E4:
+	.text       start:0x000018E4 end:0x00001A70
+
+fn_4_1A70:
+	.text       start:0x00001A70 end:0x00001BCC
+
+fn_4_1BCC:
+	.text       start:0x00001BCC end:0x00001C54
+
+fn_4_1C54:
+	.text       start:0x00001C54 end:0x00001CC0
+
+fn_4_1CC0:
+	.text       start:0x00001CC0 end:0x00001DE4
+
+fn_4_1DE4:
+	.text       start:0x00001DE4 end:0x00001FC0
+
+fn_4_1FC0:
+	.text       start:0x00001FC0 end:0x00002548
+
+fn_4_2548:
+	.text       start:0x00002548 end:0x000026E4
+
+fn_4_26E4:
+	.text       start:0x000026E4 end:0x00002A68
+
+fn_4_2A68:
+	.text       start:0x00002A68 end:0x00002C7C
+
+fn_4_2C7C:
+	.text       start:0x00002C7C end:0x00002EC0
+
+fn_4_2EC0:
+	.text       start:0x00002EC0 end:0x00002ED4
+
+fn_4_2ED4:
+	.text       start:0x00002ED4 end:0x000030D4
+
+fn_4_30D4:
+	.text       start:0x000030D4 end:0x000030F8
+
+fn_4_30F8:
+	.text       start:0x000030F8 end:0x0000316C
+
+fn_4_316C:
+	.text       start:0x0000316C end:0x0000343C
+
+fn_4_343C:
+	.text       start:0x0000343C end:0x000034A4
+
+fn_4_34A4:
+	.text       start:0x000034A4 end:0x000034C8
+
+fn_4_34C8:
+	.text       start:0x000034C8 end:0x0000354C
+
+fn_4_354C:
+	.text       start:0x0000354C end:0x000035B4
+
+fn_4_35B4:
+	.text       start:0x000035B4 end:0x000035D8
+
+fn_4_35D8:
+	.text       start:0x000035D8 end:0x0000365C
+
+fn_4_365C:
+	.text       start:0x0000365C end:0x000036C4
+
+fn_4_36C4:
+	.text       start:0x000036C4 end:0x000036E8
+
+fn_4_36E8:
+	.text       start:0x000036E8 end:0x0000376C
+
+fn_4_376C:
+	.text       start:0x0000376C end:0x000037BC
+
+fn_4_37BC:
+	.text       start:0x000037BC end:0x000037E0
+
+fn_4_37E0:
+	.text       start:0x000037E0 end:0x00003B60
+
+fn_4_3B60:
+	.text       start:0x00003B60 end:0x00003CE0
+
+fn_4_3CE0:
+	.text       start:0x00003CE0 end:0x00004050
+
+fn_4_4050:
+	.text       start:0x00004050 end:0x000040DC
+
+fn_4_40DC:
+	.text       start:0x000040DC end:0x0000411C
+
+fn_4_411C:
+	.text       start:0x0000411C end:0x00004198
+
+fn_4_4198:
+	.text       start:0x00004198 end:0x0000432C
+
+fn_4_432C:
+	.text       start:0x0000432C end:0x000043E4
+
+fn_4_43E4:
+	.text       start:0x000043E4 end:0x00004888
+
+__init_cpp_exceptions:
+	.text       start:0x00004888 end:0x000048E0
+	.dtors      start:0x00000000 end:0x00000004

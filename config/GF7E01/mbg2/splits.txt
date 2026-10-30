@@ -1,0 +1,224 @@
+Sections:
+	.text       type:code align:32
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:32
+	.bss        type:bss align:32
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x0000011C
+
+_prolog:
+	.text       start:0x0000011C end:0x000001A0
+
+fn_21_1A0:
+	.text       start:0x000001A0 end:0x00000820
+
+fn_21_820:
+	.text       start:0x00000820 end:0x000009A4
+
+fn_21_9A4:
+	.text       start:0x000009A4 end:0x000009A8
+
+fn_21_9A8:
+	.text       start:0x000009A8 end:0x00000A44
+
+fn_21_A44:
+	.text       start:0x00000A44 end:0x00000D3C
+
+fn_21_D3C:
+	.text       start:0x00000D3C end:0x00001014
+
+fn_21_1014:
+	.text       start:0x00001014 end:0x00001088
+
+fn_21_1088:
+	.text       start:0x00001088 end:0x00001C28
+
+fn_21_1C28:
+	.text       start:0x00001C28 end:0x00001D2C
+
+fn_21_1D2C:
+	.text       start:0x00001D2C end:0x000034D4
+
+fn_21_34D4:
+	.text       start:0x000034D4 end:0x00003550
+
+fn_21_3550:
+	.text       start:0x00003550 end:0x000036CC
+
+fn_21_36CC:
+	.text       start:0x000036CC end:0x000038A8
+
+fn_21_38A8:
+	.text       start:0x000038A8 end:0x00004160
+
+fn_21_4160:
+	.text       start:0x00004160 end:0x00004DF8
+
+fn_21_4DF8:
+	.text       start:0x00004DF8 end:0x000051BC
+
+fn_21_51BC:
+	.text       start:0x000051BC end:0x00005B7C
+
+fn_21_5B7C:
+	.text       start:0x00005B7C end:0x00006060
+
+fn_21_6060:
+	.text       start:0x00006060 end:0x00006080
+
+fn_21_6080:
+	.text       start:0x00006080 end:0x00006200
+
+fn_21_6200:
+	.text       start:0x00006200 end:0x00006280
+
+fn_21_6280:
+	.text       start:0x00006280 end:0x00006300
+
+fn_21_6300:
+	.text       start:0x00006300 end:0x00006380
+
+fn_21_6380:
+	.text       start:0x00006380 end:0x00006620
+
+fn_21_6620:
+	.text       start:0x00006620 end:0x000068E0
+
+fn_21_68E0:
+	.text       start:0x000068E0 end:0x00006B20
+
+fn_21_6B20:
+	.text       start:0x00006B20 end:0x00006FC0
+
+fn_21_6FC0:
+	.text       start:0x00006FC0 end:0x00007200
+
+fn_21_7200:
+	.text       start:0x00007200 end:0x00007680
+
+fn_21_7680:
+	.text       start:0x00007680 end:0x000076A0
+
+fn_21_76A0:
+	.text       start:0x000076A0 end:0x00007920
+
+fn_21_7920:
+	.text       start:0x00007920 end:0x000079E0
+
+fn_21_79E0:
+	.text       start:0x000079E0 end:0x00007BA0
+
+fn_21_7BA0:
+	.text       start:0x00007BA0 end:0x00007C00
+
+fn_21_7C00:
+	.text       start:0x00007C00 end:0x00007C80
+
+fn_21_7C80:
+	.text       start:0x00007C80 end:0x00007CC0
+
+fn_21_7CC0:
+	.text       start:0x00007CC0 end:0x00007D80
+
+fn_21_7D80:
+	.text       start:0x00007D80 end:0x00007DA0
+
+fn_21_7DA0:
+	.text       start:0x00007DA0 end:0x00007E80
+
+fn_21_7E80:
+	.text       start:0x00007E80 end:0x00007EC0
+
+fn_21_7EC0:
+	.text       start:0x00007EC0 end:0x00008020
+
+fn_21_8020:
+	.text       start:0x00008020 end:0x00008040
+
+fn_21_8040:
+	.text       start:0x00008040 end:0x000080C0
+
+fn_21_80C0:
+	.text       start:0x000080C0 end:0x00008360
+
+fn_21_8360:
+	.text       start:0x00008360 end:0x00008540
+
+fn_21_8540:
+	.text       start:0x00008540 end:0x000085A0
+
+fn_21_85A0:
+	.text       start:0x000085A0 end:0x00008620
+
+fn_21_8620:
+	.text       start:0x00008620 end:0x00008980
+
+fn_21_8980:
+	.text       start:0x00008980 end:0x000089C0
+
+fn_21_89C0:
+	.text       start:0x000089C0 end:0x00008A20
+
+fn_21_8A20:
+	.text       start:0x00008A20 end:0x00008C60
+
+fn_21_8C60:
+	.text       start:0x00008C60 end:0x00008CE0
+
+fn_21_8CE0:
+	.text       start:0x00008CE0 end:0x00008D20
+
+fn_21_8D20:
+	.text       start:0x00008D20 end:0x00008E40
+
+fn_21_8E40:
+	.text       start:0x00008E40 end:0x00008EA0
+
+fn_21_8EA0:
+	.text       start:0x00008EA0 end:0x00008F40
+
+fn_21_8F40:
+	.text       start:0x00008F40 end:0x00009180
+
+fn_21_9180:
+	.text       start:0x00009180 end:0x00009360
+
+fn_21_9360:
+	.text       start:0x00009360 end:0x000094E0
+
+fn_21_94E0:
+	.text       start:0x000094E0 end:0x00009500
+
+fn_21_9500:
+	.text       start:0x00009500 end:0x00009520
+
+fn_21_9520:
+	.text       start:0x00009520 end:0x00009580
+
+fn_21_9580:
+	.text       start:0x00009580 end:0x00009720
+
+fn_21_9720:
+	.text       start:0x00009720 end:0x00009740
+
+fn_21_9740:
+	.text       start:0x00009740 end:0x00009800
+
+fn_21_9800:
+	.text       start:0x00009800 end:0x000098C0
+
+fn_21_98C0:
+	.text       start:0x000098C0 end:0x00009960
+
+fn_21_9960:
+	.text       start:0x00009960 end:0x00009970
+
+__init_cpp_exceptions:
+	.text       start:0x00009970 end:0x000099C8
+	.dtors      start:0x00000000 end:0x00000004

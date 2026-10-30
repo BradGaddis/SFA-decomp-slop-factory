@@ -1,0 +1,56 @@
+Sections:
+	.text       type:code align:4
+	.ctors      type:rodata align:4
+	.dtors      type:rodata align:4
+	.rodata     type:rodata align:8
+	.data       type:data align:16
+	.bss        type:bss align:16
+
+_unresolved:
+	.text       start:0x00000000 end:0x000000B8
+
+_epilog:
+	.text       start:0x000000B8 end:0x00000104
+
+_prolog:
+	.text       start:0x00000104 end:0x00000170
+
+fn_9_170:
+	.text       start:0x00000170 end:0x0000042C
+
+fn_9_42C:
+	.text       start:0x0000042C end:0x0000061C
+
+fn_9_61C:
+	.text       start:0x0000061C end:0x00000994
+
+fn_9_994:
+	.text       start:0x00000994 end:0x00000C64
+
+fn_9_C64:
+	.text       start:0x00000C64 end:0x00000D88
+
+fn_9_D88:
+	.text       start:0x00000D88 end:0x00000F18
+
+fn_9_F18:
+	.text       start:0x00000F18 end:0x000017EC
+
+fn_9_17EC:
+	.text       start:0x000017EC end:0x000019B0
+
+fn_9_19B0:
+	.text       start:0x000019B0 end:0x000026C8
+
+fn_9_26C8:
+	.text       start:0x000026C8 end:0x000028E0
+
+fn_9_28E0:
+	.text       start:0x000028E0 end:0x00002C5C
+
+fn_9_2C5C:
+	.text       start:0x00002C5C end:0x00002E54
+
+__init_cpp_exceptions:
+	.text       start:0x00002E54 end:0x00002EAC
+	.dtors      start:0x00000000 end:0x00000004
