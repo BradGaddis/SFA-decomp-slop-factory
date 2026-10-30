@@ -78,7 +78,14 @@ def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> di
 
 def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) -> list[dict]:
     out.mkdir(parents=True, exist_ok=True)
-    combos = [(v, list(o)) for v in compilers() for o in OPTS]
+    # match.build defaults a C++ source to -Cpp_exceptions on, which emits exception
+    # tables nobody asked for. Whether the shipped object had them is a property of the
+    # retail object, so try both: a .cp unit with no extab only matches with off, and the
+    # extra sections otherwise cap it below 100% no matter how good the code is.
+    optsets = list(OPTS)
+    if src.suffix.lower() in (".cp", ".cpp", ".cc"):
+        optsets += [list(o) + ["-Cpp_exceptions", "off"] for o in OPTS]
+    combos = [(v, list(o)) for v in compilers() for o in optsets]
     if fast:
         hint = knowledge.hint_get(unit)
         if hint:
