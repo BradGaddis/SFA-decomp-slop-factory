@@ -33,6 +33,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONF = ROOT / "config" / "GF7E01"
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
 VERSION = "GF7E01"
 
 
@@ -89,6 +92,42 @@ def stage(units: list[dict], check: bool) -> list[str]:
     save(CONF / "unit_flags.json", flags)
     save(CONF / "unit_post.json", post)
     return problems
+
+
+LOCAL_SYM = __import__("re").compile(r"^@\d+$")
+
+
+def derive_extab_pairs(obj: Path, retail: Path) -> list[str] | None:
+    """Map a candidate's local @N extab symbols onto retail's @etb_/@eti_ names.
+
+    MWCC names the exception-table symbols a unit owns @N; retail names them by address.
+    The bytes are identical, so a positional mapping per section is all that is missing.
+    Returning it lets verify finish the way the build will.
+    """
+    tr, cr = M.relocations(retail), M.relocations(obj)
+    pairs: list[str] = []
+    for section in ("extab", "extabindex"):
+        a = [line.split()[-1] for line in tr.get(section, [])]
+        b = [line.split()[-1] for line in cr.get(section, [])]
+        if len(a) != len(b):
+            return None
+        for want, have in zip(a, b):
+            if want == have:
+                continue
+            if LOCAL_SYM.match(have) and want.startswith("@et"):
+                pairs.append(f"{have}={want}")
+            else:
+                return None
+    return pairs or None
+
+
+def remember_extab(stem: str, pairs: list[str]) -> None:
+    path = CONF / "extab_rename.json"
+    data = json.loads(path.read_text()) if path.is_file() else {}
+    if data.get(stem) == pairs:
+        return
+    data[stem] = pairs
+    path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
 ASM_RE = __import__("re").compile(r"\basm\s+(?:static\s+)?(?:void|u32|s32)\s+(\w+)\s*\(")
@@ -188,6 +227,16 @@ def verify(units: list[dict]) -> list[dict]:
         if renames:
             subprocess.run([sys.executable, str(ROOT / "tools" / "extab_rename.py"),
                             str(obj), *renames], capture_output=True, check=False)
+        r = M.score(module, stem, obj)
+        if not (r.get("ok") and r.get("reloc_equal")):
+            # The only remaining difference may be the compiler-local names of the
+            # exception-table symbols. Derive the mapping, apply it, and persist it so the
+            # real build reproduces the object verify just approved.
+            pairs = derive_extab_pairs(obj, M.unit_paths(module, stem)["retail"])
+            if pairs:
+                subprocess.run([sys.executable, str(ROOT / "tools" / "extab_rename.py"),
+                                str(obj), *pairs], capture_output=True, check=False)
+                remember_extab(stem, pairs)
         r = M.score(module, stem, obj)
         # `ok` covers every section the retail object owns: a unit that reproduces .text and
         # relocations but silently drops extab/extabindex still links, still scores 100%, and
