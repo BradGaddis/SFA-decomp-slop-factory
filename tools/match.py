@@ -573,11 +573,18 @@ def relocations(obj: Path) -> dict[str, list[str]]:
             cur = m.group(1)
             out.setdefault(cur, [])
             continue
-        m = re.match(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]{8})\s+(\S+)\s+([0-9A-Fa-f]+)\s+(\S+)",
-                     line.strip())
+        # Format: offset info type symvalue name [+ addend]. The addend is part of the
+        # relocation's meaning (a table entry pointing at fn+0x13C is not the same entry as
+        # one pointing at fn), so it is compared; the record order is not meaningful - the
+        # linker sorts by offset - so each section's list is sorted.
+        m = re.match(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+(\S+)"
+                     r"(?:\s*\+\s*([0-9A-Fa-fx]+))?", line.strip())
         if m and cur:
-            off, info, rtype, symval, sym = m.groups()
-            out[cur].append(f"{int(off, 16) & ~3:08X} {rtype} {sym}")
+            off, info, rtype, symval, sym, addend = m.groups()
+            add = f"+{int(addend, 16):X}" if addend else ""
+            out[cur].append(f"{int(off, 16) & ~3:08X} {rtype} {sym}{add}")
+    for name in out:
+        out[name].sort()
     return out
 
 
