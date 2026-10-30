@@ -9452,6 +9452,48 @@
   "-i",
   "src/sdk/pad"
  ],
+ "tu_8015662C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_80156D74": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_80157A6C": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_80158358": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_80159928": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
+ "tu_8015ACEC": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx"
+ ],
  "tu_c03": [
   "-opt",
   "nopropagation"
@@ -9460,6 +9502,17 @@
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc"
+ ],
+ "tu_c17_ax": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/ax",
+  "-i",
+  "src/sdk/axfx",
+  "-fp_contract",
+  "off"
  ],
  "tu_d18": [
   "-O4,p"
@@ -9471,12 +9524,79 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "tu_dvderror": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os"
+ ],
+ "tu_dvdfatal": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os"
+ ],
+ "tu_dvdidutils": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os"
+ ],
+ "tu_dvdlow": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os"
+ ],
+ "tu_dvdqueue": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os"
+ ],
  "tu_exi": [
   "-schedule",
   "off",
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc"
+ ],
+ "tu_exiuart": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/exi",
+  "-i",
+  "src/sdk/os"
+ ],
+ "tu_fstload": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os"
  ],
  "tu_gxinit": [
   "-Iinclude",
@@ -9495,5 +9615,25 @@
  "tu_osint": [
   "-opt",
   "nopeephole"
+ ],
+ "tu_sibios": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/si",
+  "-i",
+  "src/sdk/os"
+ ],
+ "tu_sisampling": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk",
+  "-i",
+  "src/sdk/si",
+  "-i",
+  "src/sdk/os"
  ]
 }
