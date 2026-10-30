@@ -67,6 +67,11 @@ def stage(units: list[dict], check: bool) -> list[str]:
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
             module, stem = "", u["unit"]
+        # The SDK lane (config/<ver>/sdk_units.json) already provides the sdk_* units;
+        # a second source with the same name is a duplicate object.
+        if stem.startswith("sdk_"):
+            problems.append(f"{u['unit']}: provided by the SDK lane, not by a manifest")
+            continue
         dest = (src_root / module if module else src_root) / f"{stem}{src.suffix or '.c'}"
         if u.get("compiler"):
             mw[u["unit"]] = u["compiler"]
