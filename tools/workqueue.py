@@ -20,9 +20,9 @@ Blockers, in the order they decide the approach:
 Size bands follow what a wave can actually do in one sitting:
     <=128, 129-256, 257-512, 513-1024, 1025-2048, >2048 bytes
 
-    python3 tools/queue.py --build            # classify and write the queue table
-    python3 tools/queue.py --summary          # distribution by blocker and band
-    python3 tools/queue.py --pull --band 256 --blocker text --limit 40
+    python3 tools/workqueue.py --build            # classify and write the queue table
+    python3 tools/workqueue.py --summary          # distribution by blocker and band
+    python3 tools/workqueue.py --pull --band 256 --blocker text --limit 40
 """
 from __future__ import annotations
 
