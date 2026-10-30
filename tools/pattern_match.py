@@ -182,6 +182,21 @@ def retail_symbol(obj: Path) -> str:
     return ""
 
 
+def log_attempt(conn, module: str, unit: str, shape: str, ok: bool,
+                detail: str = "") -> None:
+    """Every candidate is a recorded attempt, so a shape's hit rate is measurable."""
+    try:
+        import time
+        conn.execute(
+            "INSERT INTO attempt(ts,unit,approach,tool,match_pct,bytes_equal,note)"
+            " VALUES(?,?,?,?,?,?,?)",
+            (time.time(), f"{module}:{unit}", f"pattern:{shape}", "pattern_match",
+             100.0 if ok else 0.0, 1 if ok else 0, detail))
+        conn.commit()
+    except Exception:
+        pass
+
+
 def attempt(module: str, unit: str, src_text: str, name: str, compiler: str,
             flags: list[str], symbol: str = "F") -> dict | None:
     if symbol and symbol != "F":
@@ -227,6 +242,12 @@ def main(argv: list[str]) -> int:
         params.append(args.limit)
         rows = conn.execute(q, params).fetchall()
     winners, tried, shapes = [], 0, {}
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS attempt(ts REAL NOT NULL, unit TEXT NOT NULL,"
+                     " approach TEXT NOT NULL, tool TEXT, match_pct REAL NOT NULL DEFAULT 0,"
+                     " bytes_equal INTEGER NOT NULL DEFAULT 0, note TEXT)")
+    except Exception:
+        pass
     for module, unit in rows:
         paths = M.unit_paths(module, unit)
         obj = paths["retail"]
@@ -249,6 +270,8 @@ def main(argv: list[str]) -> int:
                     if got:
                         hit = got
                         break
+                log_attempt(conn, module, unit, name, hit is not None,
+                            f"{comp} {' '.join(flags)}")
                 if hit:
                     winners.append(hit)
                     shapes[name] = shapes.get(name, 0) + 1
