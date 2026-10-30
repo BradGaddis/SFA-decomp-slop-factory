@@ -203,10 +203,21 @@ def sync(conn: sqlite3.Connection) -> None:
                      info["kind"] if info else "Function"),
                 )
             seen.add((module_name, unit["name"]))
-            src = (ROOT / "src" / "GF7E01" /
-                   (unit["name"] + (".cp" if (ROOT / "src" / "GF7E01" /
-                    (unit["name"] + ".cp")).is_file() else ".c")))
-            matched = 1 if src.is_file() else 0
+            # A REL module keeps its sources in its own directory
+            # (src/GF7E01/m4/fn_8_16C.c); the executable's live in src/GF7E01.
+            src_dirs = [ROOT / "src" / "GF7E01"]
+            if module_name != "main":
+                src_dirs.insert(0, ROOT / "src" / "GF7E01" / module_name)
+            src = None
+            for d in src_dirs:
+                for ext in (".c", ".cp"):
+                    cand = d / (unit["name"] + ext)
+                    if cand.is_file():
+                        src = cand
+                        break
+                if src:
+                    break
+            matched = 1 if src else 0
             conn.execute(
                 "INSERT INTO unit(name, module, kind, text_size, data_size, functions, "
                 "status, match_pct, c_path) VALUES (?,?,?,?,?,?,?,?,?) "

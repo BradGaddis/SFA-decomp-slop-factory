@@ -408,6 +408,7 @@ def discover_main_units() -> List[Object]:
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             src_dir=str(cfile.parent.relative_to(Path("."))),
+            module=module,
             extra_cflags=UNIT_FLAGS.get(key) or UNIT_FLAGS.get(cfile.stem),
             mw_version=UNIT_MW.get(key) or UNIT_MW.get(cfile.stem),
             postprocess=UNIT_POST.get(key) or UNIT_POST.get(cfile.stem),
@@ -474,6 +475,10 @@ config.progress_categories = [
 ]
 config.progress_each_module = args.verbose
 config.progress_report_args = []
+# Every per-function REL unit owns its own .text section. -strip_partial discards
+# units that are only referenced from other modules, silently shrinking the module
+# (m4 lost 0xFC and dependent RELs then failed to resolve those symbols).
+config.rel_strip_partial = False
 
 if args.mode == "configure":
     generate_build(config)
