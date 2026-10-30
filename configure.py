@@ -486,6 +486,17 @@ config.progress_report_args = []
 # (m4 lost 0xFC and dependent RELs then failed to resolve those symbols).
 config.rel_strip_partial = False
 
+# The REL link runs with -sdata 0 -sdata2 0, which makes mwldeppc require the small-data
+# output sections in the linker command file even when a module has none. Add them as
+# zero-length sections; without this, every module whose ldscript dtk regenerates after a
+# split fails to link.
+try:
+    import subprocess as _sp
+    _sp.run([sys.executable, "tools/lcf_sdata.py", "--apply"], check=False,
+            capture_output=True)
+except Exception:
+    pass
+
 if args.mode == "configure":
     generate_build(config)
 elif args.mode == "progress":

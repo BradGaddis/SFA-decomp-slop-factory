@@ -82,7 +82,7 @@ extern void OSReport(const char* msg, ...);
 extern char lbl_80263D80[];
 
 
-BOOL fn_80133C20(OSModuleHeader* newModule, OSModuleHeader* module) {
+ BOOL fn_80133C20(OSModuleHeader* newModule, OSModuleHeader* module) {
     OSModuleID idNew;
     OSImportInfo* imp;
     OSRel* rel;

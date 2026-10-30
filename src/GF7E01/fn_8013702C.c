@@ -37,7 +37,7 @@ static inline int GetYearDays(int year, int mon) {
     return md[mon];
 }
 
-void fn_8013702C(int days, OSCalendarTime* td) {
+ void fn_8013702C(int days, OSCalendarTime* td) {
     int year;
     int n;
     int month;

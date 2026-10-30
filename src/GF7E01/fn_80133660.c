@@ -79,7 +79,7 @@ extern void ICInvalidateRange(void* addr, u32 nBytes);
 extern void OSReport(const char* msg, ...);
 extern char lbl_80263D58[];
 
-BOOL fn_80133660(OSModuleHeader* newModule, OSModuleHeader* module) {
+ BOOL fn_80133660(OSModuleHeader* newModule, OSModuleHeader* module) {
     OSModuleID idNew;
     OSImportInfo* imp;
     OSRel* rel;
