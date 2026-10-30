@@ -153,6 +153,31 @@ def shape_candidates(w: list[int], rel: list[tuple[int, str, str]]) -> list[tupl
             out.append(("call_arg",
                         f"extern void {target}(u32);\n\nvoid F(void) {{\n    {target}({v});\n}}\n"))
         return out
+    # zero-store stubs: li r0,0 ; stw r0,off(r3) [; more] ; blr
+    if n >= 3 and op(w[0]) == LI and ((w[0] >> 21) & 31) == 0 and w[-1] == 0x4E800020 \
+            and all(op(x) == STW and ((x >> 21) & 31) == 0 for x in w[1:-1]):
+        offs = [simm(x) for x in w[1:-1]]
+        body = "\n".join(f"    *(u32*)((u8*)p + {o}) = 0;" for o in offs)
+        out.append(("store0", f"void F(void* p) {{\n{body}\n}}\n"))
+        return out
+    # dead-load then constant return: lwz rX,off(rN) ... li r3,K ; blr
+    if n >= 3 and w[-1] == 0x4E800020 and op(w[-2]) == LI and ((w[-2] >> 21) & 31) == 3:
+        v = simm(w[-2])
+        out.append(("deadload", f"s32 F(void* p) {{\n    (void)*(u32*)((u8*)p + {simm(w[0])});\n    return {v};\n}}\n"))
+        return out
+    # address-of getter: addi r3,r3,K ; blr
+    if n == 2 and op(w[0]) == ADDI and ((w[0] >> 21) & 31) == 3 and ((w[0] >> 16) & 31) == 3 \
+            and w[1] == 0x4E800020:
+        k = simm(w[0])
+        out.append(("addr_of", f"u8* F(void* p) {{\n    return (u8*)p + {k};\n}}\n"))
+        return out
+    # double deref: lwz r3,off(r3) ; lwz r3,off2(r3) ; blr
+    if n == 3 and op(w[0]) == LWZ and op(w[1]) == LWZ \
+            and ((w[0] >> 21) & 31) == 3 and ((w[1] >> 21) & 31) == 3 \
+            and ((w[0] >> 16) & 31) == 3 and ((w[1] >> 16) & 31) == 3 and w[2] == 0x4E800020:
+        a, b = simm(w[0]), simm(w[1])
+        out.append(("deref2", f"u32 F(void* p) {{\n    u8* q = *(u8**)((u8*)p + {a});\n    return *(u32*)(q + {b});\n}}\n"))
+        return out
     # vlcall thunk: lwz r12,0(r3); lwz r12,slot(r12); mtctr r12; bctr
     if n == 4 and w[0] == 0x81830000 and (w[1] & 0xFFFF0000) == 0x818C0000 \
             and w[2] == 0x7D8903A6 and w[3] == 0x4E800420:
