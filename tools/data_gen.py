@@ -22,9 +22,11 @@ VERSION = "GF7E01"
 OUT = ROOT / "build" / "scratch" / "datagen"
 
 OBJ_RE = re.compile(r"^\s*\.obj\s+(\S+),\s*(\w+)")
+OBJ_OFF_RE = re.compile(r"^#\s*\.\w+:0x([0-9A-Fa-f]+)")
 END_RE = re.compile(r"^\s*\.endobj")
 DIR_RE = re.compile(r"^\s*(\.4byte|\.2byte|\.byte|\.float|\.double|\.string|\.skip|\.balign)\s*(.*)$")
 SECTION_RE = re.compile(r"^\.section\s+(\S+)")
+BARE_SECTION_RE = re.compile(r"^\.(text|data|rodata|sdata|sdata2|bss|sbss|sbss2)$")
 
 
 def asm_path(module: str, unit: str) -> Path:
@@ -36,14 +38,24 @@ def parse(path: Path) -> tuple[str | None, list[dict]]:
     section = None
     objs: list[dict] = []
     cur: dict | None = None
+    pending_offset = 0
     for line in path.read_text(errors="replace").splitlines():
+        m = OBJ_OFF_RE.match(line)
+        if m:
+            pending_offset = int(m.group(1), 16)
+            continue
         m = SECTION_RE.match(line)
         if m:
-            section = m.group(1)
+            section = m.group(1).rstrip(",")
+            continue
+        m = BARE_SECTION_RE.match(line)
+        if m:
+            section = "." + m.group(1)
             continue
         m = OBJ_RE.match(line)
         if m:
-            cur = {"name": m.group(1), "scope": m.group(2), "section": section, "dirs": []}
+            cur = {"name": m.group(1), "scope": m.group(2), "section": section,
+                   "offset": pending_offset, "dirs": []}
             continue
         if END_RE.match(line) and cur:
             objs.append(cur)
@@ -166,7 +178,7 @@ def packed_object(obj: dict) -> tuple[list[str], str] | None:
             run += [0] * n
         elif directive == ".balign":
             n = parse_int(value) or 4
-            while len(run) % n:
+            while (obj.get("offset", 0) + len(run)) % n:
                 run.append(0)
         else:
             return None
@@ -218,7 +230,8 @@ def byte_object(obj: dict) -> tuple[list[str], str] | None:
         else:
             return None
     body = ", ".join(f"0x{b:02X}" for b in data)
-    decl = f"u8 {obj['name']}[{len(data)}] = {{ {body} }};"
+    decl = (f"u8 {obj['name']}[{len(data)}] __attribute__((aligned(1))) = "
+            f"{{ {body} }};")
     return ([], decl)
 
 
