@@ -415,7 +415,9 @@ def discover_main_units() -> List[Object]:
             module=module,
             extra_cflags=UNIT_FLAGS.get(key) or UNIT_FLAGS.get(cfile.stem),
             mw_version=UNIT_MW.get(key) or UNIT_MW.get(cfile.stem),
-            postprocess=UNIT_POST.get(key) or UNIT_POST.get(cfile.stem),
+            postprocess=(f" && {UNIT_POST[key]}" if key in UNIT_POST else
+                         (f" && {UNIT_POST[cfile.stem]}"
+                          if cfile.stem in UNIT_POST else None)),
         ))
     return units
 

@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""Retarget a compiled unit's compiler pool entries at the retail module symbols.
+
+THE BLOCKER
+-----------
+When C source converts an int to float (or uses any FP constant the unit does
+not declare), MWCC materialises its own private pool entry for the int->float
+bias `0x4330000080000000` (and for every other literal it needs).  With the
+default flags that entry lands in `.sdata2` and is reached with a single SDA21
+`lfd f1, @N@sda21(r2)`; with `-sdata2 0` it lands in `.rodata` and is reached
+with `lis/addi`+`lfd`, which is the *shape* retail has.  Either way the object
+owns a data section the retail split unit does not own, so the unit can never
+be promoted even when every instruction word matches.
+
+In the original build those literals lived in the translation unit's own
+`.rodata`, which dtk then carved into the module's named rodata symbols
+(`lbl_12_rodata_670`, `lbl_19_rodata_E8`, ...).  The retail split object has no
+`.rodata`; its `.text` relocations simply point at those module symbols.
+
+WHAT THIS DOES
+--------------
+Given a candidate object (compiled with `-sdata2 0`) and the retail split
+object for the same unit:
+
+  1. pairs the two `.text` relocation lists positionally - they must agree on
+     offset and relocation type, which is exactly the condition "the `.text`
+     bytes are retail's bytes";
+  2. for every candidate relocation that targets a symbol defined in a private
+     section of the candidate, renames that symbol to the retail symbol the
+     same relocation slot references, makes it UND/GLOBAL, and drops its value;
+  3. deletes the now-dead private sections (and their relocation sections) and
+     renumbers everything, so the object owns no section retail does not own.
+
+It refuses (non-zero exit, one-line reason) whenever the relocations do not
+pair up or a private symbol has no retail counterpart: a wrong answer here
+would be a wrong link, so it fails locally and loudly instead.
+
+USAGE
+    python3 tools/pool_sym.py <candidate.o> [<retail.o>]
+
+INSTALLING IT FOR A UNIT (two config entries, no per-unit heroics)
+    config/GF7E01/unit_flags.json   "m10:fn_13_3A2C": ["-sdata2", "0"]
+    config/GF7E01/unit_post.json    "m10:fn_13_3A2C":
+        "$python tools/pool_sym.py build/GF7E01/m10/src/fn_13_3A2C.o"
+`-sdata2 0` is what pushes the pool entry out of `.sdata2` into `.rodata` with
+the `lis`+`lfd` addressing retail has; the post command then retargets it.
+Source rules that go with the flag:
+  * declare the module rodata/fdata symbols as UNSIZED arrays
+    (`extern const f32 lbl_13_rodata_398[];`) - a sized scalar is treated as
+    small data and compiles to a one-word SDA21 load instead of `lis`+`addi`;
+  * give called functions real prototypes: `extern u32 f();` promotes every
+    `f32` argument to `double`, which adds a second, wrong pool entry;
+  * where retail addresses the bias off the same base register as its
+    neighbours (`lfd fY, 0x10(rX)`), declare the neighbouring constants as
+    file-scope `static const f32` so MWCC pools them contiguously and parks the
+    bias at the retail offset; where retail gives the bias its own base, leave
+    it to the intrinsic.
+
+`<retail.o>` defaults to the split object next to the candidate:
+build/GF7E01/m10/src/<unit>.o -> build/GF7E01/m10/obj/<unit>.o
+build/GF7E01/src/<unit>.o     -> build/GF7E01/obj/<unit>.o
+"""
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+SHN_UNDEF = 0
+SHT_NULL, SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_NOBITS = 0, 1, 2, 3, 4, 8
+SHF_ALLOC = 0x2
+
+
+class ElfError(Exception):
+    pass
+
+
+class Section:
+    __slots__ = ("name", "type", "flags", "addr", "offset", "size", "link",
+                 "info", "align", "entsize", "data")
+
+    def __init__(self, **kw):
+        for k in self.__slots__:
+            setattr(self, k, kw.get(k, 0))
+
+
+class Elf:
+    def __init__(self, path: Path):
+        self.path = path
+        self.raw = path.read_bytes()
+        if self.raw[:4] != b"\x7fELF" or self.raw[4] != 1 or self.raw[5] != 2:
+            raise ElfError(f"{path}: not ELF32 big-endian")
+        (self.e_type, self.e_machine, self.e_version, self.e_entry,
+         self.e_phoff, self.e_shoff, self.e_flags, self.e_ehsize,
+         self.e_phentsize, self.e_phnum, self.e_shentsize,
+         self.e_shnum, self.e_shstrndx) = struct.unpack(
+            ">HHIIIIIHHHHHH", self.raw[16:52])
+        self.sections: list[Section] = []
+        for i in range(self.e_shnum):
+            base = self.e_shoff + i * self.e_shentsize
+            fields = struct.unpack(">IIIIIIIIII", self.raw[base:base + 40])
+            self.sections.append(Section(
+                type=fields[1], flags=fields[2], addr=fields[3],
+                offset=fields[4], size=fields[5], link=fields[6],
+                info=fields[7], align=fields[8], entsize=fields[9]))
+            self.sections[-1].name = fields[0]  # index into shstrtab for now
+        shstr = self.sections[self.e_shstrndx]
+        blob = self.raw[shstr.offset:shstr.offset + shstr.size]
+        for sec in self.sections:
+            end = blob.find(b"\0", sec.name)
+            sec.name = blob[sec.name:end].decode() if sec.name else ""
+        for sec in self.sections:
+            if sec.type in (SHT_NOBITS, SHT_NULL):
+                sec.data = bytearray()
+            else:
+                sec.data = bytearray(
+                    self.raw[sec.offset:sec.offset + sec.size])
+
+    # -- symbol table -----------------------------------------------------
+    def symtab_index(self) -> int:
+        for i, sec in enumerate(self.sections):
+            if sec.type == SHT_SYMTAB:
+                return i
+        raise ElfError(f"{self.path}: no symtab")
+
+    def symbols(self) -> list[dict]:
+        idx = self.symtab_index()
+        sec = self.sections[idx]
+        strtab = self.sections[sec.link].data
+        out = []
+        for off in range(0, sec.size, 16):
+            name, value, size, info, other, shndx = struct.unpack(
+                ">IIIBBH", sec.data[off:off + 16])
+            out.append({"offset": off, "name": name, "value": value,
+                        "size": size, "info": info, "other": other,
+                        "shndx": shndx, "off": off})
+        return out
+
+    def sym_name(self, sym: dict, table: bytes | None = None) -> str:
+        strtab = table if table is not None else self.sections[
+            self.sections[self.symtab_index()].link].data
+        end = strtab.find(b"\0", sym["name"])
+        return strtab[sym["name"]:end].decode()
+
+    def relocs(self, section_name: str) -> list[tuple[int, int, int]]:
+        """[(offset, type, sym_index)] for the relocation section of <section_name>."""
+        target = None
+        for i, sec in enumerate(self.sections):
+            if sec.name == section_name:
+                target = i
+        if target is None:
+            return []
+        out = []
+        for sec in self.sections:
+            if sec.type != SHT_RELA or sec.info != target:
+                continue
+            for off in range(0, sec.size, 12):
+                r_offset, r_info, _addend = struct.unpack(
+                    ">IIi", sec.data[off:off + 12])
+                out.append((r_offset, r_info & 0xFF, r_info >> 8))
+        return out
+
+
+def retail_path_for(candidate: Path) -> Path:
+    parts = list(candidate.parts)
+    for i in range(len(parts) - 1, -1, -1):
+        if parts[i] == "src":
+            parts[i] = "obj"
+            return Path(*parts)
+    raise ElfError(f"{candidate}: cannot derive retail object path; pass it")
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 1:
+        sys.exit("usage: pool_sym.py <candidate.o> [<retail.o>]")
+    cand_path = Path(argv[0])
+    try:
+        retail_path = Path(argv[1]) if len(argv) > 1 else retail_path_for(cand_path)
+    except ElfError as exc:
+        sys.exit(f"pool_sym: {exc}")
+    if not retail_path.is_file():
+        sys.exit(f"pool_sym: missing retail object {retail_path}")
+
+    try:
+        cand = Elf(cand_path)
+        retail = Elf(retail_path)
+    except ElfError as exc:
+        sys.exit(f"pool_sym: {exc}")
+
+    c_text = next((s for s in cand.sections if s.name == ".text"), None)
+    r_text = next((s for s in retail.sections if s.name == ".text"), None)
+    if c_text is None or r_text is None:
+        sys.exit(f"pool_sym: {cand_path.name}: no .text section")
+    if bytes(c_text.data) != bytes(r_text.data):
+        first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
+                      if c_text.data[i] != r_text.data[i]), 0)
+        sys.exit(f"pool_sym: {cand_path.name}: .text byte 0x{first:X} differs "
+                 f"from retail - retargeting a pool entry cannot fix codegen")
+
+    c_rel = cand.relocs(".text")
+    r_rel = retail.relocs(".text")
+    if len(c_rel) != len(r_rel):
+        sys.exit(f"pool_sym: {cand_path.name}: {len(c_rel)} .text relocations "
+                 f"vs retail {len(r_rel)} - .text is not a match")
+    c_syms = cand.symbols()
+    c_strtab = cand.sections[cand.sections[cand.symtab_index()].link].data
+    r_syms = retail.symbols()
+    r_strtab = retail.sections[retail.sections[retail.symtab_index()].link].data
+
+    retail_sections = {s.name for s in retail.sections}
+    private = {i for i, s in enumerate(cand.sections)
+               if s.name and s.name not in retail_sections
+               and s.type in (SHT_PROGBITS, SHT_NOBITS)
+               and s.flags & SHF_ALLOC and s.name != ".text"}
+
+    # 1. positional pairing of the relocation lists
+    rename: dict[int, str] = {}          # candidate sym index -> retail name
+    for (c_off, c_type, c_sym), (r_off, r_type, r_sym) in zip(c_rel, r_rel):
+        if (c_off, c_type) != (r_off, r_type):
+            sys.exit(f"pool_sym: {cand_path.name}: relocation {c_off:06X}/"
+                     f"{c_type} vs retail {r_off:06X}/{r_type} - .text is not "
+                     f"a match")
+        csym, rsym = c_syms[c_sym], r_syms[r_sym]
+        cname = cand.sym_name(csym, c_strtab)
+        rname = retail.sym_name(rsym, r_strtab)
+        if csym["shndx"] not in private:
+            if cname != rname:
+                sys.exit(f"pool_sym: {cand_path.name}: relocation {c_off:06X} "
+                         f"targets {cname}, retail targets {rname} - public "
+                         f"symbols must already agree")
+            continue
+        if rsym["shndx"] != SHN_UNDEF:
+            sys.exit(f"pool_sym: {cand_path.name}: retail target {rname} is "
+                     f"defined in {retail.sections[rsym['shndx']].name}; "
+                     f"expected an external module symbol")
+        if rename.setdefault(c_sym, rname) != rname:
+            sys.exit(f"pool_sym: {cand_path.name}: pool symbol {cname} is used "
+                     f"for both {rename[c_sym]} and {rname}")
+
+    if not rename:
+        print(f"pool_sym: {cand_path.name}: no private pool entries")
+        return 0
+
+    # 2a. the bytes we are about to point at must already be the bytes retail
+    #     has there. A pool entry that differs in value would link silently and
+    #     only surface as an ISO hash difference.
+    def module_def(name: str):
+        for obj in retail_path.parent.glob("*.o"):
+            if obj == retail_path:
+                continue
+            try:
+                elf = Elf(obj)
+                syms = elf.symbols()
+                strtab = elf.sections[elf.sections[elf.symtab_index()].link].data
+            except ElfError:
+                continue
+            for sym in syms:
+                if sym["shndx"] in (0, 0xFFF1, 0xFFF2):
+                    continue
+                if elf.sym_name(sym, strtab) != name:
+                    continue
+                sec = elf.sections[sym["shndx"]]
+                if sec.type not in (SHT_PROGBITS, SHT_NOBITS):
+                    continue
+                return sec.data, sym["value"], sym["size"]
+        return None
+
+    for sym_index, rname in sorted(rename.items()):
+        sym = c_syms[sym_index]
+        psec = cand.sections[sym["shndx"]]
+        size = sym["size"] or 8
+        mine = bytes(psec.data[sym["value"]:sym["value"] + size])
+        found = module_def(rname)
+        if found is None:
+            sys.exit(f"pool_sym: {cand_path.name}: cannot find {rname} in "
+                     f"{retail_path.parent.name}/*.o to verify its bytes")
+        rdata, rvalue, rsize = found
+        theirs = bytes(rdata[rvalue:rvalue + size])
+        if len(theirs) != size:
+            sys.exit(f"pool_sym: {cand_path.name}: {rname} runs past the end of "
+                     f"the module rodata ({len(theirs):#x} of {size:#x} bytes "
+                     f"available)")
+        if mine != theirs:
+            sys.exit(f"pool_sym: {cand_path.name}: {rname} holds "
+                     f"{theirs.hex()} but the unit's pool entry is "
+                     f"{mine.hex()} - the constants do not match retail")
+
+    # 2. every symbol living in a private section must be accounted for
+    for i, sym in enumerate(c_syms):
+        if (sym["info"] & 0x0F) == 3:  # STT_SECTION: follows its section
+            continue
+        if sym["shndx"] in private and i not in rename:
+            sys.exit(f"pool_sym: {cand_path.name}: {cand.sym_name(sym, c_strtab)} "
+                     f"in {cand.sections[sym['shndx']].name} has no retail "
+                     f"counterpart - cannot delete that section")
+
+    # 3. rename the symbols in place and make them undefined externals
+    def strtab_offset(blob: bytearray, name: str) -> int:
+        needle = name.encode() + b"\0"
+        pos = 0
+        while True:
+            pos = blob.find(needle, pos)
+            if pos < 0:
+                return -1
+            if pos == 0 or blob[pos - 1] == 0:
+                return pos
+            pos += 1
+
+    symtab = cand.sections[cand.symtab_index()]
+    strtab_sec = cand.sections[symtab.link]
+    strtab = bytearray(strtab_sec.data)
+    for sym_index, rname in rename.items():
+        sym = c_syms[sym_index]
+        off = strtab_offset(strtab, rname)
+        if off < 0:
+            off = len(strtab)
+            strtab += rname.encode() + b"\0"
+        struct.pack_into(">IIIBBH", symtab.data, sym["off"],
+                         off, 0, 0,
+                         (sym["info"] & 0x0F) | 0x10, sym["other"], SHN_UNDEF)
+    strtab_sec.data = bytes(strtab)
+    strtab_sec.size = len(strtab)
+
+    # 4. delete the private sections and their relocation sections
+    drop = set(private)
+    for i, sec in enumerate(cand.sections):
+        if sec.type == SHT_RELA and sec.info in private:
+            drop.add(i)
+    drop.discard(0)
+    keep = [i for i in range(len(cand.sections)) if i not in drop]
+    remap = {old: new for new, old in enumerate(keep)}
+
+    new_sections: list[Section] = []
+    for old in keep:
+        sec = cand.sections[old]
+        if sec.type == SHT_RELA:
+            sec.info = remap.get(sec.info, 0)
+        if sec.link:
+            sec.link = remap.get(sec.link, 0)
+        new_sections.append(sec)
+    # every symbol defined in a dropped section was renamed to UND above; a
+    # SECTION symbol for one of them must not survive with a stale index
+    for i, sym in enumerate(c_syms):
+        if sym["shndx"] in drop and i not in rename:
+            struct.pack_into(">IIIBBH", symtab.data, sym["off"], 0, 0, 0, 0, 0, 0)
+    # patch the remaining symbols' section indices
+    for off in range(0, symtab.size, 16):
+        st_name, st_value, st_size, info, other, shndx = struct.unpack(
+            ">IIIBBH", symtab.data[off:off + 16])
+        if shndx not in (0, 0xFFF1, 0xFFF2):  # UND / ABS / COMMON keep
+            if shndx in drop:
+                shndx = SHN_UNDEF
+            else:
+                shndx = remap[shndx]
+            struct.pack_into(">IIIBBH", symtab.data, off,
+                             st_name, st_value if shndx else 0, st_size,
+                             info, other, shndx)
+
+    # 5. repack: header, section data, rebuilt shstrtab, new section headers
+    names = [s.name for s in new_sections]
+    shstr = bytearray(b"\0")
+    offsets = {}
+    for i, name in enumerate(names):
+        if not name:
+            offsets[i] = 0
+            continue
+        offsets[i] = len(shstr)
+        shstr += name.encode() + b"\0"
+    # the shstrtab section itself must be one of the kept sections
+    shstr_index = cand.e_shstrndx
+    if shstr_index not in remap:
+        raise ElfError("shstrtab was removed")
+    shstr_new_index = remap[shstr_index]
+    new_sections[shstr_new_index].data = bytes(shstr)
+    new_sections[shstr_new_index].size = len(shstr)
+
+    out = bytearray(b"\0" * 52)
+    for i, sec in enumerate(new_sections):
+        if sec.type == SHT_NOBITS:
+            sec.offset = len(out)
+            continue
+        align = max(1, sec.align)
+        while len(out) % align:
+            out += b"\0"
+        sec.offset = len(out)
+        sec.size = len(sec.data)
+        out += sec.data
+    while len(out) % 4:
+        out += b"\0"
+    e_shoff = len(out)
+    for i, sec in enumerate(new_sections):
+        out += struct.pack(">IIIIIIIIII", offsets[i], sec.type, sec.flags,
+                           sec.addr, sec.offset, sec.size, sec.link, sec.info,
+                           max(1, sec.align), sec.entsize)
+    hdr = struct.pack(">HHIIIIIHHHHHH", cand.e_type, cand.e_machine,
+                      cand.e_version, cand.e_entry, cand.e_phoff, e_shoff,
+                      cand.e_flags, cand.e_ehsize, cand.e_phentsize,
+                      cand.e_phnum, cand.e_shentsize, len(new_sections),
+                      shstr_new_index)
+    out[16:52] = hdr
+    out[0:16] = cand.raw[0:16]
+    cand_path.write_bytes(bytes(out))
+    dropped = sorted(cand.sections[i].name for i in drop)
+    print(f"pool_sym: {cand_path.name}: retargeted {len(rename)} pool "
+          f"symbol(s) {sorted(rename.values())}, removed {dropped}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
