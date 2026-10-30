@@ -13839,6 +13839,14 @@
  "m9:fn_12_14DFC": [
   "-O4,p"
  ],
+ "m9:fn_12_14EA4": [
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m9:fn_12_15434": [
   "-O4,p"
  ],
@@ -13892,6 +13900,14 @@
  ],
  "m9:fn_12_18E58": [
   "-O4,p"
+ ],
+ "m9:fn_12_18EBC": [
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m9:fn_12_19274": [
   "-O4,p"
@@ -14025,11 +14041,35 @@
  "m9:fn_12_1F1B0": [
   "-O4,p"
  ],
+ "m9:fn_12_1F1B4": [
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m9:fn_12_1FA08": [
   "-O4,p"
  ],
  "m9:fn_12_1FE24": [
   "-O4,p"
+ ],
+ "m9:fn_12_1FE2C": [
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "m9:fn_12_200EC": [
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m9:fn_12_20210": [
   "-O4,p"
