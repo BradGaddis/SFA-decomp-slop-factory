@@ -215,6 +215,10 @@ def gate() -> int:
     if p.returncode != 0:
         tail = (p.stdout + p.stderr).strip().splitlines()[-6:]
         raise SystemExit("FAILED: build\n" + "\n".join(tail))
+    # The progress report is not part of the default target, so it goes stale and every
+    # percentage after an install silently reflects the previous tree.
+    subprocess.run(["ninja", f"build/{VERSION}/report.json"], cwd=ROOT,
+                   capture_output=True, text=True)
     print("  hash gate", flush=True)
     p = run([str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], check=False)
     if "FAILED" in p.stdout + p.stderr:
