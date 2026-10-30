@@ -54,11 +54,17 @@
   "-opt",
   "nopeephole"
  ],
+ "auto_03_80106CEC_text": [
+  "-O4,p"
+ ],
  "auto_03_80107D6C_text": [
   "-O4,p"
  ],
  "auto_03_80115308_text": [
   "-O3,p"
+ ],
+ "auto_03_80125798_text": [
+  "-O4,p"
  ],
  "auto_destroy_global_chain_text": [
   "-O4,p"
@@ -9102,6 +9108,9 @@
   "-Isrc",
   "-i",
   "src/sdk/dvd"
+ ],
+ "fn_19_6060": [
+  "-O4,p"
  ],
  "fn_801332C4": [
   "-opt",

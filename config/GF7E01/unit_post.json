@@ -1,4 +1,7 @@
 {
+ "auto_03_80106CEC_text": "$python tools/jumptable_sym.py build/GF7E01/src/auto_03_80106CEC_text.o",
+ "auto_03_80125798_text": "$python tools/jumptable_sym.py build/GF7E01/src/auto_03_80125798_text.o",
+ "fn_19_6060": "$python tools/jumptable_sym.py build/GF7E01/mbg0/src/fn_19_6060.o",
  "fn_8013ED84": "$python tools/data_fix.py build/GF7E01/src/fn_8013ED84.o fn_8013ED84",
  "fn_8013F0D8": "$python tools/data_fix.py build/GF7E01/src/fn_8013F0D8.o fn_8013F0D8",
  "fn_8014E51C": "$python tools/strpool_extern.py build/GF7E01/src/fn_8014E51C.o lbl_80269C70",
