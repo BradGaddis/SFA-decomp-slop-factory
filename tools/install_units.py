@@ -107,6 +107,15 @@ def verify(units: list[dict]) -> list[dict]:
         if not ok:
             print(f"  drop {u['unit']}: does not compile")
             continue
+        # Mirror the build: the unit may legitimately need the structural retargets
+        # (private jump table / pool constant), which autopost applies after compiling.
+        if not u.get("post"):
+            retail = M.unit_paths(module, stem)["retail"]
+            for tool in ("jumptable_sym.py", "pool_sym.py"):
+                t = ROOT / "tools" / tool
+                if t.is_file():
+                    subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                                   capture_output=True, check=False)
         r = M.score(module, stem, obj)
         if r.get("pct") != 100.0 or not r.get("reloc_equal") or r.get("extra_sections"):
             print(f"  drop {u['unit']}: {r.get('pct')}% "
