@@ -1,18 +1,22 @@
 #include "types.h"
 
-extern void fn_11_39460();
-extern M2C_UNK lbl_802B2900;
-extern void *lbl_80386450;
+extern u8* lbl_80386450;
+extern u8 lbl_802B2900[];
+extern u8* fn_8003D1D4(u8*, u32, s32, s32);
+extern void fn_80020288(u8*, s32);
+extern void fn_11_39460(void);
 
 void fn_11_393E4(void) {
-    u32 temp_r3;
+    u8* p;
 
-    if ((void *) lbl_80386450 != NULL) {
-        temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, M2C_FIELD(lbl_80386450, u32 *, 0x10C), -1U, 0x180U);
-        if (temp_r3 != 0) {
-            fn_80020288(temp_r3, 0U);
-            M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *)(&fn_11_39460);
-            M2C_FIELD(lbl_80386450, s32 *, 0x11C) = 1;
-        }
+    if (lbl_80386450 == NULL) {
+        return;
     }
+    p = fn_8003D1D4(lbl_802B2900, *(u32*)(lbl_80386450 + 0x10C), -1, 0x180);
+    if (p == NULL) {
+        return;
+    }
+    fn_80020288(p, 0);
+    *(u32*)(p + 0x20) = (u32)fn_11_39460;
+    *(u32*)(lbl_80386450 + 0x11C) = 1;
 }
