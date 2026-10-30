@@ -151,7 +151,11 @@ def verify(units: list[dict]) -> list[dict]:
                     subprocess.run([sys.executable, str(t), str(obj), str(retail)],
                                    capture_output=True, check=False)
         r = M.score(module, stem, obj)
-        if r.get("pct") != 100.0 or not r.get("reloc_equal") or r.get("extra_sections"):
+        # `ok` covers every section the retail object owns: a unit that reproduces .text and
+        # relocations but silently drops extab/extabindex still links, still scores 100%, and
+        # shifts every later section of the image. Requiring ok keeps that out of the tree.
+        if (not r.get("ok") or r.get("pct") != 100.0 or not r.get("reloc_equal")
+                or r.get("extra_sections")):
             print(f"  drop {u['unit']}: {r.get('pct')}% "
                   f"reloc_equal={r.get('reloc_equal')} extra={r.get('extra_sections')}")
             continue

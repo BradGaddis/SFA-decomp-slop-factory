@@ -4533,7 +4533,9 @@
   "on"
  ],
  "auto_fn_800C2570_text": [
-  "-O1,p"
+  "-O1,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_fn_800C25B8_text": [
   "-Cpp_exceptions",
