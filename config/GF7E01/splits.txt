@@ -13,6 +13,9 @@ Sections:
 	.sdata2     type:rodata align:32
 	.sbss2      type:bss align:4
 
+tu_d14_data:
+	.rodata     start:0x80217310 end:0x8021751C
+
 tu_c16:
 	extab       start:0x80005640 end:0x80005648
 	extabindex  start:0x80008CE0 end:0x80008CEC
@@ -281,10 +284,15 @@ auto_fn_800AC184_text:
 	.text       start:0x800AC184 end:0x800AC854
 	.data       start:0x802494D8 end:0x8024952C
 
-tu_c08:
-	extab       start:0x80007680 end:0x80007690
-	extabindex  start:0x8000BD40 end:0x8000BD58
-	.text       start:0x800ACF04 end:0x800AFD24
+fn_800ACF04:
+	extab       start:0x80007680 end:0x80007688
+	extabindex  start:0x8000BD40 end:0x8000BD4C
+	.text       start:0x800ACF04 end:0x800AF724
+
+fn_800AF724:
+	extab       start:0x80007688 end:0x80007690
+	extabindex  start:0x8000BD4C end:0x8000BD58
+	.text       start:0x800AF724 end:0x800AFD24
 
 auto_fn_800B0514_text:
 	extab       start:0x800076C0 end:0x800076C8
@@ -559,8 +567,14 @@ fn_80133E58:
 sdk_os_OSLink_c:
 	.text       start:0x8013402C end:0x80134044
 
-sdk_os_OSTime_c:
-	.text       start:0x80136FA8 end:0x8013702C
+OSGetTime:
+	.text       start:0x80136FA8 end:0x80136FC0
+
+OSGetTick:
+	.text       start:0x80136FC0 end:0x80136FC8
+
+__OSGetSystemTime:
+	.text       start:0x80136FC8 end:0x8013702C
 
 fn_8013702C:
 	.text       start:0x8013702C end:0x801371C8
@@ -1039,8 +1053,74 @@ fn_80148814:
 fn_801488D8:
 	.text       start:0x801488D8 end:0x80148934
 
-tu_c17:
-	.text       start:0x80148934 end:0x8014AB0C
+fn_80148934:
+	.text       start:0x80148934 end:0x80148980
+
+fn_80148980:
+	.text       start:0x80148980 end:0x80148A90
+
+fn_80148A90:
+	.text       start:0x80148A90 end:0x80148B34
+
+fn_80148B34:
+	.text       start:0x80148B34 end:0x80148BCC
+
+fn_80148BCC:
+	.text       start:0x80148BCC end:0x80148C64
+
+fn_80148C64:
+	.text       start:0x80148C64 end:0x80148CD0
+
+fn_80148CD0:
+	.text       start:0x80148CD0 end:0x80148D18
+
+fn_80148D18:
+	.text       start:0x80148D18 end:0x801492A0
+
+fn_801492A0:
+	.text       start:0x801492A0 end:0x801494AC
+
+fn_801494AC:
+	.text       start:0x801494AC end:0x8014963C
+
+fn_8014963C:
+	.text       start:0x8014963C end:0x80149B48
+
+fn_80149B48:
+	.text       start:0x80149B48 end:0x80149C6C
+
+fn_80149C6C:
+	.text       start:0x80149C6C end:0x80149CDC
+
+fn_80149CDC:
+	.text       start:0x80149CDC end:0x80149D28
+
+fn_80149D28:
+	.text       start:0x80149D28 end:0x80149DA0
+
+fn_80149DA0:
+	.text       start:0x80149DA0 end:0x80149EA4
+
+fn_80149EA4:
+	.text       start:0x80149EA4 end:0x8014A320
+
+fn_8014A320:
+	.text       start:0x8014A320 end:0x8014A508
+
+fn_8014A508:
+	.text       start:0x8014A508 end:0x8014A8BC
+
+fn_8014A8BC:
+	.text       start:0x8014A8BC end:0x8014A9E0
+
+fn_8014A9E0:
+	.text       start:0x8014A9E0 end:0x8014AA4C
+
+fn_8014AA4C:
+	.text       start:0x8014AA4C end:0x8014AA98
+
+fn_8014AA98:
+	.text       start:0x8014AA98 end:0x8014AB0C
 
 fn_8014AB0C:
 	.text       start:0x8014AB0C end:0x8014AB3C
@@ -1431,6 +1511,9 @@ tu_gxtext:
 tu_gxbump:
 	.text       start:0x8015A8D8 end:0x8015ADB0
 	.sdata2     start:0x8038AAD8 end:0x8038AADC
+
+tu_c01_data:
+	.sdata2     start:0x8038ACC0 end:0x8038AD10
 
 fn_8015ADB0:
 	.text       start:0x8015ADB0 end:0x8015AE3C
@@ -1842,8 +1925,29 @@ fn_801625C0:
 fn_80162610:
 	.text       start:0x80162610 end:0x80162620
 
-tu_c07:
-	.text       start:0x80162620 end:0x801656FC
+fn_80162620:
+	.text       start:0x80162620 end:0x8016265C
+
+fn_8016265C:
+	.text       start:0x8016265C end:0x801626CC
+
+fn_801626CC:
+	.text       start:0x801626CC end:0x80162F4C
+
+fn_80162F4C:
+	.text       start:0x80162F4C end:0x80163878
+
+fn_80163878:
+	.text       start:0x80163878 end:0x80164184
+
+fn_80164184:
+	.text       start:0x80164184 end:0x80164B70
+
+fn_80164B70:
+	.text       start:0x80164B70 end:0x801651D0
+
+fn_801651D0:
+	.text       start:0x801651D0 end:0x801656FC
 
 fn_801656FC:
 	.text       start:0x801656FC end:0x80165740
@@ -1851,8 +1955,50 @@ fn_801656FC:
 fn_80165740:
 	.text       start:0x80165740 end:0x80165798
 
-tu_c05:
-	.text       start:0x80165798 end:0x8016925C
+fn_80165798:
+	.text       start:0x80165798 end:0x801658B0
+
+fn_801658B0:
+	.text       start:0x801658B0 end:0x80166168
+
+fn_80166168:
+	.text       start:0x80166168 end:0x8016625C
+
+fn_8016625C:
+	.text       start:0x8016625C end:0x80166408
+
+fn_80166408:
+	.text       start:0x80166408 end:0x80166794
+
+fn_80166794:
+	.text       start:0x80166794 end:0x80166854
+
+fn_80166854:
+	.text       start:0x80166854 end:0x801668C8
+
+fn_801668C8:
+	.text       start:0x801668C8 end:0x80166950
+
+fn_80166950:
+	.text       start:0x80166950 end:0x801672D8
+
+fn_801672D8:
+	.text       start:0x801672D8 end:0x8016779C
+
+fn_8016779C:
+	.text       start:0x8016779C end:0x801677F8
+
+fn_801677F8:
+	.text       start:0x801677F8 end:0x80167BC0
+
+fn_80167BC0:
+	.text       start:0x80167BC0 end:0x801690A0
+
+fn_801690A0:
+	.text       start:0x801690A0 end:0x80169184
+
+fn_80169184:
+	.text       start:0x80169184 end:0x8016925C
 
 fn_8016925C:
 	.text       start:0x8016925C end:0x80169290
@@ -1902,9 +2048,77 @@ fn_8016A5EC:
 fn_8016A744:
 	.text       start:0x8016A744 end:0x8016A76C
 
-tu_c01:
-	.text       start:0x8016A76C end:0x8016EE34
-	.sdata2     start:0x8038ACC0 end:0x8038AD10
+fn_8016A76C:
+	.text       start:0x8016A76C end:0x8016A9B0
+
+fn_8016A9B0:
+	.text       start:0x8016A9B0 end:0x8016AB60
+
+fn_8016AB60:
+	.text       start:0x8016AB60 end:0x8016ADFC
+
+fn_8016ADFC:
+	.text       start:0x8016ADFC end:0x8016AE58
+
+fn_8016AE58:
+	.text       start:0x8016AE58 end:0x8016B16C
+
+fn_8016B16C:
+	.text       start:0x8016B16C end:0x8016B1E8
+
+fn_8016B1E8:
+	.text       start:0x8016B1E8 end:0x8016B5B0
+
+fn_8016B5B0:
+	.text       start:0x8016B5B0 end:0x8016B914
+
+fn_8016B914:
+	.text       start:0x8016B914 end:0x8016BC3C
+
+fn_8016BC3C:
+	.text       start:0x8016BC3C end:0x8016BC80
+
+fn_8016BC80:
+	.text       start:0x8016BC80 end:0x8016BCEC
+
+fn_8016BCEC:
+	.text       start:0x8016BCEC end:0x8016C0A4
+
+fn_8016C0A4:
+	.text       start:0x8016C0A4 end:0x8016C580
+
+fn_8016C580:
+	.text       start:0x8016C580 end:0x8016C918
+
+fn_8016C918:
+	.text       start:0x8016C918 end:0x8016CB8C
+
+fn_8016CB8C:
+	.text       start:0x8016CB8C end:0x8016D1EC
+
+fn_8016D1EC:
+	.text       start:0x8016D1EC end:0x8016D684
+
+fn_8016D684:
+	.text       start:0x8016D684 end:0x8016DB14
+
+fn_8016DB14:
+	.text       start:0x8016DB14 end:0x8016DF60
+
+fn_8016DF60:
+	.text       start:0x8016DF60 end:0x8016E3A4
+
+fn_8016E3A4:
+	.text       start:0x8016E3A4 end:0x8016E80C
+
+fn_8016E80C:
+	.text       start:0x8016E80C end:0x8016EBDC
+
+fn_8016EBDC:
+	.text       start:0x8016EBDC end:0x8016EDD4
+
+fn_8016EDD4:
+	.text       start:0x8016EDD4 end:0x8016EE34
 
 fn_8016EE34:
 	.text       start:0x8016EE34 end:0x8016EE74
@@ -1999,8 +2213,29 @@ fn_801728B4:
 fn_80172958:
 	.text       start:0x80172958 end:0x801729DC
 
-tu_c18:
-	.text       start:0x801729DC end:0x80174818
+fn_801729DC:
+	.text       start:0x801729DC end:0x80172EF8
+
+fn_80172EF8:
+	.text       start:0x80172EF8 end:0x80173858
+
+fn_80173858:
+	.text       start:0x80173858 end:0x801739A8
+
+fn_801739A8:
+	.text       start:0x801739A8 end:0x80173C4C
+
+fn_80173C4C:
+	.text       start:0x80173C4C end:0x80173EB4
+
+fn_80173EB4:
+	.text       start:0x80173EB4 end:0x80174078
+
+fn_80174078:
+	.text       start:0x80174078 end:0x801740E4
+
+fn_801740E4:
+	.text       start:0x801740E4 end:0x80174818
 
 fn_80174818:
 	.text       start:0x80174818 end:0x80174844
@@ -2245,8 +2480,23 @@ fn_80177F18:
 fn_80177F38:
 	.text       start:0x80177F38 end:0x80177F4C
 
-tu_c12:
-	.text       start:0x80177F4C end:0x8017A544
+fn_80177F4C:
+	.text       start:0x80177F4C end:0x801781FC
+
+fn_801781FC:
+	.text       start:0x801781FC end:0x8017886C
+
+fn_8017886C:
+	.text       start:0x8017886C end:0x80178E98
+
+fn_80178E98:
+	.text       start:0x80178E98 end:0x80179A94
+
+fn_80179A94:
+	.text       start:0x80179A94 end:0x8017A36C
+
+fn_8017A36C:
+	.text       start:0x8017A36C end:0x8017A544
 
 fn_8017A544:
 	.text       start:0x8017A544 end:0x8017A568
@@ -2752,14 +3002,62 @@ fn_80182C18:
 fn_80182D2C:
 	.text       start:0x80182D2C end:0x80182E08
 
-tu_d04:
-	.text       start:0x80182E08 end:0x80184810
+fn_80182E08:
+	.text       start:0x80182E08 end:0x80183240
+
+fn_80183240:
+	.text       start:0x80183240 end:0x80183654
+
+fn_80183654:
+	.text       start:0x80183654 end:0x801839CC
+
+fn_801839CC:
+	.text       start:0x801839CC end:0x80183B78
+
+fn_80183B78:
+	.text       start:0x80183B78 end:0x80183E2C
+
+fn_80183E2C:
+	.text       start:0x80183E2C end:0x801840E0
+
+fn_801840E0:
+	.text       start:0x801840E0 end:0x8018467C
+
+fn_8018467C:
+	.text       start:0x8018467C end:0x80184810
 
 fn_80184810:
 	.text       start:0x80184810 end:0x801849A4
 
-tu_d16:
-	.text       start:0x801849A4 end:0x80185CE4
+fn_801849A4:
+	.text       start:0x801849A4 end:0x80184CB0
+
+fn_80184CB0:
+	.text       start:0x80184CB0 end:0x80184F1C
+
+fn_80184F1C:
+	.text       start:0x80184F1C end:0x80184FD0
+
+fn_80184FD0:
+	.text       start:0x80184FD0 end:0x8018507C
+
+fn_8018507C:
+	.text       start:0x8018507C end:0x801850C4
+
+fn_801850C4:
+	.text       start:0x801850C4 end:0x80185370
+
+fn_80185370:
+	.text       start:0x80185370 end:0x801855BC
+
+fn_801855BC:
+	.text       start:0x801855BC end:0x80185830
+
+fn_80185830:
+	.text       start:0x80185830 end:0x80185B24
+
+fn_80185B24:
+	.text       start:0x80185B24 end:0x80185CE4
 
 fn_80185CE4:
 	.text       start:0x80185CE4 end:0x80185EA8
@@ -2788,8 +3086,53 @@ fn_8018687C:
 fn_80186A80:
 	.text       start:0x80186A80 end:0x80186B70
 
-tu_c09:
-	.text       start:0x80186B70 end:0x8018983C
+fn_80186B70:
+	.text       start:0x80186B70 end:0x80186E00
+
+fn_80186E00:
+	.text       start:0x80186E00 end:0x80187260
+
+fn_80187260:
+	.text       start:0x80187260 end:0x80187990
+
+fn_80187990:
+	.text       start:0x80187990 end:0x80188110
+
+fn_80188110:
+	.text       start:0x80188110 end:0x801884DC
+
+fn_801884DC:
+	.text       start:0x801884DC end:0x8018898C
+
+fn_8018898C:
+	.text       start:0x8018898C end:0x80188B60
+
+fn_80188B60:
+	.text       start:0x80188B60 end:0x80188CD8
+
+fn_80188CD8:
+	.text       start:0x80188CD8 end:0x80188D50
+
+fn_80188D50:
+	.text       start:0x80188D50 end:0x80188D88
+
+fn_80188D88:
+	.text       start:0x80188D88 end:0x8018916C
+
+fn_8018916C:
+	.text       start:0x8018916C end:0x801891D4
+
+fn_801891D4:
+	.text       start:0x801891D4 end:0x80189314
+
+fn_80189314:
+	.text       start:0x80189314 end:0x8018939C
+
+fn_8018939C:
+	.text       start:0x8018939C end:0x8018964C
+
+fn_8018964C:
+	.text       start:0x8018964C end:0x8018983C
 
 fn_8018983C:
 	.text       start:0x8018983C end:0x8018989C
@@ -2905,8 +3248,35 @@ fn_8018B190:
 fn_8018B330:
 	.text       start:0x8018B330 end:0x8018B390
 
-tu_d06:
-	.text       start:0x8018B390 end:0x8018CCD4
+fn_8018B390:
+	.text       start:0x8018B390 end:0x8018B588
+
+fn_8018B588:
+	.text       start:0x8018B588 end:0x8018B630
+
+fn_8018B630:
+	.text       start:0x8018B630 end:0x8018B710
+
+fn_8018B710:
+	.text       start:0x8018B710 end:0x8018B7D8
+
+fn_8018B7D8:
+	.text       start:0x8018B7D8 end:0x8018B9E8
+
+fn_8018B9E8:
+	.text       start:0x8018B9E8 end:0x8018BCEC
+
+fn_8018BCEC:
+	.text       start:0x8018BCEC end:0x8018BDE8
+
+fn_8018BDE8:
+	.text       start:0x8018BDE8 end:0x8018BE88
+
+fn_8018BE88:
+	.text       start:0x8018BE88 end:0x8018C08C
+
+fn_8018C08C:
+	.text       start:0x8018C08C end:0x8018CCD4
 
 fn_8018CCD4:
 	.text       start:0x8018CCD4 end:0x8018CCF4
@@ -3004,8 +3374,29 @@ fn_8018E7A8:
 fn_8018E7F0:
 	.text       start:0x8018E7F0 end:0x8018E810
 
-tu_d00:
-	.text       start:0x8018E810 end:0x80190450
+fn_8018E810:
+	.text       start:0x8018E810 end:0x8018E8D0
+
+fn_8018E8D0:
+	.text       start:0x8018E8D0 end:0x8018E990
+
+fn_8018E990:
+	.text       start:0x8018E990 end:0x8018EE74
+
+fn_8018EE74:
+	.text       start:0x8018EE74 end:0x8018F080
+
+fn_8018F080:
+	.text       start:0x8018F080 end:0x8018F520
+
+fn_8018F520:
+	.text       start:0x8018F520 end:0x8018F87C
+
+fn_8018F87C:
+	.text       start:0x8018F87C end:0x8018FEC8
+
+fn_8018FEC8:
+	.text       start:0x8018FEC8 end:0x80190450
 
 fn_80190450:
 	.text       start:0x80190450 end:0x80190498
@@ -3097,8 +3488,29 @@ fn_80192CF4:
 fn_80192D24:
 	.text       start:0x80192D24 end:0x80192D40
 
-tu_d07:
-	.text       start:0x80192D40 end:0x80194650
+fn_80192D40:
+	.text       start:0x80192D40 end:0x8019407C
+
+fn_8019407C:
+	.text       start:0x8019407C end:0x801941C8
+
+fn_801941C8:
+	.text       start:0x801941C8 end:0x80194294
+
+fn_80194294:
+	.text       start:0x80194294 end:0x8019436C
+
+fn_8019436C:
+	.text       start:0x8019436C end:0x801944B8
+
+fn_801944B8:
+	.text       start:0x801944B8 end:0x80194548
+
+fn_80194548:
+	.text       start:0x80194548 end:0x801945A0
+
+fn_801945A0:
+	.text       start:0x801945A0 end:0x80194650
 
 fn_80194650:
 	.text       start:0x80194650 end:0x80194654
@@ -3780,8 +4192,29 @@ fn_8019F7C8:
 fn_8019F80C:
 	.text       start:0x8019F80C end:0x8019F850
 
-tu_d09:
-	.text       start:0x8019F850 end:0x801A0FCC
+fn_8019F850:
+	.text       start:0x8019F850 end:0x8019FF04
+
+fn_8019FF04:
+	.text       start:0x8019FF04 end:0x801A0134
+
+fn_801A0134:
+	.text       start:0x801A0134 end:0x801A03D0
+
+fn_801A03D0:
+	.text       start:0x801A03D0 end:0x801A0610
+
+fn_801A0610:
+	.text       start:0x801A0610 end:0x801A0844
+
+fn_801A0844:
+	.text       start:0x801A0844 end:0x801A0D0C
+
+fn_801A0D0C:
+	.text       start:0x801A0D0C end:0x801A0F3C
+
+fn_801A0F3C:
+	.text       start:0x801A0F3C end:0x801A0FCC
 
 fn_801A0FCC:
 	.text       start:0x801A0FCC end:0x801A0FD4
@@ -3918,9 +4351,41 @@ fn_801A2884:
 fn_801A28DC:
 	.text       start:0x801A28DC end:0x801A2934
 
-tu_d14:
-	.text       start:0x801A2934 end:0x801A4614
-	.rodata     start:0x80217310 end:0x8021751C
+fn_801A2934:
+	.text       start:0x801A2934 end:0x801A2E28
+
+fn_801A2E28:
+	.text       start:0x801A2E28 end:0x801A2E68
+
+fn_801A2E68:
+	.text       start:0x801A2E68 end:0x801A2F64
+
+fn_801A2F64:
+	.text       start:0x801A2F64 end:0x801A3164
+
+fn_801A3164:
+	.text       start:0x801A3164 end:0x801A32B4
+
+fn_801A32B4:
+	.text       start:0x801A32B4 end:0x801A3310
+
+fn_801A3310:
+	.text       start:0x801A3310 end:0x801A35D4
+
+fn_801A35D4:
+	.text       start:0x801A35D4 end:0x801A3A1C
+
+fn_801A3A1C:
+	.text       start:0x801A3A1C end:0x801A3D24
+
+fn_801A3D24:
+	.text       start:0x801A3D24 end:0x801A4100
+
+fn_801A4100:
+	.text       start:0x801A4100 end:0x801A43EC
+
+fn_801A43EC:
+	.text       start:0x801A43EC end:0x801A4614
 
 fn_801A4614:
 	.text       start:0x801A4614 end:0x801A46A0
@@ -4846,8 +5311,35 @@ fn_801B53A4:
 fn_801B546C:
 	.text       start:0x801B546C end:0x801B54CC
 
-tu_d11:
-	.text       start:0x801B54CC end:0x801B6A94
+fn_801B54CC:
+	.text       start:0x801B54CC end:0x801B5548
+
+fn_801B5548:
+	.text       start:0x801B5548 end:0x801B575C
+
+fn_801B575C:
+	.text       start:0x801B575C end:0x801B57C8
+
+fn_801B57C8:
+	.text       start:0x801B57C8 end:0x801B5A58
+
+fn_801B5A58:
+	.text       start:0x801B5A58 end:0x801B5BAC
+
+fn_801B5BAC:
+	.text       start:0x801B5BAC end:0x801B5D38
+
+fn_801B5D38:
+	.text       start:0x801B5D38 end:0x801B5EF0
+
+fn_801B5EF0:
+	.text       start:0x801B5EF0 end:0x801B6330
+
+fn_801B6330:
+	.text       start:0x801B6330 end:0x801B64DC
+
+fn_801B64DC:
+	.text       start:0x801B64DC end:0x801B6A94
 
 fn_801B6A94:
 	.text       start:0x801B6A94 end:0x801B6B44
@@ -4916,8 +5408,83 @@ fn_801B867C:
 fn_801B8ACC:
 	.text       start:0x801B8ACC end:0x801B8AF8
 
-tu_c03:
-	.text       start:0x801B8AF8 end:0x801BCF9C
+fn_801B8AF8:
+	.text       start:0x801B8AF8 end:0x801B8DC0
+
+fn_801B8DC0:
+	.text       start:0x801B8DC0 end:0x801B922C
+
+fn_801B922C:
+	.text       start:0x801B922C end:0x801B9734
+
+fn_801B9734:
+	.text       start:0x801B9734 end:0x801B99A8
+
+fn_801B99A8:
+	.text       start:0x801B99A8 end:0x801B9C2C
+
+fn_801B9C2C:
+	.text       start:0x801B9C2C end:0x801BA460
+
+fn_801BA460:
+	.text       start:0x801BA460 end:0x801BA608
+
+fn_801BA608:
+	.text       start:0x801BA608 end:0x801BA9E4
+
+fn_801BA9E4:
+	.text       start:0x801BA9E4 end:0x801BAB50
+
+fn_801BAB50:
+	.text       start:0x801BAB50 end:0x801BAC04
+
+fn_801BAC04:
+	.text       start:0x801BAC04 end:0x801BAFC0
+
+fn_801BAFC0:
+	.text       start:0x801BAFC0 end:0x801BB384
+
+fn_801BB384:
+	.text       start:0x801BB384 end:0x801BB940
+
+fn_801BB940:
+	.text       start:0x801BB940 end:0x801BBB6C
+
+fn_801BBB6C:
+	.text       start:0x801BBB6C end:0x801BBB80
+
+fn_801BBB80:
+	.text       start:0x801BBB80 end:0x801BBC70
+
+fn_801BBC70:
+	.text       start:0x801BBC70 end:0x801BC1FC
+
+fn_801BC1FC:
+	.text       start:0x801BC1FC end:0x801BC320
+
+fn_801BC320:
+	.text       start:0x801BC320 end:0x801BC718
+
+fn_801BC718:
+	.text       start:0x801BC718 end:0x801BC994
+
+fn_801BC994:
+	.text       start:0x801BC994 end:0x801BCB34
+
+fn_801BCB34:
+	.text       start:0x801BCB34 end:0x801BCC0C
+
+fn_801BCC0C:
+	.text       start:0x801BCC0C end:0x801BCCC0
+
+fn_801BCCC0:
+	.text       start:0x801BCCC0 end:0x801BCD74
+
+fn_801BCD74:
+	.text       start:0x801BCD74 end:0x801BCEF0
+
+fn_801BCEF0:
+	.text       start:0x801BCEF0 end:0x801BCF9C
 
 fn_801BCF9C:
 	.text       start:0x801BCF9C end:0x801BCFC4
@@ -4971,8 +5538,17 @@ fn_801BE2F4:
 fn_801BE2F8:
 	.text       start:0x801BE2F8 end:0x801BE2FC
 
-tu_c00:
-	.text       start:0x801BE2FC end:0x801CAC9C
+fn_801BE2FC:
+	.text       start:0x801BE2FC end:0x801C2794
+
+fn_801C2794:
+	.text       start:0x801C2794 end:0x801C69C4
+
+fn_801C69C4:
+	.text       start:0x801C69C4 end:0x801CABCC
+
+fn_801CABCC:
+	.text       start:0x801CABCC end:0x801CAC9C
 
 fn_801CAC9C:
 	.text       start:0x801CAC9C end:0x801CACC4
@@ -5427,8 +6003,53 @@ fn_801D11C8:
 fn_801D12D8:
 	.text       start:0x801D12D8 end:0x801D131C
 
-tu_c02:
-	.text       start:0x801D131C end:0x801D5818
+fn_801D131C:
+	.text       start:0x801D131C end:0x801D16A4
+
+fn_801D16A4:
+	.text       start:0x801D16A4 end:0x801D1914
+
+fn_801D1914:
+	.text       start:0x801D1914 end:0x801D1BA4
+
+fn_801D1BA4:
+	.text       start:0x801D1BA4 end:0x801D1E14
+
+fn_801D1E14:
+	.text       start:0x801D1E14 end:0x801D2324
+
+fn_801D2324:
+	.text       start:0x801D2324 end:0x801D2754
+
+fn_801D2754:
+	.text       start:0x801D2754 end:0x801D2C84
+
+fn_801D2C84:
+	.text       start:0x801D2C84 end:0x801D2E60
+
+fn_801D2E60:
+	.text       start:0x801D2E60 end:0x801D30B0
+
+fn_801D30B0:
+	.text       start:0x801D30B0 end:0x801D3580
+
+fn_801D3580:
+	.text       start:0x801D3580 end:0x801D4078
+
+fn_801D4078:
+	.text       start:0x801D4078 end:0x801D43C0
+
+fn_801D43C0:
+	.text       start:0x801D43C0 end:0x801D495C
+
+fn_801D495C:
+	.text       start:0x801D495C end:0x801D4CE4
+
+fn_801D4CE4:
+	.text       start:0x801D4CE4 end:0x801D544C
+
+fn_801D544C:
+	.text       start:0x801D544C end:0x801D5818
 
 fn_801D5818:
 	.text       start:0x801D5818 end:0x801D5838
@@ -5929,8 +6550,104 @@ fn_801DC914:
 fn_801DC928:
 	.text       start:0x801DC928 end:0x801DC930
 
-tu_c10:
-	.text       start:0x801DC930 end:0x801DF278
+fn_801DC930:
+	.text       start:0x801DC930 end:0x801DCB00
+
+fn_801DCB00:
+	.text       start:0x801DCB00 end:0x801DCC9C
+
+fn_801DCC9C:
+	.text       start:0x801DCC9C end:0x801DCE38
+
+fn_801DCE38:
+	.text       start:0x801DCE38 end:0x801DCFD4
+
+fn_801DCFD4:
+	.text       start:0x801DCFD4 end:0x801DD158
+
+fn_801DD158:
+	.text       start:0x801DD158 end:0x801DD2E0
+
+fn_801DD2E0:
+	.text       start:0x801DD2E0 end:0x801DD468
+
+fn_801DD468:
+	.text       start:0x801DD468 end:0x801DD5F0
+
+fn_801DD5F0:
+	.text       start:0x801DD5F0 end:0x801DD778
+
+fn_801DD778:
+	.text       start:0x801DD778 end:0x801DD934
+
+fn_801DD934:
+	.text       start:0x801DD934 end:0x801DDAC8
+
+fn_801DDAC8:
+	.text       start:0x801DDAC8 end:0x801DDC3C
+
+fn_801DDC3C:
+	.text       start:0x801DDC3C end:0x801DDD8C
+
+fn_801DDD8C:
+	.text       start:0x801DDD8C end:0x801DDEE8
+
+fn_801DDEE8:
+	.text       start:0x801DDEE8 end:0x801DE034
+
+fn_801DE034:
+	.text       start:0x801DE034 end:0x801DE194
+
+fn_801DE194:
+	.text       start:0x801DE194 end:0x801DE2E4
+
+fn_801DE2E4:
+	.text       start:0x801DE2E4 end:0x801DE380
+
+fn_801DE380:
+	.text       start:0x801DE380 end:0x801DE41C
+
+fn_801DE41C:
+	.text       start:0x801DE41C end:0x801DE4B8
+
+fn_801DE4B8:
+	.text       start:0x801DE4B8 end:0x801DE568
+
+fn_801DE568:
+	.text       start:0x801DE568 end:0x801DE5F4
+
+fn_801DE5F4:
+	.text       start:0x801DE5F4 end:0x801DE680
+
+fn_801DE680:
+	.text       start:0x801DE680 end:0x801DE70C
+
+fn_801DE70C:
+	.text       start:0x801DE70C end:0x801DE798
+
+fn_801DE798:
+	.text       start:0x801DE798 end:0x801DE834
+
+fn_801DE834:
+	.text       start:0x801DE834 end:0x801DE8D0
+
+fn_801DE8D0:
+	.text       start:0x801DE8D0 end:0x801DE960
+
+fn_801DE960:
+	.text       start:0x801DE960 end:0x801DE9FC
+
+fn_801DE9FC:
+	.text       start:0x801DE9FC end:0x801DEBD0
+
+fn_801DEBD0:
+	.text       start:0x801DEBD0 end:0x801DEF1C
+
+fn_801DEF1C:
+	.text       start:0x801DEF1C end:0x801DF00C
+
+fn_801DF00C:
+	.text       start:0x801DF00C end:0x801DF278
 
 fn_801DF278:
 	.text       start:0x801DF278 end:0x801DF2A4
@@ -6179,8 +6896,23 @@ fn_801E11E0:
 fn_801E1208:
 	.text       start:0x801E1208 end:0x801E1238
 
-tu_c11:
-	.text       start:0x801E1238 end:0x801E3908
+fn_801E1238:
+	.text       start:0x801E1238 end:0x801E13B8
+
+fn_801E13B8:
+	.text       start:0x801E13B8 end:0x801E167C
+
+fn_801E167C:
+	.text       start:0x801E167C end:0x801E26F4
+
+fn_801E26F4:
+	.text       start:0x801E26F4 end:0x801E27F4
+
+fn_801E27F4:
+	.text       start:0x801E27F4 end:0x801E3664
+
+fn_801E3664:
+	.text       start:0x801E3664 end:0x801E3908
 
 fn_801E3908:
 	.text       start:0x801E3908 end:0x801E39FC
@@ -6344,8 +7076,20 @@ fn_801E61A4:
 fn_801E6234:
 	.text       start:0x801E6234 end:0x801E62E4
 
-tu_d13:
-	.text       start:0x801E62E4 end:0x801E7828
+fn_801E62E4:
+	.text       start:0x801E62E4 end:0x801E675C
+
+fn_801E675C:
+	.text       start:0x801E675C end:0x801E6AD0
+
+fn_801E6AD0:
+	.text       start:0x801E6AD0 end:0x801E6D58
+
+fn_801E6D58:
+	.text       start:0x801E6D58 end:0x801E7320
+
+fn_801E7320:
+	.text       start:0x801E7320 end:0x801E7828
 
 fn_801E7828:
 	.text       start:0x801E7828 end:0x801E7858
@@ -6917,8 +7661,56 @@ fn_801F1B48:
 fn_801F1BA0:
 	.text       start:0x801F1BA0 end:0x801F1BF4
 
-tu_c04:
-	.text       start:0x801F1BF4 end:0x801F6028
+fn_801F1BF4:
+	.text       start:0x801F1BF4 end:0x801F1D4C
+
+fn_801F1D4C:
+	.text       start:0x801F1D4C end:0x801F201C
+
+fn_801F201C:
+	.text       start:0x801F201C end:0x801F22B0
+
+fn_801F22B0:
+	.text       start:0x801F22B0 end:0x801F2388
+
+fn_801F2388:
+	.text       start:0x801F2388 end:0x801F2464
+
+fn_801F2464:
+	.text       start:0x801F2464 end:0x801F2518
+
+fn_801F2518:
+	.text       start:0x801F2518 end:0x801F26FC
+
+fn_801F26FC:
+	.text       start:0x801F26FC end:0x801F2934
+
+fn_801F2934:
+	.text       start:0x801F2934 end:0x801F29A4
+
+__close_all:
+	.text       start:0x801F29A4 end:0x801F2A4C
+
+fn_801F2A4C:
+	.text       start:0x801F2A4C end:0x801F3ACC
+
+fn_801F3ACC:
+	.text       start:0x801F3ACC end:0x801F3C70
+
+fn_801F3C70:
+	.text       start:0x801F3C70 end:0x801F4024
+
+fn_801F4024:
+	.text       start:0x801F4024 end:0x801F4520
+
+fn_801F4520:
+	.text       start:0x801F4520 end:0x801F462C
+
+fn_801F462C:
+	.text       start:0x801F462C end:0x801F5DB0
+
+fn_801F5DB0:
+	.text       start:0x801F5DB0 end:0x801F6028
 
 fn_801F6028:
 	.text       start:0x801F6028 end:0x801F6038
@@ -7022,8 +7814,26 @@ fn_801F76D8:
 __FileWrite:
 	.text       start:0x801F7744 end:0x801F779C
 
-tu_c19:
-	.text       start:0x801F779C end:0x801F9500
+__pformatter_801F779C:
+	.text       start:0x801F779C end:0x801F7F10
+
+float2str:
+	.text       start:0x801F7F10 end:0x801F862C
+
+fn_801F862C:
+	.text       start:0x801F862C end:0x801F8758
+
+double2hex:
+	.text       start:0x801F8758 end:0x801F8A90
+
+longlong2str_801F8A90:
+	.text       start:0x801F8A90 end:0x801F8DA4
+
+long2str_801F8DA4:
+	.text       start:0x801F8DA4 end:0x801F8FFC
+
+parse_format_801F8FFC:
+	.text       start:0x801F8FFC end:0x801F9500
 
 fn_801F9500:
 	.text       start:0x801F9500 end:0x801F9520
@@ -7071,14 +7881,95 @@ fn_801FA8E4:
 strlen:
 	.text       start:0x801FA99C end:0x801FA9B8
 
-tu_d03:
-	.text       start:0x801FA9B8 end:0x801FC440
+fn_801FA9B8:
+	.text       start:0x801FA9B8 end:0x801FAA44
+
+fn_801FAA44:
+	.text       start:0x801FAA44 end:0x801FAB00
+
+fn_801FAB00:
+	.text       start:0x801FAB00 end:0x801FBB0C
+
+fn_801FBB0C:
+	.text       start:0x801FBB0C end:0x801FBBCC
+
+fn_801FBBCC:
+	.text       start:0x801FBBCC end:0x801FBCBC
+
+fn_801FBCBC:
+	.text       start:0x801FBCBC end:0x801FC0C8
+
+fn_801FC0C8:
+	.text       start:0x801FC0C8 end:0x801FC440
 
 fwide:
 	.text       start:0x801FC440 end:0x801FC4C8
 
-tu_c06:
-	.text       start:0x801FC4C8 end:0x801FFC08
+fn_801FC4C8:
+	.text       start:0x801FC4C8 end:0x801FC598
+
+fn_801FC598:
+	.text       start:0x801FC598 end:0x801FC7D4
+
+fn_801FC7D4:
+	.text       start:0x801FC7D4 end:0x801FCA0C
+
+fn_801FCA0C:
+	.text       start:0x801FCA0C end:0x801FCC9C
+
+fn_801FCC9C:
+	.text       start:0x801FCC9C end:0x801FCEC0
+
+fn_801FCEC0:
+	.text       start:0x801FCEC0 end:0x801FD1FC
+
+fn_801FD1FC:
+	.text       start:0x801FD1FC end:0x801FD478
+
+fn_801FD478:
+	.text       start:0x801FD478 end:0x801FDCA8
+
+fn_801FDCA8:
+	.text       start:0x801FDCA8 end:0x801FE048
+
+fn_801FE048:
+	.text       start:0x801FE048 end:0x801FE13C
+
+fn_801FE13C:
+	.text       start:0x801FE13C end:0x801FEF90
+
+fn_801FEF90:
+	.text       start:0x801FEF90 end:0x801FF030
+
+fn_801FF030:
+	.text       start:0x801FF030 end:0x801FF244
+
+fn_801FF244:
+	.text       start:0x801FF244 end:0x801FF45C
+
+fn_801FF45C:
+	.text       start:0x801FF45C end:0x801FF5A0
+
+fn_801FF5A0:
+	.text       start:0x801FF5A0 end:0x801FF5C8
+
+fn_801FF5C8:
+	.text       start:0x801FF5C8 end:0x801FF69C
+
+fn_801FF69C:
+	.text       start:0x801FF69C end:0x801FF7E4
+
+fn_801FF7E4:
+	.text       start:0x801FF7E4 end:0x801FF870
+
+fn_801FF870:
+	.text       start:0x801FF870 end:0x801FFA34
+
+fn_801FFA34:
+	.text       start:0x801FFA34 end:0x801FFB30
+
+fn_801FFB30:
+	.text       start:0x801FFB30 end:0x801FFC08
 
 fn_801FFC08:
 	.text       start:0x801FFC08 end:0x801FFC80

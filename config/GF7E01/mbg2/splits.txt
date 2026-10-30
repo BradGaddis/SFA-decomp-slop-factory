@@ -43,7 +43,10 @@ fn_21_1C28:
 	.text       start:0x00001C28 end:0x00001D2C
 
 fn_21_1D2C:
-	.text       start:0x00001D2C end:0x000034D4
+	.text       start:0x00001D2C end:0x00001E04
+
+gap_00_00001E04_text:
+	.text       start:0x00001E04 end:0x000034D4
 
 fn_21_34D4:
 	.text       start:0x000034D4 end:0x00003550
@@ -67,7 +70,10 @@ fn_21_51BC:
 	.text       start:0x000051BC end:0x00005B7C
 
 fn_21_5B7C:
-	.text       start:0x00005B7C end:0x00006060
+	.text       start:0x00005B7C end:0x0000604C
+
+gap_00_0000604C_text:
+	.text       start:0x0000604C end:0x00006060
 
 fn_21_6060:
 	.text       start:0x00006060 end:0x00006080
@@ -85,34 +91,61 @@ fn_21_6300:
 	.text       start:0x00006300 end:0x00006380
 
 fn_21_6380:
-	.text       start:0x00006380 end:0x00006620
+	.text       start:0x00006380 end:0x00006614
+
+gap_00_00006614_text:
+	.text       start:0x00006614 end:0x00006620
 
 fn_21_6620:
-	.text       start:0x00006620 end:0x000068E0
+	.text       start:0x00006620 end:0x000068CC
+
+gap_00_000068CC_text:
+	.text       start:0x000068CC end:0x000068E0
 
 fn_21_68E0:
-	.text       start:0x000068E0 end:0x00006B20
+	.text       start:0x000068E0 end:0x00006B10
+
+gap_00_00006B10_text:
+	.text       start:0x00006B10 end:0x00006B20
 
 fn_21_6B20:
-	.text       start:0x00006B20 end:0x00006FC0
+	.text       start:0x00006B20 end:0x00006FB4
+
+gap_00_00006FB4_text:
+	.text       start:0x00006FB4 end:0x00006FC0
 
 fn_21_6FC0:
-	.text       start:0x00006FC0 end:0x00007200
+	.text       start:0x00006FC0 end:0x000071FC
+
+gap_00_000071FC_text:
+	.text       start:0x000071FC end:0x00007200
 
 fn_21_7200:
-	.text       start:0x00007200 end:0x00007680
+	.text       start:0x00007200 end:0x00007678
+
+gap_00_00007678_text:
+	.text       start:0x00007678 end:0x00007680
 
 fn_21_7680:
 	.text       start:0x00007680 end:0x000076A0
 
 fn_21_76A0:
-	.text       start:0x000076A0 end:0x00007920
+	.text       start:0x000076A0 end:0x00007904
+
+gap_00_00007904_text:
+	.text       start:0x00007904 end:0x00007920
 
 fn_21_7920:
-	.text       start:0x00007920 end:0x000079E0
+	.text       start:0x00007920 end:0x000079CC
+
+gap_00_000079CC_text:
+	.text       start:0x000079CC end:0x000079E0
 
 fn_21_79E0:
-	.text       start:0x000079E0 end:0x00007BA0
+	.text       start:0x000079E0 end:0x00007B9C
+
+gap_00_00007B9C_text:
+	.text       start:0x00007B9C end:0x00007BA0
 
 fn_21_7BA0:
 	.text       start:0x00007BA0 end:0x00007C00
@@ -124,19 +157,28 @@ fn_21_7C80:
 	.text       start:0x00007C80 end:0x00007CC0
 
 fn_21_7CC0:
-	.text       start:0x00007CC0 end:0x00007D80
+	.text       start:0x00007CC0 end:0x00007D6C
+
+gap_00_00007D6C_text:
+	.text       start:0x00007D6C end:0x00007D80
 
 fn_21_7D80:
 	.text       start:0x00007D80 end:0x00007DA0
 
 fn_21_7DA0:
-	.text       start:0x00007DA0 end:0x00007E80
+	.text       start:0x00007DA0 end:0x00007E70
+
+gap_00_00007E70_text:
+	.text       start:0x00007E70 end:0x00007E80
 
 fn_21_7E80:
 	.text       start:0x00007E80 end:0x00007EC0
 
 fn_21_7EC0:
-	.text       start:0x00007EC0 end:0x00008020
+	.text       start:0x00007EC0 end:0x00008018
+
+gap_00_00008018_text:
+	.text       start:0x00008018 end:0x00008020
 
 fn_21_8020:
 	.text       start:0x00008020 end:0x00008040
@@ -145,19 +187,31 @@ fn_21_8040:
 	.text       start:0x00008040 end:0x000080C0
 
 fn_21_80C0:
-	.text       start:0x000080C0 end:0x00008360
+	.text       start:0x000080C0 end:0x00008358
+
+gap_00_00008358_text:
+	.text       start:0x00008358 end:0x00008360
 
 fn_21_8360:
-	.text       start:0x00008360 end:0x00008540
+	.text       start:0x00008360 end:0x0000852C
+
+gap_00_0000852C_text:
+	.text       start:0x0000852C end:0x00008540
 
 fn_21_8540:
 	.text       start:0x00008540 end:0x000085A0
 
 fn_21_85A0:
-	.text       start:0x000085A0 end:0x00008620
+	.text       start:0x000085A0 end:0x00008614
+
+gap_00_00008614_text:
+	.text       start:0x00008614 end:0x00008620
 
 fn_21_8620:
-	.text       start:0x00008620 end:0x00008980
+	.text       start:0x00008620 end:0x0000896C
+
+gap_00_0000896C_text:
+	.text       start:0x0000896C end:0x00008980
 
 fn_21_8980:
 	.text       start:0x00008980 end:0x000089C0
@@ -184,13 +238,22 @@ fn_21_8EA0:
 	.text       start:0x00008EA0 end:0x00008F40
 
 fn_21_8F40:
-	.text       start:0x00008F40 end:0x00009180
+	.text       start:0x00008F40 end:0x0000916C
+
+gap_00_0000916C_text:
+	.text       start:0x0000916C end:0x00009180
 
 fn_21_9180:
-	.text       start:0x00009180 end:0x00009360
+	.text       start:0x00009180 end:0x0000935C
+
+gap_00_0000935C_text:
+	.text       start:0x0000935C end:0x00009360
 
 fn_21_9360:
-	.text       start:0x00009360 end:0x000094E0
+	.text       start:0x00009360 end:0x000094D8
+
+gap_00_000094D8_text:
+	.text       start:0x000094D8 end:0x000094E0
 
 fn_21_94E0:
 	.text       start:0x000094E0 end:0x00009500
@@ -202,19 +265,31 @@ fn_21_9520:
 	.text       start:0x00009520 end:0x00009580
 
 fn_21_9580:
-	.text       start:0x00009580 end:0x00009720
+	.text       start:0x00009580 end:0x0000971C
+
+gap_00_0000971C_text:
+	.text       start:0x0000971C end:0x00009720
 
 fn_21_9720:
 	.text       start:0x00009720 end:0x00009740
 
 fn_21_9740:
-	.text       start:0x00009740 end:0x00009800
+	.text       start:0x00009740 end:0x000097E4
+
+gap_00_000097E4_text:
+	.text       start:0x000097E4 end:0x00009800
 
 fn_21_9800:
-	.text       start:0x00009800 end:0x000098C0
+	.text       start:0x00009800 end:0x000098BC
+
+gap_00_000098BC_text:
+	.text       start:0x000098BC end:0x000098C0
 
 fn_21_98C0:
-	.text       start:0x000098C0 end:0x00009960
+	.text       start:0x000098C0 end:0x00009954
+
+gap_00_00009954_text:
+	.text       start:0x00009954 end:0x00009960
 
 fn_21_9960:
 	.text       start:0x00009960 end:0x00009970

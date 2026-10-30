@@ -43,7 +43,10 @@ fn_19_1C34:
 	.text       start:0x00001C34 end:0x00001D14
 
 fn_19_1D14:
-	.text       start:0x00001D14 end:0x000034BC
+	.text       start:0x00001D14 end:0x00001DEC
+
+gap_00_00001DEC_text:
+	.text       start:0x00001DEC end:0x000034BC
 
 fn_19_34BC:
 	.text       start:0x000034BC end:0x00003538
@@ -67,7 +70,10 @@ fn_19_51A4:
 	.text       start:0x000051A4 end:0x00005B64
 
 fn_19_5B64:
-	.text       start:0x00005B64 end:0x00006040
+	.text       start:0x00005B64 end:0x00006034
+
+gap_00_00006034_text:
+	.text       start:0x00006034 end:0x00006040
 
 fn_19_6040:
 	.text       start:0x00006040 end:0x00006060
@@ -85,34 +91,61 @@ fn_19_62E0:
 	.text       start:0x000062E0 end:0x00006360
 
 fn_19_6360:
-	.text       start:0x00006360 end:0x00006600
+	.text       start:0x00006360 end:0x000065F4
+
+gap_00_000065F4_text:
+	.text       start:0x000065F4 end:0x00006600
 
 fn_19_6600:
-	.text       start:0x00006600 end:0x000068C0
+	.text       start:0x00006600 end:0x000068AC
+
+gap_00_000068AC_text:
+	.text       start:0x000068AC end:0x000068C0
 
 fn_19_68C0:
-	.text       start:0x000068C0 end:0x00006B00
+	.text       start:0x000068C0 end:0x00006AF0
+
+gap_00_00006AF0_text:
+	.text       start:0x00006AF0 end:0x00006B00
 
 fn_19_6B00:
-	.text       start:0x00006B00 end:0x00006FA0
+	.text       start:0x00006B00 end:0x00006F94
+
+gap_00_00006F94_text:
+	.text       start:0x00006F94 end:0x00006FA0
 
 fn_19_6FA0:
-	.text       start:0x00006FA0 end:0x000071E0
+	.text       start:0x00006FA0 end:0x000071DC
+
+gap_00_000071DC_text:
+	.text       start:0x000071DC end:0x000071E0
 
 fn_19_71E0:
-	.text       start:0x000071E0 end:0x00007660
+	.text       start:0x000071E0 end:0x00007658
+
+gap_00_00007658_text:
+	.text       start:0x00007658 end:0x00007660
 
 fn_19_7660:
 	.text       start:0x00007660 end:0x00007680
 
 fn_19_7680:
-	.text       start:0x00007680 end:0x00007900
+	.text       start:0x00007680 end:0x000078E4
+
+gap_00_000078E4_text:
+	.text       start:0x000078E4 end:0x00007900
 
 fn_19_7900:
-	.text       start:0x00007900 end:0x000079C0
+	.text       start:0x00007900 end:0x000079AC
+
+gap_00_000079AC_text:
+	.text       start:0x000079AC end:0x000079C0
 
 fn_19_79C0:
-	.text       start:0x000079C0 end:0x00007B80
+	.text       start:0x000079C0 end:0x00007B7C
+
+gap_00_00007B7C_text:
+	.text       start:0x00007B7C end:0x00007B80
 
 fn_19_7B80:
 	.text       start:0x00007B80 end:0x00007BE0
@@ -124,19 +157,28 @@ fn_19_7C60:
 	.text       start:0x00007C60 end:0x00007CA0
 
 fn_19_7CA0:
-	.text       start:0x00007CA0 end:0x00007D60
+	.text       start:0x00007CA0 end:0x00007D4C
+
+gap_00_00007D4C_text:
+	.text       start:0x00007D4C end:0x00007D60
 
 fn_19_7D60:
 	.text       start:0x00007D60 end:0x00007D80
 
 fn_19_7D80:
-	.text       start:0x00007D80 end:0x00007E60
+	.text       start:0x00007D80 end:0x00007E50
+
+gap_00_00007E50_text:
+	.text       start:0x00007E50 end:0x00007E60
 
 fn_19_7E60:
 	.text       start:0x00007E60 end:0x00007EA0
 
 fn_19_7EA0:
-	.text       start:0x00007EA0 end:0x00008000
+	.text       start:0x00007EA0 end:0x00007FF8
+
+gap_00_00007FF8_text:
+	.text       start:0x00007FF8 end:0x00008000
 
 fn_19_8000:
 	.text       start:0x00008000 end:0x00008020
@@ -145,19 +187,31 @@ fn_19_8020:
 	.text       start:0x00008020 end:0x000080A0
 
 fn_19_80A0:
-	.text       start:0x000080A0 end:0x00008340
+	.text       start:0x000080A0 end:0x00008338
+
+gap_00_00008338_text:
+	.text       start:0x00008338 end:0x00008340
 
 fn_19_8340:
-	.text       start:0x00008340 end:0x00008520
+	.text       start:0x00008340 end:0x0000850C
+
+gap_00_0000850C_text:
+	.text       start:0x0000850C end:0x00008520
 
 fn_19_8520:
 	.text       start:0x00008520 end:0x00008580
 
 fn_19_8580:
-	.text       start:0x00008580 end:0x00008600
+	.text       start:0x00008580 end:0x000085F4
+
+gap_00_000085F4_text:
+	.text       start:0x000085F4 end:0x00008600
 
 fn_19_8600:
-	.text       start:0x00008600 end:0x00008960
+	.text       start:0x00008600 end:0x0000894C
+
+gap_00_0000894C_text:
+	.text       start:0x0000894C end:0x00008960
 
 fn_19_8960:
 	.text       start:0x00008960 end:0x000089A0
@@ -184,13 +238,22 @@ fn_19_8E80:
 	.text       start:0x00008E80 end:0x00008F20
 
 fn_19_8F20:
-	.text       start:0x00008F20 end:0x00009160
+	.text       start:0x00008F20 end:0x0000914C
+
+gap_00_0000914C_text:
+	.text       start:0x0000914C end:0x00009160
 
 fn_19_9160:
-	.text       start:0x00009160 end:0x00009340
+	.text       start:0x00009160 end:0x0000933C
+
+gap_00_0000933C_text:
+	.text       start:0x0000933C end:0x00009340
 
 fn_19_9340:
-	.text       start:0x00009340 end:0x000094C0
+	.text       start:0x00009340 end:0x000094B8
+
+gap_00_000094B8_text:
+	.text       start:0x000094B8 end:0x000094C0
 
 fn_19_94C0:
 	.text       start:0x000094C0 end:0x000094E0
@@ -202,19 +265,31 @@ fn_19_9500:
 	.text       start:0x00009500 end:0x00009560
 
 fn_19_9560:
-	.text       start:0x00009560 end:0x00009700
+	.text       start:0x00009560 end:0x000096FC
+
+gap_00_000096FC_text:
+	.text       start:0x000096FC end:0x00009700
 
 fn_19_9700:
 	.text       start:0x00009700 end:0x00009720
 
 fn_19_9720:
-	.text       start:0x00009720 end:0x000097E0
+	.text       start:0x00009720 end:0x000097C4
+
+gap_00_000097C4_text:
+	.text       start:0x000097C4 end:0x000097E0
 
 fn_19_97E0:
-	.text       start:0x000097E0 end:0x000098A0
+	.text       start:0x000097E0 end:0x0000989C
+
+gap_00_0000989C_text:
+	.text       start:0x0000989C end:0x000098A0
 
 fn_19_98A0:
-	.text       start:0x000098A0 end:0x00009940
+	.text       start:0x000098A0 end:0x00009934
+
+gap_00_00009934_text:
+	.text       start:0x00009934 end:0x00009940
 
 fn_19_9940:
 	.text       start:0x00009940 end:0x00009950
