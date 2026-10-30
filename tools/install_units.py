@@ -86,6 +86,26 @@ def stage(units: list[dict], check: bool) -> list[str]:
     return problems
 
 
+def unstage(units: list[dict]) -> None:
+    """Remove sources copied for a unit that failed verification.
+
+    stage() copies before verify() runs, so a dropped unit would otherwise leave a source
+    in the tree that configure compiles but nothing links - which shows up much later as an
+    undefined extab label or a module whose .text is a few bytes short. Dropping the file
+    here keeps the failure local.
+    """
+    src_root = ROOT / "src" / VERSION
+    for u in units:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        d = src_root / module if module not in ("", "main") else src_root
+        for ext in (".c", ".cp"):
+            p = d / f"{stem}{ext}"
+            if p.exists():
+                p.unlink()
+
+
 def verify(units: list[dict]) -> list[dict]:
     """Drop any unit that does not score 100% standalone, before it reaches the build.
 
@@ -168,7 +188,11 @@ def main(argv: list[str]) -> int:
         print(f"{len(units)} unit(s) ready: "
               + " ".join(u["unit"] for u in units))
         return 0
-    units = verify(units)
+    verified = verify(units)
+    dropped = [u for u in units if u not in verified]
+    if dropped:
+        unstage(dropped)
+    units = verified
     if not units:
         print("nothing verified; refusing to install")
         return 1
