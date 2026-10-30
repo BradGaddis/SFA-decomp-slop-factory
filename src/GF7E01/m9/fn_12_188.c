@@ -2,9 +2,9 @@
 
 extern u8 lbl_802A2B60[];
 extern u8 lbl_802B2900[];
-extern u32 lbl_12_bss_0;
-extern u32 lbl_80385AF4;
-extern u32 lbl_80385D60;
+__declspec(section ".data") extern u32 lbl_12_bss_0;
+__declspec(section ".data") extern u32 lbl_80385AF4;
+__declspec(section ".data") extern u32 lbl_80385D60;
 extern void *fn_8003D1D4(void *, s32, s32, s32);
 extern void fn_80177900(s32, s32);
 extern void fn_801263D0(s32, u8);

@@ -5,7 +5,7 @@ extern const f32 lbl_12_rodata_B98[];
 extern const f32 lbl_12_rodata_B60[];
 extern const f32 lbl_12_rodata_BA4[];
 extern const f32 lbl_12_rodata_BA8[];
-extern void *lbl_12_bss_38;
+__declspec(section ".data") extern void *lbl_12_bss_38;
 extern void fn_8003CFD0(void *, void *);
 extern void *fn_8003D1D4(void *, s32, s32, s32);
 extern void fn_12_1CC98(void);
