@@ -95,7 +95,8 @@ def augment_with_jump_tables(asm_text: str, module: str) -> str:
     them in a separate data unit, so they are copied in and the entries are
     rewritten from `fn_X+0xNN` to the `.L_<address>` labels m2c understands.
     """
-    names = set(re.findall(r"jumptable_[0-9A-Fa-f]+", asm_text))
+    # main names are jumptable_<addr>; REL modules are jumptable_<sec>_data_<off>
+    names = set(re.findall(r"jumptable_[0-9A-Za-z_]+", asm_text))
     if not names:
         return asm_text
     data = _load_data_asm(module)
@@ -120,7 +121,7 @@ def augment_with_jump_tables(asm_text: str, module: str) -> str:
             if m:
                 base_sym, off = m.group(1), int(m.group(2), 16)
                 addr = None
-                sym_m = re.match(r"fn_([0-9A-Fa-f]{8})$", base_sym)
+                sym_m = re.match(r"fn_(?:[0-9A-Za-z]+_)?([0-9A-Fa-f]+)$", base_sym)
                 if sym_m:
                     addr = int(sym_m.group(1), 16) + off
                 if addr is not None:
