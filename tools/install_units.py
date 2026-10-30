@@ -134,6 +134,15 @@ def verify(units: list[dict]) -> list[dict]:
             continue
         # Mirror the build: the unit may legitimately need the structural retargets
         # (private jump table / pool constant), which autopost applies after compiling.
+        if u.get("post"):
+            # The manifest's post step targets the real build path; run the same command
+            # against the verification object so data_extern/pool_sym units are scored the
+            # way the build will produce them.
+            import re as _re
+            cmd = _re.sub(r"\S*" + _re.escape(stem) + r"\.o", str(obj), u["post"])
+            cmd = cmd.replace("$python", sys.executable)
+            subprocess.run(cmd, shell=True, capture_output=True, check=False,
+                           cwd=ROOT)
         if not u.get("post"):
             retail = M.unit_paths(module, stem)["retail"]
             for tool in ("jumptable_sym.py", "pool_sym.py"):

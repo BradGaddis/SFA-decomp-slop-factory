@@ -15373,11 +15373,7 @@
   "-O4,p"
  ],
  "tu_dvd": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk/dvd"
+  "-O4,p"
  ],
  "tu_dvderror": [
   "-Iinclude",

@@ -47,6 +47,7 @@
  "mbg1:fn_20_61E0": "$python tools/pool_sym.py build/GF7E01/mbg1/src/fn_20_61E0.o",
  "mbg2:fn_21_6200": "$python tools/pool_sym.py build/GF7E01/mbg2/src/fn_21_6200.o",
  "tu_c17_ax": "$python tools/extab_rename.py build/GF7E01/src/tu_c17_ax.o __cvt_fp2unsigned=fn_801EFB1C",
+ "tu_dvd": "$python tools/data_extern.py build/GF7E01/src/tu_dvd.o --section .data=BB2_802DE680 --sym @153=jumptable_80264320 --sym BB2_802DE680=BB2_802DE680 --sym DummyCommandBlock_802DE6C0=DummyCommandBlock_802DE6C0 --sym ResetAlarm_802DE6F0=ResetAlarm_802DE6F0 && build/tools/binutils/powerpc-eabi-objcopy --remove-section=.rela.data build/GF7E01/src/tu_dvd.o",
  "tu_dvderror": "$python tools/data_extern.py build/GF7E01/src/tu_dvderror.o --section .data=lbl_80264420 --sym ErrorTable=lbl_80264420 && $python tools/trim_dead.py build/GF7E01/src/tu_dvderror.o Convert",
  "tu_dvdfatal": "$python tools/data_extern.py build/GF7E01/src/tu_dvdfatal.o --section .rodata=lbl_80215BF0 --section .data=lbl_80264468 --section .sbss=lbl_80386648 --section .sdata=lbl_80385808 --section .sdata2=lbl_8038A9B8 --sym @15=lbl_8038A9B8 --sym @16=lbl_8038A9BC --sym Japanese=lbl_80385808 --sym English=lbl_8038580C --sym Europe=lbl_80215BF0 --sym FatalFunc=lbl_80386648 --sym @8=lbl_80264468 --sym @9=lbl_802644D8 --sym @10=lbl_80264558 --sym @11=lbl_802645F4 --sym @12=lbl_80264684 --sym @13=lbl_8026470C --sym @14=lbl_8026478C",
  "tu_dvdidutils": "$python tools/data_extern.py build/GF7E01/src/tu_dvdidutils.o   && $python tools/trim_dead.py build/GF7E01/src/tu_dvdidutils.o strnlen DVDGenerateDiskID",
