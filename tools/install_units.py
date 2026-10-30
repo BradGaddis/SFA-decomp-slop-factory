@@ -353,6 +353,29 @@ def main(argv: list[str]) -> int:
         print("nothing left to install (SDK-lane units only)")
         return 0
     units = reject_asm(units)
+    # Snapshot everything the install can touch, so a failure at the link or hash gate can
+    # put the tree back instead of leaving it red. A rejected unit that still merged into
+    # the link has cost a full clean rebuild more than once.
+    backup_dir = ROOT / "build" / "scratch" / "install_backup"
+    if backup_dir.exists():
+        shutil.rmtree(backup_dir)
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    snap_config = {}
+    for name in ("unit_mw.json", "unit_flags.json", "unit_post.json", "extab_rename.json"):
+        path = CONF / name
+        if path.is_file():
+            snap_config[name] = path.read_text()
+    snap_sources: dict[Path, str | None] = {}
+    for u in units:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        elif not module:
+            module = "main"
+        d = (ROOT / "src" / VERSION / ("" if module == "main" else module))
+        for ext in (".c", ".cp"):
+            path = d / f"{stem}{ext}"
+            snap_sources[path] = path.read_text() if path.is_file() else None
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
     if dropped:
@@ -362,7 +385,18 @@ def main(argv: list[str]) -> int:
         print("nothing verified; refusing to install")
         return 1
     print(f"installing {len(units)} unit(s)")
-    rc = gate()
+    try:
+        rc = gate()
+    except SystemExit as exc:
+        for name, text in snap_config.items():
+            (CONF / name).write_text(text)
+        for path, text in snap_sources.items():
+            if text is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_text(text)
+        print("  rolled back the staged units after a failed gate", flush=True)
+        raise exc
     if rc == 0:
         refresh_queue()
     return rc
