@@ -15284,9 +15284,7 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
+  "0"
  ],
  "mbg0:fn_19_7E60": [
   "-O4,p"
@@ -15359,6 +15357,15 @@
  ],
  "mbg0:fn_19_9A4": [
   "-O2,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg0:fn_19_9A8": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
@@ -15458,9 +15465,7 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
+  "0"
  ],
  "mbg1:fn_20_7E60": [
   "-O4,p"
@@ -15533,6 +15538,15 @@
  ],
  "mbg1:fn_20_9A4": [
   "-O2,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg1:fn_20_9A8": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
@@ -15623,9 +15637,7 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
+  "0"
  ],
  "mbg2:fn_21_7E80": [
   "-O4,p"
@@ -15698,6 +15710,15 @@
  ],
  "mbg2:fn_21_9A4": [
   "-O2,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg2:fn_21_9A8": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
