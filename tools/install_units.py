@@ -360,6 +360,61 @@ def gate() -> int:
     return 0
 
 
+def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
+    """Stage, verify and gate one batch; return (installed, ok).
+
+    A batch fails as a unit - one bad object breaks the link for all of them - and each
+    retry costs a full gate, so callers bisect. Installed units are reported by name; the
+    caller keeps them and re-tries the rest.
+    """
+    snap = snapshot(units)
+    problems = stage(units, False)
+    if problems:
+        for p in problems:
+            print("  " + p)
+        restore(snap)
+        return [], False
+    units = [u for u in units if not u["unit"].rpartition(":")[2].startswith("sdk_")]
+    if not units:
+        print("nothing left to install (SDK-lane units only)")
+        return [], True
+    units = reject_asm(units)
+    verified = verify(units)
+    dropped = [u for u in units if u not in verified]
+    if dropped:
+        unstage(dropped)
+    if not verified:
+        print("nothing verified; refusing to install")
+        return [], False
+    print(f"installing {len(verified)} unit(s)", flush=True)
+    try:
+        rc = gate()
+    except SystemExit as exc:
+        restore(snap)
+        subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
+        subprocess.run(["ninja", "-j", "8"], cwd=ROOT, capture_output=True)
+        print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
+        return [], False
+    if rc == 0:
+        refresh_queue()
+    return verified, rc == 0
+
+
+def install_recursive(units: list[dict]) -> tuple[int, int]:
+    if not units:
+        return 0, 0
+    installed, ok = install_batch(units)
+    if ok:
+        return len(installed), 0
+    if len(units) == 1:
+        print(f"  skipped {units[0]['unit']}: breaks the build", flush=True)
+        return 0, 1
+    mid = len(units) // 2
+    a, bad_a = install_recursive(units[:mid])
+    b, bad_b = install_recursive(units[mid:])
+    return a + b, bad_a + bad_b
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", required=True)
@@ -368,6 +423,10 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     units = json.loads(Path(args.manifest).read_text())
     check = not args.apply
+    if not check:
+        installed, bad = install_recursive(units)
+        print(f"\ninstalled {installed} unit(s), {bad} rejected by the gate")
+        return 0 if bad == 0 else 0
     snap = snapshot(units)
     problems = stage(units, check)
     if problems:

@@ -224,13 +224,70 @@
  "auto_03_80126D5C_text": [
   "-O4,p"
  ],
+ "auto_07_8021D1B0_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_80225828_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_80226924_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_802291F4_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_8022A86C_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_8022B518_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_8022C414_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_8022CD48_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "auto_07_8025A280_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "auto_07_8026A360_data": [
+  "-O4,p"
+ ],
+ "auto_07_802983E4_data": [
   "-O4,p"
  ],
  "auto_08_802DE940_bss": [
   "-O4,p",
   "-sdata",
   "0"
+ ],
+ "auto_11_8038AADC_sdata2": [
+  "-O4,p"
+ ],
+ "auto_11_8038AAF0_sdata2": [
+  "-O4,p"
+ ],
+ "auto_11_8038AD10_sdata2": [
+  "-O4,p"
  ],
  "auto_destroy_global_chain_text": [
   "-O4,p"
@@ -10695,6 +10752,9 @@
  "m0:_unresolved": [
   "-O4,p"
  ],
+ "m0:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "m0:auto_04_00000000_data": [
   "-O4,p",
   "-sdata",
@@ -10776,6 +10836,9 @@
   "-O4,p"
  ],
  "m10:_unresolved": [
+  "-O4,p"
+ ],
+ "m10:auto_03_00000000_rodata": [
   "-O4,p"
  ],
  "m10:auto_05_00000000_bss": [
@@ -10954,6 +11017,9 @@
  "m1:_unresolved": [
   "-O4,p"
  ],
+ "m1:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "m1:auto_04_00000000_data": [
   "-O4,p"
  ],
@@ -10987,6 +11053,11 @@
  ],
  "m2:_unresolved": [
   "-O4,p"
+ ],
+ "m2:auto_03_00000000_rodata": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ],
  "m2:auto_04_00000000_data": [
   "-O4,p",
@@ -11091,6 +11162,14 @@
  ],
  "m3:_unresolved": [
   "-O4,p"
+ ],
+ "m3:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
+ "m3:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ],
  "m3:fn_7_1808": [
   "-O4,p",
@@ -13095,6 +13174,9 @@
  "m5:_unresolved": [
   "-O4,p"
  ],
+ "m5:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "m5:auto_04_00000000_data": [
   "-O4,p"
  ],
@@ -13139,6 +13221,12 @@
  "m6:_unresolved": [
   "-O4,p"
  ],
+ "m6:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
+ "m6:auto_04_00000000_data": [
+  "-O4,p"
+ ],
  "m6:auto_05_00000000_bss": [
   "-O4,p",
   "-sdata",
@@ -13181,6 +13269,9 @@
  "m7:_unresolved": [
   "-O4,p"
  ],
+ "m7:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "m7:auto_04_00000000_bss": [
   "-O4,p",
   "-sdata",
@@ -13198,6 +13289,9 @@
   "-O4,p"
  ],
  "m8:_unresolved": [
+  "-O4,p"
+ ],
+ "m8:auto_03_00000000_rodata": [
   "-O4,p"
  ],
  "m8:auto_04_00000000_data": [
@@ -14000,6 +14094,14 @@
  ],
  "m9:_unresolved": [
   "-O4,p"
+ ],
+ "m9:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
+ "m9:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ],
  "m9:fn_12_11CC8": [
   "-O4,p"
@@ -15278,6 +15380,9 @@
  "mb05:_unresolved": [
   "-O4,p"
  ],
+ "mb05:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "mb05:auto_04_00000000_data": [
   "-O4,p",
   "-sdata",
@@ -15651,6 +15756,14 @@
  "mbg0:_unresolved": [
   "-O4,p"
  ],
+ "mbg0:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
+ "mbg0:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "mbg0:fn_19_1014": [
   "-O4,p"
  ],
@@ -15840,6 +15953,14 @@
  ],
  "mbg1:_unresolved": [
   "-O4,p"
+ ],
+ "mbg1:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
+ "mbg1:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ],
  "mbg1:fn_20_1014": [
   "-O4,p"
@@ -16031,6 +16152,14 @@
  "mbg2:_unresolved": [
   "-O4,p"
  ],
+ "mbg2:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
+ "mbg2:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "mbg2:fn_21_1014": [
   "-O4,p"
  ],
@@ -16208,6 +16337,9 @@
  "md0:_unresolved": [
   "-O4,p"
  ],
+ "md0:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "md0:auto_04_00000000_bss": [
   "-O4,p",
   "-sdata",
@@ -16227,6 +16359,9 @@
  "md1:_unresolved": [
   "-O4,p"
  ],
+ "md1:auto_03_00000000_rodata": [
+  "-O4,p"
+ ],
  "md1:auto_04_00000000_bss": [
   "-O4,p",
   "-sdata",
@@ -16244,6 +16379,9 @@
   "-O4,p"
  ],
  "md2:_unresolved": [
+  "-O4,p"
+ ],
+ "md2:auto_03_00000000_rodata": [
   "-O4,p"
  ],
  "md2:auto_04_00000000_bss": [
@@ -16315,6 +16453,9 @@
   "-opt",
   "nopropagation"
  ],
+ "tu_c01_data": [
+  "-O4,p"
+ ],
  "tu_c03": [
   "-opt",
   "nopropagation"
@@ -16339,6 +16480,9 @@
   "src/sdk/axfx",
   "-fp_contract",
   "off"
+ ],
+ "tu_d14_data": [
+  "-O4,p"
  ],
  "tu_d18": [
   "-O4,p"
