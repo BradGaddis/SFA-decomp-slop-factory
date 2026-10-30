@@ -392,6 +392,12 @@ def discover_main_units() -> List[Object]:
             obj_path = f"build/{config.version}/src/{cfile.stem}.o"
             postprocess = (postprocess or "") + (
                 f" && $python tools/data_fix.py {obj_path} {cfile.stem}")
+        if postprocess is None:
+            # No hand-written post step: still give the object a chance at the two
+            # structural retargets (private jump table, private pool constant). Both
+            # tools are no-ops when there is nothing to do.
+            obj_path = f"build/{config.version}/src/{cfile.stem}.o"
+            postprocess = f"&& $python tools/autopost.py {obj_path}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
@@ -417,7 +423,9 @@ def discover_main_units() -> List[Object]:
             mw_version=UNIT_MW.get(key) or UNIT_MW.get(cfile.stem),
             postprocess=(f" && {UNIT_POST[key]}" if key in UNIT_POST else
                          (f" && {UNIT_POST[cfile.stem]}"
-                          if cfile.stem in UNIT_POST else None)),
+                          if cfile.stem in UNIT_POST else
+                          f" && $python tools/autopost.py "
+                          f"build/{config.version}/{module}/src/{cfile.stem}.o")),
         ))
     return units
 
