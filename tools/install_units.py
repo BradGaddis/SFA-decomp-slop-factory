@@ -86,6 +86,36 @@ def stage(units: list[dict], check: bool) -> list[str]:
     return problems
 
 
+def verify(units: list[dict]) -> list[dict]:
+    """Drop any unit that does not score 100% standalone, before it reaches the build.
+
+    Agent manifests routinely carry near-misses alongside their verified units, and a
+    near-miss that reaches configure/ninja fails somewhere far away (a module link, a hash
+    check) where the cause is expensive to find. Scoring each object here keeps that
+    failure local: a unit that is not byte-exact never enters the tree.
+    """
+    import match as M
+    keep = []
+    for u in units:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        src = (ROOT / "src" / VERSION / (module if module != "main" else "")) / f"{stem}{Path(u['src']).suffix or '.c'}"
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", u.get("flags") or [])
+        if not ok:
+            print(f"  drop {u['unit']}: does not compile")
+            continue
+        r = M.score(module, stem, obj)
+        if r.get("pct") != 100.0 or not r.get("reloc_equal") or r.get("extra_sections"):
+            print(f"  drop {u['unit']}: {r.get('pct')}% "
+                  f"reloc_equal={r.get('reloc_equal')} extra={r.get('extra_sections')}")
+            continue
+        keep.append(u)
+    return keep
+
+
 def gate() -> int:
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     print("  split", flush=True)
@@ -129,6 +159,10 @@ def main(argv: list[str]) -> int:
         print(f"{len(units)} unit(s) ready: "
               + " ".join(u["unit"] for u in units))
         return 0
+    units = verify(units)
+    if not units:
+        print("nothing verified; refusing to install")
+        return 1
     print(f"installing {len(units)} unit(s)")
     return gate()
 
