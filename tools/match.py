@@ -588,6 +588,41 @@ def relocations(obj: Path) -> dict[str, list[str]]:
     return out
 
 
+def nobits_symbols(obj: Path) -> dict[str, list[str]]:
+    """section -> sorted (offset, size, name) for NOBITS sections.
+
+    A .bss comparison by bytes is vacuous: the section has no file contents, so any two
+    objects "match" no matter where their symbols landed. What matters is the symbol
+    layout, which is what the linker and every importing REL see.
+    """
+    secs: dict[str, str] = {}
+    heads = run([str(BIN / "powerpc-eabi-readelf"), "-SW", str(obj)]).stdout
+    for line in heads.splitlines():
+        m = re.match(r"\s*\[\s*(\d+)\]\s+(\S+)\s+(\S+)", line)
+        if m and m.group(3) == "NOBITS":
+            secs[m.group(1)] = m.group(2)
+    if not secs:
+        return {}
+    out: dict[str, list[str]] = {}
+    text = run([str(BIN / "powerpc-eabi-readelf"), "-sW", str(obj)]).stdout
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 8:
+            continue
+        try:
+            value, size, ndx = int(parts[1], 16), int(parts[2], 0), int(parts[6])
+        except ValueError:
+            continue
+        name = secs.get(parts[6]) if parts[6].isdigit() else None
+        if name is None and parts[6] in secs:
+            name = secs[parts[6]]
+        if name:
+            out.setdefault(name, []).append(f"{value:08X} {size:06X} {parts[7]}")
+    for key in out:
+        out[key].sort()
+    return out
+
+
 def score(module: str, unit: str, obj: Path | None = None) -> dict:
     paths = unit_paths(module, unit)
     obj = obj or paths["obj"]
@@ -619,6 +654,15 @@ def score(module: str, unit: str, obj: Path | None = None) -> dict:
             for i in range(twords):
                 if tdata[i * 4:i * 4 + 4] == cdata[i * 4:i * 4 + 4]:
                     matched_words += 1
+    # NOBITS sections (bss/sbss) have no bytes to compare; compare their symbol layout.
+    tn = nobits_symbols(target)
+    cn = nobits_symbols(obj)
+    for name, layout in tn.items():
+        if cn.get(name) != layout:
+            result["sections"][name] = "diff"
+            all_equal = False
+        else:
+            result["sections"][name] = "ok"
     tt = reloc_types(target)
     ct = reloc_types(obj)
     types_ok = tt == ct

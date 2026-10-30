@@ -224,6 +224,11 @@
  "auto_07_8026A360_data": [
   "-O4,p"
  ],
+ "auto_08_802DE940_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "auto_destroy_global_chain_text": [
   "-O4,p"
  ],
@@ -10762,6 +10767,11 @@
  "m10:_unresolved": [
   "-O4,p"
  ],
+ "m10:auto_05_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "m10:fn_13_1038": [
   "-O4,p"
  ],
@@ -10936,6 +10946,11 @@
  "m1:auto_04_00000000_data": [
   "-O4,p"
  ],
+ "m1:auto_05_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "m1:fn_5_10E0": [
   "-O4,p"
  ],
@@ -10963,6 +10978,11 @@
   "-O4,p"
  ],
  "m2:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "m2:auto_05_00000000_bss": [
   "-O4,p",
   "-sdata",
   "0"
@@ -13067,6 +13087,11 @@
  "m5:auto_04_00000000_data": [
   "-O4,p"
  ],
+ "m5:auto_05_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "m5:fn_9_170": [
   "-O4,p",
   "-sdata",
@@ -13102,6 +13127,11 @@
  ],
  "m6:_unresolved": [
   "-O4,p"
+ ],
+ "m6:auto_05_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ],
  "m6:fn_10_1078": [
   "-O4,p"
@@ -13140,6 +13170,11 @@
  "m7:_unresolved": [
   "-O4,p"
  ],
+ "m7:auto_04_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "m8:__init_cpp_exceptions": [
   "-O4,p",
   "-sdata",
@@ -13155,6 +13190,11 @@
   "-O4,p"
  ],
  "m8:auto_04_00000000_data": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "m8:auto_05_00000000_bss": [
   "-O4,p",
   "-sdata",
   "0"
@@ -15217,6 +15257,11 @@
   "-sdata",
   "0"
  ],
+ "mb05:auto_05_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "mb05:fn_17_160": [
   "-O4,p",
   "-sdata",
@@ -16137,6 +16182,11 @@
  "md0:_unresolved": [
   "-O4,p"
  ],
+ "md0:auto_04_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "md1:__init_cpp_exceptions": [
   "-O4,p",
   "-sdata",
@@ -16151,6 +16201,11 @@
  "md1:_unresolved": [
   "-O4,p"
  ],
+ "md1:auto_04_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "md2:__init_cpp_exceptions": [
   "-O4,p",
   "-sdata",
@@ -16164,6 +16219,11 @@
  ],
  "md2:_unresolved": [
   "-O4,p"
+ ],
+ "md2:auto_04_00000000_bss": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ],
  "sdk_amcstubs_AmcExi2Stubs_c": [
   "-O4,p"

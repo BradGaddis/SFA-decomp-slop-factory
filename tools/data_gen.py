@@ -253,6 +253,25 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
         return None, ["no objects"]
     externs: set[str] = set()
     bodies: list[str] = []
+    # .bss/.sbss hold no initialisers, and mwcc emits uninitialised globals in reverse
+    # declaration order, so the objects are declared backwards to get retail's layout.
+    is_bss = bool(section and section.startswith(".sbss")) or section == ".bss"
+    if is_bss:
+        out: list[str] = []
+        for obj in reversed(objs):
+            size = 0
+            for directive, value in expand(obj):
+                if directive == ".skip":
+                    size += parse_int(value) or 0
+                elif directive == ".balign":
+                    n = parse_int(value) or 4
+                    while size % n:
+                        size += 1
+                else:
+                    return None, [f"{obj['name']}: initialised data in a bss unit"]
+            prefix = "static " if obj["scope"] == "local" else ""
+            out.append(f"{prefix}u8 {obj['name']}[{size or 1}];")
+        return '\n'.join(['#include "types.h"', ""] + out) + "\n", []
     for obj in objs:
         rendered = word_object(obj)
         if rendered is None:
