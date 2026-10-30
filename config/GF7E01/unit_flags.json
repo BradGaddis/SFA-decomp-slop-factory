@@ -54,8 +54,14 @@
   "-opt",
   "nopeephole"
  ],
+ "auto_03_80107D6C_text": [
+  "-O4,p"
+ ],
  "auto_03_80115308_text": [
   "-O3,p"
+ ],
+ "auto_destroy_global_chain_text": [
+  "-O4,p"
  ],
  "auto_dtor_801EF350_text": [
   "-Cpp_exceptions",
@@ -4884,6 +4890,7 @@
   "on"
  ],
  "auto_fn_800D64A8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -9415,6 +9422,9 @@
   "-i",
   "src/sdk/gx"
  ],
+ "fn_8015B9D0": [
+  "-O4,p"
+ ],
  "fn_8015E63C": [
   "-O2,p"
  ],
@@ -9436,6 +9446,14 @@
  "fn_8017C3F0": [
   "-schedule",
   "off"
+ ],
+ "fn_8017D1E4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80181658": [
+  "-O4,p"
  ],
  "fn_801A1ADC": [
   "-use_lmw_stmw",
@@ -12039,6 +12057,270 @@
  "m9:fn_12_F4C4": [
   "-O4,p"
  ],
+ "mb01a:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:_epilog": [
+  "-O4,p"
+ ],
+ "mb01a:_prolog": [
+  "-O4,p"
+ ],
+ "mb01a:_unresolved": [
+  "-O4,p"
+ ],
+ "mb01a:fn_14_13E8": [
+  "-O4,p"
+ ],
+ "mb01a:fn_14_1A8": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_1E3C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_1EEC": [
+  "-O4,p"
+ ],
+ "mb01a:fn_14_2FC": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_306C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_310C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_33C8": [
+  "-O4,p"
+ ],
+ "mb01a:fn_14_348C": [
+  "-O4,p"
+ ],
+ "mb01a:fn_14_34B0": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_3510": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_35A4": [
+  "-O4,p"
+ ],
+ "mb01a:fn_14_35BC": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_360C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01a:fn_14_3C4": [
+  "-O4,p"
+ ],
+ "mb01b:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:_epilog": [
+  "-O4,p"
+ ],
+ "mb01b:_prolog": [
+  "-O4,p"
+ ],
+ "mb01b:_unresolved": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_160": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_1B4": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_22B4": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_22BC": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_22E8": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_2C74": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_2CAC": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_2CF8": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_338": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_38E0": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_38E8": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_394C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_3B54": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_3B5C": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_3B88": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_3BCC": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_3C38": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_3C48": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_4360": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_4364": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_454": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_4950": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_4958": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_4984": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_49CC": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_4D3C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_4D94": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_535C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_53C0": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb01b:fn_15_55B4": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_55BC": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_55E8": [
+  "-O4,p"
+ ],
+ "mb01b:fn_15_562C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:_epilog": [
+  "-O4,p"
+ ],
+ "mb02:_prolog": [
+  "-O4,p"
+ ],
+ "mb02:_unresolved": [
+  "-O4,p"
+ ],
+ "mb02:fn_16_13F0": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:fn_16_160": [
+  "-O4,p"
+ ],
+ "mb02:fn_16_1848": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:fn_16_1B8": [
+  "-O4,p"
+ ],
+ "mb02:fn_16_1E70": [
+  "-O4,p"
+ ],
+ "mb02:fn_16_217C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:fn_16_2458": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:fn_16_384": [
+  "-O4,p"
+ ],
+ "mb02:fn_16_640": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb02:fn_16_994": [
+  "-O4,p"
+ ],
  "mb05:fn_17_160": [
   "-O4,p",
   "-sdata",
@@ -12136,6 +12418,91 @@
   "0"
  ],
  "mb05:fn_17_B548": [
+  "-O4,p"
+ ],
+ "mb10a:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:_epilog": [
+  "-O4,p"
+ ],
+ "mb10a:_prolog": [
+  "-O4,p"
+ ],
+ "mb10a:_unresolved": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_164": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_2BDC": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_3230": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_327C": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_3570": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_37EC": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_382C": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_3C48": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_47A4": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_49B4": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_52D8": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_5B48": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_5B88": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_5DA8": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_5DF4": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "mb10a:fn_18_5E3C": [
+  "-O4,p"
+ ],
+ "mb10a:fn_18_AB8": [
   "-O4,p"
  ],
  "mbg0:fn_19_1014": [
@@ -12668,6 +13035,48 @@
   "0",
   "-use_lmw_stmw",
   "off"
+ ],
+ "md0:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "md0:_epilog": [
+  "-O4,p"
+ ],
+ "md0:_prolog": [
+  "-O4,p"
+ ],
+ "md0:_unresolved": [
+  "-O4,p"
+ ],
+ "md1:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "md1:_epilog": [
+  "-O4,p"
+ ],
+ "md1:_prolog": [
+  "-O4,p"
+ ],
+ "md1:_unresolved": [
+  "-O4,p"
+ ],
+ "md2:__init_cpp_exceptions": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "md2:_epilog": [
+  "-O4,p"
+ ],
+ "md2:_prolog": [
+  "-O4,p"
+ ],
+ "md2:_unresolved": [
+  "-O4,p"
  ],
  "sdk_amcstubs_AmcExi2Stubs_c": [
   "-O3,p"
