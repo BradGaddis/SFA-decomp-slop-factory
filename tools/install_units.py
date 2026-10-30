@@ -62,7 +62,12 @@ def stage(units: list[dict], check: bool) -> list[str]:
         if not src.is_file():
             problems.append(f"{u['unit']}: source missing {src}")
             continue
-        dest = src_root / f"{u['unit']}.c"
+        # A unit named "m4:fn_8_16C" belongs to REL module m4 and lives in that
+        # module's source directory; the extension is kept so C++ units stay .cp.
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "", u["unit"]
+        dest = (src_root / module if module else src_root) / f"{stem}{src.suffix or '.c'}"
         if u.get("compiler"):
             mw[u["unit"]] = u["compiler"]
         if u.get("flags"):
@@ -71,6 +76,7 @@ def stage(units: list[dict], check: bool) -> list[str]:
             post[u["unit"]] = u["post"]
         if check:
             continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dest)
     if check:
         return problems

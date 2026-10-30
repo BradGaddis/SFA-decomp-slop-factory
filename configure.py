@@ -364,6 +364,18 @@ def discover_main_units() -> List[Object]:
         return []
     units = []
     sources = sorted(src_root.glob("*.c")) + sorted(src_root.glob("*.cp"))
+    # REL modules keep their sources beside the executable's, one directory per
+    # module (src/GF7E01/m4/fn_8_16C.c). A REL source replaces that unit's split
+    # assembly exactly as a main source does; the unit is resolved by name when
+    # the module is linked, so the stem must be the module's split unit name.
+    module_sources = []
+    for sub in sorted(p for p in src_root.iterdir() if p.is_dir()):
+        if sub.name in ("sdk", "include", "__pycache__"):
+            continue
+        if not (Path("config") / config.version / sub.name / "splits.txt").is_file():
+            continue
+        module_sources += [(sub.name, f) for f in
+                           sorted(sub.glob("*.c")) + sorted(sub.glob("*.cp"))]
     for cfile in sources:
         renames = EXTAB_RENAMES.get(cfile.stem)
         postprocess = None
@@ -385,6 +397,20 @@ def discover_main_units() -> List[Object]:
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
             mw_version=UNIT_MW.get(cfile.stem),
             postprocess=postprocess,
+        ))
+    seen = {u.name for u in units}
+    for module, cfile in module_sources:
+        if cfile.stem in seen:
+            sys.exit(f"duplicate object name {cfile.stem} "
+                     f"(src/{config.version}/{module})")
+        seen.add(cfile.stem)
+        key = f"{module}:{cfile.stem}"
+        units.append(Object(
+            Matching, cfile.stem, source=cfile.name,
+            src_dir=str(cfile.parent.relative_to(Path("."))),
+            extra_cflags=UNIT_FLAGS.get(key) or UNIT_FLAGS.get(cfile.stem),
+            mw_version=UNIT_MW.get(key) or UNIT_MW.get(cfile.stem),
+            postprocess=UNIT_POST.get(key) or UNIT_POST.get(cfile.stem),
         ))
     return units
 
