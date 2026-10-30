@@ -9990,6 +9990,11 @@
   "-opt",
   "nopropagation"
  ],
+ "fn_801B9C2C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "fn_801CB0FC": [
   "-O4,p"
  ],
