@@ -23,6 +23,9 @@
  "TRKInterruptHandler": [
   "*"
  ],
+ "TRKInterruptHandlerEnableInterrupts": [
+  "TRKInterruptHandlerEnableInterrupts"
+ ],
  "TRKLoadContext": [
   "*"
  ],
@@ -52,6 +55,12 @@
  ],
  "fn_8014ACD4": [
   "fn_8014ACD4"
+ ],
+ "fn_8015BD90": [
+  "fn_8015BD90"
+ ],
+ "fn_8015BDE0": [
+  "fn_8015BDE0"
  ],
  "fn_8016EE34": [
   "*"
