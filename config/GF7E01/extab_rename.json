@@ -314,11 +314,27 @@
  "auto_fn_800E8EEC_text": [
   "@9=@etb_80007E10"
  ],
+ "auto_fn_800ECFE8_text": [
+  "@5=@etb_80007EF8",
+  "@6=@eti_8000C9F4"
+ ],
+ "auto_fn_800EE1CC_text": [
+  "@5=@etb_80007F28",
+  "@6=@eti_8000CA3C"
+ ],
  "auto_fn_800F29A0_text": [
   "@5=@etb_80008000"
  ],
+ "auto_fn_800F4EF8_text": [
+  "@5=@etb_80008040",
+  "@6=@eti_8000CBE0"
+ ],
  "auto_fn_800F55E8_text": [
   "@7=@etb_80008068"
+ ],
+ "auto_fn_800F5F20_text": [
+  "@5=@etb_80008080",
+  "@6=@eti_8000CC40"
  ],
  "auto_fn_800F66DC_text": [
   "@7=@etb_800080B0"
