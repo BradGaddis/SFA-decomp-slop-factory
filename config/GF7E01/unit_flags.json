@@ -545,6 +545,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_80014A4C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_80014E84_text": [
   "-Cpp_exceptions",
   "on"
@@ -2797,6 +2802,9 @@
  "fn_13_30C8": [
   "-O4,p"
  ],
+ "fn_19_9340": [
+  "-O4,p"
+ ],
  "fn_801332C4": [
   "-opt",
   "nopeephole"
@@ -2864,6 +2872,9 @@
   "-i",
   "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/mtx",
   "-D__GEKKO__",
+  "-O4,p"
+ ],
+ "fn_8013B160": [
   "-O4,p"
  ],
  "fn_8013C314": [
@@ -2942,6 +2953,9 @@
   "-Isrc",
   "-i",
   "src/sdk"
+ ],
+ "fn_80144064": [
+  "-O4,p"
  ],
  "fn_80144154": [
   "-O1,p"
@@ -3267,6 +3281,9 @@
  "fn_8014DF58": [
   "-O4,p"
  ],
+ "fn_8014E814": [
+  "-O4,p"
+ ],
  "fn_8014E8EC": [
   "-i",
   "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
@@ -3279,6 +3296,9 @@
   "-D__GEKKO__",
   "-i",
   "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "fn_8014EA04": [
   "-O4,p"
  ],
  "fn_8014EF20": [
@@ -3303,6 +3323,9 @@
  "fn_80151548": [
   "-O4,p"
  ],
+ "fn_801515FC": [
+  "-O4,p"
+ ],
  "fn_80151A08": [
   "-O4,p"
  ],
@@ -3313,6 +3336,9 @@
   "-O4,p"
  ],
  "fn_80152150": [
+  "-O4,p"
+ ],
+ "fn_801521DC": [
   "-O4,p"
  ],
  "fn_80152E30": [
@@ -3344,6 +3370,12 @@
   "-O4,p"
  ],
  "fn_80153108": [
+  "-O4,p"
+ ],
+ "fn_80153250": [
+  "-O4,p"
+ ],
+ "fn_80153394": [
   "-O4,p"
  ],
  "fn_80153A34": [
@@ -4160,6 +4192,9 @@
   "-O4,p"
  ],
  "fn_801DB3FC": [
+  "-O4,p"
+ ],
+ "fn_801DE568": [
   "-O4,p"
  ],
  "fn_801DF584": [
