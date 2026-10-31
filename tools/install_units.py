@@ -389,10 +389,33 @@ def refresh_queue() -> None:
                    capture_output=True, check=False)
 
 
+def split_inputs_newer() -> bool:
+    """True when the split inputs changed since build/<ver>/config.json was written.
+
+    Re-splitting is only meaningful when the symbols or split definitions moved. Installing a
+    source changes neither, and a split costs minutes while the install gate runs it per batch —
+    which is why a bisecting install took an hour for six units.
+    """
+    produced = ROOT / "build" / VERSION / "config.json"
+    if not produced.is_file():
+        return True
+    stamp = produced.stat().st_mtime
+    inputs = [ROOT / "config" / "GF7E01" / "config.yml",
+              ROOT / "config" / "GF7E01" / "symbols.txt",
+              ROOT / "config" / "GF7E01" / "splits.txt"]
+    for module in (ROOT / "config" / "GF7E01").iterdir():
+        if module.is_dir():
+            inputs += [module / "symbols.txt", module / "splits.txt"]
+    return any(p.is_file() and p.stat().st_mtime > stamp for p in inputs)
+
+
 def gate() -> int:
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
-    print("  split", flush=True)
-    run([str(dtk), "dol", "split", "config/GF7E01/config.yml", f"build/{VERSION}"])
+    if split_inputs_newer():
+        print("  split", flush=True)
+        run([str(dtk), "dol", "split", "config/GF7E01/config.yml", f"build/{VERSION}"])
+    else:
+        print("  split (unchanged, skipped)", flush=True)
     print("  configure", flush=True)
     run([sys.executable, "configure.py"])
     print("  build", flush=True)
@@ -460,6 +483,40 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         stale = Path("build") / VERSION / sub / f"{stem}.o"
         if stale.is_file():
             stale.unlink()
+    # Fail-fast preflight: a symbol a verified unit references but nothing in the tree defines
+    # turns into a link error minutes later, after a split and a full build. Say it now.
+    declared: set[str] = set()
+    for sym_file in [ROOT / "config" / "GF7E01" / "symbols.txt"] + sorted(
+            (ROOT / "config" / "GF7E01").glob("*/symbols.txt")):
+        if sym_file.is_file():
+            for line in sym_file.read_text(errors="replace").splitlines():
+                name = line.split("=")[0].strip()
+                if name and not name.startswith("//"):
+                    declared.add(name)
+    batch_defs: set[str] = set()
+    missing: list[str] = []
+    for u in verified:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        if not obj.is_file():
+            continue
+        batch_defs |= M.defined_symbols(obj)
+    for u in verified:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        if not obj.is_file():
+            continue
+        for ref in M.referenced_symbols(obj):
+            if ref not in declared and ref not in batch_defs:
+                missing.append(f"{stem} -> {ref}")
+    if missing:
+        print("  preflight: undefined after this batch (likely link failure):", flush=True)
+        for m in missing[:10]:
+            print(f"    {m}", flush=True)
     print(f"installing {len(verified)} unit(s)", flush=True)
     try:
         rc = gate()
