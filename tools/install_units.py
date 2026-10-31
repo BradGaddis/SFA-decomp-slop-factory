@@ -257,10 +257,19 @@ def verify(units: list[dict]) -> list[dict]:
                                  capture_output=True, text=True).stdout
             names = [line.split()[2] for line in out.splitlines()
                      if len(line.split()) >= 3 and line.split()[1] in ("T", "W")]
-            if len(names) == 1 and names[0] != stem:
+            # Compare against the retail object's symbols, not the unit name: a unit called
+            # auto_fn_80107660_text is supposed to define fn_80107660.
+            retail_obj = M.unit_paths(module, stem)["retail"]
+            want: list[str] = []
+            if retail_obj.is_file():
+                out2 = subprocess.run([str(nm), "--defined-only", str(retail_obj)],
+                                      capture_output=True, text=True).stdout
+                want = [line.split()[2] for line in out2.splitlines()
+                        if len(line.split()) >= 3 and line.split()[1] in ("T", "W")]
+            if len(names) == 1 and want and names[0] not in want:
                 shim = ROOT / "build" / "scratch" / "shim" / f"{stem}{src.suffix or '.c'}"
                 shim.parent.mkdir(parents=True, exist_ok=True)
-                shim.write_text(f"#define {names[0]} {stem}\n" + src.read_text())
+                shim.write_text(f"#define {names[0]} {want[0]}\n" + src.read_text())
                 ok2, _ = M.build(shim, obj, u.get("compiler") or "GC/1.3", flags)
                 if ok2:
                     u["src"] = str(shim)
