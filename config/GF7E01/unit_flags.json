@@ -2734,6 +2734,7 @@
   "on"
  ],
  "auto_fn_8005EFCC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -6817,44 +6818,7 @@
   "on"
  ],
  "auto_fn_8011D944_text": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
   "-O4,p",
-  "-inline",
-  "auto",
-  "-pragma",
-  "cats off",
-  "-pragma",
-  "warn_notinlined off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-RTTI",
-  "off",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-use_lmw_stmw",
-  "on",
-  "-i",
-  "include",
-  "-i",
-  "build/GF7E01/include",
-  "-DBUILD_VERSION=0",
-  "-DVERSION_GF7E01",
-  "-DNDEBUG=1",
-  "-lang=c",
   "-Cpp_exceptions",
   "on"
  ],
@@ -10238,6 +10202,9 @@
  "fn_80182E08": [
   "-O4,p"
  ],
+ "fn_8018507C": [
+  "-O4,p"
+ ],
  "fn_80185EA8": [
   "-O4,p"
  ],
@@ -10251,6 +10218,12 @@
   "-O4,p"
  ],
  "fn_80188110": [
+  "-O4,p"
+ ],
+ "fn_8018916C": [
+  "-O4,p"
+ ],
+ "fn_8018989C": [
   "-O4,p"
  ],
  "fn_8018CE8C": [
@@ -10312,6 +10285,9 @@
   "-O4,p"
  ],
  "fn_801ADC44": [
+  "-O4,p"
+ ],
+ "fn_801ADC90": [
   "-O4,p"
  ],
  "fn_801B028C": [

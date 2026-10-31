@@ -80,7 +80,7 @@ def sections(obj: Path) -> dict[str, int]:
     sizes: dict[str, int] = {}
     for line in out.splitlines():
         t = line.split()
-        if len(t) > 6 and t[2].startswith("."):
+        if len(t) > 6 and (t[2].startswith(".") or t[2] in ("extab", "extabindex")):
             try:
                 sizes[t[2]] = int(t[6], 16)
             except ValueError:
@@ -124,7 +124,10 @@ def classify(module: str, unit: str, size: int, funcs: int, compiler: str) -> di
     secs = sections(obj)
     refs = referenced_data(obj)
     syms = symbols(obj)
-    extab = 1 if secs.get("extab") or secs.get("extabindex") else 0
+    # readelf names the sections .extab/.extabindex; the bare names never match, so
+    # this classification used to report extab=0 for every unit.
+    extab = 1 if secs.get(".extab") or secs.get(".extabindex") \
+        or secs.get("extab") or secs.get("extabindex") else 0
     jump = 1 if any(r.startswith("jumptable_") for r in refs) else 0
     owned = [s for s in (".data", ".rodata", ".bss", ".sdata", ".sdata2", ".sbss", ".sbss2")
              if secs.get(s)]
