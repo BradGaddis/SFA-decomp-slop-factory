@@ -38,6 +38,20 @@ def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
     entries = json.loads(path.read_text())
     if not isinstance(entries, list):
         raise ValueError("manifest must be a JSON list")
+    # Two installs cannot run at once (they rewrite the generated config), and a blocking wait
+    # here looks like a hung tool. Report the contention instead so the wave retries in a minute.
+    import fcntl
+
+    lock_path = ROOT / "build" / "scratch" / "install.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {"manifest": paths.relative(path), "entries": len(entries), "busy": True,
+                    "summary": "another install holds the tree; retry when it finishes",
+                    "rejected": [], "log_tail": []}
+        fcntl.flock(lock, fcntl.LOCK_UN)
     cmd = [sys.executable, "tools/install_units.py", "--manifest", str(path)]
     if apply:
         cmd.append("--apply")
@@ -57,7 +71,25 @@ def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
 
 
 def gate_check() -> dict:
-    """Run the only truth this project has: the 23-file hash comparison."""
+    """Run the only truth this project has: the 23-file hash comparison.
+
+    An install that is mid-flight (another wave's batch, or this one's own build) leaves the
+    artifacts and the generated config out of step, and the gate then fails for every file. That
+    is not a broken tree, and reporting it as 20 failures sends a wave chasing a phantom. The
+    install lock tells the two apart.
+    """
+    import fcntl
+
+    lock_path = ROOT / "build" / "scratch" / "install.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {"green": None, "busy": True, "failed": [], "passed": 0,
+                    "log_tail": ["an install is in progress; the gate cannot judge the tree "
+                                 "until it finishes. Retry, or use the wave's own install result."]}
+        fcntl.flock(lock, fcntl.LOCK_UN)
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     rc, out = _run([str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], timeout=600)
     # dtk colours its verdicts; strip the escapes or every line is unclassifiable.

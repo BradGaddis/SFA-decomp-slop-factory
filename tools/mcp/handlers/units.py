@@ -2,6 +2,8 @@
 """Unit-level work: what a unit is, whether it can be attempted, how it scores."""
 from __future__ import annotations
 
+import sys
+
 import db
 import knowledge
 import match as M
@@ -283,3 +285,62 @@ def joined_score(units: list[str], source: str, compiler: str = "",
         "relocation_deltas": bad_rels[:limit],
         "candidate": paths.relative(obj) if str(obj).startswith(str(paths.ROOT)) else str(obj),
     }
+
+
+def unit_diff(unit: str, source: str, compiler: str | None = None,
+              flags: list[str] | None = None, limit: int = 25) -> dict:
+    """Where the candidate and retail instructions diverge, with both sides side by side.
+
+    A percentage says how much is wrong; this says which instruction. The unit's registered
+    post steps are applied first, so a relocation delta is a real target difference and not the
+    private pool symbol the build would have retargeted.
+    """
+    import json as _json
+    import subprocess as _sp
+    import tempfile
+    from pathlib import Path as _Path
+
+    import insn_diff
+
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    src = paths.input_path(source)
+    if not src.is_file():
+        raise ValueError(f"source does not exist: {paths.relative(src)}")
+    conf = paths.ROOT / "config" / "GF7E01"
+    try:
+        mw = _json.loads((conf / "unit_mw.json").read_text())
+        fl = _json.loads((conf / "unit_flags.json").read_text())
+    except Exception:
+        mw, fl = {}, {}
+    comp = compiler or mw.get(name) or "GC/1.3"
+    opts = list(flags or fl.get(name) or ["-O4,p"])
+    obj = _Path(tempfile.mkdtemp(prefix="diff-")) / f"{name}.o"
+    ok, log = M.build(src, obj, comp, opts)
+    if not ok:
+        return {"built": False, "compiler": comp, "flags": opts, "error": log[-1200:]}
+    retail = M.unit_paths(module, name)["retail"]
+    # Mirror the build: without this a unit that legitimately retargets a private pool constant
+    # or a compiler runtime helper reports relocations that the build would have fixed.
+    sub = "src" if module == "main" else f"{module}/src"
+    build_path = f"build/GF7E01/{sub}/{name}.o"
+    try:
+        post = _json.loads((conf / "unit_post.json").read_text()).get(name)
+    except Exception:
+        post = None
+    ran_post = False
+    if post:
+        cmd = post.replace(build_path, str(obj)).replace("$python", sys.executable)
+        _sp.run(cmd, shell=True, capture_output=True, check=False, cwd=paths.ROOT)
+        ran_post = True
+    else:
+        auto = paths.ROOT / "tools" / "autopost.py"
+        if auto.is_file():
+            _sp.run([sys.executable, str(auto), str(obj)], capture_output=True, check=False,
+                    cwd=paths.ROOT)
+    result = insn_diff.diff(obj, retail, limit)
+    result["built"] = True
+    result["compiler"] = comp
+    result["flags"] = opts
+    result["post_step_applied"] = ran_post
+    return result

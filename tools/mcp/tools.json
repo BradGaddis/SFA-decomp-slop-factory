@@ -609,6 +609,41 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "unit_diff",
+   "impl": "handlers.units:unit_diff",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Instruction-level blame for one source against its retail object: builds with the unit's registered compiler/flags, applies the unit's post steps, then prints the first N diverging words with both sides' instructions, the text percentage and the relocation deltas.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "source"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
