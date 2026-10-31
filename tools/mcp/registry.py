@@ -30,6 +30,7 @@ class RegistryError(Exception):
 
 
 _LOADED: dict | None = None
+_STAMP: tuple | None = None
 
 
 def manifest() -> dict:
@@ -88,9 +89,21 @@ def _check_tool(tool: dict, seen: set[str], problems: list[str]) -> None:
 
 
 def load() -> dict:
-    """Parse, validate and import the manifest. Raises RegistryError with every issue."""
-    global _LOADED
-    if _LOADED is not None:
+    """Parse, validate and import the manifest. Raises RegistryError with every issue.
+
+    A long-lived server must not serve a stale tool list: a wave that adds a tool should be able
+    to use it without restarting the process, and a tool that was removed must stop being
+    callable. The manifest's mtime (plus its size) is the cheap check; handlers are re-imported
+    only when it changes.
+    """
+    global _LOADED, _STAMP
+    stamp = None
+    try:
+        st = MANIFEST.stat()
+        stamp = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        pass
+    if _LOADED is not None and stamp == _STAMP:
         return _LOADED
     data = manifest()
     problems: list[str] = []
@@ -122,7 +135,14 @@ def load() -> dict:
         tool["fn"] = _impl(tool["impl"])
     for res in resources:
         res["fn"] = _impl(res["impl"])
+    for tool in tools:
+        # Import handlers afresh when the manifest changes, so an edited handler is picked up
+        # with the tool entry that points at it.
+        mod_name = tool["impl"].split(":")[0]
+        if mod_name in sys.modules:
+            importlib.reload(sys.modules[mod_name])
     _LOADED = {"server": server, "tools": tools, "resources": resources}
+    _STAMP = stamp
     return _LOADED
 
 

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Promotion and gate: the mutating end of the pipeline.
+
+Everything else the server exposes is read-only or a compile; these three are the operations
+that change the tree, and they are the ones a wave must not run for itself. Routing them through
+the server means one process installs at a time, every result is recorded, and a wave that asks
+for an install gets the gate's own verdict instead of guessing.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import paths
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def _run(cmd: list[str], timeout: int = 3600) -> tuple[int, str]:
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    return proc.returncode, (proc.stdout + proc.stderr)
+
+
+def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
+    """Install a wave manifest through the single promotion gate.
+
+    The manifest is a list of {unit, src, compiler, flags[, module][, post]}. Units are verified
+    against their retail object, installed in bisecting batches, and every batch is confirmed by
+    the 23-file hash gate. A rejected unit is reported with the reason rather than silently
+    dropped, because the reason is the wave's next task.
+    """
+    path = paths.input_path(manifest)
+    if not path.is_file():
+        raise ValueError(f"manifest does not exist: {paths.relative(path)}")
+    entries = json.loads(path.read_text())
+    if not isinstance(entries, list):
+        raise ValueError("manifest must be a JSON list")
+    cmd = [sys.executable, "tools/install_units.py", "--manifest", str(path)]
+    if apply:
+        cmd.append("--apply")
+    if limit:
+        cmd += ["--limit", str(limit)]
+    rc, out = _run(cmd)
+    installed = [line for line in out.splitlines() if "installed" in line]
+    dropped = [line.strip() for line in out.splitlines() if line.strip().startswith("drop ")]
+    return {
+        "manifest": paths.relative(path),
+        "entries": len(entries),
+        "returncode": rc,
+        "summary": installed[-1].strip() if installed else "",
+        "rejected": dropped,
+        "log_tail": out.splitlines()[-40:],
+    }
+
+
+def gate_check() -> dict:
+    """Run the only truth this project has: the 23-file hash comparison."""
+    dtk = ROOT / "build" / "tools" / "bin" / "dtk"
+    rc, out = _run([str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], timeout=600)
+    # dtk colours its verdicts; strip the escapes or every line is unclassifiable.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", out)
+    bad = [line.strip() for line in plain.splitlines() if "FAILED" in line]
+    ok = [line.strip() for line in plain.splitlines() if line.rstrip().endswith("OK")]
+    return {"returncode": rc, "green": rc == 0 and not bad, "failed": bad,
+            "passed": len(ok), "log_tail": out.splitlines()[-10:]}
+
+
+def manifest_merge(manifests: list[str], out: str, skip_existing: bool = False) -> dict:
+    """Merge wave manifests and resolve unit names against the current tree."""
+    paths_in = [str(paths.input_path(m)) for m in manifests]
+    out_path = paths.input_path(out)
+    cmd = [sys.executable, "tools/manifest_resolve.py", "--out", str(out_path)]
+    if skip_existing:
+        cmd.append("--skip-existing")
+    cmd += paths_in
+    rc, log = _run(cmd)
+    entries = json.loads(out_path.read_text()) if out_path.is_file() else []
+    return {"returncode": rc, "out": paths.relative(out_path), "units": len(entries),
+            "unit_names": [u["unit"] for u in entries], "log_tail": log.splitlines()[-10:]}
+
+
+def twin_scan(limit: int = 40) -> dict:
+    """Units that are byte- or name-twins of an already matched unit (free promotions)."""
+    rc, out = _run([sys.executable, "tools/twin_harvest.py", "--check"], timeout=1800)
+    rc2, out2 = _run([sys.executable, "tools/dup_harvest.py", "--check"], timeout=1800)
+    return {
+        "masked_reloc_twins": [l.strip() for l in out.splitlines() if l.strip().startswith("main:")
+                               or l.strip().startswith("m")][:limit],
+        "exact_text_twins": out2.strip().splitlines()[-1] if out2.strip() else "",
+    }

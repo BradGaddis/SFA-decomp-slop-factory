@@ -27,6 +27,23 @@ def contained(path: Path | str) -> Path:
     return p
 
 
+# Waves work outside the repo and hand back manifests and sources from the agreed exchange
+# directories. Those are inputs, never destinations: nothing is written there by the server.
+EXCHANGE = (Path("/var/tmp"), Path("/tmp/opencode"))
+
+
+def input_path(path: Path | str) -> Path:
+    """Resolve a read-only input, allowing the wave exchange directories."""
+    p = Path(path)
+    p = (p if p.is_absolute() else ROOT / p).resolve()
+    if p == ROOT or ROOT in p.parents:
+        return p
+    for base in EXCHANGE:
+        if p == base or base in p.parents:
+            return p
+    raise ValueError(f"path is neither in the project nor in an exchange directory: {path}")
+
+
 def relative(path: Path | str) -> str:
     try:
         return str(contained(path).relative_to(ROOT))
