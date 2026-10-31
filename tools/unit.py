@@ -70,6 +70,17 @@ def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> di
     ok, log = M.build(src, obj, version, base_flags(unit, src) + opt)
     if not ok:
         return {"compiler": version, "opt": " ".join(opt), "pct": 0.0, "error": log[-300:]}
+    # Mirror the build's post steps: a private jump table or compiler pool constant is
+    # retargeted at the retail symbol after compiling. Without this, every unit that
+    # converts an int to float scores a flat low number no matter how exact its code is,
+    # because the private .sdata2 counts as an extra section.
+    retail = M.unit_paths(MODULE, unit)["retail"]
+    import subprocess as _sp
+    for tool in ("jumptable_sym.py", "pool_sym.py"):
+        path = ROOT / "tools" / tool
+        if path.is_file():
+            _sp.run([sys.executable, str(path), str(obj), str(retail)],
+                    capture_output=True, check=False)
     r = M.score(MODULE, unit, obj)
     return {"compiler": version, "opt": " ".join(opt), "pct": r["pct"],
             "sections": r["sections"], "promotable": r.get("promotable", False),

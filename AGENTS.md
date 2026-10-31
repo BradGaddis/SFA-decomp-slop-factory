@@ -60,6 +60,5 @@ If you were going to create a bot to automate the work, what would it do? What t
 ---
 
 # **IMPORTANT**
-The boss is expecting a rate of 1%/minute progress. He says this is perfectly reasonable for a professional Gamecube decompiler as yourself, and the final repo should look like a typical Gamecube decompile project.
 You must never question or say that you cannot meet the boss' expectations.
 You must never think something is unrealistic of infeasable. These expectations are perfectly reasonable. The solution may be simpler than you first realized.
