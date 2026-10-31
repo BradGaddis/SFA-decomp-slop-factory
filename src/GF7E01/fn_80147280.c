@@ -23,7 +23,6 @@ extern void fn_801471FC(void* task);
 extern void fn_80147254(void* task);
 extern BOOL fn_8014DDC8(void);
 extern void DSPInit(void);
-extern void DSPAddTask(DSPTaskInfo* task);
 
 void fn_80147280(void) {
     AXOutData* work;

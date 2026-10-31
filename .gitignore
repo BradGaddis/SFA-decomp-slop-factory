@@ -82,3 +82,4 @@ build.ninja
 scratch/cand/
 scratch/e1/out/
 scratch/analysis/out_e4/
+.ninja_lock
