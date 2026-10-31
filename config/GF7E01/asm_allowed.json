@@ -17,6 +17,12 @@
  "OSEnableInterrupts": [
   "*"
  ],
+ "OSGetTick": [
+  "OSGetTick"
+ ],
+ "OSGetTime": [
+  "OSGetTime"
+ ],
  "OSRestoreInterrupts": [
   "*"
  ],

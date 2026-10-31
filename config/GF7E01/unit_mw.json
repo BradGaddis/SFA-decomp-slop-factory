@@ -12,6 +12,8 @@
  "MWTRACE": "GC/1.0",
  "OSDisableInterrupts": "GC/1.2.5n",
  "OSEnableInterrupts": "GC/1.0",
+ "OSGetTick": "GC/1.3",
+ "OSGetTime": "GC/1.3",
  "OSRestoreInterrupts": "GC/1.2.5n",
  "TRKInitializeIntDrivenUART": "GC/1.3",
  "TRKInterruptHandlerEnableInterrupts": "GC/1.0",
