@@ -58,6 +58,21 @@ def main(argv: list[str]) -> int:
             if not isinstance(units, list) or not units:
                 seen[name] = sig
                 continue
+            # Drop units that already have a source: re-installing them costs a full gate
+            # each and a stale manifest would otherwise be bisected every poll.
+            pending = []
+            for u in units:
+                module, _, stem = str(u.get("unit", "")).rpartition(":")
+                if not stem:
+                    module, stem = "main", str(u.get("unit", ""))
+                d = ROOT / "src" / "GF7E01" / ("" if module in ("main", "") else module)
+                if (d / f"{stem}.c").exists() or (d / f"{stem}.cp").exists():
+                    continue
+                pending.append(u)
+            if not pending:
+                seen[name] = sig
+                continue
+            units = pending
             print(f"[watch] {name}: {len(units)} unit(s)", flush=True)
             subprocess.run([sys.executable, str(ROOT / "tools" / "install_units.py"),
                             "--manifest", name, "--apply"], cwd=ROOT, check=False)

@@ -421,6 +421,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
+    # Two installs must never run at once: they both rewrite the generated config files
+    # (and objdiff.json), and interleaved writes corrupt them. Serialise on a lock file.
+    lock_path = ROOT / "build" / "scratch" / "install.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    lock = open(lock_path, "w")
+    try:
+        import fcntl
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    except Exception:
+        pass
     units = json.loads(Path(args.manifest).read_text())
     check = not args.apply
     if not check:
