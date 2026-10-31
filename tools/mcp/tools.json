@@ -486,6 +486,34 @@
     },
     "additionalProperties": false
    }
+  },
+  {
+   "name": "family_scan",
+   "impl": "handlers.families:family_scan",
+   "side_effect": "compute",
+   "timeout_s": 1800,
+   "description": "Group unmatched units by identical size and instruction skeleton. One source spelling closes every member of a family, so a family is the cheapest multi-unit win. Filter by module and size band.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "module": {
+      "type": "string"
+     },
+     "min_size": {
+      "type": "integer"
+     },
+     "max_size": {
+      "type": "integer"
+     },
+     "min_members": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
