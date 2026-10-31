@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -290,6 +291,8 @@ def verify(units: list[dict]) -> list[dict]:
             print(f"  drop {u['unit']}: no such unit in the current split")
             continue
         if not ok:
+            if os.environ.get("INSTALL_DEBUG"):
+                print(f"--- {u['unit']} compile log ---\n{_log[-1500:]}")
             print(f"  drop {u['unit']}: does not compile")
             continue
         # Mirror the build: the unit may legitimately need the structural retargets
@@ -298,8 +301,14 @@ def verify(units: list[dict]) -> list[dict]:
             # The manifest's post step targets the real build path; run the same command
             # against the verification object so data_extern/pool_sym units are scored the
             # way the build will produce them.
-            import re as _re
-            cmd = _re.sub(r"\S*" + _re.escape(stem) + r"\.o", str(obj), u["post"])
+            # Replace only the *candidate* path. A regex over every "<stem>.o" also rewrote
+            # the retail path in the same command, so the post step compared the object with
+            # itself and silently did nothing.
+            cmd = u["post"]
+            for prefix in (f"build/{VERSION}/src/", f"build/{VERSION}/main/src/"):
+                cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
+            for mod_prefix in (f"build/{VERSION}/{module}/src/",):
+                cmd = cmd.replace(f"{mod_prefix}{stem}.o", str(obj))
             cmd = cmd.replace("$python", sys.executable)
             subprocess.run(cmd, shell=True, capture_output=True, check=False,
                            cwd=ROOT)
@@ -429,6 +438,18 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     if not verified:
         print("nothing verified; refusing to install")
         return [], False
+    # A previous attempt may have been rolled back after ninja had already recorded the
+    # object as built, leaving .ninja_log claiming a file that the rollback deleted. ninja then
+    # skips the compile and the link fails with "Specified file ... not found", which looks
+    # like a broken unit and sends the batch into a pointless bisection. Force the compile.
+    for u in verified:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        sub = "src" if module in ("main", "") else f"{module}/src"
+        stale = Path("build") / VERSION / sub / f"{stem}.o"
+        if stale.is_file():
+            stale.unlink()
     print(f"installing {len(verified)} unit(s)", flush=True)
     try:
         rc = gate()

@@ -18,6 +18,7 @@ per-function percentage reduces to for straight-line code.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -44,7 +45,20 @@ CFLAGS = [
     "-pragma", "cats off", "-pragma", "warn_notinlined off", "-maxerrors", "1",
     "-nosyspath", "-RTTI", "off", "-fp_contract", "on", "-str", "reuse",
     "-multibyte", "-use_lmw_stmw", "on", "-DNDEBUG=1", "-i", str(ROOT / "include"),
+    # The project's unit rule passes the same include set (libc for stdarg/stdio, src/sdk for
+    # the reconstructed SDK headers, src for shared local headers). Without them a source that
+    # the build compiles fails here on `#include <stdarg.h>` and the unit is dropped as
+    # "does not compile" even though it is exact.
+    "-i", str(ROOT / "include" / "libc"), "-i", str(ROOT / "src"),
+    "-i", str(ROOT / "src" / "sdk"), "-i", str(ROOT / "src" / "sdk" / "gx"),
+    "-i", str(ROOT / "build" / "GF7E01" / "include"),
 ]
+# Each SDK library's sources include their private headers by bare name ("__card.h",
+# "OSPrivate.h"), so a reconstructed unit needs that library's directory on the include path
+# exactly as the shipped translation unit did.
+for _d in sorted((ROOT / "src" / "sdk").iterdir()) if (ROOT / "src" / "sdk").is_dir() else []:
+    if _d.is_dir():
+        CFLAGS += ["-i", str(_d)]
 
 MW_VERSIONS = ["GC/2.6", "GC/1.3.2", "GC/1.2.5n", "GC/2.0", "GC/1.3"]
 
@@ -401,7 +415,15 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         i = flags.index("-Cpp_exceptions")
         flags[i + 1] = "on"
     cmd = [str(WIBO), str(exe), *flags, *(extra or []), "-c", "-o", str(obj), str(cpath)]
-    proc = run(cmd)
+    # wibo is not safe to run concurrently: two compile processes sharing its prefix
+    # intermittently fail with an empty diagnostic, which shows up as "does not compile" for a
+    # unit that compiles byte-exactly on its own. Serialise the invocation; a compile is ~10 ms,
+    # so the lock costs far less than the false negatives it removes.
+    lock_path = TOOLS / ".wibo.lock"
+    with open(lock_path, "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        proc = run(cmd)
+        fcntl.flock(lock, fcntl.LOCK_UN)
     ok = proc.returncode == 0 and obj.is_file()
     return ok, (proc.stdout + proc.stderr)[-2000:]
 

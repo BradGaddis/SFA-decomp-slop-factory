@@ -197,8 +197,11 @@ def main(argv: list[str]) -> int:
         sys.exit(f"pool_sym: {cand_path.name}: .text byte 0x{first:X} differs "
                  f"from retail - retargeting a pool entry cannot fix codegen")
 
-    c_rel = cand.relocs(".text")
-    r_rel = retail.relocs(".text")
+    # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while retail records it at the
+    # instruction, so the raw offsets differ by 2 for an identical instruction. Compare at
+    # instruction granularity; without this every MWCC 1.2.5n unit is refused as "not a match".
+    c_rel = [(o & ~3, t, s) for o, t, s in cand.relocs(".text")]
+    r_rel = [(o & ~3, t, s) for o, t, s in retail.relocs(".text")]
     if len(c_rel) != len(r_rel):
         sys.exit(f"pool_sym: {cand_path.name}: {len(c_rel)} .text relocations "
                  f"vs retail {len(r_rel)} - .text is not a match")

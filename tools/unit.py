@@ -29,10 +29,16 @@ sys.path.insert(0, str(ROOT / "tools"))
 import knowledge  # noqa: E402
 import match as M  # noqa: E402
 
+# The small-data thresholds are per-unit in the retail build and they change the emitted
+# addressing mode, so a sweep that omits them scores an exact source far below 100%: m9's
+# fn_12_1FE2C is 37% under every -O-only combination and 100% at -O4,p -sdata 0 -sdata2 0.
+SMALLDATA = [["-sdata", "0", "-sdata2", "0"], ["-sdata", "0"], ["-sdata2", "0"]]
 OPTS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"],
         ["-O4,p", "-opt", "nopeephole"], ["-O4,p", "-schedule", "off"],
         ["-O4,p", "-fp_contract", "off"],
         ["-O4,p", "-opt", "nopropagation"]]
+OPTS += [["-O4,p"] + x for x in SMALLDATA]
+OPTS += [["-O4,p", "-opt", "nopeephole"] + x for x in SMALLDATA]
 EXTAB_FLAGS = ["-Cpp_exceptions", "on"]
 
 
@@ -97,6 +103,19 @@ def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) ->
     if src.suffix.lower() in (".cp", ".cpp", ".cc"):
         optsets += [list(o) + ["-Cpp_exceptions", "off"] for o in OPTS]
     combos = [(v, list(o)) for v in compilers() for o in optsets]
+    # The retail build already knows this unit's compiler and flags (config/<ver>/unit_mw.json
+    # and unit_flags.json). Trying them first turns the sweep from a 300-compile search into a
+    # hit on the first try for every unit that was previously solved.
+    try:
+        conf = ROOT / "config" / M.VERSION if hasattr(M, "VERSION") else ROOT / "config" / "GF7E01"
+        wj = json.loads((conf / "unit_mw.json").read_text())
+        fj = json.loads((conf / "unit_flags.json").read_text())
+        reg = [(wj.get(unit) or wj.get(f"{MODULE}:{unit}"),
+                fj.get(unit) or fj.get(f"{MODULE}:{unit}"))]
+        reg = [(c, list(f)) for c, f in reg if c and f]
+        combos = reg + [c for c in combos if c not in reg]
+    except Exception:
+        pass
     if fast:
         hint = knowledge.hint_get(unit)
         if hint:
