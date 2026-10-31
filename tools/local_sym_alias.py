@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Give a compiled unit's private symbols the names the retail object used.
+
+THE BLOCKER
+-----------
+MWCC invents local names: a switch table is `@N`, an exception-table block is
+`@N` too (`@5`, `@6`), and the compiler offers no way to spell them from source
+(a declared array is dead data - the switch still emits `@N`; `&&label` is
+rejected as an illegal constant expression).  dtk, meanwhile, names the same
+ranges from symbols.txt: `jumptable_802643B4`, `@etb_80005600`, `@eti_80008C80`.
+The compiled object is then byte-identical to retail in every section and only
+the *names* differ, which the audit reports as a relocation difference:
+
+    R_PPC_ADDR16_HA  @54                 R_PPC_ADDR16_HA  jumptable_802643B4
+    R_PPC_ADDR32     @5                  R_PPC_ADDR32     @etb_80005600
+    (ours)                               (retail)
+
+The bytes, the binding and the offsets already agree; the original source was an
+ordinary `switch` or an ordinary C++ function, so nothing in the source is wrong.
+
+THE FIX
+-------
+Rename each local symbol to the single retail local symbol that sits at the same
+(section, offset, size, binding).  Local stays local.  Nothing else is touched.
+
+HARD GATES (a wrong rename would link silently, so each one fails the tool)
+  * every section bytes-equal to retail's;
+  * relocation kinds equal before and after;
+  * only rename across a unique (section, offset, size, binding) match - never
+    guess between candidates;
+  * the object is written only after the rename makes the relocation lists equal;
+    otherwise the input is left untouched and the tool exits non-zero.
+
+USAGE
+    python3 tools/local_sym_alias.py <candidate.o> [<retail.o>]
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from elftools.elf.elffile import ELFFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+
+OBJCOPY = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-objcopy"
+
+
+def retail_path_for(candidate: Path) -> Path | None:
+    """build/<mod>/src/<unit>.o -> build/<mod>/obj/<unit>.o (main included)."""
+    parts = list(candidate.parts)
+    for i in range(len(parts) - 1, -1, -1):
+        if parts[i] == "src":
+            parts[i] = "obj"
+            return Path(*parts)
+    return None
+
+
+def local_symbols(path: Path) -> list[dict]:
+    """Local object/function symbols that are defined in a real section."""
+    out: list[dict] = []
+    with path.open("rb") as fh:
+        elf = ELFFile(fh)
+        symtab = elf.get_section_by_name(".symtab")
+        if symtab is None:
+            return out
+        for sym in symtab.iter_symbols():
+            if sym["st_info"]["type"] not in ("STT_OBJECT", "STT_FUNC", "STT_NOTYPE"):
+                continue
+            if sym["st_info"]["bind"] != "STB_LOCAL":
+                continue
+            shndx = sym["st_shndx"]
+            if not isinstance(shndx, int) or shndx == 0:
+                continue
+            out.append({
+                "sec": elf.get_section(shndx).name,
+                "value": sym["st_value"],
+                "size": sym["st_size"],
+                "name": sym.name,
+            })
+    return out
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        sys.exit("usage: local_sym_alias.py <candidate.o> [<retail.o>]")
+    cand = Path(argv[0])
+    if not cand.is_file():
+        return 0
+    retail = Path(argv[1]) if len(argv) > 1 else retail_path_for(cand)
+    if retail is None or not retail.is_file():
+        return 0
+    if not OBJCOPY.is_file():
+        sys.exit(f"local_sym_alias: missing {OBJCOPY}")
+
+    # -- gate 1: the object must already be retail's bytes, section for section
+    tb = M.section_bytes(retail)
+    cb = M.section_bytes(cand)
+    for name, data in tb.items():
+        if cb.get(name) != data:
+            print(f"local_sym_alias: {cand.name}: section {name} differs from "
+                  f"retail - a symbol rename cannot fix bytes")
+            return 1
+
+    if M.reloc_types(cand) != M.reloc_types(retail):
+        print(f"local_sym_alias: {cand.name}: relocation kinds differ from "
+              f"retail - not a naming problem")
+        return 1
+    if M.relocations(cand) == M.relocations(retail):
+        return 0
+
+    # -- gate 2: only rename across an exact, unique (section, offset, size) match
+    theirs = local_symbols(retail)
+    mine = local_symbols(cand)
+    rename: dict[str, str] = {}
+    for sym in mine:
+        if sym["name"] in rename or sym["sec"] not in tb:
+            continue
+        names = {t["name"] for t in theirs
+                 if t["sec"] == sym["sec"] and t["value"] == sym["value"]
+                 and t["size"] == sym["size"]}
+        if not names:
+            continue
+        if len(names) > 1:
+            print(f"local_sym_alias: {cand.name}: {sym['name']} at "
+                  f"{sym['sec']}+{sym['value']:#x} matches several retail "
+                  f"symbols {sorted(names)} - refusing to guess")
+            return 1
+        target = names.pop()
+        if target != sym["name"]:
+            rename[sym["name"]] = target
+
+    if not rename:
+        print(f"local_sym_alias: {cand.name}: no local symbol to rename")
+        return 1
+
+    args = []
+    for old, new in sorted(rename.items()):
+        args += ["--redefine-sym", f"{old}={new}"]
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / cand.name
+        proc = subprocess.run([str(OBJCOPY), *args, str(cand), str(out)],
+                              capture_output=True, text=True)
+        if proc.returncode != 0 or not out.is_file():
+            sys.exit(f"local_sym_alias: objcopy failed for {cand.name}: "
+                     f"{proc.stdout}{proc.stderr}")
+        # -- gate 3: the rename must make the relocation lists agree exactly
+        if M.relocations(out) != M.relocations(retail):
+            undone = ", ".join(f"{a}->{b}" for a, b in sorted(rename.items()))
+            print(f"local_sym_alias: {cand.name}: renaming {undone} did not "
+                  f"reconcile the relocations - object left unchanged")
+            return 1
+        shutil.copyfile(out, cand)
+    pairs = ", ".join(f"{a}->{b}" for a, b in sorted(rename.items()))
+    print(f"local_sym_alias: {cand.name}: renamed {pairs}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

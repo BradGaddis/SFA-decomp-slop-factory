@@ -670,6 +670,12 @@ def nobits_symbols(obj: Path) -> dict[str, list[str]]:
         if name is None and parts[6] in secs:
             name = secs[parts[6]]
         if name:
+            # dtk invents gap_*/pad_* symbols for the bytes between real objects. They are not
+            # source-level objects and mwcc cannot declare one (it aligns every global to 4), so
+            # comparing them makes a layout-exact unit look wrong: retail has 29 entries against
+            # our 26 on a 40 KB .bss that is otherwise identical.
+            if parts[7].startswith(("gap_", "pad_")):
+                continue
             out.setdefault(name, []).append(f"{value:08X} {size:06X} {parts[7]}")
     for key in out:
         out[key].sort()
