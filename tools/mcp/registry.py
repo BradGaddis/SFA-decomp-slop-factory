@@ -135,16 +135,17 @@ def load() -> dict:
                 problems.append(f"{uri}: missing {key}")
     if problems:
         raise RegistryError("; ".join(problems))
+    # Reload handler modules BEFORE resolving their callables: a module edited since the last
+    # load still has the old attributes, and resolving first raises a RegistryError that takes
+    # every tool on the server down rather than just the edited one.
+    for tool in tools:
+        mod_name = tool["impl"].split(":")[0]
+        if mod_name in sys.modules:
+            importlib.reload(sys.modules[mod_name])
     for tool in tools:
         tool["fn"] = _impl(tool["impl"])
     for res in resources:
         res["fn"] = _impl(res["impl"])
-    for tool in tools:
-        # Import handlers afresh when the manifest changes, so an edited handler is picked up
-        # with the tool entry that points at it.
-        mod_name = tool["impl"].split(":")[0]
-        if mod_name in sys.modules:
-            importlib.reload(sys.modules[mod_name])
     _LOADED = {"server": server, "tools": tools, "resources": resources}
     _STAMP = stamp
     return _LOADED
