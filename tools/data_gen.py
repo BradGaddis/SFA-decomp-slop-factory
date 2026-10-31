@@ -104,7 +104,7 @@ def word_object(obj: dict) -> str | None:
             else:
                 return None
         n = len(cells)
-        head = f"u8* {obj['name']}[{n}] = {{" + ", ".join(cells) + "};"
+        head = f"u8* {c_name(obj['name'])}[{n}] = {{" + ", ".join(cells) + "};"
         return (sorted(externs), head)
     return None
 
@@ -121,6 +121,11 @@ def expand(obj: dict) -> list[tuple[str, str]]:
             for part in value.split(","):
                 out.append((directive, part.strip()))
     return out
+
+
+def c_name(name: str) -> str:
+    """A legal C identifier for a dtk symbol table name."""
+    return re.sub(r"[^A-Za-z0-9_]", "_", name)
 
 
 def packed_object(obj: dict) -> tuple[list[str], str] | None:
@@ -185,8 +190,9 @@ def packed_object(obj: dict) -> tuple[list[str], str] | None:
     flush()
     if not members:
         return None
-    typedef = f"typedef struct {{ {'; '.join(members)}; }} T_{obj['name']};"
-    decl = f"T_{obj['name']} {obj['name']} = {{ {', '.join(inits)} }};"
+    name = c_name(obj["name"])
+    typedef = f"typedef struct {{ {'; '.join(members)}; }} T_{name}"
+    decl = f"T_{name} {name} = {{ {', '.join(inits)} }};"
     return (sorted(externs), "__PACKED__" + typedef + "\n" + decl)
 
 
@@ -230,8 +236,9 @@ def byte_object(obj: dict) -> tuple[list[str], str] | None:
         else:
             return None
     body = ", ".join(f"0x{b:02X}" for b in data)
-    decl = (f"u8 {obj['name']}[{len(data)}] __attribute__((aligned(1))) = "
-            f"{{ {body} }};")
+    if not data:
+        return None
+    decl = f"u8 {c_name(obj['name'])}[{len(data)}] = {{ {body} }};"
     return ([], decl)
 
 
@@ -270,7 +277,9 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
                 else:
                     return None, [f"{obj['name']}: initialised data in a bss unit"]
             prefix = "static " if obj["scope"] == "local" else ""
-            out.append(f"{prefix}u8 {obj['name']}[{size or 1}];")
+            if not size:
+                continue
+            out.append(f"{prefix}u8 {c_name(obj['name'])}[{size}];")
         return '\n'.join(['#include "types.h"', ""] + out) + "\n", []
     for obj in objs:
         rendered = word_object(obj)

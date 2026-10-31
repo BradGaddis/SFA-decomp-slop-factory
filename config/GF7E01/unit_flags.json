@@ -4268,6 +4268,7 @@
   "on"
  ],
  "auto_fn_800A2CDC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -4370,6 +4371,7 @@
   "on"
  ],
  "auto_fn_800A7084_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -4472,6 +4474,7 @@
   "on"
  ],
  "auto_fn_800A92F4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -7349,44 +7352,7 @@
   "on"
  ],
  "auto_fn_801EFAB4_text": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
   "-O4,p",
-  "-inline",
-  "auto",
-  "-pragma",
-  "cats off",
-  "-pragma",
-  "warn_notinlined off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-RTTI",
-  "off",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-use_lmw_stmw",
-  "on",
-  "-i",
-  "include",
-  "-i",
-  "build/GF7E01/include",
-  "-DBUILD_VERSION=0",
-  "-DVERSION_GF7E01",
-  "-DNDEBUG=1",
-  "-lang=c",
   "-Cpp_exceptions",
   "on"
  ],
