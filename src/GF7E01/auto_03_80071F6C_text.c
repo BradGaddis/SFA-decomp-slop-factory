@@ -1,0 +1,60 @@
+#pragma opt_common_subs off
+typedef unsigned char u8; typedef signed char s8; typedef unsigned short u16; typedef signed short s16; typedef unsigned int u32; typedef signed int s32; typedef float f32;
+extern f32 lbl_802BD0B0[10];
+extern u16 lbl_802BD0D8[10];
+extern const f32 lbl_80387DEC;
+extern const f32 lbl_80387DE8;
+extern u32 lbl_80385DE4;
+extern f32 lbl_80385DEC[2];
+extern f32 lbl_80385DF4[2];
+extern f32 lbl_80385DFC[2];
+extern f32 lbl_80385E04;
+extern f32 lbl_80385E08;
+extern u8 lbl_80385E0C[4];
+extern u8 lbl_80385E11;
+extern u16 lbl_80385E12;
+extern u8 lbl_80385E14;
+extern u8 lbl_80385E15;
+extern u8 lbl_80385E16;
+extern f32 lbl_80385E18;
+extern f32 lbl_80385E1C;
+extern f32 lbl_80385E20[2];
+extern f32 lbl_80385E28;
+extern u8 lbl_80385E30;
+extern f32 lbl_80385E34;
+extern u32 lbl_80385E38;
+extern u16 lbl_80385E68;
+void fn_80071F6C(void) {
+    s32 i;
+    lbl_80385DE4 = 0;
+    lbl_80385DEC[0] = lbl_80387DEC;
+    lbl_80385DEC[1] = lbl_80387DEC;
+    lbl_80385E08 = lbl_80387DEC;
+    lbl_80385DF4[0] = lbl_80387DE8;
+    lbl_80385DF4[1] = lbl_80387DE8;
+    lbl_80385DFC[0] = lbl_80387DE8;
+    lbl_80385DFC[1] = lbl_80387DE8;
+    lbl_80385E04 = lbl_80387DEC;
+    lbl_80385E0C[0] = 0;
+    lbl_80385E0C[1] = 0;
+    lbl_80385E0C[2] = 0;
+    lbl_80385E0C[3] = 0;
+    for (i = 0; i < 10; i++) {
+        lbl_802BD0B0[i] = lbl_80387DEC;
+        lbl_802BD0D8[i] = 0;
+    }
+    lbl_80385E34 = lbl_80387DE8;
+    lbl_80385E30 = 0;
+    lbl_80385E14 = 1;
+    lbl_80385E15 = 1;
+    lbl_80385E18 = lbl_80387DE8;
+    lbl_80385E1C = lbl_80387DE8;
+    lbl_80385E16 = 0;
+    lbl_80385E20[0] = lbl_80387DEC;
+    lbl_80385E20[1] = lbl_80387DEC;
+    lbl_80385E28 = lbl_80387DEC;
+    lbl_80385E11 = 0;
+    lbl_80385E12 = 0;
+    lbl_80385E38 = 0;
+    lbl_80385E68 = 0;
+}
