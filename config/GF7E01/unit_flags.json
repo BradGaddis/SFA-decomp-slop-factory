@@ -9765,6 +9765,20 @@
  "fn_80148934": [
   "-O4,p"
  ],
+ "fn_80148980": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/ax",
+  "-O4,p"
+ ],
  "fn_80148CD0": [
   "-O4,p",
   "-i",
@@ -9850,6 +9864,20 @@
   "-O4,p",
   "-opt",
   "nopeephole"
+ ],
+ "fn_8014B788": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/axfx",
+  "-O4,p"
  ],
  "fn_8014BA98": [
   "-O4,p"
@@ -9942,6 +9970,20 @@
  "fn_8014DF58": [
   "-O4,p"
  ],
+ "fn_8014E8EC": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
  "fn_8014EF20": [
   "-O4,p"
  ],
@@ -9967,6 +10009,34 @@
  "fn_80152150": [
   "-O4,p"
  ],
+ "fn_80152E30": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "fn_80152F68": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
  "fn_80153108": [
   "-O4,p"
  ],
@@ -9975,6 +10045,20 @@
  ],
  "fn_80154150": [
   "-O3,p"
+ ],
+ "fn_80154370": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
  ],
  "fn_8015479C": [
   "-O4,p"
@@ -9985,6 +10069,34 @@
  "fn_80154B60": [
   "-i",
   "include"
+ ],
+ "fn_80154F0C": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "fn_80155020": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
  ],
  "fn_801567CC": [
   "-Iinclude",
@@ -10092,6 +10204,48 @@
   "-O4,p",
   "-opt",
   "nopeephole"
+ ],
+ "fn_8015B244": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
+  "-O4,p"
+ ],
+ "fn_8015B408": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
+  "-O4,p"
+ ],
+ "fn_8015B7CC": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
+  "-O4,p"
  ],
  "fn_8015B8F0": [
   "-i",
@@ -10206,19 +10360,257 @@
  "fn_80181658": [
   "-O4,p"
  ],
+ "fn_801827C4": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_801828EC": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80182C18": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
  "fn_80182E08": [
+  "-O4,p"
+ ],
+ "fn_80183654": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_801839CC": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80183B78": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80183E2C": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_8018467C": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_801849A4": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
   "-O4,p"
  ],
  "fn_8018507C": [
   "-O4,p"
  ],
+ "fn_801850C4": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80185370": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_801855BC": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80185830": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80185B24": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
  "fn_80185EA8": [
+  "-O4,p"
+ ],
+ "fn_801861BC": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
   "-O4,p"
  ],
  "fn_80186694": [
   "-O4,p"
  ],
  "fn_80186794": [
+  "-O4,p"
+ ],
+ "fn_8018687C": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
+  "-O4,p"
+ ],
+ "fn_80186B70": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gd",
   "-O4,p"
  ],
  "fn_80186E00": [

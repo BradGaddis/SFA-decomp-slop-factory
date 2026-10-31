@@ -249,6 +249,24 @@ def verify(units: list[dict]) -> list[dict]:
         flags = list(u.get("flags") or [])
         ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", flags)
         if ok:
+            # SDK-derived sources keep their library name for the definition; the split
+            # object needs the retail name. A one-line #define shim in front of the source
+            # renames it without touching the body.
+            nm = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-nm"
+            out = subprocess.run([str(nm), "--defined-only", str(obj)],
+                                 capture_output=True, text=True).stdout
+            names = [line.split()[2] for line in out.splitlines()
+                     if len(line.split()) >= 3 and line.split()[1] in ("T", "W")]
+            if len(names) == 1 and names[0] != stem:
+                shim = ROOT / "build" / "scratch" / "shim" / f"{stem}{src.suffix or '.c'}"
+                shim.parent.mkdir(parents=True, exist_ok=True)
+                shim.write_text(f"#define {names[0]} {stem}\n" + src.read_text())
+                ok2, _ = M.build(shim, obj, u.get("compiler") or "GC/1.3", flags)
+                if ok2:
+                    u["src"] = str(shim)
+                    src = shim
+                ok = ok2
+        if ok:
             # A unit whose retail object owns exception tables but whose source was built
             # without them scores 100% on .text and still drops extab/extabindex. Agents
             # routinely omit the flag, so retry once with it rather than rejecting the unit.
