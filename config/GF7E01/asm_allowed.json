@@ -47,6 +47,12 @@
  "auto_03_801EF7D0_text": [
   "*"
  ],
+ "fn_8013B10C": [
+  "PSMTXMultVec",
+  "PSMTXMultVecSR",
+  "PSMTXMultVecArray",
+  "PSMTXMultVecArraySR"
+ ],
  "fn_8013B2C8": [
   "*"
  ],
@@ -124,6 +130,10 @@
   "fn_801BC320",
   "fn_801BC718",
   "fn_801BCD74"
+ ],
+ "tu_c17_reverb_hi": [
+  "fn_8014963C",
+  "fn_801494AC"
  ],
  "tu_c17_reverb_std": [
   "fn_8014A508"
