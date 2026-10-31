@@ -56,9 +56,6 @@
  "fn_80143DA8": [
   "*"
  ],
- "fn_8014A508": [
-  "fn_8014A508"
- ],
  "fn_8014AB3C": [
   "fn_8014AB3C"
  ],
@@ -127,6 +124,9 @@
   "fn_801BC320",
   "fn_801BC718",
   "fn_801BCD74"
+ ],
+ "tu_c17_reverb_std": [
+  "fn_8014A508"
  ],
  "tu_d18": [
   "__AICallbackStackSwitch"
