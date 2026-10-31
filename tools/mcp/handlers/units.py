@@ -158,3 +158,128 @@ def unit_functions(unit: str) -> dict:
     ]
     return {"unit": resolved["unit"], "module": resolved["module"],
             "count": len(rows), "functions": rows}
+
+
+def unit_build_flags(unit: str) -> dict:
+    """The compiler and flags the build actually uses for a unit.
+
+    build.ninja already records the per-unit mwcc line. Reading it here removes a step every
+    wave was repeating by hand (and getting wrong when the unit's registered flags differ from
+    the project defaults).
+    """
+    import re as _re
+
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    ninja = paths.ROOT / "build.ninja"
+    if not ninja.is_file():
+        raise ValueError("build.ninja is missing; run configure.py first")
+    text = ninja.read_text(errors="replace")
+    sub = "src" if module == "main" else f"{module}/src"
+    marker = f"build build/GF7E01/{sub}/{name}.o: mwcc "
+    start = text.find(marker)
+    if start < 0:
+        return {"unit": name, "module": module, "found": False,
+                "reason": "no compile rule: the unit has no source"}
+    # A rule block ends at the first blank line; its variables are "  name = value" with Ninja's
+    # trailing-$ line continuation.
+    block = text[start:text.find("\n\n", start)].splitlines()
+    variables: dict[str, list[str]] = {}
+    current = None
+    for line in block[1:]:
+        m = _re.match(r"^  (\w+) = (.*)$", line)
+        if m:
+            current = m.group(1)
+            variables[current] = [m.group(2).rstrip("$").strip()]
+        elif current and line.startswith("    "):
+            variables[current].append(line.strip().rstrip("$").strip())
+        else:
+            current = None
+    cflags = " ".join(x for x in variables.get("cflags", []) if x)
+    return {
+        "unit": name,
+        "module": module,
+        "found": True,
+        "compiler": " ".join(variables.get("mw_version", [])),
+        "cflags": cflags,
+        "extra_flags_from_config": [f for f in cflags.split()
+                                    if f.startswith(("-O", "-sdata", "-opt", "-schedule",
+                                                     "-fp_contract", "-inline"))],
+        "postprocess": " ".join(variables.get("postprocess", [])),
+    }
+
+
+def joined_score(units: list[str], source: str, compiler: str = "",
+                 flags: list[str] | None = None, limit: int = 20) -> dict:
+    """Score one source against the concatenation of a contiguous run of retail units.
+
+    A TU join replaces several per-function split units with ONE object that owns all of their
+    ranges, so no single unit's object is the reference: the reference is the run's `.text` laid
+    end to end, with each member's relocations shifted by the bytes before it. Without this check
+    a joined source looks "almost right" against the first unit and wrong against the rest.
+    """
+    import tempfile
+    from pathlib import Path as _Path
+
+    names = [n for n in units if n]
+    if not names:
+        raise ValueError("units must list at least one unit")
+    resolved = [paths.resolve_unit(n) for n in names]
+    module = resolved[0]["module"]
+    if any(r["module"] != module for r in resolved):
+        raise ValueError("all units of a joined run must be in the same module")
+    src = paths.input_path(source)
+    if not src.is_file():
+        raise ValueError(f"source does not exist: {paths.relative(src)}")
+    comp = compiler
+    fl = list(flags or [])
+    if not comp or not fl:
+        conf = paths.ROOT / "config" / "GF7E01"
+        try:
+            import json as _json
+            wj = _json.loads((conf / "unit_mw.json").read_text())
+            fj = _json.loads((conf / "unit_flags.json").read_text())
+            comp = comp or wj.get(resolved[0]["unit"]) or "GC/1.3"
+            fl = fl or list(fj.get(resolved[0]["unit"]) or ["-O4,p"])
+        except Exception:
+            comp = comp or "GC/1.3"
+            fl = fl or ["-O4,p"]
+    obj = _Path(tempfile.mkdtemp(prefix="joined-")) / "joined.o"
+    ok, log = M.build(src, obj, comp, fl)
+    if not ok:
+        return {"ok": False, "compiler": comp, "flags": fl, "error": log[-800:]}
+    # reference: the run's retail .text concatenated in order, relocations shifted per member
+    ref_text = b""
+    ref_rels: list[str] = []
+    per_unit: list[dict] = []
+    for r in resolved:
+        retail = M.unit_paths(module, r["unit"])["retail"]
+        if not retail.is_file():
+            raise ValueError(f"missing retail object for {r['unit']}")
+        blob = M.section_bytes(retail).get(".text", b"")
+        shift = len(ref_text)
+        for line in M.relocations(retail).get(".text", []):
+            off, rest = line.split(" ", 1)
+            ref_rels.append(f"{int(off, 16) + shift:08X} {rest}")
+        ref_text += blob
+        per_unit.append({"unit": r["unit"], "bytes": len(blob)})
+    cand_text = M.section_bytes(obj).get(".text", b"")
+    words = min(len(ref_text), len(cand_text)) // 4
+    same = sum(1 for i in range(words)
+               if ref_text[i * 4:i * 4 + 4] == cand_text[i * 4:i * 4 + 4])
+    cand_rels = M.relocations(obj).get(".text", [])
+    bad_rels = [f"want {a} got {b}" for a, b in zip(sorted(ref_rels), sorted(cand_rels)) if a != b]
+    return {
+        "ok": True,
+        "module": module,
+        "run": per_unit,
+        "reference_bytes": len(ref_text),
+        "candidate_bytes": len(cand_text),
+        "size_match": len(ref_text) == len(cand_text),
+        "words_equal": same,
+        "words": words,
+        "text_pct": round(100.0 * same / words, 2) if words else 0.0,
+        "relocations_equal": not bad_rels and len(ref_rels) == len(cand_rels),
+        "relocation_deltas": bad_rels[:limit],
+        "candidate": paths.relative(obj) if str(obj).startswith(str(paths.ROOT)) else str(obj),
+    }

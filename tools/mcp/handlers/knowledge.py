@@ -42,10 +42,13 @@ def knowledge_screen(unit: str) -> dict:
     }
 
 
-def _queue_rows(conn, blocker, band, module, limit):
+def _queue_rows(conn, blocker, band, module, limit, band_min=None):
     conn.execute(workqueue.SCHEMA)
     query = "SELECT * FROM queue WHERE 1=1"
     params: list = []
+    if band_min:
+        query += " AND band > ?"
+        params.append(band_min)
     if band:
         query += " AND band <= ?"
         params.append(band)
@@ -63,18 +66,20 @@ def _queue_rows(conn, blocker, band, module, limit):
 def workqueue_pull(
     blocker: str | None = None,
     band: int | None = None,
+    band_min: int | None = None,
     module: str | None = None,
     limit: int = 40,
 ) -> dict:
     """The next work items, smallest first, each with the blocker that decides its approach."""
     conn = db.connect()
     db.init(conn)
-    rows = _queue_rows(conn, blocker, band, module, limit)
+    rows = _queue_rows(conn, blocker, band, module, limit, band_min)
     total = conn.execute("SELECT COUNT(*) FROM queue").fetchone()[0]
     return {
         "count": len(rows),
         "queue_size": total,
-        "filters": {"blocker": blocker, "band_max": band, "module": module, "limit": limit},
+        "filters": {"blocker": blocker, "band_max": band, "band_min": band_min,
+                    "module": module, "limit": limit},
         "items": rows,
         "note": "" if total else "queue is empty; run python3 tools/workqueue.py --build",
     }

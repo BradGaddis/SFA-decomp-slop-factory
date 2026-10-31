@@ -155,6 +155,10 @@
      "limit": {
       "type": "integer",
       "description": "Maximum items (default 40)."
+     },
+     "band_min": {
+      "type": "integer",
+      "description": "Exclusive lower bound of the size band, so parallel waves can own disjoint slices."
      }
     },
     "additionalProperties": false
@@ -512,6 +516,97 @@
       "type": "integer"
      }
     },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "unit_build_flags",
+   "impl": "handlers.units:unit_build_flags",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "The compiler and cflags build.ninja uses for a unit. Removes the hand-read of build.ninja that every wave was doing, and shows a unit whose registered flags differ from project defaults.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "finding_add",
+   "impl": "handlers.database:finding_add",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Record a measured claim (a lever that closed units, or a blocker with its measurement) so later waves and the knowledge playbook inherit it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "claim": {
+      "type": "string"
+     },
+     "topic": {
+      "type": "string"
+     },
+     "evidence": {
+      "type": "string"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     }
+    },
+    "required": [
+     "claim"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "joined_score",
+   "impl": "handlers.units:joined_score",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Score a source against a contiguous RUN of retail units (the TU-join case): concatenates the run's .text, shifts each member's relocations, and compares size, words and relocation targets. This is the check a joined translation unit needs before any splits patch. Post steps registered for a unit (pool/jumptable/helper retarget) are NOT applied here; for a single-unit run use match_score, which applies them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The run's unit names, in address order."
+     },
+     "source": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "units",
+     "source"
+    ],
     "additionalProperties": false
    }
   }

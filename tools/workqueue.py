@@ -201,6 +201,12 @@ def pull(conn: sqlite3.Connection, args) -> None:
     q = ("SELECT module, unit, bytes, functions, blocker, detail FROM queue"
          " WHERE 1=1")
     params: list = []
+    # --band N is an *upper* bound, which silently returns the smallest units no matter which
+    # band a caller asks for. --band-min makes a slice explicit ("this wave owns 512..1024") so
+    # parallel waves stop being handed the same 40 units.
+    if getattr(args, "band_min", None):
+        q += " AND band > ?"
+        params.append(args.band_min)
     if args.band:
         q += " AND band <= ?"
         params.append(args.band)
@@ -222,7 +228,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--pull", action="store_true")
-    ap.add_argument("--band", type=int)
+    ap.add_argument("--band", type=int, help="upper bound of the size band (inclusive)")
+    ap.add_argument("--band-min", type=int, help="exclusive lower bound of the size band")
     ap.add_argument("--blocker")
     ap.add_argument("--module")
     ap.add_argument("--limit", type=int, default=40)

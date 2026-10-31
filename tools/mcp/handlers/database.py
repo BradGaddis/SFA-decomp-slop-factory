@@ -37,3 +37,17 @@ def db_query(sql: str, limit: int = 200) -> dict:
         "row_count": min(len(rows), limit),
         "truncated": truncated,
     }
+
+
+def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence: str = "medium") -> dict:
+    """Record a measured claim, so the next wave inherits it instead of rediscovering it."""
+    import time
+
+    conn = db.connect()
+    db.init(conn)
+    conn.execute(
+        "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
+        (time.strftime("%s"), topic, claim, evidence, confidence))
+    conn.commit()
+    row = conn.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
+    return {"recorded": True, "topic": topic, "findings_total": row}
