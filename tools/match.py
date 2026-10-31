@@ -62,6 +62,32 @@ for _d in sorted((ROOT / "src" / "sdk").iterdir()) if (ROOT / "src" / "sdk").is_
 
 MW_VERSIONS = ["GC/2.6", "GC/1.3.2", "GC/1.2.5n", "GC/2.0", "GC/1.3"]
 
+# mwcc's real -opt grammar. It answers "Unknown option" and *exits 0* for anything else, so an
+# invalid flag silently measures the default: a wave that believed it had tested -opt nofold /
+# -opt noaddr / -opt nocopyprop was measuring the default three times. Validate instead of guessing.
+OPT_SUBOPTIONS = {
+    "off", "on", "all", "space", "speed", "display",
+    "level", "cse", "nocse", "commonsubs", "nocommonsubs",
+    "deadcode", "nodeadcode", "deadstore", "nodeadstore",
+    "lifetimes", "nolifetimes", "loop", "noloop",
+    "propagation", "nopropagation", "strength", "nostrength",
+    "dead", "nodead", "peephole", "nopeephole", "schedule", "noschedule",
+}
+
+
+def check_flags(extra: list[str]) -> list[str]:
+    """Reject flags mwcc would silently ignore. Returns the same list for chaining."""
+    problems = []
+    for i, token in enumerate(extra):
+        if token == "-opt" and i + 1 < len(extra):
+            sub = extra[i + 1].split("=")[0]
+            if sub not in OPT_SUBOPTIONS:
+                problems.append(f"-opt {extra[i + 1]}: not a Metrowerks option "
+                                f"(the compiler prints 'Unknown option' and exits 0)")
+    if problems:
+        raise ValueError("; ".join(problems))
+    return extra
+
 
 def unit_paths(module: str, unit: str) -> dict[str, Path]:
     if module == "main":
@@ -404,6 +430,7 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
     if not exe.is_file():
         return False, f"missing compiler {exe}"
     obj.parent.mkdir(parents=True, exist_ok=True)
+    extra = check_flags(list(extra or []))
     flags = list(CFLAGS)
     # The project build passes -lang=c explicitly; matching it here means a unit
     # that scores cannot still fail later at the project compile step.
@@ -414,7 +441,7 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         # and extabindex, which only a C++ compile with exceptions emits.
         i = flags.index("-Cpp_exceptions")
         flags[i + 1] = "on"
-    cmd = [str(WIBO), str(exe), *flags, *(extra or []), "-c", "-o", str(obj), str(cpath)]
+    cmd = [str(WIBO), str(exe), *flags, *extra, "-c", "-o", str(obj), str(cpath)]
     # wibo is not safe to run concurrently: two compile processes sharing its prefix
     # intermittently fail with an empty diagnostic, which shows up as "does not compile" for a
     # unit that compiles byte-exactly on its own. Serialise the invocation; a compile is ~10 ms,
@@ -424,8 +451,12 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         fcntl.flock(lock, fcntl.LOCK_EX)
         proc = run(cmd)
         fcntl.flock(lock, fcntl.LOCK_UN)
+    log = proc.stdout + proc.stderr
     ok = proc.returncode == 0 and obj.is_file()
-    return ok, (proc.stdout + proc.stderr)[-2000:]
+    # mwcc exits 0 on an unknown option; that is a broken build, not a match to measure.
+    if "Unknown option" in log:
+        ok = False
+    return ok, log[-2000:]
 
 
 def section_bytes(obj: Path) -> dict[str, bytes]:

@@ -325,6 +325,15 @@ def load_unit_flags() -> Dict[str, List[str]]:
                     continue
                 if tok.startswith("-D") or tok.startswith("-O"):
                     keep.append(tok)
+                elif tok in ("-opt", "-sdata", "-sdata2", "-schedule", "-fp_contract",
+                             "-inline", "-Cpp_exceptions", "-RTTI", "-enum", "-align") \
+                        and i + 1 < len(flags):
+                    # A full command line was recorded for this unit; these carry meaning the
+                    # reduction must not drop (an SDK unit is byte-exact only with its -opt, and
+                    # -sdata/-sdata2 decide the addressing mode).
+                    keep += [tok, flags[i + 1]]
+                    i += 2
+                    continue
                 i += 1
             out[unit] = keep
             continue
@@ -341,7 +350,34 @@ def load_unit_flags() -> Dict[str, List[str]]:
     return out
 
 
+# mwcc answers "Unknown option" and exits 0 for anything outside this grammar, so an invalid
+# -opt silently measures the default build. Fail here, at configure time, instead of scoring a
+# unit against flags that were never applied.
+OPT_SUBOPTIONS = {
+    "off", "on", "all", "space", "speed", "display",
+    "level", "cse", "nocse", "commonsubs", "nocommonsubs",
+    "deadcode", "nodeadcode", "deadstore", "nodeadstore",
+    "lifetimes", "nolifetimes", "loop", "noloop",
+    "propagation", "nopropagation", "strength", "nostrength",
+    "dead", "nodead", "peephole", "nopeephole", "schedule", "noschedule",
+}
+
+
+def validate_unit_flags(flags: Dict[str, List[str]]) -> None:
+    bad = []
+    for unit, tokens in flags.items():
+        for i, tok in enumerate(tokens):
+            if tok == "-opt" and i + 1 < len(tokens):
+                sub = str(tokens[i + 1]).split("=")[0]
+                if sub not in OPT_SUBOPTIONS:
+                    bad.append(f"{unit}: -opt {tokens[i + 1]}")
+    if bad:
+        raise SystemExit("invalid Metrowerks -opt suboption(s) (mwcc exits 0 on these and "
+                         "measures the default):\n  " + "\n  ".join(bad))
+
+
 UNIT_FLAGS = load_unit_flags()
+validate_unit_flags(UNIT_FLAGS)
 
 
 def load_unit_post() -> Dict[str, str]:
