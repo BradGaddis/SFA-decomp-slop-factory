@@ -38,6 +38,12 @@ def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
     entries = json.loads(path.read_text())
     if not isinstance(entries, list):
         raise ValueError("manifest must be a JSON list")
+    # A REL unit may be given as {"unit": "fn_19_9340", "module": "mbg0"}; install_units reads the
+    # module out of the key, so normalise here rather than letting it claim the unit does not exist.
+    for entry in entries:
+        mod = entry.get("module")
+        if mod and mod != "main" and ":" not in entry.get("unit", ""):
+            entry["unit"] = f"{mod}:{entry['unit']}"
     # Two installs cannot run at once (they rewrite the generated config), and a blocking wait
     # here looks like a hung tool. Report the contention instead so the wave retries in a minute.
     import fcntl

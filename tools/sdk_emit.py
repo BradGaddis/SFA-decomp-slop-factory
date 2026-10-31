@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Turn SDK-scan hits into installable sources, automatically.
+
+`tools/sdk_match.py` proves that a unit's retail bytes are a shipped SDK function compiled from
+this repository's own source tree. The only thing left is mechanical: emit the function as a
+translation unit that defines the retail symbol, compile it with the compiler that reproduced the
+bytes, and score it. Doing that by hand was a wave's whole afternoon for 45 units; here it is one
+pass, and anything that does not score 100% is reported rather than guessed at.
+
+    python3 tools/sdk_emit.py --runs build/scratch/sdk_scan/runs.json --out build/scratch/sdk_emit
+    python3 tools/sdk_emit.py --runs ... --manifest /var/tmp/sdk_singles.json
+
+Only single-unit runs are emitted here. A multi-unit run is a translation unit that has to replace
+several split units at once, which needs a splits patch; `--list-joins` reports those instead of
+pretending they are installable.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+import make_tu  # noqa: E402
+
+HEADERS = {
+    "/gx/": ['#include <dolphin/gx.h>', '#include <dolphin/os.h>', '#include "__gx.h"'],
+    "/card/": ['#include <dolphin/card.h>', '#include "__card.h"'],
+    "/dvd/": ['#include <dolphin/dvd.h>', '#include <dolphin/os.h>', '#include "__dvd.h"'],
+    "/ax/": ['#include <dolphin/ax.h>', '#include <dolphin/os.h>', '#include "__ax.h"'],
+    "/axfx/": ['#include <dolphin/ax.h>', '#include <dolphin/axfx.h>', '#include <dolphin/os.h>'],
+    "/ar/": ['#include <dolphin/ar.h>', '#include <dolphin/os.h>', '#include "__ar.h"'],
+    "/si/": ['#include <dolphin/si.h>', '#include <dolphin/os.h>', '#include "__si.h"'],
+    "/vi/": ['#include <dolphin/vi.h>', '#include <dolphin/os.h>', '#include "__vi.h"'],
+    "/dsp/": ['#include <dolphin/dsp.h>', '#include <dolphin/os.h>'],
+    "/os/": ['#include <dolphin/os.h>'],
+}
+
+
+def headers_for(path: str) -> list[str]:
+    for marker, lines in HEADERS.items():
+        if marker in path:
+            return list(lines)
+    return ["#include <dolphin.h>"]
+
+
+def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None) -> str:
+    """Emit one unit's source; `recipe` carries what a wave had to add by hand.
+
+    Some SDK functions reference the library's own private objects. Those are externs whose
+    retail name is a split label, and each one has to be stated; a recipe is how a wave records
+    the answer once so the emitter reproduces it for every compiler/flag retry afterwards.
+    """
+    recipe = recipe or {}
+    body = make_tu.extract(sdk, func)
+    lines = [f"/* {sdk.name}: shipped SDK source, reproduced as the retail object {unit}.",
+             " *",
+             " * tools/sdk_match.py proved this unit's retail .text is byte-identical to this",
+             " * function compiled from src/sdk; the #define gives the definition the retail",
+             " * symbol name without touching the body.",
+             " */",
+             ""]
+    lines += headers_for(str(sdk))
+    lines.append("")
+    lines.append(f"#define {func} {unit}")
+    for k, v in (recipe.get("define") or {}).items():
+        lines.append(f"#define {k} {v}")
+    for proto in recipe.get("proto") or []:
+        lines.append(proto if proto.rstrip().endswith(";") else proto + ";")
+    for decl in recipe.get("extern") or []:
+        lines.append(decl if decl.rstrip().endswith(";") else decl + ";")
+    for name, target in (recipe.get("alias") or {}).items():
+        lines.append(f"#define {name} {target}")
+    for block in recipe.get("inject") or []:
+        if isinstance(block, list):
+            lines.extend(block)
+        else:
+            lines.extend(str(block).splitlines())
+    lines.append("")
+    lines.append(body)
+    lines.append("")
+    return "\n".join(lines)
+
+
+def count_sections(obj: Path) -> list[str]:
+    return sorted(n for n in M.section_bytes(obj) if n not in (".text",))
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--runs", default=str(ROOT / "build" / "scratch" / "sdk_scan" / "runs.json"))
+    ap.add_argument("--out", default=str(ROOT / "build" / "scratch" / "sdk_emit"))
+    ap.add_argument("--manifest", default="")
+    ap.add_argument("--list-joins", action="store_true")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--recipes", default="", help="JSON {unit: {define, extern, proto, alias, "
+                    "inject, compiler, flags}} with what a wave had to add by hand")
+    args = ap.parse_args(argv)
+
+    runs = json.loads(Path(args.runs).read_text())["runs"]
+    recipes = json.loads(Path(args.recipes).read_text()) if args.recipes else {}
+    singles = [r for r in runs if len(r["units"]) == 1]
+    joins = [r for r in runs if len(r["units"]) > 1]
+    if args.list_joins:
+        for r in joins:
+            print(f"  join {r['size']:5d}B {len(r['units'])}u {r['file']:<32} {r['compiler']:<10} "
+                  f"{' '.join(r['units'])}")
+        print(f"{len(joins)} join(s), {sum(r['size'] for r in joins)} bytes")
+        return 0
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if args.limit:
+        singles = singles[: args.limit]
+    manifest, failures = [], []
+    for r in singles:
+        unit = r["units"][0]
+        sdk = ROOT / r["file"]
+        src = out_dir / f"{unit}.c"
+        src.write_text(emit(sdk, r["funcs"][0], unit, recipes.get(unit)))
+        obj = out_dir / f"{unit}.o"
+        rec = recipes.get(unit) or {}
+        flags = list(rec.get("flags") or ["-O4,p"])
+        compiler = rec.get("compiler") or r["compiler"]
+        ok, log = M.build(src, obj, compiler, flags)
+        if not ok:
+            failures.append({"unit": unit, "why": "does not compile", "log": log[-400:]})
+            continue
+        for tool in ("helper_sym.py", "retarget_sym.py", "privdrop.py",
+                     "jumptable_sym.py", "pool_sym.py"):
+            t = ROOT / "tools" / tool
+            if t.is_file():
+                subprocess.run([sys.executable, str(t), str(obj),
+                                str(M.unit_paths("main", unit)["retail"])],
+                               capture_output=True, check=False)
+        score = M.score("main", unit, obj)
+        if score.get("pct") == 100.0 and score.get("reloc_equal") and not score.get("extra_sections"):
+            manifest.append({"unit": unit, "src": str(src), "compiler": compiler,
+                             "flags": flags})
+        else:
+            failures.append({"unit": unit, "why": f"{score.get('pct')}% "
+                             f"reloc_equal={score.get('reloc_equal')} "
+                             f"extra={score.get('extra_sections')}",
+                             "file": r["file"], "func": r["funcs"][0]})
+    if args.manifest:
+        Path(args.manifest).write_text(json.dumps(manifest, indent=1) + "\n")
+    print(json.dumps({"singles_attempted": len(singles), "ready": len(manifest),
+                      "failed": len(failures),
+                      "bytes_ready": sum(r["size"] for r in singles
+                                         if r["units"][0] in {m["unit"] for m in manifest}),
+                      "joins_not_emitted": len(joins)}, indent=1))
+    for f in failures[:20]:
+        print(f"  miss {f['unit']}: {f['why']}  ({f.get('file', '')})")
+    if args.manifest:
+        print(f"manifest -> {args.manifest}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

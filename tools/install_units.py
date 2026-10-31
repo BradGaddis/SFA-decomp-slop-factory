@@ -86,7 +86,13 @@ def stage(units: list[dict], check: bool) -> list[str]:
         if check:
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dest)
+        # A wave that already wrote the source into src/ hands us that path; copying a file onto
+        # itself raises SameFileError and takes the whole batch down.
+        try:
+            if src.resolve() != dest.resolve():
+                shutil.copyfile(src, dest)
+        except OSError as exc:
+            problems.append(f"{stem}: cannot stage: {exc}")
     if check:
         return problems
     save(CONF / "unit_mw.json", mw)

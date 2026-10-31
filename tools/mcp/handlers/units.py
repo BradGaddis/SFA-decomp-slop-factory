@@ -79,11 +79,15 @@ def match_score(unit: str, source: str | None = None, compiler: str | None = Non
     src = paths.input_path(source)
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
-    hint = knowledge.hint_get(name)
-    flags = ["-O4,p"]
-    if hint and hint.get("flags"):
-        flags = list(hint["flags"])
-    chosen = (hint or {}).get("compiler") or compiler or "GC/2.6"
+    # An explicit compiler wins over the cached hint: a wave testing GC/1.0 on an SDK unit was
+    # scored with the hint's -O2,p and saw 15% for a byte-exact source.
+    if compiler:
+        chosen = compiler
+        flags = ["-O4,p"]
+    else:
+        hint = knowledge.hint_get(name)
+        flags = list((hint or {}).get("flags") or ["-O4,p"])
+        chosen = (hint or {}).get("compiler") or "GC/2.6"
     obj = M.WORK / f"mcp__{module}__{name}.o"
     obj.parent.mkdir(parents=True, exist_ok=True)
     built, log = M.build(src, obj, chosen, flags)

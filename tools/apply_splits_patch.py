@@ -74,6 +74,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--module", default="main")
     ap.add_argument("--splits", default=None)
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--check", action="store_true",
+                    help="dry run (the default when --apply is absent)")
     args = ap.parse_args(argv)
     splits = Path(args.splits) if args.splits else (
         CONF / "splits.txt" if args.module == "main"
