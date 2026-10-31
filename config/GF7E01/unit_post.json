@@ -1,6 +1,7 @@
 {
  "auto_03_8003E900_text": "$python tools/pool_sym.py build/GF7E01/src/auto_03_8003E900_text.o",
  "auto_03_80106CEC_text": "$python tools/jumptable_sym.py build/GF7E01/src/auto_03_80106CEC_text.o",
+ "auto_03_8011424C_text": "pool_sym",
  "auto_03_80125798_text": "$python tools/jumptable_sym.py build/GF7E01/src/auto_03_80125798_text.o",
  "auto_03_80125BDC_text": "$python tools/pool_sym.py build/GF7E01/src/auto_03_80125BDC_text.o",
  "auto_fn_80028FCC_text": "$python tools/pool_sym.py build/GF7E01/src/auto_fn_80028FCC_text.o",
