@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Point a unit's unresolved references at the symbol names the split actually defines.
+
+An SDK-derived source calls the library's own private helpers by their SDK names
+(`__AXGetStackHead`, `__cvt_fp2unsigned`, `__CARDBlock`). The split knows those objects by the
+names dtk gave them (`fn_80146...`, `lbl_802F9820`), so the object compiles, scores 100% against
+its own retail object, and then fails to link.
+
+The retail object is the authority: its relocations name the symbols the shipped build used. Pair
+the two `.text` relocation streams positionally — the bytes already agree, so the k-th call is the
+same call — and rename every candidate symbol whose name is undefined in the tree to the retail
+name at the same slot. Renaming a symbol does not change a single instruction; it only tells the
+linker what the shipped build called.
+
+    python3 tools/link_alias.py <candidate.o> <retail.o>
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BIN = ROOT / "build" / "tools" / "binutils"
+
+
+def relocations(obj: Path) -> list[tuple[str, str, bool]]:
+    """[(offset, symbol, defined)] for .text, in file order."""
+    out = subprocess.run([str(BIN / "powerpc-eabi-readelf"), "-rW", str(obj)],
+                         capture_output=True, text=True).stdout
+    cur, rows = "", []
+    for line in out.splitlines():
+        if line.startswith("Relocation section"):
+            cur = line.split("'")[1]
+            cur = cur[6:] if cur.startswith(".rela") else cur[4:]
+            continue
+        if cur != "text":
+            continue
+        parts = line.split()
+        if len(parts) >= 5 and len(parts[0]) == 8:
+            rows.append((parts[0].lower(), parts[4].split("+")[0]))
+    return [(off, sym, False) for off, sym in rows]
+
+
+def defined_symbols(obj: Path) -> set[str]:
+    out = subprocess.run([str(BIN / "powerpc-eabi-nm"), "--defined-only", str(obj)],
+                         capture_output=True, text=True).stdout
+    syms = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3:
+            syms.add(parts[2])
+    return syms
+
+
+def tree_symbols() -> set[str]:
+    names: set[str] = set()
+    for f in [ROOT / "config" / "GF7E01" / "symbols.txt"] + sorted(
+            (ROOT / "config" / "GF7E01").glob("*/symbols.txt")):
+        if f.is_file():
+            for line in f.read_text(errors="replace").splitlines():
+                name = line.split("=")[0].strip()
+                if name and not name.startswith("//"):
+                    names.add(name)
+    return names
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        print("usage: link_alias.py <candidate.o> <retail.o>", file=sys.stderr)
+        return 1
+    cand, retail = Path(argv[0]), Path(argv[1])
+    if not cand.is_file() or not retail.is_file():
+        return 0
+    own = defined_symbols(cand)
+    known = tree_symbols() | own
+    a = relocations(cand)
+    b = relocations(retail)
+    if len(a) != len(b):
+        # Different shapes mean the object is not a match yet; leave it alone.
+        return 0
+    pairs: dict[str, str] = {}
+    for (off_a, sym_a, _), (off_b, sym_b, _) in zip(a, b):
+        if off_a != off_b or sym_a == sym_b:
+            continue
+        if sym_a.startswith("@") or sym_b.startswith("@") or sym_b.startswith(".LC"):
+            continue
+        if sym_a in known:
+            continue
+        if not re.match(r"^(?:__)?[A-Za-z_]\w*$", sym_b):
+            continue
+        # Two different unresolved names must not collapse onto one target: objcopy refuses
+        # a symbol that is the target of two redefinitions, and one of the two aliases is wrong.
+        if sym_b in pairs.values():
+            continue
+        pairs[sym_a] = sym_b
+    if not pairs:
+        return 0
+    args = [str(BIN / "powerpc-eabi-objcopy")]
+    for old, new in sorted(pairs.items()):
+        args += ["--redefine-sym", f"{old}={new}"]
+    args.append(str(cand))
+    proc = subprocess.run(args, capture_output=True, text=True)
+    if proc.returncode:
+        print(f"link_alias: {cand.name}: {proc.stderr.strip()}", file=sys.stderr)
+        return 1
+    print(f"link_alias: {cand.name}: {len(pairs)} reference(s) retargeted "
+          f"({', '.join(f'{o}->{n}' for o, n in list(pairs.items())[:3])})", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

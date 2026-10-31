@@ -30,6 +30,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -409,18 +410,149 @@ def split_inputs_newer() -> bool:
     return any(p.is_file() and p.stat().st_mtime > stamp for p in inputs)
 
 
+def configure_needed() -> bool:
+    """True when configure.py's inputs are newer than the build.ninja it writes."""
+    produced = ROOT / "build.ninja"
+    if not produced.is_file():
+        return True
+    stamp = produced.stat().st_mtime
+    inputs = [ROOT / "configure.py"]
+    conf = ROOT / "config" / "GF7E01"
+    inputs += list(conf.glob("*.json")) + list(conf.glob("*.txt")) + list(conf.glob("*.yml"))
+    for module in conf.iterdir():
+        if module.is_dir():
+            inputs += list(module.glob("*.txt"))
+    return any(p.is_file() and p.stat().st_mtime > stamp for p in inputs)
+
+
+def link_targets() -> list[str]:
+    """Everything the hash gate needs: the executable and every module REL.
+
+    The default ninja target also builds report.json, which is an objdiff pass over 7105 units
+    (minutes) and has nothing to do with whether the image is byte-exact. Installing a batch does
+    not need it; the progress report is regenerated once when a batch succeeds.
+    """
+    targets = [f"build/{VERSION}/main.elf"]
+    for rel in sorted((ROOT / "build" / VERSION).glob("*/*.rel")):
+        targets.append(str(rel.relative_to(ROOT)))
+    return targets
+
+
+def split_symbol_owners() -> tuple[dict[str, str], dict[str, set[str]]]:
+    """(symbol -> owning unit, unit -> its symbols) from the split config.
+
+    dtk records which symbols each split unit owns, so a source that defines an extra global can
+    be checked against the object that already owns it. This is the check that turns
+    "multiply-defined: __CARDBlock" — which cost a full gate per bisection step — into a local
+    verdict before the gate runs.
+    """
+    import time as _time
+
+    cfg = ROOT / "build" / VERSION / "config.json"
+    cache = ROOT / "build" / "scratch" / "split_symbols.json"
+    if cache.is_file() and cfg.is_file() and cache.stat().st_mtime >= cfg.stat().st_mtime:
+        try:
+            data = json.loads(cache.read_text())
+            return data["owners"], {k: set(v) for k, v in data["unit_syms"].items()}
+        except Exception:
+            pass
+    owners: dict[str, str] = {}
+    unit_syms: dict[str, set[str]] = {}
+    if not cfg.is_file():
+        return owners, unit_syms
+    data = json.loads(cfg.read_text())
+    for unit in data.get("units", []):
+        name = unit.get("name", "")
+        module = unit.get("module") or "main"
+        key = name if module in ("main", None) else f"{module}:{name}"
+        syms = {sym.get("name", "") for sym in unit.get("symbols", [])} - {""}
+        unit_syms[key] = syms
+        for sym in syms:
+            owners.setdefault(sym, key)
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"owners": owners,
+                                     "unit_syms": {k: sorted(v) for k, v in unit_syms.items()}}))
+    except Exception:
+        pass
+    return owners, unit_syms
+
+
+def all_defined_symbols(obj: Path) -> set[str]:
+    """Every global definition in an object, data as well as functions."""
+    out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
+                          "--defined-only", "--extern-only", str(obj)],
+                         capture_output=True, text=True).stdout
+    syms = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] in ("T", "D", "B", "R", "S", "G", "W"):
+            syms.add(parts[2])
+    return syms
+
+
+def linked_object_symbols(exclude: set[str]) -> dict[str, str]:
+    """symbol -> object that defines it, across every object the link uses.
+
+    One `nm` over all objects (it takes many files at once) is far cheaper than the gate, and it
+    is the authoritative answer to "does something else already define this symbol".
+    """
+    objs: list[str] = []
+    for d in [ROOT / "build" / VERSION / "obj", ROOT / "build" / VERSION / "src"]:
+        if d.is_dir():
+            objs += [str(p) for p in d.glob("*.o")]
+    for m in sorted((ROOT / "build" / VERSION).iterdir()):
+        if m.is_dir() and m.name not in ("obj", "src", "include", "asm"):
+            for sub in ("obj", "src"):
+                objs += [str(p) for p in (m / sub).glob("*.o")] if (m / sub).is_dir() else []
+    objs = [o for o in objs if Path(o).stem not in exclude]
+    owners: dict[str, str] = {}
+    if not objs:
+        return owners
+    out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
+                          "--defined-only", "--extern-only", *objs],
+                         capture_output=True, text=True).stdout
+    current = ""
+    for line in out.splitlines():
+        if line.endswith(":") and ".o" in line:
+            current = Path(line[:-1]).stem
+            continue
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] in ("T", "D", "B", "R", "S", "G", "W"):
+            owners.setdefault(parts[2], current)
+    return owners
+
+
+def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
+          cwd: Path | None = None) -> subprocess.CompletedProcess:
+    """Run one install phase with a timeout that says what we expect it to cost.
+
+    A generous timeout is a way of not noticing that something is slow: the phase either fits the
+    budget or the install says so and stops. Expected costs are measured, not guessed — a split is
+    seconds, a configure is ~10 s, a full incremental build is a couple of minutes.
+    """
+    start = time.time()
+    proc = subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True,
+                          timeout=expect_s)
+    spent = time.time() - start
+    print(f"  {label}: {spent:.1f}s", flush=True)
+    if check and proc.returncode != 0:
+        raise SystemExit(f"FAILED: {label}\n{(proc.stdout + proc.stderr)[-800:]}")
+    return proc
+
+
 def gate() -> int:
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     if split_inputs_newer():
-        print("  split", flush=True)
-        run([str(dtk), "dol", "split", "config/GF7E01/config.yml", f"build/{VERSION}"])
+        timed("split", [str(dtk), "dol", "split", "config/GF7E01/config.yml",
+                        f"build/{VERSION}"], 300, check=True)
     else:
         print("  split (unchanged, skipped)", flush=True)
-    print("  configure", flush=True)
-    run([sys.executable, "configure.py"])
-    print("  build", flush=True)
-    # Ninja's own output is the only useful diagnostic when a compile fails.
-    p = subprocess.run(["ninja"], cwd=ROOT, capture_output=True, text=True)
+    if configure_needed():
+        timed("configure", [sys.executable, "configure.py"], 180, check=True)
+    else:
+        print("  configure (unchanged, skipped)", flush=True)
+    p = timed("build", ["ninja", *link_targets()], 900)
     if p.returncode != 0:
         lines = (p.stdout + p.stderr).splitlines()
         # Show the failing rule and its diagnostic, not the last six lines of traffic: the tail
@@ -428,18 +560,15 @@ def gate() -> int:
         start = next((i for i, l in enumerate(lines) if l.startswith("FAILED")), max(0, len(lines) - 6))
         block = lines[start:start + 24]
         raise SystemExit("FAILED: build\n" + "\n".join(block))
-    # The progress report is not part of the default target, so it goes stale and every
-    # percentage after an install silently reflects the previous tree.
-    subprocess.run(["ninja", f"build/{VERSION}/report.json"], cwd=ROOT,
-                   capture_output=True, text=True)
-    print("  hash gate", flush=True)
-    p = run([str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], check=False)
+    # The progress report is not part of the default target, so it goes stale; it is rebuilt
+    # once here, after the image is proven correct.
+    timed("report", ["ninja", f"build/{VERSION}/report.json"], 300)
+    p = timed("hash gate", [str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], 120)
     if "FAILED" in p.stdout + p.stderr:
         bad = [l for l in (p.stdout + p.stderr).splitlines() if "FAILED" in l]
         raise SystemExit("FAILED: hash gate\n" + "\n".join(bad[:8]))
-    print("  faithfulness", flush=True)
-    run([sys.executable, "tools/faithful.py", "--strict"])
-    run([sys.executable, "tools/db.py", "sync"], check=False)
+    timed("faithfulness", [sys.executable, "tools/faithful.py", "--strict"], 180, check=True)
+    timed("db sync", [sys.executable, "tools/db.py", "sync"], 180)
     prog = run([sys.executable, "configure.py", "progress"], check=False).stdout
     print("\n".join(l for l in prog.splitlines()[:3]))
     return 0
@@ -483,6 +612,68 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         stale = Path("build") / VERSION / sub / f"{stem}.o"
         if stale.is_file():
             stale.unlink()
+    # Compile the staged units before the gate. A source that does not compile under the real
+    # build (a header conflict, a missing include the unit's flags do not carry) otherwise costs a
+    # split, a configure, a full build and a bisection round to discover. This is seconds.
+    obj_targets, by_target = [], {}
+    for u in verified:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        sub = "src" if module in ("main", "") else f"{module}/src"
+        target = f"build/{VERSION}/{sub}/{stem}.o"
+        obj_targets.append(target)
+        by_target[target] = u
+    if obj_targets:
+        p_obj = subprocess.run(["ninja", *obj_targets], cwd=ROOT, capture_output=True,
+                               text=True, timeout=300)
+        if p_obj.returncode != 0:
+            broken = [line.split()[1] for line in p_obj.stdout.splitlines()
+                      if line.startswith("FAILED:") and len(line.split()) > 1]
+            dropped = [by_target[t].get("unit") or None for t in broken if t in by_target]
+            dropped = [d for d in dropped if d]
+            for name in dropped:
+                hit = next((u for u in verified if u["unit"] == name), None)
+                if hit:
+                    print(f"  drop {name}: does not compile in the real build", flush=True)
+                    verified = [v for v in verified if v is not hit]
+                    unstage([hit])
+            if not verified:
+                print("nothing left after the compile check", flush=True)
+                return [], False
+
+    # Duplicate-definition preflight: a source that defines a global another object already
+    # defines fails the link, and bisection rediscovers it one full gate at a time.
+    batch_stems = set()
+    for u in verified:
+        _m, _, _stem = u["unit"].rpartition(":")
+        batch_stems.add(_stem or u["unit"])
+    owners = linked_object_symbols({"__none__"})
+    unit_syms: dict[str, set[str]] = {}
+    conflicts: list[tuple[dict, str, str]] = []
+    for u in list(verified):
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        if not obj.is_file():
+            continue
+        own = unit_syms.get(u["unit"]) or unit_syms.get(stem) or {stem}
+        for sym in all_defined_symbols(obj) - own:
+            other = owners.get(sym)
+            if other and other not in (u["unit"], stem):
+                conflicts.append((u, sym, other))
+                break
+    if conflicts:
+        for u, sym, other in conflicts:
+            print(f"  drop {u['unit']}: defines {sym}, which {other} owns", flush=True)
+        bad = {id(u) for u, _s, _o in conflicts}
+        verified = [v for v in verified if id(v) not in bad]
+        unstage([u for u, _s, _o in conflicts])
+        if not verified:
+            print("nothing left after the duplicate check", flush=True)
+            return [], False
+
     # Fail-fast preflight: a symbol a verified unit references but nothing in the tree defines
     # turns into a link error minutes later, after a split and a full build. Say it now.
     declared: set[str] = set()

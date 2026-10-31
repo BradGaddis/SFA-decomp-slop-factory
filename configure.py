@@ -478,7 +478,12 @@ def discover_main_units() -> List[Object]:
         # the result when it does not make the object worse.
         if not re.match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", cfile.stem):
             obj_path = f"build/{config.version}/src/{cfile.stem}.o"
-            postprocess = (postprocess or "") + f" && $python tools/autopost.py {obj_path}"
+            # Undefined references an SDK source calls by their SDK names must become the names
+            # the split defines; the retail object's relocations say what those are.
+            retail_path = f"build/{config.version}/obj/{cfile.stem}.o"
+            postprocess = (postprocess or "") + (
+                f" && $python tools/link_alias.py {obj_path} {retail_path}")
+            postprocess = postprocess + f" && $python tools/autopost.py {obj_path}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
@@ -514,6 +519,9 @@ def discover_main_units() -> List[Object]:
                          + ("" if re.match(
                              r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
                              cfile.stem) else
+                            f" && $python tools/link_alias.py "
+                            f"build/{config.version}/{module}/src/{cfile.stem}.o "
+                            f"build/{config.version}/{module}/obj/{cfile.stem}.o"
                             f" && $python tools/autopost.py "
                             f"build/{config.version}/{module}/src/{cfile.stem}.o")),
         ))

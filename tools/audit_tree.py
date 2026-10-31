@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Score every installed source against its retail object.
+
+The hash gate proves the *linked image* matches, which is not the same thing as every source being
+a faithful reconstruction: a source that adds a section retail does not have, or defines symbols
+that belong to another unit, can still link to the right bytes (or fail to link at all) while being
+a wrong reconstruction. This audits the tree the way `install_units` scores a unit — same compiler,
+same flags, same post steps — and reports anything that is not exactly 100%.
+
+    python3 tools/audit_tree.py                # every source
+    python3 tools/audit_tree.py --module m4
+    python3 tools/audit_tree.py --unit main:fn_8014F628
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+
+CONF = ROOT / "config" / "GF7E01"
+OUT = ROOT / "build" / "scratch" / "audit"
+
+
+def load(name: str) -> dict:
+    try:
+        return json.loads((CONF / name).read_text())
+    except Exception:
+        return {}
+
+
+def entries(module: str) -> list[tuple[str, str, Path]]:
+    base = ROOT / "src" / "GF7E01"
+    out: list[tuple[str, str, Path]] = []
+    if module in ("", "main"):
+        for f in sorted(base.glob("*.c")) + sorted(base.glob("*.cp")):
+            out.append(("main", f.stem, f))
+    if not module or module not in ("", "main"):
+        mods = [module] if module else [d.name for d in base.iterdir() if d.is_dir()]
+        for mod in mods:
+            d = base / mod
+            if not d.is_dir():
+                continue
+            for f in sorted(d.glob("*.c")) + sorted(d.glob("*.cp")):
+                out.append((mod, f.stem, f))
+    return out
+
+
+def check(item, mw, flags, post) -> dict:
+    module, stem, path = item
+    compiler = mw.get(stem) or mw.get(f"{module}:{stem}") or "GC/2.6"
+    opts = list(flags.get(stem) or flags.get(f"{module}:{stem}") or ["-O4,p"])
+    obj = OUT / f"{module}__{stem}.o"
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    ok, log = M.build(path, obj, compiler, opts)
+    if not ok:
+        return {"unit": stem, "module": module, "ok": False, "why": "does not compile"}
+    post_cmd = post.get(f"{module}:{stem}") or post.get(stem)
+    if post_cmd:
+        cmd = post_cmd.replace("$python", sys.executable)
+        for prefix in (f"build/GF7E01/src/", f"build/GF7E01/{module}/src/"):
+            cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
+        subprocess.run(cmd, shell=True, capture_output=True, cwd=ROOT, check=False)
+    # install_units.verify always runs autopost (private jump table / pool constant retarget);
+    # an audit that skips it reports a relocation difference the build would have fixed.
+    autopost = ROOT / "tools" / "autopost.py"
+    autopost_arguments = [sys.executable, str(autopost), str(obj)]
+    retail = M.unit_paths(module, stem)["retail"]
+    if retail.is_file():
+        autopost_arguments.append(str(retail))
+    if autopost.is_file():
+        subprocess.run(autopost_arguments, capture_output=True, cwd=ROOT, check=False)
+    r = M.score(module, stem, obj)
+    good = bool(r.get("ok")) and bool(r.get("reloc_equal")) and not r.get("extra_sections")
+    return {"unit": stem, "module": module, "ok": good, "pct": r.get("pct"),
+            "sections": r.get("sections"), "extra": r.get("extra_sections"),
+            "reloc_equal": r.get("reloc_equal")}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--module", default="")
+    ap.add_argument("--unit", default="")
+    ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args(argv)
+    mw, flags, post = load("unit_mw.json"), load("unit_flags.json"), load("unit_post.json")
+    work = entries(args.module)
+    if args.unit:
+        mod, _, stem = args.unit.rpartition(":")
+        work = [w for w in work if w[1] == (stem or args.unit)]
+    if args.limit:
+        work = work[: args.limit]
+    print(f"auditing {len(work)} source(s)", file=sys.stderr)
+    results = []
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        futures = [pool.submit(check, w, mw, flags, post) for w in work]
+        for f in futures:
+            results.append(f.result())
+    bad = [r for r in results if not r["ok"]]
+    for r in sorted(bad, key=lambda r: r["unit"]):
+        detail = r.get("why") or (f"{r.get('pct')}% extra={r.get('extra')} "
+                                 f"relocs={r.get('reloc_equal')} secs={r.get('sections')}")
+        print(f"BAD {r['module']}:{r['unit']}  {detail}")
+    print(json.dumps({"audited": len(results), "bad": len(bad)}, indent=1))
+    return 0 if not bad else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
