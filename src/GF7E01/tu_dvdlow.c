@@ -2,7 +2,7 @@
 /* retail split names: the link resolves references by symbol
    name, so the SDK spelling is aliased to dtk's. */
 #define AlarmHandler fn_8013B780
-#define DVDGetCurrentDiskID fn_8013F0D0
+#define DVDGetCurrentDiskID DVDGetCurrentDiskID
 #define DVDLowAudioBufferConfig fn_8013C0D8
 #define DVDLowAudioStream fn_8013BFB4
 #define DVDLowBreak fn_8013C230

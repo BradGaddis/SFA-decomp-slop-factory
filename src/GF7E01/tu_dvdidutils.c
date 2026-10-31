@@ -2,7 +2,7 @@
 /* retail split names: the link resolves references by symbol
    name, so the SDK spelling is aliased to dtk's. */
 #define DVDCompareDiskID fn_8013F6B4
-#define strncmp fn_801FA6C0
+#define strncmp strncmp
 
 #include <dolphin.h>
 #include <dolphin/dvd.h>

@@ -1,7 +1,7 @@
 #include "types.h"
 
-M2C_UNK fn_801EE030();                              /* extern */
+M2C_UNK EnableEXI2Interrupts();                              /* extern */
 
 void EnableMetroTRKInterrupts(void) {
-    fn_801EE030();
+    EnableEXI2Interrupts();
 }

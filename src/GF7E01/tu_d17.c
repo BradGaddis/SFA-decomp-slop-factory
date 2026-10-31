@@ -105,8 +105,8 @@ extern void memset(void* dst, int c, u32 n);
 extern u32 OSGetTick(void);
 extern void DCFlushRange(void* addr, u32 len);
 extern void DCInvalidateRange(void* addr, u32 len);
-extern DSPTaskInfo* fn_8014DDD0(DSPTaskInfo* task);               /* DSPAddTask */
-extern void fn_8014DCF0(u32 mail);                                /* DSPSendMailToDSP */
+extern DSPTaskInfo* DSPAddTask(DSPTaskInfo* task);               /* DSPAddTask */
+extern void DSPSendMailToDSP(u32 mail);                                /* DSPSendMailToDSP */
 extern u32 fn_8014DCB8(void);                                     /* DSPCheckMailToDSP */
 extern s32 EXIUnlock(s32 chan);
 extern s32 EXIDeselect(s32 chan);
@@ -122,8 +122,8 @@ extern s32 fn_8014FFB0(void);
 extern void fn_80150BCC(void* task);
 extern void fn_80150C3C(void* task);
 extern void fn_80150F60(s32 chan, s32 result);
-extern void fn_80152E30(s32 chan, s32 result);                    /* __CARDMountCallback */
-extern void fn_8014FA18(CARDControl* card, s32 result);
+extern void __CARDMountCallback(s32 chan, s32 result);                    /* __CARDMountCallback */
+extern void __CARDPutControlBlock(CARDControl* card, s32 result);
 
 #define OSRoundUp32B(x) (((u32)(x) + 31) & ~31)
 #define OS_BASE_CACHED 0x80000000u
@@ -381,7 +381,7 @@ s32 fn_80150074(s32 chan, u8* flashID)
     task->res_cb = NULL;
     task->done_cb = fn_80150C3C;
     task->req_cb = NULL;
-    fn_8014DDD0(task);
+    DSPAddTask(task);
 
     dp = (u32*)flashID;
     *dp++ = para1A;
@@ -408,12 +408,12 @@ void fn_80150BCC(void* _task)
 
     param = (CARDDecParam*)card->workArea;
 
-    fn_8014DCF0(0xff000000);
+    DSPSendMailToDSP(0xff000000);
     while (fn_8014DCB8()) {
         ;
     }
 
-    fn_8014DCF0((u32)param);
+    DSPSendMailToDSP((u32)param);
     while (fn_8014DCB8()) {
         ;
     }
@@ -459,7 +459,7 @@ void fn_80150C3C(void* _task)
     data = ((Ans2 ^ card->scramble) & 0xffff0000);
     if (fn_8014FE6C(chan, data, rbuf, rlen, 1) < 0) {
         EXIUnlock(chan);
-        fn_80152E30(chan, CARD_RESULT_NOCARD);
+        __CARDMountCallback(chan, CARD_RESULT_NOCARD);
         return;
     }
 
@@ -473,14 +473,14 @@ void fn_80150C3C(void* _task)
     data = (((Ans2 << 16) ^ card->scramble) & 0xffff0000);
     if (fn_8014FE6C(chan, data, rbuf, rlen, 1) < 0) {
         EXIUnlock(chan);
-        fn_80152E30(chan, CARD_RESULT_NOCARD);
+        __CARDMountCallback(chan, CARD_RESULT_NOCARD);
         return;
     }
 
     result = fn_8014EBF0(chan, &unk);
     if (!fn_80137DC0(chan)) {
         EXIUnlock(chan);
-        fn_80152E30(chan, CARD_RESULT_NOCARD);
+        __CARDMountCallback(chan, CARD_RESULT_NOCARD);
         return;
     }
 
@@ -489,7 +489,7 @@ void fn_80150C3C(void* _task)
         result = CARD_RESULT_IOERROR;
     }
 
-    fn_80152E30(chan, result);
+    __CARDMountCallback(chan, result);
 }
 
 void fn_80150F60(s32 chan, s32 result)
@@ -513,7 +513,7 @@ void fn_80150F60(s32 chan, s32 result)
     }
 
     if (!card->apiCallback) {
-        fn_8014FA18(card, result);
+        __CARDPutControlBlock(card, result);
     }
 
     callback = card->xferCallback;

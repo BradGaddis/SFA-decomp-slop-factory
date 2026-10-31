@@ -1,4 +1,89 @@
 {
+ "ARAlloc": [
+  "-O1,p"
+ ],
+ "CARDCreateAsync": [
+  "-O3,p"
+ ],
+ "CARDGetStatus": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "CARDMountAsync": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "CARDSetStatusAsync": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "CategorizeError": [
+  "-O4,p"
+ ],
+ "DBQueryData": [
+  "-i",
+  "include"
+ ],
+ "DBRead": [
+  "-O4,p"
+ ],
+ "DSPAddTask": [
+  "-O4,p"
+ ],
+ "DVDCancelAsync": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "DVDCheckDisk": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "DVDConvertPathToEntrynum": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "DVDGetCommandBlockStatus": [
+  "-O4,p"
+ ],
  "DVDGetDriveStatus": [
   "-Iinclude",
   "-Iinclude/libc",
@@ -6,9 +91,116 @@
   "-i",
   "src/sdk/dvd"
  ],
+ "DVDReadAsyncPrio": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "DVDResume": [
+  "-O4,p"
+ ],
+ "DeleteCallback": [
+  "-i",
+  "include"
+ ],
+ "DoUnmount": [
+  "-O4,p"
+ ],
+ "EXIGetState": [
+  "-schedule",
+  "off"
+ ],
  "EXISync": [
   "-schedule",
   "off"
+ ],
+ "GXCallDisplayList": [
+  "-O4,p"
+ ],
+ "GXLoadNrmMtxImm": [
+  "-O4,p"
+ ],
+ "GXLoadPosMtxImm": [
+  "-O4,p"
+ ],
+ "GXSetClipMode": [
+  "-O4,p"
+ ],
+ "GXSetFieldMask": [
+  "-O4,p"
+ ],
+ "GXSetFogRangeAdj": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
+  "-O4,p"
+ ],
+ "GXSetTevSwapMode": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
+ "GXSetZCompLoc": [
+  "-O4,p"
+ ],
+ "GetDates": [
+  "-opt",
+  "nopeephole"
+ ],
+ "OutputData": [
+  "-O4,p"
+ ],
+ "PSMTXMultVec": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-pragma",
+  "cats off",
+  "-pragma",
+  "warn_notinlined off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-RTTI",
+  "off",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-use_lmw_stmw",
+  "on",
+  "-DNDEBUG=1",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/mtx",
+  "-D__GEKKO__",
+  "-O4,p"
  ],
  "TRKDispatchMessage": [
   "-O4,p"
@@ -24,6 +216,131 @@
  ],
  "TRKTargetSupportRequest": [
   "-O4,p"
+ ],
+ "UnlockedCallback": [
+  "-i",
+  "include"
+ ],
+ "VerifyFAT": [
+  "-O4,p"
+ ],
+ "__ARHandler": [
+  "-O4,p",
+  "-i",
+  "src/sdk/gx",
+  "-i",
+  "src/sdk/dvd",
+  "-i",
+  "src/sdk/os",
+  "-i",
+  "src/sdk/card",
+  "-i",
+  "src/sdk/ax",
+  "-i",
+  "src/sdk/ar",
+  "-i",
+  "src/sdk/ai",
+  "-i",
+  "src/sdk/dsp",
+  "-i",
+  "src/sdk/exi",
+  "-i",
+  "src/sdk/db",
+  "-i",
+  "src/sdk/amcstubs",
+  "-i",
+  "src/sdk/g2d",
+  "-i",
+  "src/sdk/base",
+  "-i",
+  "src/sdk/vi",
+  "-i",
+  "src/sdk/si",
+  "-i",
+  "src/sdk/mtx",
+  "-i",
+  "src/sdk/perf",
+  "-i",
+  "src/sdk/demo",
+  "-i",
+  "src/sdk/odenotstub",
+  "-i",
+  "src/sdk/mix",
+  "-i",
+  "include/libc",
+  "-i",
+  "include"
+ ],
+ "__CARDCompareFileName": [
+  "-O4,p"
+ ],
+ "__CARDExiHandler": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "__CARDGetControlBlock": [
+  "-O4,p"
+ ],
+ "__CARDMountCallback": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "__CARDPutControlBlock": [
+  "-O4,p"
+ ],
+ "__CARDSeek": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
+  "-O4,p"
+ ],
+ "__CARDUpdateFatBlock": [
+  "-O4,p"
+ ],
+ "__CARDVerify": [
+  "-O4,p"
+ ],
+ "__DBExceptionDestinationAux": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "__DSPHandler": [
+  "-O4,p"
+ ],
+ "__OSDispatchInterrupt": [
+  "-opt",
+  "nopeephole"
  ],
  "__OSGetSystemTime": [
   "-O4,p",
@@ -73,6 +390,9 @@
   "include/libc",
   "-i",
   "include"
+ ],
+ "__equals_dec": [
+  "-O4,p"
  ],
  "auto_03_8001197C_text": [
   "-O4,p"
@@ -542,11 +862,6 @@
   "on"
  ],
  "auto_fn_80014A04_text": [
-  "-Cpp_exceptions",
-  "on"
- ],
- "auto_fn_80014A4C_text": [
-  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -1095,11 +1410,6 @@
   "-Cpp_exceptions",
   "on"
  ],
- "auto_fn_8003CFD0_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
  "auto_fn_8003D6F0_text": [
   "-Cpp_exceptions",
   "on"
@@ -1318,11 +1628,6 @@
   "on"
  ],
  "auto_fn_8005760C_text": [
-  "-Cpp_exceptions",
-  "on"
- ],
- "auto_fn_80057640_text": [
-  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -2786,105 +3091,17 @@
   "-Cpp_exceptions",
   "on"
  ],
- "fn_11_3755C": [
-  "-O4,p",
-  "-opt",
-  "nocse"
- ],
- "fn_11_3E884": [
+ "copysign": [
   "-O4,p"
  ],
- "fn_11_5C1C": [
-  "-O2,p",
-  "-opt",
-  "nopropagation"
- ],
- "fn_13_30C8": [
-  "-O4,p"
- ],
- "fn_19_9340": [
-  "-O4,p"
- ],
- "fn_801332C4": [
-  "-opt",
-  "nopeephole"
- ],
- "fn_8013391C": [
-  "-O4,p"
- ],
- "fn_8013702C": [
-  "-opt",
-  "nopeephole"
- ],
- "fn_801371C8": [
-  "-O4,p",
-  "-opt",
-  "nopeephole"
- ],
- "fn_80138A4C": [
-  "-schedule",
-  "off"
- ],
- "fn_8013AC14": [
+ "do_src1": [
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
   "-i",
   "src/sdk"
  ],
- "fn_8013B10C": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
-  "-pragma",
-  "cats off",
-  "-pragma",
-  "warn_notinlined off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-RTTI",
-  "off",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-use_lmw_stmw",
-  "on",
-  "-DNDEBUG=1",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/mtx",
-  "-D__GEKKO__",
-  "-O4,p"
- ],
- "fn_8013B160": [
-  "-O4,p"
- ],
- "fn_8013C314": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk"
- ],
- "fn_8013C6A0": [
+ "do_src2": [
   "-Iinclude",
   "-Iinclude/libc",
   "-Isrc",
@@ -2905,17 +3122,7 @@
   "-i",
   "src/sdk"
  ],
- "fn_8013CBAC": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk"
- ],
  "fn_8013CC40": [
-  "-O4,p"
- ],
- "fn_8013CDC8": [
   "-O4,p"
  ],
  "fn_8013D0E0": [
@@ -2933,79 +3140,6 @@
   "-Isrc",
   "-i",
   "src/sdk"
- ],
- "fn_8013EC2C": [
-  "-O4,p"
- ],
- "fn_8013ED34": [
-  "-O4,p"
- ],
- "fn_8013ED84": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk"
- ],
- "fn_8013F0D8": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk"
- ],
- "fn_80144064": [
-  "-O4,p"
- ],
- "fn_80144154": [
-  "-O1,p"
- ],
- "fn_801442FC": [
-  "-O4,p",
-  "-i",
-  "src/sdk/gx",
-  "-i",
-  "src/sdk/dvd",
-  "-i",
-  "src/sdk/os",
-  "-i",
-  "src/sdk/card",
-  "-i",
-  "src/sdk/ax",
-  "-i",
-  "src/sdk/ar",
-  "-i",
-  "src/sdk/ai",
-  "-i",
-  "src/sdk/dsp",
-  "-i",
-  "src/sdk/exi",
-  "-i",
-  "src/sdk/db",
-  "-i",
-  "src/sdk/amcstubs",
-  "-i",
-  "src/sdk/g2d",
-  "-i",
-  "src/sdk/base",
-  "-i",
-  "src/sdk/vi",
-  "-i",
-  "src/sdk/si",
-  "-i",
-  "src/sdk/mtx",
-  "-i",
-  "src/sdk/perf",
-  "-i",
-  "src/sdk/demo",
-  "-i",
-  "src/sdk/odenotstub",
-  "-i",
-  "src/sdk/mix",
-  "-i",
-  "include/libc",
-  "-i",
-  "include"
  ],
  "fn_80145FA4": [
   "-Iinclude",
@@ -3147,31 +3281,7 @@
   "-opt",
   "nopeephole"
  ],
- "fn_8014AB3C": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk"
- ],
- "fn_8014ACD4": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk"
- ],
- "fn_8014AEC0": [
-  "-O4,p",
-  "-opt",
-  "nopeephole"
- ],
  "fn_8014B108": [
-  "-O4,p",
-  "-opt",
-  "nopeephole"
- ],
- "fn_8014B268": [
   "-O4,p",
   "-opt",
   "nopeephole"
@@ -3275,187 +3385,16 @@
   "-i",
   "src/sdk"
  ],
- "fn_8014DDD0": [
-  "-O4,p"
- ],
- "fn_8014DF58": [
-  "-O4,p"
- ],
- "fn_8014E814": [
-  "-O4,p"
- ],
- "fn_8014E8EC": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
-  "-O4,p"
- ],
- "fn_8014EA04": [
-  "-O4,p"
- ],
  "fn_8014EF20": [
   "-O4,p"
  ],
- "fn_8014F1C0": [
-  "-i",
-  "include"
- ],
- "fn_8014F2D0": [
-  "-O4,p"
- ],
- "fn_8014F960": [
-  "-O4,p"
- ],
- "fn_8014FA18": [
-  "-O4,p"
- ],
  "fn_801511F8": [
-  "-O4,p"
- ],
- "fn_80151548": [
-  "-O4,p"
- ],
- "fn_801515FC": [
-  "-O4,p"
- ],
- "fn_80151A08": [
-  "-O4,p"
- ],
- "fn_80151C8C": [
-  "-O4,p"
- ],
- "fn_80151ECC": [
-  "-O4,p"
- ],
- "fn_80152150": [
-  "-O4,p"
- ],
- "fn_801521DC": [
-  "-O4,p"
- ],
- "fn_80152E30": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
-  "-O4,p"
- ],
- "fn_80152F68": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
-  "-O4,p"
- ],
- "fn_80153108": [
-  "-O4,p"
- ],
- "fn_80153250": [
-  "-O4,p"
- ],
- "fn_80153394": [
-  "-O4,p"
- ],
- "fn_80153A34": [
-  "-O4,p"
- ],
- "fn_80154150": [
-  "-O3,p"
- ],
- "fn_80154370": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
   "-O4,p"
  ],
  "fn_8015479C": [
   "-O4,p"
  ],
  "fn_80154B18": [
-  "-O4,p"
- ],
- "fn_80154B60": [
-  "-i",
-  "include"
- ],
- "fn_80154F0C": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
-  "-O4,p"
- ],
- "fn_80155020": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
-  "-O4,p"
- ],
- "fn_8015B0AC": [
-  "-O4,p",
-  "-opt",
-  "nopeephole"
- ],
- "fn_8015B408": [
-  "-O4,p"
- ],
- "fn_8015B7CC": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
   "-O4,p"
  ],
  "fn_8015B8F0": [
@@ -3542,21 +3481,6 @@
   "-D__GEKKO__",
   "-O4,p"
  ],
- "fn_8015B9D0": [
-  "-O4,p"
- ],
- "fn_8015BB40": [
-  "-O4,p"
- ],
- "fn_8015BBF0": [
-  "-O4,p"
- ],
- "fn_8015BD90": [
-  "-O4,p"
- ],
- "fn_8015BDE0": [
-  "-O4,p"
- ],
  "fn_8015BFA8": [
   "-nodefaults",
   "-proc",
@@ -3597,9 +3521,6 @@
   "-i",
   "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
   "-D__GEKKO__",
-  "-O4,p"
- ],
- "fn_8015C100": [
   "-O4,p"
  ],
  "fn_8015D840": [
@@ -4194,9 +4115,6 @@
  "fn_801DB3FC": [
   "-O4,p"
  ],
- "fn_801DE568": [
-  "-O4,p"
- ],
  "fn_801DF584": [
   "-O4,p"
  ],
@@ -4216,9 +4134,6 @@
  "fn_801E4588": [
   "-O4,p"
  ],
- "fn_801EAF04": [
-  "-O4,p"
- ],
  "fn_801EB860": [
   "-O4,p"
  ],
@@ -4231,43 +4146,10 @@
  "fn_801ED408": [
   "-O4,p"
  ],
- "fn_801F4520": [
-  "-O4,p"
- ],
- "fn_801F6DE4": [
+ "is_utf8_complete": [
   "-O4,p",
   "-opt",
   "nocse"
- ],
- "fn_801F6ED0": [
-  "-O4,p"
- ],
- "fn_801FA6C0": [
-  "-O4,p"
- ],
- "fn_801FF5A0": [
-  "-O4,p"
- ],
- "fn_802002A8": [
-  "-O4,p"
- ],
- "fn_80200334": [
-  "-i",
-  "include"
- ],
- "fn_8_26A4": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_8_2824": [
-  "-O4,p"
- ],
- "fn_8_3AE6C": [
-  "-O4,p"
- ],
- "fn_8_3B174": [
-  "-O4,p"
  ],
  "m0:__init_cpp_exceptions": [
   "-O4,p",
@@ -4546,9 +4428,6 @@
   "-O4,p",
   "-sdata",
   "0"
- ],
- "m10:fn_13_30C8": [
-  "-O4,p"
  ],
  "m10:fn_13_31C8": [
   "-O4,p",
@@ -5166,11 +5045,6 @@
   "-Cpp_exceptions",
   "off"
  ],
- "m4:fn_8_26A4": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
  "m4:fn_8_270": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -5185,9 +5059,6 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
- ],
- "m4:fn_8_2824": [
-  "-O4,p"
  ],
  "m4:fn_8_28EC": [
   "-O4,p",
@@ -6056,12 +5927,6 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
- ],
- "m4:fn_8_3AE6C": [
-  "-O4,p"
- ],
- "m4:fn_8_3B174": [
-  "-O4,p"
  ],
  "m4:fn_8_3B378": [
   "-O4,p",
@@ -7373,11 +7238,6 @@
   "-opt",
   "nocse"
  ],
- "m8:fn_11_3755C": [
-  "-O4,p",
-  "-opt",
-  "nocse"
- ],
  "m8:fn_11_38B5C": [
   "-O3,p"
  ],
@@ -7526,9 +7386,6 @@
  ],
  "m8:fn_11_3E5E8": [
   "-O1,p"
- ],
- "m8:fn_11_3E884": [
-  "-O4,p"
  ],
  "m8:fn_11_3F38": [
   "-O4,p"
@@ -7746,11 +7603,6 @@
  ],
  "m8:fn_11_5960": [
   "-O4,p"
- ],
- "m8:fn_11_5C1C": [
-  "-O2,p",
-  "-opt",
-  "nopropagation"
  ],
  "m8:fn_11_60D8": [
   "-O2,p"
@@ -10920,6 +10772,19 @@
   "-O4,p",
   "-sdata",
   "0"
+ ],
+ "memcmp": [
+  "-O4,p"
+ ],
+ "stateReadingFST": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk"
+ ],
+ "strncmp": [
+  "-O4,p"
  ],
  "tu_8015662C": [
   "-Iinclude",

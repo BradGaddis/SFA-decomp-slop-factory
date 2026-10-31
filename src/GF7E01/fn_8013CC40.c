@@ -9,7 +9,7 @@ typedef struct {
     CbFn field_28;
 } Cmd;
 
-extern void fn_8013CD6C(void);
+extern void stateTimeout(void);
 extern void fn_8013CDA0(void);
 extern void stateReady_8013DA90(void);
 extern void __DVDFSInit(void);
@@ -21,7 +21,7 @@ void fn_8013CC40(u32 arg0) {
     Cmd *cb;
 
     if (arg0 == 0x10) {
-        fn_8013CD6C();
+        stateTimeout();
     } else if (arg0 & 1) {
         lbl_8038662C = 0;
         __DVDFSInit();

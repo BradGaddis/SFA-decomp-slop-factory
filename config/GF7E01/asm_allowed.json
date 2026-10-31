@@ -47,32 +47,32 @@
  "auto_03_801EF7D0_text": [
   "*"
  ],
- "fn_8013B10C": [
+ "PSMTXMultVec": [
   "PSMTXMultVec",
   "PSMTXMultVecSR",
   "PSMTXMultVecArray",
   "PSMTXMultVecArraySR"
  ],
- "fn_8013B2C8": [
+ "PSVECSubtract": [
   "*"
  ],
- "fn_8013B350": [
+ "PSVECCrossProduct": [
   "*"
  ],
  "fn_80143DA8": [
   "*"
  ],
- "fn_8014AB3C": [
-  "fn_8014AB3C"
+ "do_src1": [
+  "do_src1"
  ],
- "fn_8014ACD4": [
-  "fn_8014ACD4"
+ "do_src2": [
+  "do_src2"
  ],
- "fn_8015BD90": [
-  "fn_8015BD90"
+ "GXLoadPosMtxImm": [
+  "GXLoadPosMtxImm"
  ],
- "fn_8015BDE0": [
-  "fn_8015BDE0"
+ "GXLoadNrmMtxImm": [
+  "GXLoadNrmMtxImm"
  ],
  "fn_8016EE34": [
   "*"
@@ -92,19 +92,19 @@
  "fn_801DF934": [
   "*"
  ],
- "fn_801EB770": [
+ "TRK_flush_cache": [
   "*"
  ],
  "fn_801EB860": [
   "fn_801EB860"
  ],
- "fn_801EB870": [
+ "TRK_ppc_memcpy": [
   "*"
  ],
- "fn_801EBBF4": [
+ "ReadFPSCR": [
   "*"
  ],
- "fn_801EBC18": [
+ "WriteFPSCR": [
   "*"
  ],
  "fn_801ED3F0": [

@@ -8,7 +8,7 @@ u32 fn_8001C7CC(u32 arg0) {
     s32 var_r30;
     u32 var_r29;
 
-    if (fn_801FA6C0(arg0, lbl_80385C84 + 0x1B4, 0x10U) != 0) {
+    if (strncmp(arg0, lbl_80385C84 + 0x1B4, 0x10U) != 0) {
         goto block_2;
     }
     return -2U;
@@ -17,7 +17,7 @@ block_2:
     var_r30 = 0;
     goto loop_6;
 block_3:
-    if (fn_801FA6C0(arg0, lbl_80385C80 + var_r30, 0x10U) != 0) {
+    if (strncmp(arg0, lbl_80385C80 + var_r30, 0x10U) != 0) {
         goto block_5;
     }
     return var_r29;

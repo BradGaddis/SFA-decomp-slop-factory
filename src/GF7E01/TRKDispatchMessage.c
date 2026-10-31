@@ -8,12 +8,12 @@ typedef struct Msg {
 extern char lbl_8021C230[];
 extern char lbl_8021C24C[];
 
-void fn_801E9844(Msg *msg, s32 x);
+void TRKSetBufferPosition(Msg *msg, s32 x);
 void MWTRACE(s32 level, char *fmt, ...);
 s32 fn_801E9F3C(Msg *msg);
-s32 fn_801E9FE4(Msg *msg);
+s32 TRKDoStop(Msg *msg);
 s32 fn_801EA08C(Msg *msg);
-s32 fn_801EA2AC(Msg *msg);
+s32 TRKDoContinue(Msg *msg);
 s32 fn_801EA35C(Msg *msg);
 s32 fn_801EA5EC(Msg *msg);
 s32 fn_801EA8CC(Msg *msg);
@@ -28,7 +28,7 @@ s32 fn_801EAE84(Msg *msg);
 s32 TRKDispatchMessage(Msg *msg) {
     s32 err = 0x500;
 
-    fn_801E9844(msg, 0);
+    TRKSetBufferPosition(msg, 0);
     MWTRACE(1, lbl_8021C230, msg->unk_14);
 
     switch (msg->unk_14) {
@@ -63,13 +63,13 @@ s32 TRKDispatchMessage(Msg *msg) {
         err = fn_801EA35C(msg);
         break;
     case 24:
-        err = fn_801EA2AC(msg);
+        err = TRKDoContinue(msg);
         break;
     case 25:
         err = fn_801EA08C(msg);
         break;
     case 26:
-        err = fn_801E9FE4(msg);
+        err = TRKDoStop(msg);
         break;
     case 23:
         err = fn_801E9F3C(msg);

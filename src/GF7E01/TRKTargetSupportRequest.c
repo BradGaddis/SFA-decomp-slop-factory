@@ -7,13 +7,13 @@ typedef struct {
 
 extern ProcessorState gTRKCPUState;
 
-extern void fn_801E8E64(void *, u32);
+extern void TRKConstructEvent(void *, u32);
 extern void fn_801E8E7C(void *);
 extern s32 fn_801EB1A4(s32, u8, s32, s32 *);
 extern s32 fn_801EB0BC(s32, s32 *);
 extern s32 fn_801EAFAC(s32, s32 *, u8, s32 *);
 extern s32 fn_801EB4A0(s32, s32, s32, s32 *, s32, s32);
-extern void fn_801EB770(s32, s32);
+extern void TRK_flush_cache(s32, s32);
 
 s32 TRKTargetSupportRequest(void) {
     u8 instr[16];
@@ -24,7 +24,7 @@ s32 TRKTargetSupportRequest(void) {
     s32 cmd = gTRKCPUState.GPR[3];
 
     if ((cmd != 0xd1) && (cmd != 0xd0) && (cmd != 0xd2) && (cmd != 0xd3) && (cmd != 0xd4)) {
-        fn_801E8E64(&instr, 4);
+        TRKConstructEvent(&instr, 4);
         fn_801E8E7C(&instr);
         return 0;
     }
@@ -59,7 +59,7 @@ s32 TRKTargetSupportRequest(void) {
         }
         gTRKCPUState.GPR[3] = error;
         if (cmd == 0xd1) {
-            fn_801EB770(gTRKCPUState.GPR[6], *ptr);
+            TRK_flush_cache(gTRKCPUState.GPR[6], *ptr);
         }
     }
     gTRKCPUState.PC += 4;

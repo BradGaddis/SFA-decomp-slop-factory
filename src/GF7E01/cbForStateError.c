@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern void fn_8013CD6C();
+extern void stateTimeout();
 extern void fn_8013F8A8();
 extern void stateReady_8013DA90();
 extern u8 DummyCommandBlock_802DE6C0[];
@@ -15,7 +15,7 @@ void cbForStateError_8013CCC0(u32 arg0) {
 
     M2C_FIELD(executing_803865F8, s32 *, 0xC) = -1;
     if (arg0 == 0x10U) {
-        fn_8013CD6C();
+        stateTimeout();
         return;
     }
     fn_8013F8A8();

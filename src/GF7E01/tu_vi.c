@@ -248,7 +248,7 @@ extern OSSram* __OSLockSram(void);
 extern BOOL __OSUnlockSram(BOOL commit);
 extern void fn_80136C44(OSThreadQueue* q);
 extern void fn_80136D30(OSThreadQueue* q);
-extern void fn_8013ABC8(void);
+extern void SIRefreshSamplingRate(void);
 extern void fn_8012FE48(const char* f, s32 l, const char* m, ...);
 extern void OSReport(const char* m, ...);
 extern void __VIInitPhilips(void);
@@ -491,7 +491,7 @@ void fn_8013FB18(s16 unused, OSContext* context) {
     if (flushFlag != 0) {
         if (VISetRegs() != 0) {
             flushFlag = 0;
-            fn_8013ABC8();
+            SIRefreshSamplingRate();
         }
     }
 

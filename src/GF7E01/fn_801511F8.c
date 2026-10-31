@@ -1,7 +1,7 @@
 #include "types.h"
 
 u32 memcpy(void *, void *, u32);
-M2C_UNK *fn_8014FA18(u32, u32);
+M2C_UNK *__CARDPutControlBlock(u32, u32);
 __declspec(section ".data") extern M2C_UNK lbl_802F9820;
 
 typedef struct {
@@ -33,7 +33,7 @@ void fn_801511F8(u32 arg0, s32 arg1) {
         }
     }
     if (base->fd0 == 0U) {
-        fn_8014FA18((u32) base, arg1);
+        __CARDPutControlBlock((u32) base, arg1);
     }
     temp_r0 = base->fd8;
     if (temp_r0 != NULL) {

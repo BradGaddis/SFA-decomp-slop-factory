@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern void fn_8013ACD8(void *);
+extern void PSMTXIdentity(void *);
 extern const f32 lbl_8038B0C8;
 extern u8 lbl_80336728[];
 
@@ -23,8 +23,8 @@ void fn_80196888(void) {
     Rec *p = (Rec *)lbl_80336728;
 
     for (i = 0; i < 4; i++) {
-        fn_8013ACD8(p->unk70);
-        fn_8013ACD8(p->unkA0);
+        PSMTXIdentity(p->unk70);
+        PSMTXIdentity(p->unkA0);
         p->unk11E = 0xFF;
         p->unkC = lbl_8038B0C8;
         p->unk10 = 0xFF;

@@ -50,6 +50,34 @@ def headers_for(path: str) -> list[str]:
     return ["#include <dolphin.h>"]
 
 
+def tree_symbols() -> set[str]:
+    """Every symbol the split defines, so an alias only ever targets a real name."""
+    out: set[str] = set()
+    for f in [ROOT / "config" / "GF7E01" / "symbols.txt"] + sorted(
+            (ROOT / "config" / "GF7E01").glob("*/symbols.txt")):
+        if f.is_file():
+            for line in f.read_text(errors="replace").splitlines():
+                name = line.split("=")[0].strip()
+                if name and not name.startswith("//"):
+                    out.add(name)
+    return out
+
+
+def address_suffixed_aliases(body: str, symbols: set[str]) -> dict[str, str]:
+    """`Name_802DE6C0` -> `Name` when the split already defines the real name.
+
+    The retail symbol for a library static carries its address in the split (`DummyCommandBlock`
+    has a resolved name, but neighbouring units refer to it as `Name_<addr>`). Where the split
+    knows the real name, the alias is mechanical and does not need a compiler round trip.
+    """
+    out: dict[str, str] = {}
+    for m in __import__("re").finditer(r"\b([A-Za-z_]\w*)_([0-9A-Fa-f]{8})\b", body):
+        base = m.group(1)
+        if base in symbols:
+            out[m.group(0)] = base
+    return out
+
+
 def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None) -> str:
     """Emit one unit's source; `recipe` carries what a wave had to add by hand.
 
@@ -69,6 +97,8 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None) -> str:
     lines += headers_for(str(sdk))
     lines.append("")
     lines.append(f"#define {func} {unit}")
+    for old, new in address_suffixed_aliases(body, tree_symbols()).items():
+        lines.append(f"#define {old} {new}")
     for k, v in (recipe.get("define") or {}).items():
         lines.append(f"#define {k} {v}")
     for proto in recipe.get("proto") or []:

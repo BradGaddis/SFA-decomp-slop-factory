@@ -22,8 +22,8 @@ extern void fn_801471F0(void* task);
 extern void fn_801471FC(void* task);
 extern void fn_80147254(void* task);
 extern BOOL fn_8014DDC8(void);
-extern void fn_8014DD04(void);
-extern void fn_8014DDD0(DSPTaskInfo* task);
+extern void DSPInit(void);
+extern void DSPAddTask(DSPTaskInfo* task);
 
 void fn_80147280(void) {
     AXOutData* work;
@@ -47,9 +47,9 @@ void fn_80147280(void) {
 
     OSInitThreadQueue(&lbl_80386800);
     if (fn_8014DDC8() == 0) {
-        fn_8014DD04();
+        DSPInit();
     }
 
-    fn_8014DDD0(&work->task);
+    DSPAddTask(&work->task);
     do {} while (lbl_803867F4 == 0);
 }

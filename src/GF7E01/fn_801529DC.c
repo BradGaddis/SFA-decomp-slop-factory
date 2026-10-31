@@ -111,13 +111,13 @@ extern s32 fn_8014EDD0(s32 chan);                   /* __CARDClearStatus */
 extern s32 fn_8014EBF0(s32 chan, u8* status);       /* __CARDReadStatus */
 extern s32 fn_80150074(s32 chan, u8* id);           /* __CARDUnlock */
 extern s32 fn_8014EB30(s32 chan, BOOL enable);      /* __CARDEnableInterrupt */
-extern void fn_8014E8EC(s32 chan, s32 result);      /* __CARDExiHandler */
+extern void __CARDExiHandler(s32 chan, s32 result);      /* __CARDExiHandler */
 extern s32 fn_80137BD0(s32 chan, void (*handler)(s32, s32)); /* EXISetExiCallback */
-extern s32 fn_8015103C(s32 chan, u32 addr, s32 len, void* dst, CARDCallback callback);
-extern s32 fn_8014FA18(CARDControl* card, s32 result);       /* __CARDPutControlBlock */
-extern void fn_80152E30(s32 chan, s32 result);               /* __CARDMountCallback */
-extern void fn_80153108(s32 chan, s32 result);               /* DoUnmount */
-extern BOOL fn_80152794(u32 id);                             /* IsCard */
+extern s32 __CARDRead(s32 chan, u32 addr, s32 len, void* dst, CARDCallback callback);
+extern s32 __CARDPutControlBlock(CARDControl* card, s32 result);       /* __CARDPutControlBlock */
+extern void __CARDMountCallback(s32 chan, s32 result);               /* __CARDMountCallback */
+extern void DoUnmount(s32 chan, s32 result);               /* DoUnmount */
+extern BOOL IsCard(u32 id);                             /* IsCard */
 
 s32 fn_801529DC(s32 chan) {
     CARDControl* card;
@@ -133,7 +133,7 @@ s32 fn_801529DC(s32 chan) {
     if (card->mountStep == 0) {
         if (EXIGetID(chan, 0, &id) == 0) {
             result = CARD_RESULT_NOCARD;
-        } else if (fn_80152794(id)) {
+        } else if (IsCard(id)) {
             result = CARD_RESULT_READY;
         } else {
             result = CARD_RESULT_WRONGDEVICE;
@@ -225,21 +225,21 @@ s32 fn_801529DC(s32 chan) {
         if (result < 0)
             goto error;
 
-        fn_80137BD0(chan, fn_8014E8EC);
+        fn_80137BD0(chan, __CARDExiHandler);
         EXIUnlock(chan);
         DCInvalidateRange(card->workArea, CARD_WORKAREA_SIZE);
     }
 
     step = card->mountStep - 2;
-    result = fn_8015103C(chan, (u32)card->sectorSize * step, CARD_SYSTEM_BLOCK_SIZE,
+    result = __CARDRead(chan, (u32)card->sectorSize * step, CARD_SYSTEM_BLOCK_SIZE,
                          (u8*)card->workArea + (CARD_SYSTEM_BLOCK_SIZE * step),
-                         fn_80152E30);
+                         __CARDMountCallback);
     if (result < 0)
-        fn_8014FA18(card, result);
+        __CARDPutControlBlock(card, result);
     return result;
 
 error:
     EXIUnlock(chan);
-    fn_80153108(chan, result);
+    DoUnmount(chan, result);
     return result;
 }

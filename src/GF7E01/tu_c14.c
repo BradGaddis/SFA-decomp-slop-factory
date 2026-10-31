@@ -216,15 +216,15 @@ void fn_801306A4(s32, DVDCommandBlock*);                       /* Callback */
 s32 fn_801306F0(void);                                         /* GetApploaderPosition */
 void fn_80134600(void** start, void** end);                    /* OSGetSaveRegion */
 char* fn_801F7320(char* buf, const char* fmt, ...);            /* sprintf */
-int fn_801FA6C0(const char* s1, const char* s2, u32 n);        /* strncmp */
+int strncmp(const char* s1, const char* s2, u32 n);        /* strncmp */
 void* fn_8012EE04(u32 size, u32 align);                        /* OSAllocFromArenaLo */
-BOOL fn_8013EC2C(DVDCommandBlock* block);                      /* DVDGetCommandBlockStatus */
-BOOL fn_8013F0D8(void);                                        /* DVDCheckDisk */
+BOOL DVDGetCommandBlockStatus(DVDCommandBlock* block);                      /* DVDGetCommandBlockStatus */
+BOOL DVDCheckDisk(void);                                        /* DVDCheckDisk */
 void fn_80134818(u32 resetCode);                               /* __OSDoHotReset */
 void fn_8013ED24(BOOL autoInvalidation);                       /* DVDSetAutoInvalidation */
-void fn_8013ED34(void);                                        /* DVDResume */
+void DVDResume(void);                                        /* DVDResume */
 void fn_8013F1D0(DVDCBCallback callback);                      /* __DVDPrepareResetAsync */
-DVDDiskID* fn_8013F0D0(void);                                  /* DVDGetCurrentDiskID */
+DVDDiskID* DVDGetCurrentDiskID(void);                                  /* DVDGetCurrentDiskID */
 void fn_80143ABC(u8 vol);                                      /* AISetStreamVolLeft */
 void fn_80143AE8(u8 vol);                                      /* AISetStreamVolRight */
 void fn_8013EA5C(DVDCommandBlock* block, DVDCBCallback callback); /* DVDCancelStreamAsync */
@@ -309,8 +309,8 @@ static inline void ReadDisc(void* addr, s32 length, s32 offset) {
     DVDCommandBlock block;
 
     fn_8013E710(&block, addr, length, offset, NULL, 0);
-    while (fn_8013EC2C(&block)) {
-        if (!fn_8013F0D8()) {
+    while (DVDGetCommandBlockStatus(&block)) {
+        if (!DVDCheckDisk()) {
             fn_80134818(0);
         }
     }
@@ -345,7 +345,7 @@ typedef struct {
 } AppLoaderStruct;
 
 static inline BOOL IsStreamEnabled(void) {
-    if (fn_8013F0D0()->streaming) {
+    if (DVDGetCurrentDiskID()->streaming) {
         return TRUE;
     }
 
@@ -360,8 +360,8 @@ static inline void StopStreaming(void) {
         fn_80143AE8(0);
         fn_8013EA5C(&block, NULL);
 
-        while (fn_8013EC2C(&block)) {
-            if (!fn_8013F0D8()) {
+        while (DVDGetCommandBlockStatus(&block)) {
+            if (!DVDCheckDisk()) {
                 fn_80134818(0);
             }
         }
@@ -404,7 +404,7 @@ static inline void* LoadDol(const OSExecParams* params, AppLoaderCallback getInt
 }
 
 static inline BOOL IsNewApploader(AppLoaderStruct* header) {
-    return fn_801FA6C0(header->date, lbl_80263208, 10) > 0 ? TRUE : FALSE;
+    return strncmp(header->date, lbl_80263208, 10) > 0 ? TRUE : FALSE;
 }
 
 static inline void StartDol(const OSExecParams* params, void* entry) {
@@ -440,7 +440,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
 
     DVDInit();
     fn_8013ED24(TRUE);
-    fn_8013ED34();
+    DVDResume();
 
     lbl_803864D8 = FALSE;
 
@@ -450,7 +450,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart, void* 
     OSEnableInterrupts();
 
     while (lbl_803864D8 != TRUE) {
-        if (!fn_8013F0D8()) {
+        if (!DVDCheckDisk()) {
             fn_80134818(0);
         }
     }

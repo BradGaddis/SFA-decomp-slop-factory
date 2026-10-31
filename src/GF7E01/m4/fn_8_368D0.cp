@@ -6,7 +6,7 @@ extern "C" u32 lbl_8_data_1900[];
 
 extern "C" void *fn_8_4AB4(u32);
 extern "C" void fn_8_7634(void *, void *);
-extern "C" f64 fn_801FFC08(f32);
+extern "C" f64 tan(f32);
 
 class Inner {
 public:
@@ -54,7 +54,7 @@ struct Res {
 extern "C" void fn_8_368D0(void *dst, Src *s) {
     Res *p = (Res *)fn_8_4AB4(0x10);
     if (p != 0) {
-        f64 v = fn_801FFC08(s->f34->f0->v23());
+        f64 v = tan(s->f34->f0->v23());
         p->vt = lbl_8_data_1334;
         p->vt = lbl_8_data_128C;
         p->f4 = 0;

@@ -1,6 +1,6 @@
 #include "types.h"
 
-void fn_801332C4(void);
+void __OSDispatchInterrupt(void);
 
 /* Exception entry stub: saves the volatile GPRs and GQRs into the context
    passed in r4, then hands off to the common handler. */
@@ -25,5 +25,5 @@ asm void ExternalInterruptHandler_80133608(void) {
     mfspr r0, GQR7
     stw r0, 0x1c0(r4)
     stwu r1, -0x8(r1)
-    b fn_801332C4
+    b __OSDispatchInterrupt
 }

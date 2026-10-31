@@ -28,8 +28,7 @@ extern u32 IDSerialPort1_80386558;
 // external functions
 extern void __OSEnableBarnacle(s32 chan, u32 dev);
 extern u32 fn_8012DFD8(void);
-extern u32 fn_8012D674(void);
-extern void* fn_80132E54(int interrupt);
+extern u32 OSGetConsoleType(void);
 
 // prototypes
 u32 EXIClearInterrupts(s32 chan, int exi, int tc, int ext);
@@ -55,7 +54,7 @@ void SetExiInterruptMask_80137460(s32 chan, EXIControl* exi) {
         }
         break;
     case 2:
-        if (fn_80132E54(__OS_INTERRUPT_PI_DEBUG) == 0 || (exi->state & STATE_LOCKED)) {
+        if (__OSGetInterruptHandler(__OS_INTERRUPT_PI_DEBUG) == 0 || (exi->state & STATE_LOCKED)) {
             __OSMaskInterrupts(OS_INTERRUPTMASK_PI_DEBUG);
         } else {
             __OSUnmaskInterrupts(OS_INTERRUPTMASK_PI_DEBUG);

@@ -11,7 +11,7 @@ u32 ddh_cc_peek(u32 arg0) {
     return 0U;
 b2:
     if (fn_80200020((M2C_UNK *) sp8, temp_r3) != 0) goto b4;
-    fn_801EEA4C(&lbl_80384780, (M2C_UNK *) sp8, temp_r3);
+    CircleBufferWriteBytes(&lbl_80384780, (M2C_UNK *) sp8, temp_r3);
     goto b5;
 b4:
     return -0x2719U;

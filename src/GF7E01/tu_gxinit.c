@@ -84,35 +84,35 @@
 #define GXSetTevOp                 fn_8015ADB0
 #define GXSetTevKColorSel          fn_8015AFF4
 #define GXSetTevKAlphaSel          fn_8015B050
-#define GXSetTevSwapMode           fn_8015B0AC
+#define GXSetTevSwapMode           GXSetTevSwapMode
 #define GXSetTevSwapModeTable      fn_8015B0F4
 #define GXSetAlphaCompare          fn_8015B174
 #define GXSetZTexture              fn_8015B1B8
 #define GXSetTevOrder              fn_8015B244
-#define GXSetNumTevStages          fn_8015B3E0
+#define GXSetNumTevStages          GXSetNumTevStages
 #define GXSetFog                   fn_8015B408
-#define GXSetFogRangeAdj           fn_8015B7CC
+#define GXSetFogRangeAdj           GXSetFogRangeAdj
 #define GXSetBlendMode             fn_8015B8F0
 #define GXSetColorUpdate           fn_8015B944
 #define GXSetAlphaUpdate           fn_8015B970
 #define GXSetZMode                 fn_8015B99C
-#define GXSetZCompLoc              fn_8015B9D0
+#define GXSetZCompLoc              GXSetZCompLoc
 #define GXSetPixelFmt              fn_8015BA04
 #define GXSetDither                fn_8015BAD8
-#define GXSetDstAlpha              fn_8015BB04
-#define GXSetFieldMask             fn_8015BB40
+#define GXSetDstAlpha              GXSetDstAlpha
+#define GXSetFieldMask             GXSetFieldMask
 #define GXSetFieldMode             fn_8015BB78
 #define GXSetProjectionv           fn_8015BD04
-#define GXLoadPosMtxImm            fn_8015BD90
-#define GXLoadNrmMtxImm            fn_8015BDE0
-#define GXSetCurrentMtx            fn_8015BE30
+#define GXLoadPosMtxImm            GXLoadPosMtxImm
+#define GXLoadNrmMtxImm            GXLoadNrmMtxImm
+#define GXSetCurrentMtx            GXSetCurrentMtx
 #define GXLoadTexMtxImm            fn_8015BE64
-#define GXSetViewport              fn_8015C000
-#define GXSetScissor               fn_8015C048
+#define GXSetViewport              GXSetViewport
+#define GXSetScissor               GXSetScissor
 #define GXSetScissorBoxOffset      fn_8015C0C0
-#define GXSetClipMode              fn_8015C100
+#define GXSetClipMode              GXSetClipMode
 #define GXSetGPMetric              fn_8015C1AC
-#define GXClearGPMetric            fn_8015C9F4
+#define GXClearGPMetric            GXClearGPMetric
 #define GXNtsc480IntDf             lbl_8026A360
 #define GXMpal480IntDf             lbl_8026A450
 #define GXPal528IntDf              lbl_8026A48C
@@ -120,8 +120,8 @@
 #include <dolphin/card.h>
 
 // __CARDGetControlBlock / __CARDPutControlBlock live in the CARD library.
-#define __CARDGetControlBlock fn_8014F960
-#define __CARDPutControlBlock fn_8014FA18
+#define __CARDGetControlBlock __CARDGetControlBlock
+#define __CARDPutControlBlock __CARDPutControlBlock
 
 extern s32 __CARDGetControlBlock(s32 chan, CARDControl** pcard);
 extern s32 __CARDPutControlBlock(CARDControl* card, s32 result);

@@ -1,7 +1,7 @@
 #include "types.h"
 
 extern u8 lbl_803358E8[];
-extern s32 fn_8013EC2C(u8*);
+extern s32 DVDGetCommandBlockStatus(u8*);
 
 s32 fn_801953FC(s32 idx) {
     s32 val;
@@ -12,7 +12,7 @@ s32 fn_801953FC(s32 idx) {
     }
     rec = lbl_803358E8 + idx * 0x5C;
     val = *(s32*)(rec + 0x54);
-    switch (fn_8013EC2C(rec)) {
+    switch (DVDGetCommandBlockStatus(rec)) {
     case -1:
         val = -7;
         break;

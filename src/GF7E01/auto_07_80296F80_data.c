@@ -10,9 +10,9 @@ extern u8 fn_801A9360[];
 extern u8 fn_801A93E4[];
 extern u8 fn_801A9458[];
 extern u8 fn_801A993C[];
-extern u8 fn_801A9C50[];
+extern u8 sndSeqMute[];
 extern u8 fn_801A9CA8[];
-extern u8 fn_801A9FE0[];
+extern u8 sndSeqVolume[];
 extern u8 fn_801AA048[];
 extern u8 fn_801AA104[];
 extern u8 fn_801AA190[];
@@ -114,10 +114,10 @@ __declspec(section ".data") u32 blob_80297224[0x1] = {
     (u32)&fn_801AA104,
 };
 __declspec(section ".data") u32 blob_80297228[0x1] = {
-    (u32)&fn_801A9FE0,
+    (u32)&sndSeqVolume,
 };
 __declspec(section ".data") u32 blob_8029722C[0x1] = {
-    (u32)&fn_801A9C50,
+    (u32)&sndSeqMute,
 };
 __declspec(section ".data") u32 blob_80297230[0x1] = {
     (u32)&fn_801A9CA8,

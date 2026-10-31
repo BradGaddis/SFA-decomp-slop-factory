@@ -16,7 +16,7 @@
  * The object also owns these retail data ranges:
  *   .data 0x8026A200-0x8026A360 (352 bytes)
  */
-#define __GXSetMatrixIndex fn_8015C128
+#define __GXSetMatrixIndex __GXSetMatrixIndex
 
 #include <dolphin/gx.h>
 #include <dolphin/os.h>

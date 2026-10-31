@@ -394,7 +394,7 @@ extern void OSSetWirelessID(s32 chan, u16 id);
 #define SITransferCommands        fn_8013A038
 #define SIIsChanBusy              fn_80139414
 #define SIGetStatus               fn_80139FA8
-#define SIRefreshSamplingRate     fn_8013ABC8
+#define SIRefreshSamplingRate     SIRefreshSamplingRate
 #define OSSetWirelessID           fn_80135970
 #define SIBusy                    fn_801393F4
 #define SIRegisterPollingHandler  fn_80139B28

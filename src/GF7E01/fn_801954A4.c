@@ -10,7 +10,7 @@ typedef struct Slot {
 
 extern Slot lbl_803358E8[16];
 
-s32 fn_8013EC2C(Slot *slot);
+s32 DVDGetCommandBlockStatus(Slot *slot);
 u32 fn_801978B8(void);
 void fn_801978C0(void);
 
@@ -21,7 +21,7 @@ s32 fn_801954A4(void) {
         Slot *slot = &lbl_803358E8[i];
 
         if (slot->state == 1) {
-            s32 kind = fn_8013EC2C(slot);
+            s32 kind = DVDGetCommandBlockStatus(slot);
             s32 err = 0;
 
             switch (kind) {

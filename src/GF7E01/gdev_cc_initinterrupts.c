@@ -1,8 +1,8 @@
 #include "types.h"
 
-M2C_UNK fn_802003D0();                              /* extern */
+M2C_UNK DBInitInterrupts();                              /* extern */
 
 s32 gdev_cc_initinterrupts(void) {
-    fn_802003D0();
+    DBInitInterrupts();
     return 0;
 }
