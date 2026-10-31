@@ -348,3 +348,23 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     result["flags"] = opts
     result["post_step_applied"] = ran_post
     return result
+
+
+def dead_code(unit: str) -> dict:
+    """Instruction ranges in the retail object that no branch reaches.
+
+    A unit with a large unreachable range carries an inlined helper whose argument was constant
+    folded; every reconstruction loses it to dead-code elimination, so the unit cannot reach 100%
+    until that body is reproduced deliberately. Knowing the size decides whether to try.
+    """
+    import reachability
+
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    retail = M.unit_paths(module, name)["retail"]
+    if not retail.is_file():
+        raise ValueError(f"missing retail object for {name}")
+    result = reachability.analyse(retail)
+    result["unit"] = name
+    result["module"] = module
+    return result

@@ -644,6 +644,25 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "dead_code",
+   "impl": "handlers.units:dead_code",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Instruction ranges in a retail unit that no branch reaches. A large range means retail carried an inlined helper with a constant-folded argument that every reconstruction loses to dead-code elimination \u2014 the unit cannot reach 100% until that body is reproduced on purpose.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
