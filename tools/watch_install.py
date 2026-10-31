@@ -34,6 +34,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--once", action="store_true")
     args = ap.parse_args(argv)
     STATE.parent.mkdir(parents=True, exist_ok=True)
+    # Manifests whose units are known to break the link cost a full bisection (~20 gates)
+    # every time they are retried; a blocklist keeps them out of the loop.
+    blocklist_path = ROOT / "build" / "scratch" / "install_blocklist.json"
+    blocklist: list[str] = []
+    if blocklist_path.is_file():
+        try:
+            blocklist = json.loads(blocklist_path.read_text())
+        except Exception:
+            blocklist = []
     seen: dict[str, str] = {}
     if STATE.is_file():
         try:
@@ -49,7 +58,7 @@ def main(argv: list[str]) -> int:
                 sig = signature(path)
             except OSError:
                 continue
-            if seen.get(name) == sig:
+            if name in blocklist or seen.get(name) == sig:
                 continue
             try:
                 units = json.loads(path.read_text())
