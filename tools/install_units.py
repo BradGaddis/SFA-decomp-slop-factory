@@ -299,6 +299,22 @@ def verify(units: list[dict]) -> list[dict]:
             if tool.is_file():
                 subprocess.run([sys.executable, str(tool), str(obj), stem],
                                capture_output=True, check=False)
+        # The build applies a unit's registered post step (config/<ver>/unit_post.json) after
+        # compiling; verify has to run the same command or the unit is scored without it.
+        try:
+            registered = json.loads((CONF / "unit_post.json").read_text())
+        except Exception:
+            registered = {}
+        post_cmd = u.get("post") or registered.get(stem) or registered.get(f"{module}:{stem}")
+        if post_cmd and not u.get("post"):
+            import re as _re
+            cmd = post_cmd.replace("$python", sys.executable)
+            obj_path = f"build/{VERSION}/src/{stem}.o" if module == "main" \
+                else f"build/{VERSION}/{module}/src/{stem}.o"
+            cmd = cmd.replace(obj_path, str(obj))
+            retail_path = f"build/{VERSION}/obj/{stem}.o" if module == "main" \
+                else f"build/{VERSION}/{module}/obj/{stem}.o"
+            subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=ROOT)
         if not u.get("post"):
             retail = M.unit_paths(module, stem)["retail"]
             for tool in ("jumptable_sym.py", "pool_sym.py"):
