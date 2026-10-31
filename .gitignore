@@ -37,6 +37,9 @@ build/
 tools/*
 !tools/*.py
 !tools/fw/
+# The MCP server is authored source. tools/* ignores the fetched toolchain
+# binaries; without this exception the whole directory stays invisible to git.
+!tools/mcp/
 
 # --- local database / derived data (regenerated from the baserom by scripts) ---
 scratch/data/

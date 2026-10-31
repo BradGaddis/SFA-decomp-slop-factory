@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Argument validation and stdout capture around a handler call.
+
+Two jobs, both about failing locally:
+
+* every call is validated against the schema the server advertises, so a typo in
+  an argument is rejected at the boundary with a list of the names it could not
+  place, instead of being silently ignored and producing a plausible wrong
+  answer;
+* every handler is assumed to print. Existing tools in this project write their
+  human output to stdout, and one stray print would corrupt the JSON-RPC stream.
+  Output is captured and returned alongside the result, never leaked to the wire.
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
+
+JSON_TYPES = {
+    "string": str,
+    "integer": int,
+    "number": (int, float),
+    "boolean": bool,
+    "object": dict,
+    "array": list,
+}
+
+
+class CaptureTimeout(Exception):
+    pass
+
+
+def validate_args(args: dict, schema: dict) -> dict:
+    """Reject unknown/ill-typed arguments; fill nothing, default nothing."""
+    props = schema.get("properties", {})
+    required = schema.get("required", [])
+    if not isinstance(args, dict):
+        raise ValueError("arguments must be an object")
+    unknown = sorted(set(args) - set(props))
+    if unknown and schema.get("additionalProperties", False) is False:
+        known = ", ".join(sorted(props)) or "(none)"
+        raise ValueError(f"unknown argument(s): {', '.join(unknown)}; accepted: {known}")
+    missing = [key for key in required if key not in args]
+    if missing:
+        raise ValueError(f"missing required argument(s): {', '.join(missing)}")
+    for key, value in args.items():
+        spec = props.get(key, {})
+        want = spec.get("type")
+        if want in JSON_TYPES:
+            # bool is a subclass of int: without this, true would pass as 1.
+            is_bool = isinstance(value, bool)
+            if is_bool and want != "boolean":
+                raise ValueError(f"{key}: expected {want}, got boolean")
+            if not isinstance(value, JSON_TYPES[want]):
+                raise ValueError(f"{key}: expected {want}, got {type(value).__name__}")
+        enum = spec.get("enum")
+        if enum is not None and value not in enum:
+            raise ValueError(f"{key}: expected one of {', '.join(map(str, enum))}")
+    return args
+
+
+def _invoke(fn, args: dict) -> tuple[object, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        data = fn(**args)
+    return data, buf.getvalue()
+
+
+def call(fn, args: dict, timeout_s: float | None) -> tuple[object, str]:
+    """Run a handler with stdout captured; enforce a wall-clock ceiling."""
+    if timeout_s is None:
+        return _invoke(fn, args)
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        future = pool.submit(_invoke, fn, args)
+        try:
+            return future.result(timeout=timeout_s)
+        except FutureTimeout as exc:
+            raise CaptureTimeout(
+                f"handler exceeded {timeout_s:.0f}s; long work belongs in a job tool"
+            ) from exc
+    finally:
+        # The thread may still be running; do not wait for it to finish, the
+        # caller has already been told this call failed.
+        pool.shutdown(wait=False, cancel_futures=True)

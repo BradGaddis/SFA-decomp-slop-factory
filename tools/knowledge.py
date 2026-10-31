@@ -90,8 +90,8 @@ def owned_units() -> tuple[set[str], set[str]]:
     return data, pool
 
 
-def screen(unit: str) -> dict:
-    paths = M.unit_paths("main", unit)
+def screen(unit: str, module: str = "main") -> dict:
+    paths = M.unit_paths(module, unit)
     retail = paths["retail"]
     out: dict = {"unit": unit, "blocked": [], "notes": []}
     if not retail.is_file():

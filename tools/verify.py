@@ -50,6 +50,8 @@ def main(argv: list[str]) -> int:
     if not args.quick:
         step("hashes", [str(DTK), "shasum", "-q", "-c", "config/GF7E01/build.sha1"])
     step("database sync", [PY, "tools/db.py", "sync"])
+    step("mcp manifest", [PY, "tools/db.py", "mcp-sync"])
+    step("mcp server", [PY, "tools/mcp/selftest.py"])
     step("progress", [PY, "configure.py", "progress"])
     print("VERIFY OK")
     return 0

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "sfa": {
+        "type": "local",
+        "command": [
+          "/usr/bin/python3",
+          "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/server.py"
+        ]
+      }
+    }
+  }
+}

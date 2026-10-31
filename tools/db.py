@@ -11,6 +11,9 @@ Usage:
     python3 tools/db.py status          # progress summary
     python3 tools/db.py units [--module M] [--limit N] [--order size]
     python3 tools/db.py funcs <unit>
+    python3 tools/db.py mcp-sync         # tools/mcp/tools.json -> mcp_tool table
+    python3 tools/db.py mcp-check        # manifest, handlers and database must agree
+    python3 tools/db.py mcp-tools
     python3 tools/db.py tool-add NAME --kind K --path P --purpose T [--version V]
     python3 tools/db.py tools
     python3 tools/db.py attempt UNIT --approach A --pct P [--ok] [--notes N]
@@ -33,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "scratch" / "data" / "project.db"
 BUILD_CONFIG = ROOT / "build" / "GF7E01" / "config.json"
+MCP_MANIFEST = ROOT / "tools" / "mcp" / "tools.json"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tool (
@@ -114,6 +118,24 @@ CREATE TABLE IF NOT EXISTS hint (
 CREATE INDEX IF NOT EXISTS unit_module ON unit(module);
 CREATE INDEX IF NOT EXISTS unit_status ON unit(status);
 CREATE INDEX IF NOT EXISTS function_unit ON function(unit);
+CREATE TABLE IF NOT EXISTS mcp_tool (
+    name TEXT PRIMARY KEY,
+    impl TEXT NOT NULL,
+    side_effect TEXT NOT NULL,
+    job INTEGER NOT NULL DEFAULT 0,
+    timeout_s REAL,
+    description TEXT NOT NULL,
+    schema TEXT NOT NULL,
+    ts REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_resource (
+    uri TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    impl TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    description TEXT NOT NULL,
+    ts REAL NOT NULL
+);
 """
 
 
@@ -244,26 +266,110 @@ def sync(conn: sqlite3.Connection) -> None:
     print(f"synced {units} units, {funcs} functions")
 
 
-def status(conn: sqlite3.Connection) -> None:
+def summary(conn: sqlite3.Connection) -> dict:
+    """Split-wide counts as data; `status` is the printing wrapper around it."""
     rows = conn.execute(
-        "SELECT module, COUNT(*) n, SUM(text_size) text_bytes, SUM(functions) funcs, "
-        "SUM(CASE WHEN status='matched' THEN 1 ELSE 0 END) matched_units "
+        "SELECT module, COUNT(*) n, COALESCE(SUM(text_size),0) text_bytes, "
+        "COALESCE(SUM(data_size),0) data_bytes, COALESCE(SUM(functions),0) funcs, "
+        "COALESCE(SUM(CASE WHEN status='matched' THEN 1 ELSE 0 END),0) matched_units "
         "FROM unit GROUP BY module ORDER BY text_bytes DESC"
     ).fetchall()
-    total_text = sum(r["text_bytes"] or 0 for r in rows)
-    total_funcs = sum(r["funcs"] or 0 for r in rows)
-    matched = conn.execute(
+    total_text = sum(r["text_bytes"] for r in rows)
+    matched_text = conn.execute(
         "SELECT COALESCE(SUM(text_size),0) FROM unit WHERE status='matched'"
     ).fetchone()[0]
-    print(f"modules: {len(rows)}  units: "
-          f"{conn.execute('SELECT COUNT(*) FROM unit').fetchone()[0]}  "
-          f"functions: {total_funcs}  text: {total_text} bytes")
-    pct = 100.0 * matched / total_text if total_text else 0.0
-    print(f"matched text: {matched} / {total_text} ({pct:.2f}%)")
+    return {
+        "units": conn.execute("SELECT COUNT(*) FROM unit").fetchone()[0],
+        "functions": sum(r["funcs"] for r in rows),
+        "total_text": total_text,
+        "matched_text": matched_text,
+        "matched_pct": 100.0 * matched_text / total_text if total_text else 0.0,
+        "total_data": sum(r["data_bytes"] for r in rows),
+        "by_module": [
+            {"module": r["module"], "units": r["n"], "functions": r["funcs"],
+             "text_bytes": r["text_bytes"], "data_bytes": r["data_bytes"],
+             "matched_units": r["matched_units"]}
+            for r in rows
+        ],
+    }
+
+
+def status(conn: sqlite3.Connection) -> None:
+    s = summary(conn)
+    print(f"modules: {len(s['by_module'])}  units: {s['units']}  "
+          f"functions: {s['functions']}  text: {s['total_text']} bytes")
+    print(f"matched text: {s['matched_text']} / {s['total_text']} ({s['matched_pct']:.2f}%)")
     print(f"{'module':8s} {'units':>6s} {'matched':>7s} {'funcs':>6s} {'text':>9s}")
-    for r in rows:
-        print(f"{r['module']:8s} {r['n']:6d} {r['matched_units']:7d} "
-              f"{r['funcs']:6d} {r['text_bytes']:9d}")
+    for r in s["by_module"]:
+        print(f"{r['module']:8s} {r['units']:6d} {r['matched_units']:7d} "
+              f"{r['functions']:6d} {r['text_bytes']:9d}")
+
+
+def mcp_sync(conn: sqlite3.Connection) -> None:
+    """Manifest -> database. The manifest is versioned; this table is the index."""
+    if not MCP_MANIFEST.is_file():
+        sys.exit(f"missing {MCP_MANIFEST}")
+    data = json.loads(MCP_MANIFEST.read_text())
+    now = time.time()
+    conn.execute("DELETE FROM mcp_tool")
+    conn.execute("DELETE FROM mcp_resource")
+    for tool in data.get("tools", []):
+        conn.execute(
+            "INSERT INTO mcp_tool(name,impl,side_effect,job,timeout_s,description,schema,ts) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (tool["name"], tool["impl"], tool["side_effect"],
+             1 if tool.get("job") else 0, tool.get("timeout_s"),
+             tool["description"], json.dumps(tool["inputSchema"], sort_keys=True), now),
+        )
+    for res in data.get("resources", []):
+        conn.execute(
+            "INSERT INTO mcp_resource(uri,name,impl,mime_type,description,ts) "
+            "VALUES(?,?,?,?,?,?)",
+            (res["uri"], res["name"], res["impl"],
+             res.get("mimeType", "text/plain"), res.get("description", ""), now),
+        )
+    conn.commit()
+    print(f"synced {len(data.get('tools', []))} mcp tools, "
+          f"{len(data.get('resources', []))} resources")
+
+
+def mcp_check(conn: sqlite3.Connection) -> int:
+    """Manifest, handlers and database must agree; report every drift, not the first."""
+    problems: list[str] = []
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import registry  # noqa: PLC0415 - only this command needs the handler imports
+
+    loaded = None
+    try:
+        loaded = registry.load()
+    except registry.RegistryError as exc:
+        problems.extend(p.strip() for p in str(exc).split(";") if p.strip())
+    rows = {r["name"]: dict(r) for r in conn.execute("SELECT * FROM mcp_tool")}
+    if loaded is not None:
+        manifest = {t["name"]: t for t in loaded["tools"]}
+        for name in sorted(set(manifest) - set(rows)):
+            problems.append(f"{name}: in the manifest, not in the database (run mcp-sync)")
+        for name in sorted(set(rows) - set(manifest)):
+            problems.append(f"{name}: in the database, not in the manifest")
+        for name in sorted(set(manifest) & set(rows)):
+            if manifest[name]["impl"] != rows[name]["impl"]:
+                problems.append(f"{name}: impl drift: db {rows[name]['impl']!r} "
+                                f"manifest {manifest[name]['impl']!r}")
+            if json.loads(rows[name]["schema"]) != manifest[name]["inputSchema"]:
+                problems.append(f"{name}: schema drift")
+    resources = {r["uri"]: dict(r) for r in conn.execute("SELECT * FROM mcp_resource")}
+    if loaded is not None:
+        manifest_res = {r["uri"]: r for r in loaded["resources"]}
+        for uri in sorted(set(manifest_res) - set(resources)):
+            problems.append(f"{uri}: in the manifest, not in the database")
+        for uri in sorted(set(resources) - set(manifest_res)):
+            problems.append(f"{uri}: in the database, not in the manifest")
+    for problem in problems:
+        print(f"mcp-check: {problem}", file=sys.stderr)
+    if not problems:
+        print(f"mcp: {len(rows)} tools, {len(resources)} resources; "
+              f"manifest, handlers and database agree")
+    return 1 if problems else 0
 
 
 def cmd_units(conn: sqlite3.Connection, args) -> None:
@@ -382,6 +488,16 @@ def main(argv: list[str]) -> int:
         print(" | ".join(cols))
         for row in cur:
             print(" | ".join(str(v) for v in row))
+    elif args.command == "mcp-sync":
+        mcp_sync(conn)
+    elif args.command == "mcp-tools":
+        for r in conn.execute("SELECT * FROM mcp_tool ORDER BY name"):
+            flag = "job" if r["job"] else "sync"
+            print(f"{r['name']:20s} {r['side_effect']:8s} {flag:5s} {r['impl']}")
+        for r in conn.execute("SELECT * FROM mcp_resource ORDER BY uri"):
+            print(f"{r['uri']:20s} {'resource':8s}       {r['impl']}")
+    elif args.command == "mcp-check":
+        return mcp_check(conn)
     else:
         sys.exit(f"unknown command {args.command}")
     return 0
