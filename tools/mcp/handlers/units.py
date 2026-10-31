@@ -72,7 +72,9 @@ def match_score(unit: str, source: str | None = None, compiler: str | None = Non
     if source is None:
         score = M.score(module, name)
         return {"unit": name, "module": module, "compiled": False, "score": score}
-    src = paths.contained(source)
+    # A wave's source lives in its own working directory (/var/tmp/w_*), which is an approved
+    # exchange path: reading one is fine, writing stays inside the project.
+    src = paths.input_path(source)
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
     hint = knowledge.hint_get(name)
@@ -116,7 +118,9 @@ def match_sweep(
     """Compiler x optimisation matrix for one source; the winner is cached as a hint."""
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
-    src = paths.contained(source)
+    # A wave's source lives in its own working directory (/var/tmp/w_*), which is an approved
+    # exchange path: reading one is fine, writing stays inside the project.
+    src = paths.input_path(source)
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
     if jobs < 1 or jobs > 32:

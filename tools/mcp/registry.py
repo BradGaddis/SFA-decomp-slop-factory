@@ -100,7 +100,11 @@ def load() -> dict:
     stamp = None
     try:
         st = MANIFEST.stat()
-        stamp = (st.st_mtime_ns, st.st_size)
+        # Include the handler modules: editing a handler must take effect with the tool entry
+        # that points at it, without restarting the server.
+        handler_stamps = tuple(sorted(
+            (p.name, p.stat().st_mtime_ns) for p in (HERE / "handlers").glob("*.py")))
+        stamp = (st.st_mtime_ns, st.st_size, handler_stamps)
     except OSError:
         pass
     if _LOADED is not None and stamp == _STAMP:
