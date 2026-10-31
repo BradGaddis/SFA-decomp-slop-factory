@@ -172,7 +172,7 @@ def main() -> int:
     try:
         loaded = registry.load()
     except registry.RegistryError as exc:
-        print(f"sfa: refusing to start: {exc}", file=sys.stderr)
+        print(f"starfox decomp: refusing to start: {exc}", file=sys.stderr)
         return 2
     for job_id in jobs.reap():
         print(f"sfa: job {job_id} was interrupted; marked lost", file=sys.stderr)

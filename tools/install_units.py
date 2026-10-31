@@ -393,8 +393,12 @@ def gate() -> int:
     # Ninja's own output is the only useful diagnostic when a compile fails.
     p = subprocess.run(["ninja"], cwd=ROOT, capture_output=True, text=True)
     if p.returncode != 0:
-        tail = (p.stdout + p.stderr).strip().splitlines()[-6:]
-        raise SystemExit("FAILED: build\n" + "\n".join(tail))
+        lines = (p.stdout + p.stderr).splitlines()
+        # Show the failing rule and its diagnostic, not the last six lines of traffic: the tail
+        # is usually unrelated compile progress and hides the actual cause.
+        start = next((i for i, l in enumerate(lines) if l.startswith("FAILED")), max(0, len(lines) - 6))
+        block = lines[start:start + 24]
+        raise SystemExit("FAILED: build\n" + "\n".join(block))
     # The progress report is not part of the default target, so it goes stale and every
     # percentage after an install silently reflects the previous tree.
     subprocess.run(["ninja", f"build/{VERSION}/report.json"], cwd=ROOT,
