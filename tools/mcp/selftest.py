@@ -20,6 +20,7 @@ import json
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -189,6 +190,13 @@ def _suite(client: Client, loaded: dict) -> None:
 
     check("artifact sections", lambda: _artifact_or_missing(client, unit))
 
+    started = check("job start returns a handle", lambda: _start_failing_job(client))
+    if started:
+        job_id = started["job"]
+        check("job reaches a terminal state", lambda: _await_job(client, job_id))
+        check("job result names the failure", lambda: _job_failure(client, job_id))
+        check("job log is readable", lambda: _job_log(client, job_id))
+
     refused = [
         ("unknown argument", lambda: client.call("project_status", {"bogus": 1})),
         ("write SQL", lambda: client.call("db_query", {"sql": "DELETE FROM unit"})),
@@ -281,6 +289,46 @@ def _artifact_or_missing(client: Client, unit: str) -> None:
             print("     (no retail object on disk; artifact refused as designed)")
             return
         raise RuntimeError(text[:400])
+
+
+def _start_failing_job(client: Client) -> dict:
+    """Exercise the whole job path cheaply: an unknown unit fails after spawn."""
+    reply = client.call("match_sweep", {"unit": "selftest_missing_unit",
+                                        "source": "README"})
+    if reply.get("isError"):
+        raise RuntimeError(_text(reply)[:300])
+    data = reply["structuredContent"]
+    if not data.get("job"):
+        raise RuntimeError(f"job tool returned no job id: {data}")
+    return data
+
+
+def _await_job(client: Client, job_id: str) -> None:
+    terminal = ("done", "failed", "cancelled", "lost")
+    for _ in range(200):
+        reply = client.call("job_status", {"id": job_id})
+        if reply.get("isError"):
+            raise RuntimeError(_text(reply)[:300])
+        state = reply["structuredContent"].get("state")
+        if state in terminal:
+            if state != "failed":
+                raise RuntimeError(f"expected the job to fail, got {state!r}")
+            return
+        time.sleep(0.1)
+    raise RuntimeError("job did not reach a terminal state within 20s")
+
+
+def _job_failure(client: Client, job_id: str) -> None:
+    data = client.call("job_status", {"id": job_id})["structuredContent"]
+    error = str((data.get("result") or {}).get("error", ""))
+    if "unit" not in error.lower():
+        raise RuntimeError(f"job result does not name the failure: {data.get('result')}")
+
+
+def _job_log(client: Client, job_id: str) -> None:
+    reply = client.call("job_log", {"id": job_id, "tail": 5})
+    if reply.get("isError"):
+        raise RuntimeError(_text(reply)[:300])
 
 
 if __name__ == "__main__":
