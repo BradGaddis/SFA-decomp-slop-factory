@@ -233,9 +233,11 @@ def main(argv: list[str]) -> int:
                          f"symbols must already agree")
             continue
         if rsym["shndx"] != SHN_UNDEF:
-            sys.exit(f"pool_sym: {cand_path.name}: retail target {rname} is "
-                     f"defined in {retail.sections[rsym['shndx']].name}; "
-                     f"expected an external module symbol")
+            # The retail target lives in this very object: that is a jump table (tools/
+            # jumptable_sym.py owns it) or a private constant, not a module-level pool entry.
+            # Aborting here made every unit whose retail object keeps its own table look
+            # unfixable — that was 545 units.
+            continue
         if rename.setdefault(c_sym, rname) != rname:
             sys.exit(f"pool_sym: {cand_path.name}: pool symbol {cname} is used "
                      f"for both {rename[c_sym]} and {rname}")

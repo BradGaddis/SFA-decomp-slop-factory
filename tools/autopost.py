@@ -29,7 +29,9 @@ def main(argv: list[str]) -> int:
     obj = Path(argv[0])
     if not obj.is_file():
         return 0
-    for tool in ("jumptable_sym.py", "pool_sym.py"):
+    # A unit's own switch table first: naming it after the retail symbol is enough when the
+    # retail object keeps those bytes itself, and jumptable_sym refuses that case.
+    for tool in ("local_table_alias.py", "jumptable_sym.py", "pool_sym.py"):
         path = ROOT / "tools" / tool
         if not path.is_file():
             continue
