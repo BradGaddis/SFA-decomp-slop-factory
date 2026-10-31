@@ -59,10 +59,11 @@ def variants(text: str, decls: list[str], base_start: int, base_end: int) -> lis
     return [head + list(p) + tail for p in itertools.permutations(decls)]
 
 
-def score_one(unit: str, module: str, lines: list[str], index: int, compiler: str, flags: list[str]) -> dict:
+def score_one(unit: str, module: str, lines: list[str], index: int, compiler: str,
+              flags: list[str], suffix: str = ".c") -> dict:
     out_dir = ROOT / "build" / "scratch" / "decl_permute"
     out_dir.mkdir(parents=True, exist_ok=True)
-    src = out_dir / f"perm_{index:05d}{Path(unit).suffix or '.c'}"
+    src = out_dir / f"perm_{index:05d}{suffix}"
     src.write_text("\n".join(lines) + "\n")
     obj = out_dir / f"perm_{index:05d}.o"
     ok, _log = M.build(src, obj, compiler, flags)
@@ -117,7 +118,8 @@ def main(argv: list[str]) -> int:
           file=sys.stderr)
     results: list[dict] = []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(score_one, unit, module, t, i, compiler, flags)
+        suffix = Path(args.source).suffix or ".c"
+        futures = [pool.submit(score_one, unit, module, t, i, compiler, flags, suffix)
                    for i, t in enumerate(texts[: args.max])]
         for f in futures:
             results.append(f.result())
