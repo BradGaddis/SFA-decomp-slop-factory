@@ -373,7 +373,10 @@ def discover_main_units() -> List[Object]:
     if not src_root.is_dir():
         return []
     units = []
-    sources = sorted(src_root.glob("*.c")) + sorted(src_root.glob("*.cp"))
+    # One source per unit: a stale .cp beside a .c would make the same stem appear twice.
+    _cs = sorted(src_root.glob("*.c"))
+    _have = {f.stem for f in _cs}
+    sources = _cs + [f for f in sorted(src_root.glob("*.cp")) if f.stem not in _have]
     # REL modules keep their sources beside the executable's, one directory per
     # module (src/GF7E01/m4/fn_8_16C.c). A REL source replaces that unit's split
     # assembly exactly as a main source does; the unit is resolved by name when

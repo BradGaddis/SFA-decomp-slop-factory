@@ -32,6 +32,8 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--interval", type=int, default=120)
     ap.add_argument("--once", action="store_true")
+    ap.add_argument("--max-age", type=int, default=180,
+                    help="only consider manifests modified in the last N minutes")
     args = ap.parse_args(argv)
     STATE.parent.mkdir(parents=True, exist_ok=True)
     # Manifests whose units are known to break the link cost a full bisection (~20 gates)
@@ -53,7 +55,10 @@ def main(argv: list[str]) -> int:
         for name in sorted(glob.glob("/var/tmp/*/manifest*.json")):
             path = Path(name)
             try:
-                if not path.is_file() or path.stat().st_size < 5:
+                st = path.stat()
+                if not path.is_file() or st.st_size < 5:
+                    continue
+                if time.time() - st.st_mtime > args.max_age * 60:
                     continue
                 sig = signature(path)
             except OSError:
