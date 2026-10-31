@@ -1,3 +1,4 @@
+#define PSMTXMultVec fn_8013B10C
 #include <dolphin.h>
 #include <dolphin/mtx.h>
 #include "fake_tgmath.h"

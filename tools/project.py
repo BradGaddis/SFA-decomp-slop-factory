@@ -1507,8 +1507,9 @@ def generate_build_ninja(
         name="split",
         command=f"{dtk} dol split $in $out_dir",
         description="SPLIT $in",
-        depfile="$out_dir/dep",
-        deps="gcc",
+        # No depfile: dtk writes none, and a declared-but-missing one leaves the target
+        # permanently dirty, which makes ninja regenerate the manifest forever
+        # ("manifest 'build.ninja' still dirty after 100 tries").
     )
     n.build(
         inputs=config.config_path,

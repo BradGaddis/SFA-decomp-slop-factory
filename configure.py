@@ -299,7 +299,21 @@ def load_unit_flags() -> Dict[str, List[str]]:
         # A manifest may carry a whole command line; repeating the defaults is a hard
         # compiler error and those units were verified against the defaults anyway.
         if "-nodefaults" in flags:
-            out[unit] = []
+            # A manifest may record a whole command line. The defaults are already applied by
+            # the build, so repeating them is a compiler error - but the *extra* include
+            # paths and defines in that line are essential (SDK sources need include/libc).
+            keep: list[str] = []
+            i = 0
+            while i < len(flags):
+                tok = flags[i]
+                if tok == "-i" and i + 1 < len(flags):
+                    keep += [tok, flags[i + 1]]
+                    i += 2
+                    continue
+                if tok.startswith("-D") or tok.startswith("-O"):
+                    keep.append(tok)
+                i += 1
+            out[unit] = keep
             continue
         normalized: List[str] = []
         i = 0
