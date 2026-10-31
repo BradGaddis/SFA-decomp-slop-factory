@@ -214,6 +214,19 @@ cflags_base = [
     "-use_lmw_stmw on",
     "-i include",
     f"-i build/{config.version}/include",
+    # The shipped translation units were compiled against the SDK's own headers: the libc
+    # directory for <stdarg.h>/<stdio.h> and each library directory for the private headers
+    # those sources include by bare name ("__card.h", "OSPrivate.h"). Without them a
+    # reconstructed SDK unit fails to compile in the real build while match.build (which now
+    # passes the same set) reports it byte-exact.
+    "-i include/libc",
+    "-i src",
+    "-i src/sdk",
+    "-i src/sdk/gx",
+    # ... and every other SDK library directory: AXFX's __axfx.h, MetroTRK's nube.h and the
+    # rest are included by bare name from the reconstructed library sources.
+    *(f"-i {d.as_posix()}" for d in sorted(Path("src/sdk").glob("*"))
+      if d.is_dir() and any(d.glob("*.h"))),
     f"-DBUILD_VERSION={version_num}",
     f"-DVERSION_{config.version}",
 ]
