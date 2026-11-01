@@ -143,6 +143,17 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
         lines.append(f"#define {old} {new}")
     for k, v in (recipe.get("define") or {}).items():
         lines.append(f"#define {k} {v}")
+    # Includes carried over from the SDK source go with the header block: an injected extern
+    # whose type comes from a library header (DSPTaskInfo in <dolphin/dsp.h>) is a syntax error
+    # if the include is emitted after it.
+    late = []
+    for block in recipe.get("inject") or []:
+        blocks = block if isinstance(block, list) else str(block).splitlines()
+        text = "\n".join(blocks)
+        if all(l.strip().startswith("#include") or not l.strip() for l in blocks):
+            lines.extend(blocks)
+        else:
+            late.append(blocks)
     # File-local types the unit's own code needs come before any prototype that mentions
     # them; a prototype emitted above its type is a compile error, not a missing identifier.
     for block in recipe.get("type") or []:
@@ -153,11 +164,8 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
         lines.append(decl if decl.rstrip().endswith(";") else decl + ";")
     for name, target in (recipe.get("alias") or {}).items():
         lines.append(f"#define {name} {target}")
-    for block in recipe.get("inject") or []:
-        if isinstance(block, list):
-            lines.extend(block)
-        else:
-            lines.extend(str(block).splitlines())
+    for blocks in late:
+        lines.extend(blocks)
     lines.append("")
     lines.append(body)
     lines.append("")

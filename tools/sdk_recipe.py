@@ -119,6 +119,9 @@ def file_scope_types(text):
         # `typedef struct {...} NAME;` - the closing declarator is the name
         for n in re.findall(r'\}\s*([A-Za-z_]\w*)\s*;', stmt):
             out.setdefault(n, stmt)
+        # `typedef T (*NAME)(args);` - a function-pointer typedef (OSFont.c's ParseString)
+        for n in re.findall(r'\(\s*\*\s*([A-Za-z_]\w*)\s*\)', stmt):
+            out.setdefault(n, stmt)
     for m in re.finditer(r'^(?:typedef\s+)?(?:struct|union|enum)\s+([A-Za-z_]\w*)\s*\{', text, re.M):
         end = text.find('};', m.start())
         if end < 0:
@@ -146,7 +149,7 @@ def file_scope_vars(text):
                 cur = ''
                 if not stmt or stmt.startswith('typedef') or '#' in stmt:
                     continue
-                head = stmt.split('=')[0]
+                head = stmt.split('=')[0].rstrip().rstrip(';')
                 if '(' in head or '}' in head:
                     continue
                 names = re.findall(r'([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*(?:,|$)', head)

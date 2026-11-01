@@ -123,7 +123,9 @@ def try_source(module: str, unit: str, src: Path, compilers: list[str],
                 return {"pct": 100.0, "reloc_equal": True, "compiler": cc,
                         "flags": flags, "extra": []}
             if sc["pct"] < 50.0:
-                break  # a wrong body does not get better under another flag set
+                # A wrong body does not get better under another flag set or another
+                # compiler, so stop paying for this candidate entirely.
+                return best
     return best
 
 
@@ -133,6 +135,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--min-size", type=int, default=1024)
     ap.add_argument("--max-size", type=int, default=4096)
     ap.add_argument("--roots", nargs="*", default=["/tmp/opencode", "/var/tmp"])
+    ap.add_argument("--compilers", nargs="*", default=COMPILERS)
+    ap.add_argument("--flagsets", type=int, default=len(FLAGSETS),
+                    help="how many of FLAGSETS to try (the first is the build default)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--manifest", default="")
     ap.add_argument("--json", default="")
@@ -149,7 +154,7 @@ def main(argv: list[str]) -> int:
     for unit, size in units:
         paths = dedupe(found.get(unit, []))
         for src in paths:
-            res = try_source(args.module, unit, src, COMPILERS, FLAGSETS)
+            res = try_source(args.module, unit, src, args.compilers, FLAGSETS[: args.flagsets])
             if res and res["pct"] == 100.0:
                 manifest.append({"unit": unit, "src": str(src), "compiler": res["compiler"],
                                  "flags": res["flags"], "post": ""})
