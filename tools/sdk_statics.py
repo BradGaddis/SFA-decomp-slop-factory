@@ -149,11 +149,13 @@ def _declarator(group: str) -> tuple[str, str, str]:
     if fp:
         head = _strip_storage(body[:fp.start()])
         return fp.group(1), head, body[fp.start():fp.end()]
-    bare = re.sub(r"\[[^\]]*\]\s*$", "", body)
+    bare = re.sub(r"(?:\[[^\]]*\]\s*)+$", "", body)
     name = _last_ident(bare)
     if not name:
         return "", "", ""
-    m = re.search(rf"\b{re.escape(name)}\b\s*(\[[^\]]*\])?", body)
+    # Every dimension, not just the last: `static s16 __AXOutBuffer[3][320];` recovered as
+    # `[3]` and every `__AXOutBuffer[x][y]` in the body then failed with "pointer/array required".
+    m = re.search(rf"\b{re.escape(name)}\b\s*((?:\[[^\]]*\])*)", body)
     head = _strip_storage(body[:m.start()]) if m else ""
     return name, head, name + (m.group(1) if m and m.group(1) else "")
 
@@ -186,7 +188,7 @@ def _record_body(out: dict, stmt: str, start: int, func: bool) -> None:
         return
     if re.match(r"^typedef\b", stmt):
         m = re.search(r"\(\s*\*\s*(\w+)\s*\)", stmt)
-        name = m.group(1) if m else _last_ident(re.sub(r"\[[^\]]*\]\s*$", "", stmt))
+        name = m.group(1) if m else _last_ident(re.sub(r"(?:\[[^\]]*\]\s*)+$", "", stmt))
         if name:
             out.setdefault(name, {"kind": "typedef", "text": stmt + ";", "pos": start})
         return
@@ -317,6 +319,47 @@ def typedef_for(text: str, name: str, decls: dict | None = None) -> str | None:
     if d and d["kind"] == "typedef":
         return d["text"]
     return None
+
+
+def type_closure(stmt: str, decls: dict, order: list[dict]) -> list[dict]:
+    """The TU's own type statements that `stmt` needs, in source order, transitively.
+
+    An object reproduced from the TU (`static XY XYNTSC[12] = {...}`) names a typedef the
+    emitted translation unit does not have: injecting the object without its type is a
+    "'{' expected" on the very line the object came from. A `typedef struct XY {...} XY;` is
+    the definition, so the struct tag it uses has to come along too.
+    """
+    tags: dict[str, dict] = {}
+    for rec in order:
+        m = re.match(r"(?:typedef\s+)?(?:struct|union|enum)\s+(\w+)\s*\{", rec["stmt"])
+        if m:
+            tags.setdefault(m.group(1), rec)
+    out: list[tuple[int, str]] = []
+    seen: set[str] = set()
+
+    def visit(text: str, depth: int = 0) -> None:
+        if depth > 8:
+            return
+        for ident in sorted(set(re.findall(r"[A-Za-z_]\w*", text))):
+            d = decls.get(ident)
+            if not d or d.get("kind") != "typedef" or d["text"] in seen:
+                continue
+            seen.add(d["text"])
+            visit(d["text"], depth + 1)
+            out.append((d["pos"], d["text"]))
+        for tag in sorted(set(re.findall(r"\b(?:struct|union|enum)\s+(\w+)", text))):
+            rec = tags.get(tag)
+            if not rec:
+                continue
+            body = rec["stmt"] + ";"
+            if body in seen:
+                continue
+            seen.add(body)
+            visit(body, depth + 1)
+            out.append((rec["start"], body))
+
+    visit(stmt)
+    return [{"pos": p, "text": t} for p, t in sorted(set(out))]
 
 
 def reloc_pairs(obj: Path, retail: Path) -> tuple[dict[str, str], list[str]]:
@@ -537,6 +580,11 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
     stmts: list[dict] = []
     decls = file_scope_decls(text, stmts)
     body_text = make_tu.extract(sdk, func)
+    # Same-TU functions reproduced as definitions. A name that retail *calls* out of line is a
+    # split unit of its own, not an inlined helper: retract the definition (see below).
+    func_defs: dict[str, str] = {}
+    # Names retail resolves as a call into another split unit: never reproduce their body.
+    extern_only: set[str] = set()
 
     def fill(name: str) -> str | None:
         """Declare or define `name`; return a cause when the TU cannot supply it."""
@@ -545,11 +593,13 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
         declared.add(name)
         d = decls.get(name)
         in_body = bool(re.search(rf"\b{re.escape(name)}\s*\(", body_text))
-        if level >= 1 and d and d["kind"] == "func" and in_body:
+        if level >= 1 and d and d["kind"] == "func" and in_body \
+                and name not in extern_only:
             # A function the shipped TU defines itself - static or not - is inlined when its
             # definition is visible. Reproduce the definition and let trim_dead drop the
             # out-of-line copy if the compiler made one and nothing references it.
             recipe["func"].append(d["text"])
+            func_defs[name] = d["text"]
             injected.add(name)
             return None
         if level >= 1:
@@ -604,6 +654,12 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
                 continue
             if not all(decls[n]["kind"] in ("def", "extern") for n in rec["names"]):
                 continue
+            # The object's own type (a file-local typedef, and the struct tag behind it) is
+            # part of reproducing the statement, not something to discover from a diagnostic:
+            # MWCC reports a missing type as "';' expected" and never names it.
+            for t in type_closure(rec["stmt"], decls, stmts):
+                if t["text"] not in recipe["type"]:
+                    recipe["type"].append(t["text"])
             recipe["def"].append(rec["stmt"] + ";")
             for name in rec["names"]:
                 declared.add(name)
@@ -625,6 +681,26 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
                 return {"why": f"no declaration for {bad[0]}"}
             continue
         trim_done: list[str] = []
+        if level >= 1 and func_defs:
+            # A reproduced helper that retail *calls* is not an inlined helper at all: it is
+            # another split unit of the same shipped TU (AXVPB.c's __AXServiceVPB is fn_80147BFC).
+            # Reproducing its body put 1.8 KB of another unit's code in this unit's .text and
+            # measured 1%. Retract the definition so the call is the cross-unit call retail
+            # made, and let the alias map bind the name to the retail symbol.
+            mapping, _ = reloc_pairs(obj, retail)
+            retract = [n for n in func_defs if n in mapping and n != func]
+            if retract:
+                for n in retract:
+                    block = func_defs.pop(n)
+                    if block in recipe["func"]:
+                        recipe["func"].remove(block)
+                    injected.discard(n)
+                    declared.discard(n)
+                    extern_only.add(n)
+                    d2 = decl_for(text, n, decls)
+                    if d2:
+                        recipe["extern"].append(d2)
+                continue
         if level >= 1:
             mine, theirs = M.defined_symbols(obj), M.defined_symbols(retail)
             trim_done = sorted(n for n in injected if n in mine and n not in theirs
@@ -692,6 +768,15 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
     return {"why": why}
 
 
+LEVELS = (0, 1, 2, 3)
+
+# A cause a higher escalation level cannot change: the compile itself is broken, so there is
+# nothing to measure.  Everything else - a text mismatch, an alias fixpoint that does not
+# converge at this level - is exactly what the next level exists for.
+TERMINAL = ("does not compile", "missing include", "no declaration for", "no retail object",
+            "candidate has a reference retail resolves at compile time")
+
+
 def try_unit(run: dict, out_dir: Path, flags: list[str]) -> dict:
     unit = run["units"][0]
     module = run.get("module") or "main"
@@ -701,19 +786,24 @@ def try_unit(run: dict, out_dir: Path, flags: list[str]) -> dict:
             cands.append(alt)
     last: dict = {"why": "no candidate source"}
     for cand in cands:
-        for level in (0, 1, 2):
+        # Climb the ladder for one candidate as far as it goes: a level that cannot name a
+        # cause other than "this level's recipe was not enough" is a reason to escalate, not
+        # to stop.  Stopping at level 1 was hiding the data-layout recipe from every unit
+        # whose helper list only settled at level 0.
+        for level in LEVELS:
             res = attempt(cand, unit, module, out_dir, flags, level)
             if res.get("done"):
                 res.update({"unit": unit, "module": module, "size": run["size"],
                             "file": cand["file"], "func": cand["func"]})
                 return res
-            if not res.get("escalate"):
+            if res.get("why"):
                 last = dict(res)
+            if str(last.get("why", "")).startswith(TERMINAL):
                 break
         if last.get("why") not in (None, "no candidate source"):
             last["file"] = cand["file"]
-            if last.get("why", "").startswith(("text ", "extra sections",
-                                               "relocations differ")):
+            if str(last.get("why", "")).startswith(("text ", "extra sections",
+                                                    "relocations differ")):
                 break
     last.update({"unit": unit, "module": module, "size": run["size"]})
     return last

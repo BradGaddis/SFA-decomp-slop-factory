@@ -50,7 +50,37 @@ HEADERS = {
 }
 
 
+def source_includes(path: str) -> list[str]:
+    """The shipped source's own leading `#include` lines, in order.
+
+    A split unit's includes are part of its shipped context and cannot be inferred from the
+    file's directory: AXOut.c includes <dolphin/dsp.h> for DSPTaskInfo, GXTransform.c includes
+    <dolphin/gx.h> *and* __gx.h. Rebuilding the list from a marker table dropped exactly the
+    header that carried a type the body needs, and the unit then failed to compile with
+    "'{' expected" on a type that the original TU never had a problem with.
+    """
+    p = Path(path)
+    if not p.is_file():
+        return []
+    out: list[str] = []
+    for line in p.read_text(errors="replace").splitlines():
+        s = line.strip()
+        if s.startswith("#include"):
+            out.append(s)
+            continue
+        if not s or s.startswith(("/*", "*", "//")):
+            continue
+        if s.startswith("#"):
+            # a conditional or a define in the header block: keep scanning, but do not carry it
+            continue
+        break  # first declaration/definition: the header block is over
+    return out
+
+
 def headers_for(path: str) -> list[str]:
+    own = source_includes(path)
+    if own:
+        return own
     for marker, lines in HEADERS.items():
         if marker in path:
             return list(lines)
@@ -138,18 +168,22 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
              " * symbol name without touching the body.",
              " */",
              ""]
-    lines += headers_for(str(sdk))
-    lines.append("")
     lines.append(f"#define {func} {unit}")
     for old, new in address_suffixed_aliases(body, tree_symbols()).items():
         lines.append(f"#define {old} {new}")
     for k, v in (recipe.get("define") or {}).items():
         lines.append(f"#define {k} {v}")
-    # An alias has to precede every declaration it renames. `#define A B` emitted after
-    # `extern u16 A;` leaves the prototype under A while every use - including the definition
-    # injected below - speaks B, and the compile fails on an identifier the source defines.
+    # An alias has to precede every declaration it renames - *including the ones in the
+    # headers*. `#define DSPCheckMailToDSP fn_8014DCB8` emitted after <dolphin/dsp.h> leaves the
+    # prototype under the SDK name while every call in the body speaks the retail name, so the
+    # call is an implicit-int function and `while (DSPCheckMailToDSP() != 0)` assembles as
+    # cmpwi where retail has cmplwi (BOOL is unsigned). Emitting the aliases first makes the
+    # header declare the retail name with the header's own type.
     for name, target in (recipe.get("alias") or {}).items():
         lines.append(f"#define {name} {target}")
+    lines.append("")
+    lines += headers_for(str(sdk))
+    lines.append("")
     # Includes carried over from the SDK source go with the header block: an injected extern
     # whose type comes from a library header (DSPTaskInfo in <dolphin/dsp.h>) is a syntax error
     # if the include is emitted after it.

@@ -82,7 +82,9 @@ def main(argv: list[str]) -> int:
         return 0
     pairs: dict[str, str] = {}
     for (off_a, sym_a, _), (off_b, sym_b, _) in zip(a, b):
-        if off_a != off_b or sym_a == sym_b:
+        # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while GNU as and MWCC >=1.3
+        # record it at the instruction address; mask so the same field still lines up.
+        if (int(off_a, 16) & ~3) != (int(off_b, 16) & ~3) or sym_a == sym_b:
             continue
         if sym_a.startswith("@") or sym_b.startswith("@") or sym_b.startswith(".LC"):
             continue

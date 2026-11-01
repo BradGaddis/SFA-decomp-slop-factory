@@ -483,8 +483,23 @@ _DEF_CACHE: dict[str, set[str]] = {}
 _REF_CACHE: dict[str, set[str]] = {}
 
 
+def _stamp_key(obj: Path) -> str:
+    """Cache key that changes when the object is rebuilt at the same path.
+
+    The SDK lanes rewrite `<unit>.o` on every recipe round, so a path-only key hands back the
+    symbol table of an earlier compile: a helper that the previous round had not emitted yet
+    looks permanently absent, trim_dead never fires, and the unit measures 0% for a reason that
+    has nothing to do with the C source.
+    """
+    try:
+        st = obj.stat()
+        return f"{obj}:{st.st_mtime_ns}:{st.st_size}"
+    except OSError:
+        return f"{obj}:missing"
+
+
 def defined_symbols(obj: Path) -> set[str]:
-    key = str(obj)
+    key = _stamp_key(obj)
     if key in _DEF_CACHE:
         return _DEF_CACHE[key]
     out: set[str] = set()
@@ -499,7 +514,7 @@ def defined_symbols(obj: Path) -> set[str]:
 
 
 def referenced_symbols(obj: Path) -> set[str]:
-    key = str(obj)
+    key = _stamp_key(obj)
     if key in _REF_CACHE:
         return _REF_CACHE[key]
     out: set[str] = set()
