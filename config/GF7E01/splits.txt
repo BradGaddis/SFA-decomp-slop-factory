@@ -548,8 +548,56 @@ fn_8012D398:
 	.data       start:0x80262438 end:0x802624C0
 
 __OSGetExecParams:
-	.text       start:0x801306B0 end:0x80132BA8
+	.text       start:0x801306B0 end:0x801306F0
 	.sdata2     start:0x8038A930 end:0x8038A978
+
+fn_801306F0:
+	.text       start:0x801306F0 end:0x801307B4
+
+fn_801307B4:
+	.text       start:0x801307B4 end:0x80130C38
+
+fn_80130C38:
+	.text       start:0x80130C38 end:0x80130DD4
+
+fn_80130DD4:
+	.text       start:0x80130DD4 end:0x801311B0
+
+fn_801311B0:
+	.text       start:0x801311B0 end:0x801312AC
+
+fn_801312AC:
+	.text       start:0x801312AC end:0x80131484
+
+fn_80131484:
+	.text       start:0x80131484 end:0x80131A64
+
+fn_80131A64:
+	.text       start:0x80131A64 end:0x80131BD8
+
+fn_80131BD8:
+	.text       start:0x80131BD8 end:0x80131D4C
+
+fn_80131D4C:
+	.text       start:0x80131D4C end:0x80131DB0
+
+fn_80131DB0:
+	.text       start:0x80131DB0 end:0x801320D4
+
+fn_801320D4:
+	.text       start:0x801320D4 end:0x80132214
+
+fn_80132214:
+	.text       start:0x80132214 end:0x80132350
+
+fn_80132350:
+	.text       start:0x80132350 end:0x801325F0
+
+fn_801325F0:
+	.text       start:0x801325F0 end:0x8013299C
+
+fn_8013299C:
+	.text       start:0x8013299C end:0x80132BA8
 
 fn_80132BA8:
 	.text       start:0x80132BA8 end:0x80132D18
@@ -573,7 +621,16 @@ __OSGetInterruptHandler:
 	.text       start:0x80132E54 end:0x80132E68
 
 __OSInterruptInit:
-	.text       start:0x80132E68 end:0x801332C4
+	.text       start:0x80132E68 end:0x80132EDC
+
+fn_80132EDC:
+	.text       start:0x80132EDC end:0x801331B4
+
+__OSMaskInterrupts:
+	.text       start:0x801331B4 end:0x8013323C
+
+__OSUnmaskInterrupts:
+	.text       start:0x8013323C end:0x801332C4
 
 __OSDispatchInterrupt:
 	.text       start:0x801332C4 end:0x80133608
@@ -642,10 +699,82 @@ EXIGetID:
 	.text       start:0x80138A8C end:0x80138E3C
 
 fn_80138E3C:
-	.text       start:0x80138E3C end:0x801393F4
+	.text       start:0x80138E3C end:0x80138FC8
+
+__OSEnableBarnacle:
+	.text       start:0x80138FC8 end:0x80139184
+
+fn_80139184:
+	.text       start:0x80139184 end:0x801391F4
+
+fn_801391F4:
+	.text       start:0x801391F4 end:0x801393F4
 
 fn_801393F4:
-	.text       start:0x801393F4 end:0x8013AAE4
+	.text       start:0x801393F4 end:0x80139414
+
+fn_80139414:
+	.text       start:0x80139414 end:0x80139450
+
+fn_80139450:
+	.text       start:0x80139450 end:0x8013974C
+
+SIInterruptHandler:
+	.text       start:0x8013974C end:0x80139A90
+
+fn_80139A90:
+	.text       start:0x80139A90 end:0x80139B28
+
+fn_80139B28:
+	.text       start:0x80139B28 end:0x80139BF4
+
+fn_80139BF4:
+	.text       start:0x80139BF4 end:0x80139CE8
+
+SIInit:
+	.text       start:0x80139CE8 end:0x80139D9C
+
+fn_80139D9C:
+	.text       start:0x80139D9C end:0x80139FA8
+
+fn_80139FA8:
+	.text       start:0x80139FA8 end:0x8013A024
+
+fn_8013A024:
+	.text       start:0x8013A024 end:0x8013A038
+
+fn_8013A038:
+	.text       start:0x8013A038 end:0x8013A048
+
+SISetXY:
+	.text       start:0x8013A048 end:0x8013A0B4
+
+fn_8013A0B4:
+	.text       start:0x8013A0B4 end:0x8013A150
+
+fn_8013A150:
+	.text       start:0x8013A150 end:0x8013A1BC
+
+fn_8013A1BC:
+	.text       start:0x8013A1BC end:0x8013A290
+
+fn_8013A290:
+	.text       start:0x8013A290 end:0x8013A354
+
+fn_8013A354:
+	.text       start:0x8013A354 end:0x8013A3E0
+
+SITransfer:
+	.text       start:0x8013A3E0 end:0x8013A54C
+
+GetTypeCallback:
+	.text       start:0x8013A54C end:0x8013A7E4
+
+SIGetType:
+	.text       start:0x8013A7E4 end:0x8013A9A8
+
+fn_8013A9A8:
+	.text       start:0x8013A9A8 end:0x8013AAE4
 
 SISetSamplingRate:
 	.text       start:0x8013AAE4 end:0x8013ABC8
@@ -711,7 +840,67 @@ fn_8013B38C:
 	.text       start:0x8013B38C end:0x8013B460
 
 __DVDInitWA:
-	.text       start:0x8013B460 end:0x8013C2DC
+	.text       start:0x8013B460 end:0x8013B4A0
+
+__DVDInterruptHandler:
+	.text       start:0x8013B4A0 end:0x8013B780
+
+fn_8013B780:
+	.text       start:0x8013B780 end:0x8013B804
+
+AlarmHandlerForTimeout:
+	.text       start:0x8013B804 end:0x8013B874
+
+fn_8013B874:
+	.text       start:0x8013B874 end:0x8013B984
+
+fn_8013B984:
+	.text       start:0x8013B984 end:0x8013BA04
+
+fn_8013BA04:
+	.text       start:0x8013BA04 end:0x8013BC9C
+
+fn_8013BC9C:
+	.text       start:0x8013BC9C end:0x8013BD30
+
+DVDLowWaitCoverClose:
+	.text       start:0x8013BD30 end:0x8013BD5C
+
+fn_8013BD5C:
+	.text       start:0x8013BD5C end:0x8013BE00
+
+DVDLowStopMotor:
+	.text       start:0x8013BE00 end:0x8013BE8C
+
+fn_8013BE8C:
+	.text       start:0x8013BE8C end:0x8013BF18
+
+fn_8013BF18:
+	.text       start:0x8013BF18 end:0x8013BFB4
+
+fn_8013BFB4:
+	.text       start:0x8013BFB4 end:0x8013C04C
+
+fn_8013C04C:
+	.text       start:0x8013C04C end:0x8013C0D8
+
+fn_8013C0D8:
+	.text       start:0x8013C0D8 end:0x8013C174
+
+DVDLowReset:
+	.text       start:0x8013C174 end:0x8013C230
+
+fn_8013C230:
+	.text       start:0x8013C230 end:0x8013C244
+
+fn_8013C244:
+	.text       start:0x8013C244 end:0x8013C260
+
+__DVDLowSetWAType:
+	.text       start:0x8013C260 end:0x8013C2A4
+
+fn_8013C2A4:
+	.text       start:0x8013C2A4 end:0x8013C2DC
 
 __DVDFSInit:
 	.text       start:0x8013C2DC end:0x8013C314
@@ -831,7 +1020,37 @@ fn_8013D97C:
 	.text       start:0x8013D97C end:0x8013D9A4
 
 cbForStateMotorStopped:
-	.text       start:0x8013D9A4 end:0x8013EC2C
+	.text       start:0x8013D9A4 end:0x8013DA90
+
+stateReady:
+	.text       start:0x8013DA90 end:0x8013DD78
+
+stateBusy:
+	.text       start:0x8013DD78 end:0x8013E0B8
+
+fn_8013E0B8:
+	.text       start:0x8013E0B8 end:0x8013E710
+
+fn_8013E710:
+	.text       start:0x8013E710 end:0x8013E7EC
+
+fn_8013E7EC:
+	.text       start:0x8013E7EC end:0x8013E8B8
+
+fn_8013E8B8:
+	.text       start:0x8013E8B8 end:0x8013E988
+
+DVDReadDiskID:
+	.text       start:0x8013E988 end:0x8013EA5C
+
+fn_8013EA5C:
+	.text       start:0x8013EA5C end:0x8013EB18
+
+DVDInquiryAsync:
+	.text       start:0x8013EB18 end:0x8013EBE8
+
+DVDReset:
+	.text       start:0x8013EBE8 end:0x8013EC2C
 
 DVDGetCommandBlockStatus:
 	.text       start:0x8013EC2C end:0x8013EC78
@@ -869,7 +1088,19 @@ __DVDTestAlarm:
 	.text       start:0x8013F2EC end:0x8013F324
 
 __DVDClearWaitingQueue:
-	.text       start:0x8013F324 end:0x8013F51C
+	.text       start:0x8013F324 end:0x8013F35C
+
+__DVDPushWaitingQueue:
+	.text       start:0x8013F35C end:0x8013F3C4
+
+__DVDPopWaitingQueue:
+	.text       start:0x8013F3C4 end:0x8013F464
+
+__DVDCheckWaitingQueue:
+	.text       start:0x8013F464 end:0x8013F4BC
+
+fn_8013F4BC:
+	.text       start:0x8013F4BC end:0x8013F51C
 
 ErrorCode2Num:
 	.text       start:0x8013F51C end:0x8013F6B4
@@ -878,20 +1109,212 @@ fn_8013F6B4:
 	.text       start:0x8013F6B4 end:0x8013F7AC
 
 fn_8013F7AC:
-	.text       start:0x8013F7AC end:0x8013F8D8
+	.text       start:0x8013F7AC end:0x8013F838
+
+fn_8013F838:
+	.text       start:0x8013F838 end:0x8013F8A8
+
+fn_8013F8A8:
+	.text       start:0x8013F8A8 end:0x8013F8D8
 
 cb:
 	.text       start:0x8013F8D8 end:0x8013FB18
 
 fn_8013FB18:
-	.text       start:0x8013FB18 end:0x80141CEC
+	.text       start:0x8013FB18 end:0x8013FD8C
 	.data       start:0x80264888 end:0x80264C6C
 	.bss        start:0x802DE7A8 end:0x802DE8F0
 	.sbss       start:0x80386660 end:0x803866C8
 
+fn_8013FD8C:
+	.text       start:0x8013FD8C end:0x8013FDD0
+
+fn_8013FDD0:
+	.text       start:0x8013FDD0 end:0x8013FE14
+
+fn_8013FE14:
+	.text       start:0x8013FE14 end:0x8013FEBC
+
+fn_8013FEBC:
+	.text       start:0x8013FEBC end:0x801400C0
+
+fn_801400C0:
+	.text       start:0x801400C0 end:0x80140570
+
+fn_80140570:
+	.text       start:0x80140570 end:0x801405C4
+
+fn_801405C4:
+	.text       start:0x801405C4 end:0x80140898
+
+fn_80140898:
+	.text       start:0x80140898 end:0x80140A38
+
+fn_80140A38:
+	.text       start:0x80140A38 end:0x80141240
+
+fn_80141240:
+	.text       start:0x80141240 end:0x801415D4
+
+fn_801415D4:
+	.text       start:0x801415D4 end:0x80141704
+
+fn_80141704:
+	.text       start:0x80141704 end:0x80141770
+
+fn_80141770:
+	.text       start:0x80141770 end:0x801417EC
+
+fn_801417EC:
+	.text       start:0x801417EC end:0x801417F4
+
+fn_801417F4:
+	.text       start:0x801417F4 end:0x80141830
+
+fn_80141830:
+	.text       start:0x80141830 end:0x80141898
+
+fn_80141898:
+	.text       start:0x80141898 end:0x80141934
+
+fn_80141934:
+	.text       start:0x80141934 end:0x801419CC
+
+VIGetTvFormat:
+	.text       start:0x801419CC end:0x80141A34
+
+fn_80141A34:
+	.text       start:0x80141A34 end:0x80141A70
+
+fn_80141A70:
+	.text       start:0x80141A70 end:0x80141C8C
+
+fn_80141C8C:
+	.text       start:0x80141C8C end:0x80141CEC
+
 fn_80141CEC:
-	.text       start:0x80141CEC end:0x80144028
+	.text       start:0x80141CEC end:0x80141E90
 	.bss        start:0x802DE8F0 end:0x802DE940
+
+fn_80141E90:
+	.text       start:0x80141E90 end:0x80141F54
+
+fn_80141F54:
+	.text       start:0x80141F54 end:0x80142020
+
+fn_80142020:
+	.text       start:0x80142020 end:0x801420F8
+
+fn_801420F8:
+	.text       start:0x801420F8 end:0x80142424
+
+fn_80142424:
+	.text       start:0x80142424 end:0x80142564
+
+fn_80142564:
+	.text       start:0x80142564 end:0x80142674
+
+fn_80142674:
+	.text       start:0x80142674 end:0x80142788
+
+fn_80142788:
+	.text       start:0x80142788 end:0x801428D8
+
+fn_801428D8:
+	.text       start:0x801428D8 end:0x80142BD8
+
+fn_80142BD8:
+	.text       start:0x80142BD8 end:0x80142CA4
+
+fn_80142CA4:
+	.text       start:0x80142CA4 end:0x80142D5C
+
+fn_80142D5C:
+	.text       start:0x80142D5C end:0x80142DBC
+
+fn_80142DBC:
+	.text       start:0x80142DBC end:0x80142F30
+
+fn_80142F30:
+	.text       start:0x80142F30 end:0x801430A4
+
+fn_801430A4:
+	.text       start:0x801430A4 end:0x80143514
+
+fn_80143514:
+	.text       start:0x80143514 end:0x801435D0
+
+fn_801435D0:
+	.text       start:0x801435D0 end:0x80143630
+
+fn_80143630:
+	.text       start:0x80143630 end:0x80143684
+
+__PADDisableRecalibration:
+	.text       start:0x80143684 end:0x80143700
+
+fn_80143700:
+	.text       start:0x80143700 end:0x80143744
+
+fn_80143744:
+	.text       start:0x80143744 end:0x801437CC
+
+fn_801437CC:
+	.text       start:0x801437CC end:0x801437DC
+
+fn_801437DC:
+	.text       start:0x801437DC end:0x801437F4
+
+fn_801437F4:
+	.text       start:0x801437F4 end:0x801437FC
+
+fn_801437FC:
+	.text       start:0x801437FC end:0x801438D4
+
+fn_801438D4:
+	.text       start:0x801438D4 end:0x801438E4
+
+fn_801438E4:
+	.text       start:0x801438E4 end:0x801439C4
+
+fn_801439C4:
+	.text       start:0x801439C4 end:0x801439D8
+
+fn_801439D8:
+	.text       start:0x801439D8 end:0x80143AAC
+
+fn_80143AAC:
+	.text       start:0x80143AAC end:0x80143ABC
+
+fn_80143ABC:
+	.text       start:0x80143ABC end:0x80143AD8
+
+fn_80143AD8:
+	.text       start:0x80143AD8 end:0x80143AE8
+
+fn_80143AE8:
+	.text       start:0x80143AE8 end:0x80143B04
+
+fn_80143B04:
+	.text       start:0x80143B04 end:0x80143B14
+
+fn_80143B14:
+	.text       start:0x80143B14 end:0x80143C80
+
+fn_80143C80:
+	.text       start:0x80143C80 end:0x80143CFC
+
+fn_80143CFC:
+	.text       start:0x80143CFC end:0x80143DA8
+
+fn_80143DA8:
+	.text       start:0x80143DA8 end:0x80143E00
+
+fn_80143E00:
+	.text       start:0x80143E00 end:0x80143FE4
+
+fn_80143FE4:
+	.text       start:0x80143FE4 end:0x80144028
 
 ARGetDMAStatus:
 	.text       start:0x80144028 end:0x80144064
@@ -921,7 +1344,10 @@ fn_80144394:
 	.text       start:0x80144394 end:0x801443A4
 
 fn_801443A4:
-	.text       start:0x801443A4 end:0x80145C98
+	.text       start:0x801443A4 end:0x80145B98
+
+fn_80145B98:
+	.text       start:0x80145B98 end:0x80145C98
 
 fn_80145C98:
 	.text       start:0x80145C98 end:0x80145C9C
@@ -1278,7 +1704,16 @@ __CARDUnlockedHandler:
 	.text       start:0x8014EAAC end:0x8014EB30
 
 fn_8014EB30:
-	.text       start:0x8014EB30 end:0x8014EE7C
+	.text       start:0x8014EB30 end:0x8014EBF0
+
+fn_8014EBF0:
+	.text       start:0x8014EBF0 end:0x8014ECE0
+
+fn_8014ECE0:
+	.text       start:0x8014ECE0 end:0x8014EDD0
+
+fn_8014EDD0:
+	.text       start:0x8014EDD0 end:0x8014EE7C
 
 fn_8014EE7C:
 	.text       start:0x8014EE7C end:0x8014EF20
@@ -1332,7 +1767,25 @@ fn_8014FCE4:
 	.text       start:0x8014FCE4 end:0x8014FD00
 
 fn_8014FD00:
-	.text       start:0x8014FD00 end:0x8015103C
+	.text       start:0x8014FD00 end:0x8014FE6C
+
+fn_8014FE6C:
+	.text       start:0x8014FE6C end:0x8014FFB0
+
+fn_8014FFB0:
+	.text       start:0x8014FFB0 end:0x80150074
+
+fn_80150074:
+	.text       start:0x80150074 end:0x80150BCC
+
+fn_80150BCC:
+	.text       start:0x80150BCC end:0x80150C3C
+
+fn_80150C3C:
+	.text       start:0x80150C3C end:0x80150F60
+
+fn_80150F60:
+	.text       start:0x80150F60 end:0x8015103C
 
 __CARDRead:
 	.text       start:0x8015103C end:0x801510A0
@@ -1497,49 +1950,313 @@ fn_80155194:
 	.text       start:0x80155194 end:0x801551DC
 
 fn_801551DC:
-	.text       start:0x801551DC end:0x8015662C
+	.text       start:0x801551DC end:0x801552A0
 	.data       start:0x80269FC0 end:0x8026A1FC
 	.bss        start:0x802F9A60 end:0x802FA090
 	.sdata      start:0x803858A0 end:0x803858A4
 	.sbss       start:0x803868A0 end:0x803868B8
 	.sdata2     start:0x8038AA48 end:0x8038AA70
 
+fn_801552A0:
+	.text       start:0x801552A0 end:0x8015539C
+
+fn_8015539C:
+	.text       start:0x8015539C end:0x801553C0
+
+fn_801553C0:
+	.text       start:0x801553C0 end:0x80155550
+
+__GXInitRevisionBits:
+	.text       start:0x80155550 end:0x801556F4
+
+GXInit:
+	.text       start:0x801556F4 end:0x80155CF4
+
+__GXInitGX:
+	.text       start:0x80155CF4 end:0x8015662C
+
 fn_8015662C:
-	.text       start:0x8015662C end:0x80156D74
+	.text       start:0x8015662C end:0x80156760
+
+GXInitFifoBase:
+	.text       start:0x80156760 end:0x801567CC
+
+fn_801567CC:
+	.text       start:0x801567CC end:0x8015683C
+
+fn_8015683C:
+	.text       start:0x8015683C end:0x80156848
+
+GXSetCPUFifo:
+	.text       start:0x80156848 end:0x80156970
+
+GXSetGPFifo:
+	.text       start:0x80156970 end:0x80156AE8
+
+fn_80156AE8:
+	.text       start:0x80156AE8 end:0x80156AF0
+
+fn_80156AF0:
+	.text       start:0x80156AF0 end:0x80156AF8
+
+fn_80156AF8:
+	.text       start:0x80156AF8 end:0x80156B3C
+
+__GXFifoInit:
+	.text       start:0x80156B3C end:0x80156B88
+
+fn_80156B88:
+	.text       start:0x80156B88 end:0x80156BAC
+
+fn_80156BAC:
+	.text       start:0x80156BAC end:0x80156BD0
+
+fn_80156BD0:
+	.text       start:0x80156BD0 end:0x80156C04
+
+fn_80156C04:
+	.text       start:0x80156C04 end:0x80156C34
+
+fn_80156C34:
+	.text       start:0x80156C34 end:0x80156C64
+
+fn_80156C64:
+	.text       start:0x80156C64 end:0x80156D64
+
+fn_80156D64:
+	.text       start:0x80156D64 end:0x80156D6C
+
+fn_80156D6C:
+	.text       start:0x80156D6C end:0x80156D74
 
 fn_80156D74:
-	.text       start:0x80156D74 end:0x80157A6C
+	.text       start:0x80156D74 end:0x80156FE0
 	.data       start:0x8026A200 end:0x8026A360
+
+fn_80156FE0:
+	.text       start:0x80156FE0 end:0x8015709C
+
+fn_8015709C:
+	.text       start:0x8015709C end:0x801571C0
+
+fn_801571C0:
+	.text       start:0x801571C0 end:0x801571F8
+
+fn_801571F8:
+	.text       start:0x801571F8 end:0x80157454
+
+fn_80157454:
+	.text       start:0x80157454 end:0x801576D4
+
+fn_801576D4:
+	.text       start:0x801576D4 end:0x8015775C
+
+fn_8015775C:
+	.text       start:0x8015775C end:0x801577A0
+
+fn_801577A0:
+	.text       start:0x801577A0 end:0x801577B0
+
+fn_801577B0:
+	.text       start:0x801577B0 end:0x80157A30
+
+fn_80157A30:
+	.text       start:0x80157A30 end:0x80157A6C
 
 GXSetMisc:
 	.text       start:0x80157A6C end:0x80158358
 
 fn_80158358:
-	.text       start:0x80158358 end:0x80158678
+	.text       start:0x80158358 end:0x801583D8
+
+fn_801583D8:
+	.text       start:0x801583D8 end:0x801584A8
+
+fn_801584A8:
+	.text       start:0x801584A8 end:0x80158530
+
+fn_80158530:
+	.text       start:0x80158530 end:0x80158570
+
+fn_80158570:
+	.text       start:0x80158570 end:0x801585B0
+
+fn_801585B0:
+	.text       start:0x801585B0 end:0x801585F8
+
+fn_801585F8:
+	.text       start:0x801585F8 end:0x80158620
+
+fn_80158620:
+	.text       start:0x80158620 end:0x80158654
+
+fn_80158654:
+	.text       start:0x80158654 end:0x80158678
 
 fn_80158678:
-	.text       start:0x80158678 end:0x80159358
+	.text       start:0x80158678 end:0x801587BC
 	.sdata2     start:0x8038AA70 end:0x8038AA80
 
+fn_801587BC:
+	.text       start:0x801587BC end:0x80158838
+
+fn_80158838:
+	.text       start:0x80158838 end:0x801588B4
+
+fn_801588B4:
+	.text       start:0x801588B4 end:0x801588E8
+
+fn_801588E8:
+	.text       start:0x801588E8 end:0x80158A18
+
+fn_80158A18:
+	.text       start:0x80158A18 end:0x80158A3C
+
+fn_80158A3C:
+	.text       start:0x80158A3C end:0x80158A94
+
+fn_80158A94:
+	.text       start:0x80158A94 end:0x80158CCC
+
+fn_80158CCC:
+	.text       start:0x80158CCC end:0x80158D98
+
+fn_80158D98:
+	.text       start:0x80158D98 end:0x80158E10
+
+fn_80158E10:
+	.text       start:0x80158E10 end:0x80159018
+
+fn_80159018:
+	.text       start:0x80159018 end:0x8015902C
+
+fn_8015902C:
+	.text       start:0x8015902C end:0x80159194
+
+fn_80159194:
+	.text       start:0x80159194 end:0x80159320
+
+fn_80159320:
+	.text       start:0x80159320 end:0x80159358
+
 fn_80159358:
-	.text       start:0x80159358 end:0x80159928
+	.text       start:0x80159358 end:0x801594E8
 	.data       start:0x8026A540 end:0x8026A55C
 	.sdata2     start:0x8038AA80 end:0x8038AAB0
 
+fn_801594E8:
+	.text       start:0x801594E8 end:0x801595B8
+
+fn_801595B8:
+	.text       start:0x801595B8 end:0x801595C8
+
+fn_801595C8:
+	.text       start:0x801595C8 end:0x801595E4
+
+fn_801595E4:
+	.text       start:0x801595E4 end:0x801595F0
+
+fn_801595F0:
+	.text       start:0x801595F0 end:0x8015966C
+
+fn_8015966C:
+	.text       start:0x8015966C end:0x80159754
+
+fn_80159754:
+	.text       start:0x80159754 end:0x8015983C
+
+fn_8015983C:
+	.text       start:0x8015983C end:0x80159878
+
+fn_80159878:
+	.text       start:0x80159878 end:0x80159928
+
 fn_80159928:
-	.text       start:0x80159928 end:0x8015A304
+	.text       start:0x80159928 end:0x80159A84
 	.data       start:0x8026A560 end:0x8026A784
 	.sdata2     start:0x8038AAB0 end:0x8038AAD8
 
+fn_80159A84:
+	.text       start:0x80159A84 end:0x80159B4C
+
+fn_80159B4C:
+	.text       start:0x80159B4C end:0x80159D98
+
+fn_80159D98:
+	.text       start:0x80159D98 end:0x80159EFC
+
+fn_80159EFC:
+	.text       start:0x80159EFC end:0x80159F04
+
+fn_80159F04:
+	.text       start:0x80159F04 end:0x80159F1C
+
+fn_80159F1C:
+	.text       start:0x80159F1C end:0x8015A098
+
+fn_8015A098:
+	.text       start:0x8015A098 end:0x8015A0EC
+
+GXInitTexCacheRegion:
+	.text       start:0x8015A0EC end:0x8015A1E0
+
+GXInitTlutRegion:
+	.text       start:0x8015A1E0 end:0x8015A218
+
+fn_8015A218:
+	.text       start:0x8015A218 end:0x8015A260
+
+fn_8015A260:
+	.text       start:0x8015A260 end:0x8015A274
+
+fn_8015A274:
+	.text       start:0x8015A274 end:0x8015A288
+
+fn_8015A288:
+	.text       start:0x8015A288 end:0x8015A304
+
 fn_8015A304:
-	.text       start:0x8015A304 end:0x8015A8D8
+	.text       start:0x8015A304 end:0x8015A368
+
+fn_8015A368:
+	.text       start:0x8015A368 end:0x8015A408
+
+fn_8015A408:
+	.text       start:0x8015A408 end:0x8015A584
+
+__GXSetTmemConfig:
+	.text       start:0x8015A584 end:0x8015A8D8
 
 fn_8015A8D8:
-	.text       start:0x8015A8D8 end:0x8015ADB0
+	.text       start:0x8015A8D8 end:0x8015A944
 	.sdata2     start:0x8038AAD8 end:0x8038AADC
 
 lbl_8038ACC0:
 	.sdata2     start:0x8038ACC0 end:0x8038AD10
+
+fn_8015A944:
+	.text       start:0x8015A944 end:0x8015AABC
+
+fn_8015AABC:
+	.text       start:0x8015AABC end:0x8015AC00
+
+fn_8015AC00:
+	.text       start:0x8015AC00 end:0x8015ACEC
+
+fn_8015ACEC:
+	.text       start:0x8015ACEC end:0x8015AD10
+
+fn_8015AD10:
+	.text       start:0x8015AD10 end:0x8015AD58
+
+fn_8015AD58:
+	.text       start:0x8015AD58 end:0x8015AD5C
+
+__GXSetIndirectMask:
+	.text       start:0x8015AD5C end:0x8015AD8C
+
+__GXFlushTextureState:
+	.text       start:0x8015AD8C end:0x8015ADB0
 
 fn_8015ADB0:
 	.text       start:0x8015ADB0 end:0x8015AE3C
@@ -1563,7 +2280,16 @@ GXSetTevSwapMode:
 	.text       start:0x8015B0AC end:0x8015B0F4
 
 fn_8015B0F4:
-	.text       start:0x8015B0F4 end:0x8015B3E0
+	.text       start:0x8015B0F4 end:0x8015B174
+
+fn_8015B174:
+	.text       start:0x8015B174 end:0x8015B1B8
+
+fn_8015B1B8:
+	.text       start:0x8015B1B8 end:0x8015B244
+
+fn_8015B244:
+	.text       start:0x8015B244 end:0x8015B3E0
 
 GXSetNumTevStages:
 	.text       start:0x8015B3E0 end:0x8015B408

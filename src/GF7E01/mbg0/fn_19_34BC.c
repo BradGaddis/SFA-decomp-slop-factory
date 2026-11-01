@@ -12,8 +12,8 @@ typedef struct {
 } VT;
 
 extern VT *lbl_80386140;
-extern u8 lbl_19_text_3478[];
-extern u8 lbl_19_text_349C[];
+extern u8 fn_19_3478[];
+extern u8 fn_19_349C[];
 extern void fn_19_1088();
 extern void fn_19_1C34();
 extern void fn_19_1014();
@@ -21,8 +21,8 @@ extern void fn_19_5B64();
 extern void fn_19_3538();
 
 void fn_19_34BC(void) {
-    lbl_80386140->f0 = lbl_19_text_3478;
-    lbl_80386140->f4 = lbl_19_text_349C;
+    lbl_80386140->f0 = fn_19_3478;
+    lbl_80386140->f4 = fn_19_349C;
     lbl_80386140->fC = fn_19_1088;
     lbl_80386140->f10 = fn_19_1C34;
     lbl_80386140->f14 = fn_19_1014;

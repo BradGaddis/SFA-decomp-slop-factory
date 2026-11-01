@@ -45,8 +45,14 @@ fn_20_1C34:
 fn_20_1D14:
 	.text       start:0x00001D14 end:0x00001DEC
 
-lbl_20_text_1DEC:
-	.text       start:0x00001DEC end:0x000034BC
+fn_20_1DEC:
+	.text       start:0x00001DEC end:0x00003478
+
+fn_20_3478:
+	.text       start:0x00003478 end:0x0000349C
+
+fn_20_349C:
+	.text       start:0x0000349C end:0x000034BC
 
 fn_20_34BC:
 	.text       start:0x000034BC end:0x00003538

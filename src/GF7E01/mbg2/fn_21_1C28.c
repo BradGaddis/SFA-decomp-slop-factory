@@ -28,7 +28,7 @@ extern u8 lbl_21_data_72C4[];
 extern s32 fn_21_9360(s32);
 extern void fn_21_94E0(u32);
 extern void fn_21_9500(u32);
-extern void lbl_21_text_1E04(void *, void *);
+extern void fn_21_1E04(void *, void *);
 extern s32 memcmp(const void *, const void *, u32);
 extern void *memcpy(void *, const void *, u32);
 extern void fn_8012D470(void);
@@ -52,7 +52,7 @@ void fn_21_1C28(Arg1 *a, Obj *p, u32 flags) {
             fn_21_94E0(p->unk1298 + 0xC000);
             fn_21_9500(p->unk129C + 0xE000);
         }
-        lbl_21_text_1E04(a, p);
+        fn_21_1E04(a, p);
         if (memcmp(p->unkC6B, lbl_21_data_72C0, 3) == 0) {
             memcpy(p->unkC62, lbl_21_data_72C4, 2);
         }

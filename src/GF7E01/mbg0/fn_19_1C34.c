@@ -21,7 +21,7 @@ typedef struct {
 extern s32 fn_19_9340(u32);
 extern void fn_19_94C0(u32);
 extern void fn_19_94E0(u32);
-extern void lbl_19_text_1DEC(void *, void *);
+extern void fn_19_1DEC(void *, void *);
 extern void fn_8012D470(void);
 
 void fn_19_1C34(Arg1 *a, Obj *p, u32 flags) {
@@ -43,7 +43,7 @@ void fn_19_1C34(Arg1 *a, Obj *p, u32 flags) {
             fn_19_94C0(p->unk1298 + 0xC000);
             fn_19_94E0(p->unk129C + 0xE000);
         }
-        lbl_19_text_1DEC(a, p);
+        fn_19_1DEC(a, p);
         if (f30 != 0) {
             break;
         }

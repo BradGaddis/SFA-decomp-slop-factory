@@ -45,8 +45,14 @@ fn_21_1C28:
 fn_21_1D2C:
 	.text       start:0x00001D2C end:0x00001E04
 
-lbl_21_text_1E04:
-	.text       start:0x00001E04 end:0x000034D4
+fn_21_1E04:
+	.text       start:0x00001E04 end:0x00003490
+
+fn_21_3490:
+	.text       start:0x00003490 end:0x000034B4
+
+fn_21_34B4:
+	.text       start:0x000034B4 end:0x000034D4
 
 fn_21_34D4:
 	.text       start:0x000034D4 end:0x00003550
