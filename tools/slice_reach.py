@@ -19,6 +19,7 @@ split without restating status filters that no longer describe the queue.
 from __future__ import annotations
 
 import argparse
+import re
 import json
 import sqlite3
 import sys
@@ -62,6 +63,34 @@ def queue_rows(module: str, lo: int, hi: int) -> list[tuple]:
     return out
 
 
+def unindexed_rows(module: str) -> list[tuple]:
+    """Split units that have asm and a retail object but no row in `unit`.
+
+    Every reach set is built from the database, so a unit the database has not been
+    told about cannot be harvested by any lane and its prior bodies are invisible.
+    This happens after a resplit: this corpus has 220 such units (213 in `main`),
+    including `auto_03_80015884_text`, whose body an earlier wave did find.
+    """
+    con = sqlite3.connect(DB)
+    known = {(m, n) for m, n in con.execute("select module,name from unit")}
+    con.close()
+    base = ROOT / "build" / "GF7E01"
+    mods = ([module] if module else
+            ["main"] + sorted(d.name for d in base.iterdir()
+                              if d.is_dir() and (d / "asm").is_dir()))
+    out: list[tuple] = []
+    for mod in mods:
+        srcbase = ROOT / "src" / "GF7E01" / ("" if mod == "main" else mod)
+        for p in sorted((base / ("" if mod == "main" else mod) / "asm").glob("*.s")):
+            if (mod, p.stem) in known:
+                continue
+            m = re.search(r"size:\s*0x([0-9A-Fa-f]+)", p.read_text(errors="replace"))
+            size = int(m.group(1), 16) if m else 0
+            has_src = (srcbase / f"{p.stem}.c").is_file() or (srcbase / f"{p.stem}.cp").is_file()
+            out.append((mod, p.stem, "matched" if has_src else "asm", size, 0))
+    return out
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--module", default="main")
@@ -71,13 +100,20 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--queue", action="store_true",
                     help="take rows from the queue table (all modules when --module ''), "
                          "not from unit.status")
+    ap.add_argument("--unindexed", action="store_true",
+                    help="split units present in the tree (asm + retail object) but absent "
+                         "from the unit table, which no reach set can see")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
 
     reach, blocked, missing = [], [], []
-    source = (queue_rows("" if a.queue and a.module == "main" else a.module,
-                         a.min_size, a.max_size)
-              if a.queue else rows(a.module, a.min_size, a.max_size, a.status))
+    if a.unindexed:
+        source = unindexed_rows(a.module)
+        source = [r for r in source if a.min_size <= r[3] <= a.max_size and r[2] != "matched"]
+    else:
+        source = (queue_rows("" if a.queue and a.module == "main" else a.module,
+                             a.min_size, a.max_size)
+                  if a.queue else rows(a.module, a.min_size, a.max_size, a.status))
     for *mod, name, status, text_size, data_size in source:
         module = mod[0] if mod else a.module
         p = MD.asm_path(module, name)
