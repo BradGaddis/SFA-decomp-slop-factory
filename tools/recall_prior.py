@@ -73,7 +73,10 @@ def candidates(roots: list[str], names: set[str]) -> dict[str, list[Path]]:
     return out
 
 
-ASM_DEF = __import__("re").compile(r"^\s*(?:static\s+)?asm\s+void\s+(\w+)\s*\(", __import__("re").M)
+# The shipped SDK writes `asm static void f(...)`, the project style writes `asm void f(...)`:
+# both orders have to be rejected, or an asm transcription is reported as a hit.
+ASM_DEF = __import__("re").compile(
+    r"^\s*(?:static\s+)?asm\s+(?:static\s+)?void\s+(\w+)\s*\(", __import__("re").M)
 
 
 def dedupe(paths: list[Path]) -> list[Path]:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close SDK-scan hits whose only blocker is a file-scope static of their own TU.
+"""Close SDK-scan hits whose only blocker is a file-scope static or helper of their own TU.
 
 `tools/sdk_emit.py` reproduces an SDK function byte-exactly, but a split unit is one
 function lifted out of a translation unit, so every file-scope object, typedef and
@@ -14,11 +14,28 @@ still in `src/sdk`:
      retail's relocation at the same offset are the same reference.  Pairing the two
      tables by offset yields name -> retail symbol with no disassembly reading.
 
-Anything the pairing cannot settle (an offset that has a reloc on one side only) is
-reported rather than guessed at.
+Two classes of hit need more than an `extern`, and both are mechanical:
 
-    python3 tools/sdk_statics.py --runs /var/tmp/w_code3/sdk_asm.json --out /var/tmp/w_code3/st
-    python3 tools/sdk_statics.py --runs ... --manifest /var/tmp/w_code3/st_manifest.json
+  * a `static` helper the shipped TU defines is *inlined* into the function it is called
+    from. Declaring it extern turns the inlined body into a call and the unit measures 0%.
+    The definition is reproduced instead, so the compiler repeats retail's decision, and
+    an object that does not reproduce the reference is reported rather than accepted.
+  * a file-scope array the TU defines is addressed differently by MWCC (the `lis`/`addi`
+    is hoisted above the intervening calls) from one it only sees declared. The definition
+    is reproduced, the alias map renames it to the retail label, and the `data_extern`
+    post step then makes it undefined again so this object owns no storage.
+
+Acceptance is the same bar `tools/audit_tree.py --unit` applies: the unit's post step
+(if any), the build's own chain (link_alias + autopost), then text equal, relocations
+equal, no extra section.  A manifest entry therefore names the unit the way the
+installer/build writes it (`module:unit` outside main).
+
+Anything the pairing cannot settle (an offset that has a reloc on one side only) is
+reported with its cause rather than guessed at.
+
+    python3 tools/sdk_sweep.py --json /var/tmp/w/runs.json     # one index, all modules
+    python3 tools/sdk_statics.py --runs /var/tmp/w/runs.json --out /var/tmp/w/st \\
+        --manifest /var/tmp/w/st.json --report /var/tmp/w/st_report.json --jobs 8
 """
 from __future__ import annotations
 
@@ -27,46 +44,278 @@ import json
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import make_tu  # noqa: E402
 import sdk_emit  # noqa: E402
 
-def decl_for(text: str, name: str) -> str | None:
-    """A plain `extern` declaration for `name`, taken from the TU's own definition.
+# The build's own post chain, in the order configure.py appends it.  audit_tree runs exactly
+# these before scoring, so a unit is only "clean" here for the chain it will really get.
+BUILD_CHAIN = ("link_alias.py", "autopost.py")
 
-    The split object references an object or function that the retail translation unit
-    defined itself (`static u32 __CARDEncode;`, `const char* __CARDVersion = "...";`,
-    `static void UnlockedCallback(...)`), so the declaration only has to be reachable:
-    drop `static`, keep the type verbatim, drop any initialiser - the storage lives in the
-    linked image, never in this object.
+# A statement start: the type of a file-scope object begins after one of these.
+_STMT_START = ";}{"
+
+
+def _mask_directives(text: str) -> str:
+    """Blank out preprocessor lines and comments without moving any other character.
+
+    A declaration under `#if DEBUG` / `#else` is two declarations at the same indent; leaving
+    the directives in place makes the statement before it look like `if DEBUG\\nconst char*`
+    and the recovered type is garbage. Comments matter just as much: a `}` inside
+    `/* ... */` or `// ...` moves the brace depth and swallows the declaration that follows,
+    which shows up as a name the TU "does not declare".
     """
-    lines = text.splitlines()
-    pat = re.compile(r"^[ \t]*((?:static[ \t]+|const[ \t]+|volatile[ \t]+|extern[ \t]+)*)" 
-                     r"([A-Za-z_][\w \t]*?[ \t\*]+)(\**)[ \t]*\b" + re.escape(name) + r"\b")
-    for i, line in enumerate(lines):
-        m = pat.match(line)
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch in "\"'":
+            i = _skip_literals(text, i)
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = " "
+            i = j
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            for k in range(i, j):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = j
+            continue
+        i += 1
+    return re.sub(r"(?m)^[ \t]*#.*$", lambda m: " " * len(m.group(0)), "".join(out))
+
+
+def _skip_literals(masked: str, i: int) -> int:
+    """Index just past a string/character literal starting at `i`."""
+    quote, j, n = masked[i], i + 1, len(masked)
+    while j < n:
+        if masked[j] == "\\":
+            j += 2
+            continue
+        if masked[j] == quote:
+            return j + 1
+        j += 1
+    return n
+
+
+def _split_commas(text: str) -> list[str]:
+    """Split a declarator list on top-level commas."""
+    out, depth, cur = [], 0, ""
+    for ch in text:
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur)
+            cur = ""
+            continue
+        cur += ch
+    out.append(cur)
+    return out
+
+
+def _last_ident(text: str) -> str:
+    ids = re.findall(r"[A-Za-z_]\w*", text)
+    return ids[-1] if ids else ""
+
+
+def _strip_storage(head: str) -> str:
+    """Drop storage classes/qualifiers a declaration's type does not need when injected."""
+    return re.sub(r"\b(?:extern|static|register|auto)\b", "", head).strip()
+
+
+def _declarator(group: str) -> tuple[str, str, str]:
+    """(name, type head, declarator) for one declarator in a declaration statement.
+
+    Handles the three shapes these SDK sources use: `u32 name[4]`,
+    `CARDControl __CARDBlock[2]` and the function pointer `void (*LastState)(DVDCommandBlock*)`.
+    A trailing attribute macro (`ATTRIBUTE_ALIGN(32)`) is not part of the declarator.
+    """
+    body = re.sub(r"\s+[A-Za-z_]\w*\s*\([^()]*\)\s*$", "", group)  # ATTRIBUTE_ALIGN(32)
+    fp = re.search(r"\(\s*\*\s*(\w+)\s*\)\s*\([^()]*\)", body)
+    if fp:
+        head = _strip_storage(body[:fp.start()])
+        return fp.group(1), head, body[fp.start():fp.end()]
+    bare = re.sub(r"\[[^\]]*\]\s*$", "", body)
+    name = _last_ident(bare)
+    if not name:
+        return "", "", ""
+    m = re.search(rf"\b{re.escape(name)}\b\s*(\[[^\]]*\])?", body)
+    head = _strip_storage(body[:m.start()]) if m else ""
+    return name, head, name + (m.group(1) if m and m.group(1) else "")
+
+
+ATTRIBUTE_RE = re.compile(r"\b(?:ATTRIBUTE_ALIGN|__declspec|__attribute__|DECL_ALIGN|ASM_DECL)\b")
+
+
+def _record(out: dict, text: str, start: int, end: int, func: bool,
+            order: list | None = None) -> None:
+    """Record one file-scope declaration/definition by the names it declares."""
+    stmt = text[start:end].strip()
+    if not stmt or stmt.startswith(("*", "/")) or "asm" == stmt.split()[0]:
+        return
+    _record_body(out, stmt, start, func)
+    if order is not None and not func:
+        # one entry per source statement, with the names it declared, in source order
+        order.append({"start": start, "stmt": stmt,
+                      "names": [n for n, d in out.items() if d.get("pos") == start]})
+
+
+def _record_body(out: dict, stmt: str, start: int, func: bool) -> None:
+    """The body of _record, on an already-extracted statement."""
+    if func:
+        # the signature, not the body: a body holds ';' on nearly every line
+        m = re.search(r"([A-Za-z_]\w*)\s*\([^;{]*$", stmt.split("{", 1)[0], re.S)
         if not m:
+            return
+        out.setdefault(m.group(1), {"kind": "func", "text": stmt, "pos": start,
+                                    "static": bool(re.match(r"^\s*static\b", stmt))})
+        return
+    if re.match(r"^typedef\b", stmt):
+        m = re.search(r"\(\s*\*\s*(\w+)\s*\)", stmt)
+        name = m.group(1) if m else _last_ident(re.sub(r"\[[^\]]*\]\s*$", "", stmt))
+        if name:
+            out.setdefault(name, {"kind": "typedef", "text": stmt + ";", "pos": start})
+        return
+    # Prototypes (`static void Foo(void);`) are the TU's own declarations, not definitions.
+    proto = re.match(r"^(.*?)\b(\w+)\s*\(([^;]*)\)\s*$", stmt, re.S)
+    if proto and "=" not in stmt and not ATTRIBUTE_RE.search(stmt):
+        name = proto.group(2)
+        head = _strip_storage(proto.group(1))
+        if name and head and not re.search(r"\b(struct|union|enum)\s*$", head):
+            out.setdefault(name, {"kind": "proto", "pos": start,
+                                  "text": f"extern {head} {name}({proto.group(3)});"})
+            return
+    eq = stmt.find("=")
+    if eq >= 0:
+        decl_part = stmt[:eq]
+    else:
+        close = stmt.rfind("}")
+        decl_part = stmt[close + 1:] if close >= 0 else stmt
+        if not decl_part.strip():
+            return
+    for group in _split_commas(decl_part):
+        name, head, declarator = _declarator(group)
+        if not name:
             continue
-        tail = line[m.end():]
-        if not (tail.startswith(";") or tail.startswith("=") or tail.startswith("[")
-                or tail.startswith(",") or tail.startswith(")")):
+        out.setdefault(name, {
+            "kind": "extern" if re.match(r"^\s*extern\b", stmt) else "def",
+            "text": stmt + ";", "pos": start,
+            "decl": f"{head or 'u32'} {declarator};",
+            "verbatim": stmt + ";",
+        })
+
+
+def file_scope_decls(text: str, order: list | None = None) -> dict[str, dict]:
+    """name -> {kind, text, decl, ...} for every file-scope declaration in the TU.
+
+    One pass over the translation unit instead of a regex per undefined identifier: the
+    previous version recovered `u32 __AXPB[pvpb->index];` from a *use* inside a function body
+    and then failed to compile, which is a far more expensive failure than a missing name.
+    """
+    masked = _mask_directives(text)
+    out: dict[str, dict] = {}
+    n = len(masked)
+    start = i = depth = 0
+    while i < n:
+        ch = masked[i]
+        if ch in "\"'":
+            i = _skip_literals(masked, i)
             continue
-        stmt = line.strip()
-        # a function definition continues onto the next lines; just take its signature
-        if "(" in tail and ")" in tail:
-            stmt = stmt.split("{")[0].strip()
-        stmt = re.sub(r"=\s*\{.*$", "", stmt).rstrip()
-        stmt = re.sub(r"=.*$", "", stmt).rstrip()
-        stmt = stmt.replace("static ", "").replace(" static", "").strip()
-        if not stmt.endswith(";") and not stmt.endswith(")"):
-            stmt = stmt.rstrip(",") + ";"
-        if stmt.startswith("extern "):
-            return stmt
-        return "extern " + stmt
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                j = i + 1
+                while j < n and masked[j] in " \t\r\n":
+                    j += 1
+                if j >= n or masked[j] not in ";,":
+                    head = masked[start:i + 1]
+                    brace = head.rfind("{")
+                    # `struct S { ... } name;` is one declaration that continues after the
+                    # closing brace; `T name(args) { ... }` ended at it.
+                    if re.search(r"\b(?:struct|union|enum)\b", head[:brace]) \
+                            and ")" not in head[:brace]:
+                        pass
+                    else:
+                        _record(out, masked, start, i + 1, True, order)
+                        start = i = j
+                        continue
+        elif ch == ";" and depth == 0:
+            _record(out, masked, start, i, False, order)
+            start = i + 1
+        i += 1
+    return out
+
+
+def decl_for(text: str, name: str, decls: dict | None = None) -> str | None:
+    """An `extern` declaration for `name`, taken from the TU's own declaration.
+
+    The split object references an object or function the retail translation unit defined
+    itself (`static u32 __CARDEncode;`, `const char* __CARDVersion = "...";`), so the
+    declaration only has to make the name reachable with the right type: drop `static`,
+    keep the type, drop any initialiser.
+    """
+    d = (decls if decls is not None else file_scope_decls(text)).get(name)
+    if not d:
+        return None
+    if d["kind"] == "typedef":
+        return None
+    if d["kind"] == "proto":
+        return d["text"]
+    if d["kind"] == "func":
+        sig = d["text"].split("{")[0].strip()
+        return f"extern {_strip_storage(sig)};".replace("  ", " ")
+    return "extern " + d["decl"]
+
+
+def defn_for(text: str, name: str, decls: dict | None = None) -> str | None:
+    """The TU's own file-scope *definition* of `name`, initialiser dropped.
+
+    Reproducing the definition (rather than declaring it extern) is what makes MWCC emit
+    retail's code for an object it knows is defined in this translation unit; `data_extern`
+    removes the storage again afterwards.
+    """
+    d = (decls if decls is not None else file_scope_decls(text)).get(name)
+    if not d or d["kind"] != "def" or "decl" not in d:
+        return None
+    return d["decl"]
+
+
+def verbatim_def(text: str, name: str, decls: dict | None = None) -> str | None:
+    """The TU's declaration of `name` exactly as written, initialiser included.
+
+    A constant the SDK source loads from an inline `asm` block (`lis r10, i2fMagic@ha`) is a
+    label in *this* translation unit: MWCC rejects an undeclared or extern one with "illegal
+    use of label ... can only use label difference". It has to be defined here, values and
+    all, and retail's unit owns those bytes too.
+    """
+    if not re.search(rf"\b{re.escape(name)}\s*@(?:ha|h|lha|h|l|lo)\b", text):
+        return None
+    d = (decls if decls is not None else file_scope_decls(text)).get(name)
+    if not d or d["kind"] not in ("def", "extern") or "verbatim" not in d:
+        return None
+    return d["verbatim"]
+
+
+def typedef_for(text: str, name: str, decls: dict | None = None) -> str | None:
+    d = (decls if decls is not None else file_scope_decls(text)).get(name)
+    if d and d["kind"] == "typedef":
+        return d["text"]
     return None
 
 
@@ -90,7 +339,9 @@ def reloc_pairs(obj: Path, retail: Path) -> tuple[dict[str, str], list[str]]:
     mapping: dict[str, str] = {}
     problems: list[str] = []
     for key, name in cand.items():
-        if name.startswith("@"):
+        if name.startswith(("@", "...")):
+            # compiler-local pool/extab labels and section pseudo-symbols have no C name;
+            # they are resolved in the object (autopost / data_extern), never by a #define.
             continue
         other = ret.get(key)
         if other is None:
@@ -101,52 +352,375 @@ def reloc_pairs(obj: Path, retail: Path) -> tuple[dict[str, str], list[str]]:
     return mapping, problems
 
 
-def try_unit(run: dict, out_dir: Path, flags: str, max_rounds: int = 4) -> dict | None:
-    unit = run["units"][0]
-    module = run.get("module") or "main"
-    sdk = ROOT / run["file"]
-    func = run["funcs"][0]
-    compiler = run["compiler"]
-    retail = M.unit_paths(module, unit)["retail"]
+def reloc_names(obj: Path) -> set[str]:
+    return {n for n in M.referenced_symbols(obj) if not n.startswith("@")}
 
-    recipe: dict = {"extern": [], "alias": {}, "proto": []}
+
+def section_symbols(obj: Path) -> dict[str, list[tuple[int, str]]]:
+    """section -> [(value, name)] for defined symbols, from the object's own headers."""
+    secs: dict[str, str] = {}
+    for line in subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW", str(obj)],
+                               capture_output=True, text=True).stdout.splitlines():
+        m = re.match(r"\s*\[\s*(\d+)\]\s+(\S+)", line)
+        if m:
+            secs[m.group(1)] = m.group(2)
+    out: dict[str, list[tuple[int, str]]] = {}
+    for line in subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-sW", str(obj)],
+                               capture_output=True, text=True).stdout.splitlines():
+        p = line.split()
+        if len(p) < 8 or not p[6].isdigit() or p[3] not in ("OBJECT", "NOTYPE"):
+            continue
+        sec = secs.get(p[6])
+        if not sec:
+            continue
+        out.setdefault(sec, []).append((int(p[1], 16), p[7]))
+    return out
+
+
+def externize_args(obj: Path, retail: Path, alias: dict[str, str] | None = None) -> list[str]:
+    """`data_extern.py` arguments that move this object's own storage to the retail data units.
+
+    Only sections retail's unit does not own are touched: a section retail does own here is
+    real content of this unit and must keep its bytes.  Each symbol is made undefined under
+    the retail name the relocation pairing already found for it (a symbol nothing references
+    keeps its own name - it stays unreferenced either way).
+    """
+    alias = alias or {}
+    have = set(M.section_bytes(retail))
+    mine = section_symbols(obj)
+    args: list[str] = []
+    for sec, syms in sorted(mine.items()):
+        if sec in (".text",) or sec in have or not syms:
+            continue
+        named = [(v, n) for v, n in syms if not n.startswith("...")]
+        base = min(named)[1] if named else min(syms)[1]
+        target = alias.get(base, base)
+        args += ["--section", f"{sec}={target}"]
+        for _value, name in sorted(syms):
+            # keep the symbol's own (already retail) name; --sym only unbinds it. Mapping it to
+            # the section base would point every static in the block at the first one.
+            args += ["--sym", f"{name}={alias.get(name, name)}"]
+    return args
+
+
+def unit_obj(module: str, unit: str) -> str:
+    sub = "src" if module == "main" else f"{module}/src"
+    return f"build/GF7E01/{sub}/{unit}.o"
+
+
+def post_command(module: str, unit: str, trim: list[str], args: list[str]) -> str:
+    """The unit's registered post step: the object rewrites this unit needed."""
+    path = unit_obj(module, unit)
+    parts = []
+    if trim:
+        parts.append(f"$python tools/trim_dead.py {path} " + " ".join(trim))
+    if args:
+        parts.append(f"$python tools/data_extern.py {path} " + " ".join(args))
+    return " && ".join(parts)
+
+
+def apply_post(obj: Path, retail: Path, trim: list[str], args: list[str]) -> None:
+    if trim:
+        subprocess.run([sys.executable, str(ROOT / "tools" / "trim_dead.py"), str(obj), *trim],
+                       capture_output=True, cwd=ROOT, check=False)
+    if args:
+        subprocess.run([sys.executable, str(ROOT / "tools" / "data_extern.py"), str(obj), *args],
+                       capture_output=True, cwd=ROOT, check=False)
+
+
+def apply_chain(obj: Path, retail: Path) -> None:
+    """Run the build's own post chain on a compiled object (audit_tree does the same)."""
+    for tool in BUILD_CHAIN:
+        t = ROOT / "tools" / tool
+        if t.is_file():
+            subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                           capture_output=True, cwd=ROOT, check=False)
+
+
+def reloc_diff(obj: Path, retail: Path, limit: int = 3) -> list[str]:
+    """The first few (section, offset, kind, name) rows the two tables disagree on."""
+    def rows(p: Path) -> list[str]:
+        out: list[str] = []
+        cur = ""
+        for line in subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-rW", str(p)],
+                                   capture_output=True, text=True).stdout.splitlines():
+            m = re.match(r"Relocation section '\.rela?(\S+)'", line)
+            if m:
+                cur = m.group(1)
+                continue
+            m = re.match(r"([0-9A-Fa-f]{8})\s+\S+\s+(\S+)\s+\S+\s+(\S+)", line.strip())
+            if m and cur:
+                out.append(f".{cur}+{m.group(1)} {m.group(2)} {m.group(3)}")
+        return out
+    a, b = rows(obj), rows(retail)
+    return [f"cand {x}" for x in a if x not in b][:limit] + \
+           [f"retail {x}" for x in b if x not in a][:limit]
+
+
+def diagnostic_names(log: str) -> set[str]:
+    """Every identifier a compiler diagnostic points at.
+
+    `undefined identifier` is the common one, but the SDK sources reach for a constant from
+    an inline `asm` block (`illegal use of label (i2fMagic)`) and for a file-local type,
+    and both name the identifier in a different sentence.
+    """
+    names: set[str] = set()
+    for pattern in (r"undefined identifier '(\w+)'",
+                    r"illegal use of label \((\w+)\)",
+                    r"'call of non-function': \w+ '?\s*(\w+)'",
+                    r"non-function '?(\w+)'?",
+                    r"'?(\w+)'? is not a member",
+                    r"undeclared identifier '?(\w+)'?"):
+        names |= set(re.findall(pattern, log))
+    return names
+
+
+def first_error(log: str) -> str:
+    """The first compiler diagnostic as `line text -- message`."""
+    lines = log.splitlines()
+    for i, line in enumerate(lines):
+        if "Error:" in line:
+            msg = next((l.lstrip("# ").strip() for l in lines[i + 1:i + 4]
+                        if l.lstrip("# ").strip()), "")
+            return f"{line.lstrip('# ').strip()[:70]} -- {msg[:90]}"
+    return log.strip().splitlines()[-1][:160] if log.strip() else ""
+
+
+def snapshot_retail(module: str, unit: str, out_dir: Path) -> Path:
+    """A private, *sticky* copy of the unit's retail object.
+
+    Sticky because the tree is re-split by every install: a snapshot refreshed mid-rebuild
+    captures a half-written object and the same unit flips between green and red from run to
+    run. A copy is only taken when there is none, and only if the live object is readable and
+    has .text.
+    """
+    live = M.unit_paths(module, unit)["retail"]
+    snap = out_dir / "retail" / f"{module}__{unit}.o"
+    if snap.is_file() and snap.stat().st_size:
+        return snap
+    if not live.is_file():
+        return snap
+    try:
+        if not M.section_bytes(live).get(".text"):
+            return snap
+    except Exception:
+        return snap
+    snap.parent.mkdir(parents=True, exist_ok=True)
+    snap.write_bytes(live.read_bytes())
+    return snap
+
+
+def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
+            level: int, max_rounds: int = 12) -> dict:
+    """Emit, compile, derive external/definitions/aliases, accept only when audit-clean.
+
+    `level` 0 declares everything the TU defined externally; `level` 1 reproduces the TU's
+    own definitions (static helpers, file-scope arrays) so inlining and address scheduling
+    are the shipped TU's.
+    """
+    sdk = ROOT / cand["file"]
+    func = cand["func"]
+    compiler = cand["compiler"]
+    retail = snapshot_retail(module, unit, out_dir)
+    if not retail.is_file():
+        return {"why": "no retail object"}
+    text = sdk.read_text(errors="replace")
+    recipe: dict = {"extern": [], "alias": {}, "proto": [], "def": [], "func": [],
+                    "type": []}
     src = out_dir / f"{unit}.c"
     obj = out_dir / f"{unit}.o"
     declared: set[str] = set()
+    injected: set[str] = set()
+    globalise = sdk_emit.retail_symbol_type(module, unit) == "T"
+    why = "round limit"
+
+    stmts: list[dict] = []
+    decls = file_scope_decls(text, stmts)
+    body_text = make_tu.extract(sdk, func)
+
+    def fill(name: str) -> str | None:
+        """Declare or define `name`; return a cause when the TU cannot supply it."""
+        if name in declared:
+            return None
+        declared.add(name)
+        d = decls.get(name)
+        in_body = bool(re.search(rf"\b{re.escape(name)}\s*\(", body_text))
+        if level >= 1 and d and d["kind"] == "func" and in_body:
+            # A function the shipped TU defines itself - static or not - is inlined when its
+            # definition is visible. Reproduce the definition and let trim_dead drop the
+            # out-of-line copy if the compiler made one and nothing references it.
+            recipe["func"].append(d["text"])
+            injected.add(name)
+            return None
+        if level >= 1:
+            v = verbatim_def(text, name, decls)
+            if v:
+                recipe["def"].append(v)
+                injected.add(name)
+                return None
+            o = defn_for(text, name, decls)
+            if o:
+                recipe["def"].append(o)
+                injected.add(name)
+                return None
+        t = typedef_for(text, name, decls)
+        if t:
+            # A file-local type (`typedef struct XY {...} XY;`) the body mentions: without it
+            # the unit does not compile at all (`no declaration for XY`).
+            recipe["type"].append(t)
+            return None
+        d2 = decl_for(text, name, decls)
+        if d2:
+            if d and d["kind"] == "proto":
+                recipe["proto"].append(d2)
+            else:
+                recipe["extern"].append(d2)
+            return None
+        return name
+
+    def resolve(obj: Path) -> tuple[dict[str, str], list[str]]:
+        """Alias map for this compile, filling in anything the aliases need declared."""
+        mapping, problems = reloc_pairs(obj, retail)
+        keep = {}
+        for name, target in mapping.items():
+            if name in recipe["alias"]:
+                continue
+            if name not in declared and fill(name) not in (None,):
+                # Nothing in the TU can name this symbol (a header declares it under its own
+                # name); renaming it would leave an undeclared identifier. link_alias does the
+                # same rename in the object, so let the build chain own it.
+                continue
+            keep[name] = target
+        return keep, problems
+
+    if level >= 2:
+        # MWCC folds a reference to a file-scope static into a *section-relative constant*
+        # (`.text` says `addi r5,r5,0x4d00` = &__AXPB - .bss), so the constant only matches
+        # retail if every static before it has the same size in the same section.  Reproduce
+        # the TU's whole file-scope data layout in declaration order, each statement once;
+        # the sections that belong to other split units are externized again below.
+        for rec in stmts:
+            if not rec["names"]:
+                continue
+            if not all(decls[n]["kind"] in ("def", "extern") for n in rec["names"]):
+                continue
+            recipe["def"].append(rec["stmt"] + ";")
+            for name in rec["names"]:
+                declared.add(name)
+                injected.add(name)
+
     for _ in range(max_rounds):
-        src.write_text(sdk_emit.emit(sdk, func, unit, recipe))
-        ok, log = M.build(src, obj, compiler, [flags])
+        src.write_text(sdk_emit.emit(sdk, func, unit, recipe, globalise=globalise))
+        ok, log = M.build(src, obj, compiler, flags)
         if not ok:
-            undef = sorted(set(re.findall(r"undefined identifier '(\w+)'", log)))
             missing = sorted(set(re.findall(r"'([^']+)' cannot be opened", log)))
             if missing:
-                return {"unit": unit, "why": f"missing include {missing}"}
-            todo = [u for u in undef if u not in declared]
+                return {"why": f"missing include {missing[0]}"}
+            names = sorted(diagnostic_names(log))
+            todo = [n for n in names if n not in declared]
             if not todo:
-                return {"unit": unit, "why": "does not compile", "log": log[-500:]}
-            for name in todo:
-                decl = decl_for(sdk.read_text(errors="replace"), name)
-                if decl:
-                    recipe["extern"].append(decl)
-                elif f"{name}(" in sdk.read_text(errors="replace"):
-                    recipe["proto"].append(f"extern void {name}();")
-                else:
-                    return {"unit": unit, "why": f"no declaration for {name}", "log": log[-300:]}
-                declared.add(name)
+                return {"why": "does not compile", "detail": first_error(log)}
+            bad = [c for c in (fill(n) for n in todo) if c]
+            if bad:
+                return {"why": f"no declaration for {bad[0]}"}
             continue
-        mapping, problems = reloc_pairs(obj, retail)
-        score = M.score(module, unit, obj)
+        trim_done: list[str] = []
+        if level >= 1:
+            mine, theirs = M.defined_symbols(obj), M.defined_symbols(retail)
+            trim_done = sorted(n for n in injected if n in mine and n not in theirs
+                               and decls.get(n, {}).get("kind") == "func")
+            if trim_done:
+                apply_post(obj, retail, trim_done, [])
+        if level >= 1:
+            # A definition the TU owns can only be learned from a reference the body makes: a
+            # header-declared array (`__CARDBlock`) is never reported undefined. This has to
+            # run before the text check - the text is wrong *because* the definition is not
+            # there to be inlined or hoisted - and it is what makes level 1 different.
+            added = False
+            for name in sorted(reloc_names(obj)):
+                if name in declared:
+                    continue
+                before = len(recipe["def"]) + len(recipe["func"])
+                fill(name)
+                added |= len(recipe["def"]) + len(recipe["func"]) > before
+            if added:
+                continue
+        score = M.score(module, unit, obj, retail=retail)
         if score.get("pct", 0) < 100.0:
-            return {"unit": unit, "why": f"text {score.get('pct'):.1f}%", "problems": problems}
-        if not mapping:
-            if score.get("reloc_equal") and not score.get("extra_sections"):
-                return {"unit": unit, "src": str(src), "compiler": compiler, "flags": [flags],
-                        "recipe": recipe, "done": True}
-            return {"unit": unit, "why": "relocations differ with no name delta", "problems": problems}
-        if any(old in recipe["alias"] for old in mapping):
-            return {"unit": unit, "why": "alias fixpoint not reached", "problems": problems}
-        recipe["alias"].update(mapping)
-    return {"unit": unit, "why": "round limit"}
+            if level >= 2:
+                return {"why": f"text {score.get('pct'):.1f}% with the TU's own data layout",
+                        "detail": sorted(injected)[:6]}
+            return {"escalate": True, "detail": first_error(log)}
+        new, problems = resolve(obj)
+        if new:
+            recipe["alias"].update(new)
+            continue
+        if problems and externize_args(obj, retail, recipe["alias"]):
+            # A relocation inside a section this unit should not own (a static's initialiser
+            # pointer, say) has no retail counterpart. Move the storage out, then pair again.
+            subprocess.run([sys.executable, str(ROOT / "tools" / "data_extern.py"), str(obj),
+                            *externize_args(obj, retail, recipe["alias"])],
+                           capture_output=True, cwd=ROOT, check=False)
+            new2, problems = resolve(obj)
+            if new2:
+                recipe["alias"].update(new2)
+                continue
+        if problems:
+            return {"why": "candidate has a reference retail resolves at compile time",
+                    "detail": problems[:4]}
+        args = externize_args(obj, retail, recipe["alias"])
+        # A `static` helper the compiler inlined *and* emitted a standalone body for is not part
+        # of retail's unit (dtk split it into its own); its body was trimmed above.
+        trim = trim_done
+        apply_post(obj, retail, [], args)
+        apply_chain(obj, retail)
+        verdict = M.score(module, unit, obj, retail=retail)
+        good = bool(verdict.get("ok")) and bool(verdict.get("reloc_equal")) \
+            and not verdict.get("extra_sections")
+        if good:
+            return {"done": True, "src": str(src), "compiler": compiler, "flags": flags,
+                    "recipe": recipe, "obj": str(obj), "post_args": args,
+                    "post_trim": trim}
+        if verdict.get("extra_sections"):
+            return {"why": f"extra sections {verdict['extra_sections']}",
+                    "post_args": args}
+        if not verdict.get("reloc_equal"):
+            return {"why": "relocations differ after alias fixpoint",
+                    "detail": reloc_diff(obj, retail), "post_args": args}
+        why = f"score {verdict.get('pct')}%"
+        return {"why": why, "post_args": args}
+    return {"why": why}
+
+
+def try_unit(run: dict, out_dir: Path, flags: list[str]) -> dict:
+    unit = run["units"][0]
+    module = run.get("module") or "main"
+    cands = [{"file": run["file"], "func": run["funcs"][0], "compiler": run["compiler"]}]
+    for alt in run.get("alts") or []:
+        if not any(alt["file"] == c["file"] and alt["func"] == c["func"] for c in cands):
+            cands.append(alt)
+    last: dict = {"why": "no candidate source"}
+    for cand in cands:
+        for level in (0, 1, 2):
+            res = attempt(cand, unit, module, out_dir, flags, level)
+            if res.get("done"):
+                res.update({"unit": unit, "module": module, "size": run["size"],
+                            "file": cand["file"], "func": cand["func"]})
+                return res
+            if not res.get("escalate"):
+                last = dict(res)
+                break
+        if last.get("why") not in (None, "no candidate source"):
+            last["file"] = cand["file"]
+            if last.get("why", "").startswith(("text ", "extra sections",
+                                               "relocations differ")):
+                break
+    last.update({"unit": unit, "module": module, "size": run["size"]})
+    return last
+
+
+def key_of(res: dict) -> str:
+    return res["unit"] if res.get("module") in (None, "", "main") else f"{res['module']}:{res['unit']}"
 
 
 def main(argv: list[str]) -> int:
@@ -154,35 +728,71 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--runs", required=True)
     ap.add_argument("--out", default="/var/tmp/sdk_statics")
     ap.add_argument("--manifest", default="")
+    ap.add_argument("--report", default="")
     ap.add_argument("--flags", default="-O4,p")
     ap.add_argument("--module")
+    ap.add_argument("--unit", action="append", default=[], help="restrict to these units")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--jobs", type=int, default=8)
     args = ap.parse_args(argv)
     runs = json.loads(Path(args.runs).read_text())["runs"]
     singles = [r for r in runs if len(r["units"]) == 1]
     if args.module:
         singles = [r for r in singles if (r.get("module") or "main") == args.module]
+    if args.unit:
+        want = set(args.unit)
+        singles = [r for r in singles if r["units"][0] in want]
     if args.limit:
         singles = singles[: args.limit]
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    hits, fails = [], []
-    for r in sorted(singles, key=lambda r: r["size"]):
-        res = try_unit(r, out_dir, args.flags)
-        if res and res.get("done"):
-            hits.append(res)
-            print(f"  ready {res['unit']:16s} {r['size']:5d}B")
-        else:
-            fails.append(res or {})
-            print(f"  miss  {res['unit'] if res else '?':16s} {r['size']:5d}B  "
-                  f"{(res or {}).get('why', '')} {(res or {}).get('problems', '')}")
+    flags = args.flags.split()
+    singles.sort(key=lambda r: r["size"])
+
+    def work(r: dict) -> dict:
+        res = try_unit(r, out_dir, flags)
+        status = "ready" if res.get("done") else "miss "
+        print(f"  {status} {key_of(res):24s} {r['size']:5d}B  "
+              f"{'' if res.get('done') else res.get('why', '')}", flush=True)
+        return res
+
+    if args.jobs > 1:
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            results = list(pool.map(work, singles))
+    else:
+        results = [work(r) for r in singles]
+    hits = [r for r in results if r.get("done")]
+    fails = [r for r in results if not r.get("done")]
     if args.manifest:
-        Path(args.manifest).write_text(json.dumps(
-            [{"unit": h["unit"], "src": h["src"], "compiler": h["compiler"],
-              "flags": h["flags"], "recipe": h["recipe"]} for h in hits], indent=1) + "\n")
-    print(json.dumps({"ready": len(hits), "failed": len(fails),
-                      "bytes_ready": sum(r["size"] for r in runs
-                                         if r["units"][0] in {h["unit"] for h in hits})}, indent=1))
+        entries = []
+        for h in hits:
+            e = {"unit": key_of(h), "src": h["src"], "compiler": h["compiler"],
+                 "flags": h["flags"]}
+            if h.get("post_args") or h.get("post_trim"):
+                e["post"] = post_command(h["module"], h["unit"], h.get("post_trim") or [],
+                                         h.get("post_args") or [])
+            entries.append(e)
+        Path(args.manifest).write_text(json.dumps(entries, indent=1) + "\n")
+    if args.report:
+        Path(args.report).write_text(json.dumps({
+            "ready": [{"unit": key_of(h), "module": h["module"], "size": h["size"],
+                       "src": h["src"], "file": h["file"], "func": h["func"],
+                       "recipe": h["recipe"], "post": h.get("post_args") or [],
+                       "trim": h.get("post_trim") or []}
+                      for h in hits],
+            "failed": [{"unit": key_of(f), "module": f["module"], "size": f["size"],
+                        "why": f.get("why"), "detail": f.get("detail"),
+                        "file": f.get("file")} for f in fails]}, indent=1) + "\n")
+    by_cause: dict[str, int] = {}
+    for f in fails:
+        cause = re.sub(r"\d+(\.\d+)?", "N", str(f.get("why", "")))
+        by_cause[cause] = by_cause.get(cause, 0) + 1
+    print(json.dumps({"hits": len(singles), "ready": len(hits), "failed": len(fails),
+                      "bytes_ready": sum(h["size"] for h in hits),
+                      "failed_bytes": sum(f["size"] for f in fails),
+                      "with_post": sum(1 for h in hits if h.get("post_args")),
+                      "by_cause": dict(sorted(by_cause.items(), key=lambda kv: -kv[1]))},
+                     indent=1))
     return 0
 
 

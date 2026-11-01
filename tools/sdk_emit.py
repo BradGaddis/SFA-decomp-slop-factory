@@ -143,6 +143,11 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
         lines.append(f"#define {old} {new}")
     for k, v in (recipe.get("define") or {}).items():
         lines.append(f"#define {k} {v}")
+    # An alias has to precede every declaration it renames. `#define A B` emitted after
+    # `extern u16 A;` leaves the prototype under A while every use - including the definition
+    # injected below - speaks B, and the compile fails on an identifier the source defines.
+    for name, target in (recipe.get("alias") or {}).items():
+        lines.append(f"#define {name} {target}")
     # Includes carried over from the SDK source go with the header block: an injected extern
     # whose type comes from a library header (DSPTaskInfo in <dolphin/dsp.h>) is a syntax error
     # if the include is emitted after it.
@@ -162,8 +167,22 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
         lines.append(proto if proto.rstrip().endswith(";") else proto + ";")
     for decl in recipe.get("extern") or []:
         lines.append(decl if decl.rstrip().endswith(";") else decl + ";")
-    for name, target in (recipe.get("alias") or {}).items():
-        lines.append(f"#define {name} {target}")
+    # File-scope objects the shipped TU defines itself. Declaring them `extern` is enough for
+    # most, but a compiler materialises a *defined* array's address differently (it hoists the
+    # lis/addi above the intervening calls), so the definition is what reproduces retail's
+    # schedule; the build's data_extern post step then points the symbol at the retail data
+    # unit so this object owns no storage (see tools/sdk_statics.py). These come after the
+    # prototypes: a static initialiser may name a function (`{OnReset, 127}`) whose declaration
+    # has to be in scope already.
+    for decl in recipe.get("def") or []:
+        lines.append(decl if decl.rstrip().endswith(";") else decl + ";")
+    # The shipped translation unit's own helpers come after its objects: a helper the emitted
+    # function calls may read a file-scope static, and a definition emitted before that static
+    # is a compile error. Reproducing the body is what makes the compiler take retail's
+    # inlining decision; trim_dead drops the out-of-line copy retail does not own.
+    for block in recipe.get("func") or []:
+        lines.extend(str(block).splitlines())
+        lines.append("")
     for blocks in late:
         lines.extend(blocks)
     lines.append("")

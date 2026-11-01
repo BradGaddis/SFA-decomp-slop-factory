@@ -682,10 +682,17 @@ def nobits_symbols(obj: Path) -> dict[str, list[str]]:
     return out
 
 
-def score(module: str, unit: str, obj: Path | None = None) -> dict:
+def score(module: str, unit: str, obj: Path | None = None,
+          retail: Path | None = None) -> dict:
+    """Score `obj` against the unit's retail object (or an explicit snapshot of it).
+
+    The retail path is an argument because the tree is re-split by every install: a lane that
+    measures against `build/<ver>/obj` while another wave installs scores a half-written tree
+    and flips units between green and red for reasons that have nothing to do with the unit.
+    """
     paths = unit_paths(module, unit)
     obj = obj or paths["obj"]
-    target = paths["retail"]
+    target = Path(retail) if retail else paths["retail"]
     result = {"unit": unit, "module": module, "target": str(target),
               "candidate": str(obj), "ok": False, "pct": 0.0,
               "sections": {}, "why": ""}
