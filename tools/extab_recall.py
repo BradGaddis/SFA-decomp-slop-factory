@@ -149,11 +149,13 @@ def one(job: tuple[str, str, list[str], list[str], list[list[str]]]) -> dict | N
                 r = M.score(module, unit, obj)
                 cand = {"unit": unit, "src": str(src), "compiler": cc, "flags": list(flags),
                         "pct": r.get("pct"), "reloc_equal": r.get("reloc_equal"),
-                        "extra": r.get("extra_sections")}
+                        "extra": r.get("extra_sections"),
+                        "exact": bool(r.get("ok") and r.get("pct") == 100.0
+                                      and r.get("reloc_equal")
+                                      and not r.get("extra_sections"))}
                 if best is None or (cand["pct"] or 0) > (best["pct"] or 0):
                     best = cand
-                if r.get("ok") and r.get("pct") == 100.0 and r.get("reloc_equal") \
-                        and not r.get("extra_sections"):
+                if cand["exact"]:
                     return cand
                 if (r.get("pct") or 0) < 60.0:
                     # A wrong body does not improve under another flag set.
@@ -176,12 +178,18 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--compilers", nargs="*", default=COMPILERS)
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--report", default="")
+    ap.add_argument("--candidates", type=int, default=0, help="newest N candidates per unit (0=all)")
+    ap.add_argument("--maxcompilers", type=int, default=0, help="first N compilers (0=all)")
+    ap.add_argument("--maxflags", type=int, default=0, help="first N flag sets (0=all)")
     args = ap.parse_args(argv)
 
     rows = queue_units(args.module, args.min_bytes, args.max_bytes)
     names = {u for u, _b in rows}
     cands = gather(args.roots, names, args.skip)
-    jobs = [(args.module, u, cands[u], args.compilers, FLAGSETS) for u in names if u in cands]
+    flagsets = FLAGSETS[: args.maxflags] if args.maxflags else FLAGSETS
+    compilers = args.compilers[: args.maxcompilers] if args.maxcompilers else args.compilers
+    jobs = [(args.module, u, cands[u][: args.candidates] if args.candidates else cands[u], compilers, flagsets)
+            for u in names if u in cands]
     jobs.sort(key=lambda j: len(j[2]))
     if args.limit:
         jobs = jobs[: args.limit]

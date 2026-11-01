@@ -465,7 +465,9 @@ def symbol_size(obj: Path, names: list[str]) -> int:
         if len(p) < 8 or not p[6].isdigit() or p[6] == "0":
             continue
         if p[7] in want:
-            return int(p[2], 16)
+            # readelf prints a symbol's Size in *decimal* (its Value is hex): reading it as hex
+            # made every size comparison true, so the retraction guard silently passed.
+            return int(p[2])
     return 0
 
 
@@ -668,8 +670,6 @@ def snapshot_retail(module: str, unit: str, out_dir: Path) -> Path:
     """
     live = M.unit_paths(module, unit)["retail"]
     snap = out_dir / "retail" / f"{module}__{unit}.o"
-    if snap.is_file() and snap.stat().st_size:
-        return snap
     if not live.is_file():
         return snap
     try:
@@ -677,9 +677,35 @@ def snapshot_retail(module: str, unit: str, out_dir: Path) -> Path:
             return snap
     except Exception:
         return snap
+    # Refresh whenever the live object is readable and an install is not mid-staging it. An
+    # out_dir reused across passes used to keep a snapshot from a *previous split*: the unit
+    # then scored 100% against an object that no longer exists, and install_units dropped it
+    # with extra sections the lane had never seen.
+    if snap.is_file() and snap.stat().st_size and not install_running():
+        try:
+            if snap.read_bytes() == live.read_bytes():
+                return snap
+        except OSError:
+            pass
     snap.parent.mkdir(parents=True, exist_ok=True)
     snap.write_bytes(live.read_bytes())
     return snap
+
+
+def install_running() -> bool:
+    """True while another process holds the install lock (the tree is being re-split)."""
+    import fcntl
+
+    lock_path = ROOT / "build" / "scratch" / "install.lock"
+    if not lock_path.is_file():
+        return False
+    with open(lock_path, "a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return True
+        fcntl.flock(lock, fcntl.LOCK_UN)
+    return False
 
 
 def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
