@@ -104,6 +104,8 @@
  "m4:fn_8_82F0": "$python tools/pool_sym.py build/GF7E01/m4/src/fn_8_82F0.o",
  "m4:lbl_8_rodata_0": "$python tools/data_fix.py build/GF7E01/m4/src/lbl_8_rodata_0.o lbl_8_rodata_0 && $python tools/data_reloc.py build/GF7E01/m4/src/lbl_8_rodata_0.o && $python tools/data_sym.py build/GF7E01/m4/src/lbl_8_rodata_0.o build/GF7E01/m4/obj/lbl_8_rodata_0.o",
  "m5:fn_9_42C": "$python tools/pool_sym.py build/GF7E01/m5/src/fn_9_42C.o",
+ "m7:_epilog": "$python tools/reloc_target_alias.py build/GF7E01/m7/src/_epilog.o build/GF7E01/m7/obj/_epilog.o",
+ "m7:_unresolved": "$python tools/reloc_target_alias.py build/GF7E01/m7/src/_unresolved.o build/GF7E01/m7/obj/_unresolved.o",
  "m8:auto_03_00000000_rodata": "$python tools/data_fix.py build/GF7E01/m8/src/auto_03_00000000_rodata.o auto_03_00000000_rodata && $python tools/data_reloc.py build/GF7E01/m8/src/auto_03_00000000_rodata.o && $python tools/data_sym.py build/GF7E01/m8/src/auto_03_00000000_rodata.o build/GF7E01/m8/obj/auto_03_00000000_rodata.o",
  "m8:fn_11_1AD4": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_1AD4.o",
  "m8:fn_11_1C00": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_1C00.o",

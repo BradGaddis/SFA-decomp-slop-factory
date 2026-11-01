@@ -34,8 +34,19 @@ DB = ROOT / "scratch" / "data" / "project.db"
 OUT = ROOT / "build" / "scratch" / "liftbatch"
 
 COMPILERS = ["GC/1.0", "GC/1.1p1", "GC/1.2.5n", "GC/1.3", "GC/1.3.2", "GC/2.6", "GC/3.0a3"]
+# `-func_align 8` is load-bearing for REL units: a retail function that is 8-byte
+# aligned gets a `nop` before an interior bdnz loop, and without the flag mwcc emits
+# the same instructions shifted one word earlier (measured: mbg0:fn_19_9720 68% ->
+# 100%). `-O4,s` + `-use_lmw_stmw off` is what makes a 4-register frame use
+# `bl _savegpr_N` instead of four `stw` (retail's shape in these modules).
 FLAGSETS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"], ["-O3,s"],
-            ["-O4,p", "-sdata", "0"], ["-O3,p", "-sdata", "0"]]
+            ["-O4,p", "-sdata", "0"], ["-O3,p", "-sdata", "0"],
+            ["-O4,p", "-sdata", "0", "-sdata2", "0", "-func_align", "8"],
+            ["-O4,s", "-sdata", "0", "-sdata2", "0", "-func_align", "8"],
+            ["-O4,s", "-sdata", "0", "-sdata2", "0", "-use_lmw_stmw", "off",
+             "-func_align", "8"],
+            ["-O4,p", "-sdata", "0", "-sdata2", "0", "-use_lmw_stmw", "off",
+             "-func_align", "8"]]
 
 
 def one(job: tuple[str, str]) -> dict | None:

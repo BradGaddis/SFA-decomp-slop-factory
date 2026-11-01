@@ -170,11 +170,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--manifest", default="")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--sweep-db", default="",
+                    help="verify the text-exact rows of a tools/extab_sweep.py database "
+                         "instead of the wide_score table; every row is scored as a whole "
+                         "unit, which is the only verdict the install accepts")
     a = ap.parse_args(argv)
 
     global WORK
     WORK = Path(a.out)
     import sqlite3
+    if a.sweep_db:
+        return verify_sweep(a)
     con = sqlite3.connect(a.db)
     con.executescript(SCHEMA)
     rows = [dict(zip(("unit", "module", "src", "compiler", "flags", "pct"), r)) for r in
@@ -232,6 +238,57 @@ def main(argv: list[str]) -> int:
         if r["cls"] != "clean":
             print(f"  {r['cls']:12s} {r['unit']:34s} {r['pct']} reloc={r['reloc_equal']} "
                   f"extra={r['extra']}")
+    return 0
+
+
+def verify_sweep(a) -> int:
+    """Whole-unit verdict for the text-exact rows a tiered sweep recorded."""
+    import sqlite3
+    from collections import Counter
+    sw = sqlite3.connect(a.sweep_db)
+    rows = sw.execute("""
+        select unit, path, compiler, flags, rt_size from score
+        where text_pct=100 group by unit having max(text_pct)=100""").fetchall()
+    sw.close()
+    q = sqlite3.connect(ROOT / "scratch" / "data" / "project.db")
+    todo = []
+    for unit, path, compiler, flags, rt_size in rows:
+        mods = [r[0] for r in q.execute("select module from queue where unit=?", (unit,))]
+        if not mods:
+            mods = [r[0] for r in q.execute("select module from unit where name=?", (unit,))]
+        mod = mods[0] if mods else "main"
+        for m in mods:
+            try:
+                if M.unit_paths(m, unit)["retail"].is_file():
+                    mod = m
+                    break
+            except OSError:
+                continue
+        todo.append({"unit": f"{mod}:{unit}", "module": mod, "src": path,
+                     "compiler": compiler, "flags": json.dumps(flags.split())})
+    q.close()
+    out = sqlite3.connect(a.db)
+    out.executescript(SCHEMA)
+    print(f"{len(todo)} text-exact units to verify", flush=True)
+    results = []
+    with ThreadPoolExecutor(max_workers=a.jobs) as ex:
+        for r in ex.map(one, todo):
+            results.append(r)
+            out.execute("insert or replace into wide_verify values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (r["unit"], r["module"], r["src"], r["compiler"], r["flags"],
+                         r["pct"], r["reloc_equal"], r["extra"], r["sections"],
+                         r["binding"], r["cls"], time.time()))
+    out.commit()
+    out.close()
+    clean = [r for r in results if r["cls"] == "clean"]
+    if a.manifest:
+        Path(a.manifest).write_text(json.dumps(
+            [{"unit": r["unit"], "src": r["src"], "compiler": r["compiler"],
+              "flags": json.loads(r["flags"]), "post": ""} for r in clean], indent=1) + "\n")
+    print(f"classes: {dict(Counter(r['cls'] for r in results))}")
+    for r in results:
+        print(f"  {r['cls']:12s} {r['unit']:34s} {r['pct']} reloc={r['reloc_equal']} "
+              f"extra={r['extra']}")
     return 0
 
 
