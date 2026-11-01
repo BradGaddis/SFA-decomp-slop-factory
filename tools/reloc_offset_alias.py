@@ -199,6 +199,9 @@ class Elf32:
         if self.e_shoff + self.e_shnum * self.e_shentsize > n:
             errs.append("section header table runs past end of file")
             return errs
+        if self.e_shoff % 4:
+            errs.append(f"section header table at {self.e_shoff:#x} is not 4-byte "
+                        f"aligned (dtk rejects that)")
         for i, s in enumerate(self.sections):
             if s["type"] == SHT_NOBITS:
                 continue
@@ -343,6 +346,13 @@ class Elf32:
             body += blob
             pos = end
         body += self.data[pos:self.e_shoff]
+        # The section-header table has to keep the alignment the compiler gave it: dtk's
+        # parser rejects a table that is not naturally aligned ("Invalid ELF section header
+        # offset/size/alignment") while readelf and objdiff tolerate a misaligned one. The
+        # growth of .symtab/.strtab/.comment is arbitrary, so pad the gap in front of the
+        # table. Nothing references those bytes: every section ends before them.
+        align = next((a for a in (16, 8, 4) if self.e_shoff % a == 0), 1)
+        body += b"\0" * ((-len(body)) % align)
 
         grown = {symtab_i: symtab["size"] + len(add_symblob),
                  strtab_i: strtab["size"] + len(add_str)}
@@ -439,6 +449,15 @@ def validate(new: Path, before: bytes, retail: Path) -> list[str]:
         if cp.returncode:
             errs.append("objdiff cannot load the rewritten object: "
                         + (cp.stdout + cp.stderr).decode(errors="replace").strip()[:200])
+    dtk = ROOT / "build" / "tools" / "bin" / "dtk"
+    if dtk.is_file():
+        # dtk parses ELF with the same `object` crate but is stricter about the section
+        # header table's alignment; it is also what splits the image, so an object it
+        # rejects is not one the build may carry.
+        cp = subprocess.run([str(dtk), "elf", "info", str(new)], capture_output=True)
+        if cp.returncode:
+            errs.append("dtk cannot load the rewritten object: "
+                        + (cp.stdout + cp.stderr).decode(errors="replace").strip()[-200:])
     return errs
 
 
