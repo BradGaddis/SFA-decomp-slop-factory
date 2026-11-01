@@ -10,11 +10,18 @@ ever scored against the unit they belong to. On the 513-2048 B band of `main` th
 
 A stem belongs to a unit when the stem is the unit name, or starts with it and the
 next character is a separator (`_`, `-`, `.`, `@`, `~`). Bodies are deduplicated by
-content, compiled across a cheap compiler cascade, and only the survivors of the
-cascade pay for the full matrix.
+content, staged under a short basename (mwcc truncates a source basename at 63
+characters and *silently* produces no object at 66+), and scored through exactly the
+chain `install_units.verify` uses -- `match.build_like_install` plus the build's own
+post steps -- over the same compiler/flag matrix as `prior_harvest`.
 
-    python3 tools/variant_harvest.py --reach /var/tmp/w_hand2/reach.json \\
-        --manifest /var/tmp/w_hand2/var.json --jobs 20
+Discovery is the only thing this lane adds; everything after it is prior_harvest's
+`try_unit`, so a body found here is found by the same soundness rules, and every
+measured score lands in the same sqlite tables (`wide_score`, `wide_hit`, `wide_unit`).
+
+    python3 tools/variant_harvest.py --reach /var/tmp/w_wide2/reach.json \\
+        --module main --out /var/tmp/w_wide2/obj --jobs 8 \\
+        --db scratch/data/project.db --manifest /var/tmp/w_wide2/var_main.json
 """
 from __future__ import annotations
 
@@ -22,7 +29,6 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -32,22 +38,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import prior_harvest as PH  # noqa: E402
 
-WORK = ROOT / "build" / "scratch" / "variant"
 SUFFIXES = (".draft", ".c", ".cp")
 SEPARATORS = ("_", "-", ".", "@", "~", "+", "#")
-CASCADE = ["GC/1.3", "GC/1.2.5n", "GC/2.6", "GC/1.0"]
-FLAGSETS = [
-    ["-O4,p"],
-    ["-O4,p", "-sdata", "0", "-sdata2", "0"],
-    ["-O4,p", "-opt", "nopeephole"],
-    ["-O4,p", "-use_lmw_stmw", "off"],
-    ["-O3,p"],
-]
-COMPILERS = [f"GC/{v}" for v in
-             ("1.0", "1.1", "1.1p1", "1.2.5", "1.2.5n", "1.3", "1.3.2", "1.3.2r",
-              "2.0", "2.0p1", "2.5", "2.6", "2.7", "3.0a3", "3.0a3.2", "3.0a3.3",
-              "3.0a3.4", "3.0a3p1", "3.0a5", "3.0a5.2")]
+PROBE_COMPILERS = ["GC/1.0", "GC/1.2.5n", "GC/1.3", "GC/2.6", "GC/2.7", "GC/3.0a3"]
 
 
 def stem_of(name: str) -> str:
@@ -58,7 +53,7 @@ def stem_of(name: str) -> str:
 
 
 def collect(roots: list[str], names: list[str]) -> dict[str, list[Path]]:
-    """unit -> candidate paths whose stem is that unit or the unit plus a suffix."""
+    """unit -> candidate paths whose stem is that unit plus a suffix."""
     by_len = sorted(names, key=len, reverse=True)
     out: dict[str, list[Path]] = {n: [] for n in names}
     for root in roots:
@@ -66,7 +61,7 @@ def collect(roots: list[str], names: list[str]) -> dict[str, list[Path]]:
             continue
         for dirpath, dirs, files in os.walk(root):
             dirs[:] = [d for d in dirs
-                       if d not in ("obj", "__pycache__", "src", "repo", ".git")]
+                       if d not in ("obj", "__pycache__", ".git")]
             for f in files:
                 if not (f.endswith(".c") or f.endswith(".cp") or f.endswith(".c.draft")):
                     continue
@@ -86,6 +81,7 @@ def collect(roots: list[str], names: list[str]) -> dict[str, list[Path]]:
 
 
 def dedupe(paths: list[Path]) -> list[Path]:
+    """Newest distinct body per content, hand-authored before machine lifts."""
     seen: dict[str, Path] = {}
     for p in paths:
         try:
@@ -93,121 +89,113 @@ def dedupe(paths: list[Path]) -> list[Path]:
         except OSError:
             continue
         seen.setdefault(hashlib.sha256(data).hexdigest(), p)
-    return list(seen.values())
-
-
-def has_extab(retail: Path) -> bool:
-    try:
-        out = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW", str(retail)]).stdout
-    except Exception:  # noqa: BLE001 - no section list just means "no extab"
-        return False
-    return bool(re.search(r"\]\s+extab\s", out))
-
-
-def full_matrix(unit: str, retail: Path, src: Path, obj: Path, extab: bool,
-                starting: float) -> dict:
-    best = {"pct": starting}
-    for cc in COMPILERS:
-        for fl in FLAGSETS[:2]:
-            flags = fl + (["-Cpp_exceptions", "on"] if extab else [])
-            ok, _ = M.build(src, obj, cc, flags)
-            if not ok:
-                continue
-            sc = M.score("main", unit, obj, retail)
-            if sc["pct"] > best["pct"]:
-                best = {"pct": sc["pct"], "compiler": cc, "flags": flags,
-                        "reloc_equal": sc["reloc_equal"], "extra": sc["extra_sections"]}
-            if sc["pct"] == 100.0 and sc["reloc_equal"] and not sc["extra_sections"]:
-                best.update({"hit": True})
-                return best
-    return best
-
-
-def one(unit: str, name: str, srcs: list[Path], jobs_compilers: list[str]) -> dict:
-    retail = M.unit_paths("main", name)["retail"]
-    obj = WORK / "obj" / f"main__{name}.o"
-    extab = has_extab(retail)
-    best = {"unit": unit, "pct": 0.0, "hit": False}
-    for src in srcs:
-        top = 0.0
-        for cc in jobs_compilers:
-            flags = ["-O4,p"] + (["-Cpp_exceptions", "on"] if extab else [])
-            ok, _ = M.build(src, obj, cc, flags)
-            if not ok:
-                continue
-            sc = M.score("main", name, obj, retail)
-            if sc["pct"] == 100.0 and sc["reloc_equal"] and not sc["extra_sections"]:
-                return {"unit": unit, "name": name, "pct": 100.0, "hit": True,
-                        "src": str(src), "compiler": cc, "flags": flags,
-                        "reloc_equal": True, "extra": []}
-            if sc["pct"] > top:
-                top = sc["pct"]
-        if top > best["pct"]:
-            best = {"unit": unit, "name": name, "pct": top, "hit": False,
-                    "src": str(src), "compiler": jobs_compilers[-1]}
-        if top >= 95.0:
-            deep = full_matrix(unit, retail, src, obj, extab, top)
-            if deep.get("hit"):
-                return {"unit": unit, "name": name, "pct": 100.0, "hit": True,
-                        "src": str(src), "compiler": deep["compiler"],
-                        "flags": deep["flags"], "reloc_equal": True, "extra": []}
-            if deep["pct"] > best["pct"]:
-                best.update(deep)
-    return best
+    ordered = sorted(seen.values(), key=lambda p: ("scratch/lift" in str(p), -p.stat().st_mtime))
+    return ordered
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--reach", default="/var/tmp/w_hand2/reach.json")
-    ap.add_argument("--roots", nargs="*", default=["/tmp/opencode", "/var/tmp"])
+    ap.add_argument("--reach", default="/var/tmp/w_wide2/reach.json")
+    ap.add_argument("--roots", nargs="*", default=["/var/tmp", "/tmp/opencode"])
     ap.add_argument("--module", default="main")
-    ap.add_argument("--jobs", type=int, default=20)
+    ap.add_argument("--out", default="", help="scratch dir for staged sources/objects")
+    ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--per-unit", type=int, default=12,
                     help="cap distinct bodies scored per unit (all are deduped)")
+    ap.add_argument("--db", default="", help="sqlite file for every measured score")
+    ap.add_argument("--no-widen", dest="widen", action="store_false",
+                    help="score only the default flag sets")
+    ap.add_argument("--no-narrow", dest="narrow", action="store_false",
+                    help="sweep all compilers instead of the prologue-narrowed list")
+    ap.add_argument("--probe-min", type=float, default=90.0)
     ap.add_argument("--manifest", default="")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
 
+    if a.out:
+        PH.WORK = Path(a.out)
+    PH.WORK.mkdir(parents=True, exist_ok=True)
+    (PH.WORK / "obj").mkdir(parents=True, exist_ok=True)
+
     reach = [r for r in json.loads(Path(a.reach).read_text())["reachable"]
              if r["module"] == a.module]
     names = [r["name"] for r in reach]
-    unit_of = {r["name"]: r["unit"] for r in reach}
+    unit_of = {r["name"]: r for r in reach}
     found = collect(a.roots, names)
-    WORK.mkdir(parents=True, exist_ok=True)
-    (WORK / "obj").mkdir(parents=True, exist_ok=True)
-    todo = [(unit_of[n], n, dedupe(v)[: a.per_unit]) for n, v in found.items()]
-    todo = [t for t in todo if t[2]]
+    todo = [(unit_of[n], dedupe(v)[: a.per_unit]) for n, v in found.items()]
+    todo = [t for t in todo if t[1]]
     if a.limit:
         todo = todo[: a.limit]
     print(f"{len(names)} units, {len(todo)} with suffix-named bodies, "
-          f"{sum(len(t[2]) for t in todo)} distinct bodies")
+          f"{sum(len(t[1]) for t in todo)} distinct bodies", flush=True)
+
+    meta: dict = {}
+    if a.db:
+        import sqlite3
+        con = sqlite3.connect(a.db)
+        con.executescript(PH.SCHEMA)
+        q = sqlite3.connect(PH.DB)
+        for mod, unit, bytes_, band, blocker in q.execute(
+                "select module, unit, bytes, band, blocker from queue"):
+            meta[(mod, unit)] = (bytes_, band, blocker)
+        q.close()
+        con.commit()
+        con.close()
+
     t0 = time.time()
-    hits = []
-    report = []
+    manifest, report = [], []
+    scored: list[tuple] = []
 
     def work(item):
-        return one(item[0], item[1], item[2], CASCADE)
+        r, srcs = item
+        shapes = (PH.FLAGSETS + PH.WIDE_FLAGSETS) if a.widen else PH.FLAGSETS
+        both = [["-O4,p"], ["-O4,p", "-schedule", "off"],
+                ["-O4,p", "-sdata", "0", "-sdata2", "0"]]
+        if a.widen:
+            probe = [(PROBE_COMPILERS[:1], shapes, 1.0),
+                     (PROBE_COMPILERS, shapes, a.probe_min)]
+        else:
+            probe = [(PROBE_COMPILERS[:1], both, max(40.0, a.probe_min - 30.0)),
+                     (PROBE_COMPILERS, both, a.probe_min)]
+        compilers = PH.COMPILERS
+        if a.narrow:
+            compilers, _why = PH.narrow_compilers(
+                compilers, M.unit_paths(r["module"], r["name"])["asm"])
+        return PH.try_unit(r["module"], r["name"], srcs,
+                           M.unit_paths(r["module"], r["name"])["retail"],
+                           compilers, shapes, probe, a.probe_min)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        for res in ex.map(work, todo):
+        for res, rows_ in ex.map(work, todo):
             report.append(res)
+            scored.extend(rows_)
             if res["hit"]:
-                hits.append(res)
+                manifest.append({"unit": res["unit"], "src": res["src"],
+                                 "sha": res.get("sha", ""),
+                                 "compiler": res["compiler"], "flags": res["flags"],
+                                 "post": ""})
                 print(f"  HIT {res['unit']} {res['compiler']} {' '.join(res['flags'])}"
-                      f" <- {res['src']}")
-    print(f"{len(hits)} hits, {round(time.time() - t0, 1)}s")
-    report.sort(key=lambda r: -r["pct"])
-    for r in report[:20]:
-        print(f"  {r['pct']:6.2f} {r['unit']:28s} {r.get('src','')}")
+                      f" <- {res['src']}", flush=True)
+            if len(report) % 50 == 0:
+                print(f"  {len(report)}/{len(todo)} units, {len(manifest)} hits, "
+                      f"{round(time.time() - t0)}s", flush=True)
+                if a.db:
+                    PH.flush(a.db, scored, report, manifest, meta)
+                    scored.clear()
+
+    report.sort(key=lambda x: -x["pct"])
+    print(f"{len(manifest)} hits, {round(time.time() - t0, 1)}s", flush=True)
+    for r in report[:15]:
+        print(f"  {r['pct']:6.2f} {r['unit']:24s} {r.get('compiler', '')} "
+              f"{' '.join(r.get('flags', []))}")
+    if a.db:
+        PH.flush(a.db, scored, report, manifest, meta)
+    if a.manifest:
+        Path(a.manifest).write_text(json.dumps(manifest, indent=1) + "\n")
     if a.json:
         Path(a.json).write_text(json.dumps(report, indent=1) + "\n")
-    if a.manifest:
-        man = [{"unit": h["name"], "src": h["src"], "compiler": h["compiler"],
-                "flags": ["-Iinclude", "-Iinclude/libc", "-Isrc", *h["flags"]],
-                "post": ""} for h in hits]
-        Path(a.manifest).write_text(json.dumps(man, indent=1) + "\n")
-    return 0 if hits else 1
+    return 0 if manifest else 2
 
 
 if __name__ == "__main__":

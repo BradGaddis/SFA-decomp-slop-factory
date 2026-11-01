@@ -144,7 +144,13 @@ def collect(roots: list[str], wanted: dict[str, str]) -> dict[str, list[Path]]:
         if not Path(root).is_dir():
             continue
         for dirpath, dirs, files in os.walk(root):
-            dirs[:] = [d for d in dirs if d not in ("obj", "__pycache__", "src")]
+            # Every wave keeps its own bodies somewhere different, and `src/` is not a
+            # staging artefact: 29,008 candidate sources in this corpus live in a
+            # directory called `src` (a wave's own work dir, or a scratch checkout),
+            # and skipping the name silently made them invisible to every sweep. The
+            # only true staging dirs are prior_harvest's own `obj/src` slots, whose
+            # basenames are content hashes (`b<sha1>.c`) and therefore key to no unit.
+            dirs[:] = [d for d in dirs if d not in ("obj", "__pycache__", ".git")]
             for f in files:
                 if not (f.endswith(".c") or f.endswith(".cp") or f.endswith(".c.draft")):
                     continue
@@ -385,8 +391,24 @@ def main(argv: list[str]) -> int:
             both = [["-O4,p"], ["-O4,p", "-schedule", "off"],
                     ["-O4,p", "-sdata", "0", "-sdata2", "0"]]
             wide = both + (WIDE_FLAGSETS if a.widen else [])
-            probe = [(a.probe_compilers[:1], both, max(40.0, a.probe_min - 30.0)),
-                     (a.probe_compilers, wide, a.probe_min)]
+            if a.widen:
+                # A widened sweep must not judge a body by a flag set we now know is
+                # wrong for some bodies: stage 1 used to score only the three default
+                # shapes, so a body that is exact under `-fp_contract off` or
+                # `-opt nopeephole` measured ~0 there and was dropped before the
+                # matching flag set was ever tried -- precisely the lever this run
+                # exists to reach. Stage 1 now covers every shape the matrix can
+                # produce (all of FLAGSETS + WIDE_FLAGSETS) at one compiler, and its
+                # floor is 1.0, i.e. it is a sound *length* gate: `try_unit` scores a
+                # build only when its `.text` length already equals retail's, and a 0
+                # row means no shape on this compiler even reproduced retail's length.
+                shapes = wide + [["-O3,p"], ["-O2,p"],
+                                 ["-O4,p", "-use_lmw_stmw", "off"]]
+                probe = [(a.probe_compilers[:1], shapes, 1.0),
+                         (a.probe_compilers, shapes, a.probe_min)]
+            else:
+                probe = [(a.probe_compilers[:1], both, max(40.0, a.probe_min - 30.0)),
+                         (a.probe_compilers, wide, a.probe_min)]
         flagsets = FLAGSETS[: a.flagsets]
         if a.widen:
             flagsets = flagsets + WIDE_FLAGSETS

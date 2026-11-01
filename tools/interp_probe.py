@@ -66,6 +66,57 @@ def probe(unit: str, src_path: Path, compiler: str, flags: list[str],
     return res
 
 
+def case_diff(obj: Path, retail: Path, ops: list[int]) -> None:
+    """Side-by-side retail-vs-candidate listing for the bodies owning `ops`.
+
+    The aligned word diff over a whole function moves every time one body's
+    length changes, so it cannot say whether a *body* is right; this prints the
+    body alone, with the registers kept, and marks the lines that differ.
+    """
+    import difflib
+
+    stem = retail.stem
+    g, words = IC.table(stem, IC.base_addr(stem))
+    cb = IC.cand_bodies(obj)
+    if cb is None:
+        print("candidate has no 256-entry switch table")
+        return
+    ctab, cspans = cb
+    for _t, b in g.items():
+        if not (set(ops) & set(b["ops"])):
+            continue
+        R = [x["mn"] + " " + x["ops"] for x in b["ins"]]
+        C = [x["mn"] + " " + x["ops"]
+             for x in cspans.get(ctab[b["ops"][0]], [])]
+
+        def shown(s):
+            """Fold the branch destination: it moves with the body, nothing else."""
+            mn, _, ops = s.partition(" ")
+            if mn in BRANCH:
+                return mn + " *"
+            return s
+
+        R = [shown(x) for x in R]
+        C = [shown(x) for x in C]
+        print("=" * 78)
+        print("op %-24s retail 0x%08X  retail %d  cand %d  %s" % (
+            ",".join(str(o) for o in b["ops"]), words[b["ops"][0]],
+            len(R), len(C), "SIZE-OK" if len(R) == len(C) else "SIZE-OFF"))
+        sm = difflib.SequenceMatcher(None, R, C, autojunk=False)
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag == "equal":
+                lo, hi = (i1, i2) if i2 - i1 <= 4 else (i1, i1 + 2)
+                for k in range(lo, hi):
+                    print("   %-38s | %s" % (R[k], C[k]))
+                if hi < i2:
+                    print("   %-38s | ..." % ("... %d same" % (i2 - i1 - 4)))
+                continue
+            for k in range(max(i2 - i1, j2 - j1)):
+                l = R[i1 + k] if i1 + k < i2 else ""
+                r = C[j1 + k] if j1 + k < j2 else ""
+                print("!! %-38s | %s" % (l, r))
+
+
 def residual_rows(res: dict) -> list[tuple[str, int, int, int]]:
     return [(r[0], r[1], r[2], r[3]) for r in (res.get("bodies") or []) if r[3] != 0]
 
@@ -94,6 +145,7 @@ def analyse(obj: Path, retail: Path) -> dict:
         return {"shape_nobranch": 0.0, "fp_mismatch": -1, "body_exact_nb": 0}
     ctab, cspans = cb
     tot = same_nb = fp_bad = exact_nb = full = 0
+    per_body: dict[int, tuple[int, int]] = {}
     for t, b in g.items():
         R = [x["mn"] + " " + re.sub(r"r\d+", "r", x["ops"]) for x in b["ins"]]
         C = [x["mn"] + " " + re.sub(r"r\d+", "r", x["ops"])
@@ -120,6 +172,10 @@ def analyse(obj: Path, retail: Path) -> dict:
         full += sum(bl.size for bl in
                     difflib.SequenceMatcher(None, Rf, Cf, autojunk=False)
                     .get_matching_blocks())
+        per_body[b["ops"][0]] = (
+            sum(bl.size for bl in
+                difflib.SequenceMatcher(None, Rf, Cf, autojunk=False)
+                .get_matching_blocks()), len(Rf))
         for x, y in zip(R, C):
             if x == y:
                 continue
@@ -130,7 +186,8 @@ def analyse(obj: Path, retail: Path) -> dict:
                     fp_bad += 1
     return {"shape_nobranch": 100.0 * same_nb / max(tot, 1),
             "full_match": 100.0 * full / max(tot, 1),
-            "fp_mismatch": fp_bad, "body_exact_nb": exact_nb}
+            "fp_mismatch": fp_bad, "body_exact_nb": exact_nb,
+            "per_body": per_body}
 
 
 def store(res: dict, src_path: Path, compiler: str, flags: list[str]) -> None:
@@ -141,20 +198,23 @@ def store(res: dict, src_path: Path, compiler: str, flags: list[str]) -> None:
         shape_pct REAL, diff_words INTEGER, cand_bytes INTEGER, retail_bytes INTEGER,
         homes TEXT, residual TEXT, PRIMARY KEY (unit, src, ts))""")
     have = {r[1] for r in con.execute("PRAGMA table_info(interp_probe)")}
-    for col in ("full_match", "shape_nobranch", "fp_mismatch"):
+    for col, typ in (("full_match", "REAL"), ("shape_nobranch", "REAL"),
+                     ("fp_mismatch", "REAL"), ("per_body", "TEXT")):
         if col not in have:
-            con.execute(f"ALTER TABLE interp_probe ADD COLUMN {col} REAL")
+            con.execute(f"ALTER TABLE interp_probe ADD COLUMN {col} {typ}")
     con.execute("INSERT INTO interp_probe (ts, unit, src, compiler, flags, body_exact,"
                 " body_same_size, body_count, shape_pct, diff_words, cand_bytes,"
-                " retail_bytes, homes, residual, full_match, shape_nobranch, fp_mismatch)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+                " retail_bytes, homes, residual, full_match, shape_nobranch, fp_mismatch,"
+                " per_body)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
         time.time(), res["unit"], str(src_path), compiler, " ".join(flags),
         res.get("body_exact", -1), res.get("body_same_size", -1),
         len(res.get("bodies") or []), res.get("shape_pct", 0.0),
         res.get("difference_count", -1), res.get("cand_bytes", 0),
         res.get("retail_bytes", 0), json.dumps(res.get("homes") or {}),
         json.dumps(residual_rows(res)), res.get("full_match", 0.0),
-        res.get("shape_nobranch", 0.0), res.get("fp_mismatch", -1)))
+        res.get("shape_nobranch", 0.0), res.get("fp_mismatch", -1),
+        json.dumps(res.get("per_body") or {})))
     con.commit()
 
 
@@ -166,6 +226,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--flag", action="append", help="extra mwcc flag; defaults are the unit's")
     ap.add_argument("--store", action="store_true")
     ap.add_argument("--residual", action="store_true", help="print only non-zero bodies")
+    ap.add_argument("--case", action="append", type=int, default=None,
+                    help="print the aligned listing of the body owning this opcode")
+    ap.add_argument("--perbody", action="store_true",
+                    help="print operand agreement for every body below 100%%")
+    ap.add_argument("--outdir", default=None,
+                    help="private build directory, so variants can run in parallel")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
 
@@ -173,7 +239,8 @@ def main(argv: list[str]) -> int:
     src = Path(a.src)
     if not src.is_file():
         raise SystemExit(f"no such source: {src}")
-    res = probe(a.unit, src, a.compiler, flags)
+    res = probe(a.unit, src, a.compiler, flags,
+                Path(a.outdir) if a.outdir else None)
     if not res.get("compile"):
         print(f"COMPILE-FAIL {res['log']}")
         return 2
@@ -189,6 +256,14 @@ def main(argv: list[str]) -> int:
     if a.residual or (rows and not a.quiet):
         for op, rn, cn, d in rows:
             print("  op %-16s retail %3d cand %3d  d=%+d" % (op, rn, cn, d))
+    if a.perbody:
+        for op, (got, n) in sorted((res.get("per_body") or {}).items()):
+            if got != n:
+                print("  case %-3d operands %d/%d" % (op, got, n))
+    if a.case:
+        case_diff(Path(res["obj"]), M.unit_paths(a.unit.rpartition(":")[0] or "main",
+                                                a.unit.rpartition(":")[2])["retail"],
+                  a.case)
     if a.store:
         store(res, src, a.compiler, flags)
         if not a.quiet:
