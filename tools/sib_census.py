@@ -67,7 +67,47 @@ CREATE TABLE IF NOT EXISTS sib_meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sib_template (
+    skel TEXT PRIMARY KEY,
+    matched TEXT NOT NULL,
+    open_members TEXT NOT NULL,
+    n_matched INTEGER NOT NULL,
+    n_open INTEGER NOT NULL,
+    bytes_open INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sib_body (
+    cluster TEXT NOT NULL,
+    module TEXT NOT NULL,
+    k INTEGER NOT NULL,
+    window TEXT NOT NULL,
+    n_units INTEGER NOT NULL,
+    n_copies INTEGER NOT NULL,
+    redundant_bytes INTEGER NOT NULL,
+    units TEXT NOT NULL,
+    PRIMARY KEY (cluster, window)
+);
+CREATE TABLE IF NOT EXISTS sib_body_stat (
+    cluster TEXT PRIMARY KEY,
+    module TEXT NOT NULL,
+    units INTEGER NOT NULL,
+    open_units INTEGER NOT NULL,
+    shared_windows INTEGER NOT NULL,
+    max_units INTEGER NOT NULL,
+    redundant_bytes INTEGER NOT NULL,
+    open_bytes INTEGER NOT NULL
+);
 """
+
+
+def _skel_key(dis, size, skels, key):
+    """(skel hash, instruction count, text size) for one unit, registering the body."""
+    insns = dis.get(key, [])
+    if not insns:
+        return ("", 0, size.get(key, 0))
+    body, n = skeleton(insns)
+    h = hashlib.sha1(body.encode()).hexdigest()[:16]
+    skels[h] = (body, n)
+    return (h, n, size.get(key, 0))
 
 # Branch mnemonics (capstone prints bcl-eliminated forms such as `beq`, `blt`).
 BRANCH = {"b", "ba", "bl", "bla", "bc", "bca", "bcl", "bcla",
@@ -168,11 +208,85 @@ def disassemble_all() -> dict[tuple[str, str], list[str]]:
 
 
 
+K = 8
+
+
+def bodies() -> int:
+    """Census at body granularity: k-gram windows a cluster's members share.
+
+    Whole-function skeletons are too strict to see the reuse the compiler actually
+    performed: what repeats is a *statement body* that was inlined several times, so
+    the same 30-instruction run appears inside several units of a TU with different
+    prologue, case table and frame. Windows of K normalised instructions find those
+    without needing to know the body's extent.
+
+    `redundant_bytes` is the size the shared windows account for *beyond one copy*
+    ((copies - 1) * 4 bytes), i.e. the C that one written routine replaces.
+    """
+    db = sqlite3.connect(DB)
+    db.executescript(SCHEMA)
+    for table in ("sib_body", "sib_body_stat"):
+        db.execute(f"DELETE FROM {table}")
+    dis = disassemble_all()
+    size = {(m, n): s for m, n, s in db.execute("SELECT module, name, text_size FROM unit")}
+    status = {(m, n): s for m, n, s in db.execute("SELECT module, name, status FROM unit")}
+    streams: dict[tuple[str, str], list[str]] = {
+        key: [normalise(i) for i in ins] for key, ins in dis.items()}
+    n_clusters = 0
+    for cluster, module, units_json in db.execute(
+            "SELECT cluster, module, units FROM tu_cluster").fetchall():
+        n_clusters += 1
+        keys = []
+        for full in json.loads(units_json):
+            mod, _, unit = full.partition(":")
+            key = (mod or module, unit)
+            if len(streams.get(key, ())) >= K:
+                keys.append(key)
+        if len(keys) < 2:
+            continue
+        seen: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        copies: dict[str, int] = defaultdict(int)
+        for key in keys:
+            stream = streams[key]
+            local: set[str] = set()
+            for i in range(len(stream) - K + 1):
+                w = "\n".join(stream[i:i + K])
+                copies[w] += 1
+                if w not in local:
+                    local.add(w)
+                    seen[w].append(key)
+        shared = {w: u for w, u in seen.items() if len(u) >= 2}
+        for w, u in shared.items():
+            db.execute("INSERT OR IGNORE INTO sib_body VALUES (?,?,?,?,?,?,?,?)",
+                       (cluster, module, K, w[:512], len(u), copies[w],
+                        (copies[w] - 1) * 4,
+                        json.dumps([f"{m}:{x}" for m, x in u])))
+        db.execute("INSERT INTO sib_body_stat VALUES (?,?,?,?,?,?,?,?)",
+                   (cluster, module, len(keys),
+                    sum(1 for k in keys if status.get(k) != "matched"),
+                    len(shared),
+                    max((len(u) for u in shared.values()), default=0),
+                    sum((copies[w] - 1) * 4 for w in shared),
+                    sum(size.get(k, 0) for k in keys if status.get(k) != "matched")))
+    db.commit()
+    top = db.execute("SELECT cluster, module, units, shared_windows, max_units, "
+                     "redundant_bytes, open_bytes FROM sib_body_stat "
+                     "ORDER BY redundant_bytes DESC LIMIT 12").fetchall()
+    tot = db.execute("SELECT COUNT(*), SUM(shared_windows), SUM(redundant_bytes) "
+                     "FROM sib_body_stat").fetchone()
+    print(f"body census over {n_clusters} clusters: {tot[0]} clusters with shared bodies, "
+          f"{tot[1]} shared windows, {tot[2]} redundant bytes")
+    for r in top:
+        print(f"  {r[0]:44s} units={r[2]:2d} windows={r[3]:4d} maxShare={r[4]:2d} "
+              f"redundant={r[5]:5d} openB={r[6]:5d}")
+    return 0
+
+
 def census() -> int:
     db = sqlite3.connect(DB)
     db.executescript(SCHEMA)
-    db.execute("DELETE FROM sib_clone")
-    db.execute("DELETE FROM sib_skel")
+    for table in ("sib_clone", "sib_skel", "sib_template"):
+        db.execute(f"DELETE FROM {table}")
     dis = disassemble_all()
     skels: dict[str, tuple[str, int]] = {}
     cache: dict[tuple[str, str], tuple[str, int, int]] = {}
@@ -186,15 +300,7 @@ def census() -> int:
         for full in units:
             mod, _, unit = full.partition(":")
             key = (mod or module, unit)
-            if key not in cache:
-                insns = dis.get(key, [])
-                if not insns:
-                    cache[key] = ("", 0, size.get(key, 0))
-                else:
-                    body, n = skeleton(insns)
-                    h = hashlib.sha1(body.encode()).hexdigest()[:16]
-                    skels[h] = (body, n)
-                    cache[key] = (h, n, size.get(key, 0))
+            cache.setdefault(key, _skel_key(dis, size, skels, key))
             h, _n, nbytes = cache[key]
             groups[h].append((key[0], key[1]))
             n_members += 1
@@ -211,6 +317,26 @@ def census() -> int:
                  len(matched), json.dumps(matched), len(openm),
                  json.dumps(openm), bytes_all, bytes_m, bytes_all - bytes_m,
                  matched[0] if matched else None))
+    # Project-wide view. A clone does not have to stay inside the TU it was found in: when
+    # a *matched* unit anywhere shares an open unit's skeleton, that matched source is the
+    # template. Measured: zero intra-cluster groups have a matched member, so this is the
+    # only grouping that already carries a template.
+    by_skel: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for key in dis:
+        if key in cache:
+            by_skel[cache[key][0]].append(key)
+    for h, mem in by_skel.items():
+        if len(mem) < 2 or not h:
+            continue
+        matched = [f"{m}:{u}" for m, u in mem if status.get((m, u)) == "matched"]
+        openm = [f"{m}:{u}" for m, u in mem if status.get((m, u)) != "matched"]
+        if not (matched and openm):
+            continue
+        db.execute("INSERT INTO sib_template VALUES (?,?,?,?,?,?)",
+                   (h, json.dumps(matched), json.dumps(openm),
+                    len(matched), len(openm),
+                    sum(size.get((m, u), 0) for m, u in mem
+                        if status.get((m, u)) != "matched")))
     db.executemany("INSERT INTO sib_skel VALUES (?,?,?)",
                    [(h, b, n) for h, (b, n) in skels.items()])
     db.execute("INSERT INTO sib_meta VALUES ('census', ?) "
@@ -254,10 +380,26 @@ def cluster(name: str) -> int:
     return 0
 
 
+def templates(min_bytes: int, limit: int) -> int:
+    """Groups where a matched unit anywhere shares an open unit's skeleton."""
+    db = sqlite3.connect(DB)
+    q = db.execute("SELECT COUNT(*), SUM(n_open), SUM(bytes_open) FROM sib_template").fetchone()
+    print(f"{q[0]} cross-TU template groups, {q[1] or 0} open members, {q[2] or 0} open bytes")
+    rows = db.execute(
+        "SELECT matched, n_matched, n_open, bytes_open FROM sib_template "
+        "WHERE bytes_open >= ? ORDER BY n_open DESC, bytes_open DESC LIMIT ?",
+        (min_bytes, limit)).fetchall()
+    for matched, nm, nopen, bo in rows:
+        print(f"open={nopen:2d} bytes={bo:5d} template={json.loads(matched)[0]}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--templates", action="store_true")
+    ap.add_argument("--bodies", action="store_true")
     ap.add_argument("--cluster")
     ap.add_argument("--min-members", type=int, default=2)
     ap.add_argument("--min-bytes", type=int, default=0)
@@ -267,7 +409,12 @@ def main(argv: list[str]) -> int:
         return cluster(a.cluster)
     if a.rebuild:
         return census()
+    if a.bodies:
+        return bodies()
+    if a.templates:
+        return templates(a.min_bytes, a.limit)
     return report(a.min_members, a.min_bytes, a.limit)
+
 
 
 if __name__ == "__main__":

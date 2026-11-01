@@ -161,13 +161,30 @@ def stage(src: Path, work: Path) -> Path:
     return dst
 
 
+RETAIL_DIR = Path("")
+
+
+def retail_of(module: str, unit: str) -> Path:
+    """The retail object this sweep measures against.
+
+    A concurrent install re-splits `build/<ver>`, and a sweep that reads the tree while it is
+    being rewritten scores against half-written objects. `--retail-dir` therefore takes a
+    snapshot made before the sweep starts; without it the live tree is used.
+    """
+    if RETAIL_DIR:
+        snap = RETAIL_DIR / f"{module}__{unit}.o"
+        if snap.is_file():
+            return snap
+    return M.unit_paths(module, unit)["retail"]
+
+
 def one(job: dict) -> list[tuple]:
     module, unit, rt_bytes, cands, compilers, flagsets, tier = (
         job["module"], job["unit"], job["rt"], job["cands"], job["compilers"],
         job["flagsets"], job["tier"])
     work = Path(job["work"])
     work.mkdir(parents=True, exist_ok=True)
-    retail = M.unit_paths(module, unit)["retail"]
+    retail = retail_of(module, unit)
     rows = []
     best = -1.0
     for sha, path in cands:
@@ -212,6 +229,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--index", default="/var/tmp/w_extab3/index.db")
     ap.add_argument("--db", default="/var/tmp/w_extab3/sweep.db")
     ap.add_argument("--work", default="/var/tmp/w_extab3/obj")
+    ap.add_argument("--retail-dir", default="",
+                    help="snapshot of retail objects (<module>__<unit>.o) to score against, "
+                         "so a concurrent install cannot move the target mid-sweep")
     ap.add_argument("--tier", type=int, default=1)
     ap.add_argument("--near", type=float, default=85.0)
     ap.add_argument("--jobs", type=int, default=8)
@@ -224,6 +244,8 @@ def main(argv: list[str]) -> int:
                     help="prior-harvest database; units it matched are skipped")
     args = ap.parse_args(argv)
 
+    global RETAIL_DIR
+    RETAIL_DIR = Path(args.retail_dir) if args.retail_dir else Path("")
     con = sqlite3.connect(args.db)
     con.executescript(SCHEMA)
     queue = units(args.module, None if args.any_blocker else ["extab"], args.residual)
@@ -268,7 +290,7 @@ def main(argv: list[str]) -> int:
             flagsets = FLAGSETS[1:]
         if not cands:
             continue
-        rt = text_of(M.unit_paths(args.module, unit)["retail"], f"r{unit}")
+        rt = text_of(retail_of(args.module, unit), f"r{unit}")
         jobs.append({"module": args.module, "unit": unit, "rt": rt, "cands": cands,
                      "compilers": compilers, "flagsets": flagsets, "tier": args.tier,
                      "work": args.work})

@@ -2028,6 +2028,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_80069458_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8006A42C_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -9475,6 +9482,13 @@
  ],
  "main:auto_03_8011424C_text": [
   "-O4,p"
+ ],
+ "main:auto_fn_80069458_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_800D3008_text": [
   "-O3,p",

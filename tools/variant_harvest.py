@@ -53,9 +53,14 @@ def stem_of(name: str) -> str:
 
 
 def collect(roots: list[str], names: list[str]) -> dict[str, list[Path]]:
-    """unit -> candidate paths whose stem is that unit plus a suffix."""
-    by_len = sorted(names, key=len, reverse=True)
-    out: dict[str, list[Path]] = {n: [] for n in names}
+    """unit -> candidate paths whose stem is that unit plus a suffix.
+
+    The prefix test is a separator scan, not a scan over every unit name: with 2,302
+    units and 458,794 candidate files the naive form is a billion string compares.
+    Scanning separators right-to-left picks the longest unit prefix.
+    """
+    names_set = set(names)
+    out: dict[str, list[Path]] = {}
     for root in roots:
         if not Path(root).is_dir():
             continue
@@ -66,18 +71,13 @@ def collect(roots: list[str], names: list[str]) -> dict[str, list[Path]]:
                 if not (f.endswith(".c") or f.endswith(".cp") or f.endswith(".c.draft")):
                     continue
                 stem = stem_of(f)
-                hit = None
-                for n in by_len:
-                    if stem == n:
-                        hit = n
+                if stem in names_set:
+                    continue  # prior_harvest already owns the exact-name case
+                for i in range(len(stem) - 1, 0, -1):
+                    if stem[i] in SEPARATORS and stem[:i] in names_set:
+                        out.setdefault(stem[:i], []).append(Path(dirpath) / f)
                         break
-                    if stem.startswith(n) and stem[len(n)] in SEPARATORS:
-                        hit = n
-                        break
-                if hit:
-                    if stem != hit:  # prior_harvest already owns the exact-name case
-                        out[hit].append(Path(dirpath) / f)
-    return {k: v for k, v in out.items() if v}
+    return out
 
 
 def dedupe(paths: list[Path]) -> list[Path]:
@@ -164,7 +164,7 @@ def main(argv: list[str]) -> int:
                 compilers, M.unit_paths(r["module"], r["name"])["asm"])
         return PH.try_unit(r["module"], r["name"], srcs,
                            M.unit_paths(r["module"], r["name"])["retail"],
-                           compilers, shapes, probe, a.probe_min)
+                           compilers, shapes, probe, a.probe_min, a.per_unit)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for res, rows_ in ex.map(work, todo):

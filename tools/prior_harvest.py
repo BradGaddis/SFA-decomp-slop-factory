@@ -221,7 +221,7 @@ def has_extab(retail: Path) -> bool:
 def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
              compilers: list[str], flagsets: list[list[str]],
              probe: list[tuple[list[str], list[list[str]], float]] | None = None,
-             probe_min: float = 90.0) -> tuple[dict, list[tuple]]:
+             probe_min: float = 90.0, max_src: int = 6) -> tuple[dict, list[tuple]]:
     """Score each candidate across the matrix.
 
     `probe` is a cascade of cheap compiler/flag subsets, each with its own floor.
@@ -244,7 +244,7 @@ def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
         # A unit with no code cannot be closed by a C body; leave it to the data lanes.
         return {**best, "why": "no retail text"}, rows
 
-    for src in srcs[:6]:
+    for src in srcs[:max_src]:
         staged = stage_source(src)
         sha = hashlib.sha256(staged.read_bytes()).hexdigest()
 
@@ -349,6 +349,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--narrow-compilers", action="store_true",
                     help="drop compilers the unit's prologue idiom rules out "
                          "(psq_st/_savegpr => 1.3+, stmw/lmw => 1.2.5n or earlier)")
+    ap.add_argument("--max-src", type=int, default=6,
+                    help="candidate bodies scored per unit (418 units in this corpus keep "
+                         "more than 6, and the tail was never measured)")
     ap.add_argument("--probe-min", type=float, default=90.0,
                     help="text pct a source must reach under the probe before the full "
                          "matrix is spent on it (0 disables the cascade)")
@@ -436,7 +439,7 @@ def main(argv: list[str]) -> int:
                       f"({why})", flush=True)
         return try_unit(r["module"], r["name"], srcs,
                         M.unit_paths(r["module"], r["name"])["retail"],
-                        compilers, flagsets, probe, a.probe_min)
+                        compilers, flagsets, probe, a.probe_min, a.max_src)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for res, rows_ in ex.map(work, todo):

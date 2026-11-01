@@ -110,6 +110,13 @@ def attr_one(hit: dict) -> dict:
             if n != rt_len:
                 continue
             sc = M.score(module, name, obj, retail)
+            if sc["pct"] == 100.0:
+                # The post chain only rewrites relocation symbols (the split's names for
+                # the SDK's own helpers, `label+4` vs the label, private jump tables and
+                # pool constants); text equality is already proven, so this is the only
+                # place a text-exact body stops being text-only.
+                PH.post_chain(obj, retail)
+                sc = M.score(module, name, obj, retail)
             if sc["pct"] != 100.0:
                 continue
             if not (sc["reloc_equal"] and not sc["extra_sections"]):

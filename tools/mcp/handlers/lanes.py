@@ -89,9 +89,14 @@ def _apply_post(obj: Path, retail: Path, name: str) -> list[str]:
         script = paths.TOOLS / tool
         if not script.is_file():
             continue
-        argv = [sys.executable, str(script), str(obj)]
-        if tool != "autopost.py":
-            argv.append(str(retail))
+        # Every post tool takes the retail object as its second argument, autopost
+        # included: autopost derives the retail path from the candidate's location,
+        # and a lane stages its object in a private temp directory, so the derived
+        # path never exists and the three retargets it wraps (pool_sym, jumptable_sym,
+        # local_sym_alias) silently no-op. That made every unit that legitimately
+        # needs a pool retarget measure as "relocations differ" on this path while
+        # the build fixed it - a measurement defect, not a body defect.
+        argv = [sys.executable, str(script), str(obj), str(retail)]
         proc = subprocess.run(argv, capture_output=True, check=False, cwd=paths.ROOT)
         if proc.returncode == 0:
             ran.append(tool)
@@ -143,7 +148,7 @@ def unit_score(unit: str, source: str, compiler: str | None = None,
         "unit": out["unit"], "module": out["module"], "compiler": out["compiler"],
         "flags": out["flags"], "post": out["post"], "pct": score.get("pct"),
         "ok": bool(score.get("ok")), "reloc_equal": score.get("reloc_equal"),
-        "extra_sections": score.get("extra"),
+        "extra_sections": score.get("extra_sections"),
         "sections": score.get("sections"),
     }
     if blame:
