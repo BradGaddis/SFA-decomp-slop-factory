@@ -445,6 +445,11 @@
  "auto_03_8001A598_text": [
   "-O4,p"
  ],
+ "auto_03_8001AF34_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_03_8001AFC0_text": [
   "-O4,p"
  ],
@@ -507,6 +512,10 @@
  ],
  "auto_03_800482C4_text": [
   "-O4,p"
+ ],
+ "auto_03_80055010_text": [
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_03_80057C54_text": [
   "-O4,p"
@@ -9476,6 +9485,11 @@
  ],
  "main:auto_03_80015884_text": [
   "-O4,p"
+ ],
+ "main:auto_03_8001AF34_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_03_80057C54_text": [
   "-O4,p"

@@ -1,12 +1,17 @@
 #include "types.h"
 
-f32 fn_8015F068(s32);                               /* extern */
+extern f32 fn_8015F068(s32);
 extern s32 lbl_80385DE4;
 extern f32 lbl_80385DEC;
 extern const f32 lbl_80387DE8;
 extern f32 lbl_80387E48;
 extern const f32 lbl_80387E78;
 extern f32 lbl_80387F4C;
+__declspec(section ".data") extern M2C_UNK lbl_802A2B60;
+extern M2C_UNK lbl_80385DF4;
+extern f32 lbl_80387DEC;
+
+/* extern */
 
 void fn_8006D968(void) {
     s32 var_r31;
@@ -38,4 +43,11 @@ void fn_8006D968(void) {
         var_r31 += 0x8000;
         var_r30 += 1;
     } while (var_r29 < 2);
+}
+
+void fn_8006DA40(void) {
+    if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 1) {
+        M2C_FIELD(&lbl_80385DF4, f32 *, 0) = (f32) lbl_80387DEC;
+        M2C_FIELD(&lbl_80385DF4, f32 *, 4) = (f32) lbl_80387DE8;
+    }
 }

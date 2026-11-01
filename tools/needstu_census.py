@@ -61,6 +61,18 @@ RECIPES = [("GC/1.3", ["-O4,p"]), ("GC/2.6", ["-O4,p"]),
            ("GC/1.3", ["-O3,p"]), ("GC/1.2.5n", ["-O4,p"]),
            ("GC/2.0", ["-O4,p"])]
 
+# The matrix a body gets when it is close enough that a wrong recipe, not a wrong
+# body, could be the whole difference. This is the same compiler ladder and flag
+# sets `prior_harvest` probes, narrowed to the units that cleared `--min-pct`.
+WIDE_COMPILERS = ["GC/1.0", "GC/1.1", "GC/1.2.5", "GC/1.2.5n", "GC/1.3",
+                  "GC/1.3.1", "GC/1.3.2", "GC/1.3.2n", "GC/2.0", "GC/2.6",
+                  "GC/3.0", "GC/3.0a3"]
+WIDE_FLAGSETS = [["-O4,p"], ["-O3,p"], ["-O4,p", "-fp_contract", "off"],
+                 ["-O4,p", "-opt", "nopeephole"], ["-O4,s"], ["-O2,p"],
+                 ["-O4,p", "-sdata", "0", "-sdata2", "0"],
+                 ["-O4,p", "-Cpp_exceptions", "on"]]
+WIDE = False
+
 VARIANTS = ("", ".seed", ".rep", ".draft", ".goto", ".no-andor", "2", "3")
 
 
@@ -119,8 +131,11 @@ def one(job: dict) -> dict:
     obj = OUT / f"{module}__{stem}.o"
     obj.parent.mkdir(parents=True, exist_ok=True)
     best = 0.0
+    recipes = RECIPES
+    if WIDE:
+        recipes = [(c, list(f)) for c in WIDE_COMPILERS for f in WIDE_FLAGSETS]
     for body in bodies:
-        for comp, flags in RECIPES:
+        for comp, flags in recipes:
             ok, _log = M.build(body, obj, comp, flags)
             if not ok:
                 continue
@@ -162,7 +177,10 @@ def population(module: str, unit_filter: str) -> list[dict]:
     rows = []
     for name, mod in con.execute(
             "select name, module from unit where status='needs-tu'"):
-        key = name if mod == "main" else f"{mod}:{name}"
+        # `tu_cluster` keys every member as "<module>:<unit>", the executable's
+        # included, so the lookup must use the same spelling or every unit looks
+        # like a singleton cluster - which is the one fact a join decision needs.
+        key = f"{mod}:{name}"
         if module and mod != module:
             continue
         if unit_filter and key != unit_filter and name != unit_filter:
@@ -190,11 +208,24 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--detail", action="store_true")
+    ap.add_argument("--wide", action="store_true",
+                    help="probe the full compiler x flag matrix instead of five recipes")
+    ap.add_argument("--min-pct", type=float, default=0.0,
+                    help="with --wide: only units whose recorded best text %% clears this")
     a = ap.parse_args(argv)
+    global WIDE
+    WIDE = bool(a.wide)
     jobs = population(a.module, a.unit)
+    if a.min_pct:
+        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        keep = {r[0]: r[1] for r in con.execute(
+            "select unit, text_pct from needstu where text_pct>=?", (a.min_pct,))}
+        jobs = [j for j in jobs
+                if j["unit"] in keep
+                or f"{j['module']}:{j['unit']}" in keep]
     if a.limit:
         jobs = jobs[:a.limit]
-    print(f"{len(jobs)} needs-tu unit(s)", flush=True)
+    print(f"{len(jobs)} needs-tu unit(s){' (wide matrix)' if WIDE else ''}", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     results = []
