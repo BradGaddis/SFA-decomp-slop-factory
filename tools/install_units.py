@@ -78,7 +78,7 @@ def stage(units: list[dict], check: bool) -> list[str]:
         if stem.startswith("sdk_"):
             # Not a problem, just not ours to install.
             continue
-        dest = (src_root / module if module else src_root) / f"{stem}{src.suffix or '.c'}"
+        dest = (src_root / module if module else src_root) / f"{stem}{unit_ext(src)}"
         if u.get("compiler"):
             mw[u["unit"]] = u["compiler"]
         if u.get("flags"):
@@ -88,6 +88,16 @@ def stage(units: list[dict], check: bool) -> list[str]:
         if check:
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
+        # A source staged by an earlier manifest can carry a C++ suffix the tree does not use
+        # (`.cpp` before this tool normalised it to `.cp`). The build only reads `.c`/`.cp`, so a
+        # leftover spelling is invisible to the gate but sits in src/ for ever. Only tidy the C++
+        # spellings of the same stem - a `.c` next to a `.cp` is someone else's source and is not
+        # ours to delete.
+        if unit_ext(src) == ".cp":
+            for suffix in (".cpp", ".cc", ".cxx", ".c++"):
+                stale = dest.with_suffix(suffix)
+                if stale.is_file() and not (src.exists() and stale.resolve() == src.resolve()):
+                    stale.unlink()
         # A wave that already wrote the source into src/ hands us that path; copying a file onto
         # itself raises SameFileError and takes the whole batch down.
         try:
@@ -104,6 +114,21 @@ def stage(units: list[dict], check: bool) -> list[str]:
 
 
 LOCAL_SYM = __import__("re").compile(r"^@\d+$")
+
+
+def unit_ext(src: Path) -> str:
+    """The extension a unit's source has to carry once it is in the tree.
+
+    configure.py globs `*.c` and `*.cp` (the Metrowerks C++ suffix this tree uses) and
+    nothing else, so a source staged as `.cpp` is copied, verified, reported installed - and
+    never compiled: the split's assembly unit stays in the link, every section still matches
+    retail, the hash gate stays green, and the wave believes the unit landed.  Normalise on
+    the way in instead, so an install that cannot be built is impossible.
+    """
+    suffix = src.suffix.lower()
+    if suffix in (".cp", ".cpp", ".cc", ".cxx", ".c++"):
+        return ".cp"
+    return src.suffix or ".c"
 
 
 def derive_extab_pairs(obj: Path, retail: Path) -> list[str] | None:
@@ -202,7 +227,7 @@ def unstage(units: list[dict]) -> None:
         elif not module:
             module = "main"
         d = src_root / module if module not in ("", "main") else src_root
-        for ext in (".c", ".cp"):
+        for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
             p = d / f"{stem}{ext}"
             if p.exists():
                 p.unlink()
@@ -235,7 +260,7 @@ def snapshot(units: list[dict]) -> tuple[dict, dict]:
         elif not module:
             module = "main"
         d = ROOT / "src" / VERSION / ("" if module == "main" else module)
-        for ext in (".c", ".cp"):
+        for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
             path = d / f"{stem}{ext}"
             snap_sources[path] = path.read_text() if path.is_file() else None
     return snap_config, snap_sources
@@ -313,7 +338,7 @@ def verify(units: list[dict]) -> list[dict]:
             module, stem = "main", u["unit"]
         elif not module:
             module = "main"
-        src = (ROOT / "src" / VERSION / ("" if module == "main" else module)) / f"{stem}{Path(u['src']).suffix or '.c'}"
+        src = (ROOT / "src" / VERSION / ("" if module == "main" else module)) / f"{stem}{unit_ext(Path(u['src']))}"
         obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
         obj.parent.mkdir(parents=True, exist_ok=True)
         flags = list(u.get("flags") or [])
@@ -516,13 +541,17 @@ def configure_needed() -> bool:
 
 
 def link_targets() -> list[str]:
-    """Everything the hash gate needs: the executable and every module REL.
+    """Everything the hash gate needs: the image, its DOL, and every module REL.
 
     The default ninja target also builds report.json, which is an objdiff pass over 7105 units
     (minutes) and has nothing to do with whether the image is byte-exact. Installing a batch does
     not need it; the progress report is regenerated once when a batch succeeds.
+
+    main.dol belongs here even though nothing links it directly: the hash gate checks it, and a
+    gate that does not rebuild a file it checks is checking yesterday's file. A unit that moved
+    main's sections without landing in any REL's addends would otherwise pass the gate clean.
     """
-    targets = [f"build/{VERSION}/main.elf"]
+    targets = [f"build/{VERSION}/main.elf", f"build/{VERSION}/main.dol"]
     for rel in sorted((ROOT / "build" / VERSION).glob("*/*.rel")):
         targets.append(str(rel.relative_to(ROOT)))
     return targets
@@ -736,6 +765,11 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         stale = Path("build") / VERSION / sub / f"{stem}.o"
         if stale.is_file():
             stale.unlink()
+    # configure.py has to run before the per-object compile check: a source that was just staged
+    # is unknown to the *previous* build.ninja, and ninja answers "no work to do" for a path it
+    # has no rule for, so the check below would pass over an object that will never be built.
+    if configure_needed():
+        subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
     # Compile the staged units before the gate. A source that does not compile under the real
     # build (a header conflict, a missing include the unit's flags do not carry) otherwise costs a
     # split, a configure, a full build and a bisection round to discover. This is seconds.
@@ -765,6 +799,23 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             if not verified:
                 print("nothing left after the compile check", flush=True)
                 return [], False
+
+    # A source configure.py never scheduled is the quietest failure this gate can produce: the
+    # object is simply absent, the split's assembly unit stays in the link, every section still
+    # matches retail, the hash gate stays green - and the unit is reported installed while the
+    # image never contained it. (That is what a `.cpp` source did: configure.py globs `*.cp`.)
+    # ninja answers "no work to do" for a path it has no rule for, so the compile check above
+    # cannot see it; look at the filesystem instead.
+    absent = [t for t in obj_targets if not (ROOT / t).is_file()]
+    for target in absent:
+        hit = by_target[target]
+        print(f"  drop {hit['unit']}: configure.py did not schedule {target} - "
+              f"the source would be staged and never linked", flush=True)
+        verified = [v for v in verified if v is not hit]
+        unstage([hit])
+    if obj_targets and not verified:
+        print("nothing left after the schedule check", flush=True)
+        return [], False
 
     # Duplicate-definition preflight: a source that defines a global another object already
     # defines fails the link, and bisection rediscovers it one full gate at a time.

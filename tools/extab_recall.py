@@ -166,6 +166,45 @@ def one(job: tuple[str, str, list[str], list[str], list[list[str]]]) -> dict | N
     return best
 
 
+def verify_sweep(args) -> int:
+    """Re-verify every 100% .text row of a sweep database as a whole unit.
+
+    The sweep compares `.text` only, which is the right thing to do a hundred thousand times
+    cheaply, but it is not the install criterion: a hit is only real if the post chain resolves
+    every symbol, the relocations match retail, the extab/extabindex sections come out equal and
+    no extra section appears. This rebuilds each text-exact row and keeps the ones that survive.
+    """
+    db = sqlite3.connect(args.from_sweep)
+    rows = db.execute("select unit, path, compiler, flags, sha from score where text_pct=100"
+                      " group by unit order by unit").fetchall()
+    db.close()
+    ready, seen = [], set()
+    for unit, path, compiler, flags, sha in rows:
+        if unit in seen:
+            continue
+        src = Path(path)
+        if not src.is_file():
+            continue
+        obj = WORK / "verify" / f"{unit}.o"
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        ok, _log = M.build(src, obj, compiler, flags.split())
+        if not ok:
+            print(f"  rebuild-fail {unit} {src}")
+            continue
+        post_chain(obj, M.unit_paths(args.module, unit)["retail"])
+        r = M.score(args.module, unit, obj)
+        if r.get("ok") and r.get("pct") == 100.0 and r.get("reloc_equal") \
+                and not r.get("extra_sections"):
+            seen.add(unit)
+            ready.append({"unit": unit, "src": str(src), "compiler": compiler,
+                          "flags": flags.split()})
+            print(f"  READY {unit} {compiler} {flags} {src}", flush=True)
+    Path(args.manifest).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.manifest).write_text(json.dumps(ready, indent=1) + "\n")
+    print(f"{len(ready)} ready of {len(rows)} text-exact rows")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--module", default="main")
@@ -185,7 +224,13 @@ def main(argv: list[str]) -> int:
                     help="restrict to units a previous --report scored >= --min-pct")
     ap.add_argument("--min-pct", type=float, default=50.0,
                     help="keep units whose previous best was at least this percent")
+    ap.add_argument("--from-sweep", default="",
+                    help="verify the 100%% .text rows of an extab_sweep database and emit "
+                         "the manifest from them")
     args = ap.parse_args(argv)
+
+    if args.from_sweep:
+        return verify_sweep(args)
 
     rows = queue_units(args.module, args.min_bytes, args.max_bytes)
     names = {u for u, _b in rows}

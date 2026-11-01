@@ -21,6 +21,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mwcomment  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "build" / "tools" / "binutils"
 
@@ -103,10 +106,15 @@ def main(argv: list[str]) -> int:
     for old, new in sorted(pairs.items()):
         args += ["--redefine-sym", f"{old}={new}"]
     args.append(str(cand))
+    # objcopy rebuilds the symbol table; MWCC's `.comment` is indexed by symbol number and
+    # mwldeppc reads it, so it has to be re-derived after the rename or the link can write
+    # a different extabindex than retail for a unit that scores 100%.
+    snap = mwcomment.snapshot(cand)
     proc = subprocess.run(args, capture_output=True, text=True)
     if proc.returncode:
         print(f"link_alias: {cand.name}: {proc.stderr.strip()}", file=sys.stderr)
         return 1
+    mwcomment.resync(snap, cand)
     print(f"link_alias: {cand.name}: {len(pairs)} reference(s) retargeted "
           f"({', '.join(f'{o}->{n}' for o, n in list(pairs.items())[:3])})", file=sys.stderr)
     return 0

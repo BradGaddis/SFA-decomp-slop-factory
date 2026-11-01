@@ -53,6 +53,8 @@ FLAGSETS = [
     ["-O4,p", "-Cpp_exceptions", "on", "-sdata", "0", "-sdata2", "0"],
     ["-O4,p", "-Cpp_exceptions", "on", "-inline", "off"],
     ["-O4,p", "-Cpp_exceptions", "on", "-use_lmw_stmw", "off"],
+    ["-O4,p", "-Cpp_exceptions", "on", "-fp_contract", "off"],
+    ["-O3,p", "-Cpp_exceptions", "on", "-fp_contract", "off"],
 ]
 SCHEMA = """
 create table if not exists body (
@@ -108,13 +110,13 @@ def bodies(idx: str, module: str) -> dict[str, list[tuple[str, str]]]:
     con = sqlite3.connect(idx)
     con.execute("attach ? as p", (str(DB),))
     rows = con.execute("""
-        select k.unit, c.sha, min(c.path), max(c.mtime)
+        select k.unit, c.sha, min(c.path), min(abs(c.bytes - q.bytes))
         from key_unit k
         join p.queue q on q.module = k.module and q.unit = k.unit
              and q.blocker='extab' and q.module=?
         join cand c on c.key = k.key
         group by k.unit, c.sha
-        order by k.unit, max(c.mtime) desc""", (module,)).fetchall()
+        order by k.unit, 4""", (module,)).fetchall()
     con.close()
     out: dict[str, list[tuple[str, str]]] = {}
     for unit, sha, path, _m in rows:
@@ -136,11 +138,19 @@ def one(job: dict) -> list[tuple]:
         if not src.is_file():
             continue
         obj = work / f"{unit}_{sha[:10]}.o"
+        broke = False
         for cc in compilers:
+            if broke:
+                break
             for flags in flagsets:
                 ok, _log = M.build(src, obj, cc, flags)
                 if not ok:
-                    continue
+                    # A body that does not compile under this compiler will not compile
+                    # under another one either; record it so later tiers skip it.
+                    rows.append((unit, sha, str(src), cc, " ".join(flags), -1.0,
+                                 0, len(rt_bytes), 0, tier, 0.0))
+                    broke = True
+                    break
                 cand_text = text_of(obj, "c")
                 pct, diff = word_pct(cand_text, rt_bytes)
                 rows.append((unit, sha, str(src), cc, " ".join(flags), pct,
@@ -222,17 +232,29 @@ def main(argv: list[str]) -> int:
           f"{sum(len(j['cands']) for j in jobs)} bodies", flush=True)
     n = 0
     out = sqlite3.connect(args.db)
-    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        for rows in pool.map(one, jobs, chunksize=1):
-            for r in rows:
-                out.execute("insert or replace into score values (?,?,?,?,?,?,?,?,?,?,?)",
-                            r[:10] + (time.time(),))
-            n += len(rows)
-            out.commit()
-            exact = [r for r in rows if r[5] == 100.0]
-            if exact:
-                r = exact[0]
-                print(f"  TEXT-EXACT {r[0]} {r[2]} {r[3]} {r[4]}", flush=True)
+    # Compiles are serialised by the wibo lock inside match.build, so extra workers only
+    # queue on it; a single process measures the same work with no fork or lock overhead.
+    def emit(rows):
+        nonlocal n
+        for r in rows:
+            out.execute("insert or replace into score values (?,?,?,?,?,?,?,?,?,?,?)",
+                        r[:10] + (time.time(),))
+        n += len(rows)
+        out.commit()
+        exact = [r for r in rows if r[5] == 100.0]
+        if exact:
+            r = exact[0]
+            print(f"  TEXT-EXACT {r[0]} {r[2]} {r[3]} {r[4]}", flush=True)
+
+    if args.jobs <= 1:
+        for i, job in enumerate(jobs):
+            emit(one(job))
+            if i % 50 == 0:
+                print(f"  {i}/{len(jobs)} units, {n} scores", flush=True)
+    else:
+        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+            for rows in pool.map(one, jobs, chunksize=1):
+                emit(rows)
     out.close()
     print(f"tier {args.tier}: {n} scores")
     return 0

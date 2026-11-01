@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import mwcomment  # noqa: E402
 
 OBJCOPY = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-objcopy"
 
@@ -160,11 +161,16 @@ def main(argv: list[str]) -> int:
         args += ["--localize-symbol", name]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / cand.name
+        # objcopy rebuilds the symbol table and moves symbols around; MWCC's `.comment`
+        # is a parallel array indexed by symbol number, and mwldeppc reads it, so an
+        # un-repaired array turns a byte-exact unit into a different image.
+        snap = mwcomment.snapshot(cand)
         proc = subprocess.run([str(OBJCOPY), *args, str(cand), str(out)],
                               capture_output=True, text=True)
         if proc.returncode != 0 or not out.is_file():
             sys.exit(f"local_sym_alias: objcopy failed for {cand.name}: "
                      f"{proc.stdout}{proc.stderr}")
+        mwcomment.resync(snap, out)
         # -- gate 3: the rename must make the relocation lists agree exactly
         if M.relocations(out) != M.relocations(retail):
             undone = ", ".join(f"{a}->{b}" for a, b in sorted(rename.items()))

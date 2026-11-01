@@ -16,6 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OBJCOPY = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-objcopy"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import mwcomment  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
@@ -27,10 +30,15 @@ def main(argv: list[str]) -> int:
         old, _, new = pair.partition("=")
         cmd += ["--redefine-sym", f"{old}={new}", "--globalize-symbol", new]
     cmd.append(obj)
+    # objcopy rebuilds the symbol table; the `.comment` array MWCC writes alongside it is
+    # indexed by symbol number and read by mwldeppc, so re-derive it after the rename.
+    snap = mwcomment.snapshot(Path(obj))
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         print((proc.stderr or proc.stdout)[-800:], file=sys.stderr)
-    return proc.returncode
+        return proc.returncode
+    mwcomment.resync(snap, Path(obj))
+    return 0
 
 
 if __name__ == "__main__":

@@ -38,6 +38,8 @@ FLAGSETS = [
     ["-O4,p", "-Cpp_exceptions", "on", "-sdata", "0", "-sdata2", "0"],
     ["-O4,p", "-Cpp_exceptions", "on", "-inline", "off"],
     ["-O4,p", "-Cpp_exceptions", "on", "-use_lmw_stmw", "off"],
+    ["-O4,p", "-Cpp_exceptions", "on", "-fp_contract", "off"],
+    ["-O3,p", "-Cpp_exceptions", "on", "-fp_contract", "off"],
 ]
 
 
@@ -60,6 +62,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--dir")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--blame", action="store_true")
+    ap.add_argument("--all", action="store_true",
+                    help="full 22 compiler x 10 flag matrix (default: 5 compilers, base flags)")
     ap.add_argument("--quiet", action="store_true", help="only print exact hits")
     args = ap.parse_args(argv)
     module, _, stem = args.unit.rpartition(":")
@@ -72,7 +76,11 @@ def main(argv: list[str]) -> int:
     if not srcs:
         raise SystemExit("need --source or --dir")
     OUT.mkdir(parents=True, exist_ok=True)
-    jobs = [(stem, s, cc, f, retail) for s in srcs for cc in COMPILERS for f in FLAGSETS]
+    compilers, flagsets = COMPILERS, FLAGSETS
+    if not args.all:
+        compilers = ["GC/2.6", "GC/1.3", "GC/1.2.5n", "GC/1.3.2", "GC/2.0"]
+        flagsets = [FLAGSETS[0], FLAGSETS[-2]]
+    jobs = [(stem, s, cc, f, retail) for s in srcs for cc in compilers for f in flagsets]
     results = []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for r in pool.map(one, jobs):
