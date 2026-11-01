@@ -97,8 +97,8 @@ def subsequence(funcs: list[tuple], retail: bytes) -> list[str] | None:
     return keep if pos == len(retail) else None
 
 
-def retail_names(module: str, unit: str) -> list[str]:
-    """Function symbols of the retail unit, in address order."""
+def retail_symbols(module: str, unit: str) -> list[tuple[str, str]]:
+    """[(name, type)] for the retail unit's function symbols, in address order."""
     retail = M.unit_paths(module, unit)["retail"]
     out = subprocess.run([str(M.BIN / "powerpc-eabi-nm"), "-S", "--defined-only",
                           str(retail)], capture_output=True, text=True).stdout
@@ -106,23 +106,50 @@ def retail_names(module: str, unit: str) -> list[str]:
     for line in out.splitlines():
         p = line.split()
         if len(p) == 4 and p[2] in ("T", "t"):
-            rows.append((int(p[0], 16), p[3]))
-    return [n for _, n in sorted(rows)]
+            rows.append((int(p[0], 16), p[3], p[2]))
+    return [(n, t) for _, n, t in sorted(rows)]
 
 
-def emit(src: Path, keep: list[str], names: list[str], defines: dict[str, str]) -> str:
+def retail_names(module: str, unit: str) -> list[str]:
+    """Function symbols of the retail unit, in address order."""
+    return [n for n, _t in retail_symbols(module, unit)]
+
+
+def emit(src: Path, keep: list[str], names: list[str], defines: dict[str, str],
+         globalise: set[str] | None = None, inline_dropped: bool = False) -> str:
+    """A copy of the shipped source holding only the retail unit's functions.
+
+    `globalise` names the functions retail exports but the shipped source declares
+    `static` (dvd.c's state machine, EXIBios.c's __EXIProbe): the split unit's symbol is
+    global, and a local definition leaves every other unit that calls it unresolved.
+    """
+    globalise = globalise or set()
     text = src.read_text(errors="replace")
+    # A `static` prototype above a globalised definition still gives it internal linkage
+    # (EXIBios.c forward-declares `static int __EXIProbe(s32);`), so the prototype has to
+    # lose the qualifier as well.
+    for name in globalise:
+        text = re.sub(r"(?m)^(static\s+)(?=[\w \*]*?\b" + re.escape(name) + r"\s*\()", "", text)
     kept = set(keep)
     out, pos = [], 0
     for name, s, e in top_level_defs(text):
         out.append(text[pos:s])
         if name in kept:
-            out.append(text[s:e])
-        else:
-            # Inlined away by the retail build: keep the definition visible (the calls
-            # inside retained functions must still inline), but stop mwcc emitting a copy.
-            body = re.sub(r"^(?:static\s+)+", "", text[s:e])
-            out.append("__inline " + body)
+            body = text[s:e]
+            if name in globalise:
+                body = re.sub(r"^(?:(?:static)\s+)+", "", body)
+            out.append(body)
+        elif inline_dropped:
+            # A function retail does not keep as its own body but whose body retail *did*
+            # inline into a retained caller (GXDrawDone carries GXSetDrawDone's and
+            # GXWaitDrawDone's code). The definition has to stay visible or the caller
+            # compiles to a call instead. `static` would leave a local marker symbol that
+            # the linker binds this object's other references to (every call in main.dol
+            # then lands 0x40 bytes early while the object still scores 100%), so the
+            # definition is emitted as a weak non-static `__inline` and trim_dead turns it
+            # into a plain undefined reference afterwards.
+            body = re.sub(r"^(?:(?:static|inline|__inline)\s+)+", "", text[s:e])
+            out.append("static __inline " + body)
         pos = e
     out.append(text[pos:])
     head = []
@@ -162,6 +189,53 @@ def ours_defined(obj: Path) -> set[str]:
     return {l.split()[-1] for l in out.splitlines() if l.split()}
 
 
+def extern_args(obj: Path, retail: Path) -> list[str]:
+    """`data_extern.py` arguments that give up storage the retail unit does not own.
+
+    `sdk_statics.externize_args` covers sections whose symbols carry real names. A section
+    whose only symbols are the compiler's own pool entries (`@8`, `...data.0`) is skipped
+    there, which is right for a *referenced* pool constant (pool_sym retargets those) but
+    wrong for a table left behind by a function that has since been trimmed: nothing
+    references it, it only occupies bytes, and the linker would shift every later symbol in
+    that section. Those sections are dropped here by name.
+    """
+    args = sdk_statics.externize_args(obj, retail)
+    covered = {a.split("=", 1)[0] for a in args if a.startswith(".")}
+    have = set(M.section_bytes(retail)) | set(M.nobits_symbols(retail))
+    for sec, syms in sorted(sdk_statics.section_symbols(obj).items()):
+        if sec == ".text" or sec in have or sec in covered or not syms:
+            continue
+        name = [n for _v, n in sorted(syms) if not n.startswith("...")][0]
+        args += ["--section", f"{sec}={name}"]
+        args += ["--sym", f"{name}={name}"]
+    return args
+
+
+def extra_functions(obj: Path, retail: Path) -> list[str]:
+    """Symbols this object defines whose body the retail unit does not contain.
+
+    The shipped SDK sources are a later revision than the one the game was built from:
+    they carry helpers and public entry points that exist nowhere in this unit's address
+    range. mwcc emits them anyway, so the object is longer than the retail .text; every
+    later unit would then move. tools/trim_dead.py drops them from the object without
+    moving anything else.
+    """
+    rt = M.section_bytes(retail).get(".text", b"")
+    out = subprocess.run([str(M.BIN / "powerpc-eabi-nm"), "-S", "--defined-only",
+                          str(obj)], capture_output=True, text=True).stdout
+    mine = M.section_bytes(obj).get(".text", b"")
+    names = []
+    for line in out.splitlines():
+        p = line.split()
+        if len(p) != 4 or p[2] not in ("T", "t", "W"):
+            continue
+        off, size, name = int(p[0], 16), int(p[1], 16), p[3]
+        body = mine[off:off + size]
+        if body and body not in rt:
+            names.append(name)
+    return names
+
+
 def post_chain(obj: Path, retail: Path) -> None:
     for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
         t = ROOT / "tools" / tool
@@ -187,65 +261,88 @@ def one(job, sources, out: Path, matrix) -> dict | None:
             keep = subsequence(funcs, want)
             if not keep:
                 continue
-            names = retail_names(module, unit)
+            syms = retail_symbols(module, unit)
+            names = [n for n, _t in syms]
+            # globalise is keyed by the *shipped source* name, not retail's: emit() looks
+            # the name up while rewriting the definition it found in the source.
+            glob = {n for n, t in syms if t == "T"}
+            globalise = {k for k, n in zip(keep, names) if n in glob}
             if len(names) != len(keep):
                 # The retail unit's symbol table is the ground truth for which functions
                 # survived; a count mismatch means the cover is a coincidence, not a proof.
                 continue
-            defines: dict[str, str] = {}
-            best = None
-            for _round in range(4):
-                cand = out / f"{module}__{unit}.c"
-                cand.write_text(emit(src, keep, names, defines))
-                obj = out / "obj" / f"{module}__{unit}.o"
-                ok, log = M.build(cand, obj, compiler, flags)
-                if not ok:
-                    best = {"unit": f"{module}:{unit}", "pct": 0.0, "src": str(src),
+            # Two shapes, cheapest first. Dropping every function the retail unit does not
+            # keep is right when the retained bodies call them out of line (the usual case:
+            # the caller's relocation names the dropped function). It is wrong when retail
+            # inlined their bodies into a retained caller, which shows up as a text
+            # mismatch and is retried with those definitions kept as weak `__inline`.
+            for inline_dropped in (False, True):
+                defines: dict[str, str] = {}
+                for _round in range(4):
+                    cand = out / f"{module}__{unit}.c"
+                    cand.write_text(emit(src, keep, names, defines, globalise,
+                                         inline_dropped))
+                    obj = out / "obj" / f"{module}__{unit}.o"
+                    ok, log = M.build(cand, obj, compiler, flags)
+                    if not ok:
+                        best = best or {
+                            "unit": f"{module}:{unit}", "pct": 0.0, "src": str(src),
                             "compiler": compiler, "flags": flags,
                             "why": log.strip().splitlines()[-1][:160] if log else "build"}
-                    break
-                sc = M.score(module, unit, obj, retail)
-                if sc["pct"] == 100.0:
-                    # Rename every symbol the raw object still calls by its shipped name
-                    # *before* running the post chain: the build applies only the post steps
-                    # recorded in unit_post.json, so a rename that only exists in this
-                    # scratch object's post chain would come back as an undefined symbol
-                    # ("undefined: GXGetGPFifo") at the link gate.
-                    fix = rename_from(obj, retail, ours_defined(obj))
-                    if fix and not any(k in defines for k in fix):
-                        defines.update(fix)
-                        continue
-                    post_chain(obj, retail)
+                        break
                     sc = M.score(module, unit, obj, retail)
-                    post = ""
-                    # Storage this object owns but the retail unit does not: the shipped
-                    # TU's file-scope statics. They must be given up, or the linker places a
-                    # private copy and every later symbol in that section moves (main.dol
-                    # then differs at hundreds of lis/addi pairs that name the shifted
-                    # addresses). `externize_args` is empty for a unit that owns no storage.
-                    args = sdk_statics.externize_args(obj, retail)
-                    if args:
-                        subprocess.run([sys.executable,
-                                        str(ROOT / "tools" / "data_extern.py"),
-                                        str(obj), *args], capture_output=True,
-                                       cwd=ROOT, check=False)
+                    trim = extra_functions(obj, retail)
+                    if trim:
+                        # A later SDK revision's extra bodies: drop them so the object is
+                        # exactly the retail .text length (this is also what keeps every
+                        # later unit's address stable in the link).
+                        subprocess.run([sys.executable, str(ROOT / "tools" / "trim_dead.py"),
+                                        str(obj), *trim], capture_output=True, cwd=ROOT,
+                                       check=False)
                         sc = M.score(module, unit, obj, retail)
-                        post = sdk_statics.post_command(module, unit, [], args)
-                    best = {"unit": f"{module}:{unit}", "pct": sc["pct"],
-                            "src": str(cand), "compiler": compiler, "flags": flags,
-                            "reloc_equal": sc["reloc_equal"],
-                            "extra": sc["extra_sections"],
-                            "hit": sc["pct"] == 100.0 and sc["reloc_equal"]
-                            and not sc["extra_sections"]}
-                    if best["hit"]:
-                        best["post"] = post
-                        return best
-                fix = rename_from(obj, retail, ours_defined(obj))
-                if not fix or any(k in defines for k in fix):
-                    best = best or {"unit": f"{module}:{unit}", "pct": sc["pct"],
-                                    "src": str(src), "compiler": compiler, "flags": flags}
-                    break
-                defines.update(fix)
+                    if sc["pct"] == 100.0:
+                        # Rename every symbol the object still calls by its shipped name
+                        # *before* the post chain: the build applies only the post steps
+                        # recorded in unit_post.json, so a rename that exists only in this
+                        # scratch object's post chain comes back as an undefined symbol
+                        # ("undefined: GXGetGPFifo") at the link gate.
+                        fix = rename_from(obj, retail, ours_defined(obj))
+                        if fix and not any(k in defines for k in fix):
+                            defines.update(fix)
+                            continue
+                        post_chain(obj, retail)
+                        sc = M.score(module, unit, obj, retail)
+                        post = ""
+                        # Storage this object owns but the retail unit does not: the
+                        # shipped TU's file-scope statics. They must be given up, or the
+                        # linker places a private copy and every later symbol in that
+                        # section moves. Empty for a unit that owns no storage.
+                        args = extern_args(obj, retail)
+                        if args:
+                            subprocess.run([sys.executable,
+                                            str(ROOT / "tools" / "data_extern.py"),
+                                            str(obj), *args], capture_output=True,
+                                           cwd=ROOT, check=False)
+                            sc = M.score(module, unit, obj, retail)
+                        if trim or args:
+                            post = sdk_statics.post_command(module, unit, trim, args)
+                        hit = {"unit": f"{module}:{unit}", "pct": sc["pct"],
+                               "src": str(cand), "compiler": compiler, "flags": flags,
+                               "reloc_equal": sc["reloc_equal"],
+                               "extra": sc["extra_sections"],
+                               "hit": sc["pct"] == 100.0 and sc["reloc_equal"]
+                               and not sc["extra_sections"]}
+                        if hit["hit"]:
+                            hit["post"] = post
+                            return hit
+                        best = best or hit
+                    fix = rename_from(obj, retail, ours_defined(obj))
+                    if not fix or any(k in defines for k in fix):
+                        best = best or {"unit": f"{module}:{unit}", "pct": sc["pct"],
+                                        "src": str(src), "compiler": compiler,
+                                        "flags": flags}
+                        break
+                    defines.update(fix)
     return best
 
 

@@ -76,6 +76,7 @@
  "ReadFPSCR": "GC/1.2.5n",
  "SIRefreshSamplingRate": "GC/1.0",
  "SISetSamplingRate": "GC/1.2.5n",
+ "SetExiInterruptMask": "GC/1.2.5n",
  "TRKAppendBuffer": "GC/1.3",
  "TRKDispatchMessage": "GC/1.3",
  "TRKDoStop": "GC/1.3",

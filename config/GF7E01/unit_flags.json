@@ -222,6 +222,11 @@
  "SISetSamplingRate": [
   "-O4,p"
  ],
+ "SetExiInterruptMask": [
+  "-O4,p",
+  "-schedule",
+  "off"
+ ],
  "TRKDispatchMessage": [
   "-O4,p"
  ],

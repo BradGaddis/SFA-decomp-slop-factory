@@ -154,7 +154,15 @@ def main(argv: list[str]) -> int:
     for s in syms:
         if s["name"] in names:
             if (s["info"] >> 4) == STB_LOCAL:
-                struct.pack_into(">IIIBBH", elf.d, s["base"], s["name_off"], end, 0,
+                # The marker keeps the symbol table's local/global split intact, but it
+                # must not keep the *name*: mwldeppc resolves an undefined reference by
+                # name, so a zero-sized local still called `EXIGetID` captures this
+                # object's own call to the real `EXIGetID` in another unit and every such
+                # call links one function early (main.dol then differs by a few bytes in
+                # each bl while the object scores 100% / reloc-equal). Dropping the first
+                # character of the name points st_name at the tail of the same string -
+                # a different, unique name with no bytes added to the file.
+                struct.pack_into(">IIIBBH", elf.d, s["base"], s["name_off"] + 1, end, 0,
                                  s["info"], s["other"], text["i"])
             else:
                 struct.pack_into(">IIIBBH", elf.d, s["base"], s["name_off"], 0, 0,
