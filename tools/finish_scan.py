@@ -105,8 +105,11 @@ LADDER = [
     ["-O4,p", "-fp_contract", "off"],
     ["-O4,p", "-opt", "nopeephole"],
     ["-O4,p", "-inline", "noauto"],
+    ["-O4,p", "-schedule", "off"],
+    ["-O4,p", "-opt", "nocse"],
+    ["-O4,p", "-opt", "nopropagation"],
 ]
-COMPILERS = ["GC/1.3", "GC/2.6", "GC/1.2.5n"]
+COMPILERS = ["GC/1.3", "GC/2.6", "GC/1.2.5n", "GC/1.0", "GC/2.0", "GC/3.0a3", "GC/2.5"]
 
 
 def sweep_one(row: dict) -> dict:

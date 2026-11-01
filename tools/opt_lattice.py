@@ -224,6 +224,64 @@ def store(records: list[dict]) -> None:
     con.close()
 
 
+
+def axes_report(unit_filter: str | None, compiler: str) -> int:
+    """Per-axis effect counts: improves / neutral / worsens against the project default.
+
+    The default cell is the first -O4,p row of the `disable` axis at `compiler`. An axis
+    "improves" a unit when its best cell has a smaller alignment cost than the default,
+    "worsens" when every cell is worse, and "materialises" when any cell reproduces the
+    retail interior-base immediates. Counting per axis (not per flag set) is what tells a
+    later pass whether the axis is worth another run.
+    """
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    sql = "select * from optlattice where compile=1 and compiler=?"
+    args: tuple = (compiler,)
+    if unit_filter:
+        sql += " and unit=?"
+        args += (unit_filter,)
+    rows = [dict(r) for r in con.execute(sql, args)]
+    con.close()
+    units = sorted({r["unit"] for r in rows})
+    base = {}
+    for r in rows:
+        if r["axis"] == "disable" and r["label"] == "O4p":
+            base[r["unit"]] = r["cost"]
+    axes = []
+    for r in rows:
+        if r["axis"] not in axes:
+            axes.append(r["axis"])
+    print(f"compiler {compiler}; baseline = -O4,p; units {len(units)}")
+    print(f"{'axis':11s} {'improves':>8s} {'neutral':>8s} {'worsens':>8s} "
+          f"{'materialises':>13s} {'best cell (unit: label cost size base)'}")
+    for a in axes:
+        imp = neu = wor = mat = 0
+        best = None
+        for u in units:
+            cells = [r for r in rows if r["axis"] == a and r["unit"] == u]
+            if not cells:
+                continue
+            top = min(cells, key=lambda r: (r["cost"] if r["cost"] is not None else 10**6,
+                                            r["size"] or 10**6))
+            b = base.get(u)
+            if b is not None and top["cost"] is not None:
+                if top["cost"] < b:
+                    imp += 1
+                elif top["cost"] > b:
+                    wor += 1
+                else:
+                    neu += 1
+            if any(r["base_hit"] for r in cells):
+                mat += 1
+            if best is None or (top["cost"], top["size"]) < (best[1], best[2]):
+                best = (f"{u}:{top['label']}", top["cost"], top["size"], top["base_hit"],
+                        top["base_total"])
+        print(f"{a:11s} {imp:8d} {neu:8d} {wor:8d} {mat:13d} "
+              f"{best[0]} cost={best[1]} size={best[2]} base={best[3]}/{best[4]}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit")
@@ -233,8 +291,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--list-axis", action="store_true")
     ap.add_argument("--report", nargs="?", const="*")
+    ap.add_argument("--axes-report", nargs="?", const="*")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--no-display", action="store_true")
+    ap.add_argument("--retail", help="override the retail object (probe/control units)")
     args = ap.parse_args(argv)
 
     if args.list_axis:
@@ -243,6 +303,10 @@ def main(argv: list[str]) -> int:
             for label, flags in cells:
                 print(f"   {label:20s} {' '.join(flags)}")
         return 0
+
+    if args.axes_report:
+        return axes_report(None if args.axes_report == "*" else args.axes_report,
+                           (args.compiler or ["GC/1.3"])[0])
 
     if args.report:
         con = sqlite3.connect(DB)
@@ -266,12 +330,15 @@ def main(argv: list[str]) -> int:
     module, _, stem = args.unit.rpartition(":")
     if not stem:
         module, stem = "main", args.unit
-    retail = Path(M.unit_paths(module, stem)["retail"])
+    retail = Path(args.retail) if args.retail else Path(M.unit_paths(module, stem)["retail"])
     if not retail.is_file():
         raise SystemExit(f"no retail object: {retail}")
     src = Path(args.source).resolve()
     axes = args.axis or ALL_AXES
-    compilers = args.compiler or [M.unit_paths(module, stem) and _hint(module, stem)]
+    compilers = args.compiler
+    if not compilers or "all" in compilers:
+        compilers = sorted("GC/" + p.name for p in COMPILERS.joinpath("GC").iterdir()
+                           if p.is_dir() and (p / "mwcceppc.exe").is_file())
     flagsets = []
     for a in axes:
         if a not in AXES:
@@ -315,14 +382,6 @@ def main(argv: list[str]) -> int:
     for r in fails:
         print(f"FAIL {r['axis']:10s} {r['label']:18s} {r['compiler']:11s} {r.get('error')}")
     return 0
-
-
-def _hint(module: str, stem: str) -> str:
-    try:
-        import unit_hint  # noqa: F401
-    except Exception:
-        pass
-    return "GC/1.3"
 
 
 if __name__ == "__main__":
