@@ -109,11 +109,12 @@ def main(argv: list[str]) -> int:
     def dead(off: int) -> bool:
         return any(st <= off < st + sz for st, sz, _n in ranges)
 
+    # An object whose .text the compiler fully resolved (every call inlined) has no .rela.text
+    # at all: there is nothing left to check, and refusing to run made trim_dead the reason a
+    # 180-byte unit with a 88-byte dead helper could never be promoted.
     rela = elf.find(".rela.text")
-    if rela is None:
-        raise SystemExit("no .rela.text")
     removed = {by_name[n]["i"]: n for n in names}
-    entries = rela["size"] // rela["entsize"]
+    entries = rela["size"] // rela["entsize"] if rela is not None else 0
     dropped = 0
     for k in range(entries):
         base = rela["off"] + k * rela["entsize"]
@@ -145,10 +146,11 @@ def main(argv: list[str]) -> int:
             dropped += 1
             continue
         buf += struct.pack(">III", newval(off), info, addend)
-    rela_off = len(elf.d)
-    elf.d += bytes(buf)
-    struct.pack_into(">I", elf.d, rela["base"] + 16, rela_off)
-    struct.pack_into(">I", elf.d, rela["base"] + 20, len(buf))
+    if rela is not None:
+        rela_off = len(elf.d)
+        elf.d += bytes(buf)
+        struct.pack_into(">I", elf.d, rela["base"] + 16, rela_off)
+        struct.pack_into(">I", elf.d, rela["base"] + 20, len(buf))
     for s in syms:
         if s["name"] in names:
             if (s["info"] >> 4) == STB_LOCAL:

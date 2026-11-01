@@ -164,33 +164,51 @@ ATTRIBUTE_RE = re.compile(r"\b(?:ATTRIBUTE_ALIGN|__declspec|__attribute__|DECL_A
 
 
 def _record(out: dict, text: str, start: int, end: int, func: bool,
-            order: list | None = None) -> None:
-    """Record one file-scope declaration/definition by the names it declares."""
+            order: list | None = None, raw: str | None = None) -> None:
+    """Record one file-scope declaration/definition by the names it declares.
+
+    `text` is the masked copy used for *parsing*; `raw` is the same span of the original
+    source, which is what gets reproduced. Slicing the masked copy instead threw away the
+    preprocessor and kept both branches of every `#if DEBUG` block, so a reproduced helper
+    was twice its real size and the compiler refused to inline it (GXTransform.c's
+    __GXSetProjection, and GXSetProjectionv measured 0%).
+    """
     stmt = text[start:end].strip()
     if not stmt or stmt.startswith(("*", "/")) or "asm" == stmt.split()[0]:
         return
-    _record_body(out, stmt, start, func)
+    span = text[start:end]
+    lead = len(span) - len(span.lstrip())
+    emit = (raw[start + lead:end] if raw is not None else span).strip() or stmt
+    _record_body(out, stmt, start, func, emit)
     if order is not None and not func:
         # one entry per source statement, with the names it declared, in source order
-        order.append({"start": start, "stmt": stmt,
+        order.append({"start": start, "stmt": emit,
                       "names": [n for n, d in out.items() if d.get("pos") == start]})
 
 
-def _record_body(out: dict, stmt: str, start: int, func: bool) -> None:
+def _record_body(out: dict, stmt: str, start: int, func: bool, emit: str = "") -> None:
     """The body of _record, on an already-extracted statement."""
+    emit = emit or stmt
     if func:
         # the signature, not the body: a body holds ';' on nearly every line
         m = re.search(r"([A-Za-z_]\w*)\s*\([^;{]*$", stmt.split("{", 1)[0], re.S)
         if not m:
             return
-        out.setdefault(m.group(1), {"kind": "func", "text": stmt, "pos": start,
-                                    "static": bool(re.match(r"^\s*static\b", stmt))})
+        name = m.group(1)
+        prev = out.get(name)
+        if prev and prev["kind"] != "proto":
+            return
+        # A TU that prototypes its helper at the top and defines it 600 lines down (reverb_hi.c's
+        # ReverbHICallback): the *definition* is what has to be reproduced. Keeping the first
+        # record made the helper an extern call, so the 260-byte unit measured 1.5%.
+        out[name] = {"kind": "func", "text": emit, "pos": start,
+                     "static": bool(re.match(r"^\s*static\b", stmt))}
         return
     if re.match(r"^typedef\b", stmt):
         m = re.search(r"\(\s*\*\s*(\w+)\s*\)", stmt)
         name = m.group(1) if m else _last_ident(re.sub(r"(?:\[[^\]]*\]\s*)+$", "", stmt))
         if name:
-            out.setdefault(name, {"kind": "typedef", "text": stmt + ";", "pos": start})
+            out.setdefault(name, {"kind": "typedef", "text": emit + ";", "pos": start})
         return
     # Prototypes (`static void Foo(void);`) are the TU's own declarations, not definitions.
     proto = re.match(r"^(.*?)\b(\w+)\s*\(([^;]*)\)\s*$", stmt, re.S)
@@ -215,9 +233,9 @@ def _record_body(out: dict, stmt: str, start: int, func: bool) -> None:
             continue
         out.setdefault(name, {
             "kind": "extern" if re.match(r"^\s*extern\b", stmt) else "def",
-            "text": stmt + ";", "pos": start,
+            "text": emit + ";", "pos": start,
             "decl": f"{head or 'u32'} {declarator};",
-            "verbatim": stmt + ";",
+            "verbatim": emit + ";",
         })
 
 
@@ -254,11 +272,11 @@ def file_scope_decls(text: str, order: list | None = None) -> dict[str, dict]:
                             and ")" not in head[:brace]:
                         pass
                     else:
-                        _record(out, masked, start, i + 1, True, order)
+                        _record(out, masked, start, i + 1, True, order, raw=text)
                         start = i = j
                         continue
         elif ch == ";" and depth == 0:
-            _record(out, masked, start, i, False, order)
+            _record(out, masked, start, i, False, order, raw=text)
             start = i + 1
         i += 1
     return out
@@ -321,6 +339,46 @@ def typedef_for(text: str, name: str, decls: dict | None = None) -> str | None:
     return None
 
 
+def source_macros(text: str, upto: int) -> dict[str, str]:
+    """name -> the full `#define` text for every macro the TU defined before `upto`.
+
+    A split unit is one function lifted out of a translation unit, so the TU's own macros are
+    gone too: AXOut.c's `BUFFER_MEMSET(buffer,size)` is a six-line `for` loop defined at line
+    136, and without it `__AXOutInit` compiles to a call to an undeclared function instead of
+    the loop retail has (928 bytes of retail, 472 of candidate).
+    """
+    out: dict[str, str] = {}
+    lines = text[:upto].splitlines()
+    i = 0
+    while i < len(lines):
+        m = re.match(r"\s*#\s*define\s+(\w+)", lines[i])
+        if not m:
+            i += 1
+            continue
+        block = [lines[i]]
+        while block[-1].rstrip().endswith("\\") and i + 1 < len(lines):
+            i += 1
+            block.append(lines[i])
+        out.setdefault(m.group(1), "\n".join(b.lstrip() if n else b
+                                             for n, b in enumerate(block)))
+        i += 1
+    return out
+
+
+def needed_macros(macro_defs: dict[str, str], texts: list[str]) -> list[str]:
+    """The macros `texts` use, transitively, in definition order."""
+    order = {name: i for i, name in enumerate(macro_defs)}
+    seen: set[str] = set()
+    stack = list(texts)
+    while stack:
+        t = stack.pop()
+        for name in set(re.findall(r"[A-Za-z_]\w*", t)):
+            if name in macro_defs and name not in seen:
+                seen.add(name)
+                stack.append(macro_defs[name])
+    return [macro_defs[n] for n in sorted(seen, key=lambda n: order[n])]
+
+
 def type_closure(stmt: str, decls: dict, order: list[dict]) -> list[dict]:
     """The TU's own type statements that `stmt` needs, in source order, transitively.
 
@@ -377,6 +435,23 @@ def symbol_offset(obj: Path, names: list[str]) -> int:
     return best
 
 
+def reloc_entries(obj: Path) -> dict[tuple[str, int], tuple[str, str]]:
+    """(section, offset) -> (reloc type, symbol) for every relocation in the object."""
+    out: dict[tuple[str, int], tuple[str, str]] = {}
+    cur = ""
+    for line in subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-rW", str(obj)],
+                               capture_output=True, text=True).stdout.splitlines():
+        m = re.match(r"Relocation section '\.rela?(\S+)'", line)
+        if m:
+            cur = m.group(1)
+            continue
+        m = re.match(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+(\S+)",
+                     line.strip())
+        if m and cur:
+            out[(cur, int(m.group(1), 16) & ~3)] = (m.group(3), m.group(5))
+    return out
+
+
 def reloc_pairs(obj: Path, retail: Path, shift: int = 0) -> tuple[dict[str, str], list[str]]:
     """Candidate reloc name -> retail reloc name, paired by (section, offset).
 
@@ -385,25 +460,10 @@ def reloc_pairs(obj: Path, retail: Path, shift: int = 0) -> tuple[dict[str, str]
     section start then compares unrelated instructions: the alignment is the *function*, not the
     section, because retail's split object holds nothing but the function.
     """
-    def table(p: Path) -> dict[tuple[str, int], str]:
-        res: dict[tuple[str, int], str] = {}
-        cur = ""
-        proc = subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-rW", str(p)],
-                              capture_output=True, text=True)
-        for line in proc.stdout.splitlines():
-            m = re.match(r"Relocation section '\.rela?(\S+)'", line)
-            if m:
-                cur = m.group(1)
-                continue
-            m = re.match(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+(\S+)", line.strip())
-            if m and cur:
-                res[(cur, int(m.group(1), 16) & ~3)] = m.group(5)
-        return res
-    cand, ret = table(obj), table(retail)
+    cand = {k: v[1] for k, v in reloc_entries(obj).items()}
+    ret = {k: v[1] for k, v in reloc_entries(retail).items()}
     if shift:
         cand = {(s, o - shift): n for (s, o), n in cand.items() if s == ".text" and o >= shift}
-        ret = {(s, o): n for (s, o), n in ret.items() if s != ".text"} | \
-              {(s, o + 0): n for (s, o), n in ret.items() if s == ".text"}
     mapping: dict[str, str] = {}
     problems: list[str] = []
     for key, name in cand.items():
@@ -418,6 +478,27 @@ def reloc_pairs(obj: Path, retail: Path, shift: int = 0) -> tuple[dict[str, str]
         if name != other:
             mapping[name] = other
     return mapping, problems
+
+
+def retail_call_targets(obj: Path, retail: Path, shift: int, names: set[str]) -> dict[str, str]:
+    """Same-TU helpers that retail *calls* out of line, with the symbol it calls.
+
+    Only a call relocation counts. Any other pairing at the same offset is an artefact of the
+    candidate being longer than retail (a helper retail inlined is absent from retail's table
+    entirely), and retracting a definition on that evidence removes an inlined helper: with
+    just offset pairing, GXTransform.c's static WriteProjPS was dropped because retail's table
+    has a *data* relocation where the candidate has the call.
+    """
+    cand = reloc_entries(obj)
+    ret = reloc_entries(retail)
+    out: dict[str, str] = {}
+    for (sec, off), (typ, name) in cand.items():
+        if sec != ".text" or name not in names or "REL24" not in typ:
+            continue
+        other = ret.get((sec, off - shift))
+        if other and "REL24" in other[0] and other[1] != name:
+            out[name] = other[1]
+    return out
 
 
 def reloc_names(obj: Path) -> set[str]:
@@ -601,10 +682,23 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
     injected: set[str] = set()
     globalise = sdk_emit.retail_symbol_type(module, unit) == "T"
     why = "round limit"
+    # retail was linked with `-sdata 0 -sdata2 0` (dtk-template's REL flags), so a literal the
+    # source does not declare lives in the module's named rodata and is reached with lis/addi.
+    # The default flags give the unit a private .sdata2 pool entry and an SDA21 `@N` reference,
+    # which no #define can rename; the retry is what lets tools/pool_sym.py pair and retarget.
+    flags_now = list(flags)
+    tried_pool_flags = any(f in ("-sdata2",) for f in flags_now)
 
     stmts: list[dict] = []
     decls = file_scope_decls(text, stmts)
     body_text = make_tu.extract(sdk, func)
+    # The TU's own macros, defined above the function it defines.
+    # Position of the *definition*, not the first mention: a macro the function's inline asm
+    # uses (`#define qr0 0` above GXLoadTexMtxImm) is defined long after the first prototype
+    # that names the function, and keying on `text.find(func)` cut it off.
+    at = decls.get(func, {}).get("pos")
+    macro_defs = source_macros(text, at if at is not None else
+                               (text.find(func) if func in text else len(text)))
     # Same-TU functions reproduced as definitions. A name that retail *calls* out of line is a
     # split unit of its own, not an inlined helper: retract the definition (see below).
     func_defs: dict[str, str] = {}
@@ -617,7 +711,11 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             return None
         declared.add(name)
         d = decls.get(name)
-        in_body = bool(re.search(rf"\b{re.escape(name)}\s*\(", body_text))
+        # A helper is "called" if the target calls it *or* a reproduced helper does: retail
+        # inlined WriteProjPS into __GXSetProjection, which is inlined into GXSetProjectionv,
+        # and only the reproduced __GXSetProjection body mentions it.
+        in_body = bool(re.search(rf"\b{re.escape(name)}\s*\(",
+                                 body_text + "\n" + "\n".join(recipe["func"])))
         if level >= 1 and d and d["kind"] == "func" and in_body \
                 and name not in extern_only:
             # A function the shipped TU defines itself - static or not - is inlined when its
@@ -626,6 +724,12 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             recipe["func"].append(d["text"])
             func_defs[name] = d["text"]
             injected.add(name)
+            # A reproduced helper is called by another reproduced helper that the emitter
+            # places *above* it; without a prototype the first call is an implicit `int`
+            # declaration and the definition is a redeclaration error.
+            proto = decl_for(text, name, decls)
+            if proto and proto not in recipe["proto"]:
+                recipe["proto"].append(proto)
             return None
         if level >= 1:
             v = verbatim_def(text, name, decls)
@@ -695,8 +799,12 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
                 injected.add(name)
 
     for _ in range(max_rounds):
+        used = [body_text]
+        for key in ("extern", "proto", "def", "func", "type"):
+            used += [str(x) for x in recipe.get(key) or []]
+        recipe["macro"] = needed_macros(macro_defs, used)
         src.write_text(sdk_emit.emit(sdk, func, unit, recipe, globalise=globalise))
-        ok, log = M.build(src, obj, compiler, flags)
+        ok, log = M.build(src, obj, compiler, flags_now)
         if not ok:
             missing = sorted(set(re.findall(r"'([^']+)' cannot be opened", log)))
             if missing:
@@ -716,10 +824,10 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             # Reproducing its body put 1.8 KB of another unit's code in this unit's .text and
             # measured 1%. Retract the definition so the call is the cross-unit call retail
             # made, and let the alias map bind the name to the retail symbol.
-            mapping, _ = pairs(obj)
-            retract = [n for n in func_defs if n in mapping and n != func]
-            if retract:
-                for n in retract:
+            calls = retail_call_targets(obj, retail, symbol_offset(obj, [unit, func]),
+                                        set(func_defs) - {func})
+            if calls:
+                for n, target in calls.items():
                     block = func_defs.pop(n)
                     if block in recipe["func"]:
                         recipe["func"].remove(block)
@@ -729,6 +837,7 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
                     d2 = decl_for(text, n, decls)
                     if d2:
                         recipe["extern"].append(d2)
+                    recipe["alias"].setdefault(n, target)
                 continue
         if level >= 1:
             mine, theirs = M.defined_symbols(obj), M.defined_symbols(retail)
@@ -783,15 +892,20 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
         good = bool(verdict.get("ok")) and bool(verdict.get("reloc_equal")) \
             and not verdict.get("extra_sections")
         if good:
-            return {"done": True, "src": str(src), "compiler": compiler, "flags": flags,
+            return {"done": True, "src": str(src), "compiler": compiler, "flags": flags_now,
                     "recipe": recipe, "obj": str(obj), "post_args": args,
                     "post_trim": trim}
         if verdict.get("extra_sections"):
             return {"why": f"extra sections {verdict['extra_sections']}",
                     "post_args": args}
         if not verdict.get("reloc_equal"):
+            if not tried_pool_flags and any(n.startswith("@") for n in reloc_names(obj)):
+                tried_pool_flags = True
+                flags_now = flags_now + [f for f in ("-sdata", "0", "-sdata2", "0")
+                                         if f not in flags_now]
+                continue
             return {"why": "relocations differ after alias fixpoint",
-                    "detail": reloc_diff(obj, retail), "post_args": args}
+                    "detail": reloc_diff(obj, retail), "post_args": args, "flags": flags_now}
         why = f"score {verdict.get('pct')}%"
         return {"why": why, "post_args": args}
     return {"why": why}

@@ -74,7 +74,10 @@ def source_includes(path: str) -> list[str]:
             # a conditional or a define in the header block: keep scanning, but do not carry it
             continue
         break  # first declaration/definition: the header block is over
-    return out
+    # A header included twice in the shipped source (`fake_tgmath.h` under two #if branches) is
+    # one include here: the file has no include guard, and the second copy redefines its static
+    # functions ("object 'sqrtf(float)' redefined") in a translation unit that compiled fine.
+    return list(dict.fromkeys(out))
 
 
 def headers_for(path: str) -> list[str]:
@@ -184,6 +187,11 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
     lines.append("")
     lines += headers_for(str(sdk))
     lines.append("")
+    # The shipped TU's own macros: `BUFFER_MEMSET` is a loop, not a call, and the body the
+    # split unit was lifted from saw the loop. They come after the headers (a macro may use a
+    # header's type) and before every declaration they can affect.
+    for macro in recipe.get("macro") or []:
+        lines.extend(str(macro).splitlines())
     # Includes carried over from the SDK source go with the header block: an injected extern
     # whose type comes from a library header (DSPTaskInfo in <dolphin/dsp.h>) is a syntax error
     # if the include is emitted after it.

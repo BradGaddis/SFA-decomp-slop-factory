@@ -402,12 +402,13 @@ def verify(units: list[dict]) -> list[dict]:
             retail_path = f"build/{VERSION}/obj/{stem}.o" if module == "main" \
                 else f"build/{VERSION}/{module}/obj/{stem}.o"
             subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=ROOT)
-        # configure.py appends link_alias + autopost to every unit's postprocess chain whether or
-        # not the unit has a registered post step, so verify must run them in both cases: a
-        # manifest post that fixes a runtime-helper name still needs the build's own rename and
-        # structural retargets, and scoring without them rejected units the image accepts.
+        # configure.py appends link_alias + reloc_offset_alias + autopost to every unit's
+        # postprocess chain whether or not the unit has a registered post step, so verify must
+        # run them in both cases: a manifest post that fixes a runtime-helper name still needs
+        # the build's own rename and structural retargets, and scoring without them rejected
+        # units the image accepts.
         retail = M.unit_paths(module, stem)["retail"]
-        for tool in ("link_alias.py", "autopost.py"):
+        for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
             t = ROOT / "tools" / tool
             if t.is_file():
                 subprocess.run([sys.executable, str(t), str(obj), str(retail)],

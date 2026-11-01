@@ -69,12 +69,13 @@ def check(item, mw, flags, post) -> dict:
         for prefix in (f"build/GF7E01/src/", f"build/GF7E01/{module}/src/"):
             cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
         subprocess.run(cmd, shell=True, capture_output=True, cwd=ROOT, check=False)
-    # install_units.verify always runs the build's own chain (link_alias then autopost); an
-    # audit that skips it reports a relocation difference the build would have fixed — the
-    # split's names for the SDK's own helpers and the private jump table / pool constant
-    # retargets. Same chain, same verdict.
+    # install_units.verify always runs the build's own chain (link_alias, then
+    # reloc_offset_alias, then autopost); an audit that skips it reports a relocation
+    # difference the build would have fixed — the split's names for the SDK's own helpers,
+    # a reference to `label+4` where retail names the label at that address, and the
+    # private jump table / pool constant retargets. Same chain, same verdict.
     retail = M.unit_paths(module, stem)["retail"]
-    for tool in ("link_alias.py", "autopost.py"):
+    for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
         t = ROOT / "tools" / tool
         if t.is_file():
             subprocess.run([sys.executable, str(t), str(obj), str(retail)],
