@@ -181,10 +181,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--candidates", type=int, default=0, help="newest N candidates per unit (0=all)")
     ap.add_argument("--maxcompilers", type=int, default=0, help="first N compilers (0=all)")
     ap.add_argument("--maxflags", type=int, default=0, help="first N flag sets (0=all)")
+    ap.add_argument("--from-report", default="",
+                    help="restrict to units a previous --report scored >= --min-pct")
+    ap.add_argument("--min-pct", type=float, default=50.0,
+                    help="keep units whose previous best was at least this percent")
     args = ap.parse_args(argv)
 
     rows = queue_units(args.module, args.min_bytes, args.max_bytes)
     names = {u for u, _b in rows}
+    if args.from_report:
+        prev = json.loads(Path(args.from_report).read_text())
+        keep = {r["unit"] for r in prev if (r.get("pct") or 0) >= args.min_pct}
+        names &= keep
+        rows = [(u, b) for u, b in rows if u in names]
     cands = gather(args.roots, names, args.skip)
     flagsets = FLAGSETS[: args.maxflags] if args.maxflags else FLAGSETS
     compilers = args.compilers[: args.maxcompilers] if args.maxcompilers else args.compilers

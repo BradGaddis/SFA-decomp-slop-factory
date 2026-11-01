@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Score one or many candidate sources against a retail unit object, in one command.
+
+`tools/insn_diff.py` already prints the blame for one candidate, but its
+`--flags` parser cannot carry mwcc options (every one of them starts with `-`),
+so a wave that needs `-Cpp_exceptions on` (the extab members of the scene
+family) had to hand-roll a compile+diff loop. This tool owns that loop:
+
+    python3 tools/score_unit.py --unit main:fn_8016F5D4 --source /var/tmp/w/x.c
+    python3 tools/score_unit.py --unit main:fn_8016F5D4 --dir /var/tmp/w/cands
+    python3 tools/score_unit.py --unit main:fn_8016F5D4 --source a.c --flag -O4,p \
+        --flag -Cpp_exceptions --flag on --compiler GC/1.2.5n
+
+Every candidate is compiled to build/scratch/score/<stem>.o and compared word by
+word with the retail `.text`. The compact line is
+
+    <stem>  pct=<text pct>  diff=<n>/<words>  size=<cand>/<retail>  reloc=<ok|N>
+
+`--blame` prints the per-word divergence for the best candidate, `--json` the
+raw result. Exit status is 0 when some candidate is byte-exact.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+import insn_diff as D  # noqa: E402
+
+OUT = ROOT / "build" / "scratch" / "score"
+
+
+def default_flags() -> list[str]:
+    # The scene family ships extab/extabindex, which only `-Cpp_exceptions on`
+    # reproduces; it is free for the members that own no extab.
+    return ["-O4,p", "-Cpp_exceptions", "on"]
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--unit", required=True, help="module:unit (retail reference)")
+    ap.add_argument("--source", action="append", default=[])
+    ap.add_argument("--dir", help="score every *.c in this directory")
+    ap.add_argument("--compiler", default="GC/1.3")
+    ap.add_argument("--flag", action="append", default=[])
+    ap.add_argument("--limit", type=int, default=12)
+    ap.add_argument("--blame", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+
+    module, _, stem = args.unit.rpartition(":")
+    if not stem:
+        module, stem = "main", args.unit
+    retail = M.unit_paths(module, stem)["retail"]
+    flags = args.flag or default_flags()
+
+    sources = [Path(p) for p in args.source]
+    if args.dir:
+        sources += sorted(Path(args.dir).glob("*.c"))
+    if not sources:
+        raise SystemExit("need --source or --dir")
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    results = []
+    for src in sources:
+        obj = OUT / f"{stem}_{src.stem}_{args.compiler.replace('/', '_')}.o"
+        ok, log = M.build(src, obj, args.compiler, flags)
+        if not ok:
+            print(f"{src.stem}  COMPILE-FAIL  {log.strip().splitlines()[-1][:160] if log.strip() else ''}")
+            results.append({"source": str(src), "compile": False})
+            continue
+        d = D.diff(obj, retail, args.limit)
+        d["source"] = str(src)
+        d["compile"] = True
+        results.append(d)
+        print(f"{src.stem}  pct={d['text_pct']:<6} diff={d['difference_count']:<3} "
+              f"size={d['candidate_bytes']}/{d['retail_bytes']} "
+              f"reloc={'ok' if d['relocations_equal'] else len(d['relocation_deltas'])}")
+        if args.blame:
+            best = d
+            for r in best["first_differences"]:
+                print(f"   {r['offset']}  R {r['retail']:<28} C {r['candidate']}")
+            for x in best["relocation_deltas"]:
+                print(f"   reloc {x}")
+
+    if args.json:
+        print(json.dumps(results, indent=1))
+    return 0 if any(r.get("difference_count") == 0 and r.get("relocations_equal") for r in results) else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

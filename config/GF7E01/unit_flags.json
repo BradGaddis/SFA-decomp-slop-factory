@@ -1025,6 +1025,16 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_80017F98_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80019808_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_80019898_text": [
   "-Cpp_exceptions",
   "on"
@@ -1163,6 +1173,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8001E43C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8001EB38_text": [
   "-Cpp_exceptions",
   "on"
@@ -1220,6 +1235,11 @@
   "on"
  ],
  "auto_fn_80020318_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8002045C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -1346,6 +1366,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8002A234_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8002B048_text": [
   "-Cpp_exceptions",
   "on"
@@ -1387,6 +1412,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8002FBB8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_80030804_text": [
   "-Cpp_exceptions",
   "on"
@@ -1401,6 +1431,11 @@
   "-O4,p"
  ],
  "auto_fn_80030E00_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_800317AC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -1828,11 +1863,21 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8005F040_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_80063C28_text": [
   "-Cpp_exceptions",
   "on"
  ],
  "auto_fn_80063C98_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80067EA4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -1891,6 +1936,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_80072A54_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_80073C40_text": [
   "-Cpp_exceptions",
   "on"
@@ -1908,6 +1958,11 @@
   "on"
  ],
  "auto_fn_80078A6C_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80078AC0_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -1970,6 +2025,11 @@
   "on"
  ],
  "auto_fn_80081A74_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8008436C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -2133,11 +2193,21 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8009B570_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8009B648_text": [
   "-Cpp_exceptions",
   "on"
  ],
  "auto_fn_8009DC08_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8009E290_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -2412,6 +2482,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800C57A8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_800C67CC_text": [
   "-Cpp_exceptions",
   "on"
@@ -2442,6 +2517,11 @@
   "on"
  ],
  "auto_fn_800C9B60_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_800CC4C0_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -2566,11 +2646,21 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800D5A64_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_800D631C_text": [
   "-Cpp_exceptions",
   "on"
  ],
  "auto_fn_800D637C_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_800D63C8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -2621,6 +2711,11 @@
   "on"
  ],
  "auto_fn_800D8FC8_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_800E3300_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -2759,6 +2854,16 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800F9780_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_800F98F0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_800F9B10_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -2802,6 +2907,11 @@
   "on"
  ],
  "auto_fn_80101844_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80101FF0_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -2902,11 +3012,21 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_80110010_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_801101BC_text": [
   "-Cpp_exceptions",
   "on"
  ],
  "auto_fn_801107D4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80110D0C_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -2998,6 +3118,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8011D9D0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8011E978_text": [
   "-Cpp_exceptions",
   "on"
@@ -3027,6 +3152,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_801216F8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_80121ABC_text": [
   "-Cpp_exceptions",
   "on"
@@ -3036,6 +3166,11 @@
   "on"
  ],
  "auto_fn_801227AC_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80123490_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -3052,6 +3187,11 @@
   "on"
  ],
  "auto_fn_80123F20_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80124060_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -3085,6 +3225,11 @@
   "on"
  ],
  "auto_fn_80126458_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_801264EC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
