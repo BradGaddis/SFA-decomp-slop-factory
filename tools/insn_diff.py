@@ -84,6 +84,35 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
     }
 
 
+def align(candidate: Path, retail: Path, context: int = 3) -> str:
+    """Sequence-align the two instruction streams and print the edits, in unified-diff form.
+
+    `diff` compares word k with word k, which is the scoring rule but a terrible debugging
+    rule: one missing instruction makes every later word "wrong" and a 96%-correct body
+    measures 2%. Alignment answers the question a wave actually has — which instruction is
+    missing, which is extra, which is substituted — without pretending the score changed.
+    """
+    import difflib  # noqa: PLC0415
+
+    ia, ib = instructions(candidate), instructions(retail)
+    sm = difflib.SequenceMatcher(a=ia, b=ib, autojunk=False)
+    out: list[str] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        lo_r, hi_r = max(0, j1 - context), min(len(ib), j2 + context)
+        out.append(f"@@ retail[{j1}:{j2}] candidate[{i1}:{i2}] {tag}")
+        for k in range(lo_r, j1):
+            out.append(f"   {k * 4:04X}  R {ib[k]}")
+        for k in range(j1, j2):
+            out.append(f"   {k * 4:04X}  R {ib[k]}")
+        for k in range(i1, i2):
+            out.append(f"   {k * 4:04X}  C {ia[k]}")
+        for k in range(j2, hi_r):
+            out.append(f"   {k * 4:04X}  R {ib[k]}")
+    return "\n".join(out) or "identical instruction streams"
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", help="module:unit whose retail object is the reference")
@@ -93,6 +122,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--compiler")
     ap.add_argument("--flags", nargs="*")
     ap.add_argument("--limit", type=int, default=25)
+    ap.add_argument("--align", action="store_true",
+                    help="print a sequence alignment of the two instruction streams "
+                         "instead of the word-index diff")
     args = ap.parse_args(argv)
 
     retail = Path(args.retail) if args.retail else None
@@ -122,6 +154,9 @@ def main(argv: list[str]) -> int:
         candidate = out
     if candidate is None:
         raise SystemExit("need --source or --candidate")
+    if args.align:
+        print(align(candidate, retail))
+        return 0
     result = diff(candidate, retail, args.limit)
     print(json.dumps(result, indent=1))
     return 0 if result["difference_count"] == 0 else 2

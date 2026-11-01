@@ -77,7 +77,9 @@ def collect(roots: list[str], wanted: dict[str, str]) -> dict[str, list[Path]]:
                         out.setdefault(k, []).append(p)
                         break
     for k in out:
-        out[k].sort(key=lambda p: -p.stat().st_mtime)
+        # Hand-authored bodies (any wave's own work) outrank a machine lift of the same
+        # unit: the lift is the fallback, not the first thing to spend compiles on.
+        out[k].sort(key=lambda p: ("scratch/lift" in str(p), -p.stat().st_mtime))
     return out
 
 
@@ -104,18 +106,54 @@ def post_chain(obj: Path, retail: Path) -> None:
                            capture_output=True, check=False)
 
 
+def has_extab(retail: Path) -> bool:
+    try:
+        out = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW", str(retail)]).stdout
+    except Exception:  # noqa: BLE001 - a missing section list just means "no extab"
+        return False
+    return bool(re.search(r"\]\s+extab\s", out))
+
+
 def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
-             compilers: list[str], flagsets: list[list[str]]) -> dict:
+             compilers: list[str], flagsets: list[list[str]],
+             probe: tuple[list[str], list[list[str]]] | None = None,
+             probe_min: float = 90.0) -> dict:
+    """Score each candidate across the matrix.
+
+    `probe` is a cheap compiler/flag subset. When given, every source is first built
+    only under it; a source that cannot reach `probe_min` there is dropped instead of
+    paying for the full matrix. On a slice where most candidates are a machine lift of
+    a function it got wrong, that prunes ~95% of the compiles and changes nothing that
+    could have matched: the full matrix still runs for every plausible source.
+    """
     best = {"unit": f"{module}:{unit}", "pct": 0.0, "hit": False}
     obj = WORK / "obj" / f"{module}__{unit}.o"
+    extab = has_extab(retail)
     for src in srcs[:6]:
+        if probe:
+            pcc, pflags = probe
+            top = 0.0
+            for cc in pcc:
+                for flags in pflags:
+                    f = flags + (["-Cpp_exceptions", "on"] if extab else [])
+                    if M.build(src, obj, cc, f)[0]:
+                        top = max(top, M.score(module, unit, obj, retail)["pct"])
+            if top < probe_min:
+                continue
         for cc in compilers:
             for flags in flagsets:
+                flags = flags + (["-Cpp_exceptions", "on"] if extab else [])
                 ok, _log = M.build(src, obj, cc, flags)
                 if not ok:
                     continue
-                post_chain(obj, retail)
                 sc = M.score(module, unit, obj, retail)
+                # The post chain only rewrites relocation symbols; it cannot change a
+                # single .text word. Running three subprocesses on every one of the
+                # hundreds of thousands of non-matching builds is what made a
+                # whole-slice re-measure take hours, so gate it on text equality.
+                if sc["pct"] == 100.0:
+                    post_chain(obj, retail)
+                    sc = M.score(module, unit, obj, retail)
                 if sc["pct"] > best["pct"]:
                     best = {"unit": f"{module}:{unit}", "pct": sc["pct"],
                             "hit": False, "src": str(src), "compiler": cc,
@@ -142,7 +180,22 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--compilers", nargs="*", default=COMPILERS)
     ap.add_argument("--flagsets", type=int, default=len(FLAGSETS))
+    ap.add_argument("--out", default="",
+                    help="scratch directory for candidate objects (default "
+                         "build/scratch/harvest); give a private one so concurrent "
+                         "lanes cannot overwrite each other's objects")
+    ap.add_argument("--probe-compilers", nargs="*",
+                    default=["GC/1.0", "GC/1.2.5n", "GC/1.3", "GC/2.6", "GC/2.7",
+                             "GC/3.0a3"],
+                    help="cheap compiler subset every source must clear --probe-min on")
+    ap.add_argument("--probe-min", type=float, default=90.0,
+                    help="text pct a source must reach under the probe before the full "
+                         "matrix is spent on it (0 disables the cascade)")
     a = ap.parse_args(argv)
+
+    if a.out:
+        global WORK
+        WORK = Path(a.out)
 
     reach = json.loads(Path(a.reach).read_text())["reachable"]
     rows = [r for r in reach if not a.module or r["module"] == a.module]
@@ -160,9 +213,12 @@ def main(argv: list[str]) -> int:
 
     def work(item):
         r, srcs = item
+        probe = None
+        if a.probe_min > 0:
+            probe = (a.probe_compilers, [["-O4,p"]])
         return try_unit(r["module"], r["name"], srcs,
-                        Path(r["module"]) and M.unit_paths(r["module"], r["name"])["retail"],
-                        a.compilers, FLAGSETS[: a.flagsets])
+                        M.unit_paths(r["module"], r["name"])["retail"],
+                        a.compilers, FLAGSETS[: a.flagsets], probe, a.probe_min)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for res in ex.map(work, todo):

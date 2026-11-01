@@ -45,6 +45,7 @@
  "auto_fn_800D12E8_text": "$python tools/pool_sym.py build/GF7E01/src/auto_fn_800D12E8_text.o",
  "auto_fn_800EFF88_text": "$python tools/pool_sym.py build/GF7E01/src/auto_fn_800EFF88_text.o",
  "auto_fn_800FCC9C_text": "$python tools/pool_sym.py build/GF7E01/src/auto_fn_800FCC9C_text.o",
+ "cb": "$python tools/retarget_sym.py build/GF7E01/src/cb.o build/GF7E01/obj/cb.o",
  "fn_8013AD04": "$python tools/helper_sym.py build/GF7E01/src/fn_8013AD04.o build/GF7E01/obj/fn_8013AD04.o && $python tools/retarget_sym.py build/GF7E01/src/fn_8013AD04.o build/GF7E01/obj/fn_8013AD04.o && $python tools/privdrop.py build/GF7E01/src/fn_8013AD04.o build/GF7E01/obj/fn_8013AD04.o",
  "fn_8013AFB8": "$python tools/retarget_sym.py build/GF7E01/src/fn_8013AFB8.o build/GF7E01/obj/fn_8013AFB8.o",
  "fn_8013B160": "$python tools/retarget_sym.py build/GF7E01/src/fn_8013B160.o build/GF7E01/obj/fn_8013B160.o",
