@@ -9,9 +9,6 @@
 #include "__card.h"
 
 #define FormatCallback fn_80153250
-#include <dolphin/card.h>
-#include "os/__os.h"
-#include "__card.h"
 
 void FormatCallback(s32 chan, s32 result) {
     CARDControl* card;

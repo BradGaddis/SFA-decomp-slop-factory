@@ -128,7 +128,9 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
     recipe = recipe or {}
     body = make_tu.extract(sdk, func)
     if globalise and body:
-        body = re.sub(r"^(?:static\s+)+", "", body)
+        # `asm static void F(...)` is still a static definition: the qualifier sits after the
+        # `asm` keyword, so a `^static` substitution misses it and the symbol stays local.
+        body = re.sub(r"^(?P<pre>(?:asm\s+)?)(?:static\s+)+", r"\g<pre>", body)
     lines = [f"/* {sdk.name}: shipped SDK source, reproduced as the retail object {unit}.",
              " *",
              " * tools/sdk_match.py proved this unit's retail .text is byte-identical to this",

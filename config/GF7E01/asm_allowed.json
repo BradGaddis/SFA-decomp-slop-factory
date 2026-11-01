@@ -1,8 +1,20 @@
 {
+ "DoCrossTalk": [
+  "*"
+ ],
  "EnableMetroTRKInterrupts": [
   "*"
  ],
  "ExternalInterruptHandler": [
+  "*"
+ ],
+ "GXLoadNrmMtxImm": [
+  "GXLoadNrmMtxImm"
+ ],
+ "GXLoadPosMtxImm": [
+  "GXLoadPosMtxImm"
+ ],
+ "HandleReverb": [
   "*"
  ],
  "InitMetroTRK": [
@@ -26,6 +38,24 @@
  "OSRestoreInterrupts": [
   "*"
  ],
+ "PSMTXConcat": [
+  "*"
+ ],
+ "PSMTXMultVec": [
+  "PSMTXMultVec",
+  "PSMTXMultVecSR",
+  "PSMTXMultVecArray",
+  "PSMTXMultVecArraySR"
+ ],
+ "PSVECCrossProduct": [
+  "*"
+ ],
+ "PSVECSubtract": [
+  "*"
+ ],
+ "ReadFPSCR": [
+  "*"
+ ],
  "TRKInterruptHandler": [
   "*"
  ],
@@ -41,25 +71,19 @@
  "TRKSaveExtended1Block": [
   "*"
  ],
+ "TRK_flush_cache": [
+  "*"
+ ],
+ "TRK_ppc_memcpy": [
+  "*"
+ ],
+ "WriteFPSCR": [
+  "*"
+ ],
  "__DBExceptionDestination": [
   "*"
  ],
  "auto_03_801EF7D0_text": [
-  "*"
- ],
- "PSMTXMultVec": [
-  "PSMTXMultVec",
-  "PSMTXMultVecSR",
-  "PSMTXMultVecArray",
-  "PSMTXMultVecArraySR"
- ],
- "PSVECSubtract": [
-  "*"
- ],
- "PSVECCrossProduct": [
-  "*"
- ],
- "fn_80143DA8": [
   "*"
  ],
  "do_src1": [
@@ -68,11 +92,20 @@
  "do_src2": [
   "do_src2"
  ],
- "GXLoadPosMtxImm": [
-  "GXLoadPosMtxImm"
+ "fn_8013AD04": [
+  "*"
  ],
- "GXLoadNrmMtxImm": [
-  "GXLoadNrmMtxImm"
+ "fn_80143DA8": [
+  "*"
+ ],
+ "fn_801494AC": [
+  "*"
+ ],
+ "fn_8014963C": [
+  "*"
+ ],
+ "fn_8014A508": [
+  "*"
  ],
  "fn_8016EE34": [
   "*"
@@ -92,20 +125,8 @@
  "fn_801DF934": [
   "*"
  ],
- "TRK_flush_cache": [
-  "*"
- ],
  "fn_801EB860": [
   "fn_801EB860"
- ],
- "TRK_ppc_memcpy": [
-  "*"
- ],
- "ReadFPSCR": [
-  "*"
- ],
- "WriteFPSCR": [
-  "*"
  ],
  "fn_801ED3F0": [
   "*"

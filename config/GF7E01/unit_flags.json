@@ -3414,6 +3414,9 @@
   "-i",
   "src/sdk"
  ],
+ "fn_80147BFC": [
+  "-O4,p"
+ ],
  "fn_80148934": [
   "-O4,p"
  ],
@@ -3490,6 +3493,12 @@
   "-i",
   "include"
  ],
+ "fn_801494AC": [
+  "-O4,p"
+ ],
+ "fn_8014963C": [
+  "-O4,p"
+ ],
  "fn_80149B48": [
   "-O4,p",
   "-opt",
@@ -3509,6 +3518,9 @@
   "-O4,p",
   "-opt",
   "nopeephole"
+ ],
+ "fn_8014A508": [
+  "-O4,p"
  ],
  "fn_8014A8BC": [
   "-O4,p",
@@ -3861,87 +3873,9 @@
   "-O4,p"
  ],
  "fn_8015B8F0": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
-  "-pragma",
-  "cats off",
-  "-pragma",
-  "warn_notinlined off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-RTTI",
-  "off",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-use_lmw_stmw",
-  "on",
-  "-DNDEBUG=1",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
-  "-D__GEKKO__",
   "-O4,p"
  ],
  "fn_8015B99C": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
-  "-pragma",
-  "cats off",
-  "-pragma",
-  "warn_notinlined off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-RTTI",
-  "off",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-use_lmw_stmw",
-  "on",
-  "-DNDEBUG=1",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/gx",
-  "-D__GEKKO__",
   "-O4,p"
  ],
  "fn_8015B9D0": [
@@ -9718,6 +9652,9 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "mb05:fn_17_55BC": [
+  "-O4,p"
  ],
  "mb05:fn_17_5F78": [
   "-O4,p"

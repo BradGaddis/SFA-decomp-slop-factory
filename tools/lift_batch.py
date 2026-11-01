@@ -62,6 +62,10 @@ def one(job: tuple[str, str]) -> dict | None:
         else:
             return None
     obj = OUT / f"{stem}.o"
+    # Not every lift can be exact, but the best-scoring compiler/flag pair is still worth
+    # keeping: it is the draft the next wave starts from, and it tells that wave where the
+    # body already agrees instead of re-deriving it.
+    best: dict | None = None
     for comp in COMPILERS:
         for flags in FLAGSETS:
             ok, _log = M.build(src, obj, comp, flags)
@@ -75,26 +79,43 @@ def one(job: tuple[str, str]) -> dict | None:
                                     str(M.unit_paths(module, unit)["retail"])],
                                    capture_output=True, check=False)
             r = M.score(module, unit, obj)
-            if r.get("pct") == 100.0 and r.get("reloc_equal") and not r.get("extra_sections"):
+            pct = r.get("pct") or 0.0
+            if best is None or pct > best["pct"]:
+                best = {"unit": f"{module}:{unit}" if module != "main" else unit,
+                        "pct": pct, "compiler": comp, "flags": flags,
+                        "first_diff": r.get("first_diff"),
+                        "extra_sections": r.get("extra_sections") or [],
+                        "reloc_equal": bool(r.get("reloc_equal")),
+                        "src": str(src)}
+            if pct == 100.0 and r.get("reloc_equal") and not r.get("extra_sections"):
                 keep = OUT / f"{stem}__{comp.replace('/', '_')}_{'_'.join(flags)}.c"
                 keep.write_text(src.read_text())
                 return {"unit": f"{module}:{unit}" if module != "main" else unit,
-                        "src": str(keep), "compiler": comp, "flags": flags}
-    return None
+                        "src": str(keep), "compiler": comp, "flags": flags,
+                        "exact": True, "pct": 100.0}
+    if best is not None:
+        keep = OUT / f"{stem}__best.c"
+        keep.write_text(src.read_text())
+        best["src"] = str(keep)
+    return best
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--band", type=int, default=256)
+    ap.add_argument("--band-min", type=int, default=0,
+                    help="ignore units smaller than this; lets a wave target one size band")
     ap.add_argument("--blocker", default="text")
     ap.add_argument("--module")
     ap.add_argument("--limit", type=int, default=50)
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--manifest", default=str(OUT / "manifest.json"))
+    ap.add_argument("--best", default=str(OUT / "best.json"),
+                    help="best non-exact drafts, ranked, for the next wave to hand-finish")
     args = ap.parse_args(argv)
     conn = sqlite3.connect(DB)
-    q = "SELECT module, unit FROM queue WHERE blocker = ? AND band <= ?"
-    params: list = [args.blocker, args.band]
+    q = "SELECT module, unit FROM queue WHERE blocker = ? AND band <= ? AND bytes >= ?"
+    params: list = [args.blocker, args.band, args.band_min]
     if args.module:
         q += " AND module = ?"
         params.append(args.module)
@@ -105,15 +126,25 @@ def main(argv: list[str]) -> int:
         print("empty work list")
         return 0
     hits: list[dict] = []
+    near: list[dict] = []
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         for res in pool.map(one, jobs, chunksize=1):
-            if res:
+            if not res:
+                continue
+            if res.get("exact"):
                 hits.append(res)
                 print(f"  hit {res['unit']} {res['compiler']} {' '.join(res['flags'])}")
+            else:
+                near.append(res)
     Path(args.manifest).parent.mkdir(parents=True, exist_ok=True)
     Path(args.manifest).write_text(json.dumps(hits, indent=1) + "\n")
+    near.sort(key=lambda r: r["pct"], reverse=True)
+    Path(args.best).write_text(json.dumps(near[:200], indent=1) + "\n")
     print(f"{len(hits)} exact of {len(jobs)} lifted "
           f"({100.0 * len(hits) / max(len(jobs), 1):.1f}%)")
+    if near:
+        top = ", ".join(f"{r['unit']}={r['pct']:.1f}" for r in near[:10])
+        print(f"best non-exact: {top}")
     return 0
 
 

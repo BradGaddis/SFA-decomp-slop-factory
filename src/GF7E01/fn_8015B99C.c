@@ -1,13 +1,12 @@
-/* GXPixel.c - reconstructed retail translation unit.
+/* GXPixel.c: shipped SDK source, reproduced as the retail object fn_8015B99C.
  *
- * One object = one unit: .text 0x8015B99C-0x8015B99C covers these
- * retail split units, in order:
- *   0x8015B99C  fn_8015B99C   (GXSetZMode)
+ * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
+ * function compiled from src/sdk; the #define gives the definition the retail
+ * symbol name without touching the body.
  */
 
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
-
 #include "__gx.h"
 
 #define GXSetZMode fn_8015B99C

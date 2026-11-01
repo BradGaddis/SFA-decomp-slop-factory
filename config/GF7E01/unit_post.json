@@ -54,6 +54,7 @@
  "fn_8013F1D0": "$python tools/retarget_sym.py build/GF7E01/src/fn_8013F1D0.o build/GF7E01/obj/fn_8013F1D0.o",
  "fn_80144230": "$python tools/helper_sym.py build/GF7E01/src/fn_80144230.o build/GF7E01/obj/fn_80144230.o && $python tools/retarget_sym.py build/GF7E01/src/fn_80144230.o build/GF7E01/obj/fn_80144230.o && $python tools/privdrop.py build/GF7E01/src/fn_80144230.o build/GF7E01/obj/fn_80144230.o",
  "fn_80145DD8": "$python tools/retarget_sym.py build/GF7E01/src/fn_80145DD8.o build/GF7E01/obj/fn_80145DD8.o",
+ "fn_80147BFC": "$python tools/data_extern.py build/GF7E01/src/fn_80147BFC.o --section .bss=__AXPB --sym ...bss.0=...bss.0 --sym __AXPB=__AXPB --sym __AXITD=__AXITD --sym __AXUpdates=__AXUpdates --sym __AXVPB=__AXVPB --section .data=__AXSrcCycles --sym __AXSrcCycles=__AXSrcCycles --sym __AXMainMixCycles=__AXMainMixCycles --sym __AXAuxMixCycles=__AXAuxMixCycles --section .sbss=__AXMaxDspCycles --sym __AXMaxDspCycles=__AXMaxDspCycles --sym __AXRecDspCycles=__AXRecDspCycles --sym lbl_80386840=lbl_80386840",
  "fn_8014B158": "$python tools/retarget_sym.py build/GF7E01/src/fn_8014B158.o build/GF7E01/obj/fn_8014B158.o",
  "fn_8014BC44": "$python tools/helper_sym.py build/GF7E01/src/fn_8014BC44.o build/GF7E01/obj/fn_8014BC44.o && $python tools/retarget_sym.py build/GF7E01/src/fn_8014BC44.o build/GF7E01/obj/fn_8014BC44.o && $python tools/privdrop.py build/GF7E01/src/fn_8014BC44.o build/GF7E01/obj/fn_8014BC44.o",
  "fn_8014DE40": "$python tools/retarget_sym.py build/GF7E01/src/fn_8014DE40.o build/GF7E01/obj/fn_8014DE40.o",
