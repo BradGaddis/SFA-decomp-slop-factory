@@ -29,6 +29,11 @@ import match as M  # noqa: E402
 CONF = ROOT / "config" / "GF7E01"
 OUT = ROOT / "build" / "scratch" / "audit"
 
+# The post steps every unit's build chain runs. `--skip` removes one so a lane can
+# measure what that step alone contributes instead of guessing from a green tree.
+CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")
+SKIP: set[str] = set()
+
 
 def load(name: str) -> dict:
     try:
@@ -75,7 +80,9 @@ def check(item, mw, flags, post) -> dict:
     # a reference to `label+4` where retail names the label at that address, and the
     # private jump table / pool constant retargets. Same chain, same verdict.
     retail = M.unit_paths(module, stem)["retail"]
-    for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
+    for tool in CHAIN:
+        if tool in SKIP:
+            continue
         t = ROOT / "tools" / tool
         if t.is_file():
             subprocess.run([sys.executable, str(t), str(obj), str(retail)],
@@ -137,7 +144,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", default="")
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--skip", action="append", default=[], metavar="TOOL",
+                    help="skip one post step (repeatable) to measure its contribution")
     args = ap.parse_args(argv)
+    for name in args.skip:
+        if name not in CHAIN:
+            ap.error(f"--skip {name}: not one of {', '.join(CHAIN)}")
+        SKIP.add(name)
     mw, flags, post = load("unit_mw.json"), load("unit_flags.json"), load("unit_post.json")
     work = entries(args.module)
     if args.unit:
