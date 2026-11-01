@@ -1,0 +1,51 @@
+#pragma optimization_level 2
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef signed char s8;
+typedef signed short s16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef float f32;
+typedef double f64;
+typedef unsigned long long u64;
+typedef signed long long s64;
+extern u8 lbl_802A2B60[];
+extern u32 lbl_80387358;
+extern u32 lbl_8038735C;
+extern u32 fn_80091A44(u32, u32, u32, u32, u32, f32, f32);
+void fn_80032188(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4)
+{
+  f32 w1;
+  f32 w2;
+  u32 v0;
+  u32 v6;
+  u32 v5;
+  u32 v4;
+  u32 v7;
+  u32 v3;
+  v0 = *(u8 *)((((u8 *)(a0)) + 0xe6));
+  if (((u32)(v0)) >= 4) goto LL_80032200;
+  LL_c1:;
+  *(u8 *)((((u8 *)(v3)) + 0xe8)) = (u8)(v4);
+  v4 = *(u8 *)((((u8 *)(v3)) + 0xe7));
+  v0 = (v4 + 0x1);
+ v0 = (v4 + 0x1);
+  *(u8 *)((((u8 *)(v3)) + 0xe7)) = (u8)(v0);
+  v0 = *(u8 *)((((u8 *)(v3)) + 0xe7));
+  if (((u32)(v0)) <= 9) goto LL_800321C4;
+  LL_c2:;
+  *(u8 *)((((u8 *)(v3)) + 0xe7)) = (u8)(9);
+  LL_800321C4:;
+  v0 = *(u8 *)((((u8 *)(v3)) + 0xe6));
+  v5 = (u32)(((u8 *)(&lbl_802A2B60)));
+  v6 = *(u8 *)((((u8 *)(v3)) + 0xe7));
+  v0 = (v0 * 72);
+  w1 = *(f32 *)&lbl_80387358;
+  w2 = *(f32 *)&lbl_8038735C;
+  v5 = (u32)((v5 + v0));
+  *(u8 *)((v5 + 0xb)) = (u8)(v6);
+  v3 = *(u8 *)((((u8 *)(v3)) + 0xe6));
+  v3 = fn_80091A44((u32)(v3), (u32)(145), (u32)(0), (u32)(0), (u32)(0), (f32)(w1), (f32)(w2));
+  LL_80032200:;
+  return;
+}
