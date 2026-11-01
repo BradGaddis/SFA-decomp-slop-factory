@@ -234,11 +234,14 @@ def main(argv: list[str]) -> int:
                      (a.probe_compilers, both, a.probe_min)]
         flagsets = FLAGSETS[: a.flagsets]
         if a.schedule_off:
-            flagsets = flagsets + [
+            # schedule-off first: `try_unit` skips the rest of a compiler's matrix once a
+            # build measures under 40%, so a recipe that only matches unscheduled must be
+            # tried before the scheduled ones rather than after them.
+            flagsets = [
                 ["-O4,p", "-schedule", "off"],
                 ["-O4,p", "-sdata", "0", "-sdata2", "0", "-schedule", "off"],
                 ["-O4,p", "-opt", "nopeephole", "-schedule", "off"],
-            ]
+            ] + flagsets
         return try_unit(r["module"], r["name"], srcs,
                         M.unit_paths(r["module"], r["name"])["retail"],
                         a.compilers, flagsets, probe, a.probe_min)

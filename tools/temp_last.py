@@ -45,6 +45,7 @@ KEYWORD = re.compile(r"^\s*(?:if|else|for|while|do|return|switch|case|default|go
 ASSIGN = re.compile(r"^(?P<indent>\s+)(?P<lhs>[A-Za-z_]\w*)\s*=\s*(?P<rhs>.+);$")
 MEMBER = re.compile(r"[A-Za-z_]\w*(?:\s*(?:->|\.)\s*\w+)+")
 BINOP = re.compile(r"\(?\s*([A-Za-z_]\w*|\d+)\s*(<<|>>|\+|-|\*)\s*([A-Za-z_]\w*|\d+)\s*\)?")
+ADDR = re.compile(r"(?:\(\s*[A-Za-z_]\w*\s*\*+\s*\)\s*)?&\s*[A-Za-z_]\w*")
 SCALARS = ("u8", "u16", "u32", "u64", "s8", "s16", "s32", "s64", "f32", "f64",
            "int", "unsigned", "float", "char")
 
@@ -78,6 +79,11 @@ def local_types(lines: list[str], start: int, end: int) -> dict[str, str]:
 def infer_type(expr: str, text: str, types: dict[str, str]) -> str:
     """The declared type of the value `expr` names, or a scalar fallback."""
     atom = expr.strip().strip("()")
+    cast = re.match(r"^\(\s*([A-Za-z_]\w*\s*\*+)\s*\)\s*&", expr.strip())
+    if cast:
+        return re.sub(r"\s+", "", cast.group(1))
+    if expr.strip().startswith("&"):
+        return "u32 *"
     mem = MEMBER.search(atom)
     if mem:
         member = re.findall(r"\w+", mem.group(0))[-1]
@@ -298,6 +304,15 @@ def variants(text: str, limit: int = 48) -> list[dict]:
             rest = am.group("rhs").strip()
             if any(op in rest for op in "+-*<>|&") and not re.search(r"[=;{}]|\)\s*\(", rest):
                 sites.append((rest, -1, -1, "rhs"))
+        # address-of a global: the `lis`/`addi` pair that materialises it is exactly the
+        # value whose home the allocator chooses freely (retail r5 where the fused
+        # expression lands in r4), so it is the same declare-last lever as a struct member.
+        for m in ADDR.finditer(stripped):
+            atom = m.group(0).strip()
+            rest = stripped.replace(atom, "", 1).strip()
+            if len(rest) <= 3:
+                continue
+            sites.append((atom, m.start(), m.end(), "addr"))
         for expr, s, e, family in sites:
             inferred = infer_type(expr, text, types)
             for typ in type_variants(inferred):
