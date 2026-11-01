@@ -664,6 +664,39 @@ def gate() -> int:
     return 0
 
 
+def preserve_evidence(tag: str) -> Path | None:
+    """Copy the failing build's link products aside before the rollback erases them.
+
+    The rollback rebuilds the image, which overwrites every artefact that explains the
+    failure: the bad .rel, the ldscript that produced it, the module's .plf input list.
+    Diagnosing a gate failure then costs another full install attempt just to look at a
+    file that was on disk a second ago. With INSTALL_EVIDENCE=<dir> set, the failing
+    products are saved first, under a subdirectory named after the failing step.
+    """
+    dest_root = os.environ.get("INSTALL_EVIDENCE")
+    if not dest_root:
+        return None
+    dest = Path(dest_root) / f"{tag}_{time.strftime('%H%M%S')}"
+    dest.mkdir(parents=True, exist_ok=True)
+    build = ROOT / "build" / VERSION
+    for rel in sorted(build.glob("*/*.rel")):
+        shutil.copy2(rel, dest / rel.name)
+    shutil.copy2(build / "main.elf", dest / "main.elf")
+    for lcf in [build / "ldscript.lcf", *sorted(build.glob("*/ldscript.lcf"))]:
+        target = dest / (lcf.parent.name + "_ldscript.lcf")
+        shutil.copy2(lcf, target)
+    for plf in sorted(build.glob("*/*.plf")) + sorted(build.glob("*/*.preplf")):
+        shutil.copy2(plf, dest / f"{plf.parent.name}_{plf.name}")
+    pins = ROOT / "config" / "GF7E01" / "build.sha1"
+    if pins.is_file():
+        shutil.copy2(pins, dest / "build.sha1")
+    (dest / "hashes.txt").write_text(subprocess.run(
+        ["sha256sum", *sorted(str(p) for p in dest.iterdir() if p.suffix != ".txt")],
+        capture_output=True, text=True).stdout)
+    print(f"  evidence: {dest}", flush=True)
+    return dest
+
+
 def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     """Stage, verify and gate one batch; return (installed, ok).
 
@@ -811,6 +844,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     try:
         rc = gate()
     except SystemExit as exc:
+        preserve_evidence("batch")
         restore(snap)
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
         # Rebuild the same targets the gate checks. A plain `ninja` builds the default target,
@@ -891,11 +925,12 @@ def main(argv: list[str]) -> int:
     try:
         rc = gate()
     except SystemExit as exc:
+        preserve_evidence("solo")
         restore(snap)
         # The build artefacts still describe the rejected units; rebuild them so the tree
         # is left exactly as it was found.
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
-        subprocess.run(["ninja", "-j", "8"], cwd=ROOT, capture_output=True)
+        subprocess.run(["ninja", "-j", "8", *link_targets()], cwd=ROOT, capture_output=True)
         print("  rolled back the staged units after a failed gate", flush=True)
         raise exc
     if rc == 0:

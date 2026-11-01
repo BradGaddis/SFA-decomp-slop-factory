@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Index every reconstruction candidate on the box by the symbol it can possibly match.
+
+The recall lanes name their scratch files after the unit they were lifted from, but each lane
+labels them differently (`main__<unit>.c`, `lf_<unit>_main__<unit>_<hash>.cp`, `sc_<unit>.c`,
+`<unit>.c`), so matching `Path.stem == unit` - what `tools/extab_recall.py` used to do - found
+almost nothing outside the handful of waves that happened to use the bare name. A source is a
+candidate for a unit when it defines the unit's symbol, whatever the file is called.
+
+This tool builds that map: key -> candidate file -> content hash, where a key is either the
+8-hex-digit function address found in the file name or `#<hash>` content fingerprint, and the
+content scan catches bodies stored under a generic name (`scratch/cand/u7.c`). Content is hashed
+so a body copied by ten waves is compiled once.
+
+    python3 tools/extab_index.py --out /var/tmp/w_extab3/index.db \
+        --roots /var/tmp build/scratch scratch/cand
+
+Writes two tables: `cand(key, path, sha, mtime)` and `key_unit(key, module, unit)` for every
+queue row the key can serve.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "scratch" / "data" / "project.db"
+FN_IN_NAME = re.compile(r"(?:fn|tu)_([0-9A-Fa-f]{8})")
+FN_IN_BODY = re.compile(r"\b(?:fn|auto_fn|auto_tu)_([0-9A-Fa-f]{8})\b")
+STEM_OK = re.compile(r"^(?:[A-Za-z0-9_]+)$")
+SKIP_DIR = ("/obj/", "/__pycache__/", "/.git/")
+SCHEMA = """
+drop table if exists cand;
+create table cand (key text, path text, sha text, mtime real, bytes int);
+create index cand_key on cand(key);
+create index cand_sha on cand(sha);
+"""
+
+
+def keys_for(path: Path, text: str) -> set[str]:
+    keys: set[str] = set()
+    stem = path.stem
+    keys.add(stem)
+    for m in FN_IN_NAME.finditer(stem):
+        keys.add(m.group(1).upper())
+    # Bodies written under a generic name still name the symbol they came from.
+    for m in FN_IN_BODY.finditer(text[:4000]):
+        keys.add(m.group(1).upper())
+    return keys
+
+
+def walk(roots: list[str]) -> int:
+    out = sqlite3.connect(os.environ.get("IDX", "/var/tmp/w_extab3/index.db"))
+    out.executescript(SCHEMA)
+    rows = []
+    seen = 0
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, dirs, files in os.walk(root):
+            if any(s in dirpath + "/" for s in SKIP_DIR):
+                continue
+            dirs[:] = [d for d in dirs if d not in ("obj", "__pycache__", ".git", "node_modules")]
+            for f in files:
+                if not f.endswith((".c", ".cp", ".cpp")):
+                    continue
+                p = Path(dirpath) / f
+                try:
+                    raw = p.read_bytes()
+                except OSError:
+                    continue
+                seen += 1
+                text = raw.decode("utf-8", "replace")
+                sha = hashlib.sha256(raw).hexdigest()
+                mtime = p.stat().st_mtime
+                for k in keys_for(p, text):
+                    rows.append((k, str(p), sha, mtime, len(raw)))
+                if len(rows) > 200000:
+                    out.executemany("insert into cand values (?,?,?,?,?)", rows)
+                    rows.clear()
+    if rows:
+        out.executemany("insert into cand values (?,?,?,?,?)", rows)
+    out.commit()
+    out.close()
+    return seen
+
+
+def map_units(idx: str) -> int:
+    con = sqlite3.connect(DB)
+    units = con.execute("select module, unit from queue").fetchall()
+    con.close()
+    out = sqlite3.connect(idx)
+    out.execute("drop table if exists key_unit")
+    out.execute("create table key_unit (key text, module text, unit text)")
+    n = 0
+    for module, unit in units:
+        keys = {unit}
+        for m in FN_IN_NAME.finditer(unit):
+            keys.add(m.group(1).upper())
+        out.executemany("insert into key_unit values (?,?,?)",
+                        [(k, module, unit) for k in keys])
+        n += 1
+    out.commit()
+    out.close()
+    return n
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="/var/tmp/w_extab3/index.db")
+    ap.add_argument("--roots", nargs="*",
+                    default=["/var/tmp", "build/scratch", "scratch/cand"])
+    ap.add_argument("--skip-map", action="store_true")
+    args = ap.parse_args(argv)
+    os.environ["IDX"] = args.out
+    seen = walk([str(ROOT / r) if not r.startswith("/") else r for r in args.roots])
+    units = 0 if args.skip_map else map_units(args.out)
+    con = sqlite3.connect(args.out)
+    files = con.execute("select count(distinct path) from cand").fetchone()[0]
+    shas = con.execute("select count(distinct sha) from cand").fetchone()[0]
+    pairs = con.execute("select count(*) from (select distinct c.sha, k.unit from cand c "
+                        "join key_unit k on k.key=c.key)").fetchone()[0]
+    print(f"{seen} source files read, {files} indexed, {shas} distinct bodies, "
+          f"{pairs} distinct (unit, body) pairs, {units} units mapped")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
