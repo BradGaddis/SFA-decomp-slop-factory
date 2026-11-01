@@ -334,6 +334,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--db", default="", help="sqlite file for every measured score")
     ap.add_argument("--jobs", type=int, default=12)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--max-srcs", type=int, default=6,
+                    help="bodies to score per unit, newest first (0 = every body). The cap "
+                         "is how a body that ranks 7th or worse is never measured: four of "
+                         "the units this lane closed had their exact body there")
     ap.add_argument("--min-size", type=int, default=0,
                     help="only units whose text size is >= this (chunking aid)")
     ap.add_argument("--max-size", type=int, default=1 << 30)

@@ -76,15 +76,27 @@ OPT_SUBOPTIONS = {
 }
 
 
+OPT_LEVELS = {"0", "1", "2", "3", "4"}
+
+
 def check_flags(extra: list[str]) -> list[str]:
-    """Reject flags mwcc would silently ignore. Returns the same list for chaining."""
+    """Reject flags mwcc would silently ignore. Returns the same list for chaining.
+
+    -opt takes a *comma-separated list*, so `-opt speed,level=3,nocommonsubs` is one
+    valid argument and validating only its first word would pass an invalid tail:
+    every word is checked, and a level outside 0-4 is rejected here rather than
+    silently clamped.
+    """
     problems = []
     for i, token in enumerate(extra):
         if token == "-opt" and i + 1 < len(extra):
-            sub = extra[i + 1].split("=")[0]
-            if sub not in OPT_SUBOPTIONS:
-                problems.append(f"-opt {extra[i + 1]}: not a Metrowerks option "
-                                f"(the compiler prints 'Unknown option' and exits 0)")
+            for word in extra[i + 1].split(","):
+                sub, _, val = word.partition("=")
+                if sub not in OPT_SUBOPTIONS:
+                    problems.append(f"-opt {extra[i + 1]}: {sub!r} is not a Metrowerks option "
+                                    f"(the compiler prints 'Unknown option' and exits 0)")
+                elif sub == "level" and val and val not in OPT_LEVELS:
+                    problems.append(f"-opt {extra[i + 1]}: level must be 0-4, not {val!r}")
     if problems:
         raise ValueError("; ".join(problems))
     return extra
