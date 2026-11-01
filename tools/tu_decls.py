@@ -80,6 +80,9 @@ CLASSES = {
     "S1": ("static-vs-extern", "fatal"),
     "D2": ("dup-def-differing", "fatal"),
     "D1": ("dup-def-identical", "fix"),
+    "U1": ("use-adjusted", "fix"),
+    "A2": ("def-return-aligned", "fix"),
+    "C1": ("call-site-cast", "fix"),
     "R1": ("recipe", "report"),
 }
 
@@ -212,12 +215,13 @@ def join_type(token_list: list[str]) -> str:
         t = t[:-1]
     out = ""
     for x in t:
-        if x == "*":
-            out += "*"
-        elif x in "(),":
+        if x in ("*", "(", ")", ","):
             out += x
+        elif x == ".":                      # `...` is three tokens, not a spacing gap
+            out += "."
         else:
-            out = out + (" " if out and not out.endswith("*") else "") + x
+            glue = "" if (not out or out[-1] in "*(,.") else " "
+            out += glue + x
     return out.strip()
 
 
@@ -570,7 +574,8 @@ class Reconciler:
         rank = func_rank if decls[0].kind == "func" else obj_rank
         best, losers = pick(decls, rank)
         # a definition elsewhere in the tree outranks a ranking
-        if decls[0].kind == "func" and name in self.project:
+        disagree = len({d.key() for d in decls}) > 1
+        if decls[0].kind == "func" and name in self.project and disagree:
             want = self.project[name]
             agrees = [d for d in decls if (d.ret, tuple(d.params)) == want]
             if agrees:
@@ -693,6 +698,71 @@ def needs_prototype(members: list[Member], canon: Decl) -> bool:
     return False
 
 
+def adapt_uses(text: str, rc: Reconciler, m: "Member") -> str:
+    """Rewrite a member's uses to the reconciled type of an extern object.
+
+    A member that declared `f32 x` and read `x` must read `x[0]` once the TU's
+    declaration is `f32 x[]`. Both are the same `lwz` at the same address, so the
+    member's bytes are unchanged; without the rewrite the member stops compiling.
+    This is the object analogue of "every caller is adjusted to the real
+    prototype", and it is counted (U1) so a wave can see it happened.
+    """
+    for name, sym in rc.by_symbol.items():
+        canon = sym.get("canon") or sym.get("prototype")
+        if canon is None or canon.kind != "object" or not (canon.dims or canon.stars):
+            continue
+        own = [d for d in sym["decls"] + sym["defs"] if d.member == m.stem]
+        if not own or any((d.dims or d.stars) for d in own):
+            continue
+        # `&x` (address of a scalar) and `x` (its value) both become `x` and
+        # `x[0]` once the TU declares `x[]`: same address, same load.
+        pat = re.compile(r"(&)\s*\b%s\b(?!\s*[\[.(])|"
+                         r"(?<![\w.>&*])\b%s\b(?!\s*[\[.(])"
+                         % (re.escape(name), re.escape(name)))
+
+        def repl(m, n=name):
+            return n if m.group(1) else f"{n}[0]"
+
+        new, n = pat.subn(repl, text)
+        if n:
+            text = new
+            rc.add("U1", name, [m.stem, canon.member], [name, f"{name}[0]"],
+                   canon.member, f"{n} use(s) in {m.stem} adjusted to "
+                                 f"{canon.sig()}")
+    return text
+
+
+def align_return(text: str, d: Decl, rc: Reconciler, m: "Member") -> str:
+    """Give a definition the return type the TU's prototype for its callee has.
+
+    m2c infers a function's return type from how *it* uses the call, so two
+    members that return the same callee disagree (`s32 f()` here, `f32 f()`
+    there) while the callee has one prototype. The disagreement compiles and is
+    silently 12 bytes of `fctiwz/stfd/lwz`; the per-member byte verdict is what
+    exposes it, and this is the repair. The definition's own bytes are unchanged
+    when the verdict stays exact.
+    """
+    for name, sym in rc.by_symbol.items():
+        canon = sym.get("canon") or sym.get("prototype")
+        if canon is None or canon.kind != "func" or canon.name == d.name:
+            continue
+        if not re.search(r"\breturn\s+%s\s*\(" % re.escape(name), text):
+            continue
+        if canon.ret == d.ret:
+            continue
+        head_end = text.index("{")
+        head = text[:head_end]
+        new_head = re.sub(r"(?<![\w*])%s(?=\s)" % re.escape(d.ret), canon.ret,
+                          head, count=1)
+        if new_head == head:
+            continue
+        rc.add("A2", d.name, [m.stem, canon.member],
+               [f"{d.ret} {d.name}(...)", f"{canon.ret} {d.name}(...)"], m.stem,
+               f"return type aligned to {name}'s prototype: {canon.ret}")
+        return new_head + text[head_end:]
+    return text
+
+
 def decl_text(d: Decl) -> str:
     """Render the winning declaration of a symbol as one C declaration."""
     attrs = (" ".join(d.attrs) + " ") if d.attrs else ""
@@ -706,7 +776,8 @@ def decl_text(d: Decl) -> str:
     return f"{attrs}{storage}{qual}{d.base}{'*' * d.stars} {d.name}{dims};"
 
 
-def emit(members: list[Member], rc: Reconciler, header: str = "") -> str:
+def emit(members: list[Member], rc: Reconciler, header: str = "",
+         align: bool = True, drop: set[str] | None = None) -> str:
     out: list[str] = []
     if header:
         out.extend(header.rstrip().splitlines())
@@ -768,9 +839,13 @@ def emit(members: list[Member], rc: Reconciler, header: str = "") -> str:
                 continue        # hoisted, one per symbol
             d = item
             s = rc.by_symbol.get(d.name) or {}
+            text = adapt_uses(d.text, rc, m)
+            if align and d.kind == "func":
+                text = align_return(text, d, rc, m)
             if s.get("dedupe") and d is not s.get("canon"):
                 continue
-            text = d.text
+            if drop and d.name in drop:
+                continue
             if s.get("dedupe") is False and d is not s.get("canon"):
                 renamed[d.name] = renamed.get(d.name, 1) + 1
                 text = re.sub(r"\b%s\b" % re.escape(d.name),
@@ -779,6 +854,86 @@ def emit(members: list[Member], rc: Reconciler, header: str = "") -> str:
             out.append("")
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
     return text
+
+
+# ------------------------------------------------------------- call-site repair
+ERR_LINE = re.compile(r"^#\s+(\d+): (.*)$")
+CARE = re.compile(r"^#\s+Error:.*?(\^)")
+
+
+def parse_casts(log: str, text: str) -> list[tuple[int, int, str]]:
+    """(line, column, type) for every "illegal implicit conversion" mwcc reports.
+
+    mwcc prints the offending source line and a caret aligned under the argument,
+    then the message - sometimes wrapped over two `#` lines.
+    """
+    lines = log.splitlines()
+    out = []
+    for i, line in enumerate(lines):
+        m = ERR_LINE.match(line)
+        if not m:
+            continue
+        lineno = int(m.group(1))
+        src = m.group(2)
+        if i + 1 >= len(lines):
+            continue
+        care = CARE.match(lines[i + 1])
+        if not care:
+            continue
+        msg = []
+        j = i + 1
+        while j < len(lines) and (lines[j].lstrip().startswith("#") or not lines[j].strip()):
+            msg.append(lines[j].lstrip("# ").rstrip())
+            j += 1
+            if j - i > 6:
+                break
+        text_msg = " ".join(msg)
+        mm = re.search(r"conversion from '([^']*)' to '?([^']*)'?", text_msg)
+        if not mm:
+            continue
+        target = mm.group(2).strip()
+        col = care.start(1) - m.start(2)
+        if not target or col < 0 or col > len(src):
+            continue
+        out.append((lineno, col, target))
+    return out
+
+
+def repair_casts(text: str, path: Path, obj: Path, compiler: str, flags: list[str],
+                 rc: Reconciler, max_rounds: int = 12) -> tuple[str, bool, list[str]]:
+    """Insert the casts a caller needs once the declaration is the TU's real one.
+
+    A member was written against its own guess ("this function takes a `void*`"),
+    so its call site passes an argument the real prototype rejects. The compiler
+    says exactly where and to what; inserting the cast is what adjusting the
+    caller means, and the per-member byte verdict still has to agree.
+    """
+    casted: list[str] = []
+    seen: set = set()
+    for _round in range(max_rounds):
+        path.write_text(text)
+        ok, log = M.build(path, obj, compiler, flags)
+        if ok:
+            return text, True, casted
+        fixes = parse_casts(log, text)
+        todo = [f for f in fixes if f not in seen]
+        if not todo:
+            return text, False, casted
+        body = text.split("\n")
+        for lineno, col, target in sorted(set(todo), reverse=True):
+            seen.add((lineno, col, target))
+            if not (1 <= lineno <= len(body)):
+                continue
+            line = body[lineno - 1]
+            if col > len(line):
+                continue
+            cast = f"({target})"
+            body[lineno - 1] = line[:col] + cast + line[col:]
+            casted.append(f"line {lineno}: {cast}")
+            rc.add("C1", f"line {lineno}", [""], [line.strip()[:70]],
+                   "", f"inserted {cast} at column {col}")
+        text = "\n".join(body)
+    return text, True, casted
 
 
 # ----------------------------------------------------------------------- verify
@@ -886,7 +1041,8 @@ def recipe_candidates(units: list[str]) -> list[tuple[str, list[str]]]:
     return out
 
 
-def merge(units: list[str], project=None, prefs=None, header: str = ""):
+def merge(units: list[str], project=None, prefs=None, header: str = "",
+          align: bool = True, drop=None):
     members, missing = [], []
     for u in units:
         module, _, stem = u.rpartition(":")
@@ -897,11 +1053,77 @@ def merge(units: list[str], project=None, prefs=None, header: str = ""):
             members.append(Member(module or "main", stem, p))
     rc = Reconciler(members, project, prefs)
     rc.run()
-    text = emit(members, rc, header)
+    text = emit(members, rc, header, align, drop)
     info = {"missing": missing, "conflicts": [c.as_dict() for c in rc.conflicts],
             "fatal": rc.fatal, "ambiguous": rc.ambiguous,
             "members": [m.stem for m in members]}
-    return text, info
+    return text, info, rc
+
+
+def _members(units: list[str]) -> list["Member"]:
+    out = []
+    for u in units:
+        module, _, stem = u.rpartition(":")
+        p = source_of(module or "main", stem)
+        if p:
+            out.append(Member(module or "main", stem, p))
+    return out
+
+
+def _rc(units: list[str], project) -> Reconciler:
+    rc = Reconciler(_members(units), project)
+    rc.run()
+    return rc
+
+
+def dead_statics(members: list["Member"], rc: Reconciler) -> list[str]:
+    """Static definitions nothing in the joined TU reaches.
+
+    The mbg members carry `static const u32 tail[1]` plus `use_tail` purely to
+    pad one split unit's private copy of the TU's pool: the neighbour owns the
+    same value, so in the joined TU they are a second copy and shift every later
+    pool displacement by 4 - invisible in the source, one byte in the object.
+    A `.text`-pinned static is never dead: its bytes are part of the reference.
+    Dropping is only a candidate; the byte verdict decides.
+    """
+    items = [(m, k, t) for m in members for k, t in m.seq]
+    live: set[str] = set()
+
+    def sym_of(k, t):
+        return t if k in ("decl", "def", "type") else None
+
+    def body(k, t):
+        if k in ("decl", "def"):
+            return t.text
+        return t if isinstance(t, str) else ""
+
+    expanded: set[str] = set()
+    for m, k, t in items:
+        d = sym_of(k, t)
+        if d is not None and getattr(d, "static", False):
+            continue
+        live |= {x for x in re.findall(r"[A-Za-z_]\w*", body(k, t))}
+    changed = True
+    while changed:
+        changed = False
+        for m, k, t in items:
+            d = sym_of(k, t)
+            if d is None or not getattr(d, "static", False) or d.name in expanded:
+                continue
+            if d.name not in live:
+                continue
+            expanded.add(d.name)
+            live |= {x for x in re.findall(r"[A-Za-z_]\w*", d.text)}
+            changed = True
+    out = []
+    for m, k, t in items:
+        d = sym_of(k, t)
+        if d is None or k != "def" or not d.static or d.name in live:
+            continue
+        if d.section == ".text" or d.name in out:
+            continue
+        out.append(d.name)
+    return out
 
 
 def summarise(conflicts: list[dict]) -> dict:
@@ -920,7 +1142,7 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
         cands = [(compiler, list(flags or fl))]
     elif flags:
         cands = [(comp, list(flags))]
-    text, info = merge(units, project, None, header)
+    text, info, mrc = merge(units, project, None, header)
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = units[0].rpartition(":")[2]
     src = out_dir / f"{stem}.c"
@@ -930,6 +1152,18 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
               "fatal": info["fatal"], "conflicts": info["conflicts"],
               "classes": summarise(info["conflicts"]),
               "recipe_conflict": len({r.split(" ", 1)[1] for r in recipes}) > 1}
+    if do_score:
+        # A merged source that does not compile is a caller disagreeing with the
+        # TU's real prototype, not a wrong picture of the TU: let the compiler say
+        # where, insert the cast, and keep going.
+        text, ok, casted = repair_casts(text, src,
+                                        OUT / "obj" / f"{stem}_probe.o",
+                                        cands[0][0], cands[0][1], mrc)
+        if casted:
+            src.write_text(text)
+            report["conflicts"] = [c.as_dict() for c in mrc.conflicts]
+            report["classes"] = summarise(report["conflicts"])
+            info["conflicts"] = report["conflicts"]
     if not do_score:
         return report
     # One compiler/flag recipe belonged to the whole TU. Try every recipe a
@@ -948,29 +1182,54 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
     comp, fl = best_recipe
     report.update({"score": score, "compiler": comp, "flags": fl,
                    "recipes_tried": [f"{c} {' '.join(f)}" for c, f in cands]})
-    if search and score.get("compiled") and not score.get("all_exact") \
-            and info["ambiguous"]:
-        variants: list[dict] = []
-        for sym in info["ambiguous"][:3]:
-            variants.append({sym: 1})
-        if len(info["ambiguous"]) <= 3:
-            for combo in itertools.product([0, 1], repeat=len(info["ambiguous"])):
+    if search and score.get("compiled") and not score.get("all_exact"):
+        # Every equal-rank conflict is a coin the byte verdict can flip, and the
+        # definition-return alignment is a coin too: try them independently,
+        # then in combination, and keep the first variant that is byte-exact for
+        # every member. A wrong pick shows up as one member differing.
+        variants: list[tuple[dict, bool, frozenset]] = [({}, False, frozenset())]
+        syms = info["ambiguous"][:3]
+        members = _members(units)
+        dead = dead_statics(members, _rc(units, project))
+        if dead:
+            variants.append(({}, True, frozenset(dead)))
+        for name in dead:
+            variants.append(({}, True, frozenset([name])))
+        drops = dead
+        for sym in syms:
+            variants.append(({sym: 1}, True, frozenset()))
+            for name in drops:
+                variants.append(({sym: 1}, True, frozenset([name])))
+        if 1 < len(syms) <= 3:
+            for combo in itertools.product([0, 1], repeat=len(syms)):
                 if any(combo):
-                    variants.append({s: c for s, c in zip(info["ambiguous"], combo)})
+                    variants.append(({s: c for s, c in zip(syms, combo)}, True,
+                                     frozenset()))
+        seen: set = set()
         tried = []
-        for n, prefs in enumerate(variants, 1):
-            t2, i2 = merge(units, project, prefs, header)
+        for n, (prefs, align, drop) in enumerate(variants, 1):
+            key = (tuple(sorted(prefs.items())), align, tuple(sorted(drop)))
+            if key in seen:
+                continue
+            seen.add(key)
+            t2, i2, rc2 = merge(units, project, prefs, header, align, set(drop))
+            t2, _ok2, _c2 = repair_casts(t2, out_dir / f"{stem}_v{n}.c",
+                                         OUT / "obj" / f"{stem}_v{n}_probe.o",
+                                         comp, fl, rc2)
+            i2["conflicts"] = [c.as_dict() for c in rc2.conflicts]
             v = out_dir / f"{stem}_v{n}.c"
             v.write_text(t2)
             s2 = score_members(units, v, comp, fl, tag=f"v{n}")
-            tried.append({"prefs": prefs, "src": str(v), "exact": s2.get("exact"),
+            tried.append({"prefs": prefs, "align": align, "drop": sorted(drop),
+                          "src": str(v), "exact": s2.get("exact"),
                           "all_exact": s2.get("all_exact")})
             if s2.get("all_exact"):
                 src.write_text(t2)
                 report.update({"source": str(src), "score": s2,
                                "conflicts": i2["conflicts"],
                                "classes": summarise(i2["conflicts"]),
-                               "search": {"won": prefs, "tried": tried}})
+                               "search": {"won": prefs, "align": align,
+                                          "drop": sorted(drop), "tried": tried}})
                 break
         report.setdefault("search", {"won": None, "tried": tried})
     if write_splits:
@@ -1038,6 +1297,10 @@ def show(report: dict) -> None:
     for r in s["members"]:
         print(f"  {r['unit']:28s} {r['bytes']:5d}B  "
               f"{'exact' if r['exact'] else str(r['pct']) + '%'}")
+    if report.get("search", {}).get("won") is not None or report.get("search", {}).get("drop"):
+        w = report["search"]
+        print(f"  search: prefs={w.get('won')} align={w.get('align')} "
+              f"drop={w.get('drop')} after {len(w.get('tried') or [])} variant(s)")
     print("  joined TU: " + ("EXACT" if s["all_exact"] else
                             f"{s['exact']}/{s['total']} exact "
                             f"({s['text_len']}B vs {s['want_len']}B)"))
