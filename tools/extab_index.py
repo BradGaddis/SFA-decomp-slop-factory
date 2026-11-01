@@ -31,7 +31,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "scratch" / "data" / "project.db"
 FN_IN_NAME = re.compile(r"(?:fn|tu)_([0-9A-Fa-f]{8})")
-FN_IN_BODY = re.compile(r"\b(?:fn|auto_fn|auto_tu)_([0-9A-Fa-f]{8})\b")
+# The body scan has to find the symbol a file *defines*, not one it calls. Waves store a
+# lift under a generic name (`/var/tmp/d14c/out/v_t3_03531.c`), which is why the content scan
+# exists at all - but a body that calls fn_801AA304 is not a candidate for fn_801AA304, and
+# indexing callers made that unit claim 46,689 "bodies" (946k of the 1.13M pairs in the queue,
+# all of them bodies for other functions). Requiring the symbol to sit at the head of a
+# declaration, with no ';' after it on the line, keeps definitions and drops callers and
+# prototypes.
+FN_IN_BODY = re.compile(
+    r"^[ \t]*(?![ \t]*(?:return|if|while|for|else|case|sizeof|switch|do)\b)"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*[ \t\*]+|\*[ \t]*)*"
+    r"\b(?:fn|auto_fn|auto_tu)_([0-9A-Fa-f]{8})\b[^;\n]*$", re.M)
 STEM_OK = re.compile(r"^(?:[A-Za-z0-9_]+)$")
 SKIP_DIR = ("/obj/", "/__pycache__/", "/.git/")
 SKIP_ROOTS: list[str] = []
@@ -60,7 +70,7 @@ def keys_for(path: Path, text: str) -> set[str]:
     for m in FN_IN_NAME.finditer(stem):
         keys.add(m.group(1).upper())
     # Bodies written under a generic name still name the symbol they came from.
-    for m in FN_IN_BODY.finditer(text[:4000]):
+    for m in FN_IN_BODY.finditer(text[:8000]):
         keys.add(m.group(1).upper())
     return keys
 

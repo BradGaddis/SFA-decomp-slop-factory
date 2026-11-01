@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS lift_prelude (
     cluster   TEXT NOT NULL,
     unit      TEXT NOT NULL,
     mode      TEXT NOT NULL,
+    tag       TEXT NOT NULL DEFAULT '',
     ctx       TEXT NOT NULL,
     compiler  TEXT,
     flags     TEXT,
@@ -85,7 +86,7 @@ CREATE TABLE IF NOT EXISTS lift_prelude (
     err       TEXT,
     src       TEXT,
     ts        REAL NOT NULL,
-    PRIMARY KEY (cluster, unit, mode)
+    PRIMARY KEY (cluster, unit, mode, tag)
 );
 CREATE TABLE IF NOT EXISTS lift_prelude_cluster (
     cluster   TEXT PRIMARY KEY,
@@ -288,8 +289,8 @@ def prelude_decls(text: str) -> tuple[dict[str, str], dict[str, str]]:
     return objs, funcs
 
 
-def apply_prelude(text: str, prelude_text: str,
-                  parts: str = "all") -> tuple[str, list[str]]:
+def apply_prelude(text: str, prelude_text: str, parts: str = "all",
+                  adjust: bool = False) -> tuple[str, list[str]]:
     """Compile the lifted body against the prelude's declarations.
 
     m2c treats a context declaration as already in scope, so a symbol the prelude
@@ -297,6 +298,11 @@ def apply_prelude(text: str, prelude_text: str,
     declared in the output - which autofix then "repairs" into `extern u32 lbl_x;`
     and the unit stops compiling. The prelude's declaration is the one that must
     reach the object, so it replaces whatever the lift emitted for that symbol.
+
+    `adjust` additionally rewrites the *uses* to match (the edit tu_decls records
+    as U1: same address, same load). It is off by default because an array
+    decays into an argument, and a blind rewrite there is a guess; the caller
+    turns it on only when the declaration-only body does not compile.
     """
     objs, funcs = prelude_decls(prelude_text)
     if parts != "all":
@@ -323,7 +329,35 @@ def apply_prelude(text: str, prelude_text: str,
             head = kept[:i + 1]
             kept = kept[i + 1:]
             break
-    text = "\n".join(head + [""] + add + kept).rstrip() + "\n"
+    body = "\n".join(kept)
+    if not adjust:
+        text = "\n".join(head + [""] + add + [body]).rstrip() + "\n"
+        return re.sub(r"\n{3,}", "\n\n", text), notes
+    # The declaration decides how the *use* has to read. m2c typed the symbol
+    # from the instruction alone, so a pool literal the prelude declares
+    # `const f32 x[]` is used as `x` and a scalar one as `*x`. Adjusting the use
+    # is the same edit tu_decls records as U1: same address, same load, and
+    # without it the body does not compile against the TU's real declaration.
+    for name, decl in objs.items():
+        if not re.search(rf"\b{re.escape(name)}\b", body):
+            continue
+        if "[" in decl:
+            pat = re.compile(r"(&)\s*\b%s\b(?!\s*[\[.(])|"
+                             r"(?<![\w.>&*])\b%s\b(?!\s*[\[.(])"
+                             % (re.escape(name), re.escape(name)))
+
+            def repl(m, n=name):
+                return n if m.group(1) else f"{n}[0]"
+
+            body, n = pat.subn(repl, body)
+            if n:
+                notes.append(f"{name}: {n} use(s) read as {name}[0]")
+        else:
+            pat = re.compile(r"\*\s*(?:\(\s*)?\b%s\b(?!\s*[\[.(])" % re.escape(name))
+            body, n = pat.subn(name, body)
+            if n:
+                notes.append(f"{name}: {n} deref(s) dropped (scalar in the prelude)")
+    text = "\n".join(head + [""] + add + [body]).rstrip() + "\n"
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text, notes
 
@@ -414,62 +448,69 @@ def score_text(module: str, stem: str, src: Path, quick: bool = False) -> dict:
 
 # ------------------------------------------------------------------ driver
 def one(job: dict) -> list[dict]:
-    """Lift and score one unit in one mode. Returns one row per mode."""
+    """Lift, adapt and score one unit in one mode. Returns one row per mode."""
     module, _, stem = job["unit"].rpartition(":")
     module = module or "main"
-    work = OUT / "work" / f"{module}__{stem}"
+    # One directory per (unit, mode): the modes of one unit run concurrently in
+    # the pool, and a shared scratch path has a probe file from one mode overwrite
+    # the other's mid-compile (which reads as "does not compile").
+    work = OUT / "work" / f"{module}__{stem}" / job["mode"]
     work.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MWCC_TMP", str(OUT / "tmp"))
     ctx = Path(job["ctx"])
     pre_text = Path(job["prelude"]).read_text() if job.get("use_prelude") else ""
     parts = job.get("parts", "all")
+    stem_base = f"{job['cluster'].replace(':', '_')}__{stem}"
 
-    def variant(text: str) -> str:
+    def variant(text: str, adjust: bool) -> str:
         if not text:
             return ""
         if pre_text:
-            text, _ = apply_prelude(text, pre_text, parts)
+            text, _ = apply_prelude(text, pre_text, parts, adjust)
         if job.get("do_rewrite") and pre_text:
             t2, notes = rewrite(text, pre_text, stem, parts)
             if notes:
                 text = t2
         return text
 
-    base = variant(lift(module, stem, ctx, work))
+    def compiles(text: str, tag: str) -> bool:
+        p = work / f"{stem_base}__{tag}.c"
+        p.write_text(text)
+        ok, _log = M.build(p, p.with_suffix(".o"), "GC/1.3", ["-O4,p"])
+        return ok
+
+    def put(text: str, tag: str) -> Path:
+        p = work / f"{job['mode']}.c" if tag == "a" else work / f"{job['mode']}_{tag}.c"
+        p.write_text(text)
+        return p
+
+    base = lift(module, stem, ctx, work)
     if not base:
         return [dict(cluster=job["cluster"], unit=job["unit"], mode=job["mode"],
                      ctx=str(ctx), pct=0.0, exact=0, built=0,
                      err="lift failed (m2c produced no body)")]
-    src = work / f"{job['mode']}.c"
-    src.write_text(base)
-    # A candidate that does not compile cannot be measured, and m2c's structured
-    # reconstruction is the usual reason (a `sp` pseudo-variable it cannot type).
-    # The goto-shaped body is the same machine code with the frame spelled out,
-    # so it is the second attempt - but it is only taken when the first fails,
-    # because the structured body is the one the tree should carry.
-    tries = [base]
-    if not M.build(src, src.with_suffix(".probe.o"), "GC/1.3", ["-O4,p"])[0]:
-        fixed = M.autofix_compile(base, work=work / f"_autofix_{job['mode']}")
-        if fixed and fixed != base:
-            tries.insert(0, fixed)
-        alt = variant(lift(module, stem, ctx, work, gotos=True))
-        if alt and alt != base:
-            gsrc = work / f"{job['mode']}_g.c"
-            gsrc.write_text(alt)
-            ok, _log = M.build(gsrc, gsrc.with_suffix(".o"), "GC/1.3", ["-O4,p"])
-            if ok:
-                tries.insert(0, alt)
-    best = None
-    for n, text in enumerate(tries):
-        path = src if n == 0 else work / f"{job['mode']}_v{n}.c"
-        path.write_text(text)
-        r = score_text(module, stem, path)
-        if best is None or r.get("pct", 0) > best.get("pct", 0):
-            best = r
-            src = path
-        if best.get("exact"):
-            break
-    r = best
+    # The structured body is what the tree should carry, so it is tried first and
+    # in preference order. The goto-shaped body is the same machine code with the
+    # frame spelled out and only wins when the structured one cannot be measured.
+    cands: list[tuple[str, str]] = [("a", variant(base, False))]
+    src = put(cands[0][1], "a")
+    if not compiles(cands[0][1], "p0"):
+        for tag, text in (("b", variant(base, True)),):
+            if text and text != cands[0][1]:
+                cands.append((tag, text))
+        g = lift(module, stem, ctx, work, gotos=True)
+        for tag, text in (("g", variant(g, False)), ("ga", variant(g, True))):
+            if text and all(text != c[1] for c in cands):
+                cands.append((tag, text))
+        chosen = next(((t, x) for t, x in cands if compiles(x, f"p{t}")), None)
+        if chosen is None:
+            fixed = M.autofix_compile(cands[0][1], work=work / f"_autofix_{job['mode']}")
+            if fixed:
+                cands.insert(0, ("fix", fixed))
+                src = put(fixed, "fix")
+        else:
+            src = put(chosen[1], chosen[0])
+    r = score_text(module, stem, src)
     out = [dict(cluster=job["cluster"], unit=job["unit"], mode=job["mode"],
                 ctx=str(ctx), pct=r.get("pct", 0.0),
                 exact=int(bool(r.get("exact"))),
@@ -537,16 +578,16 @@ def record_cluster(cluster, module, n, matched, un, info, path) -> None:
     con.close()
 
 
-def record(rows: list[dict]) -> None:
+def record(rows: list[dict], tag: str = "") -> None:
     con = sqlite3.connect(DB)
     con.executescript(SCHEMA)
     now = time.time()
     for r in rows:
         con.execute(
-            "insert or replace into lift_prelude (cluster,unit,mode,ctx,compiler,"
+            "insert or replace into lift_prelude (cluster,unit,mode,tag,ctx,compiler,"
             "flags,pct,exact,reloc_equal,built,first_diff,err,src,ts) "
-            "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (r["cluster"], r["unit"], r["mode"], r.get("ctx", ""),
+            "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (r["cluster"], r["unit"], r["mode"], tag, r.get("ctx", ""),
              r.get("compiler", ""), r.get("flags", ""), r.get("pct", 0.0),
              r.get("exact", 0), r.get("reloc_equal", 0), r.get("built", 0),
              r.get("first_diff", ""), r.get("err", ""), r.get("src", ""), now))
@@ -554,10 +595,43 @@ def record(rows: list[dict]) -> None:
     con.close()
 
 
+def write_manifest(path: str, tag: str = "") -> int:
+    """The exact rows of one tag, as an install manifest.
+
+    One command turns a sweep into an install: every row here is a unit that
+    measured byte-exact with equal relocations and no extra sections, which is
+    the bar `install_units` verifies again before it touches the tree.
+    """
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    tag = tag or (con.execute("select max(tag) from lift_prelude").fetchone()[0] or "")
+    rows = con.execute(
+        "select unit, src, compiler, flags from lift_prelude where tag=? and exact=1 "
+        "order by unit", (tag,)).fetchall()
+    out = []
+    for r in rows:
+        src = Path(r["src"])
+        if not src.is_file():
+            print(f"  {r['unit']}: source missing ({src})")
+            continue
+        module, _, stem = r["unit"].rpartition(":")
+        mw = json.loads((CONF / "unit_mw.json").read_text())
+        fl = json.loads((CONF / "unit_flags.json").read_text())
+        out.append({"unit": r["unit"], "src": str(src),
+                    "compiler": r["compiler"] or mw.get(stem) or "GC/1.3",
+                    "flags": (r["flags"].split() if r["flags"] else None)
+                    or fl.get(stem) or ["-O4,p"]})
+    Path(path).write_text(json.dumps(out, indent=1) + "\n")
+    print(f"{len(out)} exact unit(s) -> {path}")
+    return 0
+
+
 def report() -> int:
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
-    rows = con.execute("select * from lift_prelude").fetchall()
+    tag = con.execute("select max(tag) from lift_prelude").fetchone()[0] or ""
+    rows = con.execute("select * from lift_prelude where tag=?", (tag,)).fetchall()
+    print(f"# tag={tag}")
     if not rows:
         print("no rows")
         return 0
@@ -578,7 +652,9 @@ def report() -> int:
     for k in sorted(by):
         b = by[k]
         lines.append(f"{k[0]:6s} {k[1]:12s} n={b['n']:4d} built={b['built']:4d} "
-                     f"mean={b['sum'] / b['n']:5.1f} >=60={b['ge60']:3d} "
+                     f"mean={b['sum'] / b['n']:5.1f} "
+                     f"mean|built={b['sum'] / max(b['built'], 1):5.1f} "
+                     f">=60={b['ge60']:3d} "
                      f">=90={b['ge90']:3d} exact={b['exact']:2d}"
                      + (f"  {','.join(b['exact_units'][:4])}" if b["exact"] else ""))
     # the paired delta: one line per (unit, mode pair) that has a blind row
@@ -617,10 +693,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--db", action="store_true")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--manifest", default="", help="write the byte-exact rows of "
+                    "this tag as a tools/install_units.py manifest")
+    ap.add_argument("--tag", default="", help="label this run so a revised pipeline "
+                    "can be compared against the one it replaced")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
+    if a.manifest:
+        return write_manifest(a.manifest, a.tag)
     if a.report:
         return report()
     modes = [m.strip() for m in a.modes.split(",") if m.strip()]
@@ -664,10 +746,10 @@ def main(argv: list[str]) -> int:
                 print(f"  {r['unit']:22s} {r['mode']:12s} "
                       f"{r['pct']:5.1f}% {'exact' if r['exact'] else ''}")
             if a.db and len(rows) >= 40:
-                record(rows)
+                record(rows, a.tag)
                 rows = []
     if rows and a.db:
-        record(rows)
+        record(rows, a.tag)
     if a.json:
         Path(a.json).write_text(json.dumps(rows, indent=1))
     print(f"{len(jobs)} lifts in {time.time() - t0:.0f}s")
