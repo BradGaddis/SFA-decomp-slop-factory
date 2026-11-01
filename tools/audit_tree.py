@@ -69,15 +69,16 @@ def check(item, mw, flags, post) -> dict:
         for prefix in (f"build/GF7E01/src/", f"build/GF7E01/{module}/src/"):
             cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
         subprocess.run(cmd, shell=True, capture_output=True, cwd=ROOT, check=False)
-    # install_units.verify always runs autopost (private jump table / pool constant retarget);
-    # an audit that skips it reports a relocation difference the build would have fixed.
-    autopost = ROOT / "tools" / "autopost.py"
-    autopost_arguments = [sys.executable, str(autopost), str(obj)]
+    # install_units.verify always runs the build's own chain (link_alias then autopost); an
+    # audit that skips it reports a relocation difference the build would have fixed — the
+    # split's names for the SDK's own helpers and the private jump table / pool constant
+    # retargets. Same chain, same verdict.
     retail = M.unit_paths(module, stem)["retail"]
-    if retail.is_file():
-        autopost_arguments.append(str(retail))
-    if autopost.is_file():
-        subprocess.run(autopost_arguments, capture_output=True, cwd=ROOT, check=False)
+    for tool in ("link_alias.py", "autopost.py"):
+        t = ROOT / "tools" / tool
+        if t.is_file():
+            subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                           capture_output=True, cwd=ROOT, check=False)
     r = M.score(module, stem, obj)
     good = bool(r.get("ok")) and bool(r.get("reloc_equal")) and not r.get("extra_sections")
     return {"unit": stem, "module": module, "ok": good, "pct": r.get("pct"),

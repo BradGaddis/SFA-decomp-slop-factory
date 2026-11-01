@@ -31,7 +31,10 @@ def patch(path: Path, align: int) -> list[str]:
     for i in range(shnum):
         base = shoff + i * shentsize
         name_off, sh_type = struct.unpack(">II", blob[base:base + 8])
-        if sh_type != 1:  # SHT_PROGBITS
+        # A NOBITS section (.bss/.sbss) carries an alignment too, and the linker honours it
+        # exactly as for a section with contents: a `.bss` packed at 4 in retail forces the
+        # same placement on the linked section.
+        if sh_type not in (1, 8):  # SHT_PROGBITS, SHT_NOBITS
             continue
         end = blob.index(b"\x00", strtab_off + name_off)
         name = blob[strtab_off + name_off:end].decode()

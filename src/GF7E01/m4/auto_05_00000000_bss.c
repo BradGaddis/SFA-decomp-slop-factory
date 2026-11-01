@@ -1,0 +1,24 @@
+#include "types.h"
+
+u8 __global_destructor_chain[4];
+u8 lbl_8_bss_4C0[8];
+u8 lbl_8_bss_4B8[8];
+u8 lbl_8_bss_4B4[1];
+u8 lbl_8_bss_304[432];
+u8 lbl_8_bss_300[2];
+u8 lbl_8_bss_250[176];
+u8 lbl_8_bss_24C[2];
+u8 lbl_8_bss_3C[528];
+u8 lbl_8_bss_38[1];
+u8 lbl_8_bss_34[4];
+u8 lbl_8_bss_30[4];
+u8 lbl_8_bss_2C[4];
+u8 lbl_8_bss_28[4];
+u8 lbl_8_bss_24[4];
+u8 lbl_8_bss_20[4];
+u8 lbl_8_bss_1C[4];
+u8 lbl_8_bss_18[4];
+u8 lbl_8_bss_14[4];
+u8 lbl_8_bss_10[4];
+u8 lbl_8_bss_8[8];
+u8 lbl_8_bss_0[8];
