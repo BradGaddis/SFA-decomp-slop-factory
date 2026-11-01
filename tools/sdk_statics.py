@@ -362,8 +362,29 @@ def type_closure(stmt: str, decls: dict, order: list[dict]) -> list[dict]:
     return [{"pos": p, "text": t} for p, t in sorted(set(out))]
 
 
-def reloc_pairs(obj: Path, retail: Path) -> tuple[dict[str, str], list[str]]:
-    """Candidate reloc name -> retail reloc name, paired by (section, offset)."""
+def symbol_offset(obj: Path, names: list[str]) -> int:
+    """Offset of the first defined symbol in `names`, or 0."""
+    want = set(names)
+    best = 0
+    for line in subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-sW", str(obj)],
+                               capture_output=True, text=True).stdout.splitlines():
+        p = line.split()
+        if len(p) < 8 or not p[6].isdigit() or p[6] == "0":
+            continue
+        if p[7] in want:
+            val = int(p[1], 16)
+            best = val if not best else min(best, val)
+    return best
+
+
+def reloc_pairs(obj: Path, retail: Path, shift: int = 0) -> tuple[dict[str, str], list[str]]:
+    """Candidate reloc name -> retail reloc name, paired by (section, offset).
+
+    `shift` is the candidate's own start offset for the unit's function. A candidate object can
+    carry reproduced helper bodies above the function it was built for, and pairing from the
+    section start then compares unrelated instructions: the alignment is the *function*, not the
+    section, because retail's split object holds nothing but the function.
+    """
     def table(p: Path) -> dict[tuple[str, int], str]:
         res: dict[tuple[str, int], str] = {}
         cur = ""
@@ -379,6 +400,10 @@ def reloc_pairs(obj: Path, retail: Path) -> tuple[dict[str, str], list[str]]:
                 res[(cur, int(m.group(1), 16) & ~3)] = m.group(5)
         return res
     cand, ret = table(obj), table(retail)
+    if shift:
+        cand = {(s, o - shift): n for (s, o), n in cand.items() if s == ".text" and o >= shift}
+        ret = {(s, o): n for (s, o), n in ret.items() if s != ".text"} | \
+              {(s, o + 0): n for (s, o), n in ret.items() if s == ".text"}
     mapping: dict[str, str] = {}
     problems: list[str] = []
     for key, name in cand.items():
@@ -628,9 +653,13 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             return None
         return name
 
+    def pairs(o: Path) -> tuple[dict[str, str], list[str]]:
+        """Reloc pairing aligned on the unit's function, not the section start."""
+        return reloc_pairs(o, retail, shift=symbol_offset(o, [unit, func]))
+
     def resolve(obj: Path) -> tuple[dict[str, str], list[str]]:
         """Alias map for this compile, filling in anything the aliases need declared."""
-        mapping, problems = reloc_pairs(obj, retail)
+        mapping, problems = pairs(obj)
         keep = {}
         for name, target in mapping.items():
             if name in recipe["alias"]:
@@ -687,7 +716,7 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             # Reproducing its body put 1.8 KB of another unit's code in this unit's .text and
             # measured 1%. Retract the definition so the call is the cross-unit call retail
             # made, and let the alias map bind the name to the retail symbol.
-            mapping, _ = reloc_pairs(obj, retail)
+            mapping, _ = pairs(obj)
             retract = [n for n in func_defs if n in mapping and n != func]
             if retract:
                 for n in retract:
