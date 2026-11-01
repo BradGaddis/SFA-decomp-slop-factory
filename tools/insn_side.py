@@ -59,6 +59,13 @@ def norm(text: str) -> str:
         return op
     if op == "lis":
         return f"lis {args.split(',')[0]}"
+    # `addi rD,rA,-1` and `subi rD,rA,1` are the same word: dtk's listing prints the
+    # subtractive pseudo-op and GNU objdump keeps the addi spelling, so a body that is
+    # byte-identical reported a mismatch on every negative immediate. Canonicalise to
+    # one spelling before comparing; the raw encodings still agree later.
+    m2 = re.fullmatch(r"(r\d+),(r\d+),-(\w+)", args)
+    if m2 and op in ("addi", "cali"):
+        return f"subi {m2.group(1)},{m2.group(2)},{m2.group(3)}"
     # A relocation addend prints as a symbol name in retail's listing but as 0 in
     # the object (objdump without -r), so both spellings collapse to one token:
     # an identifier that is not a register is a symbol reference either way.

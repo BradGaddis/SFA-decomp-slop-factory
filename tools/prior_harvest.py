@@ -91,6 +91,13 @@ WIDE_FLAGSETS = [
     ["-O4,p", "-fp_contract", "off", "-sdata", "0", "-sdata2", "0"],
     ["-O4,p", "-fp_contract", "off", "-opt", "nopeephole"],
     ["-O3,p", "-fp_contract", "off"],
+    # `-opt nopropagation` is what leaves a constant-count loop *unrolled with its entry
+    # test still emitted* (`li r0,0 / cmpwi r0,32 / bge`) and keeps each `p += N` as its
+    # own `addi` instead of folding the whole run into one base plus displacements.
+    # Measured on main:fn_801B99A8 (644 B): the same body is 568 B at -O4,p, 644 B and
+    # 100% under this set. The playbook already recorded the flag for the big
+    # table-initialiser TUs, but the matrix never compiled with it.
+    ["-O4,p", "-opt", "nopropagation"],
     # A space-optimised build is what emits the shared-save prologue family
     # (`stwu / mflr / stw r0,K / addi r11 / bl _savegpr_N`): a 23-compiler sweep of one
     # source under -O4,p/-O3,p/-O2,p produced `_savegpr_28` zero times and -O4,s on

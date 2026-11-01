@@ -179,6 +179,108 @@
  "Hu_IsStub": [
   "-O4,p"
  ],
+ "OSAudioSystem": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
+ "OSMessage": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
+ "OSStopwatch": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
  "OutputData": [
   "-O4,p"
  ],
@@ -2998,6 +3100,9 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800E34B0_text": [
+  "-O4,p"
+ ],
  "auto_fn_800E3DCC_text": [
   "-Cpp_exceptions",
   "on"
@@ -3089,6 +3194,9 @@
  "auto_fn_800EFF88_text": [
   "-Cpp_exceptions",
   "on",
+  "-O4,p"
+ ],
+ "auto_fn_800F156C_text": [
   "-O4,p"
  ],
  "auto_fn_800F29A0_text": [
@@ -3271,6 +3379,11 @@
  "auto_fn_80107DA4_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "auto_fn_801083F0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_80108E94_text": [
   "-O4,p",
@@ -5084,6 +5197,16 @@
   "nopropagation"
  ],
  "fn_801B922C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_801B9734": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_801B99A8": [
   "-O4,p",
   "-opt",
   "nopropagation"
