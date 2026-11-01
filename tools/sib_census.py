@@ -14,12 +14,24 @@ compiler's allocator is deterministic for the same template, so two members that
 came from one written routine also share register homes. Masking them too would
 merge bodies that only agree by accident and cost a compile for each.
 
+Measured over the whole project: whole-function clones are almost exhausted -
+6911 intra-cluster skeleton groups, of which 27 have two or more members
+(28 open members, 13992 B) and *none* has a matched member, so no group carries
+a template; the 5 cross-TU groups that do carry one hold 708 B between them.
+What actually repeats is a statement body inlined several times inside a
+function (5 copies of the same 36-instruction run inside fn_8006900C), which is
+why `--bodies` exists: K-gram windows find 518 clusters with shared bodies,
+19002 shared windows and 271348 redundant bytes.
+
 Output: tables `sib_skel` and `sib_clone` in scratch/data/project.db, one row per
 (cluster, skeleton) with the member list, which members are already matched, and
-how many bytes a template instantiation would buy.
+how many bytes a template instantiation would buy; `sib_body`/`sib_body_stat`
+for the K-gram census; `sib_template` for the cross-TU groups.
 
     python3 tools/sib_census.py --rebuild
     python3 tools/sib_census.py --report --min-members 2 --min-bytes 200
+    python3 tools/sib_census.py --bodies
+    python3 tools/sib_census.py --templates
     python3 tools/sib_census.py --cluster main:auto_fn_80068ABC_text
 """
 from __future__ import annotations
