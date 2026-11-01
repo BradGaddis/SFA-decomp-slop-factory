@@ -59,18 +59,39 @@ def norm(text: str) -> str:
         return op
     if op == "lis":
         return f"lis {args.split(',')[0]}"
+    # A relocation addend prints as a symbol name in retail's listing but as 0 in
+    # the object (objdump without -r), so both spellings collapse to one token:
+    # an identifier that is not a register is a symbol reference either way.
+    args = re.sub(r"(?<![\w])([A-Za-z_]\w*)(?![\w])",
+                  lambda m: m.group(1) if re.fullmatch(r"[rf]\d+|cr\d+", m.group(1)) else "@",
+                  args)
     return f"{op} {args}"
 
 
 def disassemble(obj: Path) -> list[str]:
-    out = subprocess.run([str(OD), "-d", "--no-show-raw-insn", str(obj)],
+    out = subprocess.run([str(OD), "-d", "-r", "--no-show-raw-insn", str(obj)],
                          capture_output=True, text=True).stdout
-    ins = []
+    raw: list[str] = []
+    reloc: list[bool] = []
+    pending: int | None = None   # index of the instruction a reloc belongs to
     for line in out.splitlines():
         m = re.match(r"\s+[0-9a-f]+:\t(.*)", line)
         if m:
-            ins.append(norm(m.group(1)))
-    return ins
+            raw.append(m.group(1))
+            reloc.append(False)
+            pending = len(raw) - 1
+            continue
+        if re.match(r"\s+[0-9a-f]+:\s+R_PPC_", line) and pending is not None:
+            # The object carries a symbol where retail's listing carries a name;
+            # both collapse to the same placeholder so the aligner compares shapes.
+            reloc[pending] = True
+    out_ins = []
+    for text, has in zip(raw, reloc):
+        s = norm(text)
+        if has:
+            s = re.sub(r"0$", "@", s)
+        out_ins.append(s)
+    return out_ins
 
 
 def retail(unit: str) -> list[str]:
