@@ -155,7 +155,7 @@ def reject_asm(units: list[dict]) -> list[dict]:
     conf = CONF / "asm_allowed.json"
     if conf.is_file():
         allowed = json.loads(conf.read_text())
-    keep = []
+    keep, rejected = [], []
     for u in units:
         try:
             text = Path(u["src"]).read_text(errors="replace")
@@ -164,8 +164,25 @@ def reject_asm(units: list[dict]) -> list[dict]:
         names = ASM_RE.findall(text)
         if names and not all(n in allowed for n in names):
             print(f"  reject {u['unit']}: asm block(s) {names} not allow-listed")
+            rejected.append(u)
             continue
         keep.append(u)
+    # stage() already copied these sources, so a rejection that is not unstaged leaves an
+    # unapproved asm block in the tree, where the faithfulness gate fails every later batch
+    # (not just this one) and the cause is a whole bisection away.
+    if rejected:
+        unstage(rejected)
+        # stage() also registered the unit's compiler/flags/post step; those entries would
+        # outlive the rejected source and be read back by audit_tree as if the unit existed.
+        for name in ("unit_mw.json", "unit_flags.json", "unit_post.json"):
+            path = CONF / name
+            if not path.is_file():
+                continue
+            data = json.loads(path.read_text())
+            stems = {u["unit"] for u in rejected}
+            for key in [k for k in data if k in stems or k.rpartition(":")[2] in stems]:
+                del data[key]
+            path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     return keep
 
 
@@ -367,7 +384,7 @@ def verify(units: list[dict]) -> list[dict]:
         if __import__("re").match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", stem):
             tool = ROOT / "tools" / "data_fix.py"
             if tool.is_file():
-                subprocess.run([sys.executable, str(tool), str(obj), stem],
+                subprocess.run([sys.executable, str(tool), str(obj), stem, "--force"],
                                capture_output=True, check=False)
         # The build applies a unit's registered post step (config/<ver>/unit_post.json) after
         # compiling; verify has to run the same command or the unit is scored without it.
@@ -429,6 +446,23 @@ def verify(units: list[dict]) -> list[dict]:
                 or r.get("extra_sections")):
             print(f"  drop {u['unit']}: {r.get('pct')}% "
                   f"reloc_equal={r.get('reloc_equal')} extra={r.get('extra_sections')}")
+            continue
+        # The unit's own symbol must have retail's binding. A source that keeps the SDK's
+        # `static` scores 100% and then links nothing: every caller in the image reports
+        # "undefined: fn_X referenced from fn_Y", which only shows up at the gate.
+        nm = ROOT / "build/tools/binutils/powerpc-eabi-nm"
+        def binding(obj: Path, name: str) -> str:
+            out = subprocess.run([str(nm), "--defined-only", str(obj)],
+                                 capture_output=True, text=True).stdout
+            for line in out.splitlines():
+                parts = line.split()
+                if len(parts) >= 3 and parts[2] == name:
+                    return parts[1]
+            return ""
+        want_b = binding(M.unit_paths(module, stem)["retail"], stem)
+        got_b = binding(obj, stem)
+        if want_b and got_b and want_b.isupper() != got_b.isupper():
+            print(f"  drop {u['unit']}: symbol binding {got_b!r} but retail has {want_b!r}")
             continue
         keep.append(u)
     return keep

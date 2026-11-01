@@ -83,9 +83,18 @@ def main(argv: list[str]) -> int:
                 continue
             hit = next((s for s in defined if s["shndx"] == sym["shndx"]
                         and s["value"] == addend), None)
+            add = 0
+            if hit is None:
+                # A self-reference inside an object points into the middle of it: retail spells
+                # that as `object + delta`, so take the containing object and the delta
+                # (measured: main:auto_07_80298594_data `__files + 0x50`).
+                hit = next((s for s in defined if s["shndx"] == sym["shndx"]
+                            and s["value"] <= addend < s["value"] + s["size"]), None)
+                if hit is not None:
+                    add = addend - hit["value"]
             if hit is None:
                 continue
-            struct.pack_into(">IIi", blob, base, offset, (hit["index"] << 8) | rtype, 0)
+            struct.pack_into(">IIi", blob, base, offset, (hit["index"] << 8) | rtype, add)
             fixed += 1
     if not fixed:
         print("no same-section relocations to repoint")

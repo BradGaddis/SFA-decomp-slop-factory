@@ -317,7 +317,8 @@ def score_recipe(unit, rec):
     r = RUNS[unit]
     module = r.get('module') or 'main'
     src = OUT / f'{unit}.c'
-    src.write_text(E.emit(ROOT / r['file'], r['funcs'][0], unit, rec))
+    src.write_text(E.emit(ROOT / r['file'], r['funcs'][0], unit, rec,
+                          globalise=E.retail_symbol_type(module, unit) == 'T'))
     obj = OUT / f'{unit}.o'
     flags = list(rec.get('flags') or ['-O4,p'])
     cc = rec.get('compiler') or r['compiler']

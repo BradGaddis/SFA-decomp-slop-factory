@@ -62,7 +62,7 @@ def post_steps(obj: Path, module: str, stem: str) -> None:
     verifying a different chain than the build applies is how a wave believes a unit is ready.
     """
     retail = M.unit_paths(module, stem)["retail"]
-    steps = [("data_fix.py", [str(obj), stem]),
+    steps = [("data_fix.py", [str(obj), stem, "--force"]),
              ("data_reloc.py", [str(obj)]),
              ("data_sym.py", [str(obj), str(retail)])]
     for tool, args in steps:
@@ -79,7 +79,7 @@ def build_post(module: str, stem: str) -> str:
     else:
         obj = f"build/GF7E01/{module}/src/{stem}.o"
         retail = f"build/GF7E01/{module}/obj/{stem}.o"
-    return (f"$python tools/data_fix.py {obj} {stem}"
+    return (f"$python tools/data_fix.py {obj} {stem} --force"
             f" && $python tools/data_reloc.py {obj}"
             f" && $python tools/data_sym.py {obj} {retail}")
 

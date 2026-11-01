@@ -1,0 +1,35 @@
+#include "types.h"
+
+__declspec(section ".sdata2") const u8 lbl_8038B70C[4];
+__declspec(section ".sdata2") const u8 lbl_8038B708[4];
+__declspec(section ".sdata2") const u8 lbl_8038B704[2];
+__declspec(section ".sdata2") const u8 lbl_8038B700[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6FC[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6F8[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6F4[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6F0[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6E8[8];
+__declspec(section ".sdata2") const u8 lbl_8038B6E4[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6E0[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6DC[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6D8[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6D4[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6D0[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6CC[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6C8[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6C4[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6C0[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6B8[8];
+__declspec(section ".sdata2") const u8 lbl_8038B6B0[8];
+__declspec(section ".sdata2") const u8 lbl_8038B6AC[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6A8[4];
+__declspec(section ".sdata2") const u8 lbl_8038B6A4[2];
+__declspec(section ".sdata2") const u8 lbl_8038B6A0[4];
+__declspec(section ".sdata2") const u8 lbl_8038B69C[4];
+__declspec(section ".sdata2") const u8 lbl_8038B698[4];
+__declspec(section ".sdata2") const u8 lbl_8038B694[2];
+__declspec(section ".sdata2") const u8 lbl_8038B690[4];
+__declspec(section ".sdata2") const u8 lbl_8038B68C[2];
+__declspec(section ".sdata2") const u8 lbl_8038B688[4];
+__declspec(section ".sdata2") const u8 lbl_8038B684[2];
+__declspec(section ".sdata2") const u8 lbl_8038B680[4];

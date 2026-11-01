@@ -97,15 +97,38 @@ def address_suffixed_aliases(body: str, symbols: set[str]) -> dict[str, str]:
     return out
 
 
-def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None) -> str:
+def retail_symbol_type(module: str, unit: str) -> str:
+    """Retail's binding for the unit's own symbol: 'T' global or 't' local ('' if unknown)."""
+    retail = M.unit_paths(module, unit)["retail"]
+    if not retail.is_file():
+        return ""
+    out = subprocess.run([str(M.BIN / "powerpc-eabi-nm"), "--defined-only", str(retail)],
+                         capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[2] == unit:
+            return parts[1]
+    return ""
+
+
+def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None,
+         globalise: bool = False) -> str:
     """Emit one unit's source; `recipe` carries what a wave had to add by hand.
 
     Some SDK functions reference the library's own private objects. Those are externs whose
     retail name is a split label, and each one has to be stated; a recipe is how a wave records
     the answer once so the emitter reproduces it for every compiler/flag retry afterwards.
+
+    `globalise` strips the source's `static` from the definition. A split unit is one function
+    lifted out of its translation unit, and retail's object holds it as a *global* symbol even
+    when the SDK source declared it static (dvd.c's state machine is all `static`). Emitting it
+    static makes the symbol local, so every other unit that calls it links against nothing - the
+    unit still scores 100% and the build fails with "undefined: fn_X referenced from fn_Y".
     """
     recipe = recipe or {}
     body = make_tu.extract(sdk, func)
+    if globalise and body:
+        body = re.sub(r"^(?:static\s+)+", "", body)
     lines = [f"/* {sdk.name}: shipped SDK source, reproduced as the retail object {unit}.",
              " *",
              " * tools/sdk_match.py proved this unit's retail .text is byte-identical to this",
@@ -143,6 +166,17 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None) -> str:
 
 def count_sections(obj: Path) -> list[str]:
     return sorted(n for n in M.section_bytes(obj) if n not in (".text",))
+
+
+def own_binding(obj: Path, name: str) -> str:
+    """The binding nm reports for `name` in `obj`: 'T'/'D' global, 't'/'d' local ('' if none)."""
+    out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
+                          "--defined-only", str(obj)], capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[2] == name:
+            return parts[1]
+    return ""
 
 
 def main(argv: list[str]) -> int:
@@ -198,7 +232,8 @@ def main(argv: list[str]) -> int:
                 continue
             seen.add(ident)
             sdk = ROOT / cand["file"]
-            src.write_text(emit(sdk, cand["func"], unit, rec))
+            src.write_text(emit(sdk, cand["func"], unit, rec,
+                                globalise=retail_symbol_type(module, unit) == "T"))
             compiler = rec.get("compiler") or cand["compiler"]
             ok, log = M.build(src, obj, compiler, flags)
             if not ok:
@@ -222,6 +257,17 @@ def main(argv: list[str]) -> int:
                 score = M.score(module, unit, obj)
                 if (score.get("pct") == 100.0 and score.get("reloc_equal")
                         and not score.get("extra_sections")):
+                    # A unit whose own symbol is local links against nothing: every caller in
+                    # the image gets "undefined: fn_X referenced from fn_Y". Scoring cannot see
+                    # this, so check the binding the retail object has.
+                    want = retail_symbol_type(module, unit)
+                    got = own_binding(obj, unit)
+                    if want and got and want.isupper() != got.isupper():
+                        failures.append({"unit": unit, "why": f"symbol {unit} is {got!r} but "
+                                         f"retail has {want!r}", "file": cand["file"],
+                                         "func": cand["func"]})
+                        score = None
+                        break
                     post = " && ".join(f"$python tools/{t} {obj_path} "
                                        f"{retail_path(module, unit)}" for t in extra) if extra else ""
                     break

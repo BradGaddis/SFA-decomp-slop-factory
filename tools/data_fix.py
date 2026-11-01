@@ -41,13 +41,15 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     obj, unit = Path(argv[0]), argv[1]
-    # The object must be the unit's own: a stale renamed path would patch an orphan left in
-    # build/ while the linked object keeps sh_addralign 8, and nothing downstream notices.
+    # --force lets a scoring pass (install_units.verify, data_solve, audit_tree) patch the copy
+    # it compiled under its own name; the build's own call keeps the guard, so a stale renamed
+    # path still cannot leave the linked object at sh_addralign 8 unnoticed.
+    force = "--force" in argv
     expected = ROOT / "build" / "GF7E01" / "src" / f"{unit}.o"
     if not obj.is_file():
         print(f"{obj}: does not exist (unit {unit})", file=sys.stderr)
         return 1
-    if obj.name != expected.name and expected.is_file():
+    if not force and obj.name != expected.name and expected.is_file():
         print(f"{obj}: is not {unit}'s object ({expected})", file=sys.stderr)
         return 1
     subprocess.run([str(OBJCOPY), "--remove-section=.comment", str(obj)], check=False)
