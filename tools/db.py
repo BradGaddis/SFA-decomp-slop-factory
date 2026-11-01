@@ -151,6 +151,20 @@ CREATE TABLE IF NOT EXISTS mcp_resource (
     description TEXT NOT NULL,
     ts REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS variant_home (
+    ts REAL NOT NULL,
+    unit TEXT NOT NULL,
+    stem TEXT NOT NULL,
+    compiler TEXT NOT NULL,
+    flags TEXT NOT NULL,
+    homes TEXT NOT NULL,
+    diff_words INTEGER NOT NULL,
+    bytes INTEGER NOT NULL,
+    retail_bytes INTEGER NOT NULL,
+    reloc_ok INTEGER NOT NULL,
+    source TEXT,
+    PRIMARY KEY (unit, stem, compiler, flags)
+);
 """
 
 
