@@ -3588,6 +3588,14 @@
  "fn_8013391C": [
   "-O4,p"
  ],
+ "fn_801371C8": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "fn_8013ABC8": [
   "-O4,p"
  ],
@@ -3952,6 +3960,14 @@
   "nopeephole"
  ],
  "fn_8014AA98": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
+ "fn_8014AEC0": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
   "-O4,p",
   "-opt",
   "nopeephole"
