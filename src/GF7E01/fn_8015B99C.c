@@ -10,6 +10,10 @@
 #include "__gx.h"
 
 #define GXSetZMode fn_8015B99C
+#include <math.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include "__gx.h"
 
 void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
     u32 reg;

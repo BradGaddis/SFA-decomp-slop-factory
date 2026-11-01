@@ -812,7 +812,10 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     except SystemExit as exc:
         restore(snap)
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
-        subprocess.run(["ninja", "-j", "8"], cwd=ROOT, capture_output=True)
+        # Rebuild the same targets the gate checks. A plain `ninja` builds the default target,
+        # which excludes the module RELs, so objects from rolled-back sources stay "up to date"
+        # and the next gate compares a stale image to the pins.
+        subprocess.run(["ninja", "-j", "8", *link_targets()], cwd=ROOT, capture_output=True)
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:

@@ -10,6 +10,10 @@
 #include "__gx.h"
 
 #define GXSetBlendMode fn_8015B8F0
+#include <math.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include "__gx.h"
 
 void GXSetBlendMode(GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op) {
     u32 reg;
