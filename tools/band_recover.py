@@ -75,13 +75,22 @@ def main(argv: list[str]) -> int:
         for src in srcs[:10]:
             for cc in COMPILERS:
                 for flags in FLAGSETS:
-                    ok, _log = M.build(src, obj, cc, flags)
+                    # Build the way install does: a candidate that reproduces .text but
+                    # drops the exception tables because it was compiled without
+                    # `-Cpp_exceptions on` must lose to one that keeps them, or the
+                    # "best body" handed to the next wave is a section-diff unit
+                    # wearing a 100% score (and gets reported as a relocation miss).
+                    ok, _log, used = M.build_like_install(src, obj, cc, flags, retail)
                     if not ok:
                         continue
                     sc = M.score(module, unit, obj, retail)
-                    if sc["pct"] > best["pct"]:
+                    rank = (sc["pct"], bool(sc.get("reloc_equal")),
+                            not bool(sc.get("extra_sections")))
+                    if rank > (best["pct"], best.get("reloc", False), not best.get("extra")):
                         best = {"unit": f"{module}:{unit}", "pct": sc["pct"],
-                                "src": str(src), "compiler": cc, "flags": flags}
+                                "src": str(src), "compiler": cc, "flags": used,
+                                "reloc": bool(sc.get("reloc_equal")),
+                                "extra": sc.get("extra_sections") or []}
         return best
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:

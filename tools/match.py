@@ -459,6 +459,36 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
     return ok, log[-2000:]
 
 
+def build_like_install(cpath: Path, obj: Path, mw_version: str,
+                       extra: list[str] | None, retail: Path) -> tuple[bool, str, list[str]]:
+    """Compile the way `install_units.verify` does: retry with exceptions on.
+
+    A unit whose retail object owns `.extab` but whose source was built without
+    C++ exceptions scores 100% on `.text` while silently dropping the exception
+    tables, which is a *section* difference, not a relocation one. Measurement
+    tools that skip the retry report that as a relocation problem and the class
+    they measure is an artefact of the tool: 74 units were recorded as
+    "text-exact, relocations differ" purely because their candidates were built
+    without `-Cpp_exceptions on`; re-measuring with this helper leaves one.
+
+    Returns (ok, log, flags actually used).
+    """
+    extra = list(extra or [])
+    ok, log = build(cpath, obj, mw_version, extra)
+    if not ok or "-Cpp_exceptions" in extra:
+        return ok, log, extra
+    rb = section_bytes(retail)
+    if not rb.get("extab"):
+        return ok, log, extra
+    if section_bytes(obj).get("extab"):
+        return ok, log, extra
+    retry = extra + ["-Cpp_exceptions", "on"]
+    ok2, log2 = build(cpath, obj, mw_version, retry)
+    if ok2:
+        return True, log2, retry
+    return ok, log, extra
+
+
 def section_bytes(obj: Path) -> dict[str, bytes]:
     """name -> bytes for every allocatable section with file contents."""
     out: dict[str, bytes] = {}

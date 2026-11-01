@@ -74,7 +74,9 @@ def one(job: tuple[str, str, list[str]]) -> dict | None:
             continue
         obj = OUT / f"{module}_{unit}_{i}.o"
         for comp in compilers:
-            ok, _log = M.build(src, obj, comp, base_flags)
+            # Same bar as install: retry with exceptions on when retail owns extab,
+            # otherwise a section-diff candidate is scored as a relocation miss.
+            ok, _log, _used = M.build_like_install(src, obj, comp, base_flags, retail)
             if not ok:
                 continue
             for tool in ("jumptable_sym.py", "pool_sym.py"):

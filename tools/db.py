@@ -118,6 +118,21 @@ CREATE TABLE IF NOT EXISTS hint (
 CREATE INDEX IF NOT EXISTS unit_module ON unit(module);
 CREATE INDEX IF NOT EXISTS unit_status ON unit(status);
 CREATE INDEX IF NOT EXISTS function_unit ON function(unit);
+CREATE TABLE IF NOT EXISTS reloclass (
+    ts REAL NOT NULL,
+    unit TEXT NOT NULL,
+    module TEXT NOT NULL,
+    src TEXT NOT NULL,
+    compiler TEXT,
+    flags TEXT,
+    pct REAL NOT NULL DEFAULT 0,
+    text_ok INTEGER NOT NULL DEFAULT 0,
+    reloc_ok INTEGER NOT NULL DEFAULT 0,
+    extra TEXT,
+    classes TEXT,
+    verdict TEXT NOT NULL,
+    PRIMARY KEY (unit, src)
+);
 CREATE TABLE IF NOT EXISTS mcp_tool (
     name TEXT PRIMARY KEY,
     impl TEXT NOT NULL,
