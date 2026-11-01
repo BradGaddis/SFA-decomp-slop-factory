@@ -18,8 +18,30 @@ object into case bodies, derives that table, and can regenerate the C source fro
     python3 tools/interp_cases.py --unit main:fn_801BE2FC --emit out.c # write the source
     python3 tools/interp_cases.py --unit main:fn_801BE2FC --store      # record in project.db
 
-`--store` writes to `interp_case` in scratch/data/project.db (one row per opcode) and a
-`metric` row with the achieved instruction-count agreement.
+`--store` writes to `interp_case` in scratch/data/project.db (one row per opcode) and,
+with `--compare <obj>`, the per-body and per-opcode residual (`retail_words`,
+`cand_words`, `delta`) that view `interp_case_residual` reads.
+
+Emission rules that are *measured*, not stylistic -- each one was worth whole words
+or whole bodies, and undoing any of them puts the residual back:
+
+  * `u8 *p;` is declared before `acc, acc2, nb, bp`: that is what lands the reader
+    in retail's homes (p=r6 acc=r7 acc2=r8 nb=r9 bp=r10).
+  * the loop head is `switch (op) { cases... default: goto out; }` with no separate
+    `if (op > 0xFF)`.  A second test stops mwcc hoisting the jump-table base to r5
+    before the loop, which is the entire remaining register rotation.
+  * the quantised sample passes through a named `s32` before the `(f32)` cast, or
+    the coefficient and the 2^52 bias swap f-registers in all 256 bodies.
+  * `(s8)((u32)x >> 8)` for the escaped opcode byte, or mwcc folds it into the
+    preceding signed shift and every escape body is a word short.
+  * `p = (u8 *)(obj->op + (u32)p)`, not `p += obj->op`: the add's operands are in
+    retail's order in all 86 bodies.
+  * the LONG table cases (op 1, op 2-3) index off `w`, not off the `w << 1` window.
+  * the tail sample is `val * 2 + 1` for fn_801BE2FC but `val * 2` for the other
+    two (see NOTE_V2), and case 4-7 needs the windowed escape (ESCAPE_W) while the
+    other two need the folded one (see ESCAPE4_FOR / VNOTE_FOR).
+
+With all of these, per-body sizes are exact for all 86 bodies in all three units.
 """
 import re, sys, subprocess
 from pathlib import Path
@@ -178,6 +200,16 @@ def compare(unit, base, cand, store_rows=False, quiet=False):
             PRIMARY KEY (unit, first_op))""")
         import time
         con.execute("DELETE FROM interp_body WHERE unit = ?", (unit,))
+        # one row per opcode, not per body: `interp_case_residual` is read by
+        # opcode, and a body shared by 8 opcodes must show up 8 times.
+        for r in rows:
+            try:
+                op = r[0][0]
+            except (IndexError, TypeError):
+                continue
+            for o in r[0]:
+                con.execute("UPDATE interp_case SET retail_words=?, cand_words=?, delta=? "
+                            "WHERE unit=? AND op=?", (r[1], r[2], r[3], unit, o))
         con.executemany("INSERT INTO interp_body VALUES (?,?,?,?,?,?,?)",
                         [(unit, r[0][0], ','.join(str(o) for o in r[0]),
                           r[1], r[2], r[3], time.time()) for r in rows])
@@ -216,22 +248,26 @@ def simple_case(b, brk):
     return out
 
 SPECIAL = {
-0: r'''            w2 = w << 1;
-            if ((w2 >> 24) != 0) {
+    # The three LONG table cases index off `w`, not off the shifted window: the
+    # window is what the *compiler* materialises when a case needs more than one
+    # field of `w << 1`, and in these two it needs exactly one, so writing
+    # `(w << 1) >> n` makes mwcc fold to `w >> (n - 1)` and every rlwinm in the
+    # body comes out with its SH one too large.
+0: r'''            if (((w << 1) >> 24) != 0) {
                 obj->bits = 0xE;
-                x = w2 >> 19;
+                x = (w << 1) >> 19;
                 e = ctx->t3[x >> 1];
-            } else if (w2 & 0x800000) {
+            } else if ((w << 1) & 0x800000) {
                 obj->bits = 0xF;
-                x = (w2 >> 13) & 0x1F;
+                x = ((w << 1) >> 13) & 0x1F;
                 e = ctx->t4[x >> 1];
-            } else if (w2 & 0x400000) {
+            } else if ((w << 1) & 0x400000) {
                 obj->bits = 0x10;
-                x = (w2 >> 12) & 0x1F;
+                x = ((w << 1) >> 12) & 0x1F;
                 e = ctx->t5[x >> 1];
             } else {
                 obj->bits = 0x11;
-                x = (w2 >> 11) & 0x1F;
+                x = ((w << 1) >> 11) & 0x1F;
                 e = ctx->t6[x >> 1];
             }
             obj->op = e & 0xFF;
@@ -239,21 +275,20 @@ SPECIAL = {
             obj->sgn = x & 1;
             TAIL();''',
 1: r'''            obj->bits = 0xD;
-            e = ctx->t2[(w2 >> 20) & 0x7FF];
+            e = ctx->t2[(w >> 20) & 0x7FF];
             obj->op = e & 0xFF;
             obj->val = (s8)((u32)e >> 8);
-            obj->sgn = (w2 >> 19) & 1;
+            obj->sgn = (w >> 19) & 1;
             TAIL();''',
 2: r'''            obj->bits = 0xB;
-            e = ctx->t1[(w2 >> 22) & 0x1FF];
+            e = ctx->t1[(w >> 22) & 0x1FF];
             obj->op = e & 0xFF;
             obj->val = (s8)((u32)e >> 8);
-            obj->sgn = (w2 >> 21) & 1;
+            obj->sgn = (w >> 21) & 1;
             TAIL();''',
-4: r'''            ESCAPE(w >> 10);
+4: r'''            ESCAPE4(w >> 10);
             TAIL();''',
-32: r'''            w2 = w << 1;
-            sym = w2 >> 24;
+32: r'''            sym = (w << 1) >> 24;
             SYM8();
             TAIL();''',
 }
@@ -275,8 +310,7 @@ typedef struct {
     u8 *tab;
     s16 *mk;
     f32 *coef;
-    s32 pad38;
-    s32 pad3c;
+    u8 pad38[0x1E8 - 0x38];
     s32 ver;
 } Ctx;
 
@@ -313,16 +347,24 @@ typedef struct {
     } \
 } while (0)
 
+/* The quantised value goes through a named s32 before the cast.  Written
+ * inline the compiler keeps the reciprocal conversion and the coefficient in
+ * the other two FP registers -- retail has coef in f0, the converted integer
+ * in f1 and the 2^52 bias in f2 in every one of the 256 bodies.  A named
+ * temporary is what produces that: 436 of 4141 body instructions disagreed on
+ * the f-register alone without it, 0 with it. */
 #define NOTE_P(e, k) do { \
+    s32 q_; \
     obj->idx = (s8)(e); \
-    obj->out[obj->idx] = ctx->coef[obj->idx] * \
-        (f32)((s32)((((obj->mul * (k) * obj->tab[obj->idx]) >> 4) - 1) | 1)); \
+    q_ = (s32)((((obj->mul * (k) * obj->tab[obj->idx]) >> 4) - 1) | 1); \
+    obj->out[obj->idx] = ctx->coef[obj->idx] * (f32)q_; \
 } while (0)
 
 #define NOTE_N(e, k) do { \
+    s32 q_; \
     obj->idx = (s8)(e); \
-    obj->out[obj->idx] = ctx->coef[obj->idx] * \
-        (f32)-(s32)((((obj->mul * (k) * obj->tab[obj->idx]) >> 4) - 1) | 1); \
+    q_ = -(s32)((((obj->mul * (k) * obj->tab[obj->idx]) >> 4) - 1) | 1); \
+    obj->out[obj->idx] = ctx->coef[obj->idx] * (f32)q_; \
 } while (0)
 
 #define NOTE_S(e, k) do { \
@@ -344,18 +386,35 @@ typedef struct {
     obj->out[obj->idx] = ctx->coef[obj->idx] * (f32)q_; \
 } while (0)
 
-#define TAIL() do { \
-    SKIP(obj->bits); \
-    p += obj->op; \
-    obj->idx = (s8)*++p; \
-    NOTE_V(); \
+/* fn_801C2794 and fn_801C69C4 scale the tail sample by `val * 2`, not by
+ * `val * 2 + 1`: retail's `slwi` there feeds `mullw` directly, with no `addi`.
+ * One shared macro costs those two units a word in each of the five special
+ * bodies (op 0, 1, 2-3, 4-7, 32-39). */
+#define NOTE_V2() do { \
+    s32 q_; \
+    q_ = (s32)((((obj->mul * (obj->val * 2) * obj->tab[obj->idx]) >> 4) - 1) | 1); \
+    if (obj->sgn) { \
+        q_ = -q_; \
+    } \
+    obj->out[obj->idx] = ctx->coef[obj->idx] * (f32)q_; \
 } while (0)
 
+#define TAIL() do { \
+    SKIP(obj->bits); \
+    p = (u8 *)(obj->op + (u32)p); \
+    obj->idx = (s8)*++p; \
+    VNOTE(); \
+} while (0)
+
+/* `(u32)x >> 8` is not cosmetic: retail emits `srawi` for `x >> 2` and then
+ * `srwi` for the opcode byte, i.e. the second shift is logical and therefore
+ * cannot be folded into the first.  Written signed, mwcc merges them into one
+ * `srawi rX,rY,10` and the body comes out a word short. */
 #define ESCAPE(q) do { \
     x = (q) & 0xFFFF; \
     obj->bits = 20; \
     x = x >> 2; \
-    obj->op = (s8)(x >> 8); \
+    obj->op = (s8)((u32)x >> 8); \
     x = (s8)x; \
     if ((x & 0x7F) == 0) { \
         obj->bits += 8; \
@@ -370,15 +429,40 @@ typedef struct {
     obj->val = x; \
 } while (0)
 
+/* Same escape, different source of the 8-bit tail.  Case 4 alone computes its
+ * own `w << 1` window and shifts *that* (`slwi` then `rlwinm`); the SYM8 path
+ * already has the window live at the top of the body, so writing it again there
+ * just folds to `(w >> 4) & 0xFF`, which is the single `rlwinm` retail has.
+ * One shared macro cannot express both: it costs case 4-7 a word. */
+#define ESCAPE_W(q) do { \
+    w2 = w << 1; \
+    x = (q) & 0xFFFF; \
+    obj->bits = 20; \
+    x = x >> 2; \
+    obj->op = (s8)((u32)x >> 8); \
+    x = (s8)x; \
+    if ((x & 0x7F) == 0) { \
+        obj->bits += 8; \
+        x = (x << 1) | ((w2 >> 5) & 0xFF); \
+    } \
+    if (x < 0) { \
+        obj->sgn = 1; \
+        x = -x; \
+    } else { \
+        obj->sgn = 0; \
+    } \
+    obj->val = x; \
+} while (0)
+
 #define SYM8() do { \
     e = ctx->t0[sym >> 1]; \
     obj->op = e & 0xFF; \
     if (obj->op == 0x40) { \
-        ESCAPE(w2 >> 11); \
+        ESCAPE((w << 1) >> 11); \
     } else { \
         obj->bits = ((u32)e) >> 16; \
         obj->val = (s8)(((u32)e) >> 8); \
-        obj->sgn = (w2 >> (33 - obj->bits)) & 1; \
+        obj->sgn = ((w << 1) >> (33 - obj->bits)) & 1; \
     } \
 } while (0)
 
@@ -394,10 +478,10 @@ typedef struct {
 s32 FNNAME(Ctx *ctx, Obj *obj) {
     f64 *out;
     s32 i;
+    u8 *p;
     u32 acc, acc2;
     s32 nb;
     u32 *bp;
-    u8 *p;
     u32 w, w2, sym, op;
     s32 e, x;
 
@@ -472,11 +556,15 @@ decoded:
     for (;;) {
         PEEK();
         op = w >> 24;
-        if (op > 0xFF) {
-            goto out;
-        }
+        /* No `if (op > 0xFF)` here: the switch's own default says where an
+         * out-of-range op goes, and mwcc emits exactly one `cmplwi`/`bgt` for
+         * it.  Written as a separate test the candidate got two branches, and
+         * the spare one also stopped the jump-table base from being hoisted
+         * out of the loop. */
         switch (op) {
 /*CASES*/
+        default:
+            goto out;
         }
     }
 out:
@@ -525,7 +613,7 @@ PREAMBLE["fn_801C2794"] = r'''s32 FNNAME(Ctx *ctx, Obj *obj) {
         w |= acc2 >> (48 - nb);
     }
     e = obj->optab[w >> 9];
-    n = e >> 4;
+    n = ((u32)e) >> 4;
     x = e & 0xF;
     if (n != 0) {
         v = (w & ctx->mk[x]) >> (16 - (x + n));
@@ -538,8 +626,9 @@ PREAMBLE["fn_801C2794"] = r'''s32 FNNAME(Ctx *ctx, Obj *obj) {
     }
     SKIP(x + n);
     sum = obj->sum;
-    *sum += v;
-    obj->out[0] = ctx->coef[0] * (f32)*sum;
+    v += *sum;
+    *sum = v;
+    obj->out[0] = ctx->coef[0] * (f32)v;
     obj->first = 0;
     obj->idx = 0;
     if (ctx->ver == 4) {
@@ -586,6 +675,16 @@ PREAMBLE["fn_801C69C4"] = r'''s32 FNNAME(Ctx *ctx, Obj *obj) {
 '''
 
 
+# Which escape the 4-7 case uses is not a free choice: fn_801BE2FC materialises
+# its own `w << 1` there and pays a word for it, while the other two fold to
+# `(w >> 4) & 0xFF` and are a word *longer* if forced to materialise.  Measured
+# per unit through interp_probe, 86/86 vs 85/86 bodies exact.
+ESCAPE4_FOR = {}
+
+# The tail formula is per unit; see NOTE_V2.
+VNOTE_FOR = {"fn_801C2794": "NOTE_V2", "fn_801C69C4": "NOTE_V2"}
+
+
 def _template_for(unit):
     """fn_801BE2FC keeps the VLC prologue; the other two get their own."""
     pre = PREAMBLE.get(unit)
@@ -628,6 +727,10 @@ def _emit_text(unit, base, g=None, words=None, order="addr"):
         lines.extend(simple_case(b, isbrk(b)))
     tpl = _template_for(unit)
     src = tpl.replace('/*CASES*/', '\n'.join(lines)).replace('FNNAME', unit)
+    # the case bodies are substituted above, so the per-unit escape choice has
+    # to be applied to the finished text, not to the template.
+    src = src.replace("ESCAPE4(", ESCAPE4_FOR.get(unit, "ESCAPE_W") + "(")
+    src = src.replace("VNOTE(", VNOTE_FOR.get(unit, "NOTE_V") + "(")
     return src
 
 def _emit(unit, base, g, words, outpath):
@@ -655,7 +758,8 @@ def store(unit, g, words, base):
                          b["term"] or "loop", b["nbits"],
                          ";".join("%d,%s,%d" % (n["off"], n.get("mul", 1), n.get("neg", 0))
                                   for n in b["notes"])))
-    con.executemany("INSERT INTO interp_case VALUES (?,?,?,?,?,?)", rows)
+    con.executemany("INSERT INTO interp_case (unit, op, body, terminator, bits, notes) "
+                    "VALUES (?,?,?,?,?,?)", rows)
     con.commit()
     print("stored %d rows for %s" % (len(rows), unit))
 

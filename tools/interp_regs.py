@@ -309,8 +309,14 @@ def homes(obj: Path) -> dict:
         parts = body.split(None, 1)
         ins.append((parts[0], parts[1] if len(parts) > 1 else ""))
     res = {}
+    # The prologue's own switch also dispatches through mtctr, so taking the
+    # first one measured the *first* switch and reported the wrong homes (it
+    # read the prologue's `mr`/`srw` pair, not the reader's).  The main loop's
+    # dispatch is the one guarded by the `cmplwi rX,0xff` bounds test.
     for i, (mn, ops) in enumerate(ins):
         if mn != "mtctr":
+            continue
+        if not any(m == "cmplwi" and o.endswith(",255") for m, o in ins[max(i - 6, 0):i]):
             continue
         for j in range(i, max(i - 20, -1), -1):
             m2, o2 = ins[j]
