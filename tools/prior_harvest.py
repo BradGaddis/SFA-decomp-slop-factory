@@ -10,6 +10,11 @@ would accept (text equal, relocations equal, no extra sections).
 
     python3 tools/prior_harvest.py --reach /var/tmp/w_rel5/reach.json \
         --manifest /var/tmp/w_rel5/harvest.json [--module mbg0] [--jobs 12]
+
+`--schedule-off` adds `-schedule off` to every flag set in the matrix instead of
+replacing one: retail's SDK code in this image is byte-exact only under it
+(EXIGetID), and none of the earlier re-scores ever compiled with it. The probe
+tries both orders so a body that only matches unscheduled is not pruned.
 """
 from __future__ import annotations
 
@@ -116,29 +121,35 @@ def has_extab(retail: Path) -> bool:
 
 def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
              compilers: list[str], flagsets: list[list[str]],
-             probe: tuple[list[str], list[list[str]]] | None = None,
+             probe: list[tuple[list[str], list[list[str]], float]] | None = None,
              probe_min: float = 90.0) -> dict:
     """Score each candidate across the matrix.
 
-    `probe` is a cheap compiler/flag subset. When given, every source is first built
-    only under it; a source that cannot reach `probe_min` there is dropped instead of
-    paying for the full matrix. On a slice where most candidates are a machine lift of
-    a function it got wrong, that prunes ~95% of the compiles and changes nothing that
-    could have matched: the full matrix still runs for every plausible source.
+    `probe` is a cascade of cheap compiler/flag subsets, each with its own floor.
+    When given, every source climbs the cascade first; a source that cannot reach a
+    stage's floor is dropped instead of paying for the next stage or the full matrix.
+    On a slice where most candidates are a machine lift of a function it got wrong,
+    that prunes ~95% of the compiles and changes nothing that could have matched:
+    the full matrix still runs for every plausible source. The first stage is one
+    compiler and both schedule orders, which is the cheapest possible filter.
     """
     best = {"unit": f"{module}:{unit}", "pct": 0.0, "hit": False}
     obj = WORK / "obj" / f"{module}__{unit}.o"
     extab = has_extab(retail)
     for src in srcs[:6]:
         if probe:
-            pcc, pflags = probe
-            top = 0.0
-            for cc in pcc:
-                for flags in pflags:
-                    f = flags + (["-Cpp_exceptions", "on"] if extab else [])
-                    if M.build(src, obj, cc, f)[0]:
-                        top = max(top, M.score(module, unit, obj, retail)["pct"])
-            if top < probe_min:
+            drop = False
+            for pcc, pflags, floor in probe:
+                top = 0.0
+                for cc in pcc:
+                    for flags in pflags:
+                        f = flags + (["-Cpp_exceptions", "on"] if extab else [])
+                        if M.build(src, obj, cc, f)[0]:
+                            top = max(top, M.score(module, unit, obj, retail)["pct"])
+                if top < floor:
+                    drop = True
+                    break
+            if drop:
                 continue
         for cc in compilers:
             for flags in flagsets:
@@ -180,6 +191,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--compilers", nargs="*", default=COMPILERS)
     ap.add_argument("--flagsets", type=int, default=len(FLAGSETS))
+    ap.add_argument("--schedule-off", action="store_true",
+                    help="add -schedule off to every flag set (retail's SDK recipe)")
     ap.add_argument("--out", default="",
                     help="scratch directory for candidate objects (default "
                          "build/scratch/harvest); give a private one so concurrent "
@@ -215,10 +228,15 @@ def main(argv: list[str]) -> int:
         r, srcs = item
         probe = None
         if a.probe_min > 0:
-            probe = (a.probe_compilers, [["-O4,p"]])
+            both = [["-O4,p"], ["-O4,p", "-schedule", "off"]]
+            probe = [(a.probe_compilers[:1], both, a.probe_min),
+                     (a.probe_compilers, both, a.probe_min)]
+        flagsets = FLAGSETS[: a.flagsets]
+        if a.schedule_off:
+            flagsets = [f + ["-schedule", "off"] for f in flagsets]
         return try_unit(r["module"], r["name"], srcs,
                         M.unit_paths(r["module"], r["name"])["retail"],
-                        a.compilers, FLAGSETS[: a.flagsets], probe, a.probe_min)
+                        a.compilers, flagsets, probe, a.probe_min)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for res in ex.map(work, todo):
