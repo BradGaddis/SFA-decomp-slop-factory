@@ -341,7 +341,8 @@ def tile(module: str, unit: str, funcs, report: list[dict], min_pct: float = 100
         if r["start"] > cursor:
             entries.append({"name": "", "start": cursor, "end": r["start"], "src": ""})
         entries.append({"name": Path(r["file"]).stem, "start": r["start"], "end": r["end"],
-                        "file": r["file"], "src": str(Path(r["src"])), "bytes": r["bytes"]})
+                        "file": r["file"], "src": str(Path(r["src"])), "bytes": r["bytes"],
+                        "names": r.get("names", []), "sdk": r.get("sdk", [])})
         cursor = r["end"]
     if cursor < span_end:
         entries.append({"name": "", "start": cursor, "end": span_end, "src": ""})
@@ -472,6 +473,7 @@ def main(argv: list[str]) -> int:
             for e in entries:
                 plan.append({"unit": e["name"], "src": e["src"], "start": e["start"],
                              "end": e["end"], "file": e.get("file", ""),
+                             "names": e.get("names", []), "sdk": e.get("sdk", []),
                              "span": unit})
             print(f"{unit}: {len(entries)} entries, "
                   f"{len([e for e in entries if e['src']])} carved, "

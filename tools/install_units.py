@@ -206,7 +206,13 @@ def reject_asm(units: list[dict]) -> list[dict]:
         except OSError:
             continue
         names = ASM_RE.findall(text)
-        if names and not all(n in allowed for n in names):
+        # The allow-list is keyed by *unit*, not by function (see tools/faithful.py, which is
+        # the gate that actually runs at the end): `{"UnitName": ["fn", ...]}` or
+        # `{"UnitName": ["*"]}`. Reading it as a flat set of function names made every
+        # unit-keyed entry invisible here, so a source the curated list explicitly allows was
+        # rejected before the build while faithful.py accepted it - two readers, two rules.
+        perm = allowed.get(u["unit"].rpartition(":")[2] if ":" in u["unit"] else u["unit"], [])
+        if names and "*" not in perm and not all(n in perm for n in names):
             print(f"  reject {u['unit']}: asm block(s) {names} not allow-listed")
             rejected.append(u)
             continue

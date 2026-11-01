@@ -23,6 +23,9 @@
  "InitMetroTRK_BBA": [
   "*"
  ],
+ "OSAlarm": [
+  "DecrementerExceptionHandler"
+ ],
  "OSDisableInterrupts": [
   "*"
  ],
@@ -36,6 +39,9 @@
   "OSGetTime"
  ],
  "OSRestoreInterrupts": [
+  "*"
+ ],
+ "PPCArch": [
   "*"
  ],
  "PSMTXConcat": [

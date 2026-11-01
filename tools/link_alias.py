@@ -89,7 +89,14 @@ def main(argv: list[str]) -> int:
         # record it at the instruction address; mask so the same field still lines up.
         if (int(off_a, 16) & ~3) != (int(off_b, 16) & ~3) or sym_a == sym_b:
             continue
-        if sym_a.startswith("@") or sym_b.startswith("@") or sym_b.startswith(".LC"):
+        if sym_b.startswith("@") or sym_b.startswith(".LC"):
+            continue
+        # A *defined* compiler-local symbol is a pool/jump-table entry that must keep its
+        # local binding (local_sym_alias renames those by address). An *undefined* one is a
+        # reference mwcc emitted to a name the shipped build spelled differently - OSAlloc's
+        # pool reference is `@243` here and `lbl_802626C8` in retail's own object, at the
+        # same slot with the same type - so it is renamed exactly like any other reference.
+        if sym_a.startswith("@") and sym_a in own:
             continue
         if sym_a in known:
             continue

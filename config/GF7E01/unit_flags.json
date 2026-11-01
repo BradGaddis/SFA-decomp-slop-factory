@@ -179,6 +179,108 @@
  "Hu_IsStub": [
   "-O4,p"
  ],
+ "OSAlarm": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
+ "OSAlloc": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
+ "OSArena": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
  "OSAudioSystem": [
   "-nodefaults",
   "-proc",
@@ -283,6 +385,40 @@
  ],
  "OutputData": [
   "-O4,p"
+ ],
+ "PPCArch": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
  ],
  "PSMTXMultVec": [
   "-nodefaults",
@@ -2698,6 +2834,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800AB3F4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_800AC964_text": [
   "-Cpp_exceptions",
   "on"
@@ -3381,6 +3522,13 @@
   "on"
  ],
  "auto_fn_80107DA4_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_801083F0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -5118,6 +5266,9 @@
  "fn_80196AC8": [
   "-O1,p"
  ],
+ "fn_80197918": [
+  "-O4,p"
+ ],
  "fn_80197C54": [
   "-O4,p"
  ],
@@ -5338,6 +5489,9 @@
   "-O4,p"
  ],
  "fn_801ED408": [
+  "-O4,p"
+ ],
+ "fn_801FA8A0": [
   "-O4,p"
  ],
  "is_utf8_complete": [
