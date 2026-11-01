@@ -432,9 +432,6 @@
   "-O4,p"
  ],
  "auto_03_80015884_text": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
   "-O4,p"
  ],
  "auto_03_80017B64_text": [
@@ -2018,6 +2015,21 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_80068F34_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8006A42C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8006D0D8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8006D238_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -2794,6 +2806,16 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800D3008_text": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_800D309C_text": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_800D32DC_text": [
   "-Cpp_exceptions",
   "on"
@@ -3499,17 +3521,11 @@
   "on"
  ],
  "auto_fn_8012C7F4_text": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
   "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
  "auto_fn_8012CB64_text": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -3589,9 +3605,6 @@
   "-O4,p"
  ],
  "fn_801371C8": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
   "-O4,p",
   "-opt",
   "nopeephole"
@@ -4908,6 +4921,13 @@
  "fn_801A665C": [
   "-O4,p"
  ],
+ "fn_801A7298": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_801ABA2C": [
   "-O4,p"
  ],
@@ -5005,9 +5025,6 @@
   "on"
  ],
  "fn_801D0E50": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
   "-O4,p"
  ],
  "fn_801D10B4": [
@@ -5036,6 +5053,11 @@
  "fn_801DF824": [
   "-O4,p"
  ],
+ "fn_801DFCC4": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "fn_801E0774": [
   "-O4,p"
  ],
@@ -5048,6 +5070,9 @@
  ],
  "fn_801E4588": [
   "-O4,p"
+ ],
+ "fn_801E4FE0": [
+  "-O2,p"
  ],
  "fn_801EB860": [
   "-O4,p"
@@ -8637,6 +8662,9 @@
  "m8:fn_11_5960": [
   "-O4,p"
  ],
+ "m8:fn_11_5C1C": [
+  "-O2,p"
+ ],
  "m8:fn_11_60D8": [
   "-O2,p"
  ],
@@ -9290,6 +9318,9 @@
   "-sdata2",
   "0"
  ],
+ "m9:fn_12_A7B0": [
+  "-O4,p"
+ ],
  "m9:fn_12_A934": [
   "-O4,p",
   "-sdata",
@@ -9418,11 +9449,57 @@
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
+ "main:auto_03_80015884_text": [
+  "-O4,p"
+ ],
  "main:auto_03_8011424C_text": [
   "-O4,p"
  ],
+ "main:auto_fn_800D3008_text": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800D309C_text": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8012C7F4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8012CB64_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:fn_8001D2E4": [
   "-O4,p"
+ ],
+ "main:fn_801371C8": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
+ "main:fn_801A7298": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "main:fn_801D0E50": [
+  "-O4,p"
+ ],
+ "main:fn_801DFCC4": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
+ "main:fn_801E4FE0": [
+  "-O2,p"
  ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",

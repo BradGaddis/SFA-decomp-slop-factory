@@ -83,12 +83,27 @@ def stage(units: list[dict], check: bool) -> list[str]:
         # copied such a source into src/GF7E01/main/ while verify() looked for src/GF7E01/,
         # so every unit of that batch failed as "does not compile" with the file present.
         dest = (src_root / module if module not in ("", "main") else src_root) / f"{stem}{unit_ext(src)}"
+        # configure.py reads a main unit's compiler and flags by *stem*
+        # (`UNIT_MW.get(cfile.stem)`) and a module unit's by `module:stem`. Recording
+        # `main:fn_X` therefore sets a key nothing reads: verify() compiles with the
+        # manifest's compiler while the build compiles with the default (GC/2.6 and no
+        # extra flags), and the two disagree only in the linked image. One unit in a
+        # measured batch (fn_801A7298) verified at 100% and then failed the link with
+        # "Small data relocation (109) ... be in a small data section but is in .bss",
+        # because the build object was GC/2.6 without its `-sdata 0` recipe. Write both
+        # spellings for a main unit so the recipe cannot be lost between the two readers.
+        keys = {u["unit"]}
+        if module in ("", "main"):
+            keys.add(stem)
         if u.get("compiler"):
-            mw[u["unit"]] = u["compiler"]
+            for key in keys:
+                mw[key] = u["compiler"]
         if u.get("flags"):
-            flags[u["unit"]] = u["flags"]
+            for key in keys:
+                flags[key] = u["flags"]
         if u.get("post"):
-            post[u["unit"]] = u["post"]
+            for key in keys:
+                post[key] = u["post"]
         if check:
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -249,7 +264,7 @@ def known_units() -> set[tuple[str, str]]:
     return out
 
 
-def snapshot(units: list[dict]) -> tuple[dict, dict]:
+def snapshot(units: list[dict]) -> tuple[dict, dict, dict]:
     """Record every source and config file an install may touch, before it touches them."""
     snap_config: dict[str, str] = {}
     for name in ("unit_mw.json", "unit_flags.json", "unit_post.json", "extab_rename.json"):
@@ -267,11 +282,19 @@ def snapshot(units: list[dict]) -> tuple[dict, dict]:
         for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
             path = d / f"{stem}{ext}"
             snap_sources[path] = path.read_text() if path.is_file() else None
-    return snap_config, snap_sources
+    # A joined unit is installed by editing splits.txt: the members' blocks become one
+    # block covering their ranges. The edit is byte-neutral, but it is still an edit, so
+    # it must be in the snapshot or a failed gate leaves the split claiming a unit that
+    # has no source.
+    snap_splits: dict[Path, str] = {}
+    for path in [CONF / "splits.txt", *sorted(CONF.glob("*/splits.txt"))]:
+        if path.is_file():
+            snap_splits[path] = path.read_text()
+    return snap_config, snap_sources, snap_splits
 
 
-def restore(snap: tuple[dict, dict]) -> None:
-    snap_config, snap_sources = snap
+def restore(snap: tuple[dict, dict, dict]) -> None:
+    snap_config, snap_sources, snap_splits = snap
     for name, text in snap_config.items():
         (CONF / name).write_text(text)
     for path, text in snap_sources.items():
@@ -279,6 +302,71 @@ def restore(snap: tuple[dict, dict]) -> None:
             path.unlink(missing_ok=True)
         else:
             path.write_text(text)
+    for path, text in snap_splits.items():
+        path.write_text(text)
+
+
+def cluster_members(spec: str) -> list[str]:
+    """The `tu_cluster` members of a cluster name, or [] when it is not one."""
+    try:
+        import tu_join
+        return tu_join.cluster_members(spec)
+    except Exception:
+        return []
+
+
+def expand_clusters(units: list[dict]) -> list[dict]:
+    """Turn a manifest entry naming a whole translation unit into one joined unit.
+
+    A joined entry is a normal entry plus `join`, the member units whose ranges it
+    covers. `{"cluster": "main:auto_fn_80014EBC_text", "src": ...}` is the short form
+    and resolves the members from `tu_cluster`; `{"units": [...]}` names them
+    explicitly for a cluster that has not been indexed.
+    """
+    out: list[dict] = []
+    for u in units:
+        members = u.get("units") or (
+            cluster_members(u["cluster"]) if u.get("cluster") else [])
+        if not members:
+            out.append(u)
+            continue
+        module = (members[0].rpartition(":")[0] or "main")
+        name = (u.get("name") or u.get("cluster") or members[0]).rpartition(":")[2]
+        entry = dict(u)
+        entry["unit"] = name if module == "main" else f"{module}:{name}"
+        entry["join"] = [m if ":" in m else f"{module}:{m}" for m in members]
+        out.append(entry)
+    return out
+
+
+def apply_joins(units: list[dict]) -> list[str]:
+    """Write the merged splits block for every joined entry, then re-split.
+
+    The split is what creates the joined unit's retail object, which is the only
+    thing a joined source can honestly be scored against. Doing it here (rather
+    than inside the gate) also means a join that dtk rejects fails before any
+    source is compiled.
+    """
+    joined = [u for u in units if u.get("join")]
+    if not joined:
+        return []
+    import tu_join
+    problems: list[str] = []
+    for u in joined:
+        module = u["join"][0].rpartition(":")[0] or "main"
+        name = u["unit"].rpartition(":")[2]
+        rc = tu_join.join(u["join"], name, True, bool(u.get("foreign")))
+        if rc != 0:
+            problems.append(f"{u['unit']}: join refused")
+    if problems:
+        return problems
+    dtk = ROOT / "build" / "tools" / "bin" / "dtk"
+    p = subprocess.run([str(dtk), "dol", "split", "config/GF7E01/config.yml",
+                        f"build/{VERSION}"], cwd=ROOT, capture_output=True, text=True)
+    if p.returncode != 0:
+        problems.append("dtk split failed after join: "
+                        + (p.stderr or p.stdout).strip().splitlines()[-1:][0])
+    return problems
 
 
 def resolve_unit_names(units: list[dict]) -> list[dict]:
@@ -664,6 +752,18 @@ def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
     return proc
 
 
+def resplit() -> None:
+    """Regenerate build/<ver> from the split inputs.
+
+    Needed after a rollback that restored splits.txt: the unit list in config.json
+    still describes the joins the failed attempt wrote, so the rebuilt tree would
+    not be the tree we found.
+    """
+    dtk = ROOT / "build" / "tools" / "bin" / "dtk"
+    subprocess.run([str(dtk), "dol", "split", "config/GF7E01/config.yml",
+                    f"build/{VERSION}"], cwd=ROOT, capture_output=True)
+
+
 def gate() -> int:
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     if split_inputs_newer():
@@ -712,20 +812,34 @@ def preserve_evidence(tag: str) -> Path | None:
     dest = Path(dest_root) / f"{tag}_{time.strftime('%H%M%S')}"
     dest.mkdir(parents=True, exist_ok=True)
     build = ROOT / "build" / VERSION
+
+    def keep(src: Path, name: str) -> bool:
+        """Copy one failing product, or record that the failure never produced it.
+
+        A link failure has no main.elf at all — that is the *most* informative case, because
+        the failure is in the link rather than in the bytes. Raising FileNotFoundError here
+        aborted install_batch before `restore()`, which left the staged sources in the tree and
+        the image unbuilt: the evidence collection turned one failed unit into a broken tree.
+        """
+        if not src.is_file():
+            return False
+        shutil.copy2(src, dest / name)
+        return True
+
     for rel in sorted(build.glob("*/*.rel")):
-        shutil.copy2(rel, dest / rel.name)
-    shutil.copy2(build / "main.elf", dest / "main.elf")
+        keep(rel, rel.name)
+    missing = [] if keep(build / "main.elf", "main.elf") else ["main.elf"]
     for lcf in [build / "ldscript.lcf", *sorted(build.glob("*/ldscript.lcf"))]:
-        target = dest / (lcf.parent.name + "_ldscript.lcf")
-        shutil.copy2(lcf, target)
+        keep(lcf, lcf.parent.name + "_ldscript.lcf")
     for plf in sorted(build.glob("*/*.plf")) + sorted(build.glob("*/*.preplf")):
-        shutil.copy2(plf, dest / f"{plf.parent.name}_{plf.name}")
-    pins = ROOT / "config" / "GF7E01" / "build.sha1"
-    if pins.is_file():
-        shutil.copy2(pins, dest / "build.sha1")
+        keep(plf, f"{plf.parent.name}_{plf.name}")
+    keep(ROOT / "config" / "GF7E01" / "build.sha1", "build.sha1")
     (dest / "hashes.txt").write_text(subprocess.run(
         ["sha256sum", *sorted(str(p) for p in dest.iterdir() if p.suffix != ".txt")],
         capture_output=True, text=True).stdout)
+    if missing:
+        (dest / "absent.txt").write_text(
+            "not produced by the failing build: " + ", ".join(missing) + "\n")
     print(f"  evidence: {dest}", flush=True)
     return dest
 
@@ -738,6 +852,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     caller keeps them and re-tries the rest.
     """
     units = resolve_unit_names(units)
+    units = expand_clusters(units)
     snap = snapshot(units)
     problems = stage(units, False)
     if problems:
@@ -750,6 +865,17 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         print("nothing left to install (SDK-lane units only)")
         return [], True
     units = reject_asm(units)
+    # A joined unit has to exist in the split before it can be scored: its retail
+    # object is the concatenation of its members' ranges, and only dtk can build
+    # that. The join is byte-neutral, so a refusal here is a real error, not a
+    # measurement.
+    join_problems = apply_joins(units)
+    if join_problems:
+        for p in join_problems:
+            print("  " + p)
+        restore(snap)
+        resplit()
+        return [], False
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
     if dropped:
@@ -899,8 +1025,16 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     try:
         rc = gate()
     except SystemExit as exc:
-        preserve_evidence("batch")
+        # Collecting evidence must never block the rollback: a link failure leaves no
+        # main.elf, and an exception here used to abort the rollback and leave the staged
+        # sources in the tree with an unbuilt image.
+        try:
+            preserve_evidence("batch")
+        except Exception as ev:  # noqa: BLE001
+            print(f"  evidence collection failed: {ev}", flush=True)
         restore(snap)
+        if any(u.get("join") for u in units):
+            resplit()
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
         # Rebuild the same targets the gate checks. A plain `ninja` builds the default target,
         # which excludes the module RELs, so objects from rolled-back sources stay "up to date"
@@ -933,6 +1067,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--prove", action="store_true",
+                    help="join, split and score a cluster without installing it: the tree is "
+                         "put back exactly as found, so a wave can price a joined TU cheaply")
     args = ap.parse_args(argv)
     # Two installs must never run at once: they both rewrite the generated config files
     # (and objdiff.json), and interleaved writes corrupt them. Serialise on a lock file.
@@ -945,11 +1082,43 @@ def main(argv: list[str]) -> int:
     except Exception:
         pass
     units = json.loads(Path(args.manifest).read_text())
-    check = not args.apply
+    check = not args.apply and not args.prove
+    if args.prove:
+        units = expand_clusters(units)
+        snap = snapshot(units)
+        problems = stage(units, False)
+        if problems:
+            for p in problems:
+                print("  " + p)
+            restore(snap)
+            return 1
+        units = reject_asm(units)
+        joined = any(u.get("join") for u in units)
+        try:
+            problems = apply_joins(units)
+            if problems:
+                for p in problems:
+                    print("  " + p)
+                return 1
+            verified = verify(units)
+        finally:
+            restore(snap)
+            if joined:
+                resplit()
+            subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
+            subprocess.run(["ninja", "-j", "8", *link_targets()], cwd=ROOT,
+                           capture_output=True)
+        for u in units:
+            mark = "OK  " if u in verified else "DROP"
+            n = len(u.get("join") or [])
+            print(f"{mark} {u['unit']}"
+                  + (f"  ({n} member unit(s) in one object)" if n else ""))
+        return 0 if verified else 1
     if not check:
         installed, bad = install_recursive(units)
         print(f"\ninstalled {installed} unit(s), {bad} rejected by the gate")
         return 0 if bad == 0 else 0
+    units = expand_clusters(units)
     snap = snapshot(units)
     problems = stage(units, check)
     if problems:
@@ -980,7 +1149,10 @@ def main(argv: list[str]) -> int:
     try:
         rc = gate()
     except SystemExit as exc:
-        preserve_evidence("solo")
+        try:
+            preserve_evidence("solo")
+        except Exception as ev:  # noqa: BLE001
+            print(f"  evidence collection failed: {ev}", flush=True)
         restore(snap)
         # The build artefacts still describe the rejected units; rebuild them so the tree
         # is left exactly as it was found.

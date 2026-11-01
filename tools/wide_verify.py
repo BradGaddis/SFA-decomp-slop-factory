@@ -186,13 +186,18 @@ def main(argv: list[str]) -> int:
     # One row per unit: the best (compiler, flags) that produced it.
     picked = {}
     for r in rows:
+        bare = r["unit"].split(":", 1)[-1]
         best = con.execute("""
             select src, compiler, flags from wide_score
-            where unit=? and pct=(select max(pct) from wide_score where unit=?)
-            limit 1""", (r["unit"], r["unit"])).fetchone()
+            where unit=? and module=? and pct=(select max(pct) from wide_score
+                                              where unit=? and module=?)
+            limit 1""", (bare, r["module"], bare, r["module"])).fetchone()
+        # wide_score stores the bare unit; the manifest needs module:unit or install_units
+        # assumes "main" and copies a REL unit's source into the executable's tree.
+        key = f"{r['module']}:{bare}"
         if best:
-            picked[r["unit"]] = {**r, "src": best[0], "compiler": best[1],
-                                 "flags": json.dumps(best[2].split())}
+            picked[key] = {**r, "unit": key, "src": best[0], "compiler": best[1],
+                           "flags": json.dumps(best[2].split())}
     con.close()
     todo = [picked[u] for u in picked
             if u not in {x[0] for x in sqlite3.connect(a.db).execute(

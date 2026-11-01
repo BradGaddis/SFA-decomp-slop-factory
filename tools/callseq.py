@@ -28,18 +28,17 @@ REGS = ["r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10"]
 FREGS = ["f1", "f2", "f3", "f4"]
 
 
-def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--unit", required=True, help="module:unit")
-    ap.add_argument("--json", action="store_true")
-    args = ap.parse_args(argv)
-    module, _, stem = args.unit.rpartition(":")
-    module = module or "main"
-    asm = M.unit_paths(module, stem)["asm"]
+def scan(asm: Path) -> list[dict]:
+    """Every `bl` in an asm listing with the arguments the caller set up.
+
+    One entry per call: `{"call", "gpr", "fpr", "stack", "addr"}`. The caller's
+    register state is reset at each call, so an argument register counts only
+    when the *current* call wrote it - which is what makes the count usable as a
+    prototype arity for a callee the context does not describe.
+    """
     state: dict[str, str] = {}
     stack: dict[str, str] = {}
-    calls = []
-    spoff = 0
+    calls: list[dict] = []
 
     def value(reg: str, suffix: str = "") -> str:
         return state.get(reg, f"<{reg}>") + suffix
@@ -93,6 +92,18 @@ def main(argv: list[str]) -> int:
         else:
             state.pop(dst, None)
 
+    return calls
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--unit", required=True, help="module:unit")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+    module, _, stem = args.unit.rpartition(":")
+    module = module or "main"
+    asm = M.unit_paths(module, stem)["asm"]
+    calls = scan(asm)
     if args.json:
         print(json.dumps(calls, indent=1))
         return 0
