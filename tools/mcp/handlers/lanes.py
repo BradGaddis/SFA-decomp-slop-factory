@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""The recovery lanes: what the waves actually run, exposed as one tool surface.
+
+Everything here exists because it closed units this project could not close by hand:
+whole-TU context, prior-body recall, the SDK ladder, the extab class, and the
+measurements that ruled lanes out. The shell CLIs are the source of truth; these
+handlers wrap the same code so a wave can ask a question without shelling out and
+without inventing a second command vocabulary.
+
+Two rules are load-bearing and are applied here, not left to the caller:
+
+* a candidate object is scored through the build's own post chain (link_alias,
+  reloc_offset_alias, autopost) and through `match.build_like_install`, so a unit
+  that legitimately retargets a private pool symbol, or that needs
+  `-Cpp_exceptions on` to emit its exception tables, is not reported as broken;
+* a lane runs as a job, because a 22-compiler x 8-flag pass takes minutes and an
+  MCP call must not.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import db
+import match as M
+import paths
+
+CONF = paths.ROOT / "config" / "GF7E01"
+CACHE = paths.ROOT / "build" / "scratch" / "mcp"
+
+# Lane name -> script. Only tools that (a) exist, (b) take a plain argv and
+# (c) are safe to run unattended belong here; a lane that stages into src/ is
+# excluded on purpose and must go through install_units instead.
+LANES = {
+    "prior_harvest": "prior_harvest.py",
+    "sdk_sweep": "sdk_sweep.py",
+    "sdk_statics": "sdk_statics.py",
+    "sdk_tu": "sdk_tu.py",
+    "sdk_run_sweep": "sdk_run_sweep.py",
+    "extab_recall": "extab_recall.py",
+    "extab_sweep": "extab_sweep.py",
+    "extab_index": "extab_index.py",
+    "shortpath_sweep": "shortpath_sweep.py",
+    "reloclass": "reloclass.py",
+    "recall_prior": "recall_prior.py",
+    "prevsrc_sweep": "prevsrc_sweep.py",
+    "band_recover": "band_recover.py",
+    "temp_last": "temp_last.py",
+    "pattern_match": "pattern_match.py",
+    "dup_harvest": "dup_harvest.py",
+    "twin_harvest": "twin_harvest.py",
+    "lift_batch": "lift_batch.py",
+    "interp_cases": "interp_cases.py",
+    "magic_double": "magic_double.py",
+    "tu_join": "tu_join.py",
+    "data_solve": "data_solve.py",
+}
+
+POST_CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")
+
+
+def _json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _conf() -> tuple[dict, dict, dict]:
+    return (_json(CONF / "unit_mw.json"), _json(CONF / "unit_flags.json"),
+            _json(CONF / "unit_post.json"))
+
+
+def _apply_post(obj: Path, retail: Path, name: str) -> list[str]:
+    """Run the same chain the build runs, so a relocation delta is a real target delta."""
+    _, _, post = _conf()
+    registered = post.get(name)
+    if registered:
+        cmd = registered.replace(f"build/GF7E01/src/{name}.o", str(obj))
+        cmd = cmd.replace(f"build/GF7E01/{name}.o", str(obj))
+        cmd = cmd.replace("$python", sys.executable)
+        subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=paths.ROOT)
+        return ["unit_post"]
+    ran = []
+    for tool in POST_CHAIN:
+        script = paths.TOOLS / tool
+        if not script.is_file():
+            continue
+        argv = [sys.executable, str(script), str(obj)]
+        if tool != "autopost.py":
+            argv.append(str(retail))
+        proc = subprocess.run(argv, capture_output=True, check=False, cwd=paths.ROOT)
+        if proc.returncode == 0:
+            ran.append(tool)
+    return ran
+
+
+def prepare_candidate(unit: str, source: str, compiler: str | None,
+                      flags: list[str] | None) -> dict:
+    """Compile one candidate the way an install would, then score it."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    src = paths.input_path(source)
+    if not src.is_file():
+        raise ValueError(f"source does not exist: {paths.relative(src)}")
+    mw, fl, _ = _conf()
+    # unit_mw / unit_flags are keyed by the bare stem: a `main:` prefix would silently
+    # rebuild at the default compiler (measured, recorded as a finding).
+    comp = compiler or mw.get(name) or "GC/1.3"
+    opts = list(flags) if flags else list(fl.get(name) or ["-O4,p"])
+    retail = M.unit_paths(module, name)["retail"]
+    obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
+    ok, log, used = M.build_like_install(src, obj, comp, opts, retail)
+    if not ok:
+        return {"built": False, "unit": name, "module": module, "compiler": comp,
+                "flags": used, "error": log[-1500:]}
+    post = _apply_post(obj, retail, name)
+    score = M.score(module, name, obj)
+    M.record(score, "mcp lane", "mcp")
+    return {"built": True, "unit": name, "module": module, "compiler": comp,
+            "flags": used, "post": post, "obj": str(obj), "retail": str(retail),
+            "score": score}
+
+
+def unit_score(unit: str, source: str, compiler: str | None = None,
+               flags: list[str] | None = None, blame: bool = False,
+               limit: int = 20) -> dict:
+    """Compile one candidate with explicit mwcc flags and score it; optionally blame.
+
+    `ok` is true only for a byte-exact unit with equal relocations and no extra
+    sections, which is the bar `install_units` installs at. The exceptions retry
+    and the post chain are applied, so a text-exact unit is not reported broken
+    for a reason the build already fixes.
+    """
+    out = prepare_candidate(unit, source, compiler, flags)
+    if not out.get("built"):
+        return out
+    score = out["score"]
+    result = {
+        "unit": out["unit"], "module": out["module"], "compiler": out["compiler"],
+        "flags": out["flags"], "post": out["post"], "pct": score.get("pct"),
+        "ok": bool(score.get("ok")), "reloc_equal": score.get("reloc_equal"),
+        "extra_sections": score.get("extra"),
+        "sections": score.get("sections"),
+    }
+    if blame:
+        import insn_diff  # noqa: PLC0415 - only loaded when a caller asks for blame
+        result["diff"] = insn_diff.diff(Path(out["obj"]), Path(out["retail"]), limit)
+        result["aligned"] = insn_diff.align(Path(out["obj"]), Path(out["retail"]))
+    return result
+
+
+def reloc_class(unit: str, source: str, compiler: str | None = None,
+                flags: list[str] | None = None) -> dict:
+    """Classify why a candidate's relocations differ, after the post chain ran.
+
+    Classes are named (`compiler-local-pool`, `name-not-in-split`, `shape`,
+    `name-address-equal`, ...). The point is to separate "the bytes are right and
+    a name is missing" from "the body is wrong", which are different jobs.
+    """
+    out = prepare_candidate(unit, source, compiler, flags)
+    if not out.get("built"):
+        return out
+    import reloclass  # noqa: PLC0415
+    classes, notes = reloclass.classify(Path(out["obj"]), Path(out["retail"]))
+    return {"unit": out["unit"], "module": out["module"], "pct": out["score"].get("pct"),
+            "reloc_equal": out["score"].get("reloc_equal"), "classes": classes,
+            "notes": notes}
+
+
+def unit_class(unit: str) -> dict:
+    """Everything a wave needs before spending time on one unit, in one answer.
+
+    Structural facts only: does its asm contain the int->float magic double that
+    pins it to a whole-TU context, does it own extab, is it queued `needs-tu`, does
+    a prior body exist and what is the best recorded score, and what compiler does
+    the database currently suggest.
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    paths_ = M.unit_paths(module, name)
+    info: dict = {"unit": name, "module": module, "row": resolved["row"]}
+
+    asm = Path(paths_["asm"])
+    magic = None
+    if asm.is_file():
+        import magic_double  # noqa: PLC0415
+        magic = magic_double.scan(asm.read_text())
+    info["magic_double"] = magic
+    info["whole_tu_only"] = bool(magic and magic.get("magic"))
+
+    retail = Path(paths_["retail"])
+    info["owns_extab"] = None
+    if retail.is_file():
+        readelf = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-SW", str(retail)]).stdout
+        info["owns_extab"] = " extab " in readelf
+
+    conn = db.connect()
+    db.init(conn)
+    row = conn.execute("SELECT * FROM queue WHERE module=? AND unit=?", (module, name)).fetchone()
+    info["queue"] = dict(row) if row else None
+    tries = conn.execute(
+        "SELECT match_pct, approach, notes FROM attempt WHERE unit=? "
+        "ORDER BY match_pct DESC LIMIT 5", (name,)).fetchall()
+    info["prior_bodies"] = [dict(r) for r in tries]
+    info["best_prior_pct"] = max([r["match_pct"] or 0 for r in tries], default=0) or None
+    info["hint"] = conn.execute(
+        "SELECT compiler, flags FROM hint WHERE unit=?", (name,)).fetchone()
+    info["hint"] = dict(info["hint"]) if info["hint"] else None
+    return info
+
+
+def _magic_census(modules: list[str]) -> dict:
+    """Reachability by module: units whose constant lives in a whole-TU rodata blob."""
+    import magic_double  # noqa: PLC0415
+    key = CACHE / ("magic-" + "_".join(sorted(modules)) + ".json")
+    stamp = None
+    conn = db.connect()
+    db.init(conn)
+    try:
+        stamp = {"units": conn.execute(
+            "SELECT COUNT(*) FROM unit WHERE status='asm'").fetchone()[0]}
+    except Exception:
+        pass
+    cached = _json(key) if key.is_file() else {}
+    if cached and cached.get("stamp") == stamp:
+        return cached["result"]
+    reach, blocked, missing = [], [], []
+    for module, name, _status, text_size, _data in magic_double.units(modules):
+        path = magic_double.asm_path(module, name)
+        if not path.is_file():
+            missing.append(f"{module}:{name}")
+            continue
+        hit = magic_double.scan(path.read_text())
+        (blocked if hit["magic"] else reach).append((module, text_size))
+    def by(rows):
+        out: dict[str, list[int]] = {}
+        for module, size in rows:
+            slot = out.setdefault(module, [0, 0])
+            slot[0] += 1
+            slot[1] += size
+        return [{"module": m, "units": v[0], "bytes": v[1]}
+                for m, v in sorted(out.items(), key=lambda kv: -kv[1][1])]
+    result = {
+        "reachable": {"units": len(reach), "bytes": sum(s for _, s in reach), "by_module": by(reach)},
+        "blocked": {"units": len(blocked), "bytes": sum(s for _, s in blocked), "by_module": by(blocked)},
+        "missing_asm": missing[:20],
+    }
+    key.parent.mkdir(parents=True, exist_ok=True)
+    key.write_text(json.dumps({"stamp": stamp, "result": result}, indent=1) + "\n")
+    return result
+
+
+def lane_census(modules: list[str] | None = None) -> dict:
+    """What is left, by class, with the lane that owns each class.
+
+    Answers the only question worth asking before launching work: of the queued
+    units, how many are reachable as a single function, how many need a whole-TU
+    context, how many already have a near-complete prior body, and what the
+    recorded lane yields have been.
+    """
+    conn = db.connect()
+    db.init(conn)
+    status = {r[0]: r[1] for r in conn.execute("SELECT status, COUNT(*) FROM unit GROUP BY status")}
+    blockers = [dict(r) for r in conn.execute(
+        "SELECT blocker, COUNT(*) units, SUM(bytes) bytes FROM queue "
+        "GROUP BY blocker ORDER BY SUM(bytes) DESC")]
+    bands = [dict(r) for r in conn.execute(
+        "SELECT band, COUNT(*) units, SUM(bytes) bytes FROM queue GROUP BY band ORDER BY band")]
+    prior = conn.execute(
+        "SELECT COUNT(*) FROM queue q WHERE EXISTS "
+        "(SELECT 1 FROM attempt a WHERE a.unit=q.unit AND a.match_pct >= 85)").fetchone()[0]
+    no_prior = conn.execute(
+        "SELECT COUNT(*) FROM queue q WHERE NOT EXISTS "
+        "(SELECT 1 FROM attempt a WHERE a.unit=q.unit)").fetchone()[0]
+    reloc = [dict(r) for r in conn.execute(
+        "SELECT verdict, COUNT(*) n FROM reloclass GROUP BY verdict ORDER BY n DESC")] \
+        if _has(conn, "reloclass") else []
+    lanes = [dict(r) for r in conn.execute(
+        "SELECT topic, claim FROM finding WHERE topic LIKE '%lane%' "
+        "ORDER BY ts DESC LIMIT 15")]
+    out = {
+        "status": status,
+        "queue_by_blocker": blockers,
+        "queue_by_band": bands,
+        "queued_with_prior_body_80": prior,
+        "queued_with_no_prior_body": no_prior,
+        "reloc_classes": reloc,
+        "recorded_lane_findings": lanes,
+    }
+    mods = modules or ["main", "m4", "m8", "m9", "m2", "m3", "m5", "m6", "m7", "m10",
+                       "mb01b", "mb02", "mb05", "mb10a", "mbg0", "mbg1", "mbg2"]
+    try:
+        out["magic_double"] = _magic_census(mods)
+    except Exception as exc:  # noqa: BLE001 - a census must not fail the whole answer
+        out["magic_double"] = {"error": f"{type(exc).__name__}: {exc}"}
+    return out
+
+
+def _has(conn, table: str) -> bool:
+    return bool(conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
+
+
+def interp_table(unit: str | None = None, op: int | None = None,
+                 limit: int = 300) -> dict:
+    """The 256-opcode interpreter table, as data: bits, note offsets, multipliers, signs.
+
+    `tools/interp_cases.py` reads this out of the retail DOL, so the case bodies are
+    a table rather than prose and a later pass resumes from measurements.
+    """
+    conn = db.connect()
+    db.init(conn)
+    q = "SELECT * FROM interp_case WHERE 1=1"
+    params: list = []
+    if unit:
+        q += " AND unit LIKE ?"
+        params.append(f"%{unit}%")
+    if op is not None:
+        q += " AND op = ?"
+        params.append(op)
+    q += " ORDER BY unit, op LIMIT ?"
+    params.append(limit)
+    rows = [dict(r) for r in conn.execute(q, params)]
+    total = conn.execute("SELECT COUNT(DISTINCT unit) FROM interp_case").fetchone()[0]
+    return {"count": len(rows), "units_in_table": total, "rows": rows}
+
+
+def lane_run(lane: str, args: list[str] | None = None, note: str = "",
+             wait: bool = False) -> dict:
+    """Run one recovery lane as a job, with the lane's own argv.
+
+    The lane is a project tool, so the arguments are that tool's arguments: no
+    second command vocabulary. Output goes to the job log; the record keeps the
+    outcome. `wait` is consumed by the server and by the job runner, never by the
+    lane, so it is accepted here only to keep the schema and the signature honest.
+    """
+    script = LANES.get(lane)
+    if not script:
+        raise ValueError(f"unknown lane {lane!r}; known: {', '.join(sorted(LANES))}")
+    path = paths.TOOLS / script
+    if not path.is_file():
+        raise ValueError(f"lane {lane!r} has no script at {paths.relative(path)}")
+    argv = [str(a) for a in (args or [])]
+    if any("\x00" in a for a in argv):
+        raise ValueError("argument contains a NUL byte")
+    print(f"[lane] {lane} {' '.join(argv)}", flush=True)
+    proc = subprocess.run([sys.executable, str(path), *argv], cwd=paths.ROOT,
+                          capture_output=True, text=True, check=False)
+    tail = (proc.stdout or "")[-6000:]
+    tail += (proc.stderr or "")[-2000:]
+    if tail.strip():
+        print(tail, flush=True)
+    return {"lane": lane, "argv": argv, "rc": proc.returncode,
+            "ok": proc.returncode == 0, "tail": tail[-4000:], "note": note}

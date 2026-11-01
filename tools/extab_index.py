@@ -34,6 +34,7 @@ FN_IN_NAME = re.compile(r"(?:fn|tu)_([0-9A-Fa-f]{8})")
 FN_IN_BODY = re.compile(r"\b(?:fn|auto_fn|auto_tu)_([0-9A-Fa-f]{8})\b")
 STEM_OK = re.compile(r"^(?:[A-Za-z0-9_]+)$")
 SKIP_DIR = ("/obj/", "/__pycache__/", "/.git/")
+SKIP_ROOTS: list[str] = []
 SCHEMA = """
 drop table if exists cand;
 create table cand (key text, path text, sha text, mtime real, bytes int);
@@ -63,7 +64,10 @@ def walk(roots: list[str]) -> int:
         if not os.path.isdir(root):
             continue
         for dirpath, dirs, files in os.walk(root):
-            if any(s in dirpath + "/" for s in SKIP_DIR):
+            here = dirpath + "/"
+            if any(s in here for s in SKIP_DIR):
+                continue
+            if any(s in here for s in SKIP_ROOTS):
                 continue
             dirs[:] = [d for d in dirs if d not in ("obj", "__pycache__", ".git", "node_modules")]
             for f in files:
@@ -116,8 +120,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--roots", nargs="*",
                     default=["/var/tmp", "build/scratch", "scratch/cand"])
     ap.add_argument("--skip-map", action="store_true")
+    ap.add_argument("--exclude", nargs="*", default=[],
+                    help="substrings of directory paths to skip (a lane's own scratch)")
     args = ap.parse_args(argv)
     os.environ["IDX"] = args.out
+    global SKIP_ROOTS
+    SKIP_ROOTS = [e if e.endswith("/") else e + "/" for e in args.exclude]
     seen = walk([str(ROOT / r) if not r.startswith("/") else r for r in args.roots])
     units = 0 if args.skip_map else map_units(args.out)
     con = sqlite3.connect(args.out)

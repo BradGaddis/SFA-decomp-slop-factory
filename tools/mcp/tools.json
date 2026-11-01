@@ -2,7 +2,7 @@
  "server": {
   "name": "sfa",
   "version": "0.1.0",
-  "description": "Star Fox: Assault (GF7E01) matching decompilation. Query project state, screen a unit, score or sweep a source against the retail object, and read raw retail evidence. Units are dtk unit names; use 'module:unit' for REL modules. Mutating work is not exposed yet: promote and stage run through the CLI."
+  "description": "Star Fox: Assault (GF7E01) matching decompilation. Query project state, screen a unit, score or sweep a source against the retail object, run a recovery lane as a job, and read raw retail evidence. Units are dtk unit names; use 'module:unit' for REL modules. Promotion into the tree stays in tools/install_units.py: install_manifest verifies, gate-checks and rolls back, but a lane never writes to src/ directly."
  },
  "tools": [
   {
@@ -661,6 +661,206 @@
     "required": [
      "unit"
     ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "unit_class",
+   "impl": "handlers.lanes:unit_class",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Structural classification of one unit before spending time on it: magic-double (whole-TU-only) test on its asm, extab ownership, queue blocker, prior bodies with their best recorded score, and the current compiler hint.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "unit_score",
+   "impl": "handlers.lanes:unit_score",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Compile one candidate with explicit mwcc flags, apply the build's post chain, and score it. ok is true only when text, relocations and sections all match; blame adds per-instruction divergence.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "source": {
+      "type": "string",
+      "description": "Path to a .c/.cp candidate (project or wave exchange directory)."
+     },
+     "compiler": {
+      "type": "string",
+      "description": "MWCC version, e.g. GC/1.3. Defaults to the registered hint."
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Exact mwcc flags, e.g. ['-O4,p','-Cpp_exceptions','on']."
+     },
+     "blame": {
+      "type": "boolean",
+      "description": "Include per-instruction diff and sequence-aligned blame."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Diff entries to return with blame (default 20)."
+     }
+    },
+    "required": [
+     "unit",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reloc_class",
+   "impl": "handlers.lanes:reloc_class",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Classify a candidate's relocation delta after the post chain ran (compiler-local pool, name not in split, shape, name-address-equal). Separates 'bytes right, name missing' from 'body wrong'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "unit",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_census",
+   "impl": "handlers.lanes:lane_census",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "What is left, by class: queue by blocker and band, units with a near-complete prior body, units with no prior body at all, recorded relocation classes, and reachable-versus-whole-TU-only counts from the magic-double test.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "modules": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Modules to scan for the magic double (default: main plus every REL)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_run",
+   "impl": "handlers.lanes:lane_run",
+   "side_effect": "compute",
+   "job": true,
+   "description": "Run one recovery lane as a job with that tool's own argv: prior_harvest, sdk_sweep, sdk_statics, sdk_tu, extab_recall, extab_sweep, shortpath_sweep, reloclass, interp_cases, magic_double, tu_join and the rest of the registered lane list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string",
+      "description": "Lane name, e.g. prior_harvest.",
+      "enum": [
+       "band_recover",
+       "data_solve",
+       "dup_harvest",
+       "extab_index",
+       "extab_recall",
+       "extab_sweep",
+       "interp_cases",
+       "lift_batch",
+       "magic_double",
+       "pattern_match",
+       "prevsrc_sweep",
+       "prior_harvest",
+       "recall_prior",
+       "reloclass",
+       "sdk_run_sweep",
+       "sdk_statics",
+       "sdk_sweep",
+       "sdk_tu",
+       "shortpath_sweep",
+       "temp_last",
+       "tu_join",
+       "twin_harvest"
+      ]
+     },
+     "args": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Arguments passed to the lane's own CLI."
+     },
+     "note": {
+      "type": "string",
+      "description": "Free-text note stored with the job."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Run synchronously instead of as a job."
+     }
+    },
+    "required": [
+     "lane"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "interp_table",
+   "impl": "handlers.lanes:interp_table",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "The 256-opcode interpreter table as data: per-opcode bit count, note byte-table offsets, multipliers, signs and terminator. Filter by unit or opcode.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Substring of the unit name, e.g. fn_801BE2FC."
+     },
+     "op": {
+      "type": "integer",
+      "description": "Single opcode 0..255."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Row limit (default 300)."
+     }
+    },
     "additionalProperties": false
    }
   }

@@ -20,37 +20,29 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
+import capture  # noqa: E402
 import registry  # noqa: E402
-
-
-def _validate(schema: dict, args: dict) -> None:
-    """Enforce the declared inputSchema, so a shell call cannot be looser than an MCP call."""
-    props = schema.get("properties") or {}
-    for key in args:
-        if key not in props:
-            raise SystemExit(f"unknown argument {key!r}; expects {sorted(props)}")
-    for key in schema.get("required") or []:
-        if key not in args:
-            raise SystemExit(f"missing required argument {key!r}")
-    for key, value in args.items():
-        kind = props[key].get("type")
-        want = {"string": str, "boolean": bool, "integer": int, "number": (int, float),
-                "array": list, "object": dict}.get(kind)
-        if want and not isinstance(value, want):
-            raise SystemExit(f"argument {key!r} must be {kind}, got {type(value).__name__}")
 
 
 def main(argv: list[str]) -> int:
     if not argv or argv[0] in ("-l", "--list", "list"):
         for tool in registry.tools():
-            print(f"{tool['name']:22s} {tool.get('side_effect','read'):8s} {tool['description'][:90]}")
+            kind = "job" if tool.get("job") else ""
+            print(f"{tool['name']:22s} {tool.get('side_effect','read'):8s} {kind:4s} "
+                  f"{tool['description'][:88]}")
         return 0
     name = argv[0]
     tool = next((t for t in registry.tools() if t["name"] == name), None)
     if tool is None:
         raise SystemExit(f"unknown tool {name!r}")
     args = json.loads(argv[1]) if len(argv) > 1 else {}
-    _validate(tool.get("inputSchema") or {}, args)
+    # One validator for both entry points: a second, looser one in this file is how a
+    # shell call ends up accepting an argument the server refuses (and vice versa).
+    args.pop("wait", None)
+    try:
+        args = capture.validate_args(args, tool.get("inputSchema") or {})
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     result = tool["fn"](**args)
     print(json.dumps(result, indent=1, default=str))
     return 0

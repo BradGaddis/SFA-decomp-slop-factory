@@ -15,6 +15,20 @@ would accept (text equal, relocations equal, no extra sections).
 replacing one: retail's SDK code in this image is byte-exact only under it
 (EXIGetID), and none of the earlier re-scores ever compiled with it. The probe
 tries both orders so a body that only matches unscheduled is not pruned.
+
+Three traps this tool closes, because each one has produced a false result before:
+
+* mwcc stops reading a source basename after 63 characters, and at 66+ prints
+  "is not compilable source ... ignoring" and exits **0** with no object. Every
+  candidate is copied to a short, unique name (`--out`/src) before compiling, so a
+  body's score no longer depends on how long its scratch path happens to be.
+* The compile is `match.build_like_install` (the helper `install_units.verify` uses),
+  not a bare `match.build`: it retries with `-Cpp_exceptions on` when the retail
+  object owns `.extab` and the candidate does not.
+* The post chain is the build's own (`link_alias`, `reloc_offset_alias`, `autopost`)
+  wrapped in a `mwcomment` snapshot/resync, exactly as the build's postprocessing is.
+
+Every score is written to a sqlite database (`--db`), never to a text ledger.
 """
 from __future__ import annotations
 
@@ -23,6 +37,7 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import time
@@ -33,9 +48,24 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import mwcomment  # noqa: E402
 
 WORK = ROOT / "build" / "scratch" / "harvest"
 POST = ["link_alias.py", "reloc_offset_alias.py", "autopost.py"]
+DB = ROOT / "scratch" / "data" / "project.db"
+SCHEMA = """
+create table if not exists wide_score (
+  unit text, module text, src text, sha text, compiler text, flags text,
+  pct real, rt_len int, cand_len int, ts real,
+  primary key (unit, sha, compiler, flags));
+create index if not exists wide_score_unit on wide_score(unit);
+create table if not exists wide_hit (
+  unit text primary key, module text, src text, sha text, compiler text, flags text,
+  pct real, ts real, status text default 'new');
+create table if not exists wide_unit (
+  unit text primary key, module text, cands int, best_pct real, best_compiler text,
+  best_flags text, best_src text, blocker text, band int, bytes int, ts real);
+"""
 COMPILERS = [f"GC/{v}" for v in
              ("1.0", "1.1", "1.1p1", "1.2.5", "1.2.5n", "1.3", "1.3.2", "1.3.2r",
               "2.0", "2.0p1", "2.5", "2.6", "2.7", "3.0a3", "3.0a3.2", "3.0a3.3",
@@ -103,12 +133,33 @@ def dedupe(paths: list[Path]) -> list[Path]:
     return list(seen.values())
 
 
+def stage_source(src: Path) -> Path:
+    """Copy a candidate to a basename short enough for the mwcc driver.
+
+    The tag carries mtime and size so an edited body gets a fresh slot instead of
+    being measured through a stale copy.
+    """
+    st = src.stat()
+    tag = hashlib.sha1(f"{src}:{st.st_mtime_ns}:{st.st_size}".encode()).hexdigest()[:16]
+    suf = ".cp" if src.suffix.lower() in (".cp", ".cpp", ".cc") else ".c"
+    dst = WORK / "src" / f"b{tag}{suf}"
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_suffix(dst.suffix + f".{os.getpid()}.tmp")
+        tmp.write_bytes(src.read_bytes())
+        tmp.replace(dst)
+    return dst
+
+
 def post_chain(obj: Path, retail: Path) -> None:
+    """The build's postprocessing, with the comment array kept in step."""
+    snap = mwcomment.snapshot(obj)
     for tool in POST:
         t = ROOT / "tools" / tool
         if t.is_file():
             subprocess.run([sys.executable, str(t), str(obj), str(retail)],
                            capture_output=True, check=False)
+    mwcomment.resync(snap, obj)
 
 
 def has_extab(retail: Path) -> bool:
@@ -122,7 +173,7 @@ def has_extab(retail: Path) -> bool:
 def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
              compilers: list[str], flagsets: list[list[str]],
              probe: list[tuple[list[str], list[list[str]], float]] | None = None,
-             probe_min: float = 90.0) -> dict:
+             probe_min: float = 90.0) -> tuple[dict, list[tuple]]:
     """Score each candidate across the matrix.
 
     `probe` is a cascade of cheap compiler/flag subsets, each with its own floor.
@@ -132,20 +183,59 @@ def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
     that prunes ~95% of the compiles and changes nothing that could have matched:
     the full matrix still runs for every plausible source. The first stage is one
     compiler and both schedule orders, which is the cheapest possible filter.
+
+    Returns the best result for the unit and every score that was measured, so the
+    caller can put the whole matrix in the database rather than just the winner.
     """
-    best = {"unit": f"{module}:{unit}", "pct": 0.0, "hit": False}
+    best = {"unit": f"{module}:{unit}", "module": module, "pct": 0.0, "hit": False}
+    rows: list[tuple] = []
     obj = WORK / "obj" / f"{module}__{unit}.o"
     extab = has_extab(retail)
+    rt_len = len(M.section_bytes(retail).get(".text", b""))
+    if not rt_len:
+        # A unit with no code cannot be closed by a C body; leave it to the data lanes.
+        return {**best, "why": "no retail text"}, rows
+
     for src in srcs[:6]:
+        staged = stage_source(src)
+        sha = hashlib.sha256(staged.read_bytes()).hexdigest()
+
+        def measure(cc: str, flags: list[str]) -> dict | None:
+            f = flags + (["-Cpp_exceptions", "on"] if extab else [])
+            ok, _log, used = M.build_like_install(staged, obj, cc, f, retail)
+            if not ok:
+                return None
+            # Byte equality implies equal length, so a build whose .text is the wrong
+            # size cannot be exact and does not deserve a full score: one readelf
+            # instead of four, on 180 builds per source. This prune is sound in a way
+            # the old pct probe was not - it does not depend on which compiler or flag
+            # set happens to be a good predictor for this body.
+            n = len(M.section_bytes(obj).get(".text", b""))
+            if n != rt_len:
+                rows.append((unit, module, str(src), sha, cc, " ".join(used),
+                             None, rt_len, n))
+                return None
+            sc = M.score(module, unit, obj, retail)
+            # The post chain only rewrites relocation symbols; it cannot change a
+            # single .text word. Running three subprocesses on every one of the
+            # hundreds of thousands of non-matching builds is what made a
+            # whole-slice re-measure take hours, so gate it on text equality.
+            if sc["pct"] == 100.0:
+                post_chain(obj, retail)
+                sc = M.score(module, unit, obj, retail)
+            rows.append((unit, module, str(src), sha, cc, " ".join(used), sc["pct"],
+                         rt_len, n))
+            return sc
+
         if probe:
             drop = False
             for pcc, pflags, floor in probe:
                 top = 0.0
                 for cc in pcc:
                     for flags in pflags:
-                        f = flags + (["-Cpp_exceptions", "on"] if extab else [])
-                        if M.build(src, obj, cc, f)[0]:
-                            top = max(top, M.score(module, unit, obj, retail)["pct"])
+                        sc = measure(cc, flags)
+                        if sc:
+                            top = max(top, sc["pct"])
                 if top < floor:
                     drop = True
                     break
@@ -153,30 +243,21 @@ def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
                 continue
         for cc in compilers:
             for flags in flagsets:
-                flags = flags + (["-Cpp_exceptions", "on"] if extab else [])
-                ok, _log = M.build(src, obj, cc, flags)
-                if not ok:
+                sc = measure(cc, flags)
+                if sc is None:
                     continue
-                sc = M.score(module, unit, obj, retail)
-                # The post chain only rewrites relocation symbols; it cannot change a
-                # single .text word. Running three subprocesses on every one of the
-                # hundreds of thousands of non-matching builds is what made a
-                # whole-slice re-measure take hours, so gate it on text equality.
-                if sc["pct"] == 100.0:
-                    post_chain(obj, retail)
-                    sc = M.score(module, unit, obj, retail)
                 if sc["pct"] > best["pct"]:
-                    best = {"unit": f"{module}:{unit}", "pct": sc["pct"],
-                            "hit": False, "src": str(src), "compiler": cc,
-                            "flags": flags, "reloc_equal": sc["reloc_equal"],
+                    best = {"unit": f"{module}:{unit}", "module": module,
+                            "pct": sc["pct"], "hit": False, "src": str(src),
+                            "sha": sha, "compiler": cc, "flags": flags,
+                            "reloc_equal": sc["reloc_equal"],
                             "extra": sc["extra_sections"]}
                 if sc["pct"] == 100.0 and sc["reloc_equal"] and not sc["extra_sections"]:
-                    best.update({"hit": True, "src": str(src), "compiler": cc,
-                                 "flags": flags, "reloc_equal": True, "extra": []})
-                    return best
-                if sc["pct"] < 40.0:
-                    break
-    return best
+                    best.update({"hit": True, "src": str(src), "sha": sha,
+                                 "compiler": cc, "flags": flags, "reloc_equal": True,
+                                 "extra": []})
+                    return best, rows
+    return best, rows
 
 
 def main(argv: list[str]) -> int:
@@ -187,8 +268,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--module", default="")
     ap.add_argument("--manifest", default="")
     ap.add_argument("--json", default="")
+    ap.add_argument("--db", default="", help="sqlite file for every measured score")
     ap.add_argument("--jobs", type=int, default=12)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--min-size", type=int, default=0,
+                    help="only units whose text size is >= this (chunking aid)")
+    ap.add_argument("--max-size", type=int, default=1 << 30)
+    ap.add_argument("--skip-db", default="",
+                    help="skip units already recorded as hits in this database")
     ap.add_argument("--compilers", nargs="*", default=COMPILERS)
     ap.add_argument("--flagsets", type=int, default=len(FLAGSETS))
     ap.add_argument("--schedule-off", action="store_true",
@@ -211,7 +298,24 @@ def main(argv: list[str]) -> int:
         WORK = Path(a.out)
 
     reach = json.loads(Path(a.reach).read_text())["reachable"]
-    rows = [r for r in reach if not a.module or r["module"] == a.module]
+    rows = [r for r in reach if (not a.module or r["module"] == a.module)
+            and a.min_size <= r["text_size"] <= a.max_size]
+    meta = {}
+    if a.db:
+        con = sqlite3.connect(a.db)
+        con.executescript(SCHEMA)
+        # Queue metadata lives in the project database; the wide database is this
+        # lane's own record of what was measured.
+        q = sqlite3.connect(DB)
+        for mod, unit, bytes_, band, blocker in q.execute(
+                "select module, unit, bytes, band, blocker from queue"):
+            meta[(mod, unit)] = (bytes_, band, blocker)
+        q.close()
+        if a.skip_db:
+            done = {r[0] for r in con.execute("select unit from wide_hit")}
+            rows = [r for r in rows if r["unit"] not in done]
+        con.commit()
+        con.close()
     wanted = {r["name"]: r["unit"] for r in rows}
     found = collect(a.roots, wanted)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -220,9 +324,10 @@ def main(argv: list[str]) -> int:
     todo = [(r, s) for r, s in todo if s]
     if a.limit:
         todo = todo[: a.limit]
-    print(f"{len(rows)} reachable units, {len(todo)} with prior candidates")
+    print(f"{len(rows)} reachable units, {len(todo)} with prior candidates", flush=True)
     t0 = time.time()
     manifest, report = [], []
+    scored: list[tuple] = []
 
     def work(item):
         r, srcs = item
@@ -247,23 +352,60 @@ def main(argv: list[str]) -> int:
                         a.compilers, flagsets, probe, a.probe_min)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        for res in ex.map(work, todo):
+        for res, rows_ in ex.map(work, todo):
             report.append(res)
+            scored.extend(rows_)
             if res["hit"]:
                 manifest.append({"unit": res["unit"], "src": res["src"],
+                                 "sha": res.get("sha", ""),
                                  "compiler": res["compiler"], "flags": res["flags"],
                                  "post": ""})
-                print(f"  HIT {res['unit']} {res['compiler']} {' '.join(res['flags'])}")
+                print(f"  HIT {res['unit']} {res['compiler']} {' '.join(res['flags'])}",
+                      flush=True)
+            if len(report) % 100 == 0:
+                print(f"  {len(report)}/{len(todo)} units, {len(manifest)} hits, "
+                      f"{round(time.time() - t0)}s", flush=True)
+                if a.db:
+                    flush(a.db, scored, report, manifest, meta)
+                    scored.clear()
     report.sort(key=lambda x: -x["pct"])
     print(f"{len(manifest)} hits, {round(time.time() - t0, 1)}s")
     for r in report[:15]:
         print(f"  {r['pct']:6.2f} {r['unit']:24s} {r.get('compiler','')} "
               f"{' '.join(r.get('flags', []))} reloc={r.get('reloc_equal')}")
+    if a.db:
+        flush(a.db, scored, report, manifest, meta)
     if a.manifest:
         Path(a.manifest).write_text(json.dumps(manifest, indent=1) + "\n")
     if a.json:
         Path(a.json).write_text(json.dumps(report, indent=1) + "\n")
     return 0 if manifest else 2
+
+
+def flush(db: str, scored: list[tuple], report: list[dict], manifest: list[dict],
+          meta: dict) -> None:
+    """Write what has been measured so far; a killed run keeps its evidence."""
+    con = sqlite3.connect(db)
+    con.executescript(SCHEMA)
+    now = time.time()
+    con.executemany(
+        "insert or replace into wide_score values (?,?,?,?,?,?,?,?,?,?)",
+        [tuple(r) + (now,) for r in scored])
+    for r in report:
+        key = tuple(r["unit"].split(":", 1))
+        bytes_, band, blocker = meta.get((r["module"], r["unit"].split(":", 1)[1]),
+                                         (0, 0, ""))
+        con.execute(
+            "insert or replace into wide_unit values (?,?,?,?,?,?,?,?,?,?,?)",
+            (r["unit"], r["module"], 0, r["pct"], r.get("compiler", ""),
+             " ".join(r.get("flags", [])), r.get("src", ""), blocker, band, bytes_, now))
+    for h in manifest:
+        mod, unit = h["unit"].split(":", 1)
+        con.execute("insert or ignore into wide_hit values (?,?,?,?,?,?,?,?,?)",
+                    (h["unit"], mod, h["src"], h.get("sha", ""), h["compiler"],
+                     " ".join(h["flags"]), 100.0, now, "new"))
+    con.commit()
+    con.close()
 
 
 if __name__ == "__main__":

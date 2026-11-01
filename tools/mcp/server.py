@@ -79,14 +79,17 @@ def call_tool(name: str, args: dict) -> dict:
     tool = registry.tool(name)
     args = dict(args or {})
     wait = bool(args.pop("wait", False))
+    # Validate before spawning: a job would otherwise start a process to discover a
+    # typo in an argument name or an unknown lane, and the caller would have to poll
+    # for the answer it already had. The failure belongs at the call, not in a log.
+    validated = capture.validate_args(args, tool["inputSchema"])
     if tool.get("job") and not wait:
-        meta = jobs.start(name, args)
+        meta = jobs.start(name, validated)
         return _content(
             {"job": meta.get("id"), "state": meta.get("state"), "tool": name,
              "note": "poll with job_status, read with job_log, stop with job_cancel"},
             "",
         )
-    validated = capture.validate_args(args, tool["inputSchema"])
     data, captured = capture.call(tool["fn"], validated, tool.get("timeout_s") or 3600)
     return _content(data, captured)
 

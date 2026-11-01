@@ -27,7 +27,10 @@ ROOT = Path('/var/home/brad/Projects/starfox-decomp-v5')
 OD = ROOT/'build/tools/binutils/powerpc-eabi-objdump'
 
 def listing(unit):
-    out = subprocess.run([str(OD),'-d','-r',str(ROOT/f'build/GF7E01/obj/{unit}.o')],
+    return listing_obj(ROOT/f'build/GF7E01/obj/{unit}.o')
+
+def listing_obj(obj):
+    out = subprocess.run([str(OD),'-d','-r',str(obj)],
                          capture_output=True,text=True).stdout
     ins=[]
     for line in out.splitlines():
@@ -82,12 +85,97 @@ def table(unit, base):
             if mn=='mulli' and cur: cur['mul']=num(r[2])
             if mn=='neg' and cur: cur['neg']=1
             if mn=='b' and r: term=r[0]
-        res[t]={'notes':notes,'nbits':nbits,'term':term}
+        res[t]={'notes':notes,'nbits':nbits,'term':term,'ins':raw[t]}
     from collections import OrderedDict
     g=OrderedDict()
     for i,t in enumerate(tab):
         g.setdefault(t,{'ops':[],**res[t]})['ops'].append(i)
     return g, words
+
+
+def cand_targets(obj):
+    """Body offsets of a candidate object's own 256-entry switch table."""
+    out = subprocess.run([str(ROOT/'build/tools/binutils/powerpc-eabi-readelf'),'-rW',str(obj)],
+                         capture_output=True,text=True).stdout
+    sec=None; t={}
+    for line in out.splitlines():
+        if 'Relocation section' in line:
+            sec='.data' if "'.data'" in line or "'.rela.data'" in line else None; continue
+        if sec=='.data':
+            m=re.match(r'([0-9a-f]{8})\s+\S+\s+R_PPC_(?:ADDR32|REL32)\s+\S+\s+\S+ \+ ([0-9a-f]+)$',line)
+            if m: t[int(m.group(1),16)//4]=int(m.group(2),16)
+    return [t[i] for i in range(256)] if len(t)>=256 else None
+
+
+def cand_bodies(obj):
+    """op -> (target, [instructions]) for a candidate object (its own table)."""
+    tab=cand_targets(obj)
+    if tab is None: return None
+    ins=listing_obj(obj)
+    end=ins[-1]['off']+4
+    tg=sorted(set(tab))
+    spans={}
+    for i,t in enumerate(tg):
+        e=tg[i+1] if i+1<len(tg) else end
+        spans[t]=[x for x in ins if t<=x['off']<e]
+    return tab, spans
+
+
+def base_addr(unit):
+    sys.path.insert(0, str(ROOT / "tools"))
+    import jumptable as J
+    return J.symbols(ROOT / "config" / "GF7E01" / "symbols.txt")[unit][1]
+
+
+def compare(unit, base, cand, store_rows=False, quiet=False):
+    """Per-body word counts, retail vs candidate; the residual, not prose."""
+    g, words = table(unit, base)
+    cb = cand_bodies(cand)
+    if cb is None:
+        print("candidate has no 256-entry switch table")
+        return None
+    ctab, cspans = cb
+    rows=[]; exact=0; tot_r=tot_c=0
+    for t,b in g.items():
+        ct = ctab[b['ops'][0]]
+        rn, cn = len(b['ins']), len(cspans.get(ct,[]))
+        tot_r += rn; tot_c += cn
+        if rn==cn: exact+=1
+        rows.append((b['ops'], rn, cn, cn-rn))
+        if not quiet:
+            print("op %-16s retail %3d  cand %3d  d=%+d" % (
+                ','.join(str(o) for o in b['ops']), rn, cn, cn-rn))
+    if not quiet:
+        print("bodies exact %d/%d   words retail %d cand %d d=%+d" %
+              (exact, len(rows), tot_r, tot_c, tot_c-tot_r))
+    if store_rows:
+        con=sqlite3.connect(DB)
+        con.execute("""CREATE TABLE IF NOT EXISTS interp_body (
+            unit TEXT NOT NULL, first_op INTEGER NOT NULL, ops TEXT,
+            retail_words INTEGER, cand_words INTEGER, delta INTEGER,
+            ts REAL,
+            PRIMARY KEY (unit, first_op))""")
+        import time
+        con.execute("DELETE FROM interp_body WHERE unit = ?", (unit,))
+        con.executemany("INSERT INTO interp_body VALUES (?,?,?,?,?,?,?)",
+                        [(unit, r[0][0], ','.join(str(o) for o in r[0]),
+                          r[1], r[2], r[3], time.time()) for r in rows])
+        con.commit()
+    if not quiet:
+        print("stored %d body residuals for %s" % (len(rows), unit))
+    return rows
+
+
+def dump_body(unit, op, base):
+    g, words = table(unit, base)
+    for t,b in g.items():
+        if op in b['ops']:
+            print("op %d  body 0x%08X  bits=%s  term=%s  ops=%s" % (
+                op, words[b['ops'][0]], b['nbits'], b['term'], b['ops']))
+            for x in b['ins']:
+                print("  %04x: %-8s %s" % (x['off'], x['mn'], x['ops']))
+            return b
+    print("op %d not found" % op)
 
 def simple_case(b, brk):
     out=[]
@@ -376,7 +464,9 @@ out:
 }
 '''
 
-def _emit(unit, base, g, words, outpath):
+def _emit_text(unit, base, g=None, words=None, order="addr"):
+    if g is None:
+        g, words = table(unit, base)
     lines=[]
     done=set()
     # the loop head is the terminator most case bodies branch to; every other
@@ -387,8 +477,14 @@ def _emit(unit, base, g, words, outpath):
     loop_t = max(freq, key=freq.get) if freq else None
 
     def isbrk(b): return bool(b['term']) and b['term'] != loop_t
-    order=sorted(g.items(), key=lambda kv: (isbrk(kv[1]), -min(kv[1]['ops'])))
-    for t,b in order:
+
+    if order == "addr":
+        # retail lays the case bodies out in address order; mwcc follows source
+        # order, so emitting them in retail's physical order is a real lever.
+        seq = sorted(g.items(), key=lambda kv: words[kv[1]['ops'][0]])
+    else:
+        seq = sorted(g.items(), key=lambda kv: (isbrk(kv[1]), -min(kv[1]['ops'])))
+    for t,b in seq:
         ops=b['ops']
         head='        case ' + ': case '.join(str(o) for o in ops) + ':'
         lines.append(head)
@@ -398,9 +494,14 @@ def _emit(unit, base, g, words, outpath):
                 key=k; break
         if key is not None:
             lines.append(SPECIAL[key])
+            lines.append('            goto out;' if isbrk(b) else '            break;')
             continue
         lines.extend(simple_case(b, isbrk(b)))
     src = TEMPLATE.replace('/*CASES*/', '\n'.join(lines)).replace('FNNAME', unit)
+    return src
+
+def _emit(unit, base, g, words, outpath):
+    src = _emit_text(unit, base, g, words)
     Path(outpath).write_text(src)
     print(f"wrote {outpath}")
 
@@ -434,6 +535,8 @@ def main(argv):
     ap.add_argument("--unit", required=True, help="main:<fn_name>")
     ap.add_argument("--base", help="text base address (hex); default from symbols.txt")
     ap.add_argument("--emit", help="write the regenerated C source here")
+    ap.add_argument("--compare", help="candidate .o: per-body word counts vs retail")
+    ap.add_argument("--body", type=int, help="dump one retail case body")
     ap.add_argument("--store", action="store_true", help="record the table in project.db")
     a = ap.parse_args(argv)
     unit = a.unit.rpartition(":")[2] or a.unit
@@ -447,6 +550,12 @@ def main(argv):
         store(unit, g, words, base)
     if a.emit:
         _emit(unit, base, g, words, a.emit)
+    if a.compare:
+        compare(unit, base, a.compare, store_rows=a.store)
+        return 0
+    if a.body is not None:
+        dump_body(unit, a.body, base)
+        return 0
     if not a.store and not a.emit:
         for t, b in g.items():
             print("ops %s  body 0x%08X  bits=%s  %s" % (

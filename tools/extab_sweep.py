@@ -24,8 +24,10 @@ reproducible; `tools/extab_recall.py --from-sweep` turns the 100% rows into a ma
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -97,11 +99,28 @@ def word_pct(a: bytes, b: bytes) -> tuple[float, int]:
     return 100.0 * hit / n, n - hit
 
 
-def units(module: str) -> list[tuple[str, int, str]]:
+def units(module: str, blockers: list[str] | None = None,
+          residual: str = "") -> list[tuple[str, int, str]]:
+    """The queue rows this sweep owns: (unit, bytes, blocker).
+
+    `blockers` restates the historical extab-only filter; passing `--any-blocker`
+    takes the whole residual queue, which is what a wave measuring every still-open
+    unit needs. `residual` names a prior-harvest database: units it already matched
+    are dropped, so the sweep only spends compiles on what is genuinely still open.
+    """
     con = sqlite3.connect(DB)
-    rows = con.execute("select unit, bytes from queue where module=? and blocker='extab'"
-                       " order by bytes", (module,)).fetchall()
+    q = "select unit, bytes, blocker from queue where module=?"
+    params: list = [module]
+    if blockers:
+        q += f" and blocker in ({','.join('?' * len(blockers))})"
+        params += blockers
+    rows = con.execute(q + " order by bytes", params).fetchall()
     con.close()
+    if residual:
+        con = sqlite3.connect(residual)
+        done = {r[0] for r in con.execute("select unit from wide_hit")}
+        con.close()
+        rows = [r for r in rows if f"{module}:{r[0]}" not in done]
     return rows
 
 
@@ -113,7 +132,7 @@ def bodies(idx: str, module: str) -> dict[str, list[tuple[str, str]]]:
         select k.unit, c.sha, min(c.path), min(abs(c.bytes - q.bytes))
         from key_unit k
         join p.queue q on q.module = k.module and q.unit = k.unit
-             and q.blocker='extab' and q.module=?
+             and q.module=?
         join cand c on c.key = k.key
         group by k.unit, c.sha
         order by k.unit, 4""", (module,)).fetchall()
@@ -122,6 +141,24 @@ def bodies(idx: str, module: str) -> dict[str, list[tuple[str, str]]]:
     for unit, sha, path, _m in rows:
         out.setdefault(unit, []).append((sha, path))
     return out
+
+
+def stage(src: Path, work: Path) -> Path:
+    """Copy a candidate to a basename mwcc will actually read.
+
+    The driver stops reading a basename after 63 characters and, at 66+, exits 0 having
+    written no object, so a sweep that compiles in place records a silent non-compile for
+    every long scratch name (9,834 of the duplicate-harvest bodies, 1,026 units).
+    """
+    if len(src.name) < 60:
+        return src
+    suf = ".cp" if src.suffix.lower() in (".cp", ".cpp", ".cc") else ".c"
+    digest = hashlib.sha1(str(src).encode()).hexdigest()[:14]
+    dst = work / "src" / f"x{digest}{suf}"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if not dst.exists():
+        shutil.copyfile(src, dst)
+    return dst
 
 
 def one(job: dict) -> list[tuple]:
@@ -137,6 +174,7 @@ def one(job: dict) -> list[tuple]:
         src = Path(path)
         if not src.is_file():
             continue
+        src = stage(src, work)
         obj = work / f"{unit}_{sha[:10]}.o"
         broke = False
         for cc in compilers:
@@ -176,11 +214,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--per-unit", type=int, default=0, help="cap bodies per unit (0=all)")
     ap.add_argument("--units", nargs="*", default=[], help="restrict to these units")
+    ap.add_argument("--any-blocker", action="store_true",
+                    help="sweep every open unit, not just blocker='extab'")
+    ap.add_argument("--residual", default="",
+                    help="prior-harvest database; units it matched are skipped")
     args = ap.parse_args(argv)
 
     con = sqlite3.connect(args.db)
     con.executescript(SCHEMA)
-    queue = units(args.module)
+    queue = units(args.module, None if args.any_blocker else ["extab"], args.residual)
     if args.units:
         want = set(args.units)
         queue = [r for r in queue if r[0] in want]

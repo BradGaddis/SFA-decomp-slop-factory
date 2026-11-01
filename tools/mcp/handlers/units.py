@@ -88,28 +88,24 @@ def match_score(unit: str, source: str | None = None, compiler: str | None = Non
         hint = knowledge.hint_get(name)
         flags = list((hint or {}).get("flags") or ["-O4,p"])
         chosen = (hint or {}).get("compiler") or "GC/2.6"
-    obj = M.WORK / f"mcp__{module}__{name}.o"
-    obj.parent.mkdir(parents=True, exist_ok=True)
-    built, log = M.build(src, obj, chosen, flags)
-    if not built:
-        return {
-            "unit": name,
-            "module": module,
-            "compiled": False,
-            "ok": False,
-            "compiler": chosen,
-            "flags": flags,
-            "log": log[-2000:],
-        }
-    score = M.score(module, name, obj)
-    M.record(score, "mcp score", "mcp")
+    # Score the way an install would: the exceptions retry and the post chain both
+    # change the answer. Measured: 74 units were once recorded as "text-exact,
+    # relocations differ" only because the candidate was built without
+    # `-Cpp_exceptions on`, and a private pool symbol is retargeted by autopost.
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415 - shares one chain
+    out = prepare_candidate(f"{module}:{name}", str(src), chosen, flags)
+    if not out.get("built"):
+        return {"unit": name, "module": module, "compiled": False, "ok": False,
+                "compiler": chosen, "flags": flags, "log": out.get("error", "")}
+    score = out["score"]
     return {
         "unit": name,
         "module": module,
         "compiled": True,
         "ok": score["ok"],
-        "compiler": chosen,
-        "flags": flags,
+        "compiler": out["compiler"],
+        "flags": out["flags"],
+        "post": out["post"],
         "score": score,
     }
 
@@ -299,54 +295,24 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     post steps are applied first, so a relocation delta is a real target difference and not the
     private pool symbol the build would have retargeted.
     """
-    import json as _json
-    import subprocess as _sp
-    import tempfile
-    from pathlib import Path as _Path
+    from pathlib import Path as _Path  # noqa: PLC0415
 
-    import insn_diff
+    import insn_diff  # noqa: PLC0415 - only needed when a diff is asked for
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415 - one shared chain
 
-    resolved = paths.resolve_unit(unit)
-    module, name = resolved["module"], resolved["unit"]
-    src = paths.input_path(source)
-    if not src.is_file():
-        raise ValueError(f"source does not exist: {paths.relative(src)}")
-    conf = paths.ROOT / "config" / "GF7E01"
-    try:
-        mw = _json.loads((conf / "unit_mw.json").read_text())
-        fl = _json.loads((conf / "unit_flags.json").read_text())
-    except Exception:
-        mw, fl = {}, {}
-    comp = compiler or mw.get(name) or "GC/1.3"
-    opts = list(flags or fl.get(name) or ["-O4,p"])
-    obj = _Path(tempfile.mkdtemp(prefix="diff-")) / f"{name}.o"
-    ok, log = M.build(src, obj, comp, opts)
-    if not ok:
-        return {"built": False, "compiler": comp, "flags": opts, "error": log[-1200:]}
-    retail = M.unit_paths(module, name)["retail"]
-    # Mirror the build: without this a unit that legitimately retargets a private pool constant
-    # or a compiler runtime helper reports relocations that the build would have fixed.
-    sub = "src" if module == "main" else f"{module}/src"
-    build_path = f"build/GF7E01/{sub}/{name}.o"
-    try:
-        post = _json.loads((conf / "unit_post.json").read_text()).get(name)
-    except Exception:
-        post = None
-    ran_post = False
-    if post:
-        cmd = post.replace(build_path, str(obj)).replace("$python", sys.executable)
-        _sp.run(cmd, shell=True, capture_output=True, check=False, cwd=paths.ROOT)
-        ran_post = True
-    else:
-        auto = paths.ROOT / "tools" / "autopost.py"
-        if auto.is_file():
-            _sp.run([sys.executable, str(auto), str(obj)], capture_output=True, check=False,
-                    cwd=paths.ROOT)
-    result = insn_diff.diff(obj, retail, limit)
+    out = prepare_candidate(unit, source, compiler, flags)
+    if not out.get("built"):
+        return {"built": False, "compiler": out.get("compiler"),
+                "flags": out.get("flags"), "error": out.get("error", "")}
+    obj = out["obj"]
+    retail = out["retail"]
+    result = insn_diff.diff(_Path(obj), _Path(retail), limit)
     result["built"] = True
-    result["compiler"] = comp
-    result["flags"] = opts
-    result["post_step_applied"] = ran_post
+    result["compiler"] = out["compiler"]
+    result["flags"] = out["flags"]
+    result["post"] = out["post"]
+    result["pct"] = out["score"].get("pct")
+    result["reloc_equal"] = out["score"].get("reloc_equal")
     return result
 
 

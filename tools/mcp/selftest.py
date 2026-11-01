@@ -167,6 +167,7 @@ def _suite(client: Client, loaded: dict) -> None:
     check("tools/list matches the manifest", lambda: _same(names, declared))
     check("every tool advertises an object schema",
           lambda: _all_schemas(listed["tools"]))
+    check("lane list matches the schema", lambda: _lane_enum(loaded["tools"]))
     check("job tools declare wait",
           lambda: _jobs_declare_wait(listed["tools"]))
 
@@ -183,6 +184,9 @@ def _suite(client: Client, loaded: dict) -> None:
         ("unit_brief", {"unit": unit}),
         ("unit_info", {"unit": unit}),
         ("knowledge_screen", {"unit": unit}),
+        ("unit_class", {"unit": unit}),
+        ("interp_table", {"limit": 1}),
+        ("lane_census", {"modules": ["m7"]}),
         ("job_list", {"limit": 3}),
     ]
     for name, arguments in calls:
@@ -201,6 +205,9 @@ def _suite(client: Client, loaded: dict) -> None:
         ("unknown argument", lambda: client.call("project_status", {"bogus": 1})),
         ("write SQL", lambda: client.call("db_query", {"sql": "DELETE FROM unit"})),
         ("unknown job", lambda: client.call("job_status", {"id": "nope"})),
+        ("unknown lane", lambda: client.call("lane_run", {"lane": "no_such_lane"})),
+        ("source outside the project", lambda: client.call(
+            "unit_score", {"unit": unit, "source": "/etc/passwd"})),
     ]
     for label, fn in refused:
         check(f"refuses {label}", lambda f=fn: _expect_error(f()))
@@ -238,6 +245,26 @@ def _all_schemas(tools: list) -> None:
     for tool in tools:
         if tool["inputSchema"].get("type") != "object":
             raise RuntimeError(f"{tool['name']}: inputSchema is not an object schema")
+
+
+def _lane_enum(tools: list) -> None:
+    """The lane whitelist lives in the handler; the schema publishes it.
+
+    Drift here is a refusal at call time for a lane that exists, so the selftest
+    compares the two instead of trusting whoever added the lane to remember.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from handlers import lanes  # noqa: PLC0415
+
+    loaded = {t["name"]: t for t in tools}
+    enum = loaded["lane_run"]["inputSchema"]["properties"]["lane"].get("enum") or []
+    if sorted(enum) != sorted(lanes.LANES):
+        missing = sorted(set(lanes.LANES) - set(enum))
+        extra = sorted(set(enum) - set(lanes.LANES))
+        raise RuntimeError(f"lane enum drift: missing {missing}, stale {extra}")
+    for name in enum:
+        if not (paths.TOOLS / lanes.LANES[name]).is_file():
+            raise RuntimeError(f"lane {name}: no script {lanes.LANES[name]}")
 
 
 def _jobs_declare_wait(tools: list) -> None:
