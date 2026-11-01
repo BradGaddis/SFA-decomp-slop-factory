@@ -68,11 +68,16 @@ def table(unit, base):
         e=tgts[i+1] if i+1<len(tgts) else end
         raw[t]=[x for x in ins if t<=x['off']<e]
         if i+1==len(tgts):
-            cut=[k for k,x in enumerate(raw[t]) if x['mn']=='stw' and x['ops']=='r7,0(r3)']
+            # the last body runs into the shared epilogue; cut it at the
+            # reader write-back (stw x,0(r3) followed by stw x,4(r3)).
+            cut=[k for k,x in enumerate(raw[t])
+                 if x['mn']=='stw' and x['ops'].endswith(',0(r3)')
+                 and k+1<len(raw[t]) and raw[t][k+1]['mn']=='stw'
+                 and raw[t][k+1]['ops'].endswith(',4(r3)')]
             if cut: raw[t]=raw[t][:cut[0]]
     res={}
     for t in tgts:
-        ptr=0; notes=[]; cur=None; nbits=None; term=None
+        ptr=0; notes=[]; cur=None; nbits=None; term=None; mulreg=None
         for x in raw[t]:
             mn,ops=x['mn'],x['ops']; r=regs(ops) if ops else []
             if mn in ('lbzu','lbz') and len(r)==2:
@@ -82,7 +87,15 @@ def table(unit, base):
                 cur={'off':off,'upd':mn=='lbzu'}; notes.append(cur)
             if mn=='addi' and len(r)==3 and r[0]==nreg and r[1]==nreg and num(r[2])>0 and nbits is None:
                 nbits=num(r[2])
-            if mn=='mulli' and cur: cur['mul']=num(r[2])
+            # obj->mul is reloaded per note; the note's k is the constant it is
+            # scaled by before the table byte is applied.  mwcc picks `mulli`
+            # for most k but `slwi` for powers of two (fn_801C2794 op 8: k=4).
+            if mn=='lwz' and len(r)==2 and r[1]=='36(r4)':
+                mulreg=r[0]
+            if mn=='mulli' and cur and len(r)==3 and r[1]==mulreg:
+                cur['mul']=num(r[2])
+            if mn=='slwi' and cur and len(r)==3 and r[1]==mulreg:
+                cur['mul']=1<<num(r[2])
             if mn=='neg' and cur: cur['neg']=1
             if mn=='b' and r: term=r[0]
         res[t]={'notes':notes,'nbits':nbits,'term':term,'ins':raw[t]}
@@ -118,6 +131,14 @@ def cand_bodies(obj):
     for i,t in enumerate(tg):
         e=tg[i+1] if i+1<len(tg) else end
         spans[t]=[x for x in ins if t<=x['off']<e]
+    # the last body runs into the shared epilogue on the candidate side too
+    last=tg[-1]; body=spans[last]
+    cut=[k for k,x in enumerate(body)
+         if x['mn']=='stw' and x['ops'].endswith(',0(r3)')
+         and k+1<len(body) and body[k+1]['mn']=='stw'
+         and body[k+1]['ops'].endswith(',4(r3)')]
+    if cut:
+        spans[last]=body[:cut[0]]
     return tab, spans
 
 
@@ -161,8 +182,8 @@ def compare(unit, base, cand, store_rows=False, quiet=False):
                         [(unit, r[0][0], ','.join(str(o) for o in r[0]),
                           r[1], r[2], r[3], time.time()) for r in rows])
         con.commit()
-    if not quiet:
-        print("stored %d body residuals for %s" % (len(rows), unit))
+        if not quiet:
+            print("stored %d body residuals for %s" % (len(rows), unit))
     return rows
 
 
@@ -218,20 +239,21 @@ SPECIAL = {
             obj->sgn = x & 1;
             TAIL();''',
 1: r'''            obj->bits = 0xD;
-            e = ctx->t2[(w >> 7) & 0x7FF];
+            e = ctx->t2[(w2 >> 20) & 0x7FF];
             obj->op = e & 0xFF;
-            obj->val = (s8)(e >> 8);
-            obj->sgn = (w >> 18) & 1;
+            obj->val = (s8)((u32)e >> 8);
+            obj->sgn = (w2 >> 19) & 1;
             TAIL();''',
 2: r'''            obj->bits = 0xB;
-            e = ctx->t1[(w >> 11) & 0x1FF];
+            e = ctx->t1[(w2 >> 22) & 0x1FF];
             obj->op = e & 0xFF;
-            obj->val = (s8)(e >> 8);
-            obj->sgn = (w >> 20) & 1;
+            obj->val = (s8)((u32)e >> 8);
+            obj->sgn = (w2 >> 21) & 1;
             TAIL();''',
 4: r'''            ESCAPE(w >> 10);
             TAIL();''',
 32: r'''            w2 = w << 1;
+            sym = w2 >> 24;
             SYM8();
             TAIL();''',
 }
@@ -251,8 +273,11 @@ typedef struct {
     s16 *t5;
     s16 *t6;
     u8 *tab;
-    s32 pad30;
+    s16 *mk;
     f32 *coef;
+    s32 pad38;
+    s32 pad3c;
+    s32 ver;
 } Ctx;
 
 typedef struct {
@@ -266,6 +291,8 @@ typedef struct {
     f32 *out;
     u8 *tab;
     s32 mul;
+    s32 *sum;
+    u8 *optab;
 } Obj;
 
 #define PEEK() do { \
@@ -432,7 +459,7 @@ s32 FNNAME(Ctx *ctx, Obj *obj) {
             goto decoded;
         }
         obj->op = e & 0xFF;
-        obj->val = (s8)(e >> 8);
+        obj->val = (s8)((u32)e >> 8);
         obj->sgn = x & 1;
     }
 decoded:
@@ -463,6 +490,108 @@ out:
     return obj->idx;
 }
 '''
+
+# ---------------------------------------------------------------------------
+# The other two members of the family -- fn_801C2794 (0x4230) and fn_801C69C4
+# (0x4208) -- share the case bodies, the epilogue and the reader, but not the
+# prologue.  Neither has the VLC symbol decoder and neither clears the 32-double
+# block: each decodes exactly one coefficient out of a byte table (`obj->optab`)
+# before entering the loop, and seeds the byte cursor with `p = ctx->tab`.
+# Loop heads: +0x370 (fn_801BE2FC) vs +0x124 (fn_801C69C4) and +0x148
+# (fn_801C2794).  Generating all three from fn_801BE2FC's prologue is what
+# produced the ~40-word overrun measured on the other two.
+# ---------------------------------------------------------------------------
+_HEAD = TEMPLATE[:TEMPLATE.index("s32 FNNAME(Ctx *ctx, Obj *obj) {")]
+_LOOP = TEMPLATE[TEMPLATE.index("    for (;;) {"):]
+
+PREAMBLE = {}
+
+PREAMBLE["fn_801C2794"] = r'''s32 FNNAME(Ctx *ctx, Obj *obj) {
+    u32 acc, acc2;
+    s32 nb;
+    u32 *bp;
+    u8 *p;
+    u32 w, w2, sym, op;
+    s32 e, x, n, v;
+    s32 *sum;
+
+    acc = ctx->acc;
+    acc2 = ctx->acc2;
+    nb = ctx->nbits;
+    bp = ctx->ptr;
+
+    w = acc >> 16;
+    if (nb > 16) {
+        w |= acc2 >> (48 - nb);
+    }
+    e = obj->optab[w >> 9];
+    n = e >> 4;
+    x = e & 0xF;
+    if (n != 0) {
+        v = (w & ctx->mk[x]) >> (16 - (x + n));
+        if (!(v & (1 << (n - 1)))) {
+            v += (1 << n) - 1;
+        }
+        v <<= 3;
+    } else {
+        v = 0;
+    }
+    SKIP(x + n);
+    sum = obj->sum;
+    *sum += v;
+    obj->out[0] = ctx->coef[0] * (f32)*sum;
+    obj->first = 0;
+    obj->idx = 0;
+    if (ctx->ver == 4) {
+        goto out;
+    }
+    p = ctx->tab;
+'''
+
+PREAMBLE["fn_801C69C4"] = r'''s32 FNNAME(Ctx *ctx, Obj *obj) {
+    u32 acc, acc2;
+    s32 nb;
+    u32 *bp;
+    u8 *p;
+    u32 w, t, w2, sym, op;
+    s32 e, x, n, v;
+    s32 *sum;
+
+    acc = ctx->acc;
+    acc2 = ctx->acc2;
+    nb = ctx->nbits;
+    bp = ctx->ptr;
+
+    w = acc;
+    if (nb) {
+        w |= acc2 >> (32 - nb);
+    }
+    e = obj->optab[w >> 22];
+    n = e >> 4;
+    x = e & 0xF;
+    if (n != 0) {
+        t = (s32)(w << x) >> 1;
+        t ^= 0x80000000;
+        v = ((s32)t >> 31) + ((s32)t >> (31 - n));
+    } else {
+        v = 0;
+    }
+    SKIP(x + n);
+    sum = obj->sum;
+    *sum += v;
+    obj->out[0] = ctx->coef[0] * (f32)*sum;
+    obj->first = 0;
+    obj->idx = 0;
+    p = ctx->tab;
+'''
+
+
+def _template_for(unit):
+    """fn_801BE2FC keeps the VLC prologue; the other two get their own."""
+    pre = PREAMBLE.get(unit)
+    if pre is None:
+        return TEMPLATE
+    return _HEAD + pre + _LOOP
 
 def _emit_text(unit, base, g=None, words=None, order="addr"):
     if g is None:
@@ -497,7 +626,8 @@ def _emit_text(unit, base, g=None, words=None, order="addr"):
             lines.append('            goto out;' if isbrk(b) else '            break;')
             continue
         lines.extend(simple_case(b, isbrk(b)))
-    src = TEMPLATE.replace('/*CASES*/', '\n'.join(lines)).replace('FNNAME', unit)
+    tpl = _template_for(unit)
+    src = tpl.replace('/*CASES*/', '\n'.join(lines)).replace('FNNAME', unit)
     return src
 
 def _emit(unit, base, g, words, outpath):

@@ -183,11 +183,32 @@ def decl_variant(src, order, extra=""):
     return src.replace(DECL, "\n".join(lines) + "\n" + body)
 
 
-def add_param(src, fn, decl, call_args):
-    """(e): extra formal parameters; the call is `decl`."""
-    src = src.replace("s32 %s(Ctx *ctx, Obj *obj) {" % fn,
-                      "s32 %s(%s) {" % (fn, decl))
-    return src
+ALT_DECLS = {
+    "acc": "    u32 acc;",
+    "acc2": "    u32 acc2;",
+    "nb": "    s32 nb;",
+    "bp": "    u32 *bp;",
+    "p": "    u8 *p;",
+}
+
+
+def alt_decl(src, order):
+    """(g) for the units whose prologue is their own: same lever, other block."""
+    import re as _re
+    block = "    u32 acc, acc2;\n    s32 nb;\n    u32 *bp;\n    u8 *p;\n"
+    if block not in src:
+        block = block.replace("\n", "\r\n")
+        if block not in src:
+            return src
+    nl = "\r\n" if "\r\n" in block else "\n"
+    new = nl.join(ALT_DECLS[n] for n in order) + nl
+    return src.replace(block, new)
+
+
+def add_param(src, decl):
+    """(e): extra formal parameters; shifts mwcc's home assignment."""
+    return re.sub(r"s32 (fn_\w+)\(Ctx \*ctx, Obj \*obj\) \{",
+                  lambda m: "s32 %s(%s) {" % (m.group(1), decl), src)
 
 
 def opt_variant(src, flags):
@@ -240,12 +261,33 @@ VARIANTS = {
     "d_refill_ptr": ("SKIP through refill() with address-taken reader", lambda s, f: (
         refill_pointer(s), f)),
     "e_dummy_param": ("extra leading dummy parameter", lambda s, f: (
-        add_param(s, None, "s32 unused, Ctx *ctx, Obj *obj", None), f)),
+        add_param(s, "s32 unused, Ctx *ctx, Obj *obj"), f)),
+    "e_trail_param": ("extra trailing dummy parameter", lambda s, f: (
+        add_param(s, "Ctx *ctx, Obj *obj, s32 unused"), f)),
+    "h_acc_last": ("acc declared after acc2/nb/bp/p", lambda s, f: (
+        alt_decl(s, ["acc2", "nb", "bp", "p", "acc"]), f)),
+    "h_acc_after_p": ("acc2,nb,bp,p then acc (same)", lambda s, f: (
+        alt_decl(s, ["acc2", "nb", "bp", "p", "acc"]), f)),
+    "h_p_first": ("p,acc,acc2,nb,bp", lambda s, f: (
+        alt_decl(s, ["p", "acc", "acc2", "nb", "bp"]), f)),
+    "h_bp_last": ("acc,acc2,nb,p,bp", lambda s, f: (
+        alt_decl(s, ["acc", "acc2", "nb", "p", "bp"]), f)),
+    "h_nb_last": ("acc,acc2,bp,p,nb", lambda s, f: (
+        alt_decl(s, ["acc", "acc2", "bp", "p", "nb"]), f)),
+    "h_p_last_acc_mid": ("acc2,nb,bp,acc,p", lambda s, f: (
+        alt_decl(s, ["acc2", "nb", "bp", "acc", "p"]), f)),
+    "g_pfirst_nosched": ("p first + -opt noschedule", lambda s, f: (
+        decl_variant(s, ["p", "acc", "acc2", "nb", "bp"]), f + ["-opt", "noschedule"])),
+    "g_pfirst_nocse": ("p first + -opt nocse", lambda s, f: (
+        decl_variant(s, ["p", "acc", "acc2", "nb", "bp"]), f + ["-opt", "nocse"])),
+    "g_pfirst_noprop": ("p first + -opt nopropagation", lambda s, f: (
+        decl_variant(s, ["p", "acc", "acc2", "nb", "bp"]), f + ["-opt", "nopropagation"])),
+    "g_pfirst_nolife": ("p first + -opt nolifetimes", lambda s, f: (
+        decl_variant(s, ["p", "acc", "acc2", "nb", "bp"]), f + ["-opt", "nolifetimes"])),
     "f_nolifetimes": ("-opt nolifetimes", lambda s, f: (s, f + ["-opt", "nolifetimes"])),
     "f_nocse": ("-opt nocse", lambda s, f: (s, f + ["-opt", "nocse"])),
     "f_noprop": ("-opt nopropagation", lambda s, f: (s, f + ["-opt", "nopropagation"])),
     "f_noschedule": ("-opt noschedule", lambda s, f: (s, f + ["-opt", "noschedule"])),
-    "f_noinline": ("-opt noinline", lambda s, f: (s, f + ["-opt", "noinline"])),
 }
 
 
@@ -306,9 +348,38 @@ def score(src_text: str, unit: str, name: str, flags: list[str], outdir: Path):
     retail = M.unit_paths(mod or "main", stem)["retail"]
     d = D.diff(obj, retail, 6)
     d.update({"variant": name, "compile": True})
+    d.update(body_score(obj, retail))
     stem = unit.rpartition(":")[2]
     d["bodies"] = IC.compare(stem, IC.base_addr(stem), obj, quiet=True)
     return d
+
+
+def body_score(cand: Path, retail: Path) -> dict:
+    """Per-body agreement that survives body-order/offset shifts."""
+    import difflib
+    try:
+        cb = IC.cand_bodies(cand)
+    except Exception:
+        return {"body_exact": -1, "shape_pct": 0.0}
+    if cb is None:
+        return {"body_exact": -1, "shape_pct": 0.0}
+    ctab, cspans = cb
+    stem = retail.stem
+    g, words = IC.table(stem, IC.base_addr(stem))
+    exact = 0; same_size = 0; tot = 0; shape = 0
+    for t, b in g.items():
+        R = [x["mn"] + " " + re.sub(r"r\d+", "r", x["ops"]) for x in b["ins"]]
+        C = [x["mn"] + " " + re.sub(r"r\d+", "r", x["ops"])
+             for x in cspans.get(ctab[b["ops"][0]], [])]
+        tot += len(R)
+        if len(R) == len(C):
+            same_size += 1
+        sm = difflib.SequenceMatcher(None, R, C, autojunk=False)
+        shape += sum(bl.size for bl in sm.get_matching_blocks())
+        if R == C:
+            exact += 1
+    return {"body_exact": exact, "body_same_size": same_size,
+            "shape_pct": 100.0 * shape / max(tot, 1)}
 
 
 def main(argv):
@@ -333,14 +404,17 @@ def main(argv):
     for name in wanted:
         label, fn = VARIANTS[name]
         src, flags = fn(base, list(FLAGS))
+        if src == base and flags == FLAGS:
+            print("%-18s n/a (unit has its own preamble)" % name)
+            continue
         d = score(src, a.unit, name, flags, outdir)
         if not d.get("compile"):
             print("%-18s COMPILE-FAIL %s" % (name, d.get("log", "")))
             results.append(d)
             continue
-        print("%-18s diff=%-5d pct=%-6s size=%d/%d reloc=%s  homes=%s" % (
-            name, d["difference_count"], d["text_pct"], d["candidate_bytes"],
-            d["retail_bytes"], "ok" if d["relocations_equal"] else len(d["relocation_deltas"]),
+        print("%-18s diff=%-5d shape=%-5.1f bodies=%d/%d size=%d/%d  homes=%s" % (
+            name, d["difference_count"], d["shape_pct"], d["body_exact"],
+            len(d["bodies"] or []), d["candidate_bytes"], d["retail_bytes"],
             homes(outdir / ("%s.o" % name))))
         results.append(d)
 
@@ -349,15 +423,18 @@ def main(argv):
         con.execute("""CREATE TABLE IF NOT EXISTS interp_variant (
             ts REAL, unit TEXT, variant TEXT, label TEXT, compile INTEGER,
             difference_count INTEGER, text_pct REAL, candidate_bytes INTEGER,
-            retail_bytes INTEGER, homes TEXT, PRIMARY KEY (unit, variant, ts))""")
+            retail_bytes INTEGER, homes TEXT, shape_pct REAL, body_exact INTEGER,
+            body_count INTEGER, PRIMARY KEY (unit, variant, ts))""")
         for d in results:
-            con.execute("INSERT INTO interp_variant VALUES (?,?,?,?,?,?,?,?,?,?)",
+            con.execute("INSERT INTO interp_variant VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (time.time(), stem, d["variant"], VARIANTS[d["variant"]][0],
                          1 if d.get("compile") else 0, d.get("difference_count", -1),
                          d.get("text_pct") or 0, d.get("candidate_bytes", 0),
                          d.get("retail_bytes", 0),
                          str(homes(outdir / ("%s.o" % d["variant"])))
-                         if d.get("compile") else ""))
+                         if d.get("compile") else "",
+                         d.get("shape_pct", 0), d.get("body_exact", -1),
+                         len(d.get("bodies") or [])))
         con.commit()
         print("stored %d rows in interp_variant" % len(results))
     return 0
