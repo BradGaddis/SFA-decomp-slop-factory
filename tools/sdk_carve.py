@@ -328,33 +328,73 @@ def tile(module: str, unit: str, funcs, report: list[dict], min_pct: float = 100
     problems: list[str] = []
     if unit in ranges:
         problems.append(f"{unit}: already claimed by splits.txt; nothing to carve")
-    for name, (lo, hi) in ranges.items():
-        if name != unit and lo < span_end and hi > span_start:
-            problems.append(f"{unit}: range overlaps existing unit {name} "
-                            f"0x{lo:08X}..0x{hi:08X}")
+    # Ranges the split file already owns inside this span. dtk itself names a generated
+    # range after the symbol at its start when one fits exactly (OSMessage, OSStopwatch),
+    # and a re-split rewrites splits.txt in address order - so a span can be partly
+    # claimed before it is ever carved. Those blocks are adopted, not contested: a run
+    # that is already exactly one block keeps that block's name, and a gap is cut around
+    # whatever is claimed so no two entries overlap.
+    claimed = sorted((lo, hi, name) for name, (lo, hi) in ranges.items()
+                     if name != unit and lo < span_end and hi > span_start)
     cursor = span_start
-    entries: list[dict] = []
+    wanted: list[dict] = []
     for r in hits:
         if r["start"] < cursor:
             problems.append(f"{unit}: run 0x{r['start']:08X} overlaps the previous one")
             continue
         if r["start"] > cursor:
-            entries.append({"name": "", "start": cursor, "end": r["start"], "src": ""})
-        entries.append({"name": Path(r["file"]).stem, "start": r["start"], "end": r["end"],
-                        "file": r["file"], "src": str(Path(r["src"])), "bytes": r["bytes"],
-                        "names": r.get("names", []), "sdk": r.get("sdk", [])})
+            wanted.append({"name": "", "start": cursor, "end": r["start"], "src": ""})
+        wanted.append({"name": Path(r["file"]).stem, "start": r["start"], "end": r["end"],
+                       "file": r["file"], "src": str(Path(r["src"])), "bytes": r["bytes"],
+                       "names": r.get("names", []), "sdk": r.get("sdk", [])})
         cursor = r["end"]
     if cursor < span_end:
-        entries.append({"name": "", "start": cursor, "end": span_end, "src": ""})
+        wanted.append({"name": "", "start": cursor, "end": span_end, "src": ""})
+    entries: list[dict] = []
+    for e in wanted:
+        exact = next((n for lo, hi, n in claimed if lo == e["start"] and hi == e["end"]), None)
+        if exact:
+            e = dict(e, name=exact, write=False)   # dtk already named this range
+            entries.append(e)
+            continue
+        # Subtract every claimed block so the new entry covers only free bytes.
+        pieces = [(e["start"], e["end"])]
+        for lo, hi, _n in claimed:
+            nxt = []
+            for a, b in pieces:
+                if hi <= a or lo >= b:
+                    nxt.append((a, b))
+                    continue
+                if a < lo:
+                    nxt.append((a, lo))
+                if hi < b:
+                    nxt.append((hi, b))
+            pieces = nxt
+        if [(a, b) for a, b in pieces if a < b] != [(e["start"], e["end"])]:
+            if not e["src"]:
+                e = dict(e, pieces=pieces)
+                entries.append(e)
+                continue
+            problems.append(f"{unit}: run 0x{e['start']:08X} is partly claimed already")
+            continue
+        entries.append(dict(e, write=True))
     # Every boundary has to be a function start: the split cuts between symbols, and a
     # unit whose range begins mid-function would be assembled with an invented label.
+    flat: list[dict] = []
     for e in entries:
+        for a, b in e.get("pieces") or [(e["start"], e["end"])]:
+            if a >= b:
+                continue
+            flat.append(dict(e, start=a, end=b))
+    for e in flat:
         if e["start"] not in starts:
             problems.append(f"{unit}: 0x{e['start']:08X} is not a function start")
-    if sum(e["end"] - e["start"] for e in entries) != span_end - span_start:
+    if sum(e["end"] - e["start"] for e in flat) != span_end - span_start:
         problems.append(f"{unit}: tile does not cover the span exactly")
     taken = set(re.findall(r"(?m)^(\S+):", SPLITS.read_text()))
-    for e in entries:
+    for e in flat:
+        if e.get("write") is False:
+            continue                      # dtk already names this range; keep its name
         if not e["name"]:
             e["name"] = f"gap_{e['start']:08X}"
         name, n = e["name"], 0
@@ -363,6 +403,7 @@ def tile(module: str, unit: str, funcs, report: list[dict], min_pct: float = 100
             name = f"{e['name']}_{n}"
         taken.add(name)
         e["name"] = name
+    return flat, problems
     return entries, problems
 
 
@@ -370,7 +411,7 @@ def write_tiles(tiles: dict[str, list[dict]]) -> bool:
     """Append every span's tile to splits.txt, keeping the tiles written before it."""
     text = SPLITS.read_text()
     shutil.copyfile(SPLITS, SPLITS.with_suffix(".txt.sdkcarve"))
-    new = [e for entries in tiles.values() for e in entries]
+    new = [e for entries in tiles.values() for e in entries if e.get("write", True)]
     # The section is shared by every carve: replacing it wholesale would drop the
     # blocks of a span carved in an earlier run, and dtk would invent auto units for
     # them again. Keep the blocks this run does not touch.
