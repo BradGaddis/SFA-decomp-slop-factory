@@ -54,19 +54,34 @@ COMBOS = [
 
 
 def post_steps(obj: Path, module: str, stem: str) -> None:
-    """The same object-level chain install_units.verify runs."""
+    """The same object-level chain the build runs for an auto data unit.
+
+    In order: data_fix (drop .comment, take retail's section alignment), data_reloc (repoint
+    mwcc's same-section alias relocations at the named symbol) and data_sym (rename symbols to
+    dtk's names). The build runs no autopost/link_alias for these units, so neither does this:
+    verifying a different chain than the build applies is how a wave believes a unit is ready.
+    """
     retail = M.unit_paths(module, stem)["retail"]
-    for tool in ("data_fix.py",):
+    steps = [("data_fix.py", [str(obj), stem]),
+             ("data_reloc.py", [str(obj)]),
+             ("data_sym.py", [str(obj), str(retail)])]
+    for tool, args in steps:
         t = ROOT / "tools" / tool
-        if t.is_file() and __import__("re").match(
-                r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", stem):
-            subprocess.run([sys.executable, str(t), str(obj), stem],
-                           capture_output=True, check=False)
-    for tool in ("link_alias.py", "autopost.py", "jumptable_sym.py", "pool_sym.py"):
-        t = ROOT / "tools" / tool
-        if t.is_file() and retail.is_file():
-            subprocess.run([sys.executable, str(t), str(obj), str(retail)],
-                           capture_output=True, check=False)
+        if t.is_file():
+            subprocess.run([sys.executable, str(t), *args], capture_output=True, check=False)
+
+
+def build_post(module: str, stem: str) -> str:
+    """The post chain for the real build, with the paths configure.py will compile to."""
+    if module == "main":
+        obj = f"build/GF7E01/src/{stem}.o"
+        retail = f"build/GF7E01/obj/{stem}.o"
+    else:
+        obj = f"build/GF7E01/{module}/src/{stem}.o"
+        retail = f"build/GF7E01/{module}/obj/{stem}.o"
+    return (f"$python tools/data_fix.py {obj} {stem}"
+            f" && $python tools/data_reloc.py {obj}"
+            f" && $python tools/data_sym.py {obj} {retail}")
 
 
 def one(cand: dict) -> dict:
@@ -78,7 +93,10 @@ def one(cand: dict) -> dict:
     best = None
     tried = []
     for compiler, flags in COMBOS:
-        obj = WORK / f"{module}__{stem}.o"
+        # One object per candidate, not per unit: a unit has up to three candidates and the
+        # pool runs them concurrently, so a shared path lets one worker read an object another
+        # is rewriting (FileNotFoundError on the score).
+        obj = WORK / f"{module}__{stem}__{src.parent.name}.o"
         ok, log = M.build(src, obj, compiler, flags)
         if not ok:
             tried.append({"compiler": compiler, "flags": flags, "why": "does not compile"})
@@ -95,7 +113,7 @@ def one(cand: dict) -> dict:
                 and not r.get("extra_sections"))
         if good:
             return {**cand, "ok": True, "compiler": compiler, "flags": flags,
-                    "pct": 100.0, "tried": tried}
+                    "pct": 100.0, "post": build_post(module, stem), "tried": tried}
         # Symbol names are the last difference: renaming our object's symbols to retail's
         # dtk names changes no byte and no relocation kind, only the string table.
         if not good and r.get("ok") is False and r.get("reloc_equal") is False:
@@ -108,7 +126,7 @@ def one(cand: dict) -> dict:
                 if (r2.get("ok") and r2.get("pct") == 100.0 and r2.get("reloc_equal")
                         and not r2.get("extra_sections")):
                     return {**cand, "ok": True, "compiler": compiler, "flags": flags,
-                            "pct": 100.0, "post": "data_sym", "tried": tried}
+                            "pct": 100.0, "post": build_post(module, stem), "tried": tried}
         if best is None or (r.get("pct") or 0) > (best.get("pct") or 0):
             best = entry
     return {**cand, "ok": False, "tried": tried, "best": best or {},

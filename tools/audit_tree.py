@@ -104,7 +104,32 @@ def check_post_paths(item, post) -> list[str]:
     return [f"post step names {p}, expected {expected}" for p in seen if p != expected]
 
 
+def install_in_progress() -> bool:
+    """True while another process holds the install lock.
+
+    An install stages sources and removes them again on rollback, so an audit run concurrently with
+    one measures a half-staged tree and reports units "does not compile" that do not exist. That
+    happened: 33 phantom failures in one pass.
+    """
+    import fcntl
+
+    lock_path = ROOT / "build" / "scratch" / "install.lock"
+    if not lock_path.is_file():
+        return False
+    with open(lock_path, "a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return True
+        fcntl.flock(lock, fcntl.LOCK_UN)
+    return False
+
+
 def main(argv: list[str]) -> int:
+    if install_in_progress():
+        print("an install is in progress; an audit now would measure a half-staged tree",
+              file=sys.stderr)
+        return 3
     ap = argparse.ArgumentParser()
     ap.add_argument("--module", default="")
     ap.add_argument("--unit", default="")

@@ -96,7 +96,16 @@ def scan(conn, index, module: str, status: str, min_run: int) -> list[dict]:
             hits.append({"module": module, "unit": name, "address": addr, "size": size,
                          "bytes": len(data), "file": cand["file"], "func": cand["func"],
                          "compiler": cand["compiler"], "func_index": order[key],
-                         "status": status or "any"})
+                         "status": status or "any",
+                         # Byte-identical bodies are common in the SDK (identical callbacks,
+                         # stubs, getters). Any of them compiles to the same .text, but only the
+                         # one the shipped unit was built from has the right *symbol references*
+                         # - a self-reference in CARDErase.c's EraseCallback is the next unit's
+                         # function in CARDWrite.c's. Keep the alternates so the emitter can try
+                         # each one instead of failing the unit on its first alphabetically
+                         # matching source.
+                         "alts": [{"file": c["file"], "func": c["func"], "compiler": c["compiler"]}
+                                  for c in index[data][:8]]})
             break
     return [r for r in S.contiguous_runs(hits) if len(r) >= min_run]
 
@@ -134,7 +143,9 @@ def main(argv: list[str]) -> int:
         "runs": [{"module": r[0]["module"], "units": [h["unit"] for h in r],
                   "funcs": [h["func"] for h in r], "file": r[0]["file"],
                   "compiler": r[0]["compiler"], "size": sum(h["size"] for h in r),
-                  "address": r[0]["address"], "status": r[0]["status"]} for r in runs],
+                  "address": r[0]["address"], "status": r[0]["status"],
+                  "alts": [{"file": h["file"], "func": h["func"], "compiler": h["compiler"]}
+                           for h in r]} for r in runs],
     }
     out = Path(args.json)
     out.parent.mkdir(parents=True, exist_ok=True)

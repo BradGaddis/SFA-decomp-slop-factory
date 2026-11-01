@@ -24,7 +24,7 @@ OUT = ROOT / "build" / "scratch" / "datagen"
 OBJ_RE = re.compile(r"^\s*\.obj\s+(\S+),\s*(\w+)")
 OBJ_OFF_RE = re.compile(r"^#\s*\.\w+:0x([0-9A-Fa-f]+)")
 END_RE = re.compile(r"^\s*\.endobj")
-DIR_RE = re.compile(r"^\s*(\.4byte|\.2byte|\.byte|\.float|\.double|\.string|\.skip|\.balign)\s*(.*)$")
+DIR_RE = re.compile(r"^\s*(\.4byte|\.2byte|\.byte|\.float|\.double|\.string16|\.string|\.skip|\.balign|\.rel)\s*(.*)$")
 SECTION_RE = re.compile(r"^\.section\s+(\S+)")
 BARE_SECTION_RE = re.compile(r"^\.(text|data|rodata|sdata|sdata2|bss|sbss|sbss2)$")
 
@@ -34,11 +34,37 @@ def asm_path(module: str, unit: str) -> Path:
     return base / f"{unit}.s"
 
 
+LABEL_RE = re.compile(r"^(\S+):\s*$")
+
+
+def directive_size(directive: str, value: str) -> int:
+    """Bytes one directive contributes (comma lists count each element)."""
+    if directive == ".4byte":
+        return 4 * len(value.split(","))
+    if directive == ".2byte":
+        return 2 * len(value.split(","))
+    if directive == ".byte":
+        return len(value.split(","))
+    if directive == ".float":
+        return 4 * len(value.split(","))
+    if directive == ".double":
+        return 8 * len(value.split(","))
+    if directive == ".string":
+        text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
+        return len(text) + 1
+    if directive == ".string16":
+        return len(string16(value))
+    if directive == ".skip":
+        return parse_int(value) or 0
+    return 0
+
+
 def parse(path: Path) -> tuple[str | None, list[dict]]:
     section = None
     objs: list[dict] = []
     cur: dict | None = None
     pending_offset = 0
+    pending_rel: str | None = None
     for line in path.read_text(errors="replace").splitlines():
         m = OBJ_OFF_RE.match(line)
         if m:
@@ -55,16 +81,36 @@ def parse(path: Path) -> tuple[str | None, list[dict]]:
         m = OBJ_RE.match(line)
         if m:
             cur = {"name": m.group(1), "scope": m.group(2), "section": section,
-                   "offset": pending_offset, "dirs": []}
+                   "offset": pending_offset, "dirs": [], "size": 0}
+            pending_rel = None
             continue
         if END_RE.match(line) and cur:
             objs.append(cur)
             cur = None
+            pending_rel = None
             continue
         if cur is not None:
+            m = LABEL_RE.match(line)
+            if m and pending_rel:
+                # `.rel sym, .Label` is a word that points back into the same object: the
+                # value is sym + (Label's offset inside the object). dtk splits it because the
+                # assembler cannot express a self-reference otherwise; it is one ADDR32
+                # relocation with the byte offset as its addend (measured:
+                # main:auto_07_80298594_data, `.rel __files, .L_80298600` ->
+                # `__files + 0x50` at 0x68).
+                target = pending_rel.split(",")[0].strip()
+                cur["dirs"].append((".4byte", f"{target}+0x{cur['size'] + 4:X}"))
+                cur["size"] += 4
+                pending_rel = None
+                continue
             m = DIR_RE.match(line)
             if m:
-                cur["dirs"].append((m.group(1), m.group(2).strip()))
+                directive, value = m.group(1), m.group(2).strip()
+                if directive == ".rel":
+                    pending_rel = value
+                    continue
+                cur["dirs"].append((directive, value))
+                cur["size"] += directive_size(directive, value)
     return section, objs
 
 
@@ -113,14 +159,30 @@ def expand(obj: dict) -> list[tuple[str, str]]:
     """Directive stream with comma-separated value lists split into one entry each."""
     out: list[tuple[str, str]] = []
     for directive, value in obj["dirs"]:
-        if directive == ".string":
+        if directive in (".string", ".string16"):
             out.append((directive, value))
+        elif directive == ".rel":
+            # dtk's `.rel sym, .Label` marks a slot inside an object that carries a relocation
+            # to sym; in the section it is one zero word (measured: main:auto_07_80298594_data
+            # __files is 0x140 bytes as dtk says, and its three .rel slots account for the
+            # 12 bytes between the cell count and the object size).
+            out.append((".4byte", "0x00000000"))
         elif directive == ".balign":
             out.append((directive, value))
         else:
             for part in value.split(","):
                 out.append((directive, part.strip()))
     return out
+
+
+def string16(value: str) -> bytes:
+    """.string16 "C" -> UTF-16BE code units plus a 2-byte terminator (GC wide strings)."""
+    text = value.strip().strip('"')
+    text = text.encode("latin-1").decode("unicode_escape")
+    out = bytearray()
+    for ch in text:
+        out += ord(ch).to_bytes(2, "big")
+    return bytes(out) + b"\x00\x00"
 
 
 def c_name(name: str) -> str:
@@ -176,6 +238,8 @@ def packed_object(obj: dict) -> tuple[list[str], str] | None:
         elif directive == ".string":
             text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
             run += list(text) + [0]
+        elif directive == ".string16":
+            run += list(string16(value))
         elif directive == ".skip":
             n = parse_int(value)
             if n is None:
@@ -360,6 +424,8 @@ def object_bytes(obj: dict) -> bytes | None:
         elif directive == ".string":
             text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
             data += text + b"\0"
+        elif directive == ".string16":
+            data += string16(value)
         elif directive == ".skip":
             data += bytes(parse_int(value) or 0)
         elif directive == ".balign":
@@ -388,6 +454,8 @@ def object_size(obj: dict) -> int:
         elif directive == ".string":
             text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
             n += len(text) + 1
+        elif directive == ".string16":
+            n += len(string16(value))
         elif directive == ".skip":
             n += parse_int(value) or 0
         elif directive == ".balign":
@@ -396,7 +464,105 @@ def object_size(obj: dict) -> int:
     return n
 
 
-def data_layout(items: list[dict]) -> list[tuple[dict, int]] | None:
+def section_size(path: Path) -> int | None:
+    """The `# 0xADDR..0xADDR | size: 0xNN` span dtk writes at the top of a split unit."""
+    for line in path.read_text(errors="replace").splitlines()[:8]:
+        m = re.match(r"#\s*0x[0-9A-Fa-f]+\.\.0x[0-9A-Fa-f]+\s*\|\s*size:\s*0x([0-9A-Fa-f]+)", line)
+        if m:
+            return int(m.group(1), 16)
+    return None
+
+
+def flatten_dirs(obj: dict) -> list[tuple[str, str]]:
+    """The object's directive stream with .balign resolved against its own start offset.
+
+    A merged object concatenates several original directive streams, so a position-dependent
+    .balign can no longer be evaluated from the merged object's offset alone; rewriting it as the
+    .skip it computes keeps the bytes identical after the merge.
+    """
+    out: list[tuple[str, str]] = []
+    offset = obj.get("offset") or 0
+    for directive, value in obj["dirs"]:
+        if directive == ".balign":
+            n = parse_int(value) or 4
+            pad = (-offset) % n
+            if pad:
+                out.append((".skip", str(pad)))
+                offset += pad
+            continue
+        for part in (value.split(",")
+                     if directive not in (".string", ".string16", ".balign", ".rel")
+                     else [value]):
+            part = part.strip()
+            if directive == ".string":
+                text = part.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
+                offset += len(text) + 1
+            elif directive == ".string16":
+                offset += len(string16(part))
+            elif directive == ".4byte":
+                offset += 4
+            elif directive == ".2byte":
+                offset += 2
+            elif directive == ".byte":
+                offset += 1
+            elif directive == ".float":
+                offset += 4
+            elif directive == ".double":
+                offset += 8
+            elif directive == ".rel":
+                offset += 4
+            elif directive == ".skip":
+                offset += parse_int(part) or 0
+            out.append((directive, part))
+    return out
+
+
+def copy_object(obj: dict) -> dict:
+    return {"name": obj["name"], "scope": obj["scope"], "offset": obj.get("offset") or 0,
+            "dirs": list(obj["dirs"]), "section": obj.get("section") or ""}
+
+
+def data_blocker(items: list[dict]) -> int | None:
+    """Index of the first object no alignment choice can place, or None when the layout works.
+
+    Forward reachability over the placement choices: the set of possible end offsets after each
+    object. The first object that leaves the set empty is the one that has to be merged.
+    """
+    states = {0}
+    for i, o in enumerate(items):
+        nxt: set[int] = set()
+        for end in states:
+            for alignment in (4, 8):
+                if alignment == 8 and o["size"] % 8:
+                    continue
+                if align_up(end, alignment) == o["offset"]:
+                    nxt.add(o["offset"] + o["size"])
+            if o["gap"] and o["zero"]:
+                nxt.add(end)
+                start = align_up(end, 4)
+                stop = o["offset"] + o["size"]
+                if stop > start >= o["offset"]:
+                    nxt.add(stop)
+        if not nxt:
+            return i
+        states = nxt
+    return None
+
+
+def merge_groups(a: dict, b: dict) -> dict:
+    """Absorb b into a: one global spanning both, restored to a's name and start offset."""
+    pad = b["offset"] - (a["offset"] + a["size"])
+    fill = [(".skip", str(pad))] if pad > 0 else []
+    merged = {"name": a["name"], "scope": a["scope"], "offset": a["offset"],
+              "section": a["section"], "gap": a["gap"],
+              "dirs": a["dirs"] + fill + b["dirs"]}
+    merged["size"] = object_size(merged)
+    data = object_bytes(merged)
+    merged["zero"] = data is not None and not any(data)
+    return merged
+
+
+def data_layout(items: list[dict], total: int) -> list[tuple[dict, int]] | None:
     """Same placement search as bss_layout, for initialised sections.
 
     Every object has bytes, so only a gap that is all zero may be dropped: mwcc's own padding
@@ -410,6 +576,8 @@ def data_layout(items: list[dict]) -> list[tuple[dict, int]] | None:
 
     def walk(i: int, end: int) -> list[tuple[dict, int]] | None:
         if i == len(items):
+            # Trailing bytes past the last object are the unit's own tail padding; they are
+            # appended after the layout, so a short end here is not a failure.
             return []
         key = (i, end)
         if key in memo:
@@ -503,39 +671,67 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
                           "(only 4 and 8 are reachable): " + bss_blame(items)]
         out = [bss_decl(o, a, section) for o, a in reversed(layout)]
         return '\n'.join(['#include "types.h"', ""] + out) + "\n", []
-    rendered_all: list[dict] = []
-    for obj in objs:
-        rendered = word_object(obj)
-        if rendered is None:
-            rendered = byte_object(obj)
-        if rendered is None:
-            rendered = packed_object(obj)
-        if rendered is None:
-            return None, [f"{obj['name']}: cannot render"]
-        ex, decl = rendered
-        externs |= set(ex)
-        data = object_bytes(obj)
-        rendered_all.append({
-            "name": obj["name"], "scope": obj["scope"],
-            "offset": obj.get("offset") or 0,
-            "size": object_size(obj),
-            "zero": data is not None and not any(data),
-            "gap": obj["name"].startswith(("gap_", "pad_")),
-            "decl": decl, "section": obj.get("section") or "",
-        })
-    rendered_all.sort(key=lambda o: o["offset"])
-    # .data/.rodata are emitted in declaration order. mwcc aligns every global to 4, or to 8
-    # for a type that contains a double, so a retail object at any other offset cannot be a
-    # separate global (measured: main:auto_07_80227BE8_data has an object at 0x43A, 2 mod 4).
-    # Gaps that hold only zero bytes are the compiler's own padding: whether mwcc reproduces
-    # them depends on what follows, so they are optional declarations here.
-    layout = data_layout(rendered_all)
-    if layout is None:
-        return None, ["data layout needs an alignment mwcc cannot give a global "
-                      "(only 4 and 8 are reachable): " + bss_blame(rendered_all)]
+    # .data/.rodata are emitted in declaration order and mwcc aligns every global to 4, or to 8
+    # for a type that contains a double. Retail's layout is not restricted that way: an object
+    # can start 2 bytes past a 4-boundary (measured: main:auto_07_80227BE8_data has one at
+    # 0x43A) because the shipped source did not make it a separate global - the symbol came out
+    # of a larger object. Bytes and relocations are what the split object compares, so when an
+    # object cannot be placed at its own offset it is merged into the object before it: the
+    # bytes and every relocation stay at their retail offset, and only the container's name and
+    # size grow. That is the smallest possible edit and it keeps every other retail name.
+    total_size = 0
+    groups: list[dict] = []
+    for obj in sorted(objs, key=lambda o: o.get("offset") or 0):
+        part = {"name": obj["name"], "scope": obj["scope"],
+                "offset": obj.get("offset") or 0, "dirs": flatten_dirs(obj),
+                "gap": obj["name"].startswith(("gap_", "pad_")),
+                "section": obj.get("section") or ""}
+        part["size"] = object_size(part)
+        total_size = max(total_size, part["offset"] + part["size"])
+        part["zero"] = (lambda b: b is not None and not any(b))(object_bytes(part))
+        groups.append(part)
+
+    while True:
+        layout = data_layout(groups, total_size)
+        if layout is not None:
+            break
+        i = data_blocker(groups)
+        if i is None:
+            return None, ["data layout is unreachable"]
+        if i == 0:
+            if len(groups) < 2:
+                return None, [f"{groups[0]['name']} cannot be placed at its retail offset"]
+            merged = merge_groups(groups[0], groups[1])
+            groups[0:2] = [merged]
+        else:
+            merged = merge_groups(groups[i - 1], groups[i])
+            groups[i - 1:i + 1] = [merged]
+
+    # dtk's section size can exceed the last object (the unit's own tail alignment). Those
+    # bytes belong to the object, so they are emitted as a trailing zero pad.
+    header = section_size(asm_path(module, unit)) or 0
+    end = (layout[-1][0]["offset"] + layout[-1][0]["size"]) if layout else 0
+    if header > end:
+        pad = header - end
+        if end % 4 == 0:
+            layout.append(({"name": "pad_tail", "scope": "global", "offset": end, "size": pad,
+                            "gap": True, "zero": True, "section": section, "dirs": [],
+                            "trimmed": True}, 4))
+        else:
+            last, alignment = layout[-1]
+            last["dirs"] = last["dirs"] + [(".skip", str(pad))]
+            last["size"] += pad
+
     for o, alignment in layout:
         if o.get("trimmed"):
             o["decl"] = f'u8 {c_name(o["name"])}[{o["size"]}] = {{ 0x00 }};'
+        else:
+            rendered = word_object(o) or byte_object(o) or packed_object(o)
+            if rendered is None:
+                return None, [f"{o['name']}: cannot render"]
+            ex, decl = rendered
+            externs |= set(ex)
+            o["decl"] = decl
         prefix = "" if o["scope"] != "local" else "static "
         if o["section"] in SECTION_DECL and o["section"] != ".data":
             prefix = SECTION_DECL[o["section"]] + prefix
@@ -544,8 +740,9 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
             bodies.append('#pragma pack(1)\n' + typedef + '\n' + prefix + decl + '\n#pragma pack()')
         else:
             bodies.append(prefix + align8_decl(o["decl"], alignment))
+    defined = {c_name(o["name"]) for o in groups}
     lines = ['#include "types.h"', ""]
-    for name in sorted(externs):
+    for name in sorted(externs - defined):
         lines.append(f'extern u8 {name}[];')
     if externs:
         lines.append("")

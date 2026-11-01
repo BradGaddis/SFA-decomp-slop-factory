@@ -24,6 +24,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION_S = "GF7E01"
+
+
+def retail_path(module: str, unit: str) -> str:
+    """The retail object path the build uses, for a post command that targets it."""
+    base = f"build/{VERSION_S}/obj" if module == "main" else f"build/{VERSION_S}/{module}/obj"
+    return f"{base}/{unit}.o"
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
@@ -169,44 +176,78 @@ def main(argv: list[str]) -> int:
         unit = r["units"][0]
         module = r.get("module") or "main"
         key = unit if module == "main" else f"{module}:{unit}"
-        sdk = ROOT / r["file"]
         src = out_dir / f"{unit}.c"
-        src.write_text(emit(sdk, r["funcs"][0], unit, recipes.get(unit)))
         obj = out_dir / f"{unit}.o"
         rec = recipes.get(unit) or {}
         flags = list(rec.get("flags") or ["-O4,p"])
-        compiler = rec.get("compiler") or r["compiler"]
-        ok, log = M.build(src, obj, compiler, flags)
-        if not ok:
-            failures.append({"unit": unit, "why": "does not compile", "log": log[-400:]})
-            continue
-        for tool in ("helper_sym.py", "retarget_sym.py", "privdrop.py"):
-            t = ROOT / "tools" / tool
-            if t.is_file():
-                subprocess.run([sys.executable, str(t), str(obj),
-                                str(M.unit_paths(module, unit)["retail"])],
-                               capture_output=True, check=False)
-        # Same structural chain the build applies (config/<ver>/unit_post.json + autopost):
-        # private pool constants, sibling-owned and self-owned jump tables.
-        if (ROOT / "tools" / "autopost.py").is_file():
-            subprocess.run([sys.executable, str(ROOT / "tools" / "autopost.py"), str(obj),
-                            str(M.unit_paths(module, unit)["retail"])],
-                           capture_output=True, check=False)
-        score = M.score(module, unit, obj)
-        if score.get("pct") == 100.0 and score.get("reloc_equal") and not score.get("extra_sections"):
-            manifest.append({"unit": key, "src": str(src), "compiler": compiler,
-                             "flags": flags})
+        retail = M.unit_paths(module, unit)["retail"]
+        # Decide the *minimum* post chain the unit needs, by trying the build's own default
+        # chain first (link_alias + autopost, which configure.py appends to every unit) and only
+        # then the extra renames. install_units.verify and audit_tree run exactly these, so a
+        # unit is only called ready for the chain it actually needed - and the chain goes into
+        # the manifest as config/<ver>/unit_post.json, so the build reproduces it.
+        obj_path = f"build/{VERSION_S}/{'src/' if module == 'main' else module + '/src/'}{unit}.o"
+        seen = set()
+        candidates = [{"file": r["file"], "func": r["funcs"][0], "compiler": r["compiler"]}]
+        candidates += [a for a in (r.get("alts") or []) if a["file"] != r["file"]
+                       or a["func"] != r["funcs"][0]]
+        score = None
+        for cand in candidates:
+            ident = (cand["file"], cand["func"])
+            if ident in seen:
+                continue
+            seen.add(ident)
+            sdk = ROOT / cand["file"]
+            src.write_text(emit(sdk, cand["func"], unit, rec))
+            compiler = rec.get("compiler") or cand["compiler"]
+            ok, log = M.build(src, obj, compiler, flags)
+            if not ok:
+                failures.append({"unit": unit, "why": "does not compile", "log": log[-400:]})
+                continue
+            extra = []
+            post = None
+            for attempt in ("default", "renames"):
+                if attempt == "renames":
+                    for tool in ("helper_sym.py", "retarget_sym.py", "privdrop.py"):
+                        t = ROOT / "tools" / tool
+                        if t.is_file():
+                            subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                                           capture_output=True, check=False)
+                            extra.append(tool)
+                for tool in ("link_alias.py", "autopost.py"):
+                    t = ROOT / "tools" / tool
+                    if t.is_file():
+                        subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                                       capture_output=True, check=False)
+                score = M.score(module, unit, obj)
+                if (score.get("pct") == 100.0 and score.get("reloc_equal")
+                        and not score.get("extra_sections")):
+                    post = " && ".join(f"$python tools/{t} {obj_path} "
+                                       f"{retail_path(module, unit)}" for t in extra) if extra else ""
+                    break
+            if post is not None:
+                manifest.append({"unit": key, "src": str(src), "compiler": compiler,
+                                 "flags": flags, "post": post})
+                break
+            if score is not None and score.get("pct") != 100.0:
+                # A body that does not even reach 100% .text will not be fixed by another
+                # byte-identical source; only keep trying while the code matches and just the
+                # symbol references disagree (identical callbacks in different SDK files).
+                break
         else:
-            failures.append({"unit": unit, "why": f"{score.get('pct')}% "
-                             f"reloc_equal={score.get('reloc_equal')} "
-                             f"extra={score.get('extra_sections')}",
-                             "file": r["file"], "func": r["funcs"][0]})
+            if score is not None:
+                failures.append({"unit": unit, "why": f"{score.get('pct')}% "
+                                 f"reloc_equal={score.get('reloc_equal')} "
+                                 f"extra={score.get('extra_sections')}",
+                                 "file": r["file"], "func": r["funcs"][0]})
     if args.manifest:
         Path(args.manifest).write_text(json.dumps(manifest, indent=1) + "\n")
     print(json.dumps({"singles_attempted": len(singles), "ready": len(manifest),
                       "failed": len(failures),
                       "bytes_ready": sum(r["size"] for r in singles
-                                         if r["units"][0] in {m["unit"] for m in manifest}),
+                                         if (r["units"][0] if (r.get("module") or "main") == "main"
+                                             else f"{r['module']}:{r['units'][0]}")
+                                         in {m["unit"] for m in manifest}),
                       "joins_not_emitted": len(joins)}, indent=1))
     for f in failures[:20]:
         print(f"  miss {f['unit']}: {f['why']}  ({f.get('file', '')})")

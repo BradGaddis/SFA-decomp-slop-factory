@@ -50,11 +50,27 @@ def dtk_alias(name: str) -> str:
 
 def clean_cell(value: str) -> str:
     """Strip a trailing dtk comment, and give a quoted dtk label a C-legal stand-in."""
-    value = value.split("#", 1)[0].strip() if "#" in value else value.strip()
-    m = QUOTED_SYM.match(value)
+    # The comment marker is `#`, but a string literal may contain one: `.string "#%d %s"` lost
+    # its contents to a naive split and emitted zeros (measured: 8 bytes of
+    # main:auto_11_80386C20_sdata2 at 0x1450). Only strip from outside the quoted run.
+    text = value.strip()
+    if text.startswith('"'):
+        i = 1
+        while i < len(text):
+            if text[i] == "\\":
+                i += 2
+                continue
+            if text[i] == '"':
+                break
+            i += 1
+        head, tail = text[:i + 1], text[i + 1:]
+        text = (head + tail.split("#", 1)[0]).strip()
+    else:
+        text = text.split("#", 1)[0].strip()
+    m = QUOTED_SYM.match(text)
     if m:
         return dtk_alias(m.group(1)) + (m.group(2) or "")
-    return value
+    return text
 
 
 def ascii_to_bytes(value: str) -> str | None:
