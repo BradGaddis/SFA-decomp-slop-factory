@@ -290,6 +290,11 @@ def snapshot(units: list[dict]) -> tuple[dict, dict, dict]:
     for path in [CONF / "splits.txt", *sorted(CONF.glob("*/splits.txt"))]:
         if path.is_file():
             snap_splits[path] = path.read_text()
+    # A joined install replaces its members' sources: they are inside the joined
+    # object now. They are only deleted after the gate passes, but they must be in
+    # the snapshot so a rollback can put them back.
+    for path in superseded_sources(units):
+        snap_sources.setdefault(path, path.read_text())
     return snap_config, snap_sources, snap_splits
 
 
@@ -315,6 +320,38 @@ def cluster_members(spec: str) -> list[str]:
         return []
 
 
+def inherit_recipe(entry: dict) -> None:
+    """Give a joined entry the compiler/flags its members were built with.
+
+    One translation unit had one command line, so the members of a verified cluster
+    agree; when they do not (a member matched with a different compiler), say so
+    instead of picking silently - a joined source scored with the wrong compiler
+    fails for a reason that has nothing to do with the merge.
+    """
+    mw = load(CONF / "unit_mw.json")
+    flags = load(CONF / "unit_flags.json")
+    seen_c, seen_f = [], []
+    for m in entry["join"]:
+        module, _, stem = m.rpartition(":")
+        keys = [f"{module}:{stem}", stem]
+        comp = next((mw[k] for k in keys if k in mw), None)
+        fl = next((flags[k] for k in keys if k in flags), None)
+        if comp:
+            seen_c.append(comp)
+        if fl:
+            seen_f.append(tuple(fl))
+    if seen_c and not entry.get("compiler"):
+        entry["compiler"] = max(set(seen_c), key=seen_c.count)
+        if len(set(seen_c)) > 1:
+            print(f"  note: {entry['unit']}: members disagree about the compiler "
+                  f"{sorted(set(seen_c))}; using {entry['compiler']}")
+    if seen_f and not entry.get("flags"):
+        entry["flags"] = list(max(set(seen_f), key=seen_f.count))
+        if len(set(seen_f)) > 1:
+            print(f"  note: {entry['unit']}: members disagree about flags; "
+                  f"using {entry['flags']}")
+
+
 def expand_clusters(units: list[dict]) -> list[dict]:
     """Turn a manifest entry naming a whole translation unit into one joined unit.
 
@@ -335,6 +372,7 @@ def expand_clusters(units: list[dict]) -> list[dict]:
         entry = dict(u)
         entry["unit"] = name if module == "main" else f"{module}:{name}"
         entry["join"] = [m if ":" in m else f"{module}:{m}" for m in members]
+        inherit_recipe(entry)
         out.append(entry)
     return out
 
@@ -366,7 +404,42 @@ def apply_joins(units: list[dict]) -> list[str]:
     if p.returncode != 0:
         problems.append("dtk split failed after join: "
                         + (p.stderr or p.stdout).strip().splitlines()[-1:][0])
+        return problems
+    # The merged block must have taken over *every* member's range. If a member
+    # still exists after the split, part of its range was covered by someone
+    # else's block, and the joined source would emit code for a unit the link
+    # still fills from assembly: a duplicate definition or a silent shift.
+    known = {(m, u) for m, u in known_units()}
+    for u in joined:
+        for member in u["join"]:
+            module, _, stem = member.rpartition(":")
+            module = module or "main"
+            if stem == u["unit"].rpartition(":")[2]:
+                continue
+            if (module, stem) in known:
+                problems.append(f"{u['unit']}: {member} still exists after the join - "
+                                f"its range was not fully claimed")
     return problems
+
+
+def superseded_sources(units: list[dict]) -> list[Path]:
+    """Member sources a joined install replaces (they are inside the joined object)."""
+    out: list[Path] = []
+    for u in units:
+        if not u.get("join"):
+            continue
+        own = u["unit"].rpartition(":")[2]
+        for member in u["join"]:
+            module, _, stem = member.rpartition(":")
+            module = module or "main"
+            if stem == own:
+                continue
+            d = ROOT / "src" / VERSION / ("" if module == "main" else module)
+            for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
+                path = d / f"{stem}{ext}"
+                if path.is_file():
+                    out.append(path)
+    return out
 
 
 def resolve_unit_names(units: list[dict]) -> list[dict]:
@@ -1043,6 +1116,17 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:
+        # A joined unit's members are inside its object now: their own sources would
+        # define the same functions and are never built again (configure.py finds no
+        # unit for them). Leaving them is the "staged and never linked" failure the
+        # compile check exists to prevent, so remove them only after the gate proved
+        # the joined object correct.
+        replaced = superseded_sources(units)
+        for path in replaced:
+            path.unlink(missing_ok=True)
+        if replaced:
+            print(f"  replaced {len(replaced)} member source(s) with the joined object",
+                  flush=True)
         refresh_queue()
     return verified, rc == 0
 

@@ -1,17 +1,45 @@
 #include "types.h"
 
-s32 fn_8001A128();                                  /* extern */
-M2C_UNK fn_8001A24C();                              /* extern */
-M2C_UNK fn_8003CE84(M2C_UNK *, void *);             /* extern */
-M2C_UNK fn_8003CFD0(M2C_UNK *, void *);             /* extern */
-s32 fn_800C5564();                                  /* extern */
-M2C_UNK fn_800C6808(void *, M2C_UNK);               /* extern */
-M2C_UNK fn_8017BC00();                              /* extern */
+typedef struct {
+    u8 pad[0x38];
+    s32 f38;
+    s32 f3c;
+} Obj;
+
+extern void fn_800C6924(f32);
+extern s32 fn_8001A128(void);
+extern M2C_UNK fn_8001A24C(void);
+extern M2C_UNK fn_8003CE84(M2C_UNK*, void*);
+extern M2C_UNK fn_8003CFD0(M2C_UNK*, void*);
+extern s32 fn_800C5564(void);
+extern M2C_UNK fn_800C6808(void*, M2C_UNK);
+extern M2C_UNK fn_8017BC00(void);
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern M2C_UNK lbl_80385B2C;
 extern u8 lbl_80386148;
 extern const f32 lbl_80388E88;
 extern const f32 lbl_80388E8C;
+
+void fn_800A92F4(Obj* o) {
+    f32 d = (f32)(o->f38 - o->f3c);
+    f32 n = (f32)o->f38;
+
+    fn_800C6924(d / n);
+}
+
+/* extern */
+
+/* extern */
+
+/* extern */
+
+/* extern */
+
+/* extern */
+
+/* extern */
+
+/* extern */
 
 void fn_800A9354(void *arg0) {
     s32 temp_r0;

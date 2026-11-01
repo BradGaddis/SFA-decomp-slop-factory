@@ -4368,6 +4368,11 @@
  "fn_8015BE64": [
   "-O4,p"
  ],
+ "fn_8015BF18": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
  "fn_8015BFA8": [
   "-nodefaults",
   "-proc",
@@ -9457,7 +9462,15 @@
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
+ "main:__OSInterruptInit": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "main:auto_03_80015884_text": [
+  "-O4,p"
+ ],
+ "main:auto_03_80057C54_text": [
   "-O4,p"
  ],
  "main:auto_03_8011424C_text": [
@@ -9490,6 +9503,11 @@
   "-O4,p",
   "-opt",
   "nopeephole"
+ ],
+ "main:fn_8015BF18": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
  ],
  "main:fn_801A7298": [
   "-O4,p",
@@ -11243,6 +11261,9 @@
  "mbg1:fn_20_9700": [
   "-O4,s"
  ],
+ "mbg1:fn_20_97E0": [
+  "-O3,p"
+ ],
  "mbg1:fn_20_9940": [
   "-O2,p",
   "-sdata",
@@ -11698,6 +11719,9 @@
  ],
  "mbg2:fn_21_9720": [
   "-O4,s"
+ ],
+ "mbg2:fn_21_9800": [
+  "-O3,p"
  ],
  "mbg2:fn_21_9960": [
   "-O2,p",

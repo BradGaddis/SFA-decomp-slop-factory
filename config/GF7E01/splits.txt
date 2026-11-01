@@ -272,6 +272,11 @@ auto_fn_800A4DCC_text:
 	.text       start:0x800A4DCC end:0x800A50C4
 	.data       start:0x80248C40 end:0x80248C60
 
+auto_fn_800A92F4_text:
+	extab       start:0x800075A0 end:0x800075B0
+	extabindex  start:0x8000BBF0 end:0x8000BC08
+	.text       start:0x800A92F4 end:0x800A94D0
+
 auto_fn_800AB4D0_text:
 	extab       start:0x80007630 end:0x80007638
 	extabindex  start:0x8000BCC8 end:0x8000BCD4
