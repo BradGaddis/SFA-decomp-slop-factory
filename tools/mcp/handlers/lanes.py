@@ -291,6 +291,24 @@ def lane_census(modules: list[str] | None = None) -> dict:
         "reloc_classes": reloc,
         "recorded_lane_findings": lanes,
     }
+    # The Tu-join lane's census: a dtk unit is an address range, so the recoverable
+    # context is not the unit but the original translation unit. A mixed cluster (some
+    # members matched, some not) hands the unmatched members the real prelude.
+    if _has(conn, "tu_cluster"):
+        out["tu_clusters"] = {
+            "total": conn.execute("SELECT COUNT(*) FROM tu_cluster").fetchone()[0],
+            "mixed": conn.execute(
+                "SELECT COUNT(*) FROM tu_cluster WHERE unmatched>0 AND units>unmatched"
+            ).fetchone()[0],
+            "mixed_unmatched_bytes": conn.execute(
+                "SELECT COALESCE(SUM(unmatched_bytes),0) FROM tu_cluster "
+                "WHERE unmatched>0 AND units>unmatched").fetchone()[0],
+            "biggest_mixed": [dict(r) for r in conn.execute(
+                "SELECT module, cluster, units, unmatched, unmatched_bytes FROM tu_cluster "
+                "WHERE unmatched>0 AND units>unmatched "
+                "ORDER BY unmatched_bytes DESC LIMIT 10")],
+        }
+
     mods = modules or ["main", "m4", "m8", "m9", "m2", "m3", "m5", "m6", "m7", "m10",
                        "mb01b", "mb02", "mb05", "mb10a", "mbg0", "mbg1", "mbg2"]
     try:

@@ -252,6 +252,12 @@ def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
             f = flags + (["-Cpp_exceptions", "on"] if extab else [])
             ok, _log, used = M.build_like_install(staged, obj, cc, f, retail)
             if not ok:
+                # A candidate that does not compile is not "a candidate that scored 0":
+                # 73% of this corpus is m2c output that never compiled standalone, and
+                # without a row for it the database cannot tell that class from a body
+                # that simply differs. cand_len -1 is the marker.
+                rows.append((unit, module, str(src), sha, cc, " ".join(f),
+                             None, rt_len, -1))
                 return None
             # Byte equality implies equal length, so a build whose .text is the wrong
             # size cannot be exact and does not deserve a full score: one readelf
