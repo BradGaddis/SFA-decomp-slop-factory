@@ -78,7 +78,11 @@ def stage(units: list[dict], check: bool) -> list[str]:
         if stem.startswith("sdk_"):
             # Not a problem, just not ours to install.
             continue
-        dest = (src_root / module if module else src_root) / f"{stem}{unit_ext(src)}"
+        # A manifest may key a main-executable unit as "main:fn_X" (tools/manifest_resolve.py
+        # strips the prefix, but a wave writing its own manifest often does not). stage()
+        # copied such a source into src/GF7E01/main/ while verify() looked for src/GF7E01/,
+        # so every unit of that batch failed as "does not compile" with the file present.
+        dest = (src_root / module if module not in ("", "main") else src_root) / f"{stem}{unit_ext(src)}"
         if u.get("compiler"):
             mw[u["unit"]] = u["compiler"]
         if u.get("flags"):

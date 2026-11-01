@@ -144,73 +144,195 @@ def sites(lines: list[str], start: int) -> list[dict]:
     return out
 
 
-def variants(text: str, limit: int = 48) -> list[dict]:
-    """Every declare-last hoist the block allows, cheapest first."""
+def split_body(text: str) -> tuple[str, list[dict], str] | None:
+    """(prefix, statements, suffix) for the first brace-delimited function body.
+
+    A statement carries whether it needs a trailing `;` (everything except the text that
+    ends with a block's `}`), so the body is rebuilt by concatenation. Splitting inside
+    nested blocks matters: the statement that holds a register residual is usually a few
+    levels in, and treating a whole `if` block as one unit hides it.
+    """
     masked = strip_comments(text)
-    found = locals_block(text)
-    if not found:
-        return []
-    lines, start, end = found
-    types = local_types(lines, start, end)
-    body_start = end
-    out: list[dict] = []
+    depth, body_start = 0, None
+    for i, ch in enumerate(masked):
+        if ch == "{":
+            if depth == 0:
+                # a function body: the nearest non-space character before it is ')'. A
+                # struct/union body is preceded by an identifier, so this skips the
+                # typedefs and struct definitions that begin most of these files.
+                k = i - 1
+                while k >= 0 and masked[k] in " \t\r\n":
+                    k -= 1
+                if k >= 0 and masked[k] == ")":
+                    body_start = i
+                    break
+            depth += 1
+        elif ch == "}":
+            depth = max(0, depth - 1)
+    if body_start is None:
+        return None
+    depth, j = 0, body_start
+    while j < len(masked):
+        if masked[j] == "{":
+            depth += 1
+        elif masked[j] == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        j += 1
+    else:
+        return None
+    body = text[body_start + 1:j]
+    segs: list[dict] = []
+    cur: list[str] = []
+    par = 0
+
+    def close(semi: bool) -> None:
+        s = "".join(cur)
+        if s.strip() or not semi:
+            segs.append({"text": s, "semi": semi})
+        cur.clear()
+
+    for ch in body:
+        if ch == "(":
+            par += 1
+        elif ch == ")":
+            par -= 1
+        if ch == ";" and par == 0:
+            close(True)
+            continue
+        cur.append(ch)
+        if ch == "}" and par == 0:
+            close(False)
+    close(False)
+    return text[:body_start + 1], segs, text[j:]
+
+
+DECL_STMT = re.compile(r"^\s*(?:(?:const|static|volatile|register|unsigned|signed)\s+)*"
+                       r"(?P<type>[A-Za-z_]\w*(?:\s*\*+)?)\s+(?P<decl>\**\s*\w+.*)$")
+
+
+def decl_of(seg: str) -> tuple[str, str, str] | None:
+    """(type, name, initializer) for a declaration statement, else None."""
+    body = seg.strip()
+    if not body or body.startswith(("if", "for", "while", "return", "switch", "do", "goto")):
+        return None
+    m = DECL_STMT.match(body)
+    if not m or "(" in m.group("decl").split("=")[0]:
+        return None
+    typ = m.group("type").strip()
+    rest = m.group("decl")
+    name = re.match(r"\**\s*(\w+)", rest)
+    if not name:
+        return None
+    init = ""
+    if "=" in rest:
+        init = rest.split("=", 1)[1].strip()
+    return typ, name.group(1), init
+
+
+def variants(text: str, limit: int = 48) -> list[dict]:
+    """Every declare-last hoist the body allows, cheapest first (identity is first)."""
+    parts = split_body(text)
+    out: list[dict] = [{"text": text, "temp": "", "type": "", "expr": "identity", "line": -1}]
+    if not parts:
+        return out[:limit]
+    prefix, segs, suffix = parts
+
+    # leading declarations (with or without initializer) and their types
+    types: dict[str, str] = {}
+    last_decl = -1
+    for i, seg in enumerate(segs):
+        d = decl_of(seg["text"])
+        if not d:
+            if seg["text"].strip():
+                break
+            continue
+        types[d[1]] = d[0]
+        last_decl = i
+    if last_decl < 0:
+        return out[:limit]
+
+    def assemble(segs2: list[dict]) -> str:
+        return prefix + "".join(s["text"] + (";" if s["semi"] else "") for s in segs2) + suffix
+
     seen: set[str] = set()
+
+    def emit(segs2: list[dict], name: str, typ: str, expr: str, line: int) -> None:
+        text2 = assemble(segs2)
+        if text2 in seen:
+            return
+        seen.add(text2)
+        out.append({"text": text2, "temp": name, "type": typ, "expr": expr, "line": line})
+
     n = 0
-    for site in sites(lines, body_start):
-        expr = site["atom"]
-        inferred = infer_type(expr, text, types)
-        for typ in type_variants(inferred):
-            n += 1
-            name = f"tl{n}"
-            decl = f"{' ' * 4}{typ} {name};"
-            new = list(lines)
-            line = lines[site["line"]]
-            if site["family"] == "rhs":
-                # `lhs = expr;` -> `tl = expr; lhs = tl;` (the temp takes the value's home)
-                am = ASSIGN.match(line)
-                indent = am.group("indent")
-                lhs = am.group("lhs")
-                new[site["line"]] = f"{indent}{name} = {expr};\n{indent}{lhs} = {name};"
-            else:
-                s, e = site["span"]
-                stripped = line.strip()
-                offset = len(line) - len(line.lstrip())
-                indent = line[:offset]
-                hoisted = f"{indent}{name} = {expr};"
-                rewritten = f"{indent}{stripped[:s]}{name}{stripped[e:]}"
-                new[site["line"]] = f"{hoisted}\n{rewritten}"
-                # The value is now a live local: every *later* use in this block (and the
-                # blocks nested in it) must read the same home, or the compiler keeps the
-                # fused expression alive and the declaration has no effect. Stop at the
-                # brace that closes the block the hoist lives in.
-                base_indent = offset
-                for j in range(site["line"] + 1, len(lines)):
-                    nxt = lines[j]
-                    if not nxt.strip():
-                        continue
-                    ind = len(nxt) - len(nxt.lstrip())
-                    if nxt.lstrip().startswith("}") and ind <= base_indent:
-                        break
-                    if ind < base_indent:
-                        break
-                    if expr in nxt:
-                        new[j] = nxt.replace(expr, name)
-            new.insert(end, decl)
-            text2 = "\n".join(new) + ("\n" if text.endswith("\n") else "")
-            if text2 in seen:
+    for i in range(last_decl + 1, len(segs)):
+        seg = segs[i]
+        stripped = seg["text"].strip()
+        if not stripped or not seg["semi"]:
+            continue
+        if stripped.startswith(("if", "else", "for", "while", "do", "return", "switch",
+                                "case", "default", "goto", "break", "continue")):
+            continue
+        indent = re.search(r"\n([ \t]*)[^\n]*$", "\n" + seg["text"])
+        pad = indent.group(1) if indent else "    "
+        sites: list[tuple[str, int, int, str]] = []
+        for m in MEMBER.finditer(stripped):
+            rest = stripped.replace(m.group(0), "", 1).strip()
+            if len(rest) <= 3:
                 continue
-            seen.add(text2)
-            out.append({"text": text2, "temp": name, "type": typ, "expr": expr,
-                        "line": site["line"]})
-            if len(out) >= limit:
-                return out
+            sites.append((m.group(0), m.start(), m.end(), "member"))
+        for m in BINOP.finditer(stripped):
+            atom = m.group(0).strip()
+            rest = stripped.replace(atom, "", 1).strip()
+            if len(rest) <= 3 or not any(c.isalpha() for c in atom):
+                continue
+            if stripped[m.start() - 1:m.start()] in (">", ".", "-"):
+                continue
+            if stripped[m.end():m.end() + 2] in ("->", ".") or \
+                    stripped[m.end():m.end() + 1] in (".", ">"):
+                continue
+            sites.append((atom, m.start(), m.end(), "binop"))
+        am = ASSIGN.match(seg["text"])
+        if am and not MEMBER.fullmatch(am.group("rhs").strip()):
+            rest = am.group("rhs").strip()
+            if any(op in rest for op in "+-*<>|&") and not re.search(r"[=;{}]|\)\s*\(", rest):
+                sites.append((rest, -1, -1, "rhs"))
+        for expr, s, e, family in sites:
+            inferred = infer_type(expr, text, types)
+            for typ in type_variants(inferred):
+                n += 1
+                name = f"tl{n}"
+                segs2 = [dict(x) for x in segs]
+                if family == "rhs":
+                    lhs = ASSIGN.match(seg["text"]).group("lhs")
+                    segs2[i]["text"] = (f"{seg['text']}\n{pad}{name} = {expr};\n"
+                                        f"{pad}{lhs} = {name}")
+                else:
+                    offset = len(seg["text"]) - len(seg["text"].lstrip("\n \t"))
+                    segs2[i]["text"] = (f"{seg['text'][:offset]}{name} = {expr};\n{pad}"
+                                        f"{stripped[:s]}{name}{stripped[e:]}")
+                    # every later use in this block reads the same home, because a value
+                    # that is re-materialised from the original expression keeps the
+                    # fused address and the declaration buys nothing
+                    depth = 0
+                    for k in range(i + 1, len(segs)):
+                        if expr in segs[k]["text"]:
+                            segs2[k]["text"] = segs[k]["text"].replace(expr, name)
+                        depth += segs[k]["text"].count("{") - segs[k]["text"].count("}")
+                        if depth < 0:
+                            break
+                segs2.insert(last_decl + 1, {"text": f"\n{pad}{typ} {name}", "semi": True})
+                emit(segs2, name, typ, expr, i)
+                if len(out) >= limit:
+                    return out
     return out
 
 
 def score_text(module: str, unit: str, text: str, compiler: str, flags: list[str],
-               tag: str) -> dict:
+               tag: str, suffix: str = ".c") -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
-    src = OUT / f"{unit}__{tag}.c"
+    src = OUT / f"{unit}__{tag}{suffix}"
     src.write_text(text)
     obj = OUT / f"{unit}__{tag}.o"
     ok, log = M.build(src, obj, compiler, flags)
@@ -241,9 +363,10 @@ def try_unit(unit_key: str, source: Path, compiler: str, flags: list[str],
     if re.search(r"^\s*(?:static\s+)?asm\s", text, re.M):
         return {"unit": unit_key, "hit": False, "why": "asm body", "best": 0.0}
     cands = variants(text, limit)
+    suffix = source.suffix if source.suffix in (".c", ".cp", ".cpp", ".cc") else ".c"
     best = {"unit": unit_key, "hit": False, "best": 0.0, "src": str(source)}
     for k, c in enumerate(cands):
-        r = score_text(module, unit, c["text"], compiler, flags, f"{k:03d}")
+        r = score_text(module, unit, c["text"], compiler, flags, f"{k:03d}", suffix)
         if r["pct"] > best["best"]:
             best.update({"best": r["pct"], "src": r["src"], "temp": c["temp"],
                          "type": c["type"], "expr": c["expr"], "line": c["line"],
@@ -333,8 +456,15 @@ def main(argv: list[str]) -> int:
     if args.json:
         Path(args.json).write_text(json.dumps(results, indent=1) + "\n")
     results.sort(key=lambda r: -(r.get("best") or 0))
-    print(json.dumps({"tried": len(results), "hits": len(hits),
-                      "bytes": sum(1 for _ in hits)}, indent=1))
+    hit_bytes = 0
+    for r in hits:
+        module, _, unit = r["unit"].partition(":")
+        try:
+            hit_bytes += len(M.section_bytes(M.unit_paths(module or "main", unit)["retail"])
+                             .get(".text", b""))
+        except Exception:
+            pass
+    print(json.dumps({"tried": len(results), "hits": len(hits), "bytes": hit_bytes}, indent=1))
     for r in results[:15]:
         print(f"  {r['best']:6.2f} {r['unit']:26s} {r.get('temp','')} {r.get('type','')} "
               f"{r.get('expr','')}"[:150])

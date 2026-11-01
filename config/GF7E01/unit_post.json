@@ -2,6 +2,7 @@
  "DVDCancelAsync": "$python tools/data_fix.py build/GF7E01/src/DVDCancelAsync.o DVDCancelAsync",
  "DVDCheckDisk": "$python tools/data_fix.py build/GF7E01/src/DVDCheckDisk.o DVDCheckDisk",
  "DVDInit": "$python tools/retarget_sym.py build/GF7E01/src/DVDInit.o build/GF7E01/obj/DVDInit.o",
+ "GXSetMisc": "$python tools/data_extern.py build/GF7E01/src/GXSetMisc.o --section .sbss=lbl_803868D8 --sym lbl_803868D8=lbl_803868D8 --sym lbl_803868DC=lbl_803868DC --sym lbl_803868E0=lbl_803868E0 --sym lbl_803868E4=lbl_803868E4",
  "SISetSamplingRate": "$python tools/data_extern.py build/GF7E01/src/SISetSamplingRate.o --section .data=XYNTSC --sym ...data.0=...data.0 --sym XYNTSC=XYNTSC --sym XYPAL=XYPAL --sym @21=@21 --section .sbss=SamplingRate_80386580 --sym SamplingRate_80386580=SamplingRate_80386580",
  "__DSP_boot_task": "$python tools/strpool_extern.py build/GF7E01/src/__DSP_boot_task.o lbl_80269C70",
  "auto_03_8003E900_text": "$python tools/pool_sym.py build/GF7E01/src/auto_03_8003E900_text.o",

@@ -228,12 +228,17 @@ def main(argv: list[str]) -> int:
         r, srcs = item
         probe = None
         if a.probe_min > 0:
-            both = [["-O4,p"], ["-O4,p", "-schedule", "off"]]
-            probe = [(a.probe_compilers[:1], both, a.probe_min),
+            both = [["-O4,p"], ["-O4,p", "-schedule", "off"],
+                    ["-O4,p", "-sdata", "0", "-sdata2", "0"]]
+            probe = [(a.probe_compilers[:1], both, max(40.0, a.probe_min - 30.0)),
                      (a.probe_compilers, both, a.probe_min)]
         flagsets = FLAGSETS[: a.flagsets]
         if a.schedule_off:
-            flagsets = [f + ["-schedule", "off"] for f in flagsets]
+            flagsets = flagsets + [
+                ["-O4,p", "-schedule", "off"],
+                ["-O4,p", "-sdata", "0", "-sdata2", "0", "-schedule", "off"],
+                ["-O4,p", "-opt", "nopeephole", "-schedule", "off"],
+            ]
         return try_unit(r["module"], r["name"], srcs,
                         M.unit_paths(r["module"], r["name"])["retail"],
                         a.compilers, flagsets, probe, a.probe_min)

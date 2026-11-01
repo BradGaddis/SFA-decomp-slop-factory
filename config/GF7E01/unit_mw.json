@@ -49,6 +49,7 @@
  "GXSetDstAlpha": "GC/1.0",
  "GXSetFieldMask": "GC/1.0",
  "GXSetFogRangeAdj": "GC/1.2.5n",
+ "GXSetMisc": "GC/1.2.5n",
  "GXSetScissor": "GC/1.0",
  "GXSetTevSwapMode": "GC/1.0",
  "GXSetViewport": "GC/1.0",
