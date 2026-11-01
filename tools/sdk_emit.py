@@ -47,7 +47,19 @@ def headers_for(path: str) -> list[str]:
     for marker, lines in HEADERS.items():
         if marker in path:
             return list(lines)
-    return ["#include <dolphin.h>"]
+    out = ["#include <dolphin.h>"]
+    # The SDK is shipped as one directory per library (src/sdk/ax/AXAlloc.c, src/sdk/mix/mix.c)
+    # and the public header for that library is <dolphin/<lib>.h>. <dolphin.h> does not pull
+    # every library in, so a unit whose types come from its own library header failed to
+    # compile even though the header is in the tree.
+    for part in reversed(path.split("/")[:-1]):
+        hdr = ROOT / "include" / "dolphin" / f"{part}.h"
+        if hdr.is_file():
+            line = f'#include <dolphin/{part}.h>'
+            if line not in out:
+                out.append(line)
+            break
+    return out
 
 
 def tree_symbols() -> set[str]:
@@ -101,6 +113,10 @@ def emit(sdk: Path, func: str, unit: str, recipe: dict | None = None) -> str:
         lines.append(f"#define {old} {new}")
     for k, v in (recipe.get("define") or {}).items():
         lines.append(f"#define {k} {v}")
+    # File-local types the unit's own code needs come before any prototype that mentions
+    # them; a prototype emitted above its type is a compile error, not a missing identifier.
+    for block in recipe.get("type") or []:
+        lines.extend(str(block).splitlines())
     for proto in recipe.get("proto") or []:
         lines.append(proto if proto.rstrip().endswith(";") else proto + ";")
     for decl in recipe.get("extern") or []:
@@ -151,6 +167,8 @@ def main(argv: list[str]) -> int:
     manifest, failures = [], []
     for r in singles:
         unit = r["units"][0]
+        module = r.get("module") or "main"
+        key = unit if module == "main" else f"{module}:{unit}"
         sdk = ROOT / r["file"]
         src = out_dir / f"{unit}.c"
         src.write_text(emit(sdk, r["funcs"][0], unit, recipes.get(unit)))
@@ -162,16 +180,21 @@ def main(argv: list[str]) -> int:
         if not ok:
             failures.append({"unit": unit, "why": "does not compile", "log": log[-400:]})
             continue
-        for tool in ("helper_sym.py", "retarget_sym.py", "privdrop.py",
-                     "jumptable_sym.py", "pool_sym.py"):
+        for tool in ("helper_sym.py", "retarget_sym.py", "privdrop.py"):
             t = ROOT / "tools" / tool
             if t.is_file():
                 subprocess.run([sys.executable, str(t), str(obj),
-                                str(M.unit_paths("main", unit)["retail"])],
+                                str(M.unit_paths(module, unit)["retail"])],
                                capture_output=True, check=False)
-        score = M.score("main", unit, obj)
+        # Same structural chain the build applies (config/<ver>/unit_post.json + autopost):
+        # private pool constants, sibling-owned and self-owned jump tables.
+        if (ROOT / "tools" / "autopost.py").is_file():
+            subprocess.run([sys.executable, str(ROOT / "tools" / "autopost.py"), str(obj),
+                            str(M.unit_paths(module, unit)["retail"])],
+                           capture_output=True, check=False)
+        score = M.score(module, unit, obj)
         if score.get("pct") == 100.0 and score.get("reloc_equal") and not score.get("extra_sections"):
-            manifest.append({"unit": unit, "src": str(src), "compiler": compiler,
+            manifest.append({"unit": key, "src": str(src), "compiler": compiler,
                              "flags": flags})
         else:
             failures.append({"unit": unit, "why": f"{score.get('pct')}% "

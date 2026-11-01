@@ -191,7 +191,7 @@ def packed_object(obj: dict) -> tuple[list[str], str] | None:
     if not members:
         return None
     name = c_name(obj["name"])
-    typedef = f"typedef struct {{ {'; '.join(members)}; }} T_{name}"
+    typedef = f"typedef struct {{ {'; '.join(members)}; }} T_{name};"
     decl = f"T_{name} {name} = {{ {', '.join(inits)} }};"
     return (sorted(externs), "__PACKED__" + typedef + "\n" + decl)
 
@@ -251,6 +251,222 @@ SECTION_DECL = {
 }
 
 
+def align_up(value: int, alignment: int) -> int:
+    return (value + alignment - 1) // alignment * alignment
+
+
+def bss_layout(items: list[dict]) -> list[tuple[dict, int]] | None:
+    """Choose which objects to declare and at what alignment so retail's offsets come out.
+
+    mwcc gives every uninitialised global in a section one of two placements: 4-aligned
+    (any scalar/array, which is its floor) or 8-aligned (a `double`, or a struct holding
+    one). It cannot place a global at an arbitrary offset - 1-byte globals are still 4-aligned
+    - so a retail layout is reproducible only when each object's offset equals the next
+    4- or 8-boundary after the previous object's end.
+
+    dtk's gap_*/pad_* objects are the bytes between real objects. Some of them are exactly
+    the padding that placement rule produces by itself (declare one and mwcc aligns it too,
+    pushing everything 4 bytes on - measured: mbg0:auto_05_00000000_bss diverges at 0x19);
+    others carry padding the rule would not produce (main:auto_08_80298F40_bss has 0x30 bytes
+    before a 16-aligned object). So the gaps are optional declarations and this picks, per
+    gap, the choice that reproduces retail - declaring when needed, skipping when mwcc would
+    already pad the same way.
+    """
+    memo: dict[tuple[int, int], list[tuple[dict, int]] | None] = {}
+    # The search is depth-first over the object list, and the largest units carry thousands of
+    # objects; four frames per object plus headroom keeps it off the default 1000-frame limit.
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(items) + 1000))
+
+    def walk(i: int, end: int) -> list[tuple[dict, int]] | None:
+        if i == len(items):
+            return []
+        key = (i, end)
+        if key in memo:
+            return memo[key]
+        o = items[i]
+        memo[key] = None
+        for alignment in (4, 8):
+            if align_up(end, alignment) == o["offset"]:
+                rest = walk(i + 1, o["offset"] + o["size"])
+                if rest is not None:
+                    memo[key] = [(o, alignment)] + rest
+                    return memo[key]
+        if o["gap"]:
+            memo[key] = walk(i + 1, end)
+        return memo[key]
+
+    return walk(0, 0)
+
+
+def bss_blame(items: list[dict]) -> str:
+    """First object whose retail offset no 4/8-aligned global can reach."""
+    end = 0
+    for o in items:
+        if o["offset"] < end:
+            return f"{o['name']} at 0x{o['offset']:X} overlaps the previous object (ends 0x{end:X})"
+        if not any(align_up(end, a) == o["offset"] for a in (4, 8)) and not o["gap"]:
+            return (f"{o['name']} at 0x{o['offset']:X} follows 0x{end:X}; "
+                    f"4-align gives 0x{align_up(end, 4):X}, 8-align 0x{align_up(end, 8):X}")
+        if not o["gap"]:
+            end = o["offset"] + o["size"]
+    return "layout unreachable"
+
+
+def bss_decl(o: dict, alignment: int, section: str) -> str:
+    name = c_name(o["name"])
+    prefix = "static " if o["gap"] or o["scope"] == "local" else ""
+    # mwcc will not take an uninitialised section name in __declspec(section ...), but the
+    # matching initialised name declares the same storage and mwcc puts an uninitialised
+    # object in the NOBITS twin (.sdata -> .sbss, .sdata2 -> .sbss2). An uninitialised
+    # `const` is what reaches .sbss2: it is the const pool without contents.
+    if section == ".sbss":
+        prefix = '__declspec(section ".sdata") ' + prefix
+    elif section == ".sbss2":
+        prefix = '__declspec(section ".sdata2") const ' + prefix
+    if alignment == 8:
+        if o["size"] % 8 == 0:
+            return f"{prefix}f64 {name}[{o['size'] // 8}];"
+        return f"{prefix}struct {{ f64 d; u8 tail[{o['size'] - 8}]; }} {name};"
+    return f"{prefix}u8 {name}[{o['size']}];"
+
+
+def object_bytes(obj: dict) -> bytes | None:
+    """The object's initialising bytes, or None when a cell is symbolic (never all-zero)."""
+    data = bytearray()
+    for directive, value in expand(obj):
+        if directive == ".4byte":
+            n = parse_int(value)
+            if n is None:
+                if split_symbol(value):
+                    return None
+                return None
+            data += (n & 0xFFFFFFFF).to_bytes(4, "big")
+        elif directive == ".2byte":
+            n = parse_int(value)
+            if n is None:
+                return None
+            data += (n & 0xFFFF).to_bytes(2, "big")
+        elif directive == ".byte":
+            n = parse_int(value)
+            if n is None:
+                return None
+            data.append(n & 0xFF)
+        elif directive == ".float":
+            import struct
+            data += struct.pack(">f", float(value))
+        elif directive == ".double":
+            import struct
+            data += struct.pack(">d", float(value))
+        elif directive == ".string":
+            text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
+            data += text + b"\0"
+        elif directive == ".skip":
+            data += bytes(parse_int(value) or 0)
+        elif directive == ".balign":
+            n = parse_int(value) or 4
+            while len(data) % n:
+                data.append(0)
+        else:
+            return None
+    return bytes(data)
+
+
+def object_size(obj: dict) -> int:
+    """The object's size in bytes, whether or not its cells are symbolic."""
+    n = 0
+    for directive, value in expand(obj):
+        if directive == ".4byte":
+            n += 4
+        elif directive == ".2byte":
+            n += 2
+        elif directive == ".byte":
+            n += 1
+        elif directive == ".float":
+            n += 4
+        elif directive == ".double":
+            n += 8
+        elif directive == ".string":
+            text = value.strip('"').encode("latin-1").decode("unicode_escape").encode("latin-1")
+            n += len(text) + 1
+        elif directive == ".skip":
+            n += parse_int(value) or 0
+        elif directive == ".balign":
+            a = parse_int(value) or 4
+            n = align_up(n, a)
+    return n
+
+
+def data_layout(items: list[dict]) -> list[tuple[dict, int]] | None:
+    """Same placement search as bss_layout, for initialised sections.
+
+    Every object has bytes, so only a gap that is all zero may be dropped: mwcc's own padding
+    between globals is zero too, and whether it lands on retail's offset depends on the next
+    object's alignment.
+    """
+    memo: dict[tuple[int, int], list[tuple[dict, int]] | None] = {}
+    # The search is depth-first over the object list, and the largest units carry thousands of
+    # objects; four frames per object plus headroom keeps it off the default 1000-frame limit.
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(items) + 1000))
+
+    def walk(i: int, end: int) -> list[tuple[dict, int]] | None:
+        if i == len(items):
+            return []
+        key = (i, end)
+        if key in memo:
+            return memo[key]
+        o = items[i]
+        memo[key] = None
+        for alignment in (4, 8):
+            # An 8-aligned object is declared as a union with a double member, so its size has
+            # to already be a multiple of 8 or mwcc would round the symbol up.
+            if alignment == 8 and o["size"] % 8:
+                continue
+            if align_up(end, alignment) == o["offset"]:
+                rest = walk(i + 1, o["offset"] + o["size"])
+                if rest is not None:
+                    memo[key] = [(o, alignment)] + rest
+                    return memo[key]
+        if o["gap"] and o["zero"]:
+            rest = walk(i + 1, end)
+            if rest is not None:
+                memo[key] = rest
+                return memo[key]
+            # A zero gap can also be declared in part: mwcc cannot place an object at the gap's
+            # own offset when that is not 4-aligned, but a zero pad running from the next
+            # 4-boundary to the gap's end lands the next object exactly where retail has it
+            # (measured: main:auto_07_80263DA8_data, 5-byte gap at 0x4EB, next object 0x4F0).
+            start = align_up(end, 4)
+            stop = o["offset"] + o["size"]
+            if stop > start >= o["offset"]:
+                trimmed = dict(o, offset=start, size=stop - start, trimmed=True)
+                rest = walk(i + 1, stop)
+                if rest is not None:
+                    memo[key] = [(trimmed, 4)] + rest
+                    return memo[key]
+        return memo[key]
+
+    return walk(0, 0)
+
+
+def align8_decl(decl: str, alignment: int) -> str:
+    """Force 8-byte alignment on an initialised global by making it a union with a double.
+
+    `__declspec(align(8))` is rejected by mwcc ("illegal type qualifier"), but a union whose
+    members include an f64 has that member's alignment, and a union initialiser writes the
+    first member - so the bytes stay byte-for-byte the ones the array declares.
+    """
+    if alignment != 8:
+        return decl
+    head, _, init = decl.partition(" = ")
+    member = head
+    start = member.find(" ")
+    mtype, rest = member[:start], member[start + 1:]
+    name = rest.split("[")[0].strip()
+    a = "a" if not name.endswith("a") else "aa"
+    inner = init.strip().rstrip(";").strip()
+    return f"union {{ {mtype} {rest}; f64 {a}; }} {name} = {{ {inner} }};"
+
+
 def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
     path = asm_path(module, unit)
     if not path.is_file():
@@ -264,8 +480,8 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
     # declaration order, so the objects are declared backwards to get retail's layout.
     is_bss = bool(section and section.startswith(".sbss")) or section == ".bss"
     if is_bss:
-        out: list[str] = []
-        for obj in reversed(objs):
+        items: list[dict] = []
+        for obj in objs:
             size = 0
             for directive, value in expand(obj):
                 if directive == ".skip":
@@ -276,11 +492,18 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
                         size += 1
                 else:
                     return None, [f"{obj['name']}: initialised data in a bss unit"]
-            prefix = "static " if obj["scope"] == "local" else ""
-            if not size:
-                continue
-            out.append(f"{prefix}u8 {c_name(obj['name'])}[{size}];")
+            if size:
+                items.append({"name": obj["name"], "scope": obj["scope"], "size": size,
+                              "offset": obj.get("offset") or 0,
+                              "gap": obj["name"].startswith(("gap_", "pad_"))})
+        items.sort(key=lambda o: o["offset"])
+        layout = bss_layout(items)
+        if layout is None:
+            return None, ["bss layout needs an alignment mwcc cannot give a global "
+                          "(only 4 and 8 are reachable): " + bss_blame(items)]
+        out = [bss_decl(o, a, section) for o, a in reversed(layout)]
         return '\n'.join(['#include "types.h"', ""] + out) + "\n", []
+    rendered_all: list[dict] = []
     for obj in objs:
         rendered = word_object(obj)
         if rendered is None:
@@ -291,15 +514,36 @@ def generate(module: str, unit: str) -> tuple[str | None, list[str]]:
             return None, [f"{obj['name']}: cannot render"]
         ex, decl = rendered
         externs |= set(ex)
-        prefix = "" if obj["scope"] != "local" else "static "
-        section = obj.get("section") or ""
-        if section in SECTION_DECL and section != ".data":
-            prefix = SECTION_DECL[section] + prefix
-        if decl.startswith("__PACKED__"):
-            typedef, _, decl = decl[len("__PACKED__"):].partition("\n")
+        data = object_bytes(obj)
+        rendered_all.append({
+            "name": obj["name"], "scope": obj["scope"],
+            "offset": obj.get("offset") or 0,
+            "size": object_size(obj),
+            "zero": data is not None and not any(data),
+            "gap": obj["name"].startswith(("gap_", "pad_")),
+            "decl": decl, "section": obj.get("section") or "",
+        })
+    rendered_all.sort(key=lambda o: o["offset"])
+    # .data/.rodata are emitted in declaration order. mwcc aligns every global to 4, or to 8
+    # for a type that contains a double, so a retail object at any other offset cannot be a
+    # separate global (measured: main:auto_07_80227BE8_data has an object at 0x43A, 2 mod 4).
+    # Gaps that hold only zero bytes are the compiler's own padding: whether mwcc reproduces
+    # them depends on what follows, so they are optional declarations here.
+    layout = data_layout(rendered_all)
+    if layout is None:
+        return None, ["data layout needs an alignment mwcc cannot give a global "
+                      "(only 4 and 8 are reachable): " + bss_blame(rendered_all)]
+    for o, alignment in layout:
+        if o.get("trimmed"):
+            o["decl"] = f'u8 {c_name(o["name"])}[{o["size"]}] = {{ 0x00 }};'
+        prefix = "" if o["scope"] != "local" else "static "
+        if o["section"] in SECTION_DECL and o["section"] != ".data":
+            prefix = SECTION_DECL[o["section"]] + prefix
+        if o["decl"].startswith("__PACKED__"):
+            typedef, _, decl = o["decl"][len("__PACKED__"):].partition("\n")
             bodies.append('#pragma pack(1)\n' + typedef + '\n' + prefix + decl + '\n#pragma pack()')
         else:
-            bodies.append(prefix + decl)
+            bodies.append(prefix + align8_decl(o["decl"], alignment))
     lines = ['#include "types.h"', ""]
     for name in sorted(externs):
         lines.append(f'extern u8 {name}[];')

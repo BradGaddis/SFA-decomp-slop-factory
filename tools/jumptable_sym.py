@@ -78,6 +78,12 @@ def rtname(t: int) -> str:
     return RTYPE.get(t, f"type{t}")
 
 
+def norm_off(off: int, rtype: int) -> int:
+    """SDA21 offsets are recorded at instruction+2 by MWCC <1.3 and at the instruction by
+    retail's compiler; compare them at the instruction, not the raw byte."""
+    return off & ~3 if rtname(rtype) == "EMB_SDA21" else off
+
+
 class ElfError(Exception):
     pass
 
@@ -248,6 +254,10 @@ def main(argv: list[str]) -> int:
         sys.exit(f"jumptable_sym: {cand_path.name}: .text byte 0x{first:X} "
                  f"differs from retail - retargeting a table cannot fix codegen")
 
+    # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while retail records it at the
+    # instruction, so identical instructions pair with offsets two apart. Compare at
+    # instruction granularity, exactly as pool_sym/retarget_sym already do; without this
+    # every 1.2.5n unit is refused as ".text is not a match" when its .text is identical.
     c_rel = cand.relocs(c_text.index)
     r_rel = retail.relocs(r_text.index)
     if len(c_rel) != len(r_rel):
@@ -264,7 +274,7 @@ def main(argv: list[str]) -> int:
     # 1. positional pairing of the .text relocation streams
     rename: dict[int, tuple[str, int]] = {}   # candidate sym index -> (name, addend)
     for (c_off, c_type, c_sym, c_add), (r_off, r_type, r_sym, r_add) in zip(c_rel, r_rel):
-        if (c_off, c_type) != (r_off, r_type):
+        if (norm_off(c_off, c_type), c_type) != (norm_off(r_off, r_type), r_type):
             sys.exit(f"jumptable_sym: {cand_path.name}: relocation {c_off:06X}/"
                      f"{rtname(c_type)} vs retail {r_off:06X}/{rtname(r_type)} - "
                      f".text is not a match")
@@ -297,6 +307,13 @@ def main(argv: list[str]) -> int:
                          f"targets {cname}, retail targets {rname}")
             continue
         if rsym["shndx"] != SHN_UNDEF:
+            # Retail keeps this table in this very object, so there is nothing to move:
+            # the bytes and the label are already right and only the *name* differs
+            # (@N vs jumptable_...). tools/local_sym_alias.py owns that rename and runs
+            # after this tool, so skip it here instead of refusing the whole object --
+            # refusing made every unit that needs both retargets look unfixable.
+            if retail.sections[rsym["shndx"]].name != ".text":
+                continue
             sys.exit(f"jumptable_sym: {cand_path.name}: retail target {rname} is "
                      f"defined in {retail.sections[rsym['shndx']].name}; expected "
                      f"an external module symbol")

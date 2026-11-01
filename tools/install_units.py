@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -234,6 +235,50 @@ def restore(snap: tuple[dict, dict]) -> None:
             path.write_text(text)
 
 
+def resolve_unit_names(units: list[dict]) -> list[dict]:
+    """Rename manifest units whose name no longer matches the split, using their address.
+
+    The tree is re-split and renamed as it grows, so a wave's manifest can name a unit that the
+    split now calls something else (`fn_8013D1E4` -> `cbForStateBusy`). The address in the old
+    name is stable; resolve through the function table and rewrite the source's define so the
+    object defines the symbol the link expects.
+    """
+    import sqlite3
+    conn = sqlite3.connect(ROOT / "scratch" / "data" / "project.db")
+    names = {r[0] for r in conn.execute("SELECT name FROM unit WHERE module='main'")}
+    at = {}
+    for name, addr in conn.execute(
+            "SELECT u.name, MIN(f.address) FROM unit u JOIN function f "
+            "ON f.module=u.module AND f.unit=u.name "
+            "WHERE u.module='main' GROUP BY u.name"):
+        if addr:
+            at[addr] = name
+    out = []
+    for u in units:
+        unit = u.get("unit", "")
+        module, _, stem = unit.rpartition(":")
+        if not stem:
+            module, stem = "main", unit
+        if module != "main" or stem in names:
+            out.append(u)
+            continue
+        m = re.match(r"(?:auto_)?fn_([0-9A-Fa-f]{8})$", stem)
+        new = at.get(int(m.group(1), 16)) if m else None
+        if not new:
+            out.append(u)
+            continue
+        src = Path(u.get("src", ""))
+        if src.is_file():
+            body = src.read_text()
+            body = re.sub(r"\b%s\b" % re.escape(stem), new, body)
+            src.write_text(body)
+        print(f"  resolved {unit} -> {new} by address", flush=True)
+        u = dict(u)
+        u["unit"] = new
+        out.append(u)
+    return out
+
+
 def verify(units: list[dict]) -> list[dict]:
     """Drop any unit that does not score 100% standalone, before it reaches the build.
 
@@ -340,17 +385,16 @@ def verify(units: list[dict]) -> list[dict]:
             retail_path = f"build/{VERSION}/obj/{stem}.o" if module == "main" \
                 else f"build/{VERSION}/{module}/obj/{stem}.o"
             subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=ROOT)
-        if not u.get("post"):
-            retail = M.unit_paths(module, stem)["retail"]
-            # The build's own default chain: link_alias (rename unresolved SDK references to the
-            # split's names) then autopost. Verifying without these made a unit that scores in
-            # sdk_emit fail in the tree, which is how a wave can believe 99 units are ready when
-            # 61 are.
-            for tool in ("link_alias.py", "autopost.py"):
-                t = ROOT / "tools" / tool
-                if t.is_file():
-                    subprocess.run([sys.executable, str(t), str(obj), str(retail)],
-                                   capture_output=True, check=False)
+        # configure.py appends link_alias + autopost to every unit's postprocess chain whether or
+        # not the unit has a registered post step, so verify must run them in both cases: a
+        # manifest post that fixes a runtime-helper name still needs the build's own rename and
+        # structural retargets, and scoring without them rejected units the image accepts.
+        retail = M.unit_paths(module, stem)["retail"]
+        for tool in ("link_alias.py", "autopost.py"):
+            t = ROOT / "tools" / tool
+            if t.is_file():
+                subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                               capture_output=True, check=False)
         if not u.get("post"):
             retail = M.unit_paths(module, stem)["retail"]
             for tool in ("jumptable_sym.py", "pool_sym.py"):
@@ -592,6 +636,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     retry costs a full gate, so callers bisect. Installed units are reported by name; the
     caller keeps them and re-tries the rest.
     """
+    units = resolve_unit_names(units)
     snap = snapshot(units)
     problems = stage(units, False)
     if problems:
@@ -670,11 +715,19 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         if not obj.is_file():
             continue
         own = unit_syms.get(u["unit"]) or unit_syms.get(stem) or {stem}
+        # A symbol defined in two modules is not a duplicate: the DOL and every REL are
+        # separate link units. Retail itself has __global_destructor_chain both in
+        # main:auto_10_803868B8_sbss and in mbg0:auto_05_00000000_bss; the per-module
+        # definition is what a REL picks up. Only a same-module second definition fails.
+        mine = module if module else "main"
         for sym in all_defined_symbols(obj) - own:
             other = owners.get(sym)
-            if other and other not in (u["unit"], stem):
-                conflicts.append((u, sym, other))
-                break
+            if not other or other in (u["unit"], stem):
+                continue
+            if (other.rpartition(":")[0] or "main") != mine:
+                continue
+            conflicts.append((u, sym, other))
+            break
     if conflicts:
         for u, sym, other in conflicts:
             print(f"  drop {u['unit']}: defines {sym}, which {other} owns", flush=True)

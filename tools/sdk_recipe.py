@@ -36,6 +36,158 @@ RUNS = {r['units'][0]: r for r in json.loads((ROOT/'build/scratch/sdk_scan/runs.
 OUT = ROOT / "build" / "scratch" / "sdk_recipe"; OUT.mkdir(parents=True, exist_ok=True)
 
 
+HEADER_BLOB: list[str] = []
+
+
+def header_blob() -> str:
+    """Every header the emitter includes, concatenated once.
+
+    A file-local typedef that a header already provides must NOT be injected: a second
+    definition of the same name is a compile error, and the compiler's own headers are the
+    authority on what the unit already has.
+    """
+    if HEADER_BLOB:
+        return HEADER_BLOB[0]
+    chunks = []
+    for d in (ROOT / 'include', ROOT / 'src' / 'sdk'):
+        for p in sorted(d.rglob('*')):
+            if p.suffix in ('.h', '.inc') and p.is_file():
+                try:
+                    chunks.append(p.read_text(errors='replace'))
+                except OSError:
+                    pass
+    HEADER_BLOB.append('\n'.join(chunks))
+    return HEADER_BLOB[0]
+
+
+def file_scope_defines(text):
+    """[(name, block)] for the #define blocks a source declares, continuations joined."""
+    out = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith('#define'):
+            block = [line]
+            while block[-1].rstrip().endswith('\\') and i + 1 < len(lines):
+                i += 1
+                block.append(lines[i])
+            m = re.match(r'#define\s+([A-Za-z_]\w*)', line)
+            if m:
+                out.append((m.group(1), '\n'.join(block)))
+        i += 1
+    return out
+
+
+def define_injections(text, body):
+    """File-local macros the body uses, with the macros they depend on, in file order."""
+    need = set()
+    defines = file_scope_defines(text)
+    changed = True
+    words = set(re.findall(r'\b[A-Za-z_]\w*\b', body or ''))
+    while changed:
+        changed = False
+        for name, block in defines:
+            if name in need or name not in words:
+                continue
+            need.add(name)
+            words |= set(re.findall(r'\b[A-Za-z_]\w*\b', block))
+            changed = True
+    return [block for name, block in defines if name in need]
+
+
+def file_scope_types(text):
+    """name -> definition text for the typedefs/tags a source declares at file scope."""
+    out = {}
+    for m in re.finditer(r'\btypedef\b', text):
+        depth = 0
+        end = -1
+        for i in range(m.start(), len(text)):
+            c = text[i]
+            if c == '{':
+                depth += 1
+            elif c == '}':
+                depth -= 1
+            elif c == ';' and depth == 0:
+                end = i
+                break
+        if end < 0:
+            continue
+        stmt = text[m.start():end + 1]
+        for n in re.findall(r'\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*;', stmt):
+            out.setdefault(n, stmt)
+        # `typedef struct {...} NAME;` - the closing declarator is the name
+        for n in re.findall(r'\}\s*([A-Za-z_]\w*)\s*;', stmt):
+            out.setdefault(n, stmt)
+    for m in re.finditer(r'^(?:typedef\s+)?(?:struct|union|enum)\s+([A-Za-z_]\w*)\s*\{', text, re.M):
+        end = text.find('};', m.start())
+        if end < 0:
+            continue
+        out.setdefault(m.group(1), text[m.start():end + 2])
+    return out
+
+
+def file_scope_vars(text):
+    """name -> declaration text for variables declared at file scope (depth 0)."""
+    out = {}
+    depth = 0
+    cur = ''
+    for line in text.splitlines(keepends=True):
+        if depth == 0 and line.lstrip().startswith('#'):
+            continue
+        for ch in line:
+            cur += ch
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+            elif ch == ';' and depth == 0:
+                stmt = cur.strip()
+                cur = ''
+                if not stmt or stmt.startswith('typedef') or '#' in stmt:
+                    continue
+                head = stmt.split('=')[0]
+                if '(' in head or '}' in head:
+                    continue
+                names = re.findall(r'([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*(?:,|$)', head)
+                for n in names:
+                    out.setdefault(n, stmt)
+    return out
+
+
+def scope_injections(text, body, protos):
+    """Definitions/externs for the file-local types and variables this unit's code uses.
+
+    A function split out of its translation unit loses every file-scope declaration above
+    it. Some of those are types (`MIXChannel`, `STRUCT_TIMELOG`) and some are objects retail
+    keeps as a separate split label (`profile`, `ParseString`) - the object must be an
+    extern, never a definition, or the unit duplicates data another unit owns.
+    """
+    words = set(re.findall(r'\b[A-Za-z_]\w*\b', body or ''))
+    for p in protos:
+        words |= set(re.findall(r'\b[A-Za-z_]\w*\b', p))
+    blob = header_blob()
+    defined = file_scope_types(text)
+    types, externs = [], []
+    for name, stmt in defined.items():
+        if name not in words or re.search(rf'\b{re.escape(name)}\b', blob):
+            continue
+        if stmt not in types:
+            types.append(stmt)
+    variables = file_scope_vars(text)
+    for name, stmt in variables.items():
+        if name not in words or name in defined:
+            continue
+        if re.search(rf'\b(?:extern|typedef|struct|union|enum)\b[^;]*\b{re.escape(name)}\b', blob):
+            # the header already declares it; a second declaration is legal but pointless
+            continue
+        d = extern_decl(stmt)
+        if d not in externs:
+            externs.append(d)
+    return types, externs
+
+
+
 def extract_text(text, func):
     m = re.search(rf'^(?:[A-Za-z_][\w \*]*?\b)?{re.escape(func)}\s*\([^;{{]*\)\s*\{{', text, re.M)
     if not m:
@@ -163,6 +315,7 @@ def proto_for(body):
 
 def score_recipe(unit, rec):
     r = RUNS[unit]
+    module = r.get('module') or 'main'
     src = OUT / f'{unit}.c'
     src.write_text(E.emit(ROOT / r['file'], r['funcs'][0], unit, rec))
     obj = OUT / f'{unit}.o'
@@ -172,12 +325,17 @@ def score_recipe(unit, rec):
     if not ok:
         return {'status': 'compile', 'errs': re.findall(r"undefined identifier '(\w+)'", log),
                 'log': [l.strip() for l in log.splitlines() if 'Error' in l][:4]}
-    for tool in ('helper_sym.py','retarget_sym.py','privdrop.py','jumptable_sym.py','pool_sym.py'):
+    for tool in ('helper_sym.py','retarget_sym.py','privdrop.py'):
         t = ROOT/'tools'/tool
         if t.is_file():
             subprocess.run([sys.executable, str(t), str(obj),
-                            str(M.unit_paths('main', unit)['retail'])], capture_output=True)
-    s = M.score('main', unit, obj)
+                            str(M.unit_paths(module, unit)['retail'])], capture_output=True)
+    # The build applies config/<ver>/unit_post.json + autopost after every compile; scoring
+    # without the same chain measures the unit before its structural retargets (a private
+    # switch table, a pool constant, a table retail keeps under its own name).
+    subprocess.run([sys.executable, str(ROOT/'tools'/'autopost.py'), str(obj),
+                    str(M.unit_paths(module, unit)['retail'])], capture_output=True)
+    s = M.score(module, unit, obj)
     s['status'] = 'ok' if (s.get('pct') == 100.0 and s.get('reloc_equal')
                            and not s.get('extra_sections')) else 'miss'
     return s
@@ -218,11 +376,21 @@ def derive(unit):
             n = m.group(1)
             if n in alldefs and n not in refs and n != r['funcs'][0]:
                 refs.add(n); todo.append(alldefs[n])
-    rec = {'proto': [], 'extern': [], 'inject': []}
+    # A callee that is only *referenced* (a callback passed by address, `__CARDEraseSector(...,
+    # FormatCallback)`) is not a call, so the call scan above misses it and the definition is
+    # left undeclared. Any same-file function whose name appears in the body needs a
+    # declaration too; retail keeps it as a real function another unit owns.
+    for n in alldefs:
+        if n != r['funcs'][0] and re.search(rf'\b{re.escape(n)}\b', body or ''):
+            refs.add(n)
+    rec = {'type': [], 'proto': [], 'extern': [], 'inject': []}
     for line in re.findall(r'^#include\s+[<"][^>"]+[>"]\s*$', text, re.M):
         rec['inject'].append(line)
+    for block in define_injections(text, body):
+        rec['inject'].append(block)
     for n in sorted(refs):
         rec['proto'].append(proto_for(alldefs[n]))
+    rec['type'], rec['extern'] = scope_injections(text, body, rec['proto'])
     rec, best = evaluate(unit, rec, text)
     # hill climb inline decisions
     changed = True

@@ -82,6 +82,12 @@ def main(argv: list[str]) -> int:
     if not renames:
         print("no symbol renames needed")
         return 0
+    # One relocation per reference produces the same (mine -> retail) pair once per use, and
+    # objcopy refuses a repeated --redefine-sym for one symbol ("Multiple redefinition").
+    seen: dict[str, str] = {}
+    for old, new in renames:
+        seen.setdefault(old, new)
+    renames = sorted(seen.items())
     args = [str(OBJCOPY)]
     for old, new in renames:
         args += ["--redefine-sym", f"{old}={new}"]
