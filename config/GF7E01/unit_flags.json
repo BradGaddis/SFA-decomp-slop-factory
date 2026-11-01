@@ -9346,6 +9346,15 @@
  "m9:fn_12_F4C4": [
   "-O4,p"
  ],
+ "main:TRKInterruptHandler": [
+  "-O4,p"
+ ],
+ "main:auto_03_8011424C_text": [
+  "-O4,p"
+ ],
+ "main:fn_8001D2E4": [
+  "-O4,p"
+ ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -10604,6 +10613,9 @@
  ],
  "mbg0:fn_19_9700": [
   "-O4,s"
+ ],
+ "mbg0:fn_19_97E0": [
+  "-O3,p"
  ],
  "mbg0:fn_19_9940": [
   "-O2,p",
