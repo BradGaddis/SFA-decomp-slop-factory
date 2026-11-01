@@ -15,7 +15,12 @@ land on the same source file, in that source's own function order, is one retail
 
     python3 tools/sdk_carve.py --unit main:auto_03_8012D438_text          # report runs
     python3 tools/sdk_carve.py --unit main:auto_03_8012D438_text --score  # score each run
-    python3 tools/sdk_carve.py --unit main:auto_03_8012D438_text --write  # splits entries
+    python3 tools/sdk_carve.py --unit main:auto_03_8012D438_text --score --tile  # splits
+
+`--tile` writes one entry per carved run *and* one `gap_*` entry for every range in the
+span that no run claims. A carve that only writes the runs leaves dtk to invent an
+`auto_*` unit for each gap, and a generated object's `.comment` can spin mwldeppc
+forever; covering the span removes that failure mode by construction.
 
 Every measurement is written to a sqlite database (`--db`), never to a text ledger.
 """
@@ -288,32 +293,103 @@ def units_from(arg: list[str]) -> list[tuple[str, str]]:
 MARKER = "# --- sdk carve (tools/sdk_carve.py) ---"
 
 
-def write_splits(report: list[dict], module: str) -> list[dict]:
-    """Replace each carved run's range with an explicit unit, byte-neutrally.
+def split_ranges() -> dict[str, tuple[int, int]]:
+    """{unit: (start, end)} for every .text block the split file already claims."""
+    out: dict[str, tuple[int, int]] = {}
+    cur = None
+    for line in SPLITS.read_text().splitlines():
+        m = re.match(r"^(\S+):\s*$", line)
+        if m:
+            cur = m.group(1)
+            continue
+        m = re.match(r"^\s+\.text\s+start:0x([0-9A-Fa-f]+) end:0x([0-9A-Fa-f]+)", line)
+        if m and cur:
+            out[cur] = (int(m.group(1), 16), int(m.group(2), 16))
+    return out
 
-    Only runs that proved byte-exact against their retail slice are carved: a unit
-    boundary with no source behind it would leave the link short and turn a body
-    failure into a hash failure.
+
+def tile(module: str, unit: str, funcs, report: list[dict], min_pct: float = 100.0
+         ) -> tuple[list[dict], list[str]]:
+    """Fully tile the unit's range: one entry per kept run, one per uncovered range.
+
+    dtk turns every range no entry claims into an `auto_*` unit of its own, and the
+    object it generates for such a range carries a `.comment` array that can make
+    mwldeppc spin instead of link. That is not a reason to strip the section: it is a
+    reason never to leave a range unclaimed. Every byte of the span is therefore owned
+    by an explicit entry - the carved runs by name, everything else by a `gap_*` entry
+    named after the address it starts at - so the split file alone decides the units and
+    dtk has nothing to invent.
     """
-    hits = [r for r in report if r["pct"] == 100.0]
-    if not hits:
-        return []
-    text = SPLITS.read_text()
-    backup = SPLITS.with_suffix(".txt.sdkcarve")
-    shutil.copyfile(SPLITS, backup)
-    taken = set(re.findall(r"(?m)^(\S+):", text))
-    entries, manifest = [], []
-    for r in sorted(hits, key=lambda r: r["start"]):
-        stem = Path(r["file"]).stem
-        name = stem if stem not in taken else f"{stem}_{r['start']:08X}"
+    span_start, span_end = funcs[0][1], funcs[-1][1] + len(funcs[-1][2])
+    starts = {addr for _n, addr, _b in funcs}
+    hits = sorted([r for r in report if r["pct"] is not None and r["pct"] >= min_pct],
+                  key=lambda r: r["start"])
+    ranges = split_ranges()
+    problems: list[str] = []
+    if unit in ranges:
+        problems.append(f"{unit}: already claimed by splits.txt; nothing to carve")
+    for name, (lo, hi) in ranges.items():
+        if name != unit and lo < span_end and hi > span_start:
+            problems.append(f"{unit}: range overlaps existing unit {name} "
+                            f"0x{lo:08X}..0x{hi:08X}")
+    cursor = span_start
+    entries: list[dict] = []
+    for r in hits:
+        if r["start"] < cursor:
+            problems.append(f"{unit}: run 0x{r['start']:08X} overlaps the previous one")
+            continue
+        if r["start"] > cursor:
+            entries.append({"name": "", "start": cursor, "end": r["start"], "src": ""})
+        entries.append({"name": Path(r["file"]).stem, "start": r["start"], "end": r["end"],
+                        "file": r["file"], "src": str(Path(r["src"])), "bytes": r["bytes"]})
+        cursor = r["end"]
+    if cursor < span_end:
+        entries.append({"name": "", "start": cursor, "end": span_end, "src": ""})
+    # Every boundary has to be a function start: the split cuts between symbols, and a
+    # unit whose range begins mid-function would be assembled with an invented label.
+    for e in entries:
+        if e["start"] not in starts:
+            problems.append(f"{unit}: 0x{e['start']:08X} is not a function start")
+    if sum(e["end"] - e["start"] for e in entries) != span_end - span_start:
+        problems.append(f"{unit}: tile does not cover the span exactly")
+    taken = set(re.findall(r"(?m)^(\S+):", SPLITS.read_text()))
+    for e in entries:
+        if not e["name"]:
+            e["name"] = f"gap_{e['start']:08X}"
+        name, n = e["name"], 0
+        while name in taken or not name:
+            n += 1
+            name = f"{e['name']}_{n}"
         taken.add(name)
-        entries.append(f"{name}:\n\t.text       start:0x{r['start']:08X} "
-                       f"end:0x{r['end']:08X}")
-        manifest.append({"unit": name, "src": str(Path(r["src"])), "compiler": COMPILER,
-                         "flags": FLAGS, "start": r["start"], "end": r["end"]})
+        e["name"] = name
+    return entries, problems
+
+
+def write_tiles(tiles: dict[str, list[dict]]) -> bool:
+    """Append every span's tile to splits.txt, keeping the tiles written before it."""
+    text = SPLITS.read_text()
+    shutil.copyfile(SPLITS, SPLITS.with_suffix(".txt.sdkcarve"))
+    new = [e for entries in tiles.values() for e in entries]
+    # The section is shared by every carve: replacing it wholesale would drop the
+    # blocks of a span carved in an earlier run, and dtk would invent auto units for
+    # them again. Keep the blocks this run does not touch.
+    kept: list[tuple[str, int, int]] = []
+    if MARKER in text:
+        for block in text.split(MARKER, 1)[1].split("\n\n"):
+            m = re.match(r"^(\S+):\s*\n\t\.text\s+start:0x([0-9A-Fa-f]+) end:0x([0-9A-Fa-f]+)",
+                         block.strip())
+            if not m:
+                continue
+            lo, hi = int(m.group(2), 16), int(m.group(3), 16)
+            if any(lo < e["end"] and hi > e["start"] for e in new):
+                continue
+            kept.append((m.group(1), lo, hi))
+    blocks = sorted([(e["start"], e["end"], e["name"]) for e in new] + kept)
     body = text.split(MARKER)[0].rstrip()
-    SPLITS.write_text(body + f"\n\n{MARKER}\n" + "\n\n".join(entries) + "\n")
-    return manifest
+    SPLITS.write_text(body + f"\n\n{MARKER}\n" + "\n\n".join(
+        f"{name}:\n\t.text       start:0x{lo:08X} end:0x{hi:08X}"
+        for lo, hi, name in blocks) + "\n")
+    return True
 
 
 def resplit() -> bool:
@@ -330,10 +406,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--db", default=str(ROOT / "scratch" / "data" / "sdk_carve.db"))
     ap.add_argument("--out", default="/var/tmp/w_carve")
     ap.add_argument("--score", action="store_true")
-    ap.add_argument("--write", action="store_true")
+    ap.add_argument("--tile", action="store_true",
+                    help="write splits entries for every kept run AND for the ranges "
+                         "between them, so dtk never invents an auto_* unit")
+    ap.add_argument("--min-pct", type=float, default=100.0)
     ap.add_argument("--min-bytes", type=int, default=16)
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
+    if a.tile and not a.score:
+        ap.error("--tile needs --score: the runs it keeps are the ones that measured 100%")
 
     out = Path(a.out)
     (out / "obj").mkdir(parents=True, exist_ok=True)
@@ -379,19 +460,33 @@ def main(argv: list[str]) -> int:
         conn.commit()
     if a.json:
         Path(a.json).write_text(json.dumps(report, indent=1) + "\n")
-    if a.write:
-        manifest = write_splits(report, "main")
-        if not manifest:
-            print("no byte-exact run to carve", file=sys.stderr)
+    if a.tile:
+        tiles, plan, bad = {}, [], []
+        for module, unit in units_from(a.unit):
+            funcs, _exported = retail_funcs(module, unit)
+            entries, problems = tile(module, unit, funcs, report, a.min_pct)
+            bad += problems
+            if problems or not entries:
+                continue
+            tiles[unit] = entries
+            for e in entries:
+                plan.append({"unit": e["name"], "src": e["src"], "start": e["start"],
+                             "end": e["end"], "file": e.get("file", ""),
+                             "span": unit})
+            print(f"{unit}: {len(entries)} entries, "
+                  f"{len([e for e in entries if e['src']])} carved, "
+                  f"{sum(e['end'] - e['start'] for e in entries if not e['src'])} B in gaps")
+        if bad:
+            for b in bad:
+                print("  refuse: " + b, file=sys.stderr)
             return 2
-        print(f"carved {len(manifest)} units, "
-              f"{sum(m['end'] - m['start'] for m in manifest)} bytes")
+        write_tiles(tiles)
         if not resplit():
             shutil.copyfile(SPLITS.with_suffix(".txt.sdkcarve"), SPLITS)
             print("resplit failed; splits.txt restored", file=sys.stderr)
             return 1
-        Path(a.out, "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
-        print(f"manifest -> {Path(a.out) / 'manifest.json'}")
+        Path(a.out, "carve_plan.json").write_text(json.dumps(plan, indent=1) + "\n")
+        print(f"plan -> {Path(a.out) / 'carve_plan.json'}")
     return 0
 
 

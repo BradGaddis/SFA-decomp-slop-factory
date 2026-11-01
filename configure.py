@@ -364,13 +364,18 @@ OPT_SUBOPTIONS = {
 
 
 def validate_unit_flags(flags: Dict[str, List[str]]) -> None:
+    # -opt takes a comma-separated list, so one token can carry several suboptions
+    # (`-opt speed,level=3,nocommonsubs`). Validate every word through the same
+    # checker the scoring tools use, or a bad tail is accepted at configure time and
+    # only surfaces as a silently-default build later.
+    from tools.match import check_flags
+
     bad = []
     for unit, tokens in flags.items():
-        for i, tok in enumerate(tokens):
-            if tok == "-opt" and i + 1 < len(tokens):
-                sub = str(tokens[i + 1]).split("=")[0]
-                if sub not in OPT_SUBOPTIONS:
-                    bad.append(f"{unit}: -opt {tokens[i + 1]}")
+        try:
+            check_flags([str(t) for t in tokens])
+        except ValueError as exc:
+            bad.append(f"{unit}: {exc}")
     if bad:
         raise SystemExit("invalid Metrowerks -opt suboption(s) (mwcc exits 0 on these and "
                          "measures the default):\n  " + "\n  ".join(bad))
@@ -640,8 +645,31 @@ try:
 except Exception:
     pass
 
+def _private_wibo() -> None:
+    """Point every generated wibo invocation at a per-process TMPDIR wrapper.
+
+    wibo's GetTempFileNameA collides when concurrent processes share one TMPDIR. The
+    compile path already got a per-worker directory; the link path did not, and four
+    concurrent mwldeppc links were measured at 15-62 minutes for a ~1-minute step with
+    main.dol never rewritten, so a wave that only wanted to read the gate waited behind
+    orphaned linkers. patch build.ninja rather than config.wrapper: the wrapper script
+    still needs the pinned artifact that `build tools` downloads.
+    """
+    ninja = Path("build.ninja")
+    if not ninja.is_file():
+        return
+    text = ninja.read_text()
+    if "tools/wibo_private.sh" in text:
+        return
+    patched = text.replace("build/tools/bin/wibo ", "tools/wibo_private.sh ")
+    if patched == text:
+        return
+    ninja.write_text(patched)
+
+
 if args.mode == "configure":
     generate_build(config)
+    _private_wibo()
 elif args.mode == "progress":
     calculate_progress(config)
 else:

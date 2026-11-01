@@ -45,6 +45,8 @@ def main(argv: list[str]) -> int:
         "config/GF7E01/config.yml", "build/GF7E01",
     ])
     step("m2c context", [PY, "tools/ctx_gen.py"])
+    step("split objects' .comment arrays agree with their symbol tables",
+         [PY, "tools/comment_fix.py", "--check", "build/GF7E01/obj/*.o"])
     step("configure", [PY, "configure.py"])
     step("build", ["ninja"])
     if not args.quick:

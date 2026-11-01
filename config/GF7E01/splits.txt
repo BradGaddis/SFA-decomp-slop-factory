@@ -8809,3 +8809,31 @@ fn_80200828:
 
 Hu_IsStub:
 	.text       start:0x80200AC0 end:0x80200AC8
+
+# --- sdk carve (tools/sdk_carve.py) ---
+PPCArch:
+	.text       start:0x8012D438 end:0x8012D54C
+
+OS:
+	.text       start:0x8012D54C end:0x8012E018
+
+OSAlarm:
+	.text       start:0x8012E018 end:0x8012E774
+
+OSAlloc:
+	.text       start:0x8012E774 end:0x8012EDE4
+
+OSArena:
+	.text       start:0x8012EDE4 end:0x8012EE30
+
+OSAudioSystem:
+	.text       start:0x8012EE30 end:0x8012F0C4
+
+gap_8012F0C4:
+	.text       start:0x8012F0C4 end:0x8012F528
+
+OSContext:
+	.text       start:0x8012F528 end:0x8012FDC8
+
+gap_8012FDC8:
+	.text       start:0x8012FDC8 end:0x801306B0
