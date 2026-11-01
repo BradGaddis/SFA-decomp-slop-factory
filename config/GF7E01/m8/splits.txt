@@ -732,11 +732,8 @@ fn_11_2B370:
 fn_11_2B458:
 	.text       start:0x0002B458 end:0x0002B5AC
 
-fn_11_2B5AC:
-	.text       start:0x0002B5AC end:0x0002B66C
-
-fn_11_2B66C:
-	.text       start:0x0002B66C end:0x0002B72C
+tu_11_2B5AC:
+	.text       start:0x0002B5AC end:0x0002B72C
 
 fn_11_2B72C:
 	.text       start:0x0002B72C end:0x0002B780

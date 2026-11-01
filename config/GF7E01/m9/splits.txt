@@ -198,11 +198,8 @@ fn_12_A934:
 fn_12_AAD0:
 	.text       start:0x0000AAD0 end:0x0000ABDC
 
-fn_12_ABDC:
-	.text       start:0x0000ABDC end:0x0000AD64
-
-fn_12_AD64:
-	.text       start:0x0000AD64 end:0x0000AEA0
+tu_12_ABDC:
+	.text       start:0x0000ABDC end:0x0000AEA0
 
 fn_12_AEA0:
 	.text       start:0x0000AEA0 end:0x0000B140

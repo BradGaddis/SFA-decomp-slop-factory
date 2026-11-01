@@ -422,9 +422,7 @@ auto_fn_80113B30_text:
 
 fn_80114188:
 	.text       start:0x80114188 end:0x8011424C
-	.data       start:0x8025F580 end:0x8025F5C8
-	.data       start:0x8025F5C8 end:0x8025F638
-	.data       start:0x8025F638 end:0x8025F6A8
+	.data       start:0x8025F580 end:0x8025F6A8
 
 fn_80115308:
 	.text       start:0x80115308 end:0x80115344
@@ -645,11 +643,8 @@ PSMTXScale:
 fn_8013AE2C:
 	.text       start:0x8013AE2C end:0x8013AFB8
 
-fn_8013AFB8:
-	.text       start:0x8013AFB8 end:0x8013B084
-
-fn_8013B084:
-	.text       start:0x8013B084 end:0x8013B10C
+tu_8013AFB8:
+	.text       start:0x8013AFB8 end:0x8013B10C
 
 PSMTXMultVec:
 	.text       start:0x8013B10C end:0x8013B160

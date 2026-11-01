@@ -431,6 +431,12 @@
  "auto_03_80013160_text": [
   "-O4,p"
  ],
+ "auto_03_80015884_text": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-O4,p"
+ ],
  "auto_03_80017B64_text": [
   "-O4,p"
  ],
@@ -3492,6 +3498,22 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8012C7F4_text": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8012CB64_text": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8012D110_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -3553,6 +3575,9 @@
   "-Isrc",
   "-i",
   "src/sdk"
+ ],
+ "fn_80114188": [
+  "-O4,p"
  ],
  "fn_80132D18": [
   "-O4,p"
@@ -3873,6 +3898,14 @@
   "include/libc",
   "-i",
   "include"
+ ],
+ "fn_801492A0": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-O4,p",
+  "-fp_contract",
+  "off"
  ],
  "fn_801494AC": [
   "-O4,p"
@@ -4954,6 +4987,12 @@
  "fn_801D0B94": [
   "-use_lmw_stmw",
   "on"
+ ],
+ "fn_801D0E50": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-O4,p"
  ],
  "fn_801D10B4": [
   "-i",
@@ -8671,6 +8710,13 @@
  "m8:fn_11_FA80": [
   "-O4,p"
  ],
+ "m8:tu_11_2B5AC": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m9:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -9345,6 +9391,13 @@
  ],
  "m9:fn_12_F4C4": [
   "-O4,p"
+ ],
+ "m9:tu_12_ABDC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "main:TRKInterruptHandler": [
   "-O4,p"
@@ -11880,6 +11933,13 @@
  ],
  "strncmp": [
   "-O4,p"
+ ],
+ "tu_8013AFB8": [
+  "-O4,p",
+  "-opt",
+  "nopeephole",
+  "-fp_contract",
+  "off"
  ],
  "tu_8015662C": [
   "-Iinclude",

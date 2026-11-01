@@ -1,134 +1,758 @@
 #!/usr/bin/env python3
-"""Merge adjacent split units back into one translation unit.
+"""Reconstruct the original translation-unit boundaries from an address split.
 
-The DOL was split per function, but the original build compiled translation
-units: many functions share one `.sdata2` constant pool, one jump table and one
-string blob. A per-function unit can never own those, which is why so many
-near-exact reconstructions cannot be promoted.
+dtk cut the image by address, so one retail object arrives as many units. That
+lost the only fact that prices them: which functions the compiler compiled
+*together*. The bytes still carry that fact, because everything a translation
+unit shares lives in one place:
 
-Joining units does not change a single byte of the image - the same code and data
-occupy the same addresses - so the hash gate proves the edit is safe before any
-source is written. The joined unit then compiles as one C/C++ file, which is also
-much cheaper per byte than reconstructing each function separately.
+  * a `.sdata2`/`.rodata` literal pool: MWCC emits one pool blob per TU, so two
+    functions that load the *same* pool entry were compiled together. When the
+    entries of two units interleave in address order they cannot be in different
+    TUs at all - a TU's `.rodata` is contiguous by construction.
+  * a jump table: `jumptable_*` is emitted into the TU of the switch that indexes
+    it, so a reference to another unit's table proves that unit a TU member.
+  * an exception table: `extab`/`extabindex` is emitted per TU; dtk hands each
+    entry to the unit it precedes, so a run of units whose entries line up is one
+    TU. (`-Cpp_exceptions on` regenerates the tables, so this matters for the
+    *range*, not the bytes.)
 
-    python3 tools/tu_join.py --units fn_A fn_B fn_C --name tu_80015A00
-    python3 tools/tu_join.py --units ... --name ... --write --data
+`--index` reads every split object once; `--rebuild` clusters the project on those
+relations; `--census` reports what a join would cover. `--join` writes one merged
+splits.txt block covering the cluster's address range - byte-neutral, so the hash
+gate proves the edit before any source exists. `--score` compiles one source
+against the concatenation of the members' retail `.text`, which is the only way to
+price a reconstruction that needs the whole TU's pool.
+
+    python3 tools/tu_join.py --index
+    python3 tools/tu_join.py --rebuild --census
+    python3 tools/tu_join.py --cluster fn_80157B00
+    python3 tools/tu_join.py --join m4:fn_8_2C88,m4:fn_8_2E58 --name tu_8_2C88 --write
+    python3 tools/tu_join.py --score --units m4:fn_8_2C88,m4:fn_8_2E58 --source x.c
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import sqlite3
+import struct
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import split_data as SD  # noqa: E402
+DB = ROOT / "scratch" / "data" / "project.db"
+CONF = ROOT / "config" / "GF7E01"
+BUILD = ROOT / "build" / "GF7E01"
+BIN = ROOT / "build" / "tools" / "binutils"
+VERSION = "GF7E01"
 
-SPLITS = ROOT / "config" / "GF7E01" / "splits.txt"
+# Sections that hold a translation unit's own literals. A global that many TUs
+# legitimately reference (a header-declared table) lives in .data/.sdata/.bss and
+# is excluded there: it would merge unrelated TUs.
+POOL_SECTIONS = {".rodata", ".sdata2"}
+# A compiler pool entry is anonymous, so the splitter named it by address. That is
+# the discriminator: `lbl_8021A310` in `.rodata` is one TU's literal, `__GXData` is
+# a shared global and proves nothing.
+POOL_NAME = re.compile(r"^(?:@\d+|lbl_[0-9A-Fa-f]{8}"
+                       r"|lbl_\d+_(?:rodata|data|sdata2|sdata)_[0-9A-Fa-f]+"
+                       r"|gap_\d+_[0-9A-Fa-f]+_\w+)$")
+JUMPTABLE_NAME = re.compile(r"^jumptable_")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS tu_index (
+    module TEXT NOT NULL, unit TEXT NOT NULL,
+    text_start INTEGER NOT NULL, text_end INTEGER NOT NULL,
+    sections TEXT NOT NULL, defined TEXT NOT NULL, refs TEXT NOT NULL,
+    PRIMARY KEY (module, unit)
+);
+CREATE TABLE IF NOT EXISTS tu_cluster (
+    cluster TEXT PRIMARY KEY,
+    module TEXT NOT NULL,
+    text_start INTEGER NOT NULL, text_end INTEGER NOT NULL,
+    units TEXT NOT NULL, owned TEXT NOT NULL, foreign_data TEXT NOT NULL,
+    pool_edges INTEGER NOT NULL, jt_edges INTEGER NOT NULL,
+    extab_edges INTEGER NOT NULL, gaps INTEGER NOT NULL,
+    text_bytes INTEGER NOT NULL, unmatched INTEGER NOT NULL,
+    unmatched_bytes INTEGER NOT NULL, magic INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tu_edge (
+    module TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL,
+    kind TEXT NOT NULL, symbol TEXT NOT NULL,
+    PRIMARY KEY (module, a, b, kind, symbol)
+);
+"""
+
+
+# --------------------------------------------------------------------------- ELF
+def elf(path: Path):
+    """(data, section headers, {name: info}) without running readelf.
+
+    7291 objects parse in a couple of seconds this way, which is what makes a
+    project-wide census cheap enough to run before every join.
+    """
+    d = path.read_bytes()
+    if d[:4] != b"\x7fELF":
+        raise ValueError("not ELF")
+    e_shoff, = struct.unpack_from(">I", d, 0x20)
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(">HHH", d, 0x2E)
+    if e_shnum == 0:                      # extended numbering: count lives in sh_size[0]
+        e_shnum = struct.unpack_from(">I", d, e_shoff + 5 * e_shentsize)[0]
+    sh = [struct.unpack_from(">IIIIIIIIII", d, e_shoff + i * e_shentsize)
+          for i in range(e_shnum)]
+    if e_shstrndx == 0xFFFF:
+        e_shstrndx = sh[0][6]
+    stroff = sh[e_shstrndx][4]
+
+    def name(tab, off):
+        return d[tab + off:d.index(b"\0", tab + off)].decode("latin-1")
+
+    secs = {}
+    for i, s in enumerate(sh):
+        secs[name(stroff, s[0])] = {"index": i, "type": s[1], "flags": s[2],
+                                    "addr": s[3], "offset": s[4], "size": s[5],
+                                    "link": s[6], "entsize": s[9]}
+    return d, sh, secs
+
+
+def elf_symbols(path: Path) -> list[tuple[str, int, int, int, int, int]]:
+    """[(name, bind, type, shndx, value, size)] - bind 0=local 1=global."""
+    d, sh, secs = elf(path)
+    sym = secs.get(".symtab")
+    if not sym or not sym["entsize"]:
+        return []
+    tab = sh[sym["link"]][4]
+    out = []
+    for i in range(sym["size"] // sym["entsize"]):
+        nameoff, val, size, info, _other, shndx = struct.unpack_from(
+            ">IIIBBH", d, sym["offset"] + i * sym["entsize"])
+        end = d.index(b"\0", tab + nameoff)
+        out.append((d[tab + nameoff:end].decode("latin-1"),
+                    info >> 4, info & 0xF, shndx, val, size))
+    return out
+
+
+def elf_relocs(path: Path) -> list[str]:
+    """Every symbol named by a relocation in the object."""
+    d, sh, secs = elf(path)
+    sym = secs.get(".symtab")
+    if not sym or not sym["entsize"]:
+        return []
+    tab = sh[sym["link"]][4]
+    syms = []
+    for i in range(sym["size"] // sym["entsize"]):
+        nameoff, _v, _s, _i, _o, _x = struct.unpack_from(
+            ">IIIBBH", d, sym["offset"] + i * sym["entsize"])
+        syms.append(d[tab + nameoff:d.index(b"\0", tab + nameoff)].decode("latin-1"))
+    out = []
+    for sname, s in secs.items():
+        if not sname.startswith(".rela") or s["entsize"] != 12:
+            continue
+        for i in range(s["size"] // 12):
+            _off, info, _addend = struct.unpack_from(">IIi", d, s["offset"] + i * 12)
+            idx = info >> 8
+            if idx and idx < len(syms) and syms[idx]:
+                out.append(syms[idx])
+    return out
+
+
+# ------------------------------------------------------------------------ splits
 HEADER = re.compile(r"^(\S+):$")
-SECTION = re.compile(r"^\t\.(\w+)\s+start:0x([0-9A-Fa-f]+)\s+end:0x([0-9A-Fa-f]+)")
+# `extab`/`extabindex` are written without a leading dot in dtk's splits.txt, so
+# the dot has to be optional or every exception table is silently dropped.
+SECTION = re.compile(r"^\t(\.?)(\w+)\s+start:0x([0-9A-Fa-f]+)\s+end:0x([0-9A-Fa-f]+)")
+# The order dtk writes blocks in is the section table's order, so a parse/render
+# round trip has to use it or every re-write churns the file.
+SECTION_ORDER = (".init", "extab", "extabindex", ".text", ".ctors", ".dtors",
+                 ".rodata", ".data", ".bss", ".sdata", ".sbss", ".sdata2", ".sbss2")
 
 
-def parse(text: str) -> list[tuple[str, list[str]]]:
-    blocks: list[tuple[str, list[str]]] = []
-    cur: tuple[str, list[str]] | None = None
-    for line in text.splitlines():
+def split_file(module: str) -> Path:
+    return CONF / "splits.txt" if module == "main" else CONF / module / "splits.txt"
+
+
+def parse_splits(path: Path):
+    """(preamble lines, [(unit, {section: [(start, end), ...]})]) in file order.
+
+    The file opens with a `Sections:` block whose body declares section types; that
+    header matches the unit grammar, so a block only counts as a unit when it
+    carries at least one `start:`/`end:` range. A unit may own several disjoint
+    ranges of one section (two `.data` runs are common), so ranges are a list.
+    """
+    pre: list[str] = []
+    chunks: list[tuple[str | None, list[str]]] = [(None, [])]
+    for line in path.read_text().splitlines():
         m = HEADER.match(line)
         if m:
-            cur = (m.group(1), [])
-            blocks.append(cur)
-        elif cur is not None:
-            cur[1].append(line)
-    return blocks
-
-
-def render(blocks: list[tuple[str, list[str]]]) -> str:
-    out = []
-    for name, body in blocks:
-        out.append(f"{name}:")
-        out.extend(l for l in body if l.strip() or True)
-    text = "\n".join(out)
-    return text.rstrip("\n") + "\n"
-
-
-def run_batch(path: Path, write: bool, data: bool) -> int:
-    """Join many clusters in one pass, so the byte-neutrality check is one build."""
-    text = SPLITS.read_text()
-    joined = 0
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
+            chunks.append((m.group(1), []))
+        else:
+            chunks[-1][1].append(line)
+    blocks = []
+    for name, body in chunks:
+        secs: dict[str, list[tuple[int, int]]] = {}
+        for line in body:
+            m = SECTION.match(line)
+            if m:
+                secs.setdefault(m.group(1) + m.group(2), []).append(
+                    (int(m.group(3), 16), int(m.group(4), 16)))
+        if name is None or not secs:
+            if name is not None:
+                pre.append(f"{name}:")
+            pre.extend(body)
             continue
-        name, _, units = line.partition(":")
-        args = ["--units", *units.split(","), "--name", name]
-        if data:
-            args.append("--data")
-        if write:
-            args.append("--write")
-        joined += main(args)
-    print(f"joined {joined} cluster(s)")
+        blocks.append((name, secs))
+    while pre and not pre[-1].strip():
+        pre.pop()
+    return pre, blocks
+
+
+def render_splits(pre: list[str], blocks) -> str:
+    out = list(pre)
+    for name, secs in blocks:
+        out.append("")
+        out.append(f"{name}:")
+        for sec in SECTION_ORDER:
+            for a, b in secs.get(sec, []):
+                out.append(f"\t{sec:<11s} start:0x{a:08X} end:0x{b:08X}")
+        for sec in sorted(set(secs) - set(SECTION_ORDER)):
+            for a, b in secs[sec]:
+                out.append(f"\t{sec:<11s} start:0x{a:08X} end:0x{b:08X}")
+    return "\n".join(out) + "\n"
+
+
+def split_ranges() -> dict[tuple[str, str], dict]:
+    out = {}
+    for module in ["main"] + sorted(p.name for p in CONF.iterdir()
+                                    if p.is_dir() and (p / "splits.txt").is_file()):
+        _pre, blocks = parse_splits(split_file(module))
+        for name, secs in blocks:
+            out[(module, name)] = secs
+    return out
+
+
+def retail_obj(module: str, unit: str) -> Path:
+    return (BUILD / "obj" if module == "main" else BUILD / module / "obj") / f"{unit}.o"
+
+
+# ------------------------------------------------------------------------ index
+def units_from_config() -> list[tuple[str, str]]:
+    """Every (module, unit) the build actually produces, from config.json.
+
+    splits.txt is only the *claimed* part of the image: dtk autogenerates a unit for
+    every section range no block covers (2089 autogenerated text units in main
+    alone), and those are units like any other, so the inventory has to come from
+    the split.
+    """
+    data = json.loads((BUILD / "config.json").read_text())
+    out = [(u.get("module") or "main", u["name"]) for u in data["units"]]
+    for m in data["modules"]:
+        out += [(m["name"], u["name"]) for u in m["units"]]
+    return out
+
+
+def config_objects() -> dict[tuple[str, str], Path]:
+    data = json.loads((BUILD / "config.json").read_text())
+    out = {(u.get("module") or "main", u["name"]): ROOT / u["object"]
+           for u in data["units"]}
+    for m in data["modules"]:
+        for u in m["units"]:
+            out[(m["name"], u["name"])] = ROOT / u["object"]
+    return out
+
+
+ADDR_IN_NAME = (re.compile(r"^auto_\d+_([0-9A-Fa-f]{8})_text$"),
+                re.compile(r"^(?:auto_)?fn_(\d+)_([0-9A-Fa-f]+)$"),
+                re.compile(r"^(?:auto_)?fn_([0-9A-Fa-f]{8})$"))
+
+
+def address_from_name(unit: str) -> int | None:
+    for i, rx in enumerate(ADDR_IN_NAME):
+        m = rx.match(unit)
+        if m:
+            return int(m.group(2) if i == 1 else m.group(1), 16)
+    return None
+
+
+def build_index(verbose: bool = True) -> None:
+    """One row per unit in the build: what it owns, what it references, where it is."""
+    con = sqlite3.connect(DB)
+    con.executescript(SCHEMA)
+    con.execute("DROP TABLE IF EXISTS tu_index")
+    con.executescript(SCHEMA)
+    ranges = split_ranges()
+    objs = config_objects()
+    starts: dict[tuple[str, str], int] = {}
+    try:  # the function table's address is the fallback for a renamed unit
+        for module, unit, addr in con.execute(
+                "select module, unit, min(address) from function group by module, unit"):
+            starts[(module, unit)] = addr
+    except sqlite3.Error:
+        pass
+    missing = []
+    for module, unit in units_from_config():
+        obj = objs.get((module, unit)) or retail_obj(module, unit)
+        if not obj.is_file():
+            missing.append(f"{module}:{unit}")
+            continue
+        try:
+            syms = elf_symbols(obj)
+            rels = elf_relocs(obj)
+            _d, _sh, secs = elf(obj)
+        except Exception as exc:
+            missing.append(f"{module}:{unit} ({exc})")
+            continue
+        by_index = {v["index"]: k for k, v in secs.items()}
+        defined, refs = {}, set()
+        for name, bind, typ, shndx, val, size in syms:
+            if not name:
+                continue
+            if shndx == 0:
+                refs.add(name)
+            elif bind == 1:
+                defined[name] = [typ, by_index.get(shndx, ""), val, size]
+        rng = ranges.get((module, unit), {})
+        text_size = secs.get(".text", {}).get("size", 0)
+        start = rng.get(".text", [(None, None)])[0][0]
+        if start is None:
+            start = address_from_name(unit)
+        if start is None:
+            start = starts.get((module, unit), 0)
+        owned = {k: v for k, v in rng.items() if k != ".text"}
+        con.execute("INSERT OR REPLACE INTO tu_index VALUES (?,?,?,?,?,?,?)",
+                    (module, unit, start or 0, (start or 0) + text_size,
+                     json.dumps(owned), json.dumps(defined),
+                     json.dumps(sorted(refs | set(rels)))))
+    con.commit()
+    n = con.execute("select count(*) from tu_index").fetchone()[0]
+    if verbose:
+        print(f"indexed {n} units ({len(missing)} without an object)")
+        for m in missing[:5]:
+            print("   missing:", m)
+
+
+def load_index() -> dict[tuple[str, str], dict]:
+    con = sqlite3.connect(DB)
+    con.executescript(SCHEMA)
+    out = {}
+    for module, unit, ts, te, secs, defined, refs in con.execute(
+            "select * from tu_index"):
+        out[(module, unit)] = {"text": (ts, te), "sections": json.loads(secs),
+                               "defined": json.loads(defined),
+                               "refs": json.loads(refs)}
+    return out
+
+
+# --------------------------------------------------------------------- clustering
+class UF:
+    def __init__(self):
+        self.p: dict = {}
+
+    def find(self, x):
+        self.p.setdefault(x, x)
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]
+            x = self.p[x]
+        return x
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.p[rb] = ra
+
+
+LOOKUP_KIND: dict[tuple[str, str], str] = {}
+
+
+def relations(index: dict) -> tuple[list[tuple], dict, dict]:
+    """[(module, unit, other, kind, symbol)] - what makes two units one TU.
+
+    The relation is *co-reference*, not ownership: in this split one data unit can
+    own a whole section (a REL module's `.rodata` is a single unit), so "A owns the
+    blob B uses" says nothing. What does hold is that MWCC emits one pool blob per
+    TU and the linker merges them without deduplicating, so two functions loading
+    the *same anonymous literal* were compiled together - a second TU would have
+    its own copy at its own address.
+    """
+    owner: dict[tuple[str, str], str] = {}
+    users: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for (module, unit), info in index.items():
+        for name in info["defined"]:
+            owner.setdefault((module, name), unit)
+        for name in info["refs"]:
+            users[(module, name)].add(unit)
+    edges = []
+    LOOKUP_KIND.clear()
+    for (module, sym), refs in users.items():
+        other = owner.get((module, sym))
+        if other is None:
+            continue
+        _typ, sec, _val, _size = index[(module, other)]["defined"][sym]
+        if JUMPTABLE_NAME.match(sym):
+            kind = "jumptable"
+            if len(refs) < 2:
+                continue
+        elif sec in POOL_SECTIONS and POOL_NAME.match(sym):
+            kind = "pool"
+            if len(refs) < 2:
+                continue
+        else:
+            continue
+        LOOKUP_KIND[(module, sym)] = kind
+        ordered = sorted(refs)
+        for u in ordered[1:]:
+            edges.append((module, u, ordered[0], kind, sym))
+    return edges, owner, users
+
+
+def segments(members: list[tuple[str, str]], index: dict, max_gap: int = 16):
+    """Split one component into runs whose `.text` ranges actually touch.
+
+    A translation unit's `.text` is one contiguous run in the image, so a component
+    that spans a gap is several TUs - the pool relation joined them by accident, or
+    an interleaving unit sits in between. Gaps are counted, never hidden.
+    """
+    code = sorted((index[m]["text"][0], index[m]["text"][1], m) for m in members
+                  if index[m]["text"][1] > index[m]["text"][0])
+    loose = [m for m in members if index[m]["text"][1] <= index[m]["text"][0]]
+    runs, gaps = [], 0
+    for start, end, m in code:
+        if runs and start <= runs[-1]["prev_end"] + max_gap:
+            if start > runs[-1]["prev_end"]:
+                gaps += 1
+            runs[-1]["end"] = max(runs[-1]["end"], end)
+            runs[-1]["prev_end"] = max(runs[-1]["prev_end"], end)
+            runs[-1]["members"].append(m)
+        else:
+            runs.append({"start": start, "end": end, "members": [m],
+                         "prev_end": end})
+    return runs, loose, gaps
+
+
+def rebuild_clusters(index: dict) -> dict[str, dict]:
+    edges, owner, users = relations(index)
+    uf = UF()
+    for (module, unit), info in index.items():
+        uf.find((module, unit))
+    for (module, unit, other, _kind, _sym) in edges:
+        uf.union((module, unit), (module, other))
+    groups: dict[tuple, list] = defaultdict(list)
+    for key in index:
+        groups[uf.find(key)].append(key)
+    con = sqlite3.connect(DB)
+    con.executescript(SCHEMA)
+    con.execute("DROP TABLE IF EXISTS tu_cluster")
+    con.execute("DROP TABLE IF EXISTS tu_edge")
+    con.executescript(SCHEMA)
+    for (module, unit, other, kind, sym) in edges:
+        con.execute("INSERT OR IGNORE INTO tu_edge VALUES (?,?,?,?,?)",
+                    (module, unit, other, kind, sym))
+    state = {(m, n): (s, t) for m, n, s, t in con.execute(
+        "select module,name,status,text_size from unit")}
+    out = {}
+    for root, members in groups.items():
+        runs, loose, gaps = segments(members, index)
+        for run in runs:
+            keys = set(run["members"])
+            # Support for the grouping: literals (or tables) at least two members
+            # load. One shared anonymous literal is already proof of one TU.
+            mod = run["members"][0][0]
+            pool = sum(1 for (m, sym), refs in users.items()
+                       if m == mod and [(m, u) for u in refs if (m, u) in keys]
+                       and len([u for u in refs if (m, u) in keys]) >= 2
+                       and LOOKUP_KIND.get((m, sym)) == "pool")
+            jt = sum(1 for (m, sym), refs in users.items()
+                     if m == mod and len([u for u in refs if (m, u) in keys]) >= 2
+                     and LOOKUP_KIND.get((m, sym)) == "jumptable")
+            statuses = [state.get(m, ("asm", 0))[0] for m in run["members"]]
+            text_bytes = sum(max(0, index[m]["text"][1] - index[m]["text"][0])
+                             for m in run["members"])
+            um_bytes = sum(max(0, index[m]["text"][1] - index[m]["text"][0])
+                           for m, st in zip(run["members"], statuses) if st != "matched")
+            owned: dict[str, list] = defaultdict(list)
+            foreign: dict[str, list] = defaultdict(list)
+            for m in run["members"]:
+                for sec, rs in index[m]["sections"].items():
+                    owned[sec].extend(rs)
+            # pool literals the members reference but do not own: the blob a join
+            # has to take over from another unit (this is the magic-double case).
+            for m in run["members"]:
+                for sym in index[m]["refs"]:
+                    other = owner.get((m[0], sym))
+                    if other is None or other in keys:
+                        continue
+                    _t, sec, val, size = index[(m[0], other)]["defined"][sym]
+                    if sec in POOL_SECTIONS and POOL_NAME.match(sym) and size:
+                        foreign[sec].append([val, val + size])
+            name = f"{mod}:{run['members'][0][1]}"
+            row = {"cluster": name, "module": mod,
+                   "text_start": run["start"], "text_end": run["end"],
+                   "units": [f"{mo}:{u}" for mo, u in run["members"]],
+                   "owned": {k: v for k, v in owned.items()},
+                   "foreign": {k: merge_ranges([tuple(x) for x in v])
+                               for k, v in foreign.items()},
+                   "pool_edges": pool, "jt_edges": jt, "extab_edges": 0,
+                   "gaps": gaps, "text_bytes": text_bytes,
+                   "unmatched": sum(1 for st in statuses if st != "matched"),
+                   "unmatched_bytes": um_bytes, "magic": 0}
+            out[name] = row
+            con.execute("INSERT OR REPLACE INTO tu_cluster VALUES "
+                        "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (name, mod, run["start"], run["end"],
+                         json.dumps(row["units"]), json.dumps(row["owned"]),
+                         json.dumps(row["foreign"]), pool, jt, 0, gaps,
+                         text_bytes, row["unmatched"], um_bytes, 0))
+    con.commit()
+    return out
+
+
+# ------------------------------------------------------------------------ census
+def census(show: int = 20, module: str = "") -> None:
+    con = sqlite3.connect(DB)
+    con.executescript(SCHEMA)
+    sql = ("select cluster,module,text_start,text_end,units,owned,foreign_data,"
+           "pool_edges,jt_edges,gaps,text_bytes,unmatched,unmatched_bytes "
+           "from tu_cluster")
+    args: tuple = ()
+    if module:
+        sql += " where module=?"
+        args = (module,)
+    rows = con.execute(sql + " order by text_bytes desc", args).fetchall()
+    multi = [r for r in rows if len(json.loads(r[4])) > 1]
+    print(f"clusters={len(rows)} units={sum(len(json.loads(r[4])) for r in rows)} "
+          f"text={sum(r[10] for r in rows)} B")
+    print(f"multi-unit TUs={len(multi)} units={sum(len(json.loads(r[4])) for r in multi)} "
+          f"text={sum(r[10] for r in multi)} B")
+    print(f"  unmatched in multi-unit TUs: {sum(r[11] for r in multi)} units / "
+          f"{sum(r[12] for r in multi)} B")
+    whole = sum(1 for r in multi if r[11] == len(json.loads(r[4])))
+    print(f"  TUs entirely unmatched: {whole}; TUs with a foreign pool blob: "
+          f"{sum(1 for r in multi if json.loads(r[6]))}")
+    by: dict[str, list[int]] = {}
+    for r in multi:
+        b = by.setdefault(r[1], [0, 0, 0])
+        b[0] += 1
+        b[1] += len(json.loads(r[4]))
+        b[2] += r[10]
+    for mod, (n, u, byt) in sorted(by.items(), key=lambda kv: -kv[1][2])[:12]:
+        print(f"  {mod:7s} {n:4d} TUs {u:5d} units {byt:8d} B")
+    print(f"\nlargest {show} multi-unit TUs (units, bytes, pool edges, unmatched):")
+    for r in multi[:show]:
+        print(f"  {r[0]:30s} {len(json.loads(r[4])):3d}u {r[10]:6d}B "
+              f"pool={r[7]:4d} jt={r[8]:2d} un={r[11]:3d}")
+
+
+# ---------------------------------------------------------------------- join/emit
+def merge_ranges(items: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    out: list[list[int]] = []
+    for a, b in sorted(items):
+        if b <= a:
+            continue
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return [(a, b) for a, b in out]
+
+
+def join(units: list[str], name: str, write: bool, take_foreign: bool) -> int:
+    """Merge a cluster's split blocks into one unit covering the same addresses.
+
+    Byte-neutral by construction: the merged block declares the union of the
+    members' ranges, and any unit the union swallows is dropped, so every byte of
+    the image is still described exactly once. `--foreign` additionally takes the
+    pool literals the members reference but do not own, which is what lets one
+    source reproduce a shared constant instead of emitting a private copy.
+    """
+    module = units[0].rpartition(":")[0] or "main"
+    if any((u.rpartition(":")[0] or "main") != module for u in units):
+        print("a join is per module: every member must share one")
+        return 1
+    path = split_file(module)
+    pre, blocks = parse_splits(path)
+    names = [n for n, _s in blocks]
+    stems = [u.rpartition(":")[2] for u in units]
+    missing = [s for s in stems if s not in names]
+    if missing:
+        print(f"not in {path.relative_to(ROOT)}: {missing}")
+        return 1
+    index = load_index()
+    merged: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for stem in stems:
+        for sec, rs in blocks[names.index(stem)][1].items():
+            merged[sec].extend(rs)
+    text = merge_ranges(merged.get(".text", []))
+    if not text:
+        print("cluster has no .text")
+        return 1
+    lo, hi = text[0][0], text[-1][1]
+    if len(text) > 1:
+        print(f"  warning: members' .text is not contiguous ({len(text)} runs)")
+    taken: dict[str, list[str]] = defaultdict(list)
+    if take_foreign:
+        # owner map built once: `symbol -> unit` across the module
+        owner: dict[tuple[str, str], str] = {}
+        for (m2, u2), i2 in index.items():
+            for sym_name in i2["defined"]:
+                owner.setdefault((m2, sym_name), u2)
+        for stem in stems:
+            info = index.get((module, stem))
+            if not info:
+                continue
+            for sym in info["refs"]:
+                other = owner.get((module, sym))
+                if other is None:
+                    continue
+                _t, sec, val, size = index[(module, other)]["defined"][sym]
+                if sec in POOL_SECTIONS and POOL_NAME.match(sym) and size:
+                    merged[sec].append((val, val + size))
+                    taken[other].append(sym)
+    # A unit whose range the merged block swallows must go, or the split would
+    # describe the same bytes twice (dtk rejects the overlap outright).
+    swallowed, shrink = [], {}
+    for stem, secs in blocks:
+        if stem in stems:
+            continue
+        for sec, rs in secs.items():
+            for a, b in rs:
+                for ma, mb in merged.get(sec, []):
+                    if a < mb and b > ma:
+                        if sec == ".text":
+                            swallowed.append(stem)
+                        else:
+                            # Data units are big shared blobs: cutting a pool range
+                            # out of one leaves its neighbours in place.
+                            if (ma, mb) == (a, b):
+                                swallowed.append(stem)
+                            else:
+                                shrink.setdefault(stem, dict(secs))
+                                shrink[stem][sec] = [(x, y) for x, y in
+                                                     shrink[stem][sec]
+                                                     if not (x < mb and y > ma)]
+                        break
+                if stem in swallowed or stem in shrink:
+                    break
+            if stem in swallowed or stem in shrink:
+                break
+    dropped = set(stems) | set(swallowed) | set(shrink)
+    kept = []
+    for stem, secs in blocks:
+        if stem in dropped:
+            continue
+        kept.append((stem, secs))
+    for stem, secs in shrink.items():
+        secs = {k: v for k, v in secs.items() if v}
+        if secs:
+            kept.append((stem, secs))
+    newsecs = {sec: merge_ranges(rs) for sec, rs in merged.items()}
+    order = [i for i, (n, _s) in enumerate(blocks) if n in dropped]
+    pos = min(order) if order else len(blocks)
+    kept.insert(min(pos, len(kept)), (name, newsecs))
+    print(f"{name}: {len(stems)} member(s) -> one block "
+          f"({len(swallowed)} swallowed, {len(shrink)} shrunk"
+          + (f", {sum(len(v) for v in taken.values())} pool literals taken from "
+             f"{len(taken)} unit(s)" if taken else "") + ")")
+    for sec in SECTION_ORDER:
+        for a, b in newsecs.get(sec, []):
+            print(f"  {sec:<10s} 0x{a:08X}..0x{b:08X}  ({b - a} B)")
+    if write:
+        path.write_text(render_splits(pre, kept))
+        print(f"wrote {path.relative_to(ROOT)}")
     return 0
 
 
+# ------------------------------------------------------------------------ score
+def score(units: list[str], source: Path, compiler: str, flags: list[str]) -> int:
+    """Compile one source for a whole cluster and report the per-member split.
+
+    This is the TU-join reference check: retail's bytes for the cluster are the
+    concatenation of its members' `.text`, and a joined source must reproduce all
+    of it in one object.
+    """
+    import match as M
+    module = units[0].rpartition(":")[0] or "main"
+    stems = [u.rpartition(":")[2] for u in units]
+    texts = []
+    for stem in stems:
+        obj = retail_obj(module, stem)
+        if not obj.is_file():
+            print(f"missing retail object for {stem}")
+            return 2
+        texts.append(M.section_bytes(obj).get(".text", b""))
+    want = b"".join(texts)
+    obj = ROOT / "build" / "scratch" / "tujoin" / f"{module}__{stems[0]}.o"
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    ok, log = M.build(source, obj, compiler, flags)
+    if not ok:
+        print("COMPILE FAIL\n" + (log or "")[-2000:])
+        return 1
+    got = M.section_bytes(obj).get(".text", b"")
+    exact, off = 0, 0
+    for stem, want_t in zip(stems, texts):
+        mine = got[off:off + len(want_t)]
+        n = sum(1 for x, y in zip(mine, want_t) if x == y)
+        pct = 100.0 if want_t == mine else 100.0 * n / max(1, len(want_t))
+        print(f"  {stem:28s} {len(want_t):5d}B  {pct:6.2f}%")
+        exact += 1 if want_t == mine else 0
+        off += len(want_t)
+    print(f"  cluster .text {len(got)}B vs retail {len(want)}B; "
+          f"{exact}/{len(stems)} members byte-exact")
+    mine = M.section_bytes(obj)
+    for sec in (".rodata", ".sdata2", ".data", ".sdata", ".bss", ".sbss"):
+        if mine.get(sec):
+            print(f"  candidate emits {sec} ({len(mine[sec])} B)")
+    return 0 if exact == len(stems) else 1
+
+
+# ------------------------------------------------------------------------- main
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--units", nargs="+")
-    ap.add_argument("--name")
-    ap.add_argument("--data", action="store_true", help="also merge the referenced data ranges")
-    ap.add_argument("--write", action="store_true")
-    ap.add_argument("--batch", help="file with one cluster per line: name:unit1,unit2,...")
-    args = ap.parse_args(argv)
-    if args.batch:
-        return run_batch(Path(args.batch), args.write, args.data)
-    if not args.units or not args.name:
-        ap.error("--units and --name are required unless --batch is used")
-    text = SPLITS.read_text()
-    blocks = parse(text)
-    names = [n for n, _ in blocks]
-    missing = [u for u in args.units if u not in names]
-    if missing:
-        print(f"not in splits.txt: {missing}")
+    ap.add_argument("--index", action="store_true", help="index every split object")
+    ap.add_argument("--rebuild", action="store_true", help="recompute clusters from the index")
+    ap.add_argument("--census", action="store_true")
+    ap.add_argument("--cluster", help="show the cluster holding this unit")
+    ap.add_argument("--join", help="comma-separated members of one cluster")
+    ap.add_argument("--name", default="", help="name for the joined unit")
+    ap.add_argument("--write", action="store_true", help="write splits.txt")
+    ap.add_argument("--foreign", action="store_true",
+                    help="a joined unit also takes the pool literals its members reference")
+    ap.add_argument("--score", action="store_true")
+    ap.add_argument("--units", default="", help="cluster members for --score")
+    ap.add_argument("--source")
+    ap.add_argument("--compiler", default="GC/2.6")
+    ap.add_argument("--flags", default="-O4,p")
+    ap.add_argument("--module", default="", help="restrict --census to one module")
+    ap.add_argument("--limit", type=int, default=20)
+    a = ap.parse_args(argv)
+
+    if a.index:
+        build_index()
+    if a.rebuild:
+        rebuild_clusters(load_index())
+    if a.census:
+        census(a.limit, a.module)
+    if a.cluster:
+        con = sqlite3.connect(DB)
+        cols = [c[0] for c in con.execute("select * from tu_cluster limit 0").description]
+        for row in con.execute("select * from tu_cluster"):
+            if any(a.cluster in u for u in json.loads(row[4])):
+                print(json.dumps(dict(zip(cols, row)), indent=1))
+                return 0
+        print("not in any cluster")
         return 1
-    code: list[tuple[int, int]] = []
-    body_out: list[str] = []
-    for unit in args.units:
-        body = blocks[names.index(unit)][1]
-        for line in body:
-            m = SECTION.match(line)
-            if m and m.group(1) == "text":
-                code.append((int(m.group(2), 16), int(m.group(3), 16)))
-            elif m and args.data:
-                pass
-        if not any(SECTION.match(l) and SECTION.match(l).group(1) == "text" for l in body):
-            rng = SD.unit_code_range(unit)
-            if rng:
-                code.append(rng)
-    if not code:
-        print("no code ranges found")
-        return 1
-    lo, hi = min(a for a, _ in code), max(e for _, e in code)
-    lines = [f"\t.text       start:0x{lo:08X} end:0x{hi:08X}"]
-    if args.data:
-        syms = SD.load_symbols()
-        ranges: set[tuple[str, int, int]] = set()
-        for unit in args.units:
-            obj = SD.unit_object("main", unit)
-            if not obj.is_file():
-                continue
-            for _n, (sec, addr, size) in SD.referenced_data(obj, syms).items():
-                if sec in (".data", ".rodata", ".sdata", ".sdata2") and size:
-                    ranges.add((sec, addr, addr + size))
-        for sec, a, e in sorted(ranges):
-            lines.append(f"\t{sec:11s} start:0x{a:08X} end:0x{e:08X}")
-    kept = [(n, b) for n, b in blocks if n not in args.units]
-    kept.append((args.name, lines + [""]))
-    print(f"{args.name}: .text 0x{lo:08X}-0x{hi:08X} from {len(args.units)} units"
-          + (f", {len(lines) - 1} data ranges" if args.data else ""))
-    if args.write:
-        SPLITS.write_text(render(kept))
-        print("wrote splits.txt")
+    if a.join:
+        units = [u if ":" in u else f"{a.module or 'main'}:{u}"
+                 for u in a.join.split(",")]
+        return join(units, a.name or f"tu_{units[0].rpartition(':')[2]}",
+                    a.write, a.foreign)
+    if a.score:
+        units = [u if ":" in u else f"{a.module or 'main'}:{u}"
+                 for u in a.units.split(",")]
+        return score(units, Path(a.source), a.compiler, a.flags.split())
+    if not (a.index or a.rebuild or a.census):
+        ap.print_help()
     return 0
 
 
