@@ -41,7 +41,19 @@ or whole bodies, and undoing any of them puts the residual back:
     two (see NOTE_V2), and case 4-7 needs the windowed escape (ESCAPE_W) while the
     other two need the folded one (see ESCAPE4_FOR / VNOTE_FOR).
 
-With all of these, per-body sizes are exact for all 86 bodies in all three units.
+With all of these, per-body sizes are exact for all 86 bodies in all three units
+and 81 of those bodies are instruction-for-instruction identical to retail
+(registers included); the five that are not are the hand-written SPECIAL bodies.
+
+Compile flags are per unit and are recorded in project.db/hint:
+
+    fn_801BE2FC  -O4,p -sdata 0 -sdata2 0
+    fn_801C2794  -O4,p -sdata 0 -sdata2 0 -opt nolifetimes
+    fn_801C69C4  -O4,p -sdata 0 -sdata2 0
+
+`-opt nolifetimes` is what puts fn_801C2794's reader on retail's homes
+(acc=r0 acc2=r6 nb=r7 bp=r8 p=r9) instead of one register high; it wrecks the
+other two units, so it is not a family-wide flag.
 """
 import re, sys, subprocess
 from pathlib import Path
@@ -288,7 +300,8 @@ SPECIAL = {
             TAIL();''',
 4: r'''            ESCAPE4(w >> 10);
             TAIL();''',
-32: r'''            sym = (w << 1) >> 24;
+32: r'''            w2 = w << 1;
+            sym = w2 >> 24;
             SYM8();
             TAIL();''',
 }
@@ -457,12 +470,12 @@ typedef struct {
 #define SYM8() do { \
     e = ctx->t0[sym >> 1]; \
     obj->op = e & 0xFF; \
-    if (obj->op == 0x40) { \
-        ESCAPE((w << 1) >> 11); \
-    } else { \
+    if (obj->op != 0x40) { \
         obj->bits = ((u32)e) >> 16; \
         obj->val = (s8)(((u32)e) >> 8); \
-        obj->sgn = ((w << 1) >> (33 - obj->bits)) & 1; \
+        obj->sgn = (w2 >> (33 - obj->bits)) & 1; \
+    } else { \
+        ESCAPE((w << 1) >> 11); \
     } \
 } while (0)
 
