@@ -48,6 +48,6 @@ fn_10_2280:
 fn_10_2368:
 	.text       start:0x00002368 end:0x00002670
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00002670 end:0x000026C8
 	.dtors      start:0x00000000 end:0x00000004

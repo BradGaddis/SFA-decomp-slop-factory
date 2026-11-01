@@ -45,7 +45,7 @@ fn_19_1C34:
 fn_19_1D14:
 	.text       start:0x00001D14 end:0x00001DEC
 
-gap_00_00001DEC_text:
+lbl_19_text_1DEC:
 	.text       start:0x00001DEC end:0x000034BC
 
 fn_19_34BC:
@@ -294,6 +294,6 @@ gap_00_00009934_text:
 fn_19_9940:
 	.text       start:0x00009940 end:0x00009950
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00009950 end:0x000099A8
 	.dtors      start:0x00000000 end:0x00000004

@@ -14,6 +14,6 @@ _epilog:
 _prolog:
 	.text       start:0x00000114 end:0x0000019C
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x0000019C end:0x000001F4
 	.dtors      start:0x00000000 end:0x00000004

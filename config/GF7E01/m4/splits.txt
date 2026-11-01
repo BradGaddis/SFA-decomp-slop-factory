@@ -2319,6 +2319,6 @@ fn_8_51DFC:
 fn_8_51F58:
 	.text       start:0x00051F58 end:0x00052120
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00052120 end:0x00052178
 	.dtors      start:0x00000000 end:0x00000004

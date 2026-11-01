@@ -882,6 +882,6 @@ fn_12_2AA94:
 fn_12_2AF7C:
 	.text       start:0x0002AF7C end:0x0002AFAC
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x0002AFAC end:0x0002B004
 	.dtors      start:0x00000000 end:0x00000004

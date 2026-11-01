@@ -1,7 +1,6 @@
 #define PSMTXMultVec PSMTXMultVec
 #include <dolphin.h>
 #include <dolphin/mtx.h>
-#include "fake_tgmath.h"
 #if 0 /* other TU members */
 
 

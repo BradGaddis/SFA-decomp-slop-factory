@@ -51,6 +51,6 @@ fn_9_28E0:
 fn_9_2C5C:
 	.text       start:0x00002C5C end:0x00002E54
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00002E54 end:0x00002EAC
 	.dtors      start:0x00000000 end:0x00000004

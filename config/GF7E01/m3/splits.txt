@@ -117,6 +117,6 @@ fn_7_971C:
 fn_7_9888:
 	.text       start:0x00009888 end:0x00009AB0
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00009AB0 end:0x00009B08
 	.dtors      start:0x00000000 end:0x00000004

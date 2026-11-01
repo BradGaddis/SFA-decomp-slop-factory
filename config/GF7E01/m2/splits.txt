@@ -208,6 +208,6 @@ fn_6_17EE4:
 fn_6_17F1C:
 	.text       start:0x00017F1C end:0x00018088
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00018088 end:0x000180E0
 	.dtors      start:0x00000000 end:0x00000004

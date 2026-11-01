@@ -54,23 +54,83 @@ def text_range(path: Path) -> tuple[int, int] | None:
     return (int(m.group(1), 16), int(m.group(2), 16)) if m else None
 
 
+def retire_named(keys: list[str], reason: str, apply: bool) -> int:
+    """Retire specific units whose source cannot be made faithful to retail."""
+    if not reason:
+        sys.exit("retire_stale_sources: --units needs --reason")
+    built = NINJA.read_text(errors="replace") if NINJA.is_file() else ""
+    conn = sqlite3.connect(DB) if DB.is_file() else None
+    for key in keys:
+        mod, _, unit = key.strip().partition(":")
+        if not unit:
+            sys.exit(f"retire_stale_sources: {key}: expected module:unit")
+        d = SRC if mod == "main" else SRC / mod
+        cands = [p for p in (d / f"{unit}.c", d / f"{unit}.cp") if p.is_file()]
+        if not cands:
+            print(f"retire_stale_sources: {key}: no source")
+            continue
+        src = cands[0]
+        rel = f"src/GF7E01/{src.name}" if mod == "main" else f"src/GF7E01/{mod}/{src.name}"
+        if rel not in built:
+            sys.exit(f"retire_stale_sources: {key}: not in build.ninja - re-run configure first")
+        print(f"{'RETIRE' if apply else 'would retire'} {key} ({src.name})")
+        if apply:
+            src.unlink()
+            if conn is not None:
+                conn.execute(
+                    "UPDATE unit SET status='asm', c_path=NULL, match_pct=0 "
+                    "WHERE module=? AND name=?", (mod, unit))
+                conn.execute(
+                    "INSERT INTO finding(ts,topic,claim,evidence,confidence) VALUES (?,?,?,?,?)",
+                    (time.time(), "source-retired",
+                     f"{key}: the reconstruction was retired; the unit reverts to its dtk "
+                     f"split object. Reason: {reason}",
+                     f"src/GF7E01/{rel} deleted; dtk split object "
+                     f"build/GF7E01/{'' if mod == 'main' else mod + '/'}obj/{unit}.o is exact "
+                     f"by construction and is what the link already uses.",
+                     "measured"))
+    if conn is not None:
+        conn.commit()
+        conn.close()
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--units", default="",
+                    help="comma-separated module:unit list to retire even though the unit "
+                         "exists (the reconstruction cannot be made faithful)")
+    ap.add_argument("--reason", default="")
     args = ap.parse_args(argv)
     if not (args.apply or args.dry_run):
-        sys.exit("usage: retire_stale_sources.py --dry-run|--apply")
+        sys.exit("usage: retire_stale_sources.py --dry-run|--apply [--units m:u,...]")
+
+    if args.units:
+        return retire_named(args.units.split(","), args.reason, args.apply)
 
     main_units, mod_units = unit_names()
+
+    def split_sources(files: list[Path]) -> tuple[list[Path], list[Path]]:
+        """(one source per unit, stale .cp duplicates of a .c beside it)."""
+        have = {f.stem for f in files if f.suffix == ".c"}
+        keep = [f for f in files if f.suffix == ".c" or f.stem not in have]
+        dups = [f for f in files if f.suffix == ".cp" and f.stem in have]
+        return keep, dups
+
     stale: list[tuple[str, Path]] = []
-    for f in sorted(SRC.glob("*.c")) + sorted(SRC.glob("*.cp")):
+    keep, dups = split_sources(sorted(SRC.glob("*.c")) + sorted(SRC.glob("*.cp")))
+    stale += [("main", f) for f in dups]
+    for f in keep:
         if f.stem not in main_units:
             stale.append(("main", f))
     for d in sorted(p for p in SRC.iterdir() if p.is_dir()):
         if d.name not in mod_units:
             continue
-        for f in sorted(d.glob("*.c")) + sorted(d.glob("*.cp")):
+        keep, dups = split_sources(sorted(d.glob("*.c")) + sorted(d.glob("*.cp")))
+        stale += [(d.name, f) for f in dups]
+        for f in keep:
             if f.stem not in mod_units[d.name]:
                 stale.append((d.name, f))
     if not stale:

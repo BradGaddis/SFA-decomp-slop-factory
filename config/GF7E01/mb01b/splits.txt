@@ -171,6 +171,6 @@ fn_15_577C:
 fn_15_5CCC:
 	.text       start:0x00005CCC end:0x00005E98
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00005E98 end:0x00005EF0
 	.dtors      start:0x00000000 end:0x00000004

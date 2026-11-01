@@ -237,6 +237,6 @@ fn_17_B500:
 fn_17_B548:
 	.text       start:0x0000B548 end:0x0000B574
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x0000B574 end:0x0000B5CC
 	.dtors      start:0x00000000 end:0x00000004

@@ -15,7 +15,6 @@ extern char lbl_803857E8[8];
 extern char lbl_80264140[];
 
 /* tolower() */
-s32 tolower(s32 c);
 /* OSPanic() */
 void fn_8012FE48(const char* file, int line, const char* msg, ...);
 

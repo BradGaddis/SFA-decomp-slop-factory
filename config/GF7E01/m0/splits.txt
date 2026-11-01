@@ -150,6 +150,6 @@ fn_4_432C:
 fn_4_43E4:
 	.text       start:0x000043E4 end:0x00004888
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x00004888 end:0x000048E0
 	.dtors      start:0x00000000 end:0x00000004

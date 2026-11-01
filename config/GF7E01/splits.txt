@@ -13,7 +13,7 @@ Sections:
 	.sdata2     type:rodata align:32
 	.sbss2      type:bss align:4
 
-tu_d14_data:
+lbl_80217310:
 	.rodata     start:0x80217310 end:0x8021751C
 
 tu_c16:
@@ -33,11 +33,11 @@ auto_fn_8001B7E4_text:
 	.text       start:0x8001B7E4 end:0x8001BC28
 	.data       start:0x80223438 end:0x8022345C
 
-auto_03_8001D2E4_text:
+fn_8001D2E4:
 	.text       start:0x8001D2E4 end:0x8001D398
 	.data       start:0x802234E8 end:0x80223514
 
-auto_03_8001E258_text:
+fn_8001E258:
 	.text       start:0x8001E258 end:0x8001E290
 	.data       start:0x80223518 end:0x8022355C
 
@@ -47,7 +47,7 @@ auto_fn_8002010C_text:
 	.text       start:0x8002010C end:0x80020288
 	.data       start:0x80223A00 end:0x80223A28
 
-auto_03_80020288_text:
+fn_80020288:
 	.text       start:0x80020288 end:0x80020318
 	.data       start:0x80223A28 end:0x80223A50
 
@@ -386,7 +386,7 @@ auto_fn_80102E94_text:
 	.text       start:0x80102E94 end:0x80103C58
 	.data       start:0x8025E7A0 end:0x8025E834
 
-auto_03_80106CA8_text:
+fn_80106CA8:
 	.text       start:0x80106CA8 end:0x80106CEC
 	.data       start:0x8025EA30 end:0x8025EAB0
 
@@ -410,7 +410,7 @@ auto_fn_8010C3C4_text:
 	.data       start:0x8025F0B8 end:0x8025F128
 	.data       start:0x8025F128 end:0x8025F198
 
-auto_03_8010C6BC_text:
+fn_8010C6BC:
 	.text       start:0x8010C6BC end:0x8010C758
 	.data       start:0x8025F198 end:0x8025F210
 
@@ -420,13 +420,13 @@ auto_fn_80113B30_text:
 	.text       start:0x80113B30 end:0x80114188
 	.data       start:0x8025F548 end:0x8025F564
 
-auto_03_80114188_text:
+fn_80114188:
 	.text       start:0x80114188 end:0x8011424C
 	.data       start:0x8025F580 end:0x8025F5C8
 	.data       start:0x8025F5C8 end:0x8025F638
 	.data       start:0x8025F638 end:0x8025F6A8
 
-auto_03_80115308_text:
+fn_80115308:
 	.text       start:0x80115308 end:0x80115344
 	.data       start:0x8025F6A8 end:0x8025F6CC
 
@@ -470,7 +470,7 @@ auto_fn_80125270_text:
 	extabindex  start:0x8000DA08 end:0x8000DA14
 	.text       start:0x80125270 end:0x80125468
 
-auto_03_80125798_text:
+fn_80125798:
 	.text       start:0x80125798 end:0x80125804
 
 auto_fn_80127F48_text:
@@ -505,11 +505,11 @@ auto_fn_8012BC34_text:
 	extabindex  start:0x8000DC60 end:0x8000DC6C
 	.text       start:0x8012BC34 end:0x8012C7F4
 
-auto_03_8012D398_text:
+fn_8012D398:
 	.text       start:0x8012D398 end:0x8012D438
 	.data       start:0x80262438 end:0x802624C0
 
-tu_c14:
+__OSGetExecParams:
 	.text       start:0x801306B0 end:0x80132BA8
 	.sdata2     start:0x8038A930 end:0x8038A978
 
@@ -531,13 +531,13 @@ OSRestoreInterrupts:
 __OSSetInterruptHandler:
 	.text       start:0x80132E38 end:0x80132E54
 
-fn_80132E54:
+__OSGetInterruptHandler:
 	.text       start:0x80132E54 end:0x80132E68
 
-tu_osint:
+__OSInterruptInit:
 	.text       start:0x80132E68 end:0x801332C4
 
-fn_801332C4:
+__OSDispatchInterrupt:
 	.text       start:0x801332C4 end:0x80133608
 
 ExternalInterruptHandler:
@@ -564,7 +564,7 @@ fn_80133C20:
 fn_80133E58:
 	.text       start:0x80133E58 end:0x8013402C
 
-sdk_os_OSLink_c:
+__OSModuleInit:
 	.text       start:0x8013402C end:0x80134044
 
 OSGetTime:
@@ -576,7 +576,7 @@ OSGetTick:
 __OSGetSystemTime:
 	.text       start:0x80136FC8 end:0x8013702C
 
-fn_8013702C:
+GetDates:
 	.text       start:0x8013702C end:0x801371C8
 
 fn_801371C8:
@@ -591,10 +591,10 @@ __init_cpp:
 _ExitProcess:
 	.text       start:0x80137440 end:0x80137460
 
-tu_exi:
+SetExiInterruptMask:
 	.text       start:0x80137460 end:0x80138A4C
 
-fn_80138A4C:
+EXIGetState:
 	.text       start:0x80138A4C end:0x80138A64
 
 UnlockedHandler:
@@ -603,22 +603,22 @@ UnlockedHandler:
 EXIGetID:
 	.text       start:0x80138A8C end:0x80138E3C
 
-tu_exiuart:
+fn_80138E3C:
 	.text       start:0x80138E3C end:0x801393F4
 
-tu_sibios:
+fn_801393F4:
 	.text       start:0x801393F4 end:0x8013AAE4
 
 SISetSamplingRate:
 	.text       start:0x8013AAE4 end:0x8013ABC8
 
-fn_8013ABC8:
+SIRefreshSamplingRate:
 	.text       start:0x8013ABC8 end:0x8013ABEC
 
 DBInit:
 	.text       start:0x8013ABEC end:0x8013AC14
 
-fn_8013AC14:
+__DBExceptionDestinationAux:
 	.text       start:0x8013AC14 end:0x8013AC5C
 
 __DBExceptionDestination:
@@ -630,16 +630,16 @@ __DBIsExceptionMarked:
 DBPrintf:
 	.text       start:0x8013AC88 end:0x8013ACD8
 
-fn_8013ACD8:
+PSMTXIdentity:
 	.text       start:0x8013ACD8 end:0x8013AD04
 
 fn_8013AD04:
 	.text       start:0x8013AD04 end:0x8013ADD0
 
-fn_8013ADD0:
+PSMTXTrans:
 	.text       start:0x8013ADD0 end:0x8013AE04
 
-fn_8013AE04:
+PSMTXScale:
 	.text       start:0x8013AE04 end:0x8013AE2C
 
 fn_8013AE2C:
@@ -651,7 +651,7 @@ fn_8013AFB8:
 fn_8013B084:
 	.text       start:0x8013B084 end:0x8013B10C
 
-fn_8013B10C:
+PSMTXMultVec:
 	.text       start:0x8013B10C end:0x8013B160
 
 fn_8013B160:
@@ -660,37 +660,37 @@ fn_8013B160:
 fn_8013B230:
 	.text       start:0x8013B230 end:0x8013B2C8
 
-fn_8013B2C8:
+PSVECSubtract:
 	.text       start:0x8013B2C8 end:0x8013B2EC
 
 fn_8013B2EC:
 	.text       start:0x8013B2EC end:0x8013B330
 
-fn_8013B330:
+PSQUATDotProduct:
 	.text       start:0x8013B330 end:0x8013B350
 
-fn_8013B350:
+PSVECCrossProduct:
 	.text       start:0x8013B350 end:0x8013B38C
 
 fn_8013B38C:
 	.text       start:0x8013B38C end:0x8013B460
 
-tu_dvdlow:
+__DVDInitWA:
 	.text       start:0x8013B460 end:0x8013C2DC
 
 __DVDFSInit:
 	.text       start:0x8013C2DC end:0x8013C314
 
-fn_8013C314:
+DVDConvertPathToEntrynum:
 	.text       start:0x8013C314 end:0x8013C608
 
-fn_8013C608:
+DVDFastOpen:
 	.text       start:0x8013C608 end:0x8013C67C
 
-fn_8013C67C:
+DVDClose:
 	.text       start:0x8013C67C end:0x8013C6A0
 
-fn_8013C6A0:
+DVDReadAsyncPrio:
 	.text       start:0x8013C6A0 end:0x8013C760
 
 fn_8013C760:
@@ -723,7 +723,7 @@ fn_8013CAD0:
 DVDInit:
 	.text       start:0x8013CAD4 end:0x8013CBAC
 
-fn_8013CBAC:
+stateReadingFST:
 	.text       start:0x8013CBAC end:0x8013CC40
 
 fn_8013CC40:
@@ -732,13 +732,13 @@ fn_8013CC40:
 cbForStateError:
 	.text       start:0x8013CCC0 end:0x8013CD6C
 
-fn_8013CD6C:
+stateTimeout:
 	.text       start:0x8013CD6C end:0x8013CDA0
 
 fn_8013CDA0:
 	.text       start:0x8013CDA0 end:0x8013CDC8
 
-fn_8013CDC8:
+CategorizeError:
 	.text       start:0x8013CDC8 end:0x8013CE7C
 
 fn_8013CE7C:
@@ -768,7 +768,7 @@ fn_8013D438:
 fn_8013D46C:
 	.text       start:0x8013D46C end:0x8013D4D4
 
-fn_8013D4D4:
+stateCheckID2:
 	.text       start:0x8013D4D4 end:0x8013D50C
 
 fn_8013D50C:
@@ -786,7 +786,7 @@ AlarmHandler:
 fn_8013D814:
 	.text       start:0x8013D814 end:0x8013D8E8
 
-fn_8013D8E8:
+stateCoverClosed_CMD:
 	.text       start:0x8013D8E8 end:0x8013D918
 
 fn_8013D918:
@@ -795,10 +795,10 @@ fn_8013D918:
 fn_8013D97C:
 	.text       start:0x8013D97C end:0x8013D9A4
 
-tu_dvd:
+cbForStateMotorStopped:
 	.text       start:0x8013D9A4 end:0x8013EC2C
 
-fn_8013EC2C:
+DVDGetCommandBlockStatus:
 	.text       start:0x8013EC2C end:0x8013EC78
 
 DVDGetDriveStatus:
@@ -807,10 +807,10 @@ DVDGetDriveStatus:
 fn_8013ED24:
 	.text       start:0x8013ED24 end:0x8013ED34
 
-fn_8013ED34:
+DVDResume:
 	.text       start:0x8013ED34 end:0x8013ED84
 
-fn_8013ED84:
+DVDCancelAsync:
 	.text       start:0x8013ED84 end:0x8013F000
 	.data       start:0x802643B4 end:0x802643E8
 
@@ -820,54 +820,54 @@ fn_8013F000:
 fn_8013F0AC:
 	.text       start:0x8013F0AC end:0x8013F0D0
 
-fn_8013F0D0:
+DVDGetCurrentDiskID:
 	.text       start:0x8013F0D0 end:0x8013F0D8
 
-fn_8013F0D8:
+DVDCheckDisk:
 	.text       start:0x8013F0D8 end:0x8013F1D0
 	.data       start:0x802643E8 end:0x8026441C
 
 fn_8013F1D0:
 	.text       start:0x8013F1D0 end:0x8013F2EC
 
-fn_8013F2EC:
+__DVDTestAlarm:
 	.text       start:0x8013F2EC end:0x8013F324
 
-tu_dvdqueue:
+__DVDClearWaitingQueue:
 	.text       start:0x8013F324 end:0x8013F51C
 
-tu_dvderror:
+ErrorCode2Num:
 	.text       start:0x8013F51C end:0x8013F6B4
 
-tu_dvdidutils:
+fn_8013F6B4:
 	.text       start:0x8013F6B4 end:0x8013F7AC
 
-tu_dvdfatal:
+fn_8013F7AC:
 	.text       start:0x8013F7AC end:0x8013F8D8
 
-tu_fstload:
+cb:
 	.text       start:0x8013F8D8 end:0x8013FB18
 
-tu_vi:
+fn_8013FB18:
 	.text       start:0x8013FB18 end:0x80141CEC
 	.data       start:0x80264888 end:0x80264C6C
 	.bss        start:0x802DE7A8 end:0x802DE8F0
 	.sbss       start:0x80386660 end:0x803866C8
 
-tu_d18:
+fn_80141CEC:
 	.text       start:0x80141CEC end:0x80144028
 	.bss        start:0x802DE8F0 end:0x802DE940
 
-fn_80144028:
+ARGetDMAStatus:
 	.text       start:0x80144028 end:0x80144064
 
 fn_80144064:
 	.text       start:0x80144064 end:0x80144154
 
-fn_80144154:
+ARAlloc:
 	.text       start:0x80144154 end:0x801441BC
 
-fn_801441BC:
+ARFree:
 	.text       start:0x801441BC end:0x80144230
 
 fn_80144230:
@@ -876,25 +876,25 @@ fn_80144230:
 fn_801442F4:
 	.text       start:0x801442F4 end:0x801442FC
 
-fn_801442FC:
+__ARHandler:
 	.text       start:0x801442FC end:0x80144374
 
-fn_80144374:
+__ARClearInterrupt:
 	.text       start:0x80144374 end:0x80144394
 
 fn_80144394:
 	.text       start:0x80144394 end:0x801443A4
 
-tu_d08:
+fn_801443A4:
 	.text       start:0x801443A4 end:0x80145C98
 
 fn_80145C98:
 	.text       start:0x80145C98 end:0x80145C9C
 
-fn_80145C9C:
+__ARQInterruptServiceRoutine:
 	.text       start:0x80145C9C end:0x80145D68
 
-fn_80145D68:
+ARQInit:
 	.text       start:0x80145D68 end:0x80145DD8
 
 fn_80145DD8:
@@ -1125,10 +1125,10 @@ fn_8014AA98:
 fn_8014AB0C:
 	.text       start:0x8014AB0C end:0x8014AB3C
 
-fn_8014AB3C:
+do_src1:
 	.text       start:0x8014AB3C end:0x8014ACD4
 
-fn_8014ACD4:
+do_src2:
 	.text       start:0x8014ACD4 end:0x8014AEC0
 
 fn_8014AEC0:
@@ -1188,19 +1188,19 @@ fn_8014DCB8:
 fn_8014DCC8:
 	.text       start:0x8014DCC8 end:0x8014DCD8
 
-fn_8014DCD8:
+DSPReadMailFromDSP:
 	.text       start:0x8014DCD8 end:0x8014DCF0
 
-fn_8014DCF0:
+DSPSendMailToDSP:
 	.text       start:0x8014DCF0 end:0x8014DD04
 
-fn_8014DD04:
+DSPInit:
 	.text       start:0x8014DD04 end:0x8014DDC8
 
 fn_8014DDC8:
 	.text       start:0x8014DDC8 end:0x8014DDD0
 
-fn_8014DDD0:
+DSPAddTask:
 	.text       start:0x8014DDD0 end:0x8014DE40
 
 fn_8014DE40:
@@ -1209,19 +1209,19 @@ fn_8014DE40:
 fn_8014DF08:
 	.text       start:0x8014DF08 end:0x8014DF58
 
-fn_8014DF58:
+__DSPHandler:
 	.text       start:0x8014DF58 end:0x8014E37C
 
-fn_8014E37C:
+__DSP_exec_task:
 	.text       start:0x8014E37C end:0x8014E51C
 
-fn_8014E51C:
+__DSP_boot_task:
 	.text       start:0x8014E51C end:0x8014E6A8
 
-fn_8014E6A8:
+__DSP_insert_task:
 	.text       start:0x8014E6A8 end:0x8014E748
 
-fn_8014E748:
+__DSP_remove_task:
 	.text       start:0x8014E748 end:0x8014E7DC
 
 fn_8014E7DC:
@@ -1233,16 +1233,16 @@ fn_8014E7E0:
 fn_8014E814:
 	.text       start:0x8014E814 end:0x8014E8EC
 
-fn_8014E8EC:
+__CARDExiHandler:
 	.text       start:0x8014E8EC end:0x8014EA04
 
 fn_8014EA04:
 	.text       start:0x8014EA04 end:0x8014EAAC
 
-fn_8014EAAC:
+__CARDUnlockedHandler:
 	.text       start:0x8014EAAC end:0x8014EB30
 
-tu_8014EB30:
+fn_8014EB30:
 	.text       start:0x8014EB30 end:0x8014EE7C
 
 fn_8014EE7C:
@@ -1251,7 +1251,7 @@ fn_8014EE7C:
 fn_8014EF20:
 	.text       start:0x8014EF20 end:0x8014F1C0
 
-fn_8014F1C0:
+UnlockedCallback:
 	.text       start:0x8014F1C0 end:0x8014F2D0
 
 fn_8014F2D0:
@@ -1269,16 +1269,16 @@ fn_8014F764:
 fn_8014F874:
 	.text       start:0x8014F874 end:0x8014F920
 
-fn_8014F920:
+__CARDGetFontEncode:
 	.text       start:0x8014F920 end:0x8014F928
 
-fn_8014F928:
+__CARDSetDiskID:
 	.text       start:0x8014F928 end:0x8014F960
 
-fn_8014F960:
+__CARDGetControlBlock:
 	.text       start:0x8014F960 end:0x8014FA18
 
-fn_8014FA18:
+__CARDPutControlBlock:
 	.text       start:0x8014FA18 end:0x8014FA7C
 
 fn_8014FA7C:
@@ -1296,10 +1296,10 @@ fn_8014FC94:
 fn_8014FCE4:
 	.text       start:0x8014FCE4 end:0x8014FD00
 
-tu_d17:
+fn_8014FD00:
 	.text       start:0x8014FD00 end:0x8015103C
 
-fn_8015103C:
+__CARDRead:
 	.text       start:0x8015103C end:0x801510A0
 
 fn_801510A0:
@@ -1323,7 +1323,7 @@ fn_80151394:
 fn_801514AC:
 	.text       start:0x801514AC end:0x80151548
 
-fn_80151548:
+__CARDUpdateFatBlock:
 	.text       start:0x80151548 end:0x801515F4
 
 fn_801515F4:
@@ -1338,7 +1338,7 @@ fn_801516CC:
 fn_80151794:
 	.text       start:0x80151794 end:0x80151858
 
-fn_80151858:
+__CARDCheckSum:
 	.text       start:0x80151858 end:0x80151A08
 
 fn_80151A08:
@@ -1347,34 +1347,34 @@ fn_80151A08:
 fn_80151C8C:
 	.text       start:0x80151C8C end:0x80151ECC
 
-fn_80151ECC:
+VerifyFAT:
 	.text       start:0x80151ECC end:0x80152150
 
-fn_80152150:
+__CARDVerify:
 	.text       start:0x80152150 end:0x801521DC
 
 fn_801521DC:
 	.text       start:0x801521DC end:0x8015276C
 
-fn_8015276C:
+CARDCheckAsync:
 	.text       start:0x8015276C end:0x80152794
 
-fn_80152794:
+IsCard:
 	.text       start:0x80152794 end:0x80152860
 
-fn_80152860:
+CARDProbeEx:
 	.text       start:0x80152860 end:0x801529DC
 
 fn_801529DC:
 	.text       start:0x801529DC end:0x80152E30
 
-fn_80152E30:
+__CARDMountCallback:
 	.text       start:0x80152E30 end:0x80152F68
 
-fn_80152F68:
+CARDMountAsync:
 	.text       start:0x80152F68 end:0x80153108
 
-fn_80153108:
+DoUnmount:
 	.text       start:0x80153108 end:0x801531A4
 
 fn_801531A4:
@@ -1386,13 +1386,13 @@ fn_80153250:
 fn_80153394:
 	.text       start:0x80153394 end:0x801539EC
 
-fn_801539EC:
+CARDFormatAsync:
 	.text       start:0x801539EC end:0x80153A34
 
-fn_80153A34:
+__CARDCompareFileName:
 	.text       start:0x80153A34 end:0x80153A9C
 
-fn_80153A9C:
+__CARDAccess:
 	.text       start:0x80153A9C end:0x80153B30
 
 fn_80153B30:
@@ -1407,7 +1407,7 @@ fn_80153D58:
 fn_80153EA8:
 	.text       start:0x80153EA8 end:0x80153FC4
 
-fn_80153FC4:
+CARDClose:
 	.text       start:0x80153FC4 end:0x80154018
 
 fn_80154018:
@@ -1416,10 +1416,10 @@ fn_80154018:
 fn_80154020:
 	.text       start:0x80154020 end:0x80154150
 
-fn_80154150:
+CARDCreateAsync:
 	.text       start:0x80154150 end:0x80154370
 
-fn_80154370:
+__CARDSeek:
 	.text       start:0x80154370 end:0x80154528
 
 fn_80154528:
@@ -1437,31 +1437,31 @@ fn_801547E4:
 fn_80154954:
 	.text       start:0x80154954 end:0x80154A04
 
-fn_80154A04:
+CARDWriteAsync:
 	.text       start:0x80154A04 end:0x80154B18
 
 fn_80154B18:
 	.text       start:0x80154B18 end:0x80154B60
 
-fn_80154B60:
+DeleteCallback:
 	.text       start:0x80154B60 end:0x80154C04
 
-fn_80154C04:
+CARDDeleteAsync:
 	.text       start:0x80154C04 end:0x80154D14
 
 fn_80154D14:
 	.text       start:0x80154D14 end:0x80154F0C
 
-fn_80154F0C:
+CARDGetStatus:
 	.text       start:0x80154F0C end:0x80155020
 
-fn_80155020:
+CARDSetStatusAsync:
 	.text       start:0x80155020 end:0x80155194
 
 fn_80155194:
 	.text       start:0x80155194 end:0x801551DC
 
-tu_gxinit:
+fn_801551DC:
 	.text       start:0x801551DC end:0x8015662C
 	.data       start:0x80269FC0 end:0x8026A1FC
 	.bss        start:0x802F9A60 end:0x802FA090
@@ -1469,41 +1469,41 @@ tu_gxinit:
 	.sbss       start:0x803868A0 end:0x803868B8
 	.sdata2     start:0x8038AA48 end:0x8038AA70
 
-tu_8015662C:
+fn_8015662C:
 	.text       start:0x8015662C end:0x80156D74
 
-tu_80156D74:
+fn_80156D74:
 	.text       start:0x80156D74 end:0x80157A6C
 	.data       start:0x8026A200 end:0x8026A360
 
-tu_80157A6C:
+GXSetMisc:
 	.text       start:0x80157A6C end:0x80158358
 
-tu_80158358:
+fn_80158358:
 	.text       start:0x80158358 end:0x80158678
 
-tu_gxframebuf:
+fn_80158678:
 	.text       start:0x80158678 end:0x80159358
 	.sdata2     start:0x8038AA70 end:0x8038AA80
 
-tu_gxlight:
+fn_80159358:
 	.text       start:0x80159358 end:0x80159928
 	.data       start:0x8026A540 end:0x8026A55C
 	.sdata2     start:0x8038AA80 end:0x8038AAB0
 
-tu_80159928:
+fn_80159928:
 	.text       start:0x80159928 end:0x8015A304
 	.data       start:0x8026A560 end:0x8026A784
 	.sdata2     start:0x8038AAB0 end:0x8038AAD8
 
-tu_gxtext:
+fn_8015A304:
 	.text       start:0x8015A304 end:0x8015A8D8
 
-tu_gxbump:
+fn_8015A8D8:
 	.text       start:0x8015A8D8 end:0x8015ADB0
 	.sdata2     start:0x8038AAD8 end:0x8038AADC
 
-tu_c01_data:
+lbl_8038ACC0:
 	.sdata2     start:0x8038ACC0 end:0x8038AD10
 
 fn_8015ADB0:
@@ -1515,22 +1515,22 @@ fn_8015AE3C:
 fn_8015AE80:
 	.text       start:0x8015AE80 end:0x8015AEC4
 
-tu_8015AEC4:
+fn_8015AEC4:
 	.text       start:0x8015AEC4 end:0x8015AF94
 
 fn_8015AF94:
 	.text       start:0x8015AF94 end:0x8015AFF4
 
-tu_8015AFF4:
+fn_8015AFF4:
 	.text       start:0x8015AFF4 end:0x8015B0AC
 
-fn_8015B0AC:
+GXSetTevSwapMode:
 	.text       start:0x8015B0AC end:0x8015B0F4
 
-tu_8015B0F4:
+fn_8015B0F4:
 	.text       start:0x8015B0F4 end:0x8015B3E0
 
-fn_8015B3E0:
+GXSetNumTevStages:
 	.text       start:0x8015B3E0 end:0x8015B408
 
 fn_8015B408:
@@ -1539,7 +1539,7 @@ fn_8015B408:
 fn_8015B61C:
 	.text       start:0x8015B61C end:0x8015B7CC
 
-fn_8015B7CC:
+GXSetFogRangeAdj:
 	.text       start:0x8015B7CC end:0x8015B8F0
 
 fn_8015B8F0:
@@ -1554,7 +1554,7 @@ fn_8015B970:
 fn_8015B99C:
 	.text       start:0x8015B99C end:0x8015B9D0
 
-fn_8015B9D0:
+GXSetZCompLoc:
 	.text       start:0x8015B9D0 end:0x8015BA04
 
 fn_8015BA04:
@@ -1563,16 +1563,16 @@ fn_8015BA04:
 fn_8015BAD8:
 	.text       start:0x8015BAD8 end:0x8015BB04
 
-fn_8015BB04:
+GXSetDstAlpha:
 	.text       start:0x8015BB04 end:0x8015BB40
 
-fn_8015BB40:
+GXSetFieldMask:
 	.text       start:0x8015BB40 end:0x8015BB78
 
 fn_8015BB78:
 	.text       start:0x8015BB78 end:0x8015BBF0
 
-fn_8015BBF0:
+GXCallDisplayList:
 	.text       start:0x8015BBF0 end:0x8015BC60
 
 fn_8015BC60:
@@ -1581,13 +1581,13 @@ fn_8015BC60:
 fn_8015BD04:
 	.text       start:0x8015BD04 end:0x8015BD90
 
-fn_8015BD90:
+GXLoadPosMtxImm:
 	.text       start:0x8015BD90 end:0x8015BDE0
 
-fn_8015BDE0:
+GXLoadNrmMtxImm:
 	.text       start:0x8015BDE0 end:0x8015BE30
 
-fn_8015BE30:
+GXSetCurrentMtx:
 	.text       start:0x8015BE30 end:0x8015BE64
 
 fn_8015BE64:
@@ -1599,26 +1599,26 @@ fn_8015BF18:
 fn_8015BFA8:
 	.text       start:0x8015BFA8 end:0x8015C000
 
-fn_8015C000:
+GXSetViewport:
 	.text       start:0x8015C000 end:0x8015C048
 
-fn_8015C048:
+GXSetScissor:
 	.text       start:0x8015C048 end:0x8015C0C0
 
 fn_8015C0C0:
 	.text       start:0x8015C0C0 end:0x8015C100
 
-fn_8015C100:
+GXSetClipMode:
 	.text       start:0x8015C100 end:0x8015C128
 
-fn_8015C128:
+__GXSetMatrixIndex:
 	.text       start:0x8015C128 end:0x8015C1AC
 
 fn_8015C1AC:
 	.text       start:0x8015C1AC end:0x8015C9F4
 	.data       start:0x8026A820 end:0x8026A87C
 
-fn_8015C9F4:
+GXClearGPMetric:
 	.text       start:0x8015C9F4 end:0x8015CA04
 
 fn_8015CA04:
@@ -3889,7 +3889,7 @@ fn_80199E38:
 fn_8019A0A0:
 	.text       start:0x8019A0A0 end:0x8019A0D8
 
-fn_8019A0D8:
+salMalloc:
 	.text       start:0x8019A0D8 end:0x8019A104
 
 fn_8019A104:
@@ -4045,7 +4045,7 @@ fn_8019D40C:
 fn_8019D43C:
 	.text       start:0x8019D43C end:0x8019D484
 
-fn_8019D484:
+nandIsPrivatePath:
 	.text       start:0x8019D484 end:0x8019D4B8
 
 fn_8019D4B8:
@@ -4717,7 +4717,7 @@ fn_801A993C:
 fn_801A9A88:
 	.text       start:0x801A9A88 end:0x801A9C50
 
-fn_801A9C50:
+sndSeqMute:
 	.text       start:0x801A9C50 end:0x801A9CA8
 
 fn_801A9CA8:
@@ -4726,7 +4726,7 @@ fn_801A9CA8:
 fn_801A9E28:
 	.text       start:0x801A9E28 end:0x801A9FE0
 
-fn_801A9FE0:
+sndSeqVolume:
 	.text       start:0x801A9FE0 end:0x801AA048
 
 fn_801AA048:
@@ -6108,7 +6108,7 @@ fn_801D65C0:
 fn_801D6604:
 	.text       start:0x801D6604 end:0x801D6674
 
-fn_801D6674:
+MWInitializeMutex:
 	.text       start:0x801D6674 end:0x801D6684
 
 fn_801D6684:
@@ -7106,7 +7106,7 @@ TRKNubMainLoop:
 TRKDestructEvent:
 	.text       start:0x801E8E40 end:0x801E8E64
 
-fn_801E8E64:
+TRKConstructEvent:
 	.text       start:0x801E8E64 end:0x801E8E7C
 
 fn_801E8E7C:
@@ -7127,7 +7127,7 @@ TRKTerminateNub:
 TRKInitializeNub:
 	.text       start:0x801E90B4 end:0x801E9200
 
-fn_801E9200:
+TRKMessageSend:
 	.text       start:0x801E9200 end:0x801E9244
 
 fn_801E9244:
@@ -7145,28 +7145,28 @@ fn_801E94B4:
 fn_801E95B0:
 	.text       start:0x801E95B0 end:0x801E9618
 
-fn_801E9618:
+TRKAppendBuffer1_ui64:
 	.text       start:0x801E9618 end:0x801E9714
 
-fn_801E9714:
+TRKReadBuffer:
 	.text       start:0x801E9714 end:0x801E97A0
 
-fn_801E97A0:
+TRKAppendBuffer:
 	.text       start:0x801E97A0 end:0x801E9844
 
-fn_801E9844:
+TRKSetBufferPosition:
 	.text       start:0x801E9844 end:0x801E9874
 
-fn_801E9874:
+TRKResetBuffer:
 	.text       start:0x801E9874 end:0x801E98B4
 
-fn_801E98B4:
+TRKReleaseBuffer:
 	.text       start:0x801E98B4 end:0x801E9918
 
 TRKGetBuffer:
 	.text       start:0x801E9918 end:0x801E9944
 
-fn_801E9944:
+TRKGetFreeBuffer:
 	.text       start:0x801E9944 end:0x801E9A0C
 
 TRKInitializeMessageBuffers:
@@ -7178,7 +7178,7 @@ fn_801E9A80:
 TRKInitializeSerialHandler:
 	.text       start:0x801E9A88 end:0x801E9B4C
 
-fn_801E9B4C:
+TRKProcessInput:
 	.text       start:0x801E9B4C end:0x801E9B9C
 
 TRKGetInput:
@@ -7202,13 +7202,13 @@ TRKInitializeDispatcher:
 fn_801E9F3C:
 	.text       start:0x801E9F3C end:0x801E9FE4
 
-fn_801E9FE4:
+TRKDoStop:
 	.text       start:0x801E9FE4 end:0x801EA08C
 
 fn_801EA08C:
 	.text       start:0x801EA08C end:0x801EA2AC
 
-fn_801EA2AC:
+TRKDoContinue:
 	.text       start:0x801EA2AC end:0x801EA35C
 
 fn_801EA35C:
@@ -7248,7 +7248,7 @@ fn_801EAEE8:
 fn_801EAEF4:
 	.text       start:0x801EAEF4 end:0x801EAF04
 
-fn_801EAF04:
+OutputData:
 	.text       start:0x801EAF04 end:0x801EAFAC
 
 fn_801EAFAC:
@@ -7275,10 +7275,10 @@ fn_801EB6C8:
 fn_801EB6D0:
 	.text       start:0x801EB6D0 end:0x801EB6D8
 
-fn_801EB6D8:
+TRKDoNotifyStopped:
 	.text       start:0x801EB6D8 end:0x801EB770
 
-fn_801EB770:
+TRK_flush_cache:
 	.text       start:0x801EB770 end:0x801EB7A8
 
 fn_801EB7A8:
@@ -7290,7 +7290,7 @@ fn_801EB860:
 fn_801EB868:
 	.text       start:0x801EB868 end:0x801EB870
 
-fn_801EB870:
+TRK_ppc_memcpy:
 	.text       start:0x801EB870 end:0x801EB8AC
 
 TRKInterruptHandler:
@@ -7305,19 +7305,19 @@ TRKSwapAndGo:
 TRKInterruptHandlerEnableInterrupts:
 	.text       start:0x801EBBA0 end:0x801EBBF4
 
-fn_801EBBF4:
+ReadFPSCR:
 	.text       start:0x801EBBF4 end:0x801EBC18
 
-fn_801EBC18:
+WriteFPSCR:
 	.text       start:0x801EBC18 end:0x801EBC3C
 
-fn_801EBC3C:
+TRKTargetAccessARAM:
 	.text       start:0x801EBC3C end:0x801EBD00
 
 TRKTargetSetInputPendingPtr:
 	.text       start:0x801EBD00 end:0x801EBD10
 
-fn_801EBD10:
+TRKTargetStop:
 	.text       start:0x801EBD10 end:0x801EBD28
 
 TRKTargetSetStopped:
@@ -7332,10 +7332,10 @@ TRKTargetSupportRequest:
 fn_801EBF48:
 	.text       start:0x801EBF48 end:0x801EBF58
 
-fn_801EBF58:
+TRKTargetStepOutOfRange:
 	.text       start:0x801EBF58 end:0x801EC010
 
-fn_801EC010:
+TRKTargetSingleStep:
 	.text       start:0x801EC010 end:0x801EC0BC
 
 fn_801EC0BC:
@@ -7362,7 +7362,7 @@ fn_801EC9B0:
 fn_801ECEBC:
 	.text       start:0x801ECEBC end:0x801ECFB0
 
-fn_801ECFB0:
+TRKTargetReadInstruction:
 	.text       start:0x801ECFB0 end:0x801ECFFC
 
 fn_801ECFFC:
@@ -7407,7 +7407,7 @@ TRKInitializeTarget:
 fn_801EDC18:
 	.text       start:0x801EDC18 end:0x801EDD44
 
-fn_801EDD44:
+TRKTargetTranslate:
 	.text       start:0x801EDD44 end:0x801EDD9C
 
 EnableMetroTRKInterrupts:
@@ -7443,7 +7443,7 @@ fn_801EDFC4:
 fn_801EE000:
 	.text       start:0x801EE000 end:0x801EE030
 
-fn_801EE030:
+EnableEXI2Interrupts:
 	.text       start:0x801EE030 end:0x801EE078
 
 TRKInitializeIntDrivenUART:
@@ -7461,10 +7461,10 @@ TRKTargetContinue:
 fn_801EE3A0:
 	.text       start:0x801EE3A0 end:0x801EE3B0
 
-fn_801EE3B0:
+SetUseSerialIO:
 	.text       start:0x801EE3B0 end:0x801EE3BC
 
-fn_801EE3BC:
+__close_file:
 	.text       start:0x801EE3BC end:0x801EE440
 
 fn_801EE440:
@@ -7530,13 +7530,13 @@ ddh_cc_shutdown:
 ddh_cc_initialize:
 	.text       start:0x801EE8BC end:0x801EE944
 
-fn_801EE944:
+CircleBufferReadBytes:
 	.text       start:0x801EE944 end:0x801EEA4C
 
-fn_801EEA4C:
+CircleBufferWriteBytes:
 	.text       start:0x801EEA4C end:0x801EEB54
 
-fn_801EEB54:
+CircleBufferInitialize:
 	.text       start:0x801EEB54 end:0x801EEBA4
 
 fn_801EEBA4:
@@ -7578,7 +7578,7 @@ MWTRACE:
 fn_801EEF48:
 	.text       start:0x801EEF48 end:0x801EEF6C
 
-fn_801EEF6C:
+MWEnterCriticalSection:
 	.text       start:0x801EEF6C end:0x801EEF9C
 
 fn_801EEF9C:
@@ -7622,19 +7622,19 @@ fn_801F1818:
 exit:
 	.text       start:0x801F18D0 end:0x801F19C0
 
-fn_801F19C0:
+abort:
 	.text       start:0x801F19C0 end:0x801F1A5C
 
-fn_801F1A5C:
+free:
 	.text       start:0x801F1A5C end:0x801F1ACC
 
-fn_801F1ACC:
+malloc:
 	.text       start:0x801F1ACC end:0x801F1B48
 
 fn_801F1B48:
 	.text       start:0x801F1B48 end:0x801F1BA0
 
-fn_801F1BA0:
+__pool_alloc:
 	.text       start:0x801F1BA0 end:0x801F1BF4
 
 fn_801F1BF4:
@@ -7679,7 +7679,7 @@ fn_801F3C70:
 fn_801F4024:
 	.text       start:0x801F4024 end:0x801F4520
 
-fn_801F4520:
+__equals_dec:
 	.text       start:0x801F4520 end:0x801F462C
 
 fn_801F462C:
@@ -7709,7 +7709,7 @@ __begin_critical_region:
 __kill_critical_regions:
 	.text       start:0x801F6148 end:0x801F614C
 
-fn_801F614C:
+tolower:
 	.text       start:0x801F614C end:0x801F6170
 
 __fwrite:
@@ -7739,10 +7739,10 @@ wcstombs:
 fn_801F6CC4:
 	.text       start:0x801F6CC4 end:0x801F6DE4
 
-fn_801F6DE4:
+is_utf8_complete:
 	.text       start:0x801F6DE4 end:0x801F6ED0
 
-fn_801F6ED0:
+memcmp:
 	.text       start:0x801F6ED0 end:0x801F6F1C
 
 __memrchr:
@@ -7784,13 +7784,13 @@ fn_801F7510:
 fn_801F75F0:
 	.text       start:0x801F75F0 end:0x801F76D8
 
-fn_801F76D8:
+__StringWrite:
 	.text       start:0x801F76D8 end:0x801F7744
 
 __FileWrite:
 	.text       start:0x801F7744 end:0x801F779C
 
-__pformatter_801F779C:
+__pformatter:
 	.text       start:0x801F779C end:0x801F7F10
 
 float2str:
@@ -7802,13 +7802,13 @@ fn_801F862C:
 double2hex:
 	.text       start:0x801F8758 end:0x801F8A90
 
-longlong2str_801F8A90:
+longlong2str:
 	.text       start:0x801F8A90 end:0x801F8DA4
 
-long2str_801F8DA4:
+long2str:
 	.text       start:0x801F8DA4 end:0x801F8FFC
 
-parse_format_801F8FFC:
+parse_format:
 	.text       start:0x801F8FFC end:0x801F9500
 
 fn_801F9500:
@@ -7817,7 +7817,7 @@ fn_801F9500:
 fn_801F9520:
 	.text       start:0x801F9520 end:0x801F95E4
 
-fn_801F95E4:
+__StringRead:
 	.text       start:0x801F95E4 end:0x801F9674
 
 fn_801F9674:
@@ -7827,7 +7827,7 @@ fn_801FA020:
 	.text       start:0x801FA020 end:0x801FA568
 	.data       start:0x80298DC0 end:0x80298E90
 
-fn_801FA568:
+raise:
 	.text       start:0x801FA568 end:0x801FA628
 
 fn_801FA628:
@@ -7836,7 +7836,7 @@ fn_801FA628:
 strchr:
 	.text       start:0x801FA690 end:0x801FA6C0
 
-fn_801FA6C0:
+strncmp:
 	.text       start:0x801FA6C0 end:0x801FA700
 
 fn_801FA700:
@@ -7926,7 +7926,7 @@ fn_801FF244:
 fn_801FF45C:
 	.text       start:0x801FF45C end:0x801FF5A0
 
-fn_801FF5A0:
+copysign:
 	.text       start:0x801FF5A0 end:0x801FF5C8
 
 fn_801FF5C8:
@@ -7947,7 +7947,7 @@ fn_801FFA34:
 fn_801FFB30:
 	.text       start:0x801FFB30 end:0x801FFC08
 
-fn_801FFC08:
+tan:
 	.text       start:0x801FFC08 end:0x801FFC80
 
 fn_801FFC80:
@@ -8007,7 +8007,7 @@ fn_80200030:
 fn_80200034:
 	.text       start:0x80200034 end:0x80200038
 
-sdk_amcstubs_AmcExi2Stubs_c:
+AMC_IsStub:
 	.text       start:0x80200038 end:0x80200040
 
 fn_80200040:
@@ -8019,13 +8019,13 @@ fn_80200044:
 fn_80200048:
 	.text       start:0x80200048 end:0x802002A8
 
-fn_802002A8:
+DBRead:
 	.text       start:0x802002A8 end:0x80200334
 
-fn_80200334:
+DBQueryData:
 	.text       start:0x80200334 end:0x802003D0
 
-fn_802003D0:
+DBInitInterrupts:
 	.text       start:0x802003D0 end:0x80200424
 
 fn_80200424:
@@ -8034,7 +8034,7 @@ fn_80200424:
 fn_8020049C:
 	.text       start:0x8020049C end:0x802004DC
 
-fn_802004DC:
+MWCallback:
 	.text       start:0x802004DC end:0x80200518
 
 fn_80200518:
@@ -8052,5 +8052,5 @@ fn_8020077C:
 fn_80200828:
 	.text       start:0x80200828 end:0x80200AC0
 
-sdk_odenotstub_odenotstub_c:
+Hu_IsStub:
 	.text       start:0x80200AC0 end:0x80200AC8

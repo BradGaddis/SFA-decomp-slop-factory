@@ -141,6 +141,6 @@ fn_18_5E68:
 fn_18_6044:
 	.text       start:0x00006044 end:0x000065F4
 
-__init_cpp_exceptions:
+__destroy_global_chain:
 	.text       start:0x000065F4 end:0x0000664C
 	.dtors      start:0x00000000 end:0x00000004

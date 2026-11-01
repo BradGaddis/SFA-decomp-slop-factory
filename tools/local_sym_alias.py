@@ -63,7 +63,12 @@ def retail_path_for(candidate: Path) -> Path | None:
 
 
 def local_symbols(path: Path) -> list[dict]:
-    """Local object/function symbols that are defined in a real section."""
+    """Object/function symbols that are defined in a real section.
+
+    The binding is kept: retail's compiler-generated exception-table blocks are sometimes
+    GLOBAL HIDDEN (`@etb_80008000`) while the label the compiler emits is local, and the
+    rename has to reproduce retail's binding as well as its name.
+    """
     out: list[dict] = []
     with path.open("rb") as fh:
         elf = ELFFile(fh)
@@ -73,8 +78,6 @@ def local_symbols(path: Path) -> list[dict]:
         for sym in symtab.iter_symbols():
             if sym["st_info"]["type"] not in ("STT_OBJECT", "STT_FUNC", "STT_NOTYPE"):
                 continue
-            if sym["st_info"]["bind"] != "STB_LOCAL":
-                continue
             shndx = sym["st_shndx"]
             if not isinstance(shndx, int) or shndx == 0:
                 continue
@@ -82,6 +85,7 @@ def local_symbols(path: Path) -> list[dict]:
                 "sec": elf.get_section(shndx).name,
                 "value": sym["st_value"],
                 "size": sym["st_size"],
+                "bind": sym["st_info"]["bind"],
                 "name": sym.name,
             })
     return out
@@ -119,12 +123,15 @@ def main(argv: list[str]) -> int:
     theirs = local_symbols(retail)
     mine = local_symbols(cand)
     rename: dict[str, str] = {}
+    globalize: set[str] = set()
+    localize: set[str] = set()
     for sym in mine:
         if sym["name"] in rename or sym["sec"] not in tb:
             continue
-        names = {t["name"] for t in theirs
-                 if t["sec"] == sym["sec"] and t["value"] == sym["value"]
-                 and t["size"] == sym["size"]}
+        at = [t for t in theirs
+              if t["sec"] == sym["sec"] and t["value"] == sym["value"]
+              and t["size"] == sym["size"]]
+        names = {t["name"] for t in at}
         if not names:
             continue
         if len(names) > 1:
@@ -133,8 +140,12 @@ def main(argv: list[str]) -> int:
                   f"symbols {sorted(names)} - refusing to guess")
             return 1
         target = names.pop()
-        if target != sym["name"]:
-            rename[sym["name"]] = target
+        if target == sym["name"]:
+            continue
+        rename[sym["name"]] = target
+        want = at[0]["bind"]
+        if want != sym["bind"]:
+            (globalize if want == "STB_GLOBAL" else localize).add(target)
 
     if not rename:
         print(f"local_sym_alias: {cand.name}: no local symbol to rename")
@@ -143,6 +154,10 @@ def main(argv: list[str]) -> int:
     args = []
     for old, new in sorted(rename.items()):
         args += ["--redefine-sym", f"{old}={new}"]
+    for name in sorted(globalize):
+        args += ["--globalize-symbol", name]
+    for name in sorted(localize):
+        args += ["--localize-symbol", name]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / cand.name
         proc = subprocess.run([str(OBJCOPY), *args, str(cand), str(out)],

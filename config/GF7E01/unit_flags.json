@@ -3602,7 +3602,9 @@
   "off"
  ],
  "fn_8017D1E4": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_8017ED98": [
   "-O4,p"
@@ -10986,5 +10988,10 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m4:fn_8_26A4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
