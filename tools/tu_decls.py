@@ -31,17 +31,39 @@ Authority, strongest first. Every rule is a named class in the report:
   A1  equal rank, different text: not guessed, searched         A1  ambiguous
   X1  static in one member, global in another                   S1  static-vs-extern (fatal)
   X2  one symbol defined twice with different bodies            D2  dup-def-differing (fatal)
+  X3  two members declare different struct layouts for one object S2 aggregate-layout (fatal)
 
-Two members can also carry *identical* helper definitions - `static const u8
-pad[16]`, the pool-seed function an m2c workaround emits. Those are not
-conflicts: a definition that contributes `.text` is kept per member under a
-fresh name so the bytes survive (D1 renamed), and one that only emits data is
-collapsed to one (D1 collapsed).
+Three more classes are repairs that only a *merged* TU needs, because each is
+invisible while a member is compiled alone:
 
-    python3 tools/tu_decls.py --cluster m9:fn_12_BFCC
-    python3 tools/tu_decls.py --units m9:fn_12_BFCC,m9:fn_12_C100 --score
+  A2  a definition whose return type was inferred from its own use of the call
+      gets the callee prototype's return type - without it mwcc spends 12 bytes
+      on `fctiwz/stfd/lwz` that retail never emitted                    def-return-aligned
+  C1  a call site that the real prototype rejects gets the cast the compiler
+      names, in the argument the caret points into                      call-site-cast
+  U1  an extern object that a member read as a scalar is read as `x[0]` once
+      the TU declares `x[]`; same address, same load                    use-adjusted
+  D1  identical helper definitions: one that emits `.text` is kept per member
+      under a fresh name (its bytes are the reference), one that only emits
+      data is collapsed to one copy                          dup-def-identical
+
+The pool fillers are a fifth repair: `static const u32 tail[1]` plus a `use_tail`
+accessor exist only to pad one split unit's private copy of the TU's literal
+pool. Joined, they are a second copy and shift every later displacement by 4 -
+invisible in the source, one byte in the object. Those statics are dropped when
+nothing reaches them (`--search`, the byte verdict decides).
+
+Nothing is taken on faith. `--score` compiles the merge against the
+concatenation of the members' retail `.text` and prints one verdict per member;
+`--search` tries the remaining coins (which equal-rank declaration, the return
+alignment, the tree prototype, the dead fillers) and keeps the first variant
+that is byte-exact for every member.
+
+    python3 tools/tu_decls.py --cluster m9:fn_12_BFCC --score
     python3 tools/tu_decls.py --cluster mbg0:fn_19_61E0 --search --score
-    python3 tools/tu_decls.py --sweep --matched-only --score --db
+    python3 tools/tu_decls.py --sweep --matched-only --score --search --db
+    python3 tools/tu_decls.py --cluster m9:fn_12_B538 --member fn_12_BD1C
+    python3 tools/tu_decls.py --selftest
 """
 from __future__ import annotations
 
@@ -78,6 +100,7 @@ CLASSES = {
     "O4": ("qualifier", "rank"),
     "A1": ("ambiguous", "search"),
     "S1": ("static-vs-extern", "fatal"),
+    "S2": ("aggregate-layout", "fatal"),
     "D2": ("dup-def-differing", "fatal"),
     "D1": ("dup-def-identical", "fix"),
     "U1": ("use-adjusted", "fix"),
@@ -495,10 +518,15 @@ class Reconciler:
         self.members = members
         self.project = project or {}
         self.prefs = prefs or {}
+        self.tree_fill = False
         self.conflicts: list[Conflict] = []
         self.ambiguous: list[str] = []
         self.fatal = False
         self.by_symbol: dict[str, dict] = {}
+        self.aggregates = {d.name for m in members for d in m.types} | {
+            d.base.replace("*", "") for m in members for d in m.decls
+            if d.kind == "object" and d.base.replace("*", "") in
+            {t.name for t in m.types}}
         for m in members:
             for d in m.decls:
                 if d.kind not in ("func", "object") or not d.name:
@@ -571,24 +599,48 @@ class Reconciler:
                      "refused: static in one member, global in another")
             s["prototype"] = decls[0]
             return
+        aggs = self.aggregates
+        if decls[0].kind == "object":
+            named = [d for d in decls if d.base.replace("*", "") in aggs]
+            if len({d.base.replace("*", "") for d in named}) > 1:
+                self.add("S2", name, [d.member for d in named],
+                         [d.sig() for d in named], "",
+                         "refused: members declare different struct layouts for "
+                         "this object")
+                s["prototype"] = named[0]
+                return
         rank = func_rank if decls[0].kind == "func" else obj_rank
         best, losers = pick(decls, rank)
         # a definition elsewhere in the tree outranks a ranking
         disagree = len({d.key() for d in decls}) > 1
-        if decls[0].kind == "func" and name in self.project and disagree:
+        if decls[0].kind == "func" and name in self.project:
             want = self.project[name]
             agrees = [d for d in decls if (d.ret, tuple(d.params)) == want]
+            vague = all(p.replace("*", "").strip() in PLACEHOLDER
+                        for p in best.params) and len(want[1]) >= len(best.params)
             if agrees:
-                if best is not agrees[0]:
+                if best is not agrees[0] and disagree:
                     self.add("F3", name, [d.member for d in decls],
                              [d.sig() for d in decls], agrees[0].member,
                              f"tree definition wins: {want[0]} {name}({', '.join(want[1])})")
                 best, losers = agrees[0], [d for d in decls if d is not agrees[0]]
-            else:
+            elif disagree:
                 self.add("F3", name, [d.member for d in decls],
                          [d.sig() for d in decls], "",
                          f"tree defines {want[0]} {name}({', '.join(want[1])}); "
                          f"no member agrees, kept {best.sig()}")
+            elif vague and self.tree_fill:
+                # The member declared `f()` or `f(M2C_UNK)`; the tree knows the
+                # real prototype. Adopting it is what makes the member's call
+                # sites compile against one signature.
+                self.add("F3", name, [best.member], [best.sig()],
+                         "tree", f"tree definition adopted: {want[0]} "
+                                 f"{name}({', '.join(want[1])})")
+                best_node = Decl(best.member, best.index, best.text)
+                best_node.kind, best_node.name = "func", name
+                best_node.ret, best_node.params = want[0], list(want[1])
+                best = best_node
+                losers = []
         alt = self.prefs.get(name)
         if alt is not None and 0 <= alt < len(decls):
             best = decls[alt]
@@ -640,10 +692,36 @@ def text_sensitive(d: Decl) -> bool:
     return d.kind == "func"
 
 
+def unwrap_extern_c(text: str) -> str:
+    """Drop C++ linkage wrappers before merging C sources.
+
+    An SDK-derived member carries `extern "C" { ... }` because its original
+    translation unit was C++. The joined source is compiled as C (`-lang=c`),
+    where the wrapper is a syntax error. The braces carry no information a C
+    merge needs.
+    """
+    while True:
+        m = re.search(r'extern\s*"C"\s*\{', text)
+        if not m:
+            break
+        depth, k = 0, m.end() - 1
+        while k < len(text):
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        text = text[:m.start()] + text[m.end():k] + text[k + 1:]
+    return re.sub(r'extern\s*"C"\s*', "", text)
+
+
 class Member:
     def __init__(self, module: str, stem: str, path: Path | None):
         self.module, self.stem, self.path = module, stem, path
         self.text = path.read_text(errors="replace") if path and path.is_file() else ""
+        self.text = unwrap_extern_c(self.text)
         self.decls: list[Decl] = []
         self.pp_includes: list[str] = []
         self.pp_other: list[str] = []
@@ -767,7 +845,7 @@ def decl_text(d: Decl) -> str:
     """Render the winning declaration of a symbol as one C declaration."""
     attrs = (" ".join(d.attrs) + " ") if d.attrs else ""
     if d.kind == "func":
-        storage = "static " if d.static else ""
+        storage = "static " if d.static else "extern "
         params = ", ".join(d.params) if d.params else "void"
         return f"{attrs}{storage}{d.ret} {d.name}({params});"
     storage = "static " if d.static else "extern "
@@ -899,6 +977,15 @@ def parse_casts(log: str, text: str) -> list[tuple[int, int, str]]:
     return out
 
 
+def enclosing_func(body: list[str], lineno: int) -> str:
+    for i in range(min(lineno, len(body)) - 1, -1, -1):
+        m = re.match(r"^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{?\s*$",
+                     body[i])
+        if m and m.group(1) not in KEYWORDS:
+            return m.group(1)
+    return f"line {lineno}"
+
+
 def repair_casts(text: str, path: Path, obj: Path, compiler: str, flags: list[str],
                  rc: Reconciler, max_rounds: int = 12) -> tuple[str, bool, list[str]]:
     """Insert the casts a caller needs once the declaration is the TU's real one.
@@ -927,11 +1014,22 @@ def repair_casts(text: str, path: Path, obj: Path, compiler: str, flags: list[st
             line = body[lineno - 1]
             if col > len(line):
                 continue
+            # The caret marks a byte inside the offending argument; the cast has
+            # to go at the argument's start, which is the nearest `(`/`,` to its
+            # left. mwcc points at the type position, not the expression's first
+            # character, so inserting at the caret splits an identifier.
+            j = min(col, len(line) - 1)
+            while j > 0 and line[j - 1] not in "(,;":
+                j -= 1
+            while j < len(line) and line[j] == " ":
+                j += 1
+            col = j
             cast = f"({target})"
             body[lineno - 1] = line[:col] + cast + line[col:]
-            casted.append(f"line {lineno}: {cast}")
-            rc.add("C1", f"line {lineno}", [""], [line.strip()[:70]],
-                   "", f"inserted {cast} at column {col}")
+            fn_name = enclosing_func(body, lineno)
+            casted.append(f"{fn_name} line {lineno}: {cast}")
+            rc.add("C1", fn_name, [fn_name], [line.strip()[:70]],
+                   fn_name, f"inserted {cast} at column {col} for {fn_name}")
         text = "\n".join(body)
     return text, True, casted
 
@@ -946,6 +1044,9 @@ def retail_text(module: str, stem: str) -> bytes:
 def score_members(units: list[str], source: Path, compiler: str, flags: list[str],
                   tag: str = "tu") -> dict:
     """Compile the joined source and compare per member against retail's `.text`."""
+    if not units:
+        return {"compiled": False, "all_exact": False, "exact": 0, "total": 0,
+                "members": [], "log": "no member with a source"}
     module = units[0].rpartition(":")[0] or "main"
     stems = [u.rpartition(":")[2] for u in units]
     texts = [retail_text(module, s) for s in stems]
@@ -1042,7 +1143,7 @@ def recipe_candidates(units: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def merge(units: list[str], project=None, prefs=None, header: str = "",
-          align: bool = True, drop=None):
+          align: bool = True, drop=None, tree_fill: bool = False):
     members, missing = [], []
     for u in units:
         module, _, stem = u.rpartition(":")
@@ -1052,6 +1153,7 @@ def merge(units: list[str], project=None, prefs=None, header: str = "",
         else:
             members.append(Member(module or "main", stem, p))
     rc = Reconciler(members, project, prefs)
+    rc.tree_fill = tree_fill
     rc.run()
     text = emit(members, rc, header, align, drop)
     info = {"missing": missing, "conflicts": [c.as_dict() for c in rc.conflicts],
@@ -1133,6 +1235,72 @@ def summarise(conflicts: list[dict]) -> dict:
     return out
 
 
+def member_source(units: list[str], stem_wanted: str, project=None,
+                  header: str = "") -> tuple[str, dict]:
+    """One member written against the *cluster's* reconciled declarations.
+
+    This is the point of the reconciler for a wave: an unmatched member is
+    usually unmatched because it was written against its own guessed prototypes.
+    Given the cluster, it can be written against the prototypes its matched
+    siblings and the tree already prove, and still install as its own unit.
+    """
+    members, missing = [], []
+    for u in units:
+        module, _, stem = u.rpartition(":")
+        p = source_of(module or "main", stem)
+        if p is None:
+            missing.append(u)
+        else:
+            members.append(Member(module or "main", stem, p))
+    rc = Reconciler(members, project)
+    rc.run()
+    want = [m for m in members if m.stem == stem_wanted]
+    if not want:
+        raise SystemExit(f"{stem_wanted} has no source to rewrite")
+    one = want[0]
+    out: list[str] = []
+    if header:
+        out.extend(header.rstrip().splitlines())
+        out.append("")
+    seen: set[str] = set()
+    for inc in one.pp_includes:
+        if inc not in seen:
+            seen.add(inc)
+            out.append(inc)
+    out.append("")
+    for pp in one.pp_other:
+        if pp not in seen:
+            seen.add(pp)
+            out.append(pp)
+    for d in one.types:
+        out.append(d.text)
+        out.append("")
+    hoisted = []
+    for name, sym in rc.by_symbol.items():
+        proto = sym.get("prototype")
+        if proto is None:
+            continue
+        if any(d.name == name and d.member == one.stem and is_definition(d)
+               for d in one.decls):
+            continue
+        if not mentions(one.text, name):
+            continue
+        hoisted.append(decl_text(proto))
+    out.extend(hoisted)
+    out.append("")
+    for kind, item in one.seq:
+        if kind in ("comment", "other"):
+            out.append(item)
+            out.append("")
+        elif kind == "def":
+            out.append(item.text)
+            out.append("")
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
+    return text, {"conflicts": [c.as_dict() for c in rc.conflicts],
+                  "fatal": rc.fatal, "members": [m.stem for m in members],
+                  "missing": missing}
+
+
 def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
                   search: bool, compiler: str = "", flags=None, project=None,
                   header: str = "", write_splits: bool = False) -> dict:
@@ -1143,6 +1311,9 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
     elif flags:
         cands = [(comp, list(flags))]
     text, info, mrc = merge(units, project, None, header)
+    # Only members with a source contribute bytes; comparing a member the
+    # cluster is missing would report the wrong member as the wrong one.
+    present = [u for u in units if u not in info["missing"]]
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = units[0].rpartition(":")[2]
     src = out_dir / f"{stem}.c"
@@ -1150,6 +1321,7 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
     report = {"cluster": cluster, "units": units, "source": str(src),
               "recipes": recipes, "missing": info["missing"],
               "fatal": info["fatal"], "conflicts": info["conflicts"],
+              "scored": present,
               "classes": summarise(info["conflicts"]),
               "recipe_conflict": len({r.split(" ", 1)[1] for r in recipes}) > 1}
     if do_score:
@@ -1164,14 +1336,16 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
             report["conflicts"] = [c.as_dict() for c in mrc.conflicts]
             report["classes"] = summarise(report["conflicts"])
             info["conflicts"] = report["conflicts"]
-    if not do_score:
+    if not do_score or not present:
+        if do_score:
+            report["skipped"] = "no member of this cluster has a source"
         return report
     # One compiler/flag recipe belonged to the whole TU. Try every recipe a
     # member was matched with before settling: a disagreement is an artefact of
     # matching the members alone.
     best_score, best_recipe = None, None
     for c, f in cands:
-        s = score_members(units, src, c, f)
+        s = score_members(present, src, c, f)
         if best_score is None or (s.get("exact", -1), -len(s.get("extra_sections") or [])) > \
                 (best_score.get("exact", -1), -len(best_score.get("extra_sections") or [])):
             best_score, best_recipe = s, (c, f)
@@ -1187,40 +1361,50 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
         # definition-return alignment is a coin too: try them independently,
         # then in combination, and keep the first variant that is byte-exact for
         # every member. A wrong pick shows up as one member differing.
-        variants: list[tuple[dict, bool, frozenset]] = [({}, False, frozenset())]
+        # Independent coins: a definition-return alignment, a tree-prototype
+        # fill, dropping dead pool fillers, and which of two equal-rank
+        # declarations is right. Try the cheap ones first, then the cross
+        # product, and stop at the first variant that is byte-exact everywhere.
         syms = info["ambiguous"][:3]
         members = _members(units)
         dead = dead_statics(members, _rc(units, project))
+        drops: list[frozenset] = [frozenset()]
         if dead:
-            variants.append(({}, True, frozenset(dead)))
-        for name in dead:
-            variants.append(({}, True, frozenset([name])))
-        drops = dead
+            drops.append(frozenset(dead))
+            drops += [frozenset([d]) for d in dead]
+        pref_opts: list[dict] = [{}]
         for sym in syms:
-            variants.append(({sym: 1}, True, frozenset()))
-            for name in drops:
-                variants.append(({sym: 1}, True, frozenset([name])))
+            pref_opts.append({sym: 1})
         if 1 < len(syms) <= 3:
             for combo in itertools.product([0, 1], repeat=len(syms)):
                 if any(combo):
-                    variants.append(({s: c for s, c in zip(syms, combo)}, True,
-                                     frozenset()))
+                    pref_opts.append({s: c for s, c in zip(syms, combo)})
+        variants: list[tuple[dict, bool, frozenset, bool]] = []
+        for prefs in pref_opts:
+            for align in (False, True):
+                for fill in (False, True):
+                    for drop in drops:
+                        variants.append((prefs, align, drop, fill))
+        # cheap-first: the plain merge, then one coin at a time
+        variants.sort(key=lambda v: (sum(1 for x in v if x), len(v[0]), len(v[2])))
+        variants = variants[:24]
         seen: set = set()
         tried = []
-        for n, (prefs, align, drop) in enumerate(variants, 1):
-            key = (tuple(sorted(prefs.items())), align, tuple(sorted(drop)))
+        for n, (prefs, align, drop, fill) in enumerate(variants, 1):
+            key = (tuple(sorted(prefs.items())), align, tuple(sorted(drop)), fill)
             if key in seen:
                 continue
             seen.add(key)
-            t2, i2, rc2 = merge(units, project, prefs, header, align, set(drop))
+            t2, i2, rc2 = merge(units, project, prefs, header, align, set(drop), fill)
             t2, _ok2, _c2 = repair_casts(t2, out_dir / f"{stem}_v{n}.c",
                                          OUT / "obj" / f"{stem}_v{n}_probe.o",
                                          comp, fl, rc2)
             i2["conflicts"] = [c.as_dict() for c in rc2.conflicts]
             v = out_dir / f"{stem}_v{n}.c"
             v.write_text(t2)
-            s2 = score_members(units, v, comp, fl, tag=f"v{n}")
+            s2 = score_members(present, v, comp, fl, tag=f"v{n}")
             tried.append({"prefs": prefs, "align": align, "drop": sorted(drop),
+                          "tree_fill": fill,
                           "src": str(v), "exact": s2.get("exact"),
                           "all_exact": s2.get("all_exact")})
             if s2.get("all_exact"):
@@ -1229,7 +1413,8 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
                                "conflicts": i2["conflicts"],
                                "classes": summarise(i2["conflicts"]),
                                "search": {"won": prefs, "align": align,
-                                          "drop": sorted(drop), "tried": tried}})
+                                          "drop": sorted(drop), "tree_fill": fill,
+                                          "tried": tried}})
                 break
         report.setdefault("search", {"won": None, "tried": tried})
     if write_splits:
@@ -1284,7 +1469,7 @@ def show(report: dict) -> None:
             print(f"     {r}")
     for c in report["conflicts"]:
         print(f"  {c['class']:2s} {c['sev']:6s} {c['symbol']:22s} "
-              f"{' | '.join(c['seen'])} -> {c['winner'] or '(refused)'}"
+              f"{' | '.join(c['seen'])} -> {c['winner'] or '-'}"
               f"  [{c['resolution']}]")
     s = report.get("score")
     if s is None:
@@ -1306,6 +1491,50 @@ def show(report: dict) -> None:
                             f"({s['text_len']}B vs {s['want_len']}B)"))
 
 
+def selftest() -> int:
+    """Every conflict class fires on a fixture - the report is the contract.
+
+    Cheap (no compiler): a reconciler that silently merges a `static` with a
+    global, or picks one of two different bodies, is worse than one that refuses.
+    """
+    import tempfile
+
+    cases = {
+        "S1": ("static int x;\nint f(void) { return x; }\n",
+               "extern int x;\nint g(void) { return x; }\n", "x"),
+        "S2": ("typedef struct { int a; } A;\nextern A o;\nint f(void){return o.a;}\n",
+               "typedef struct { int b; } B;\nextern B o;\nint g(void){return o.b;}\n", "o"),
+        "O1": ("extern M2C_UNK d;\nint f(void){return *(int*)&d;}\n",
+               "extern s32 d;\nint g(void){return d;}\n", "d"),
+        "O2": ("extern u8 d;\nint f(void){return d;}\n",
+               "extern u8 d[];\nint g(void){return d[0];}\n", "d"),
+        "F1": ("extern void fn(int);\nvoid fn(int a) { }\n",
+               "extern void fn(void);\nvoid g(void){fn();}\n", "fn"),
+        "D2": ("int dup(void) { return 1; }\n", "int dup(void) { return 2; }\n", "dup"),
+        "A2": ("extern s32 callee(f32);\ns32 f(void){return callee(1.0f);}\n",
+               "extern f32 callee(f32);\nf32 g(void){return callee(1.0f);}\n", "f"),
+    }
+    bad = 0
+    for want, (a, b, sym) in cases.items():
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "a.c").write_text(a)
+            (d / "b.c").write_text(b)
+            ms = [Member("main", "a", d / "a.c"), Member("main", "b", d / "b.c")]
+            rc = Reconciler(ms)
+            rc.run()
+            text = emit(ms, rc)
+            got = {c.cls for c in rc.conflicts}
+            ok = want in got
+            print(f"  {'ok ' if ok else 'BAD'} {want:3s} "
+                  f"{'/'.join(sorted(got)) or '-'}  {sym}")
+            if not ok:
+                bad += 1
+                print(text)
+    print(f"selftest: {len(cases) - bad}/{len(cases)} classes fire")
+    return 0 if not bad else 1
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cluster", help="cluster name or any member unit")
@@ -1324,7 +1553,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--db", action="store_true")
     ap.add_argument("--json", default="")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--member", default="",
+                    help="rewrite one member against the cluster's declarations")
+    ap.add_argument("--selftest", action="store_true",
+                    help="prove every conflict class fires on a fixture")
     a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest()
 
     project = {} if a.no_project else project_definitions()
 
@@ -1378,6 +1613,20 @@ def main(argv: list[str]) -> int:
         cluster = a.cluster or ""
     if not units:
         ap.error("give --cluster or --units")
+    if a.member:
+        units_ = units
+        text, info = member_source(units_, a.member, project,
+                                  f"/* {cluster}: member {a.member} rewritten against the\n"
+                                  f" * cluster's reconciled declarations (tools/tu_decls.py).\n"
+                                  f" * Installable as its own unit. */")
+        outd = Path(a.out) if a.out else OUT / re.sub(r"[^\w.]", "_", cluster)
+        outd.mkdir(parents=True, exist_ok=True)
+        dst = outd / f"{a.member}.c"
+        dst.write_text(text)
+        for c in info["conflicts"]:
+            print(f"  {c['class']:2s} {c['sev']:6s} {c['symbol']:22s} -> {c['winner']}")
+        print(f"wrote {dst}")
+        return 0
     out = Path(a.out) if a.out else OUT / re.sub(r"[^\w.]", "_", cluster)
     header = (f"/* {cluster}: one translation unit, reconciled by tools/tu_decls.py.\n"
               f" * The members were reconstructed separately and disagreed about the\n"
