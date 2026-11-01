@@ -284,7 +284,7 @@ def main(argv: list[str]) -> int:
         src = out_dir / f"{unit}.c"
         obj = out_dir / f"{unit}.o"
         rec = recipes.get(unit) or {}
-        flags = list(rec.get("flags") or ["-O4,p"])
+        flags = list(rec.get("flags") or r.get("flags") or ["-O4,p"])
         retail = M.unit_paths(module, unit)["retail"]
         # Decide the *minimum* post chain the unit needs, by trying the build's own default
         # chain first (link_alias + autopost, which configure.py appends to every unit) and only
@@ -303,10 +303,11 @@ def main(argv: list[str]) -> int:
                 continue
             seen.add(ident)
             sdk = ROOT / cand["file"]
+            spend = list(rec.get("flags") or cand.get("flags") or r.get("flags") or ["-O4,p"])
             src.write_text(emit(sdk, cand["func"], unit, rec,
                                 globalise=retail_symbol_type(module, unit) == "T"))
             compiler = rec.get("compiler") or cand["compiler"]
-            ok, log = M.build(src, obj, compiler, flags)
+            ok, log = M.build(src, obj, compiler, spend)
             if not ok:
                 failures.append({"unit": unit, "why": "does not compile", "log": log[-400:]})
                 continue
@@ -344,7 +345,7 @@ def main(argv: list[str]) -> int:
                     break
             if post is not None:
                 manifest.append({"unit": key, "src": str(src), "compiler": compiler,
-                                 "flags": flags, "post": post})
+                                 "flags": spend, "post": post})
                 break
             if score is not None and score.get("pct") != 100.0:
                 # A body that does not even reach 100% .text will not be fixed by another

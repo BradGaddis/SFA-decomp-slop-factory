@@ -40,15 +40,20 @@ def sdk_sources() -> list[Path]:
     return sorted((ROOT / "src" / "sdk").rglob("*.c"))
 
 
-def stamp(compilers: list[str]) -> dict:
+def stamp(compilers: list[str], flags: list[str]) -> dict:
     files = {str(p.relative_to(ROOT)): [p.stat().st_mtime, p.stat().st_size]
              for p in sdk_sources()}
-    return {"compilers": compilers, "files": files}
+    return {"compilers": compilers, "flags": flags, "files": files}
 
 
-def load_index(compilers: list[str]) -> dict[bytes, list[dict]]:
-    """Index of compiled SDK function bodies, rebuilt only when a source or the set moved."""
-    want = stamp(compilers)
+def load_index(compilers: list[str], flags: list[str]) -> dict[bytes, list[dict]]:
+    """Index of compiled SDK function bodies, rebuilt only when a source or the set moved.
+
+    The flag list is part of the cache key: an index built with the default scheduler has
+    different bodies from one built with `-schedule off`, and pairing a stale index with a
+    new recipe is exactly the silent near-miss this lane exists to remove.
+    """
+    want = stamp(compilers, flags)
     if CACHE.is_file():
         try:
             cached = pickle.loads(CACHE.read_bytes())
@@ -57,7 +62,7 @@ def load_index(compilers: list[str]) -> dict[bytes, list[dict]]:
                 return cached["index"]
         except Exception:
             pass
-    index = S.index_sdk(compilers)
+    index = S.index_sdk(compilers, flags)
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     CACHE.write_bytes(pickle.dumps({"stamp": want, "index": index}))
     print(f"index: {len(index)} bodies (built)", file=sys.stderr)
@@ -117,10 +122,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--statuses", nargs="*", default=["asm", "needs-tu"],
                     help="unit statuses to scan; '' means every unit")
     ap.add_argument("--min-run", type=int, default=1)
+    ap.add_argument("--flags", default="-O4,p",
+                    help="compiler flags for the index (retail's SDK recipe is "
+                         "'-O4,p -schedule off')")
     ap.add_argument("--json", default=str(OUT / "runs.json"))
     args = ap.parse_args(argv)
 
-    index = load_index(args.compilers)
+    flags = args.flags.split()
+    index = load_index(args.compilers, flags)
     conn = sqlite3.connect(f"file:{ROOT / 'scratch/data/project.db'}?mode=ro", uri=True)
     mods = args.modules or modules(conn)
 
@@ -144,8 +153,9 @@ def main(argv: list[str]) -> int:
                   "funcs": [h["func"] for h in r], "file": r[0]["file"],
                   "compiler": r[0]["compiler"], "size": sum(h["size"] for h in r),
                   "address": r[0]["address"], "status": r[0]["status"],
-                  "alts": [{"file": h["file"], "func": h["func"], "compiler": h["compiler"]}
-                           for h in r]} for r in runs],
+                  "flags": r[0].get("flags", flags),
+                  "alts": [{"file": h["file"], "func": h["func"], "compiler": h["compiler"],
+                            "flags": h.get("flags", [])} for h in r]} for r in runs],
     }
     out = Path(args.json)
     out.parent.mkdir(parents=True, exist_ok=True)

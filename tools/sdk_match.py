@@ -16,6 +16,7 @@ of one SDK file, so a contiguous run of units is one joined translation unit.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -47,14 +48,23 @@ def func_ranges(obj: Path) -> list[tuple[str, int, int]]:
     return rows
 
 
-def index_sdk(compilers: list[str]) -> dict[bytes, list[dict]]:
-    """body bytes -> sources that produce them (one compile per file per compiler)."""
+def index_sdk(compilers: list[str], flags: list[str] | None = None) -> dict[bytes, list[dict]]:
+    """body bytes -> sources that produce them (one compile per file per compiler).
+
+    `flags` are appended to the project's base flag set. They matter because the SDK in
+    this image was built with `-schedule off` (EXIGetID is byte-exact only under it), so
+    an index built with the default scheduler does not contain the retail bodies at all.
+    The object path carries a digest of the flag list, so a cached index for one recipe
+    can never be paired with objects from another.
+    """
+    flags = list(flags or [])
+    tag = "" if not flags else "-" + hashlib.sha1(" ".join(flags).encode()).hexdigest()[:8]
     index: dict[bytes, list[dict]] = {}
     OUT.mkdir(parents=True, exist_ok=True)
     for cc in compilers:
         for src in sorted((ROOT / "src" / "sdk").rglob("*.c")):
-            obj = OUT / "obj" / cc.replace("/", "_") / f"{src.stem}.o"
-            ok, _log = M.build(src, obj, cc)
+            obj = OUT / "obj" / (cc.replace("/", "_") + tag) / f"{src.stem}.o"
+            ok, _log = M.build(src, obj, cc, flags)
             if not ok:
                 continue
             data = M.section_bytes(obj).get(".text", b"")
@@ -62,7 +72,8 @@ def index_sdk(compilers: list[str]) -> dict[bytes, list[dict]]:
                 body = data[off:off + size]
                 if body:
                     index.setdefault(body, []).append(
-                        {"file": str(src.relative_to(ROOT)), "func": name, "compiler": cc})
+                        {"file": str(src.relative_to(ROOT)), "func": name,
+                         "compiler": cc, "flags": flags})
     return index
 
 
@@ -76,7 +87,8 @@ def contiguous_runs(items: list[dict]) -> list[list[dict]]:
             adjacent = last["address"] + last["size"] == hit["address"]
             same_file = last["file"] == hit["file"]
             ordered = last["func_index"] + 1 == hit["func_index"]
-            if adjacent and same_file and ordered:
+            same_recipe = last.get("flags") == hit.get("flags")
+            if adjacent and same_file and ordered and same_recipe:
                 cur.append(hit)
                 continue
             runs.append(cur)
@@ -93,10 +105,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--status", default="needs-tu",
                     help="unit status to scan (default needs-tu; use '' for every unmatched unit)")
     ap.add_argument("--min-run", type=int, default=1)
+    ap.add_argument("--flags", default="-O4,p",
+                    help="extra compiler flags for the index (retail's SDK recipe is "
+                         "'-O4,p -schedule off')")
     ap.add_argument("--json", default=str(OUT / "runs.json"))
     args = ap.parse_args(argv)
 
-    index = index_sdk(args.compilers)
+    flags = args.flags.split()
+    index = index_sdk(args.compilers, flags)
     print(f"{len(index)} distinct function bodies compiled from src/sdk", file=sys.stderr)
 
     conn = sqlite3.connect(f"file:{ROOT / 'scratch/data/project.db'}?mode=ro", uri=True)
@@ -124,7 +140,8 @@ def main(argv: list[str]) -> int:
                 order[key] = body.find(cand["func"])
             hits.append({"unit": name, "address": addr, "size": size, "bytes": len(data),
                          "file": cand["file"], "func": cand["func"],
-                         "compiler": cand["compiler"], "func_index": order[key]})
+                         "compiler": cand["compiler"], "func_index": order[key],
+                         "flags": cand.get("flags", [])})
             break
 
     runs = contiguous_runs(hits)
@@ -137,6 +154,7 @@ def main(argv: list[str]) -> int:
                   "funcs": [h["func"] for h in r],
                   "file": r[0]["file"],
                   "compiler": r[0]["compiler"],
+                  "flags": r[0].get("flags", []),
                   "size": sum(h["size"] for h in r),
                   "address": r[0]["address"]} for r in runs if len(r) >= args.min_run],
     }

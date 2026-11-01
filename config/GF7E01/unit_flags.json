@@ -2308,6 +2308,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8009A6B8_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "auto_fn_8009B3C0_text": [
   "-Cpp_exceptions",
   "on"
