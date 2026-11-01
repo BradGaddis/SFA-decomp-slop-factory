@@ -1,23 +1,10 @@
-#pragma global_optimizer off
-typedef unsigned char u8;
-typedef unsigned int u32;
+#define auto_03_8002982C_text fn_8002982C
+#include "types.h"
 
-typedef struct Node {
-    u32 unk00;
-} Node;
-
-typedef struct {
-    Node *unk00;
-    u32 unk04;
-} Self;
-
-u32 fn_8002982C(Self *self) {
-    Node *n = self->unk00;
-
-    if (n != 0 && n->unk00 == self->unk04) {
-        n = n;
-    } else {
-        n = 0;
-    }
-    return n != 0;
+typedef struct Node { u32 key; } Node;
+typedef struct Obj { Node *node; u32 id; } Obj;
+static inline u32 get(Obj *o) {
+    if (o->node != 0 && o->node->key == o->id) return (u32)o->node;
+    return 0;
 }
+u32 auto_03_8002982C_text(Obj *o) { return get(o) != 0; }

@@ -91,6 +91,15 @@ WIDE_FLAGSETS = [
     ["-O4,p", "-fp_contract", "off", "-sdata", "0", "-sdata2", "0"],
     ["-O4,p", "-fp_contract", "off", "-opt", "nopeephole"],
     ["-O3,p", "-fp_contract", "off"],
+    # A space-optimised build is what emits the shared-save prologue family
+    # (`stwu / mflr / stw r0,K / addi r11 / bl _savegpr_N`): a 23-compiler sweep of one
+    # source under -O4,p/-O3,p/-O2,p produced `_savegpr_28` zero times and -O4,s on
+    # every GC 1.3-3.0 version. `-func_align 8` emits the `nop` that pad-aligns an
+    # interior bdnz loop (160/164 B -> 164/164 B on the same source and compiler).
+    ["-O4,s", "-use_lmw_stmw", "off", "-func_align", "8"],
+    ["-O4,s", "-sdata", "0", "-sdata2", "0", "-use_lmw_stmw", "off", "-func_align", "8"],
+    ["-O3,s", "-use_lmw_stmw", "off"],
+    ["-O2,s"],
 ]
 LEGACY = ("GC/1.0", "GC/1.1", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n")
 MODERN = ("GC/1.3", "GC/1.3.2", "GC/1.3.2r", "GC/2.0", "GC/2.0p1", "GC/2.5",

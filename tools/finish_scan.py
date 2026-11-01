@@ -97,6 +97,39 @@ def need_flags(text: str) -> list[str]:
     return text.split() if text else ["-O4,p"]
 
 
+LADDER = [
+    ["-O4,p"],
+    ["-O4,p", "-sdata", "0", "-sdata2", "0"],
+    ["-O3,p"],
+    ["-O4,s"],
+    ["-O4,p", "-fp_contract", "off"],
+    ["-O4,p", "-opt", "nopeephole"],
+    ["-O4,p", "-inline", "noauto"],
+]
+COMPILERS = ["GC/1.3", "GC/2.6", "GC/1.2.5n"]
+
+
+def sweep_one(row: dict) -> dict:
+    """Score one candidate over the flag/compiler ladder and keep the best build."""
+    best = None
+    tries = [(row.get("compiler") or "GC/1.3", list(row.get("flags") or ["-O4,p"]))]
+    for comp in COMPILERS:
+        for flags in LADDER:
+            tries.append((comp, flags))
+    seen = set()
+    for comp, flags in tries:
+        key = (comp, tuple(flags))
+        if key in seen:
+            continue
+        seen.add(key)
+        r = score_one({**row, "compiler": comp, "flags": flags})
+        if best is None or (r.get("pct") or 0) > (best.get("pct") or 0):
+            best = r
+        if r.get("ok"):
+            break
+    return best or score_one(row)
+
+
 def one(unit: str, src: str, compiler: str, flags: list[str]) -> int:
     """Build, chain, score and print the aligned edit list for a single candidate."""
     module, _, stem = unit.rpartition(":")
@@ -129,6 +162,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--detail", default="")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--no-sweep", action="store_true")
     args = ap.parse_args(argv)
     if args.one:
         return one(args.one, args.src, args.compiler, need_flags(args.flags))
@@ -150,7 +184,7 @@ def main(argv: list[str]) -> int:
     if args.limit:
         rows = rows[: args.limit]
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        results = list(pool.map(score_one, rows))
+        results = list(pool.map(score_one if args.no_sweep else sweep_one, rows))
     write(args.db, results)
     clean = [r for r in results if r["ok"]]
     print(json.dumps({"scored": len(results), "clean": len(clean),
