@@ -1287,6 +1287,9 @@
  "auto_fn_800D8FC8_text": [
   "@6=@etb_80007C50"
  ],
+ "auto_fn_800E34B0_text": [
+  "@5=@etb_80007D28"
+ ],
  "auto_fn_800E3DCC_text": [
   "@5=@etb_80007D38"
  ],
@@ -1357,6 +1360,9 @@
  ],
  "auto_fn_800EFF88_text": [
   "@5=@etb_80007F88"
+ ],
+ "auto_fn_800F156C_text": [
+  "@5=@etb_80007FC8"
  ],
  "auto_fn_800F29A0_text": [
   "@5=@etb_80008000"
