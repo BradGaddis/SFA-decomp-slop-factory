@@ -741,6 +741,7 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
     # source does not declare lives in the module's named rodata and is reached with lis/addi.
     # The default flags give the unit a private .sdata2 pool entry and an SDA21 `@N` reference,
     # which no #define can rename; the retry is what lets tools/pool_sym.py pair and retarget.
+    post_args: list[str] = []
     flags_now = list(flags)
     tried_pool_flags = any(f in ("-sdata2",) for f in flags_now)
 
@@ -949,9 +950,12 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
         if problems and externize_args(obj, retail, recipe["alias"]):
             # A relocation inside a section this unit should not own (a static's initialiser
             # pointer, say) has no retail counterpart. Move the storage out, then pair again.
+            # The arguments are kept: the *source* re-creates the section on the next compile,
+            # and the caller's post step is the only thing that removes it again.
+            early = externize_args(obj, retail, recipe["alias"])
+            post_args.extend(a for a in early if a not in post_args)
             subprocess.run([sys.executable, str(ROOT / "tools" / "data_extern.py"), str(obj),
-                            *externize_args(obj, retail, recipe["alias"])],
-                           capture_output=True, cwd=ROOT, check=False)
+                            *early], capture_output=True, cwd=ROOT, check=False)
             new2, problems = resolve(obj)
             if new2:
                 recipe["alias"].update(new2)
@@ -959,11 +963,20 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
         if problems:
             return {"why": "candidate has a reference retail resolves at compile time",
                     "detail": problems[:4]}
-        args = externize_args(obj, retail, recipe["alias"])
+        # Final, reproducible pass: compile the converged recipe again and derive the post step
+        # from *that* object. Arguments accumulated from earlier rounds name symbols the final
+        # compile does not have (".data=@3"), the post step then fails quietly, and the unit
+        # looks clean here while install_units recompiles it with extra sections.
+        src.write_text(sdk_emit.emit(sdk, func, unit, recipe, globalise=globalise))
+        ok2, log2 = M.build(src, obj, compiler, flags_now)
+        if not ok2:
+            return {"why": "does not compile", "detail": first_error(log2)}
         # A `static` helper the compiler inlined *and* emitted a standalone body for is not part
         # of retail's unit (dtk split it into its own); its body was trimmed above.
         trim = trim_done
-        apply_post(obj, retail, [], args)
+        apply_chain(obj, chain_retail)
+        args = externize_args(obj, retail, recipe["alias"])
+        apply_post(obj, retail, trim, args)
         apply_chain(obj, chain_retail)
         verdict = M.score(module, unit, obj, retail=retail)
         good = bool(verdict.get("ok")) and bool(verdict.get("reloc_equal")) \
