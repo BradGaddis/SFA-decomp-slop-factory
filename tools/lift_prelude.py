@@ -26,9 +26,20 @@ real declarations instead of guessing them again.
 Modes:
     blind     m2c context = build/GF7E01/ctx.h (what lift_batch used)
     prelude   m2c context = the cluster's reconciled prelude + ctx.h fill-in
+    prelude-fn  the same with the prelude's object declarations left out
     *-rw      the same lift after the body rewrite: M2C_UNK and extern object
               declarations replaced by what the prelude proves, and callee
               arity repaired from the call site where the context was absent
+
+What the context header may contain is not free: m2c parses it with pycparser,
+so a `__declspec(...)` or a preprocessor line makes the *whole* context fail and
+m2c emits no body at all, and a typedef given to it in fragments (a per-line
+split of a `typedef struct { ... } T;`) makes its scope stack assert. Both read
+as "the unit cannot be lifted" rather than "the prelude was malformed", which is
+why they are stripped and re-split here.
+
+    python3 tools/lift_prelude.py --report
+    python3 tools/lift_prelude.py --manifest /var/tmp/m.json
 """
 from __future__ import annotations
 
@@ -55,7 +66,12 @@ COMPILERS = ["GC/1.3.2", "GC/1.3", "GC/1.2.5n", "GC/2.6", "GC/1.0", "GC/1.1p1",
              "GC/3.0a3"]
 FLAGSETS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O4,s"],
             ["-O4,p", "-sdata", "0"], ["-O3,p", "-sdata", "0"],
-            ["-O4,p", "-fp_contract", "off"], ["-O4,p", "-sdata2", "0"]]
+            ["-O4,p", "-fp_contract", "off"], ["-O4,p", "-sdata2", "0"],
+            # The per-unit levers this project has measured: a shipped TU that had
+            # an asm block in it, a scheduler that keeps a load above the callee
+            # saves, and a TU the compiler was not allowed to inline across.
+            ["-O4,p", "-opt", "nopeephole"], ["-O4,p", "-schedule", "off"],
+            ["-O4,p", "-inline", "off"], ["-O3,s"]]
 
 BASE_TYPES = """typedef unsigned char u8;
 typedef signed char s8;
@@ -166,19 +182,44 @@ def prelude(units: list[str], drop: set[str] | None = None) -> tuple[str, dict]:
                   "members": [m.stem for m in members]}
 
 
+DECLSPEC = re.compile(r"__declspec\s*\([^)]*\)\s*")
+ATTRIBUTE = re.compile(r"__attribute__\s*\(\([^;]*?\)\)\s*")
+
+
+def m2c_decl(line: str) -> str:
+    """A prelude declaration m2c's context parser accepts.
+
+    m2c parses the context with pycparser, which rejects `__declspec(...)` and
+    any preprocessor line; a single one of those makes the whole context fail to
+    parse and m2c then emits no body at all. The qualifier only pins the section
+    for mwcc, so dropping it costs nothing here.
+    """
+    return ATTRIBUTE.sub("", DECLSPEC.sub("", line)).strip()
+
+
 def split_parts(text: str) -> tuple[str, str, str]:
-    """(types, objects, functions) of a prelude, as text blocks."""
+    """(types, objects, functions) of a prelude, as text blocks.
+
+    A typedef spanning lines has to stay one item, so the prelude is split with
+    the same brace-aware scanner `tu_decls` uses rather than line by line: a
+    per-line split cut `typedef struct { u32 x, y, z; } Vec3;` in half and the
+    fragments made m2c's context parser assert.
+    """
+    import tu_decls as TD  # noqa: PLC0415
     types, objs, funcs = [], [], []
-    for line in text.splitlines():
-        s = line.strip()
+    for _kind, item in TD.scan_items(text):
+        s = m2c_decl(item)
         if not s or s.startswith("#"):
             continue
-        if s.startswith("extern ") and "(" in s and s.endswith(");"):
+        head = re.match(r"^(?:extern\s+)?([\w \*]+?)\b(\w+)\s*\(", s)
+        if s.startswith("extern ") and head and s.endswith(");"):
             funcs.append(s)
         elif s.startswith("extern "):
             objs.append(s)
-        else:
-            types.append(line)
+        elif "typedef" in s or s.startswith("struct ") or s.startswith("union "):
+            types.append(s)
+        elif head and not s.endswith(";"):
+            funcs.append(s)
     return "\n".join(types), "\n".join(objs), "\n".join(funcs)
 
 
@@ -277,13 +318,15 @@ def prelude_decls(text: str) -> tuple[dict[str, str], dict[str, str]]:
     objs, funcs = {}, {}
     for line in text.splitlines():
         line = line.strip()
-        if not line.startswith("extern "):
+        if "extern " not in line:
             continue
-        m = re.match(r"^extern\s+(?:const\s+)?[\w \*]+?\b(\w+)\s*\(([^)]*)\);$", line)
+        m = re.match(r"^(?:__declspec\s*\([^)]*\)\s*)?extern\s+(?:const\s+)?"
+                     r"[\w \*]+?\b(\w+)\s*\(([^)]*)\);$", line)
         if m:
             funcs[m.group(1)] = line
             continue
-        m = re.match(r"^extern\s+(?:const\s+)?[\w \*]+?\b(\w+)((?:\[\d*\])*);$", line)
+        m = re.match(r"^(?:__declspec\s*\([^)]*\)\s*)?extern\s+(?:const\s+)?"
+                     r"[\w \*]+?\b(\w+)((?:\[\d*\])*);$", line)
         if m:
             objs[m.group(1)] = line
     return objs, funcs
