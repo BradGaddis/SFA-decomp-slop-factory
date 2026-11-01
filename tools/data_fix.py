@@ -41,9 +41,26 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     obj, unit = Path(argv[0]), argv[1]
+    # The object must be the unit's own: a stale renamed path would patch an orphan left in
+    # build/ while the linked object keeps sh_addralign 8, and nothing downstream notices.
+    expected = ROOT / "build" / "GF7E01" / "src" / f"{unit}.o"
+    if not obj.is_file():
+        print(f"{obj}: does not exist (unit {unit})", file=sys.stderr)
+        return 1
+    if obj.name != expected.name and expected.is_file():
+        print(f"{obj}: is not {unit}'s object ({expected})", file=sys.stderr)
+        return 1
     subprocess.run([str(OBJCOPY), "--remove-section=.comment", str(obj)], check=False)
     align = retail_align(unit)
     changed = data_align.patch(obj, align)
+    # A patch that did not reach the section header is the silent failure this step exists to
+    # prevent, so read the object back instead of trusting the write. A unit that has no
+    # section of a kind (a pool-only .sdata2 unit has no .data) has nothing to check.
+    for section in data_align.SECTIONS:
+        got = data_align.alignment(obj, section)
+        if got is not None and got != align:
+            print(f"{obj.name}: {section} alignment is {got}, expected {align}", file=sys.stderr)
+            return 1
     print(f"{obj.name}: comment removed, align {align} {' '.join(changed)}")
     return 0
 

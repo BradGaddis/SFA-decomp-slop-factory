@@ -1,7 +1,7 @@
 {
- "DVDCancelAsync": "$python tools/data_fix.py build/GF7E01/src/fn_8013ED84.o fn_8013ED84",
- "DVDCheckDisk": "$python tools/data_fix.py build/GF7E01/src/fn_8013F0D8.o fn_8013F0D8",
- "__DSP_boot_task": "$python tools/strpool_extern.py build/GF7E01/src/fn_8014E51C.o lbl_80269C70",
+ "DVDCancelAsync": "$python tools/data_fix.py build/GF7E01/src/DVDCancelAsync.o DVDCancelAsync",
+ "DVDCheckDisk": "$python tools/data_fix.py build/GF7E01/src/DVDCheckDisk.o DVDCheckDisk",
+ "__DSP_boot_task": "$python tools/strpool_extern.py build/GF7E01/src/__DSP_boot_task.o lbl_80269C70",
  "auto_03_8003E900_text": "$python tools/pool_sym.py build/GF7E01/src/auto_03_8003E900_text.o",
  "auto_03_80106CEC_text": "$python tools/jumptable_sym.py build/GF7E01/src/auto_03_80106CEC_text.o",
  "auto_03_80125798_text": "$python tools/jumptable_sym.py build/GF7E01/src/auto_03_80125798_text.o",

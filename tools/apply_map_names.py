@@ -114,6 +114,15 @@ def apply(conn: sqlite3.Connection, renames: dict[str, str]) -> None:
                 if k == old or k.endswith(f":{old}") or k.endswith(f"/{old}"):
                     data[k.replace(old, new)] = data.pop(k)
                     changed = True
+                    # A post command names the unit's object and often the unit itself as an
+                    # argument. Renaming only the key leaves the build patching a stale object
+                    # that still sits in build/ (it succeeds, and the real object is never
+                    # touched) - that is how DVDCancelAsync kept sh_addralign 8 and pushed
+                    # every .data symbol after it 8 bytes late.
+                    value = data[k.replace(old, new)]
+                    fixed = re.sub(rf"(?<![\w.]){re.escape(old)}(?![\w])", new, value)
+                    if fixed != value:
+                        data[k.replace(old, new)] = fixed
         if changed:
             p.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     # a unit's source file is named after its symbol, so the file moves with the rename

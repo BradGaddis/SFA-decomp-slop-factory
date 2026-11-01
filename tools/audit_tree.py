@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -84,6 +85,25 @@ def check(item, mw, flags, post) -> dict:
             "reloc_equal": r.get("reloc_equal")}
 
 
+def check_post_paths(item, post) -> list[str]:
+    """A registered post step must operate on the unit's own object.
+
+    A command left over from a renamed unit (``.../fn_8013ED84.o`` for unit
+    DVDCancelAsync) still runs successfully as long as that stale object is lying in
+    build/, so the real object is never patched and no score changes - the linked
+    image is the only thing that notices. Fail here instead.
+    """
+    module, stem, _path = item
+    cmd = post.get(f"{module}:{stem}") or post.get(stem)
+    if not cmd:
+        return []
+    expected = f"build/GF7E01/src/{stem}.o"
+    if module != "main":
+        expected = f"build/GF7E01/{module}/src/{stem}.o"
+    seen = re.findall(r"build/GF7E01/(?:[\w]+/)?src/[\w.]+\.o", cmd)
+    return [f"post step names {p}, expected {expected}" for p in seen if p != expected]
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--module", default="")
@@ -104,6 +124,9 @@ def main(argv: list[str]) -> int:
         futures = [pool.submit(check, w, mw, flags, post) for w in work]
         for f in futures:
             results.append(f.result())
+    for w in work:
+        for why in check_post_paths(w, post):
+            results.append({"unit": w[1], "module": w[0], "ok": False, "why": why})
     bad = [r for r in results if not r["ok"]]
     for r in sorted(bad, key=lambda r: r["unit"]):
         detail = r.get("why") or (f"{r.get('pct')}% extra={r.get('extra')} "

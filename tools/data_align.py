@@ -46,6 +46,23 @@ def patch(path: Path, align: int) -> list[str]:
     return changed
 
 
+def alignment(path: Path, section: str) -> int | None:
+    """sh_addralign of one section, read back from the object on disk."""
+    blob = path.read_bytes()
+    if blob[:4] != b"\x7fELF" or blob[4] != 1:
+        return None
+    shoff, = struct.unpack(">I", blob[0x20:0x24])
+    shentsize, shnum, shstrndx = struct.unpack(">HHH", blob[0x2E:0x34])
+    strtab_off, = struct.unpack(">I", blob[shoff + shstrndx * shentsize + 0x10:][:4])
+    for i in range(shnum):
+        base = shoff + i * shentsize
+        name_off, = struct.unpack(">I", blob[base:base + 4])
+        end = blob.index(b"\x00", strtab_off + name_off)
+        if blob[strtab_off + name_off:end].decode() == section:
+            return struct.unpack(">I", blob[base + 0x20:base + 0x24])[0]
+    return None
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
