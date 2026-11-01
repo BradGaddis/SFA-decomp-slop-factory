@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -276,21 +277,29 @@ CONV_RE = re.compile(r"illegal implicit conversion from '[^']*' to '([^']*)'")
 
 
 def autofix_compile(text: str, compiler: str = "GC/2.6",
-                    extra: list[str] | None = None, rounds: int = 24) -> str:
+                    extra: list[str] | None = None, rounds: int = 24,
+                    work: Path | str | None = None) -> str:
     """Patch compiler-reported implicit conversions with explicit casts.
 
     m2c types expressions from usage, so its output often assigns one pointer
     type to another. CodeWarrior reports the target type and the source line;
     inserting the cast it asks for is semantics-preserving and turns a compile
     failure into a scoreable candidate.
+
+    `work` names the scratch source. The default is shared, which is only safe
+    for one caller at a time: two parallel lanes overwriting the same
+    `_autofix.c` hand each other's text back and "does not compile" is reported
+    for a source that compiles on its own. Callers that run in a pool pass a
+    per-unit path.
     """
-    work = WORK / "_autofix.c"
-    obj = WORK / "_autofix.o"
-    WORK.mkdir(parents=True, exist_ok=True)
+    stem = Path(work) if work is not None else WORK / "_autofix"
+    src = stem.with_suffix(".c")
+    obj = stem.with_suffix(".o")
+    src.parent.mkdir(parents=True, exist_ok=True)
     current = text
     for _ in range(rounds):
-        work.write_text(current)
-        ok, log = build(work, obj, compiler, extra)
+        src.write_text(current)
+        ok, log = build(src, obj, compiler, extra)
         if ok:
             return current
         lines = log.splitlines()
@@ -311,6 +320,46 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
             # identifiers so the unit becomes scoreable. The link gate still
             # decides whether the result is faithful.
             joined = " ".join(l.lstrip("# ").strip() for l in lines)
+            # `*arg2 = 0;` reported as "pointer/array required" is m2c dereferencing a
+            # value parameter: the shipped function really takes a pointer there, so
+            # the parameter's type is what is wrong. Retyping the parameter is the
+            # smallest faithful edit (the ABI slot and the code are identical) and it
+            # turns an unscoreable lift into a measured one.
+            if "pointer/array required" in joined:
+                deref = None
+                for i, line in enumerate(lines):
+                    m = ERROR_RE.match(line.replace("\t", " "))
+                    if m and i + 2 < len(lines) and "Error:" in lines[i + 1]:
+                        msg = " ".join(l.lstrip("# ").strip() for l in lines[i + 2:i + 6])
+                        if "pointer/array required" in msg:
+                            at = int(m.group(1)) - 1
+                            src2 = current.splitlines()
+                            if 0 <= at < len(src2):
+                                names = re.findall(r"\*\s*(\w+)", src2[at])
+                                deref = names
+                            break
+                if deref:
+                    src2 = current.splitlines()
+                    head = next((i for i, l in enumerate(src2)
+                                 if re.match(r"^[\w\s\*]+\w+\s*\([^;]*\)\s*\{\s*$", l)),
+                                None)
+                    if head is not None:
+                        sig = src2[head]
+                        for name in deref:
+                            before = sig
+                            sig = re.sub(rf"(\b(?:u8|u16|u32|s8|s16|s32|f32|f64|char|int)\b"
+                                         rf"(?:\s*\*)*)\s*\b{name}\b", rf"\1 *{name}", sig, count=1)
+                            if sig == before:
+                                # A body local, not a parameter: retype its declaration.
+                                for j in range(head + 1, min(head + 40, len(src2))):
+                                    decl = re.match(rf"^(\s+)([A-Za-z_][\w ]*?)\s+{name}\s*;",
+                                                    src2[j])
+                                    if decl:
+                                        src2[j] = f"{decl.group(1)}{decl.group(2)} *{name};"
+                                        break
+                        src2[head] = sig
+                        current = "\n".join(src2) + "\n"
+                    continue
             m_call = re.search(r"function call '(\w+)\([^)]*\)' does not match", joined)
             m_nonfn = re.search(r"call of non-function", joined)
             m_ident = re.search(r"undefined identifier '(\w+)'", joined)
@@ -424,6 +473,18 @@ def lift(module: str, unit: str, out: Path | str | None = None) -> Path:
     return out
 
 
+_TMP_TLS = threading.local()
+
+
+def _thread_tmp(root: str) -> str:
+    d = getattr(_TMP_TLS, "dir", None)
+    if d is None:
+        d = os.path.join(root, f"t{os.getpid()}_{threading.get_ident()}")
+        os.makedirs(d, exist_ok=True)
+        _TMP_TLS.dir = d
+    return d
+
+
 def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
           extra: list[str] | None = None) -> tuple[bool, str]:
     exe = COMPILERS / mw_version / "mwcceppc.exe"
@@ -442,15 +503,26 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         i = flags.index("-Cpp_exceptions")
         flags[i + 1] = "on"
     cmd = [str(WIBO), str(exe), *flags, *extra, "-c", "-o", str(obj), str(cpath)]
-    # wibo is not safe to run concurrently: two compile processes sharing its prefix
-    # intermittently fail with an empty diagnostic, which shows up as "does not compile" for a
-    # unit that compiles byte-exactly on its own. Serialise the invocation; a compile is ~10 ms,
-    # so the lock costs far less than the false negatives it removes.
-    lock_path = TOOLS / ".wibo.lock"
-    with open(lock_path, "a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        proc = run(cmd)
-        fcntl.flock(lock, fcntl.LOCK_UN)
+    # wibo is not safe to run concurrently *with a shared temp directory*: two compile
+    # processes intermittently fail with an empty diagnostic, or - worse - one writes the
+    # other's object, which shows up as "does not compile" (or a wrong score) for a unit that
+    # compiles byte-exactly on its own. The failure mode is temp-file name collision inside
+    # wibo's GetTempFileNameA, so giving each worker its own TMPDIR removes it: 240 concurrent
+    # builds across 12 workers and 4 compiler/flag recipes came out byte-identical to the same
+    # builds run serially, where a shared TMPDIR corrupted 2 of 16.
+    #
+    # MWCC_TMP=<dir> opts into that mode (free parallelism); without it the invocation is
+    # serialised, which stays the safe default for every other lane.
+    par_root = os.environ.get("MWCC_TMP", "")
+    if par_root:
+        os.makedirs(par_root, exist_ok=True)
+        proc = run(cmd, env=dict(os.environ, TMPDIR=_thread_tmp(par_root)))
+    else:
+        lock_path = TOOLS / ".wibo.lock"
+        with open(lock_path, "a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            proc = run(cmd)
+            fcntl.flock(lock, fcntl.LOCK_UN)
     log = proc.stdout + proc.stderr
     ok = proc.returncode == 0 and obj.is_file()
     # mwcc exits 0 on an unknown option; that is a broken build, not a match to measure.
@@ -641,6 +713,10 @@ def reloc_types(obj: Path) -> dict[str, list[tuple[int, str]]]:
     Two objects whose relocation *kinds* line up produce the same linked bytes
     as long as the symbols resolve to the same addresses; a mismatch here means
     the C compiler chose a different addressing mode and the link will differ.
+
+    The record order is not part of the meaning (the linker sorts by offset, and
+    MWCC emits a declared array initialiser's relocations in reverse offset
+    order), so each section's list is sorted before it is compared.
     """
     out: dict[str, list[tuple[int, str]]] = {}
     cur = ""
@@ -657,6 +733,8 @@ def reloc_types(obj: Path) -> dict[str, list[tuple[int, str]]]:
             # MWCC >=1.3 record it at the instruction address. Both describe the
             # same field, so compare at instruction granularity.
             out[cur].append((int(m.group(1), 16) & ~3, m.group(3)))
+    for name in out:
+        out[name].sort()
     return out
 
 

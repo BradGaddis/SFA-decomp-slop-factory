@@ -1,0 +1,1141 @@
+#!/usr/bin/env python3
+"""Reconcile the declarations of one original translation unit's member sources.
+
+`tools/tu_join.py` recovers which split units were compiled *together*. That is
+necessary but not sufficient: each member was reconstructed on its own, so the
+members disagree about the world they shared, and concatenating them does not
+compile:
+
+    fn_12_ABDC.c:  extern u8 lbl_802B2900[];      fn_12_AD64.c: extern M2C_UNK lbl_802B2900;
+    fn_12_ABDC.c:  extern void fn_12_AD64(void);  fn_12_AD64.c: void fn_12_AD64(u32 arg0) {...}
+    fn_11_2B5AC.c: extern void fn_8003CFD0(void *, void *);
+    fn_11_2B66C.c: fn_8003CFD0(p, 0x1F0);
+
+A translation unit had exactly one declaration per symbol. The split destroyed
+that fact and per-unit reconstruction re-guessed it N times. This tool rebuilds
+it: parse every member's top-level declarations, decide one winner per symbol by
+a fixed order of authority, emit one declaration, drop the losers, and *prove*
+the merge by compiling the joined source against the concatenation of the
+members' retail `.text` - one verdict per member, because a conflict resolved
+wrongly shows up as exactly one member's body differing while its neighbours
+still match.
+
+Authority, strongest first. Every rule is a named class in the report:
+
+  D0  a definition in the cluster beats any declaration         F1  proto-vs-def
+  D1  a definition elsewhere in the tree beats a declaration    F3  proto-vs-project-def
+  T1  a typed declaration beats an M2C_UNK placeholder          O1  placeholder
+  T2  an array/pointer beats a scalar for an extern object      O2  extent
+  T3  the larger base type beats the smaller                    O3  base-type
+  T4  const/section-qualifier disagreement                      O4  qualifier
+  A1  equal rank, different text: not guessed, searched         A1  ambiguous
+  X1  static in one member, global in another                   S1  static-vs-extern (fatal)
+  X2  one symbol defined twice with different bodies            D2  dup-def-differing (fatal)
+
+Two members can also carry *identical* helper definitions - `static const u8
+pad[16]`, the pool-seed function an m2c workaround emits. Those are not
+conflicts: a definition that contributes `.text` is kept per member under a
+fresh name so the bytes survive (D1 renamed), and one that only emits data is
+collapsed to one (D1 collapsed).
+
+    python3 tools/tu_decls.py --cluster m9:fn_12_BFCC
+    python3 tools/tu_decls.py --units m9:fn_12_BFCC,m9:fn_12_C100 --score
+    python3 tools/tu_decls.py --cluster mbg0:fn_19_61E0 --search --score
+    python3 tools/tu_decls.py --sweep --matched-only --score --db
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+
+VERSION = "GF7E01"
+DB = ROOT / "scratch" / "data" / "project.db"
+CONF = ROOT / "config" / "GF7E01"
+SRC = ROOT / "src" / VERSION
+OUT = Path("/var/tmp/w_tudecl")
+
+# --------------------------------------------------------------------- classes
+# sev: fix = decided by authority; rank = decided by the type order;
+#      search = equal rank, the byte verdict decides; fatal = refuse to merge.
+CLASSES = {
+    "F1": ("proto-vs-def", "fix"),
+    "F3": ("proto-vs-project-def", "fix"),
+    "F2": ("proto-vs-proto", "rank"),
+    "O1": ("placeholder", "rank"),
+    "O2": ("extent", "rank"),
+    "O3": ("base-type", "rank"),
+    "O4": ("qualifier", "rank"),
+    "A1": ("ambiguous", "search"),
+    "S1": ("static-vs-extern", "fatal"),
+    "D2": ("dup-def-differing", "fatal"),
+    "D1": ("dup-def-identical", "fix"),
+    "R1": ("recipe", "report"),
+}
+
+SIZES = {"u8": 1, "s8": 1, "char": 1, "u16": 2, "s16": 2, "short": 2,
+         "u32": 4, "s32": 4, "int": 4, "long": 4, "f32": 4, "float": 4,
+         "f64": 8, "double": 8, "s64": 8, "u64": 8}
+PLACEHOLDER = {"M2C_UNK", "M2C_UNK8", "M2C_UNK16", "M2C_UNK32", "M2C_UNK64",
+               "unk", "UNK", "void", "undefined", "undefined1", "undefined2",
+               "undefined4"}
+STORAGE = {"extern", "static", "inline", "register", "auto", "typedef"}
+QUALS = {"const", "volatile"}
+IDENT = re.compile(r"^[A-Za-z_]\w*$")
+KEYWORDS = {"struct", "union", "enum", "if", "for", "while", "switch", "return",
+            "sizeof", "do", "else"}
+
+
+# ------------------------------------------------------------------ item split
+def scan_items(text: str) -> list[tuple[str, str]]:
+    """Split a C source into top-level items: ('pp'|'decl'|'func'|'other', text).
+
+    Brace depth decides where a definition ends; a `}` followed by `;` closes a
+    struct/union/enum declaration, not a function. Comments and literals are
+    skipped so a `;` or `{` inside one cannot end an item.
+    """
+    items: list[tuple[str, str]] = []
+    i, n, start = 0, len(text), 0
+    depth = 0
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i)
+            i = n if j < 0 else j + 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            end = n if j < 0 else j + 2
+            if not text[start:i].strip():          # a comment item of its own
+                items.append(("comment", text[i:end].strip()))
+                start = end
+            i = end
+            continue
+        if c in "\"'":
+            q, j = c, i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == q:
+                    break
+                j += 1
+            i = j + 1
+            continue
+        if c == "#" and not text[start:i].strip():
+            j = i
+            while True:
+                k = text.find("\n", j)
+                if k < 0:
+                    k = n
+                    break
+                if text[k - 1] == "\\":
+                    j = k + 1
+                    continue
+                break
+            items.append(("pp", text[i:k].rstrip()))
+            start = i = k + 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                head = text[start:i + 1].split("{", 1)[0]
+                # A `}` at depth 0 ends a definition only when a function
+                # declarator precedes the brace. `struct S { ... } x;`,
+                # `typedef struct { ... } T;` and `= { ... };` close at the `;`.
+                # The declarator test must ignore `__declspec(...)`.
+                if has_declarator(head):
+                    items.append(("func", text[start:i + 1].strip()))
+                    start = i = i + 1
+                    continue
+        elif c == ";" and depth == 0:
+            body = text[start:i + 1].strip()
+            if body:
+                items.append(("decl", body))
+            start = i = i + 1
+            continue
+        i += 1
+    tail = text[start:].strip()
+    if tail:
+        items.append(("other", tail))
+    return items
+
+
+TOK = re.compile(r"[A-Za-z_]\w*|\.?\d[\w.]*|\S")
+
+
+def has_declarator(head: str) -> bool:
+    """True when a function declarator (`name(`) precedes the definition's brace."""
+    h = DECLSPEC.sub(" ", head)
+    h = ATTR.sub(" ", h)
+    return re.search(r"[A-Za-z_]\w*\s*\(", h) is not None
+
+
+def toks(s: str) -> list[str]:
+    return TOK.findall(s)
+
+
+def split_top(tokens: list[str], sep: str) -> list[list[str]]:
+    out, cur, d = [], [], 0
+    for t in tokens:
+        if t in ("(", "[", "{"):
+            d += 1
+        elif t in (")", "]", "}"):
+            d -= 1
+        if t == sep and d == 0:
+            out.append(cur)
+            cur = []
+            continue
+        cur.append(t)
+    out.append(cur)
+    return out
+
+
+def join_type(token_list: list[str]) -> str:
+    """A type as written, minus a parameter name, stars attached to the base."""
+    t = [x for x in token_list if x != ","]
+    if len(t) >= 2 and IDENT.match(t[-1]) and t[-1] not in QUALS \
+            and t[-1] not in SIZES and t[-1] not in PLACEHOLDER \
+            and t[-1] not in KEYWORDS and t[-2] not in ("struct", "union", "enum"):
+        t = t[:-1]
+    out = ""
+    for x in t:
+        if x == "*":
+            out += "*"
+        elif x in "(),":
+            out += x
+        else:
+            out = out + (" " if out and not out.endswith("*") else "") + x
+    return out.strip()
+
+
+class Decl:
+    """One top-level declaration or definition of a symbol, from one member."""
+
+    __slots__ = ("member", "index", "kind", "text", "name", "storage", "attrs",
+                 "ret", "params", "base", "stars", "dims", "init", "const",
+                 "is_type", "section", "static")
+
+    def __init__(self, member: str, index: int, text: str):
+        self.member, self.index, self.text = member, index, text
+        self.kind = "other"
+        self.name = ""
+        self.storage = ""
+        self.static = False
+        self.attrs: list[str] = []
+        self.section = ""
+        self.ret = ""
+        self.params: list[str] = []
+        self.base = ""
+        self.stars = 0
+        self.dims: list[str] = []
+        self.init = ""
+        self.const = False
+        self.is_type = False
+
+    def sig(self) -> str:
+        """Readable signature; storage is deliberately excluded."""
+        if self.kind == "func":
+            return f"{self.ret} {self.name}({', '.join(self.params) or 'void'})"
+        if self.kind == "object":
+            dims = "".join(f"[{d}]" for d in self.dims)
+            return (f"{'const ' if self.const else ''}{self.base}"
+                    f"{'*' * self.stars} {self.name}{dims}")
+        return f"{self.kind} {self.name}"
+
+    def key(self):
+        if self.kind == "func":
+            return ("func", self.ret, tuple(self.params))
+        return ("object", self.base, self.stars, tuple(self.dims),
+                self.const, self.section)
+
+    def __repr__(self) -> str:
+        return f"<Decl {self.member}:{self.sig()}>"
+
+
+DECLSPEC = re.compile(r"__declspec\s*\(([^)]*)\)")
+ATTR = re.compile(r"__attribute__\s*\(\((.*)\)\)", re.S)
+
+
+def analyse(member: str, index: int, kind: str, text: str) -> Decl:
+    d = Decl(member, index, text)
+    d.attrs = [m.group(0) for m in DECLSPEC.finditer(text)]
+    body = text
+    m = DECLSPEC.search(text)
+    if m:
+        sm = re.search(r'section\s+"([^"]+)"', m.group(1))
+        if sm:
+            d.section = sm.group(1)
+        body = DECLSPEC.sub(" ", text)
+    body = ATTR.sub(" ", body)
+    if kind == "func":
+        head = body[: body.index("{")]
+        d.kind = "func"
+    elif kind == "decl":
+        head = body.rstrip(";")
+        if head.lstrip().startswith("typedef") or (
+                re.match(r"^\s*(struct|union|enum)\b", head) and "{" in head):
+            d.is_type = True
+            d.kind = "type"
+            d.storage = "typedef"
+            t = toks(head)
+            d.name = t[-1] if t else ""
+            return d
+        d.kind = "object"
+    else:
+        return d
+
+    t = toks(head)
+    if not t:
+        return d
+    keep: list[str] = []
+    for x in t:
+        if x in STORAGE:
+            d.static = d.static or x == "static"
+            continue
+        if x in QUALS:
+            d.const = d.const or x == "const"
+            continue
+        keep.append(x)
+    t = keep
+    d.storage = "static" if d.static else ""
+
+    depth, fname_i, eq_i = 0, -1, -1
+    for i, x in enumerate(t):
+        if x in ("(", "[", "{"):
+            if x == "(" and depth == 0 and i > 0 and IDENT.match(t[i - 1]) \
+                    and t[i - 1] not in KEYWORDS and (eq_i < 0 or i < eq_i):
+                fname_i = i - 1
+                break
+            depth += 1
+        elif x in (")", "]", "}"):
+            depth -= 1
+        elif x == "=" and depth == 0 and eq_i < 0:
+            eq_i = i
+    if d.kind == "func" or (d.kind == "object" and fname_i >= 0):
+        if fname_i < 0:
+            d.kind = "other"
+            return d
+        d.kind = "func"
+        d.name = t[fname_i]
+        close, dep = len(t) - 1, 0
+        for i in range(fname_i + 1, len(t)):
+            if t[i] == "(":
+                dep += 1
+            elif t[i] == ")":
+                dep -= 1
+                if dep == 0:
+                    close = i
+                    break
+        d.ret = join_type(t[:fname_i])
+        inner = t[fname_i + 2: close]
+        d.params = [p for p in (join_type(x) for x in split_top(inner, ","))
+                    if p not in ("", "void")]
+        return d
+
+    # object: initializer, dimensions, declarator name
+    for i, x in enumerate(t):
+        if x == "=":
+            d.init = " ".join(t[i + 1:])
+            t = t[:i]
+            break
+    dims, skip = [], False
+    for x in t:
+        if x == "[":
+            skip = True
+            dims.append("")
+            continue
+        if x == "]":
+            skip = False
+            continue
+        if skip:
+            dims[-1] += x
+            continue
+    d.dims = dims
+    clean = []
+    skip = False
+    for x in t:
+        if x == "[":
+            skip = True
+            continue
+        if x == "]":
+            skip = False
+            continue
+        if not skip:
+            clean.append(x)
+    if not clean or not IDENT.match(clean[-1]):
+        d.kind = "other"
+        return d
+    d.name = clean[-1]
+    d.base = join_type(clean[:-1])
+    d.stars = clean[:-1].count("*")
+    return d
+
+
+# --------------------------------------------------------------- project defs
+def parse_proto(s: str) -> tuple[str, tuple] | None:
+    """(return type, parameter types) from a prototype/definition header."""
+    t = toks(s)
+    if not t:
+        return None
+    depth, fi = 0, -1
+    for i, x in enumerate(t):
+        if x in ("(", "[", "{"):
+            if x == "(" and depth == 0 and i > 0 and IDENT.match(t[i - 1]):
+                fi = i - 1
+                break
+            depth += 1
+        elif x in (")", "]", "}"):
+            depth -= 1
+    if fi < 0:
+        return None
+    close, dep = len(t) - 1, 0
+    for i in range(fi + 1, len(t)):
+        if t[i] == "(":
+            dep += 1
+        elif t[i] == ")":
+            dep -= 1
+            if dep == 0:
+                close = i
+                break
+    ret = join_type(t[:fi])
+    params = tuple(p for p in (join_type(x) for x in split_top(t[fi + 2:close], ","))
+                   if p not in ("", "void"))
+    return ret, params
+
+
+def project_definitions() -> dict[str, tuple[str, tuple]]:
+    """name -> (return type, parameters) for every non-static function in src.
+
+    A cluster usually does not contain the definition of the callee two members
+    disagree about; the tree does. A matched unit's own definition is the same
+    authority a cluster definition has, so a conflict that cannot be settled
+    inside the cluster is settled against the tree instead of guessed.
+    """
+    out: dict[str, tuple[str, tuple]] = {}
+    pat = re.compile(r"(?m)^([A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;{}]*\))\s*\{")
+    for p in list(SRC.glob("*.c")) + list(SRC.glob("*.cp")):
+        _ingest(out, p, pat)
+    for d in sorted(SRC.iterdir()):
+        if not d.is_dir():
+            continue
+        for p in list(d.glob("*.c")) + list(d.glob("*.cp")):
+            _ingest(out, p, pat)
+    return out
+
+
+def _ingest(out, p: Path, pat) -> None:
+    try:
+        text = p.read_text(errors="replace")
+    except OSError:
+        return
+    for m in pat.finditer(text):
+        head = m.group(1)
+        if "static" in toks(head):
+            continue
+        sig = parse_proto(head)
+        if sig and m.group(2) not in out:
+            out[m.group(2)] = sig
+
+
+# --------------------------------------------------------------- reconciliation
+class Conflict:
+    __slots__ = ("cls", "symbol", "members", "seen", "winner", "resolution", "sev")
+
+    def __init__(self, cls, symbol, members, seen, winner, resolution):
+        self.cls, self.symbol, self.members, self.seen = cls, symbol, members, seen
+        self.winner, self.resolution = winner, resolution
+        self.sev = CLASSES[cls][1]
+
+    def as_dict(self) -> dict:
+        return {"class": self.cls, "name": CLASSES[self.cls][0], "sev": self.sev,
+                "symbol": self.symbol, "members": self.members, "seen": self.seen,
+                "winner": self.winner, "resolution": self.resolution}
+
+
+def obj_rank(d: Decl) -> tuple:
+    base = d.base.replace("*", "")
+    known = 0 if (base in PLACEHOLDER or not base) else 1
+    agg = 1 if (d.stars or d.dims) else 0
+    size = 4 if agg else SIZES.get(base, 4)
+    return (known, agg, size, len(d.dims))
+
+
+def func_rank(d: Decl) -> tuple:
+    unknown = sum(1 for p in d.params if p.replace("*", "").strip() in PLACEHOLDER)
+    return (0 if unknown else 1, len(d.params), 1 if d.ret else 0)
+
+
+def pick(decls: list[Decl], rank):
+    best = decls[0]
+    for d in decls[1:]:
+        if rank(d) > rank(best):
+            best = d
+    return best, [d for d in decls if d is not best]
+
+
+class Reconciler:
+    def __init__(self, members: list["Member"], project=None, prefs=None):
+        self.members = members
+        self.project = project or {}
+        self.prefs = prefs or {}
+        self.conflicts: list[Conflict] = []
+        self.ambiguous: list[str] = []
+        self.fatal = False
+        self.by_symbol: dict[str, dict] = {}
+        for m in members:
+            for d in m.decls:
+                if d.kind not in ("func", "object") or not d.name:
+                    continue
+                s = self.by_symbol.setdefault(d.name, {"defs": [], "decls": []})
+                (s["defs"] if is_definition(d) else s["decls"]).append(d)
+
+    def add(self, cls, symbol, members, seen, winner, resolution):
+        key = (cls, symbol, tuple(seen), winner)
+        if any((c.cls, c.symbol, tuple(c.seen), c.winner) == key for c in self.conflicts):
+            return
+        self.conflicts.append(Conflict(cls, symbol, members, seen, winner, resolution))
+        if CLASSES[cls][1] == "fatal":
+            self.fatal = True
+        if CLASSES[cls][1] == "search" and symbol not in self.ambiguous:
+            self.ambiguous.append(symbol)
+
+    def run(self) -> None:
+        for name, s in self.by_symbol.items():
+            try:
+                self.settle(name, s)
+            except Exception as exc:            # a parser gap must not look green
+                s["prototype"] = (s["defs"] or s["decls"] or [None])[0]
+                self.add("A1", name, [d.member for d in s["defs"] + s["decls"]],
+                         [d.sig() for d in s["defs"] + s["decls"]], "",
+                         f"reconciler error: {exc}")
+
+    def settle(self, name: str, s: dict) -> None:
+        defs, decls = s["defs"], s["decls"]
+        s["canon"] = None
+        s["prototype"] = None
+        if defs:
+            uniq: dict[str, list[Decl]] = {}
+            for d in defs:
+                uniq.setdefault(re.sub(r"\s+", " ", d.text.strip()), []).append(d)
+            if len(uniq) > 1:
+                self.add("D2", name, [d.member for d in defs],
+                         [d.sig() for d in defs], "",
+                         "refused: one symbol defined twice with different bodies")
+                s["prototype"] = defs[0]
+                return
+            keep = next(iter(uniq.values()))[0]
+            s["canon"] = keep
+            if len(defs) > 1:
+                collapse = not text_sensitive(keep)
+                self.add("D1", name, [d.member for d in defs], [keep.sig()],
+                         keep.member,
+                         f"identical definition in {len(defs)} member(s): "
+                         f"{'collapsed to one' if collapse else 'kept per member, renamed'}")
+                s["dedupe"] = collapse
+                s["dup_defs"] = [d for d in defs if d is not keep]
+            for d in decls:
+                if d.static and not keep.static and keep.kind == "func":
+                    self.add("S1", name, [d.member, keep.member],
+                             [d.sig(), keep.sig()], "",
+                             "refused: static declaration, global definition")
+                    continue
+                if d.key() == keep.key():
+                    continue
+                self.add("F1", name, [d.member, keep.member],
+                         [d.sig(), keep.sig()], keep.member,
+                         f"definition wins: {keep.sig()}")
+            s["prototype"] = keep
+            return
+        if not decls:
+            return
+        if len({d.static for d in decls}) > 1:
+            self.add("S1", name, [d.member for d in decls],
+                     [d.sig() for d in decls], "",
+                     "refused: static in one member, global in another")
+            s["prototype"] = decls[0]
+            return
+        rank = func_rank if decls[0].kind == "func" else obj_rank
+        best, losers = pick(decls, rank)
+        # a definition elsewhere in the tree outranks a ranking
+        if decls[0].kind == "func" and name in self.project:
+            want = self.project[name]
+            agrees = [d for d in decls if (d.ret, tuple(d.params)) == want]
+            if agrees:
+                if best is not agrees[0]:
+                    self.add("F3", name, [d.member for d in decls],
+                             [d.sig() for d in decls], agrees[0].member,
+                             f"tree definition wins: {want[0]} {name}({', '.join(want[1])})")
+                best, losers = agrees[0], [d for d in decls if d is not agrees[0]]
+            else:
+                self.add("F3", name, [d.member for d in decls],
+                         [d.sig() for d in decls], "",
+                         f"tree defines {want[0]} {name}({', '.join(want[1])}); "
+                         f"no member agrees, kept {best.sig()}")
+        alt = self.prefs.get(name)
+        if alt is not None and 0 <= alt < len(decls):
+            best = decls[alt]
+            losers = [d for d in decls if d is not best]
+        for d in losers:
+            if d.key() == best.key():
+                continue
+            self.classify(best, d)
+        s["prototype"] = best
+
+    def classify(self, best: Decl, d: Decl) -> None:
+        if best.kind == "object" and d.kind == "object":
+            bb, db = best.base.replace("*", ""), d.base.replace("*", "")
+            if bb not in PLACEHOLDER and db in PLACEHOLDER:
+                cls, why = "O1", "typed declaration wins over a placeholder"
+            elif bb == db and (bool(d.dims) or d.stars) != (bool(best.dims) or best.stars):
+                cls, why = "O2", "largest extent wins (array/pointer over scalar)"
+            elif bb != db:
+                cls, why = "O3", "larger base type wins"
+            elif d.section != best.section or d.const != best.const:
+                cls, why = "O4", "qualifier/section disagreement kept on the winner"
+            else:
+                cls, why = "A1", "equal rank, different spelling"
+        else:
+            if func_rank(best) > func_rank(d):
+                cls, why = "F2", "more completely typed prototype wins"
+            else:
+                cls, why = "A1", "equal rank: the byte verdict decides"
+        self.add(cls, best.name, [d.member, best.member], [d.sig(), best.sig()],
+                 best.member, f"{why}: {best.sig()}")
+
+
+def is_definition(d: Decl) -> bool:
+    if d.kind == "func":
+        return d.text.rstrip().endswith("}")
+    return d.kind == "object" and bool(d.init) and d.storage != "extern"
+
+
+def text_sensitive(d: Decl) -> bool:
+    """Does the definition's own placement in `.text` carry bytes we must keep?
+
+    A duplicate that emits code or an explicitly `.text`-pinned blob keeps one
+    copy per member (renamed), because the members' concatenated `.text` is the
+    reference. A duplicate that only emits data collapses to one copy, which is
+    what the original translation unit had.
+    """
+    if d.section:
+        return d.section == ".text"
+    return d.kind == "func"
+
+
+class Member:
+    def __init__(self, module: str, stem: str, path: Path | None):
+        self.module, self.stem, self.path = module, stem, path
+        self.text = path.read_text(errors="replace") if path and path.is_file() else ""
+        self.decls: list[Decl] = []
+        self.pp_includes: list[str] = []
+        self.pp_other: list[str] = []
+        self.types: list[Decl] = []
+        # The member's items in source order, so a definition keeps the comment
+        # that documents it. Declaration items are dropped from the body (they
+        # are hoisted once) but everything else stays where it was.
+        self.seq: list[tuple[str, object]] = []
+        if self.text:
+            self.parse()
+
+    def parse(self) -> None:
+        for i, (kind, text) in enumerate(scan_items(self.text)):
+            if kind == "pp":
+                (self.pp_includes if re.match(r"#\s*include\b", text)
+                 else self.pp_other).append(text)
+                continue
+            if kind == "comment":
+                self.seq.append(("comment", text))
+                continue
+            d = analyse(self.stem, i, kind, text)
+            if d.is_type:
+                self.types.append(d)
+                self.seq.append(("type", d))
+                continue
+            if d.kind in ("func", "object"):
+                self.decls.append(d)
+                self.seq.append(("def" if is_definition(d) else "decl", d))
+                continue
+            self.seq.append(("other", text))
+
+
+# --------------------------------------------------------------------- emission
+def mentions(text: str, name: str) -> bool:
+    return re.search(r"\b%s\b" % re.escape(name), text) is not None
+
+
+def needs_prototype(members: list[Member], canon: Decl) -> bool:
+    """Would a member see the definition before it uses it?"""
+    owner = next((i for i, m in enumerate(members) if canon in m.decls), len(members))
+    for i, m in enumerate(members):
+        if i > owner:
+            continue
+        for kind, item in m.seq:
+            if kind in ("comment", "type"):
+                continue
+            if item is canon:
+                continue
+            text = item.text if kind in ("decl", "def") else item
+            if mentions(text, canon.name):
+                return True
+    return False
+
+
+def decl_text(d: Decl) -> str:
+    """Render the winning declaration of a symbol as one C declaration."""
+    attrs = (" ".join(d.attrs) + " ") if d.attrs else ""
+    if d.kind == "func":
+        storage = "static " if d.static else ""
+        params = ", ".join(d.params) if d.params else "void"
+        return f"{attrs}{storage}{d.ret} {d.name}({params});"
+    storage = "static " if d.static else "extern "
+    qual = "const " if d.const else ""
+    dims = "".join(f"[{x}]" for x in d.dims)
+    return f"{attrs}{storage}{qual}{d.base}{'*' * d.stars} {d.name}{dims};"
+
+
+def emit(members: list[Member], rc: Reconciler, header: str = "") -> str:
+    out: list[str] = []
+    if header:
+        out.extend(header.rstrip().splitlines())
+        out.append("")
+    seen: set[str] = set()
+    for m in members:
+        for inc in m.pp_includes:
+            key = re.sub(r"\s+", " ", inc)
+            if key not in seen:
+                seen.add(key)
+                out.append(inc)
+    out.append("")
+    for m in members:
+        for pp in m.pp_other:
+            key = re.sub(r"\s+", " ", pp)
+            if key not in seen:
+                seen.add(key)
+                out.append(pp)
+    if any(not re.match(r"#\s*include\b", p) for m in members for p in m.pp_other):
+        out.append("")
+    for m in members:
+        for d in m.types:
+            key = re.sub(r"\s+", " ", d.text)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(d.text)
+            out.append("")
+
+    order: list[str] = []
+    for m in members:
+        for d in m.decls:
+            if d.name and d.name not in order:
+                order.append(d.name)
+    hoisted: list[str] = []
+    for name in order:
+        s = rc.by_symbol.get(name)
+        if not s or s.get("prototype") is None:
+            continue
+        proto = s["prototype"]
+        if s.get("canon") is not None:
+            if proto.kind != "func" or not needs_prototype(members, s["canon"]):
+                continue
+        hoisted.append(decl_text(proto))
+    if hoisted:
+        out.extend(hoisted)
+        out.append("")
+
+    renamed: dict[str, int] = {}
+    for m in members:
+        for kind, item in m.seq:
+            if kind in ("comment", "other"):
+                out.append(item)
+                out.append("")
+                continue
+            if kind == "type":
+                continue        # already hoisted, identical text deduped
+            if kind == "decl":
+                continue        # hoisted, one per symbol
+            d = item
+            s = rc.by_symbol.get(d.name) or {}
+            if s.get("dedupe") and d is not s.get("canon"):
+                continue
+            text = d.text
+            if s.get("dedupe") is False and d is not s.get("canon"):
+                renamed[d.name] = renamed.get(d.name, 1) + 1
+                text = re.sub(r"\b%s\b" % re.escape(d.name),
+                              f"{d.name}_{renamed[d.name]}", text)
+            out.append(text)
+            out.append("")
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
+    return text
+
+
+# ----------------------------------------------------------------------- verify
+def retail_text(module: str, stem: str) -> bytes:
+    import tu_join as TJ
+    p = TJ.retail_obj(module, stem)
+    return M.section_bytes(p).get(".text", b"") if p.is_file() else b""
+
+
+def score_members(units: list[str], source: Path, compiler: str, flags: list[str],
+                  tag: str = "tu") -> dict:
+    """Compile the joined source and compare per member against retail's `.text`."""
+    module = units[0].rpartition(":")[0] or "main"
+    stems = [u.rpartition(":")[2] for u in units]
+    texts = [retail_text(module, s) for s in stems]
+    want = b"".join(texts)
+    obj = OUT / "obj" / f"{module}__{stems[0]}_{tag}.o"
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    ok, log = M.build(source, obj, compiler, flags)
+    if not ok:
+        return {"compiled": False, "all_exact": False, "exact": 0,
+                "total": len(stems), "members": [], "log": (log or "")[-4000:]}
+    got = M.section_bytes(obj).get(".text", b"")
+    off, exact, rows = 0, 0, []
+    for stem, w in zip(stems, texts):
+        mine = got[off:off + len(w)]
+        same = mine == w
+        exact += 1 if same else 0
+        n = sum(1 for x, y in zip(mine, w) if x == y)
+        rows.append({"unit": stem, "bytes": len(w),
+                     "pct": 100.0 if same else round(100.0 * n / max(1, len(w)), 2),
+                     "exact": same})
+        off += len(w)
+    return {"compiled": True, "members": rows, "exact": exact, "total": len(stems),
+            "text_len": len(got), "want_len": len(want),
+            "all_exact": exact == len(stems) and len(got) == len(want),
+            "extra_sections": sorted(k for k in M.section_bytes(obj)
+                                     if k not in (".text",))}
+
+
+# -------------------------------------------------------------------- driving
+def source_of(module: str, stem: str) -> Path | None:
+    d = SRC if module == "main" else SRC / module
+    for ext in (".c", ".cp"):
+        p = d / f"{stem}{ext}"
+        if p.is_file():
+            return p
+    return None
+
+
+def cluster_members(name: str) -> list[str]:
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    row = con.execute("select * from tu_cluster where cluster=?", (name,)).fetchone()
+    if row is None:
+        for r in con.execute("select * from tu_cluster"):
+            if any(name in u for u in json.loads(r["units"])):
+                row = r
+                break
+    return json.loads(row["units"]) if row else []
+
+
+def recipe(units: list[str]) -> tuple[str, list[str], list[str]]:
+    """(compiler, flags, per-member recipes) for the TU.
+
+    One compiler/flag recipe belonged to the whole TU, not to a unit: two members
+    carrying different recipes is an artefact of matching them alone, so it is
+    reported as R1 rather than averaged.
+    """
+    mw = json.loads((CONF / "unit_mw.json").read_text())
+    flags = json.loads((CONF / "unit_flags.json").read_text())
+    rows = []
+    for u in units:
+        _module, _, stem = u.rpartition(":")
+        c = mw.get(stem) or mw.get(u) or ""
+        f = flags.get(stem) or flags.get(u) or []
+        rows.append((u, c, f))
+    comp = next((c for _u, c, _f in rows if c), "GC/2.6")
+    fl = next((f for _u, _c, f in rows if f), ["-O4,p"])
+    return comp, list(fl), [f"{u}: {c or '-'} {' '.join(f) or '-'}" for u, c, f in rows]
+
+
+def recipe_candidates(units: list[str]) -> list[tuple[str, list[str]]]:
+    """Every recipe a member was matched with, then the module's build recipe."""
+    mw = json.loads((CONF / "unit_mw.json").read_text())
+    flags = json.loads((CONF / "unit_flags.json").read_text())
+    out: list[tuple[str, list[str]]] = []
+    seen: set = set()
+    for u in units:
+        module, _, stem = u.rpartition(":")
+        c = mw.get(stem) or mw.get(u) or ""
+        f = flags.get(stem) or flags.get(u) or []
+        key = (c, tuple(f))
+        if key not in seen and (c or f):
+            seen.add(key)
+            out.append((c or "GC/2.6", list(f)))
+    module = units[0].rpartition(":")[0] or "main"
+    for c, f in (("GC/2.6", ["-O4,p"]),
+                 ("GC/1.3.2", ["-O4,p", "-sdata", "0", "-sdata2", "0"])):
+        key = (c, tuple(f))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((c, list(f)))
+    return out
+
+
+def merge(units: list[str], project=None, prefs=None, header: str = ""):
+    members, missing = [], []
+    for u in units:
+        module, _, stem = u.rpartition(":")
+        p = source_of(module or "main", stem)
+        if p is None:
+            missing.append(u)
+        else:
+            members.append(Member(module or "main", stem, p))
+    rc = Reconciler(members, project, prefs)
+    rc.run()
+    text = emit(members, rc, header)
+    info = {"missing": missing, "conflicts": [c.as_dict() for c in rc.conflicts],
+            "fatal": rc.fatal, "ambiguous": rc.ambiguous,
+            "members": [m.stem for m in members]}
+    return text, info
+
+
+def summarise(conflicts: list[dict]) -> dict:
+    out: dict[str, int] = {}
+    for c in conflicts:
+        out[c["class"]] = out.get(c["class"], 0) + 1
+    return out
+
+
+def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
+                  search: bool, compiler: str = "", flags=None, project=None,
+                  header: str = "", write_splits: bool = False) -> dict:
+    comp, fl, recipes = recipe(units)
+    cands = [] if compiler or flags else recipe_candidates(units)
+    if compiler:
+        cands = [(compiler, list(flags or fl))]
+    elif flags:
+        cands = [(comp, list(flags))]
+    text, info = merge(units, project, None, header)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = units[0].rpartition(":")[2]
+    src = out_dir / f"{stem}.c"
+    src.write_text(text)
+    report = {"cluster": cluster, "units": units, "source": str(src),
+              "recipes": recipes, "missing": info["missing"],
+              "fatal": info["fatal"], "conflicts": info["conflicts"],
+              "classes": summarise(info["conflicts"]),
+              "recipe_conflict": len({r.split(" ", 1)[1] for r in recipes}) > 1}
+    if not do_score:
+        return report
+    # One compiler/flag recipe belonged to the whole TU. Try every recipe a
+    # member was matched with before settling: a disagreement is an artefact of
+    # matching the members alone.
+    best_score, best_recipe = None, None
+    for c, f in cands:
+        s = score_members(units, src, c, f)
+        if best_score is None or (s.get("exact", -1), -len(s.get("extra_sections") or [])) > \
+                (best_score.get("exact", -1), -len(best_score.get("extra_sections") or [])):
+            best_score, best_recipe = s, (c, f)
+        if s.get("all_exact"):
+            best_score, best_recipe = s, (c, f)
+            break
+    score = best_score
+    comp, fl = best_recipe
+    report.update({"score": score, "compiler": comp, "flags": fl,
+                   "recipes_tried": [f"{c} {' '.join(f)}" for c, f in cands]})
+    if search and score.get("compiled") and not score.get("all_exact") \
+            and info["ambiguous"]:
+        variants: list[dict] = []
+        for sym in info["ambiguous"][:3]:
+            variants.append({sym: 1})
+        if len(info["ambiguous"]) <= 3:
+            for combo in itertools.product([0, 1], repeat=len(info["ambiguous"])):
+                if any(combo):
+                    variants.append({s: c for s, c in zip(info["ambiguous"], combo)})
+        tried = []
+        for n, prefs in enumerate(variants, 1):
+            t2, i2 = merge(units, project, prefs, header)
+            v = out_dir / f"{stem}_v{n}.c"
+            v.write_text(t2)
+            s2 = score_members(units, v, comp, fl, tag=f"v{n}")
+            tried.append({"prefs": prefs, "src": str(v), "exact": s2.get("exact"),
+                          "all_exact": s2.get("all_exact")})
+            if s2.get("all_exact"):
+                src.write_text(t2)
+                report.update({"source": str(src), "score": s2,
+                               "conflicts": i2["conflicts"],
+                               "classes": summarise(i2["conflicts"]),
+                               "search": {"won": prefs, "tried": tried}})
+                break
+        report.setdefault("search", {"won": None, "tried": tried})
+    if write_splits:
+        import tu_join as TJ
+        name = f"tu_{stem}"
+        rc = TJ.join(units, name, True, True)
+        report["join"] = {"name": name, "rc": rc}
+    return report
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS tu_decl (
+    cluster TEXT PRIMARY KEY, module TEXT NOT NULL, units INTEGER NOT NULL,
+    conflicts INTEGER NOT NULL, merged INTEGER NOT NULL, exact INTEGER NOT NULL,
+    all_exact INTEGER NOT NULL, fatal INTEGER NOT NULL, missing INTEGER NOT NULL,
+    classes TEXT NOT NULL, source TEXT, ts REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS tu_decl_conflict (
+    cluster TEXT NOT NULL, cls TEXT NOT NULL, symbol TEXT NOT NULL,
+    members TEXT NOT NULL, seen TEXT NOT NULL, winner TEXT NOT NULL,
+    resolution TEXT NOT NULL, sev TEXT NOT NULL, ts REAL NOT NULL);
+"""
+
+
+def record(report: dict) -> None:
+    con = sqlite3.connect(DB)
+    con.executescript(SCHEMA)
+    now = time.time()
+    s = report.get("score") or {}
+    con.execute("INSERT OR REPLACE INTO tu_decl VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (report["cluster"], report["units"][0].rpartition(":")[0] or "main",
+                 len(report["units"]), len(report["conflicts"]),
+                 0 if report["fatal"] else 1, s.get("exact", 0),
+                 1 if s.get("all_exact") else 0, 1 if report["fatal"] else 0,
+                 len(report.get("missing") or []),
+                 json.dumps(report["classes"]), report["source"], now))
+    con.execute("DELETE FROM tu_decl_conflict WHERE cluster=?", (report["cluster"],))
+    for c in report["conflicts"]:
+        con.execute("INSERT INTO tu_decl_conflict VALUES (?,?,?,?,?,?,?,?,?)",
+                    (report["cluster"], c["class"], c["symbol"],
+                     json.dumps(c["members"]), json.dumps(c["seen"]),
+                     c["winner"], c["resolution"], c["sev"], now))
+    con.commit()
+
+
+def show(report: dict) -> None:
+    print(f"{report['cluster']}: {len(report['units'])} member(s) -> {report['source']}")
+    if report.get("missing"):
+        print(f"  no source: {', '.join(report['missing'])}")
+    if report.get("recipe_conflict"):
+        print("  R1 recipe disagreement:")
+        for r in report["recipes"]:
+            print(f"     {r}")
+    for c in report["conflicts"]:
+        print(f"  {c['class']:2s} {c['sev']:6s} {c['symbol']:22s} "
+              f"{' | '.join(c['seen'])} -> {c['winner'] or '(refused)'}"
+              f"  [{c['resolution']}]")
+    s = report.get("score")
+    if s is None:
+        return
+    if not s.get("compiled"):
+        print("  COMPILE FAIL")
+        for line in (s.get("log") or "").splitlines()[-14:]:
+            print("     " + line)
+        return
+    for r in s["members"]:
+        print(f"  {r['unit']:28s} {r['bytes']:5d}B  "
+              f"{'exact' if r['exact'] else str(r['pct']) + '%'}")
+    print("  joined TU: " + ("EXACT" if s["all_exact"] else
+                            f"{s['exact']}/{s['total']} exact "
+                            f"({s['text_len']}B vs {s['want_len']}B)"))
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cluster", help="cluster name or any member unit")
+    ap.add_argument("--units", help="comma-separated unit list")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--compiler", default="")
+    ap.add_argument("--flags", default="")
+    ap.add_argument("--score", action="store_true")
+    ap.add_argument("--search", action="store_true")
+    ap.add_argument("--write-splits", action="store_true")
+    ap.add_argument("--sweep", action="store_true")
+    ap.add_argument("--module", default="")
+    ap.add_argument("--matched-only", action="store_true")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--no-project", action="store_true")
+    ap.add_argument("--db", action="store_true")
+    ap.add_argument("--json", default="")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args(argv)
+
+    project = {} if a.no_project else project_definitions()
+
+    if a.sweep:
+        con = sqlite3.connect(DB)
+        rows = con.execute("select cluster, units, unmatched from tu_cluster "
+                           "where json_array_length(units)>1").fetchall()
+        work = []
+        for cluster, units, un in rows:
+            us = json.loads(units)
+            if a.module and not cluster.startswith(a.module + ":"):
+                continue
+            if a.matched_only and un:
+                continue
+            if any(u.rpartition(":")[2].startswith("tu_") for u in us):
+                continue
+            work.append((cluster, us))
+        work.sort(key=lambda w: -len(w[1]))
+        if a.limit:
+            work = work[: a.limit]
+        reports = []
+        for cluster, us in work:
+            rep = write_cluster(cluster, us, OUT / "sweep", a.score, a.search,
+                                a.compiler, a.flags.split() if a.flags else None,
+                                project)
+            reports.append(rep)
+            if a.db:
+                record(rep)
+            if not a.quiet:
+                show(rep)
+        ok = [r for r in reports if (r.get("score") or {}).get("all_exact")]
+        merged = [r for r in reports if not r["fatal"]]
+        print(f"\n{len(reports)} clusters: merged {len(merged)}, "
+              f"byte-exact {len(ok)}, refused {len(reports) - len(merged)}")
+        agg: dict[str, int] = {}
+        for r in reports:
+            for k, v in r["classes"].items():
+                agg[k] = agg.get(k, 0) + v
+        for k in sorted(agg):
+            print(f"  {k:3s} {CLASSES[k][0]:22s} {agg[k]:5d}")
+        if a.json:
+            Path(a.json).write_text(json.dumps(reports, indent=1))
+        return 0
+
+    if a.units:
+        units = [u if ":" in u else f"{a.module or 'main'}:{u}"
+                 for u in a.units.split(",")]
+        cluster = a.cluster or units[0]
+    else:
+        units = cluster_members(a.cluster or "")
+        cluster = a.cluster or ""
+    if not units:
+        ap.error("give --cluster or --units")
+    out = Path(a.out) if a.out else OUT / re.sub(r"[^\w.]", "_", cluster)
+    header = (f"/* {cluster}: one translation unit, reconciled by tools/tu_decls.py.\n"
+              f" * The members were reconstructed separately and disagreed about the\n"
+              f" * world they shared; this file carries one declaration per symbol,\n"
+              f" * decided by definition > tree definition > typed > larger extent.\n"
+              f" * The per-member byte verdict below is the proof. */")
+    rep = write_cluster(cluster, units, out, a.score, a.search, a.compiler,
+                        a.flags.split() if a.flags else None, project, header,
+                        a.write_splits)
+    if not a.quiet:
+        show(rep)
+    if a.db:
+        record(rep)
+    if a.json:
+        Path(a.json).write_text(json.dumps(rep, indent=1))
+    if rep["fatal"]:
+        return 3
+    if a.score and not (rep.get("score") or {}).get("all_exact"):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

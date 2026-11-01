@@ -181,14 +181,18 @@ def one(job: dict) -> list[tuple]:
             if broke:
                 break
             for flags in flagsets:
-                ok, _log = M.build(src, obj, cc, flags)
+                ok, _log, flags = M.build_like_install(src, obj, cc, flags, retail)
                 if not ok:
-                    # A body that does not compile under this compiler will not compile
-                    # under another one either; record it so later tiers skip it.
+                    # Record the non-compile so later tiers skip the body. Tier 1 also stops
+                    # here: the point of that pass is breadth of bodies, and a body that
+                    # fails the project's default compiler is not worth 21 more spawns.
+                    # Tier 2 is the pass where the compiler itself is the variable, so it
+                    # keeps going - MWCC versions differ in which constructs they accept.
                     rows.append((unit, sha, str(src), cc, " ".join(flags), -1.0,
                                  0, len(rt_bytes), 0, tier, 0.0))
-                    broke = True
-                    break
+                    if tier == 1:
+                        broke = True
+                        break
                 cand_text = text_of(obj, "c")
                 pct, diff = word_pct(cand_text, rt_bytes)
                 rows.append((unit, sha, str(src), cc, " ".join(flags), pct,
@@ -229,7 +233,7 @@ def main(argv: list[str]) -> int:
     allb = bodies(args.index, args.module)
 
     jobs = []
-    for unit, size in queue:
+    for unit, size, _blocker in queue:
         cands = allb.get(unit, [])
         if not cands:
             continue

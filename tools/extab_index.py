@@ -43,10 +43,20 @@ create index cand_sha on cand(sha);
 """
 
 
+MOD_PREFIX = re.compile(r"^(m[0-9a-z]+?)__?(.+)$")
+
+
 def keys_for(path: Path, text: str) -> set[str]:
     keys: set[str] = set()
     stem = path.stem
     keys.add(stem)
+    # The recall lanes spell a REL unit's body `mb05__fn_17_A374.c` while the queue calls
+    # the unit `fn_17_A374`. Without stripping the module prefix those bodies are indexed
+    # under a key no unit has, which is why REL coverage of this index was ~2 bodies/unit
+    # against ~400 for main.
+    m = MOD_PREFIX.match(stem)
+    if m:
+        keys.add(m.group(2))
     for m in FN_IN_NAME.finditer(stem):
         keys.add(m.group(1).upper())
     # Bodies written under a generic name still name the symbol they came from.

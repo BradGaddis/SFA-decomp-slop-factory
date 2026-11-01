@@ -78,7 +78,49 @@ FLAGSETS = [
     ["-O3,p"],
     ["-O2,p"],
 ]
+# Flag sets that a default sweep can never reach. Measured this session:
+# `-fp_contract off` is a PER-UNIT recipe (retail separates fmuls/fadds/fsubs, the
+# project default fuses them, capping a body at 47.69%), and a body that needs
+# `-opt nopeephole` scores under the 40% probe floor and used to be dropped before
+# the flag set that matches it was ever tried. `--widen` adds them to both the probe
+# cascade and the full matrix; the default matrix is unchanged, because widening it
+# for every unit costs compiles on units that never need it.
+WIDE_FLAGSETS = [
+    ["-O4,p", "-fp_contract", "off"],
+    ["-O4,p", "-opt", "nopeephole"],
+    ["-O4,p", "-fp_contract", "off", "-sdata", "0", "-sdata2", "0"],
+    ["-O4,p", "-fp_contract", "off", "-opt", "nopeephole"],
+    ["-O3,p", "-fp_contract", "off"],
+]
+LEGACY = ("GC/1.0", "GC/1.1", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n")
+MODERN = ("GC/1.3", "GC/1.3.2", "GC/1.3.2r", "GC/2.0", "GC/2.0p1", "GC/2.5",
+          "GC/2.6", "GC/2.7", "GC/3.0a3", "GC/3.0a3.2", "GC/3.0a3.3", "GC/3.0a3.4",
+          "GC/3.0a3p1", "GC/3.0a5", "GC/3.0a5.2")
+
 ASM_DEF = re.compile(r"^\s*(?:static\s+)?asm\s+(?:static\s+)?void\s+(\w+)\s*\(", re.M)
+
+
+def narrow_compilers(compilers: list[str], asm: Path) -> tuple[list[str], str]:
+    """Cut the compiler list from the prologue idiom, which dates a TU for free.
+
+    Measured: `stfd` next to `psq_st` means GC/1.3 or later, a bare `stfd` means
+    GC/1.2.5n or earlier, and `_savegpr_`/`_restgpr_` means 1.3+ while `stmw`/`lmw`
+    means 1.2.5n or earlier. One read of the split asm replaces a 20-compiler sweep
+    on every unit whose idiom is decisive, which is most of them.
+    """
+    try:
+        text = asm.read_text()
+    except OSError:
+        return compilers, "no asm"
+    modern = "psq_st" in text or "_savegpr_" in text or "_restgpr_" in text
+    legacy = "stmw" in text or "lmw " in text
+    if modern and not legacy:
+        keep = [c for c in compilers if c in MODERN]
+        return (keep or compilers), "modern (psq_st/_savegpr)"
+    if legacy and not modern:
+        keep = [c for c in compilers if c in LEGACY]
+        return (keep or compilers), "legacy (stmw/lmw)"
+    return compilers, "undated"
 
 
 def name_keys(path: Path) -> list[str]:
@@ -288,6 +330,13 @@ def main(argv: list[str]) -> int:
                     default=["GC/1.0", "GC/1.2.5n", "GC/1.3", "GC/2.6", "GC/2.7",
                              "GC/3.0a3"],
                     help="cheap compiler subset every source must clear --probe-min on")
+    ap.add_argument("--widen", action="store_true",
+                    help="also try -fp_contract off and -opt nopeephole sets, in the probe "
+                         "and in the full matrix (a body needing either used to be dropped "
+                         "by the 40%% probe floor)")
+    ap.add_argument("--narrow-compilers", action="store_true",
+                    help="drop compilers the unit's prologue idiom rules out "
+                         "(psq_st/_savegpr => 1.3+, stmw/lmw => 1.2.5n or earlier)")
     ap.add_argument("--probe-min", type=float, default=90.0,
                     help="text pct a source must reach under the probe before the full "
                          "matrix is spent on it (0 disables the cascade)")
@@ -335,9 +384,12 @@ def main(argv: list[str]) -> int:
         if a.probe_min > 0:
             both = [["-O4,p"], ["-O4,p", "-schedule", "off"],
                     ["-O4,p", "-sdata", "0", "-sdata2", "0"]]
+            wide = both + (WIDE_FLAGSETS if a.widen else [])
             probe = [(a.probe_compilers[:1], both, max(40.0, a.probe_min - 30.0)),
-                     (a.probe_compilers, both, a.probe_min)]
+                     (a.probe_compilers, wide, a.probe_min)]
         flagsets = FLAGSETS[: a.flagsets]
+        if a.widen:
+            flagsets = flagsets + WIDE_FLAGSETS
         if a.schedule_off:
             # schedule-off first: `try_unit` skips the rest of a compiler's matrix once a
             # build measures under 40%, so a recipe that only matches unscheduled must be
@@ -347,9 +399,16 @@ def main(argv: list[str]) -> int:
                 ["-O4,p", "-sdata", "0", "-sdata2", "0", "-schedule", "off"],
                 ["-O4,p", "-opt", "nopeephole", "-schedule", "off"],
             ] + flagsets
+        compilers = a.compilers
+        if a.narrow_compilers:
+            asm = M.unit_paths(r["module"], r["name"])["asm"]
+            compilers, why = narrow_compilers(compilers, asm)
+            if why not in ("undated", "no asm"):
+                print(f"  {r['module']}:{r['name']} narrowed to {len(compilers)} compilers "
+                      f"({why})", flush=True)
         return try_unit(r["module"], r["name"], srcs,
                         M.unit_paths(r["module"], r["name"])["retail"],
-                        a.compilers, flagsets, probe, a.probe_min)
+                        compilers, flagsets, probe, a.probe_min)
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for res, rows_ in ex.map(work, todo):
