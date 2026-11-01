@@ -509,7 +509,7 @@ s32 FNNAME(Ctx *ctx, Obj *obj) {
 
     PEEK();
     if ((s32)w < 0) {
-        obj->sgn = (w >> 29) & 1;
+        obj->sgn = (w >> 30) & 1;
         obj->val = 1;
         obj->op = 0;
         obj->bits = 2;
