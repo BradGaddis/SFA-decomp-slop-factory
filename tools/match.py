@@ -121,6 +121,27 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
+# A Metrowerks invocation that has not finished in this long is wedged, not slow: a
+# compile is 1-5 s and the slowest measured whole-image link under three concurrent
+# spinners was 135 s. Without a ceiling the compile path is worse than slow - it is a
+# project-wide stall, because every other lane queues on the same lock while one
+# spinning mwcc holds it (measured: an install blocked in locks_lock_inode_wait for 17
+# minutes). A timeout turns that into a named failure at the step that caused it.
+TOOL_TIMEOUT = int(os.environ.get("SFA_TOOL_TIMEOUT", "600"))
+
+
+def _run_tool(cmd: list[str], **kw) -> subprocess.CompletedProcess:
+    """`run` with a ceiling: exit 124 and a reason instead of a stranded lock."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=TOOL_TIMEOUT, **kw)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(
+            cmd, 124, "", f"timed out after {TOOL_TIMEOUT}s: {' '.join(cmd[:3])} ... "
+                          f"(a Metrowerks tool this slow has wedged; tools/comment_fix.py "
+                          f"--check <obj> is the first thing to look at)")
+
+
+
 TABLE_DATA_CACHE: dict[str, str] = {}
 
 
@@ -528,12 +549,12 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
     par_root = os.environ.get("MWCC_TMP", "")
     if par_root:
         os.makedirs(par_root, exist_ok=True)
-        proc = run(cmd, env=dict(os.environ, TMPDIR=_thread_tmp(par_root)))
+        proc = _run_tool(cmd, env=dict(os.environ, TMPDIR=_thread_tmp(par_root)))
     else:
         lock_path = TOOLS / ".wibo.lock"
         with open(lock_path, "a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            proc = run(cmd)
+            proc = _run_tool(cmd)
             fcntl.flock(lock, fcntl.LOCK_UN)
     log = proc.stdout + proc.stderr
     ok = proc.returncode == 0 and obj.is_file()

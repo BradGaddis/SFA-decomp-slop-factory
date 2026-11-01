@@ -36,6 +36,10 @@ build/
 #     fetched at setup time, the reference is committed in README, not the bytes)
 tools/*
 !tools/*.py
+# Shell wrappers the generated build.ninja invokes are authored source too: an
+# ignored tools/wibo_private.sh means a fresh checkout's link rule calls a file that
+# is not in the repository.
+!tools/*.sh
 # The MCP server is authored source. tools/* ignores the fetched toolchain
 # binaries; without this exception the whole directory stays invisible to git.
 !tools/mcp/
