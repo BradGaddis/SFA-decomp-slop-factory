@@ -483,6 +483,11 @@ def discover_main_units() -> List[Object]:
             retail_path = f"build/{config.version}/obj/{cfile.stem}.o"
             postprocess = (postprocess or "") + (
                 f" && $python tools/link_alias.py {obj_path} {retail_path}")
+            # A reference to `A+4` where retail names the split label at that address
+            # compares unequal to retail's relocation and cannot be expressed by a
+            # symbol rename; the tool rewrites the entry and proves the address.
+            postprocess = postprocess + (
+                f" && $python tools/reloc_offset_alias.py {obj_path} {retail_path}")
             postprocess = postprocess + f" && $python tools/autopost.py {obj_path}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
@@ -516,10 +521,21 @@ def discover_main_units() -> List[Object]:
                           (f" && {UNIT_POST[key]}" if key in UNIT_POST else
                            (f" && {UNIT_POST[cfile.stem]}"
                             if cfile.stem in UNIT_POST else "")))
+                         # A registered data-unit post step (same-section relocation repoint,
+                         # dtk symbol rename) still has to run after the automatic data_fix;
+                         # the auto-unit branch above only supplies data_fix itself.
+                         + (f" && {(UNIT_POST.get(key) or UNIT_POST.get(cfile.stem))}"
+                            if re.match(
+                                r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
+                                cfile.stem)
+                            and (UNIT_POST.get(key) or UNIT_POST.get(cfile.stem)) else "")
                          + ("" if re.match(
                              r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
                              cfile.stem) else
                             f" && $python tools/link_alias.py "
+                            f"build/{config.version}/{module}/src/{cfile.stem}.o "
+                            f"build/{config.version}/{module}/obj/{cfile.stem}.o"
+                            f" && $python tools/reloc_offset_alias.py "
                             f"build/{config.version}/{module}/src/{cfile.stem}.o "
                             f"build/{config.version}/{module}/obj/{cfile.stem}.o"
                             f" && $python tools/autopost.py "
@@ -600,6 +616,18 @@ try:
     import subprocess as _sp
     _sp.run([sys.executable, "tools/lcf_sdata.py", "--apply"], check=False,
             capture_output=True)
+    # mwld aligns a section's start but not its end, so the linked image packed the
+    # sections 4 or 8 bytes apart while retail's own link padded every section to 0x20
+    # (every retail DOL section size and start is a multiple of 0x20). The ldscript dtk
+    # generates from splits.txt cannot carry that: dtk needs the smaller `align:` to
+    # accept splits that start mid-section. Raise the alignment in the generated DOL
+    # linker script instead, which moves the sections to retail's addresses without
+    # touching the split. Fails loudly: without it every section address after .init is
+    # short and every REL's relocation addends are wrong.
+    _align = _sp.run([sys.executable, "tools/lcf_align.py", "--apply"],
+                     capture_output=True, text=True)
+    if _align.returncode != 0:
+        sys.exit("lcf_align failed: " + (_align.stderr.strip() or _align.stdout.strip()))
     # mwldeppc discards a section that is built from source, unreferenced inside its own
     # module, and absent from FORCEACTIVE. Retail objects are exempt because dtk marks
     # them, so a unit reconstructed as a leaf function silently disappears and the whole

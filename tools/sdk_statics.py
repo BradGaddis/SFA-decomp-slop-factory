@@ -542,6 +542,12 @@ def externize_args(obj: Path, retail: Path, alias: dict[str, str] | None = None)
         if sec in (".text",) or sec in have or not syms:
             continue
         named = [(v, n) for v, n in syms if not n.startswith("...")]
+        if not [(v, n) for v, n in named if not n.startswith("@")]:
+            # Only the compiler's own pool entries (`@38`). Those are not storage this object
+            # can give up: retail reaches the same constant through a module-level symbol, and
+            # tools/pool_sym.py is what retargets them. Externizing the section first made the
+            # label undefined and pool_sym then refused ("public symbols must already agree").
+            continue
         base = min(named)[1] if named else min(syms)[1]
         target = alias.get(base, base)
         args += ["--section", f"{sec}={target}"]
@@ -673,6 +679,12 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
     retail = snapshot_retail(module, unit, out_dir)
     if not retail.is_file():
         return {"why": "no retail object"}
+    # The build chain reads the *module*, not just this unit: pool_sym verifies the bytes of a
+    # pool constant by finding the symbol in a sibling retail object, and the snapshot's
+    # directory holds one file. Point the chain at the live object so its neighbours are there;
+    # every verdict is still scored against the snapshot.
+    live_retail = M.unit_paths(module, unit)["retail"]
+    chain_retail = live_retail if live_retail.is_file() else retail
     text = sdk.read_text(errors="replace")
     recipe: dict = {"extern": [], "alias": {}, "proto": [], "def": [], "func": [],
                     "type": []}
@@ -704,6 +716,13 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
     func_defs: dict[str, str] = {}
     # Names retail resolves as a call into another split unit: never reproduce their body.
     extern_only: set[str] = set()
+    # Level 3: do not reproduce same-TU helper bodies at all. A helper retail kept as its own
+    # split unit (CARDBios.c's __CARDSetDiskID, called by CARDInit) is inlined by MWCC as soon
+    # as its definition is visible; the call, the register allocation and the frame all change
+    # and the unit measures 25%. Retracting every helper definition is the complementary
+    # assumption to level 2, and it is exactly what retail's own split proves when the call
+    # survives: the helper is not in this unit.
+    no_inline_defs = level >= 3
 
     def fill(name: str) -> str | None:
         """Declare or define `name`; return a cause when the TU cannot supply it."""
@@ -717,7 +736,7 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
         in_body = bool(re.search(rf"\b{re.escape(name)}\s*\(",
                                  body_text + "\n" + "\n".join(recipe["func"])))
         if level >= 1 and d and d["kind"] == "func" and in_body \
-                and name not in extern_only:
+                and name not in extern_only and not no_inline_defs:
             # A function the shipped TU defines itself - static or not - is inlined when its
             # definition is visible. Reproduce the definition and let trim_dead drop the
             # out-of-line copy if the compiler made one and nothing references it.
@@ -727,8 +746,13 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             # A reproduced helper is called by another reproduced helper that the emitter
             # places *above* it; without a prototype the first call is an implicit `int`
             # declaration and the definition is a redeclaration error.
-            proto = decl_for(text, name, decls)
-            if proto and proto not in recipe["proto"]:
+            # The prototype has to keep the definition's own linkage: an `extern F(...)`
+            # emitted above a `static void F(...) {...}` makes MWCC treat the helper as
+            # externally visible and it stops inlining the single call site retail inlined
+            # (reverb_hi.c's ReverbHICallback: 252-byte call instead of a 260-byte body).
+            sig = re.sub(r"^\s*asm\s+", "", d["text"].split("{", 1)[0]).strip()
+            proto = sig + ";"
+            if proto not in recipe["proto"]:
                 recipe["proto"].append(proto)
             return None
         if level >= 1:
@@ -865,6 +889,11 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
                 return {"why": f"text {score.get('pct'):.1f}% with the TU's own data layout",
                         "detail": sorted(injected)[:6]}
             return {"escalate": True, "detail": first_error(log)}
+        # The build's structural retargets (a private pool constant, a jump table, a local
+        # symbol) have to run *before* any section is externized: data_extern makes the
+        # compiler's @N pool label undefined, and pool_sym can then no longer see that this
+        # object owns bytes retail reaches through a module-level .sdata2 symbol.
+        apply_chain(obj, chain_retail)
         new, problems = resolve(obj)
         if new:
             recipe["alias"].update(new)
@@ -887,7 +916,7 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
         # of retail's unit (dtk split it into its own); its body was trimmed above.
         trim = trim_done
         apply_post(obj, retail, [], args)
-        apply_chain(obj, retail)
+        apply_chain(obj, chain_retail)
         verdict = M.score(module, unit, obj, retail=retail)
         good = bool(verdict.get("ok")) and bool(verdict.get("reloc_equal")) \
             and not verdict.get("extra_sections")

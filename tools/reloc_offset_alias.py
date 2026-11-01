@@ -239,12 +239,16 @@ def same_address(a: dict, b: dict, syms: dict[str, tuple[str, int]]) -> bool:
 
 def main(argv: list[str]) -> int:
     module = ""
-    dry_run = False
+    dry_run = explain = False
     positional = []
     i = 0
     while i < len(argv):
         if argv[i] in ("--dry-run", "-n"):
             dry_run = True
+            i += 1
+            continue
+        if argv[i] == "--explain":
+            explain = True
             i += 1
             continue
         if argv[i] == "--module" and i + 1 < len(argv):
@@ -255,7 +259,7 @@ def main(argv: list[str]) -> int:
         i += 1
     if len(positional) < 2:
         print("usage: reloc_offset_alias.py <candidate.o> <retail.o> [--module M] "
-              "[--dry-run]", file=sys.stderr)
+              "[--dry-run] [--explain]", file=sys.stderr)
         return 1
     cand, retail = Path(positional[0]), Path(positional[1])
     if not cand.is_file() or not retail.is_file():
@@ -274,8 +278,11 @@ def main(argv: list[str]) -> int:
     ctext = [r for r in celf.relocs() if r["section"] == ".text"]
     rtext = [r for r in relf.relocs() if r["section"] == ".text"]
     if not ctext or len(ctext) != len(rtext):
+        if explain:
+            print(f"explain: {cand.name}: {len(ctext)} candidate vs {len(rtext)} retail "
+                  f".text relocations: streams do not pair positionally", file=sys.stderr)
         return 0
-    plans = []
+    plans, illegal = [], []
     for a, b in zip(ctext, rtext):
         a["sym"] = csyms[a["sym_index"]]["name"] if a["sym_index"] < len(csyms) else ""
         b["sym"] = rsyms[b["sym_index"]]["name"] if b["sym_index"] < len(rsyms) else ""
@@ -287,9 +294,15 @@ def main(argv: list[str]) -> int:
         if a["sym"] == b["sym"]:
             continue
         if not same_address(a, b, syms):
+            illegal.append((a, b))
             continue
         plans.append((a, b))
     if not plans:
+        if explain and illegal:
+            a, b = illegal[0]
+            print(f"explain: {cand.name}: {len(illegal)} name difference(s) are not "
+                  f"address-equivalent, e.g. {a['sym']}{signed(a['addend']):+d} vs "
+                  f"{b['sym']}{signed(b['addend']):+d}", file=sys.stderr)
         return 0
 
     # Existing symbol names can be reused; a name the object does not carry yet is

@@ -141,11 +141,22 @@ def main(argv: list[str]) -> int:
             first_global = s["i"]
     if first_global is not None:
         struct.pack_into(">I", o.d, symtab["base"] + 28, first_global)
+    # The section's relocation section has to go with it: leaving `.rela.data` at its old size
+    # keeps a relocation whose target symbol is now undefined, and every consumer that pairs
+    # relocations by offset then reports a reference retail resolves at compile time
+    # (".data+44: candidate OnReset has no retail reloc") for a section that carries no bytes.
+    rela_names = set()
+    for name in targets:
+        rela_names.update((f".rela{name}", f".rel{name}"))
     for name in targets:
         sh = o.sh(secs[name]["i"])
         struct.pack_into(">I", o.d, sh["base"] + 8, sh["flags"] & ~SHF_ALLOC)
         struct.pack_into(">I", o.d, sh["base"] + 20, 0)
         struct.pack_into(">I", o.d, sh["base"] + 16, sh["off"])
+    for i in range(o.shnum):
+        sh = o.sh(i)
+        if o.name_of(sh) in rela_names:
+            struct.pack_into(">I", o.d, sh["base"] + 20, 0)
     path.write_bytes(bytes(o.d))
     print(f"{path.name}: {len(assign)} data symbol(s) -> retail, "
           f"dropped {', '.join(sorted(targets))}")

@@ -46,7 +46,7 @@ FLAGSETS = [
     ["-O4,p", "-opt", "nocse"],
     ["-O3,p"],
 ]
-POST = ["link_alias.py", "autopost.py"]
+POST = ["link_alias.py", "reloc_offset_alias.py", "autopost.py"]
 
 
 def unmatched(module: str, lo: int, hi: int) -> list[tuple[str, int]]:
