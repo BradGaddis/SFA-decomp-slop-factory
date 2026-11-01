@@ -1,14 +1,39 @@
 #!/usr/bin/env python3
-"""Measure the text-exact / relocation-diff class for a candidate manifest.
+"""Measure the "text-exact but relocations differ" class, and name each delta.
 
-Reads a JSON list of {"unit","src","compiler","flags"} rows (the shape
-tools/band_recover.py and tools/temp_last.py emit), rebuilds each candidate the
-way the build does (compile, then the build's own post chain), scores it, and for
-every candidate whose .text is already equal but whose relocations differ, names
-the delta classes.
+A unit whose `.text` bytes already equal retail's can still fail the install because
+its relocation set differs: PowerPC objects are RELA, so the immediate value a
+reference resolves to lives in the *relocation*, not in the section bytes and not in
+the symbol name. Two objects with identical `.text` can therefore point at different
+addresses, or at the same address under different names. That is the class this tool
+measures; it reports both whether the build's own post chain closes it and what the
+delta is made of:
 
-    python3 tools/reloclass.py --manifest /var/tmp/x/band3_checked.json --jobs 10
-    python3 tools/reloclass.py --manifest ... --detail main:fn_8017D1E4
+    compiler-local      the candidate names its own `@N` (string literal, jump table,
+                        pool constant) where retail names a split symbol
+    name-not-in-split   an SDK/library name the split does not carry
+    name-address-equal  two split symbols at the same address (`A+4` == `B`)
+    name-address-differs  both names are split symbols but the addresses disagree
+    addend              same symbol, different addend
+    shape               a different number of entries in some section
+    type / shift        different relocation type, or the streams do not line up
+
+Three modes, one measurement each:
+
+    --manifest M   score a JSON list of {"unit","src","compiler","flags"} rows (the
+                   shape band_recover/temp_last emit), with the build's post chain
+    --scan         census of every unmatched unit in the queue against every prior
+                   candidate body found for it (fast .text prefilter, then the chain)
+    --installed    score the installed tree twice - without the post chain and with
+                   it - which is the class measured where it actually lives, plus
+                   what the chain contributes
+
+Everything is recorded in the `reloclass` table when --record is given, so the next
+wave reads the measurement instead of repeating it.
+
+    python3 tools/reloclass.py --installed --jobs 6 --record
+    python3 tools/reloclass.py --scan --wide --min-pct 85 --jobs 6
+    python3 tools/reloclass.py --manifest /var/tmp/x/clean.json --detail main:fn_8017D1E4
 """
 from __future__ import annotations
 
@@ -34,6 +59,7 @@ CONF = ROOT / "config" / "GF7E01"
 import threading  # noqa: E402
 
 CHAIN_LOCK = threading.Lock()
+WIDE = False
 
 ENTRY = re.compile(r"([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+(\S+)"
                    r"(?:\s*\+\s*([0-9A-Fa-fx]+))?")
@@ -90,16 +116,33 @@ def classify(cand: Path, retail: Path) -> tuple[list[str], list[str]]:
                 evidence.append(f"{sec}@{coff:04X}: addend {cadd:+d} vs {radd:+d} on {csym}")
                 continue
             # different symbol: is the address provably the same?
-            same = (syms.get(csym) and syms.get(rsym)
-                    and syms[csym][0] == syms[rsym][0]
+            if csym.startswith("@"):
+                # A compiler-private name on the candidate side (`@36`): a string
+                # literal, a jump table or a pool constant the source did not name.
+                # Its address proves nothing (the split reuses `@N` for its own
+                # anonymous data), so the retarget is decided by the object's bytes,
+                # which pool_sym/jumptable_sym gate on equality.
+                classes["compiler-local"] += 1
+                evidence.append(f"{sec}@{coff:04X}: {csym}{cadd:+d} (unit-local) -> "
+                                f"{rsym}{radd:+d}")
+                continue
+            if not (syms.get(csym) and syms.get(rsym)):
+                # One side is a name the split does not carry (an SDK library name,
+                # `_SDA_BASE_`, a compiler-private `@N`). Whether that rename is legal
+                # is decided by the alias layer, not by an address proof.
+                classes["name-not-in-split"] += 1
+                missing = csym if not syms.get(csym) else rsym
+                evidence.append(f"{sec}@{coff:04X}: {csym}{cadd:+d} -> {rsym}{radd:+d} "
+                                f"({missing} not in split)")
+                continue
+            same = (syms[csym][0] == syms[rsym][0]
                     and syms[csym][1] + cadd == syms[rsym][1] + radd)
             if same:
                 classes["name-address-equal"] += 1
                 evidence.append(f"{sec}@{coff:04X}: {csym}{cadd:+d} -> {rsym}{radd:+d} (same address)")
             else:
-                reason = "symbol not in split" if not (syms.get(csym) and syms.get(rsym)) else "different address"
                 classes["name-address-differs"] += 1
-                evidence.append(f"{sec}@{coff:04X}: {csym}{cadd:+d} -> {rsym}{radd:+d} ({reason})")
+                evidence.append(f"{sec}@{coff:04X}: {csym}{cadd:+d} -> {rsym}{radd:+d} (different address)")
     return sorted(classes), evidence
 
 
@@ -169,6 +212,9 @@ SCAN_ROOTS = [Path("/var/tmp"), Path("/tmp"),
 MODULES = ("main", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10",
            "mb01a", "mb01b", "mb02", "mb05", "mb10a", "mbg0", "mbg1", "mbg2")
 LADDER = [("GC/1.3", ["-O4,p"]), ("GC/2.6", ["-O4,p"]), ("GC/1.2.5n", ["-O4,p"])]
+WIDE_COMPILERS = ["GC/1.3", "GC/2.6", "GC/1.2.5n", "GC/1.0", "GC/3.0a3"]
+WIDE_FLAGSETS = [["-O4,p"], ["-O4,s"], ["-O3,p"],
+                 ["-O4,p", "-sdata", "0", "-sdata2", "0"]]
 
 RETAIL_TEXT: dict[tuple[str, str], bytes] = {}
 
@@ -240,11 +286,19 @@ def scan_one(job) -> dict:
     if not sources:
         return {**base, "verdict": "no-source"}
     matrix = [hint] if hint else []
-    for comp, flags in LADDER:
-        if module != "main" and "-sdata" not in flags:
-            matrix.append((comp, flags + ["-sdata", "0", "-sdata2", "0"]))
-        else:
-            matrix.append((comp, flags))
+    if WIDE:
+        for comp in WIDE_COMPILERS:
+            for flags in WIDE_FLAGSETS:
+                if module != "main" and "-sdata" not in flags:
+                    matrix.append((comp, flags + ["-sdata", "0", "-sdata2", "0"]))
+                else:
+                    matrix.append((comp, flags))
+    else:
+        for comp, flags in LADDER:
+            if module != "main" and "-sdata" not in flags:
+                matrix.append((comp, flags + ["-sdata", "0", "-sdata2", "0"]))
+            else:
+                matrix.append((comp, flags))
     obj = OUT / f"{module}__{unit}.o"
     best = {**base, "verdict": "text-diff", "pct": 0.0}
     for i, src in enumerate(sources):
@@ -291,7 +345,17 @@ def stem_of(unit: str) -> str:
 
 
 def scan(args) -> int:
+    global WIDE
+    WIDE = bool(getattr(args, "wide", False))
     units = unmatched()
+    if getattr(args, "min_pct", 0):
+        import sqlite3
+        conn = sqlite3.connect(f"file:{ROOT / 'scratch/data/project.db'}?mode=ro", uri=True)
+        seen = {u: p for u, p in conn.execute(
+            "SELECT unit, MAX(pct) FROM reloclass WHERE verdict='text-diff' GROUP BY unit")}
+        keep = {u: p for u, p in seen.items() if (p or 0) >= args.min_pct}
+        units = {u: m for u, m in units.items()
+                 if u in keep or f"{m}:{u}" in keep}
     if args.detail:
         units = {k: v for k, v in units.items() if f"{v}:{k}" == args.detail
                  or k == args.detail}
@@ -331,6 +395,96 @@ def scan(args) -> int:
     return 0
 
 
+def installed_units() -> list[tuple[str, str, Path]]:
+    base = ROOT / "src" / "GF7E01"
+    out = [("main", f.stem, f) for f in sorted(base.glob("*.c")) + sorted(base.glob("*.cp"))]
+    for sub in sorted(p for p in base.iterdir() if p.is_dir()):
+        if sub.name in ("sdk", "include", "__pycache__"):
+            continue
+        if not (CONF / sub.name / "splits.txt").is_file():
+            continue
+        out += [(sub.name, f.stem, f)
+                for f in sorted(sub.glob("*.c")) + sorted(sub.glob("*.cp"))]
+    return out
+
+
+def check_installed(item) -> dict:
+    """Score an installed source with and without the post chain.
+
+    This is the class measured where it actually lives: the tree. Without the
+    chain a unit can be byte-exact in `.text` and still name its relocations
+    differently; with the chain the build closes them. The difference between the
+    two counts is what the chain contributes, and whatever survives both is the
+    real residual.
+    """
+    module, stem, src = item
+    mw = json.loads((CONF / "unit_mw.json").read_text())
+    flags = json.loads((CONF / "unit_flags.json").read_text())
+    compiler = mw.get(stem) or mw.get(f"{module}:{stem}") or "GC/2.6"
+    opts = list(flags.get(stem) or flags.get(f"{module}:{stem}") or ["-O4,p"])
+    retail = M.unit_paths(module, stem)["retail"]
+    obj = OUT / f"installed__{module}__{stem}.o"
+    OUT.mkdir(parents=True, exist_ok=True)
+    ok, log, used = M.build_like_install(src, obj, compiler, opts, retail)
+    base = {"unit": f"{module}:{stem}", "src": str(src), "compiler": compiler,
+            "flags": used}
+    if not ok:
+        return {**base, "verdict": "compile", "log": log[-200:]}
+    before = M.score(module, stem, obj)
+    row = {**base, "pct": before.get("pct"),
+           "text": before.get("sections", {}).get(".text"),
+           "reloc": before.get("reloc_equal"),
+           "extra": before.get("extra_sections") or []}
+    if before.get("ok") and before.get("reloc_equal") and not row["extra"]:
+        row["verdict"] = "already-clean"
+        return row
+    if row["text"] == "ok":
+        classes, evidence = classify(obj, retail)
+        row.update({"classes": classes, "evidence": evidence[:4]})
+    chain(obj, retail, module, stem)
+    after = M.score(module, stem, obj)
+    closed = bool(after.get("ok")) and bool(after.get("reloc_equal")) \
+        and not after.get("extra_sections")
+    row["verdict"] = ("chain-closes" if closed else
+                      "residual-reloc" if row["text"] == "ok" else "text-diff")
+    return row
+
+
+def scan_installed(args) -> int:
+    work = installed_units()
+    if args.detail:
+        work = [w for w in work if f"{w[0]}:{w[1]}" == args.detail or w[1] == args.detail]
+    if args.limit:
+        work = work[: args.limit]
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    chunks = [work[i:i + max(1, args.chunk)] for i in range(0, len(work), max(1, args.chunk))]
+    results = []
+    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+        for f in as_completed([pool.submit(scan_chunk_installed, c) for c in chunks]):
+            results.extend(f.result())
+    verdicts = Counter(r["verdict"] for r in results)
+    classes: Counter[str] = Counter()
+    for r in results:
+        for c in r.get("classes") or []:
+            classes[c] += 1
+    for r in results:
+        if r["verdict"] == "residual-reloc":
+            print(f"RESIDUAL {r['unit']} {'/'.join(r.get('classes') or [])}")
+            for line in r.get("evidence") or []:
+                print(f"    {line}")
+    print(json.dumps({"verdicts": verdicts, "classes": classes}, indent=1, default=str))
+    if args.out:
+        Path(args.out).write_text(json.dumps(results, indent=1) + "\n")
+        print(f"wrote {args.out}")
+    if args.record:
+        record(results)
+    return 0
+
+
+def scan_chunk_installed(chunk) -> list[dict]:
+    return [check_installed(item) for item in chunk]
+
+
 def record(results: list[dict]) -> None:
     """Persist the measurement so the next wave reads it instead of re-measuring."""
     import sqlite3
@@ -357,9 +511,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--manifest", default="")
     ap.add_argument("--scan", action="store_true",
                     help="census: score every prior candidate body for every unmatched unit")
+    ap.add_argument("--installed", action="store_true",
+                    help="score the installed tree with and without the post chain")
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--chunk", type=int, default=8,
                     help="units per worker process in --scan mode")
+    ap.add_argument("--wide", action="store_true",
+                    help="--scan: five compilers x four flag sets per source")
+    ap.add_argument("--min-pct", type=int, default=0,
+                    help="--scan: only units whose recorded best text %% is at least this")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--detail", default="")
     ap.add_argument("--out", default="")
@@ -368,6 +528,8 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     if args.scan:
         return scan(args)
+    if args.installed:
+        return scan_installed(args)
     if not args.manifest:
         ap.error("--manifest or --scan")
     rows = json.loads(Path(args.manifest).read_text())
