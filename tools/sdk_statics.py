@@ -94,7 +94,11 @@ def _mask_directives(text: str) -> str:
             i = j
             continue
         i += 1
-    return re.sub(r"(?m)^[ \t]*#.*$", lambda m: " " * len(m.group(0)), "".join(out))
+    # A multi-line directive continues on lines that do not start with '#', and those lines are
+    # *code* to a brace counter: `#define M(reg,...)\n do {\n ...\n } while (0);` left a
+    # file-scope `while (0);` behind, which GXTev.c then emitted above GXSetTevOp.
+    return re.sub(r"(?m)^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$",
+                  lambda m: re.sub(r"[^\n]", " ", m.group(0)), "".join(out))
 
 
 def _skip_literals(masked: str, i: int) -> int:
@@ -450,6 +454,19 @@ def reloc_entries(obj: Path) -> dict[tuple[str, int], tuple[str, str]]:
         if m and cur:
             out[(cur, int(m.group(1), 16) & ~3)] = (m.group(3), m.group(5))
     return out
+
+
+def symbol_size(obj: Path, names: list[str]) -> int:
+    """Size of the first defined symbol in `names`, or 0."""
+    want = set(names)
+    for line in subprocess.run([str(M.BIN / "powerpc-eabi-readelf"), "-sW", str(obj)],
+                               capture_output=True, text=True).stdout.splitlines():
+        p = line.split()
+        if len(p) < 8 or not p[6].isdigit() or p[6] == "0":
+            continue
+        if p[7] in want:
+            return int(p[2], 16)
+    return 0
 
 
 def reloc_pairs(obj: Path, retail: Path, shift: int = 0) -> tuple[dict[str, str], list[str]]:
@@ -848,8 +865,13 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
             # Reproducing its body put 1.8 KB of another unit's code in this unit's .text and
             # measured 1%. Retract the definition so the call is the cross-unit call retail
             # made, and let the alias map bind the name to the retail symbol.
+            # Pairing only means anything when the candidate's function is exactly as long as
+            # retail's: with a different instruction count the k-th call is not the same call,
+            # and retracting on that evidence removed helpers dvd.c genuinely inlines.
+            same_shape = symbol_size(obj, [unit, func]) == len(M.section_bytes(retail)
+                                                               .get(".text", b""))
             calls = retail_call_targets(obj, retail, symbol_offset(obj, [unit, func]),
-                                        set(func_defs) - {func})
+                                        set(func_defs) - {func}) if same_shape else {}
             if calls:
                 for n, target in calls.items():
                     block = func_defs.pop(n)
@@ -942,11 +964,25 @@ def attempt(cand: dict, unit: str, module: str, out_dir: Path, flags: list[str],
 
 LEVELS = (0, 1, 2, 3)
 
-# A cause a higher escalation level cannot change: the compile itself is broken, so there is
-# nothing to measure.  Everything else - a text mismatch, an alias fixpoint that does not
-# converge at this level - is exactly what the next level exists for.
-TERMINAL = ("does not compile", "missing include", "no declaration for", "no retail object",
-            "candidate has a reference retail resolves at compile time")
+# Rank for reporting: a text or relocation mismatch is more informative than a compile error a
+# higher level reintroduced, and the deepest result is the one worth reporting. A compile error
+# at a low level is not terminal either - the next level supplies the definitions that make it
+# compile - so every level is attempted.
+
+
+def rank(res: dict) -> int:
+    """How far a failure got: a text or relocation mismatch is more informative than a
+    compile error a higher level reintroduced, and the reported cause must be the deepest one."""
+    why = str(res.get("why", ""))
+    if res.get("done"):
+        return 5
+    if why.startswith(("relocations differ", "extra sections")):
+        return 4
+    if why.startswith("text "):
+        return 3
+    if why.startswith("does not compile"):
+        return 1
+    return 2
 
 
 def try_unit(run: dict, out_dir: Path, flags: list[str]) -> dict:
@@ -957,6 +993,7 @@ def try_unit(run: dict, out_dir: Path, flags: list[str]) -> dict:
         if not any(alt["file"] == c["file"] and alt["func"] == c["func"] for c in cands):
             cands.append(alt)
     last: dict = {"why": "no candidate source"}
+    best = -1
     for cand in cands:
         # Climb the ladder for one candidate as far as it goes: a level that cannot name a
         # cause other than "this level's recipe was not enough" is a reason to escalate, not
@@ -968,10 +1005,9 @@ def try_unit(run: dict, out_dir: Path, flags: list[str]) -> dict:
                 res.update({"unit": unit, "module": module, "size": run["size"],
                             "file": cand["file"], "func": cand["func"]})
                 return res
-            if res.get("why"):
+            if res.get("why") and rank(res) >= best:
+                best = rank(res)
                 last = dict(res)
-            if str(last.get("why", "")).startswith(TERMINAL):
-                break
         if last.get("why") not in (None, "no candidate source"):
             last["file"] = cand["file"]
             if str(last.get("why", "")).startswith(("text ", "extra sections",

@@ -483,11 +483,6 @@ def discover_main_units() -> List[Object]:
             retail_path = f"build/{config.version}/obj/{cfile.stem}.o"
             postprocess = (postprocess or "") + (
                 f" && $python tools/link_alias.py {obj_path} {retail_path}")
-            # A reference to `A+4` where retail names the split label at that address
-            # compares unequal to retail's relocation and cannot be expressed by a
-            # symbol rename; the tool rewrites the entry and proves the address.
-            postprocess = postprocess + (
-                f" && $python tools/reloc_offset_alias.py {obj_path} {retail_path}")
             postprocess = postprocess + f" && $python tools/autopost.py {obj_path}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
@@ -535,9 +530,7 @@ def discover_main_units() -> List[Object]:
                             f" && $python tools/link_alias.py "
                             f"build/{config.version}/{module}/src/{cfile.stem}.o "
                             f"build/{config.version}/{module}/obj/{cfile.stem}.o"
-                            f" && $python tools/reloc_offset_alias.py "
-                            f"build/{config.version}/{module}/src/{cfile.stem}.o "
-                            f"build/{config.version}/{module}/obj/{cfile.stem}.o"
+
                             f" && $python tools/autopost.py "
                             f"build/{config.version}/{module}/src/{cfile.stem}.o")),
         ))
