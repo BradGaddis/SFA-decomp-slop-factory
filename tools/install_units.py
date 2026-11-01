@@ -342,6 +342,17 @@ def verify(units: list[dict]) -> list[dict]:
             subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=ROOT)
         if not u.get("post"):
             retail = M.unit_paths(module, stem)["retail"]
+            # The build's own default chain: link_alias (rename unresolved SDK references to the
+            # split's names) then autopost. Verifying without these made a unit that scores in
+            # sdk_emit fail in the tree, which is how a wave can believe 99 units are ready when
+            # 61 are.
+            for tool in ("link_alias.py", "autopost.py"):
+                t = ROOT / "tools" / tool
+                if t.is_file():
+                    subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                                   capture_output=True, check=False)
+        if not u.get("post"):
+            retail = M.unit_paths(module, stem)["retail"]
             for tool in ("jumptable_sym.py", "pool_sym.py"):
                 t = ROOT / "tools" / tool
                 if t.is_file():
