@@ -282,7 +282,193 @@ def census(dirs: list[Path], only_unmatched: bool, write_db: bool) -> dict:
             "rows": rows}
 
 
-COMPILERS = ["GC/1.0", "GC/1.1p1", "GC/1.2.5n", "GC/1.3", "GC/1.3.2", "GC/2.6", "GC/3.0a3"]
+TYPEISH = re.compile(r"^(void|u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|char|int|long|short|float|double"
+                     r"|M2C_UNK\d*|unsigned|signed|void \*|u8 \*|s8 \*)$")
+DECL = re.compile(r"^\s*(extern|static|typedef|register)\b", re.M)
+
+
+def def_arity_index() -> dict[str, int]:
+    """Arity from every *definition* in the project: src/ and the lift corpus.
+
+    The callee's own parameter list is the authority m2c itself derived from
+    the callee's register reads, so it is independent of the call site that
+    invented the argument.  An ambiguous name (two definitions disagree) is
+    dropped rather than guessed.
+    """
+    defre = re.compile(r"^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*\{", re.M)
+    seen: dict[str, set] = {}
+    paths = [p for p in (ROOT / "src").rglob("*") if p.suffix in (".c", ".cp", ".cpp")]
+    paths += [p for p in LIFT.iterdir() if p.suffix in (".c", ".cp")]
+    for path in paths:
+        try:
+            text = path.read_text(errors="replace")
+        except OSError:
+            continue
+        for m in defre.finditer(text):
+            name, params = m.group(1), m.group(2).strip()
+            if name in KEYWORDS:
+                continue
+            n = 0 if params in ("", "void") else len([p for p in params.split(",") if p.strip()])
+            seen.setdefault(name, set()).add(n)
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
+
+
+def surplus_calls(text: str, arity: dict[str, int]) -> list[dict]:
+    """Calls that pass more arguments than their callee's definition declares."""
+    out = []
+    for c in calls(text):
+        k = arity.get(c["callee"])
+        if k is None or len(c["args"]) <= k:
+            continue
+        if any(TYPEISH.match(a.strip()) for a in c["args"]):
+            continue
+        out.append({**c, "def_arity": k})
+    return out
+
+
+def truncate(text: str, arity: dict[str, int]) -> tuple[str, int]:
+    """Delete the arguments past each callee's declared arity."""
+    removed = 0
+    for c in reversed(surplus_calls(text, arity)):
+        k = c["def_arity"]
+        spans = c["spans"]
+        begin, end = spans[0][0], spans[-1][1]
+        kept = [text[a:b].strip() for a, b in spans[:k]]
+        text = text[:begin] + ", ".join(kept) + text[end:]
+        removed += len(spans) - k
+    return text, removed
+
+
+def variants_fix(targets: list[dict], jobs: int, outdir: Path) -> list[dict]:
+    """Score every mechanical variant of each body against the recorded recipe."""
+    from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
+    outdir.mkdir(parents=True, exist_ok=True)
+    arity = def_arity_index()
+    plan = []
+    for t in targets:
+        module, unit = t["module"], t["unit"]
+        body = Path(t["body"]) if t.get("body") else body_for(module, unit)
+        if body is None or not body.is_file():
+            continue
+        text = body.read_text(errors="replace")
+        made = [(text, "baseline")]
+        dropped, n1 = drop_trailing(text, 0)
+        if n1:
+            made.append((dropped, f"drop{n1}"))
+        anyd, n0 = drop_any(text)
+        if n0 and n0 != n1:
+            made.append((anyd, f"any{n0}"))
+        trunc, n2 = truncate(text, arity)
+        if n2:
+            made.append((trunc, f"trunc{n2}"))
+        if n2 and (n1 or n0):
+            both, n3 = truncate(anyd if n0 else dropped, arity)
+            made.append((both, f"both{n3}"))
+        if len(made) == 1:
+            continue
+        vs = []
+        for k, (txt, note) in enumerate(made):
+            p = outdir / f"{module}__{unit}.v{k}.c"
+            p.write_text(txt)
+            vs.append((str(p), note))
+        comp, flags = best_config(module, unit)
+        plan.append({"unit": unit, "module": module, "removed": max(n1, n0) + n2,
+                     "src": vs[-1][0], "variants": vs,
+                     "configs": [[comp, flags]]})
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        res = list(pool.map(_score_one, plan))
+    by_unit = {f"{p['module']}:{p['unit']}": p for p in plan}
+    for r in res:
+        r["src"] = by_unit[f"{r['module']}:{r['unit']}"]["src"]
+    return res
+
+
+def drop_any(text: str) -> tuple[str, int]:
+    """Delete every argument that m2c filled from an unset register, wherever it sits.
+
+    A trailing run can be dropped without moving anything; an interior one shifts
+    the arguments after it down a register, which is right only when those
+    arguments were the ones retail really wrote.  The call site decides: the
+    variant is generated and scored, and a shift that is wrong scores worse.
+    """
+    removed = 0
+    for c in reversed(calls(text)):
+        if not c["pos"]:
+            continue
+        spans = c["spans"]
+        keep = [text[a:b].strip() for k, (a, b) in enumerate(spans) if k not in c["pos"]]
+        if not keep:
+            continue
+        begin, end = spans[0][0], spans[-1][1]
+        text = text[:begin] + ", ".join(keep) + text[end:]
+        removed += len(c["pos"])
+    return text, removed
+
+
+def _harvest_one(job: dict) -> dict:
+    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    best = None
+    for txt, note, src in job["cands"]:
+        for comp, flags in job["configs"]:
+            try:
+                r = prepare_candidate(f"{job['module']}:{job['unit']}", src, comp, flags)
+            except Exception:  # noqa: BLE001
+                continue
+            if not r.get("built"):
+                continue
+            s = r["score"]
+            row = {"compiler": comp, "flags": flags, "pct": s.get("pct"),
+                   "ok": bool(s.get("ok")), "reloc_equal": s.get("reloc_equal"),
+                   "extra_sections": s.get("extra_sections"), "note": note, "src": src}
+            if best is None or (row["pct"] or 0) > (best["pct"] or 0) or (
+                    row["ok"] and not best["ok"]):
+                best = row
+    return {"unit": job["unit"], "module": job["module"], "best": best}
+
+
+def harvest(targets: list[dict], bodies: dict, jobs: int, outdir: Path) -> list[dict]:
+    """Score every body the earlier waves left for a unit, after the phantom deletion."""
+    from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
+    outdir.mkdir(parents=True, exist_ok=True)
+    plan = []
+    for t in targets:
+        key = f"{t['module']}__{t['unit']}"
+        files = list(dict.fromkeys(bodies.get(key) or bodies.get(t["unit"]) or []))
+        if t.get("body"):
+            files.insert(0, t["body"])
+        cands = []
+        for f in files:
+            p = Path(f)
+            if not p.is_file():
+                continue
+            text = p.read_text(errors="replace")
+            made = []
+            tr, n1 = drop_trailing(text, 0)
+            if n1:
+                made.append((tr, f"drop{n1}"))
+            an, n0 = drop_any(text)
+            if n0 and n0 != n1:
+                made.append((an, f"any{n0}"))
+            if not made:
+                made.append((text, "asis"))
+            for txt, note in made:
+                dst = outdir / f"{key}.{abs(hash((str(p), note))) % 100000}.c"
+                dst.write_text(txt)
+                cands.append((txt, note, str(dst)))
+        if not cands:
+            continue
+        comp, flags = best_config(t["module"], t["unit"])
+        plan.append({"unit": t["unit"], "module": t["module"], "cands": cands,
+                     "configs": [[comp, flags]]})
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        return list(pool.map(_harvest_one, plan))
+
+
+COMPILERS = ["GC/1.0", "GC/1.1", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n", "GC/1.3", "GC/1.3.2",
+             "GC/1.3.2r", "GC/2.0", "GC/2.0p1", "GC/2.5", "GC/2.6", "GC/2.7", "GC/3.0a3",
+             "GC/3.0a3.2", "GC/3.0a3.3", "GC/3.0a3.4", "GC/3.0a3p1", "GC/3.0a5", "GC/3.0a5.2"]
 
 
 def _sweep_one(job: dict) -> dict:
@@ -318,15 +504,21 @@ def sweep(targets: list[dict], jobs: int, outdir: Path, floor: float,
     plan = []
     for t in targets:
         module, unit = t["module"], t["unit"]
-        body = Path(t["body"]) if t.get("body") else body_for(module, unit)
-        if body is None or not body.is_file():
-            continue
-        text = body.read_text(errors="replace")
-        fixed, removed = drop_trailing(text, 0)
-        if not removed:
-            continue
-        src = outdir / f"{module}__{unit}.noarg.c"
-        src.write_text(fixed)
+        if t.get("body"):
+            body = Path(t["body"])
+            if not body.is_file():
+                continue
+            text = body.read_text(errors="replace")
+            fixed, removed = drop_trailing(text, 0)
+            if not removed:
+                continue
+            src = outdir / f"{module}__{unit}.noarg.c"
+            src.write_text(fixed)
+        else:
+            s = Path(t.get("src", ""))
+            if not s.is_file():
+                continue
+            src, removed = s, t.get("removed", 0)
         base_c, base_f = best_config(module, unit)
         flagsets = [base_f]
         if base_f != ["-O4,p"]:
@@ -463,6 +655,9 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--sweep", action="store_true")
+    ap.add_argument("--variants", action="store_true")
+    ap.add_argument("--harvest", action="store_true")
+    ap.add_argument("--bodies")
     ap.add_argument("--nopeep", action="store_true")
     ap.add_argument("--targets", help="json list of {module,unit} to repair")
     ap.add_argument("--out", default="/var/tmp/w_phantom/src")
@@ -475,6 +670,27 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     dirs = [Path(d) for d in args.dir] or [LIFT]
+    if args.harvest:
+        targets = json.loads(Path(args.targets).read_text())
+        bodies = json.loads(Path(args.bodies).read_text())
+        res = harvest(targets, bodies, args.jobs, Path(args.out))
+        Path(args.result).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.result).write_text(json.dumps(res, indent=1))
+        wins = [r for r in res if (r.get("best") or {}).get("ok")]
+        print(json.dumps({"units": len(res), "exact": len(wins),
+                          "wins": [f"{r['module']}:{r['unit']} {r['best']['note']}"
+                                   for r in wins]}, indent=1))
+        return 0
+    if args.variants:
+        targets = json.loads(Path(args.targets).read_text())
+        res = variants_fix(targets, args.jobs, Path(args.out))
+        Path(args.result).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.result).write_text(json.dumps(res, indent=1))
+        wins = [r for r in res if r.get("ok")]
+        print(json.dumps({"units": len(res), "exact": len(wins),
+                          "wins": [f"{r['module']}:{r['unit']} {r['ok']['note']}"
+                                   for r in wins]}, indent=1))
+        return 0
     if args.sweep:
         targets = json.loads(Path(args.targets).read_text())
         res = sweep(targets, args.jobs, Path(args.out), 0.0, args.nopeep)
