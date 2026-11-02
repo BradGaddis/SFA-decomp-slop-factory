@@ -179,14 +179,29 @@ def next_work(agent: str, n: int, module: str | None, max_bytes: int, wall: str 
 
 
 def release(agent: str, unit: str, status: str, why: str) -> dict:
+    """Release a lease, accepting either `stem` or `module:stem`.
+
+    The claim table keys on the bare unit name, so the documented `--unit main:fn_...` form
+    updated no rows and silently left the lease at 'working' - one wave reported nine drops
+    that changed nothing. Resolve the module-qualified form to the row it names, and refuse
+    loudly when neither spelling matches rather than reporting a release that did not happen.
+    """
     conn = _conn()
-    held = conn.execute("select agent from claim where unit=?", (unit,)).fetchone()
-    if held and held[0] != agent:
-        raise SystemExit(f"{unit} is leased to {held[0]}, not {agent}")
-    conn.execute("update claim set status=?, why=?, lease_until=0 where unit=?",
-                 (status, why, unit))
+    module, _, stem = unit.partition(":")
+    rows = conn.execute("select unit, module, agent from claim where unit=? or unit=?",
+                        (unit, stem or unit)).fetchall()
+    if not rows:
+        raise SystemExit(f"no claim for {unit!r} (tried {unit!r} and {stem or unit!r})")
+    if module and len(rows) > 1:
+        rows = [r for r in rows if r[1] == module] or rows
+    held_unit, held_module, held_agent = rows[0]
+    if held_agent and held_agent != agent:
+        raise SystemExit(f"{held_unit} is leased to {held_agent}, not {agent}")
+    conn.execute("update claim set status=?, why=?, lease_until=0 where unit=? and module=?",
+                 (status, why, held_unit, held_module))
     conn.commit()
-    return {"unit": unit, "status": status, "why": why}
+    return {"unit": f"{held_module}:{held_unit}" if held_module else held_unit,
+            "status": status, "why": why}
 
 
 def truth(unit: str | None, top: int) -> dict:
