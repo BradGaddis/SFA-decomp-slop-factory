@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -118,6 +119,64 @@ def _one_variant(job: dict) -> dict:
     }
 
 
+FP_FIELD = re.compile(
+    r"M2C_FIELD\(([^,]+), [^,]*\(\*\*\)\([^)]*\), (0x[0-9A-Fa-f]+)\) = (.*);")
+FP_CAST = re.compile(r"^\([^()]*\(\*\)\([^()]*\)\)")
+
+
+def normalize(text: str) -> str:
+    """Collapse the m2c artifacts that carry no meaning for this family.
+
+    A function-pointer field store is a `stw` of the symbol's address; m2c types it
+    as a function-pointer assignment and, inside a cast, nests the cast once per
+    repair round until mwcc rejects it. Both forms become the u32 store the machine
+    code actually performs: same instruction, same relocation.
+    """
+    import m2c_clean  # noqa: PLC0415
+
+    text, _ = m2c_clean.clean(text)
+
+    def repl(m: re.Match) -> str:
+        rhs = m.group(3).strip()
+        while True:
+            nxt = FP_CAST.sub("", rhs, count=1)
+            if nxt == rhs:
+                break
+            rhs = nxt.strip()
+        return f"M2C_FIELD({m.group(1)}, u32 *, {m.group(2)}) = (u32) {rhs};"
+
+    return FP_FIELD.sub(repl, text)
+
+
+def repair_file(dst: Path, out: Path, unit: str) -> None:
+    text = dst.read_text()
+    if not text.lstrip().startswith("#include"):
+        text = '#include "types.h"\n\n' + text
+    text = normalize(text)
+    dst.write_text(text)
+    probe = Path(tempfile.mkdtemp(prefix="pfl-")) / "p.c"
+    ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
+    if ok:
+        return
+    fixed = M.autofix_compile(text, "GC/1.3", work=out / "fix" / unit)
+    if fixed:
+        dst.write_text(normalize(fixed))
+
+
+def cmd_repair(args) -> int:
+    out = Path(args.out) / "lift"
+    fam = read_family(args.family)
+    n = 0
+    for module, unit in fam:
+        dst = out / f"{unit}.c"
+        if not dst.is_file():
+            continue
+        repair_file(dst, Path(args.out), unit)
+        n += 1
+    print(json.dumps({"repaired": n}))
+    return 0
+
+
 def cmd_lift(args) -> int:
     out = Path(args.out) / "lift"
     out.mkdir(parents=True, exist_ok=True)
@@ -133,10 +192,7 @@ def cmd_lift(args) -> int:
         except SystemExit:
             continue
         if dst.is_file():
-            text = dst.read_text()
-            if not text.lstrip().startswith("#include"):
-                text = '#include "types.h"\n\n' + text
-            dst.write_text(text)
+            repair_file(dst, Path(args.out), unit)
             done += 1
     print(json.dumps({"lifted": done, "of": len(fam)}))
     return 0
@@ -247,6 +303,11 @@ def main(argv: list[str]) -> int:
     p.add_argument("--out", default="/var/tmp/w_poolfam")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_lift)
+
+    p = sub.add_parser("repair")
+    p.add_argument("--family", default="/var/tmp/w_poolfam/family.tsv")
+    p.add_argument("--out", default="/var/tmp/w_poolfam")
+    p.set_defaults(func=cmd_repair)
 
     p = sub.add_parser("sweep")
     p.add_argument("--family", default="/var/tmp/w_poolfam/family.tsv")

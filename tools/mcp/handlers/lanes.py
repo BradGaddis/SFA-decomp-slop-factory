@@ -55,6 +55,7 @@ LANES = {
     "lift_batch": "lift_batch.py",
     "interp_cases": "interp_cases.py",
     "magic_double": "magic_double.py",
+    "variant_lab": "variant_lab.py",
     "tu_join": "tu_join.py",
     "data_solve": "data_solve.py",
     # The measurement and reconstruction engines built since the lane list was written.
@@ -85,6 +86,7 @@ LANES = {
     "status_reconcile": "status_reconcile.py",
     "payload_reg": "payload_reg.py",
     "magic_double": "magic_double.py",
+    "variant_lab": "variant_lab.py",
 }
 
 POST_CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")

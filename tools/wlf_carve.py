@@ -69,15 +69,49 @@ def balanced(lines: list[str], start: int) -> str:
     return "\n".join(out)
 
 
-def prologue(lines: list[str], upto: int) -> list[str]:
-    """Everything before the first function body in the file: includes, types, globals."""
-    keep = []
-    for i in range(0, upto):
+def body_ranges(lines: list[str]) -> list[tuple[int, int]]:
+    """(start, end) line ranges of every top-level function definition."""
+    out = []
+    i = 0
+    while i < len(lines):
         line = lines[i]
         if re.match(r"^[A-Za-z_][\w \t\*]*\s*\(", line) and not line.rstrip().endswith(";"):
-            break
-        keep.append(line)
-    return keep
+            j = i
+            seen = False
+            while j < len(lines):
+                seen = seen or "{" in lines[j]
+                if seen and lines[j].strip().endswith("}"):
+                    break
+                j += 1
+            out.append((i, j))
+            i = j + 1
+            continue
+        i += 1
+    return out
+
+
+def file_scope(lines: list[str], target: tuple[int, int]) -> list[str]:
+    """The TU minus every function body except the target's.
+
+    Keeping only the text *before* the first function dropped the statics declared
+    further down the file, which is why a whole class of carved bodies failed with
+    `undefined identifier`. The file's file-scope declarations belong to the target
+    too, wherever they sit.
+    """
+    keep = []
+    for lo, hi in body_ranges(lines):
+        if (lo, hi) == target:
+            continue
+        keep.append((lo, hi))
+    out = []
+    skip = set()
+    for lo, hi in keep:
+        skip.update(range(lo, hi + 1))
+    for i, line in enumerate(lines):
+        if i in skip:
+            continue
+        out.append(line)
+    return out
 
 
 def main(argv: list[str]) -> int:
@@ -85,10 +119,26 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--units", default="/var/tmp/w_lenfirst/slice.psv")
     ap.add_argument("--out", default="/var/tmp/w_lenfirst/carved")
     ap.add_argument("--json", default="/var/tmp/w_lenfirst/carved.json")
+    ap.add_argument("--runs", default="",
+                    help="sdk_match runs.json: carve exactly the (unit, func, file) "
+                         "triples it proved, which is how a fn_XXXX unit whose retail "
+                         "name differs from the SDK symbol gets its body")
+    ap.add_argument("--aliases", default="",
+                    help="psv 'unit|source-symbol-name' for units whose retail name "
+                         "differs from the name the SDK source used")
     args = ap.parse_args(argv)
 
+    explicit: dict[str, tuple[Path, str]] = {}
+    if args.runs:
+        import json
+        for r in json.loads(Path(args.runs).read_text())["runs"]:
+            if len(r.get("units") or []) != 1 or len(r.get("funcs") or []) != 1:
+                continue
+            explicit[r["units"][0]] = (ROOT / r["file"], r["funcs"][0])
     units = [l.split("|")[0] for l in Path(args.units).read_text().splitlines()
              if l.strip()]
+    if explicit:
+        units = sorted(explicit)
     order = [p for d in ("src/sdk", "src/sdk_gen") for p in sorted((ROOT / d).rglob("*.c"))]
     order += sorted((ROOT / "src" / "GF7E01").glob("*.c"))
     index: dict[str, list[Path]] = {}
@@ -96,18 +146,43 @@ def main(argv: list[str]) -> int:
         for name in defs_in(p):
             index.setdefault(name, []).append(p)
 
+    aliases: dict[str, str] = {}
+    if args.aliases:
+        for line in Path(args.aliases).read_text().splitlines():
+            k, _, v = line.partition("|")
+            if k and v:
+                aliases[k] = v
+
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     found = {}
     for unit in units:
-        paths = index.get(unit)
-        if not paths:
-            continue
-        p = paths[0]
+        symbol = aliases.get(unit, unit)
+        if unit in explicit:
+            p, symbol = explicit[unit]
+            paths = [p]
+        else:
+            paths = index.get(symbol)
+            if not paths:
+                continue
+            p = paths[0]
         lines = p.read_text(errors="replace").splitlines()
-        start = defs_in(p)[unit]
+        defs = defs_in(p)
+        if symbol not in defs:
+            # a signature the line parser does not recognize (a macro-built name, a
+            # wrapped parameter list): fall back to the first `symbol(` body in the file
+            m = re.search(rf"(?m)^[^\n]*\b{re.escape(symbol)}\s*\(", p.read_text(errors="replace"))
+            if not m:
+                continue
+            start = p.read_text(errors="replace")[:m.start()].count("\n")
+        else:
+            start = defs[symbol]
         body = balanced(lines, start)
-        pre = prologue(lines, start)
+        target = next(((lo, hi) for lo, hi in body_ranges(lines)
+                       if lo == start), (start, start))
+        if symbol != unit:
+            body = re.sub(rf"\b{re.escape(symbol)}\b", unit, body)
+        pre = file_scope(lines, target)
         text = "\n".join(pre + ["", body, ""])
         dst = out / f"{unit}.c"
         dst.write_text(text)

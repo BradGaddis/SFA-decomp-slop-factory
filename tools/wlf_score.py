@@ -170,14 +170,83 @@ def cmd_score(args) -> int:
     return 0
 
 
+RELOC_RE = re.compile(r"^([0-9a-fA-F]{8})\s+\S+\s+(\S+)\s+([0-9a-fA-F]{8})\s+(\S+)")
+
+
+def reloc_sites(obj: Path) -> dict[int, str]:
+    """offset -> relocation type, from `readelf -r`."""
+    out = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-rW", str(obj)]).stdout
+    sites = {}
+    for line in out.splitlines():
+        m = RELOC_RE.match(line.strip())
+        if m:
+            sites[int(m.group(1), 16)] = m.group(2)
+    return sites
+
+
+def cmd_shape(args) -> int:
+    """Length-and-shape report: compare only the words no relocation touches.
+
+    A fresh object and a dtk split object agree word-for-word except at relocation
+    sites, where the *symbol* can differ for good reasons (a pool retarget) while the
+    instruction stream is already right. Masking those sites separates "the body is
+    right, the relocation is not" from "the register allocation is wrong", which is
+    the question length-first work needs answered.
+    """
+    c = conn(Path(args.db))
+    c.execute("create table if not exists wlf_shape (unit text, src text, compiler text,"
+              " fs text, words int, same int, sites int, shape_ok int, reloc_score text,"
+              " ts real, primary key (unit, src, compiler, fs))")
+    rows = c.execute(
+        "select unit, src, compiler, fs from wlf_score where built=1 and "
+        "size = retail_words*4").fetchall()
+    retail_dir = Path(args.retail)
+    good = []
+    for unit, src, comp, fs in rows:
+        obj = Path(args.obj) / f"{unit}{Path(src).suffix}.{comp.replace('/', '_')}.{fs}.o"
+        if not obj.is_file():
+            continue
+        robj = retail_dir / f"{unit}.o"
+        t = text_of(robj) or b""
+        k = text_of(obj) or b""
+        if not t or len(t) != len(k):
+            continue
+        rs, cs = reloc_sites(robj), reloc_sites(obj)
+        sites = set(rs) | set(cs)
+        n = len(t) // 4
+        same = 0
+        free = 0
+        for i in range(n):
+            off = i * 4
+            if off in sites:
+                continue
+            free += 1
+            if t[off:off + 4] == k[off:off + 4]:
+                same += 1
+        # -1 means "this candidate has a relocation retail does not have" and vice versa
+        reloc_mismatch = len(set(rs) ^ set(cs))
+        c.execute("insert or replace into wlf_shape values (?,?,?,?,?,?,?,?,?,?)",
+                  (unit, src, comp, fs, n, same, free, int(same == free),
+                   f"sites_diff={reloc_mismatch}", time.time()))
+        if same == free:
+            good.append((unit, src, comp, fs, reloc_mismatch))
+    print(f"{len(good)} of {len(rows)} length-matching candidates also have "
+          f"identical non-relocated words")
+    for g in sorted(good, key=lambda r: r[4]):
+        print(f"  {g[0]:24s} {g[2]:10s} {g[3]:10s} reloc_sites_diff={g[4]}  {g[1]}")
+    return 0
+
+
 def cmd_final(args) -> int:
     """For every text-exact row, run the post chain and the full section score."""
     from handlers import lanes  # noqa: PLC0415
 
     c = conn(Path(args.db))
+    like = getattr(args, "src_like", "") or "%"
     rows = c.execute(
         "select unit, src, compiler, fs from wlf_score where same=retail_words "
-        "and words=retail_words and built=1 group by unit order by unit").fetchall()
+        "and words=retail_words and built=1 and src like ? "
+        "group by unit order by unit", (like,)).fetchall()
     if args.units_filter:
         want = {w.strip() for w in args.units_filter.split(",") if w.strip()}
         rows = [r for r in rows if r[0] in want]
@@ -210,7 +279,7 @@ def cmd_final(args) -> int:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("snapshot", "score", "final"))
+    ap.add_argument("cmd", choices=("snapshot", "score", "final", "shape"))
     ap.add_argument("--units", default="/var/tmp/w_lenfirst/slice.psv")
     ap.add_argument("--units-filter", default="")
     ap.add_argument("--dir", default="/var/tmp/w_lenfirst/rep")
@@ -219,6 +288,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--obj", default="/var/tmp/w_lenfirst/obj")
     ap.add_argument("--db", default=str(DB))
     ap.add_argument("--stage", default="compilers")
+    ap.add_argument("--src-like", default="")
     ap.add_argument("--fs", default="O4p")
     ap.add_argument("--compilers", default="")
     ap.add_argument("--jobs", type=int, default=12)
@@ -230,6 +300,8 @@ def main(argv: list[str]) -> int:
         return 0
     if args.cmd == "score":
         return cmd_score(args)
+    if args.cmd == "shape":
+        return cmd_shape(args)
     return cmd_final(args)
 
 
