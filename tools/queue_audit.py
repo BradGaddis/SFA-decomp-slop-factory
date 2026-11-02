@@ -533,10 +533,23 @@ def rank(conn: sqlite3.Connection, top: int, ts: float,
             ok = classify(m, u, src, known, status, syms)[0] == "installable"
         if not ok:
             continue
+        # A row the atlas flagged (mislabel) or whose only body is a Metrowerks `asm` block has
+        # a percentage that no reconstruction produced: the assembler reproduced retail. Ranking
+        # such a row put main:tu_c16 (8860 B, "100%") at the top of the list, and install_units
+        # rejects asm blocks anyway. Never send a wave at one.
+        if r["mislabel"] or (r["wall"] or "") == "asm-block":
+            continue
         prob = max(0.005, min(0.97, WA.probability({
             "wall": r["wall"], "words_off": r["words_off"], "bytes": r["bytes"],
             "best_pct": r["best_pct"], "size_match": r["size_match"],
             "delta": r["size_delta"], "unit": u})))
+        # A body that is no longer on disk is not a near-miss, it is a from-scratch authoring
+        # job with a remembered score. 58 of the 200 ranked rows were in that state and carried
+        # half the list's total expected value (7,640 of 15,517) on the strength of a best_pct
+        # whose source nobody can open - so the top of the list sent waves at bodies that do not
+        # exist. Cap those at the rate from-scratch authoring actually achieves.
+        if not src or not Path(src).is_file():
+            prob = min(prob, 0.12)
         ev = (r["bytes"] or 0) * prob
         recipe = " ".join(x for x in (r["best_compiler"], r["best_flags"]) if x)
         rows.append(dict(module=m, unit=u, bytes=r["bytes"], wall=r["wall"],

@@ -95,28 +95,28 @@ WALLS = {
         prior=0.70, basis="measured: M.score sections diff outside .text"),
     "allocator-temp-reg": dict(
         sig="same mnemonic, different temp register, no size change",
-        prior=0.55, basis="measured: every differing word is register-only"),
+        prior=0.05, basis="measured: every differing word is register-only"),
     "fpr-homes": dict(
         sig="same float opcode, different FPR home",
-        prior=0.45, basis="measured: register-only difference on f-registers"),
+        prior=0.10, basis="measured: register-only difference on f-registers"),
     "load-chain-colouring": dict(
         sig="retail keeps a load in r12 for a re-load chain, candidate uses a temp",
-        prior=0.40, basis="measured: r12 vs temp register on a load feeding a load"),
+        prior=0.10, basis="measured: r12 vs temp register on a load feeding a load"),
     "arg-setup-scheduling": dict(
         sig="two adjacent instruction words transposed before a call",
-        prior=0.40, basis="measured: retail[i]==cand[i+1] and retail[i+1]==cand[i]"),
+        prior=0.05, basis="measured: retail[i]==cand[i+1] and retail[i+1]==cand[i]"),
     "instruction-placement": dict(
         sig="the same instruction word appears at a different offset with no other change",
         prior=0.42, basis="measured: delete+insert of an identical word"),
     "prologue-save-order": dict(
         sig="retail and the candidate save the same registers in a different order",
-        prior=0.45, basis="measured: identical stw-to-stack words, reordered in the prologue"),
+        prior=0.10, basis="measured: identical stw-to-stack words, reordered in the prologue"),
     "compare-form": dict(
         sig="cmpwi vs cmplwi / clrlwi.+cmplwi for the same zero test",
         prior=0.50, basis="measured: compare opcode pair (pre-1.3 vs 1.3+ lowering)"),
     "load-hoist-above-saves": dict(
         sig="retail hoists a load above the callee-save stores, candidate emits it after",
-        prior=0.45, basis="measured: load moved across stw-to-stack words"),
+        prior=0.05, basis="measured: load moved across stw-to-stack words"),
     "constant-propagation": dict(
         sig="mr rX,rY where the candidate constant-folds to li rX,0",
         prior=0.35, basis="measured: mr/li pair on the same destination"),
@@ -733,6 +733,13 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
 
 def probability(u) -> float:
     """P(close) from the measured residual, and nothing else.
+
+    The priors are set from what waves have actually closed, not from how mechanical a
+    difference looks. Six walls were measured as dead ends and still carried priors of
+    0.40-0.55: allocator temp-register choice survived 11 compilers x 14 source shapes
+    (fn_11_AFE8), and argument-setup transposition, FPR homes, the prologue save order, the
+    load hoist above the callee-save stores and load-chain colouring each survived every flag
+    set and source shape a wave could build.
 
     A named wall is a *tooling* problem once the body compiles, so its ceiling is
     high and the words-off tier does the work. `no-compiling-body` has no measured
