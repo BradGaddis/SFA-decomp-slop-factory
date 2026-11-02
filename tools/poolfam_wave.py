@@ -66,6 +66,11 @@ FLAGSETS = {
     "o3p_cpp": ["-O3,p", "-Cpp_exceptions", "on"],
     "nocse": ["-O4,p", "-opt", "nocse"],
     "nocse_cpp": ["-O4,p", "-opt", "nocse", "-Cpp_exceptions", "on"],
+    "nopeep": ["-O4,p", "-opt", "nopeephole", "-Cpp_exceptions", "on"],
+    "nosched": ["-O4,p", "-schedule", "off", "-Cpp_exceptions", "on"],
+    "o4s": ["-O4,s", "-Cpp_exceptions", "on"],
+    "noinline": ["-O4,p", "-inline", "noauto", "-Cpp_exceptions", "on"],
+    "noalias": ["-O4,p", "-opt", "nopropagation", "-Cpp_exceptions", "on"],
 }
 
 
@@ -206,30 +211,37 @@ def repair_file(dst: Path, out: Path, unit: str) -> None:
         text = '#include "types.h"\n\n' + text
     plain = normalize(text)
     probe = Path(tempfile.mkdtemp(prefix="pfl-")) / "p.c"
-    # Two arms, measured not assumed. `lift/` always holds the version without the
-    # ctx.h prototypes; `liftc/` holds the same body with the shipped prototypes,
-    # but only when that arm compiles. A ctx prototype whose pointer parameters the
-    # lift passes as integers is not a candidate, it is a build error, and shipping
-    # it in `lift/` would silently delete the unit from the sweep.
-    for arm in (plain, inject_ctx(plain)):
-        dst.write_text(arm)
-        ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
-        if not ok:
-            fixed = M.autofix_compile(arm, "GC/1.3", work=out / "fix" / unit)
-            if fixed and fixed != arm:
-                dst.write_text(fixed)
-                ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
-                arm = fixed
-        if arm == plain:
-            dst.write_text(plain)
-            if not ok:
-                return
-        else:
-            ctxdir = out / "liftc"
-            ctxdir.mkdir(parents=True, exist_ok=True)
-            if ok:
-                (ctxdir / dst.name).write_text(arm)
-    dst.write_text(plain)
+    # Two arms, measured not assumed. `lift/` keeps the arm that compiles (the
+    # body without ctx.h prototypes if it builds, the repaired one otherwise);
+    # `liftc/` keeps the same body with the shipped ctx.h prototypes, but only
+    # when that arm compiles. A ctx prototype whose pointer parameters the lift
+    # passes as integers is a build error, not a candidate, so it never lands in
+    # `lift/` and never silently deletes the unit from the sweep.
+    plain_fixed = M.autofix_compile(plain, "GC/1.3", work=out / "fix" / unit) if not M.build(
+        _write(dst, plain), probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])[0] else plain
+    if plain_fixed:
+        dst.write_text(plain_fixed)
+    built_plain = plain_fixed is not None and M.build(
+        dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])[0]
+    ctx = inject_ctx(plain_fixed or plain)
+    ctx_path = out / "liftc" / dst.name
+    ctx_path.parent.mkdir(parents=True, exist_ok=True)
+    ctx_path.write_text(ctx)
+    built_ctx = M.build(ctx_path, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])[0]
+    if not built_ctx:
+        fixed_ctx = M.autofix_compile(ctx, "GC/1.3", work=out / "fixc" / unit)
+        if fixed_ctx and M.build(_write(ctx_path, fixed_ctx), probe.with_suffix(".o"),
+                                 "GC/1.3", ["-O4,p"])[0]:
+            built_ctx = True
+    if not built_ctx:
+        ctx_path.unlink(missing_ok=True)
+    if not built_plain:
+        dst.write_text(plain)
+
+
+def _write(path: Path, text: str) -> Path:
+    path.write_text(text)
+    return path
 
 
 def _repair_job(job: tuple[str, str, str]) -> int:
@@ -359,10 +371,15 @@ CMP_PAIR = {("cmpwi", "cmplwi"), ("cmplwi", "cmpwi"), ("cmpw", "cmplw"), ("cmplw
 def _classify(unit: str, src: str, comp: str, flags: list[str]) -> tuple[str, str]:
     """Name the residual of one candidate from its first aligned edit.
 
-    The names are the ones a wave can act on: a declaration the lift guessed wrong,
-    the allocator's temporary register, argument-setup scheduling, or the body
-    shape. Everything else stays `body-shape` on purpose - an unnamed residual is
-    an honest one.
+    Only the classes a wave can act on get a name, and each name is tied to the
+    instruction where the two streams first diverge:
+
+      frame-size              the prologue allocates a different stack frame
+      allocator-temp-register the edit is the move/compare that consumes the pool
+                              allocator's result (a register-allocation choice)
+      argument-setup          a lis/li/addi/mr in the four instructions before a call
+      decl-type               cmpwi vs cmplwi and friends - a guessed prototype
+      body-shape              anything else
     """
     import tempfile
 
@@ -389,13 +406,25 @@ def _classify(unit: str, src: str, comp: str, flags: list[str]) -> tuple[str, st
         ca = ia[i1] if i1 < len(ia) else ""
         rw, cw = ra.split(" ")[0], ca.split(" ")[0]
         detail = f"R:{ra} | C:{ca} @{j1 * 4:04X}"
+        if rw == cw and rw in ("b", "beq", "bne", "bge", "ble", "bgt", "blt",
+                               "bdnz", "bso", "bns"):
+            # Same branch, different displacement: the real edit is further down,
+            # and the streams before it agree. Not a cause, a symptom.
+            return "branch-target", detail
         if (rw, cw) in CMP_PAIR:
             return "decl-type", detail
-        # The first diff inside the allocator's own setup or its result handling.
-        before = ib[:j1]
-        if any(x.startswith("bl ") for x in before[-6:]) or j1 < 8:
-            if rw in ("or.", "mr", "mr.", "cmplwi") or cw in ("or.", "mr", "mr."):
-                return "allocator-temp-register", detail
+        if j1 == 0:
+            return "frame-size", detail
+        # The pool allocator's own result handling.
+        try:
+            alloc_bl = next(k for k, x in enumerate(ib) if x.startswith("bl "))
+        except StopIteration:
+            alloc_bl = -1
+        if 0 <= j1 - alloc_bl <= 2:
+            return "allocator-temp-register", detail
+        window = ib[max(0, j1 - 4):j1 + 1]
+        if rw in ("lis", "li", "addi", "mr", "mr.", "ori", "slwi") and \
+                any(x.startswith("bl ") for x in ib[j1:j1 + 5]):
             return "argument-setup", detail
         return "body-shape", detail
     return "body-shape", ""

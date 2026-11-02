@@ -72,7 +72,7 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         # minute than a 2 KB body nobody has written, and the atlas already knows which.
         q += " order by case when a.words_off is null then 1 else 0 end, a.words_off, a.bytes"
         q += " limit ?"
-        params.append(limit * 8)
+        params.append(limit * 60)
     else:
         q = ("select q.module, q.unit, q.bytes, q.blocker as wall, null, null, null, null,"
              " null, null, null, null from queue q join unit u"
@@ -82,7 +82,7 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
             q += " and q.module=?"
             params.append(module)
         q += " order by q.bytes limit ?"
-        params.append(limit * 8)
+        params.append(limit * 60)
     rows = []
     for r in conn.execute(q, params):
         held = conn.execute("select agent, lease_until, status from claim where unit=?",
@@ -91,9 +91,23 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
             continue
         if held and held[2] in ('done', 'dropped'):
             continue
-        rows.append(dict(zip(("module", "unit", "bytes", "wall", "words_off", "best_pct",
-                              "best_src", "best_compiler", "best_flags", "first_diff_off",
-                              "retail_insn", "cand_insn"), r)))
+        row = ''
+        # The atlas records a score against a path, and paths rot: a wave's scratch
+        # directory is cleaned, or the same unit was re-worked somewhere else. Handing an
+        # agent a unit whose best_src no longer exists wastes the claim, and three such
+        # rows were measured in one lease (91% recorded, 68% actual). A cheap existence
+        # check removes the worst of it; --verify also re-scores.
+        src = dict(zip(("m", "u", "b", "w", "o", "p", "s", "c", "f", "d", "r", "ci"), r))["s"]
+        if src and not Path(src).is_file():
+            # The unit is still work; only the recorded body is gone. Hand it over with the
+            # dead path cleared so the agent does not chase a file that no longer exists.
+            src = None
+        row = dict(zip(("module", "unit", "bytes", "wall", "words_off", "best_pct",
+                        "best_src", "best_compiler", "best_flags", "first_diff_off",
+                        "retail_insn", "cand_insn"), r))
+        if src is None:
+            row["best_src"] = None
+        rows.append(row)
         if len(rows) >= limit:
             break
     return rows
