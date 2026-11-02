@@ -19,8 +19,10 @@ Two rules are load-bearing and are applied here, not left to the caller:
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import time
 import tempfile
 from pathlib import Path
 
@@ -133,6 +135,11 @@ LANES = {
     "gh2_remedy": "gh2_remedy.py",          # current Ghidra generation: mechanical repair
     "gh2_atlas": "gh2_atlas.py",            # current Ghidra generation: population census against m2c
 }
+
+# A lane that writes build objects or the database is not unattended-safe. lane_run takes any
+# argv, so `comment_fix --apply` or `status_reconcile --apply` was reachable from an agent; the
+# whitelist comment claimed otherwise. These need SFA_OPERATOR=1.
+OPERATOR_ONLY = {"comment_fix", "status_reconcile", "split_census", "mbfix"}
 
 POST_CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")
 
@@ -503,6 +510,10 @@ def lane_run(lane: str, args: list[str] | None = None, note: str = "",
     lane, so it is accepted here only to keep the schema and the signature honest.
     """
     script = LANES.get(lane)
+    if lane in OPERATOR_ONLY and os.environ.get("SFA_OPERATOR") != "1":
+        raise ValueError(
+            f"lane {lane!r} writes build state and is operator-only; set SFA_OPERATOR=1 if you "
+            f"really mean it")
     if not script:
         raise ValueError(f"unknown lane {lane!r}; known: {', '.join(sorted(LANES))}")
     path = paths.TOOLS / script
@@ -520,3 +531,50 @@ def lane_run(lane: str, args: list[str] | None = None, note: str = "",
         print(tail, flush=True)
     return {"lane": lane, "argv": argv, "rc": proc.returncode,
             "ok": proc.returncode == 0, "tail": tail[-4000:], "note": note}
+
+
+def drain_status() -> dict:
+    """What the install queue is doing right now: phase, counters, last event, silence.
+
+    The drain writes build/scratch/queue/status.json on every event precisely so that
+    "is it passing, failing or hung" is answerable without reading a log or waiting for a
+    chunk to end. This is that file, plus the queue depth.
+    """
+    status_path = paths.ROOT / "build" / "scratch" / "queue" / "status.json"
+    log_path = paths.ROOT / "build" / "scratch" / "queue" / "drain.log"
+    pending = paths.ROOT / "build" / "scratch" / "queue" / "pending"
+    out: dict = {"queue_pending": len(list(pending.glob("*.json"))) if pending.is_dir() else 0}
+    if status_path.is_file():
+        try:
+            out["status"] = json.loads(status_path.read_text())
+        except json.JSONDecodeError:
+            out["status"] = {"error": "unreadable status.json"}
+    else:
+        out["status"] = None
+        out["note"] = "no status.json yet: either no drain has run since the streaming change, or " \
+                      "the drain is between chunks"
+    if log_path.is_file():
+        lines = log_path.read_text(errors="replace").splitlines()
+        out["log_tail"] = lines[-12:]
+    return out
+
+
+def wave_submit(units: list[dict], wave: str = "") -> dict:
+    """Queue a manifest for the operator's drain instead of writing JSON in /var/tmp.
+
+    Every agent invents its own manifest shape and path; the queue is the one place the
+    installer looks, and it records provenance per wave. Each entry needs `unit` and `src`;
+    `compiler`, `flags` and `post` are optional.
+    """
+    if not isinstance(units, list) or not units:
+        raise ValueError("units must be a non-empty list of {unit, src, ...}")
+    for e in units:
+        if not isinstance(e, dict) or not e.get("unit") or not e.get("src"):
+            raise ValueError(f"entry needs 'unit' and 'src': {e!r}")
+        paths.input_path(e["src"])
+    queue = paths.ROOT / "build" / "scratch" / "queue" / "pending"
+    queue.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    name = f"{stamp}-{wave or 'mcp'}.json"
+    (queue / name).write_text(json.dumps(units, indent=1) + "\n")
+    return {"queued": name, "units": len(units), "wave": wave or "mcp"}

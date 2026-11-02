@@ -723,6 +723,49 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
     return out
 
 
+def probability(u) -> float:
+    """P(close) from the measured residual, and nothing else.
+
+    A named wall is a *tooling* problem once the body compiles, so its ceiling is
+    high and the words-off tier does the work. `no-compiling-body` has no measured
+    residual at all: its ceiling is set by how much wall a wave would have to
+    reconstruct, so unit size and the best stage reached so far both multiply in.
+
+    Module level so `tools/queue_audit.py` ranks with exactly the number the atlas
+    publishes, instead of a second copy that drifts.
+    """
+    wall = u.get("wall")
+    base = WALLS.get(wall, WALLS["form-other"])["prior"]
+    w = u.get("words_off")
+    if wall == "no-compiling-body":
+        b = u.get("bytes") or 0
+        length = 1.0 if b <= 512 else 0.6 if b <= 1024 else 0.3 if b <= 2048 else 0.12
+        pct = u.get("best_pct") or 0.0
+        stage = 1.0 if pct >= 25 else 0.5 if pct >= 5 else 0.25
+        return base * length * stage
+    if w is None:
+        return base * 0.3
+    if w == 0:
+        tier = 1.0
+    elif w <= 1:
+        tier = 0.85
+    elif w <= 3:
+        tier = 0.65
+    elif w <= 6:
+        tier = 0.42
+    elif w <= 12:
+        tier = 0.22
+    else:
+        tier = 0.1
+    delta = u.get("delta", u.get("size_delta"))
+    if u.get("size_match") == 0 and delta:
+        # a length mismatch inside a named wall is the costliest form of it
+        tier *= 0.6 if abs(delta) <= 8 else 0.35
+    if str(u.get("unit", "")).startswith("tu_"):
+        tier *= 0.5
+    return base * tier
+
+
 # ----------------------------------------------------------------------- writing
 SCHEMA = """
 DROP TABLE IF EXISTS wall_atlas;
@@ -849,44 +892,6 @@ def write_tables(con, units, queue_rows):
         "values (?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
 
     # ---- priority queue
-    def probability(u):
-        """P(close) from the measured residual, and nothing else.
-
-        A named wall is a *tooling* problem once the body compiles, so its ceiling is
-        high and the words-off tier does the work. `no-compiling-body` has no measured
-        residual at all: its ceiling is set by how much wall a wave would have to
-        reconstruct, so unit size and the best stage reached so far both multiply in.
-        """
-        wall = u["wall"]
-        base = WALLS.get(wall, WALLS["form-other"])["prior"]
-        w = u["words_off"]
-        if wall == "no-compiling-body":
-            b = u["bytes"] or 0
-            length = 1.0 if b <= 512 else 0.6 if b <= 1024 else 0.3 if b <= 2048 else 0.12
-            pct = u["best_pct"] or 0.0
-            stage = 1.0 if pct >= 25 else 0.5 if pct >= 5 else 0.25
-            return base * length * stage
-        if w is None:
-            return base * 0.3
-        if w == 0:
-            tier = 1.0
-        elif w <= 1:
-            tier = 0.85
-        elif w <= 3:
-            tier = 0.65
-        elif w <= 6:
-            tier = 0.42
-        elif w <= 12:
-            tier = 0.22
-        else:
-            tier = 0.1
-        if u["size_match"] == 0 and u["delta"]:
-            # a length mismatch inside a named wall is the costliest form of it
-            tier *= 0.6 if abs(u["delta"]) <= 8 else 0.35
-        if str(u["unit"]).startswith("tu_"):
-            tier *= 0.5
-        return base * tier
-
     cands = []
     for u in units:
         w = u["words_off"]

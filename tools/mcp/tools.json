@@ -669,7 +669,7 @@
    "impl": "handlers.units:dead_code",
    "side_effect": "read",
    "timeout_s": 120,
-   "description": "Instruction ranges in a retail unit that no branch reaches. A large range means retail carried an inlined helper with a constant-folded argument that every reconstruction loses to dead-code elimination — the unit cannot reach 100% until that body is reproduced on purpose.",
+   "description": "Instruction ranges in a retail unit that no branch reaches. A large range means retail carried an inlined helper with a constant-folded argument that every reconstruction loses to dead-code elimination \u2014 the unit cannot reach 100% until that body is reproduced on purpose.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -927,6 +927,45 @@
       "description": "Row limit (default 300)."
      }
     },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "drain_status",
+   "impl": "handlers.lanes:drain_status",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "What the install queue is doing right now: phase, counters, the last event the installer printed, seconds of silence, and the drain log tail. Answers passing / failing / hung without waiting for a chunk.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wave_submit",
+   "impl": "handlers.lanes:wave_submit",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Queue a manifest for the operator's drain instead of writing JSON into a scratch directory: each entry needs unit and src; compiler, flags and post are optional. Records provenance per wave.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "Entries of {unit, src[, compiler, flags, post]}."
+     },
+     "wave": {
+      "type": "string",
+      "description": "Wave name recorded with the submission."
+     }
+    },
+    "required": [
+     "units"
+    ],
     "additionalProperties": false
    }
   }
