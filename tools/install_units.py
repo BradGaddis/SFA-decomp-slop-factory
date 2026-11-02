@@ -776,7 +776,20 @@ def split_inputs_newer() -> bool:
     for module in (ROOT / "config" / "GF7E01").iterdir():
         if module.is_dir():
             inputs += [module / "symbols.txt", module / "splits.txt"]
-    return any(p.is_file() and p.stat().st_mtime > stamp for p in inputs)
+    if any(p.is_file() and p.stat().st_mtime > stamp for p in inputs):
+        return True
+    # A deleted source leaves the rule behind and no mtime moves, so the build dies with
+    # "missing and no known rule to make it" after a full recompile. Ask the ninja file
+    # whether every source it names still exists - that is the only check that sees a
+    # deletion, and it costs one read of the file.
+    import re as _re
+    for m in _re.finditer(r"^build \S+: mwcc (\S+)", produced.read_text(errors="replace"), _re.M):
+        src = m.group(1)
+        if src.startswith("src/"):
+            if not (ROOT / src).is_file():
+                print(f"  configure: {src} is gone but build.ninja still wants it", flush=True)
+                return True
+    return False
 
 
 def configure_needed() -> bool:
@@ -802,7 +815,20 @@ def configure_needed() -> bool:
         for module in src.iterdir():
             if module.is_dir() and module.name not in ("sdk", "include", "__pycache__"):
                 inputs += list(module.glob("*.c")) + list(module.glob("*.cp"))
-    return any(p.is_file() and p.stat().st_mtime > stamp for p in inputs)
+    if any(p.is_file() and p.stat().st_mtime > stamp for p in inputs):
+        return True
+    # A deleted source leaves the rule behind and no mtime moves, so the build dies with
+    # "missing and no known rule to make it" after a full recompile. Ask the ninja file
+    # whether every source it names still exists - that is the only check that sees a
+    # deletion, and it costs one read of the file.
+    import re as _re
+    for m in _re.finditer(r"^build \S+: mwcc (\S+)", produced.read_text(errors="replace"), _re.M):
+        src = m.group(1)
+        if src.startswith("src/"):
+            if not (ROOT / src).is_file():
+                print(f"  configure: {src} is gone but build.ninja still wants it", flush=True)
+                return True
+    return False
 
 
 def link_targets() -> list[str]:
@@ -965,7 +991,7 @@ def resplit() -> None:
                     f"build/{VERSION}"], cwd=ROOT, capture_output=True)
 
 
-def gate() -> int:
+def gate(force_configure: bool = False) -> int:
     """Build and hash-check the image.
 
     SFA_SKIP_GATE=1 stops after staging, configure and the per-unit verification, without
@@ -985,7 +1011,12 @@ def gate() -> int:
                         f"build/{VERSION}"], 300, check=True)
     else:
         print("  split (unchanged, skipped)", flush=True)
-    if configure_needed():
+    # force_configure exists because a *deletion* does not bump any mtime: verify() drops a
+    # unit and unstage() removes its source, configure_needed() then compares the remaining
+    # files' mtimes, concludes nothing changed, and the build fails with
+    # "ninja: error: 'src/GF7E01/stateBusy.c' ... missing and no known rule to make it".
+    # That cost a full 4,341-edge rebuild to discover, twice.
+    if force_configure or configure_needed():
         timed("configure", [sys.executable, "configure.py"], 180, check=True)
     else:
         print("  configure (unchanged, skipped)", flush=True)
@@ -1294,7 +1325,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             print(f"    {m}", flush=True)
     print(f"installing {len(verified)} unit(s)", flush=True)
     try:
-        rc = gate()
+        rc = gate(force_configure=bool(dropped))
     except SystemExit as exc:
         # Collecting evidence must never block the rollback: a link failure leaves no
         # main.elf, and an exception here used to abort the rollback and leave the staged
@@ -1462,7 +1493,7 @@ def main(argv: list[str]) -> int:
         return 1
     print(f"installing {len(units)} unit(s)")
     try:
-        rc = gate()
+        rc = gate(force_configure=bool(dropped))
     except SystemExit as exc:
         try:
             preserve_evidence("solo")
