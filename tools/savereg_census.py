@@ -108,9 +108,10 @@ def norm_module(unit_key: str) -> tuple[str, str]:
     return module, stem
 
 
-def save_count(insns: list[tuple[str, str, str]]) -> tuple[int, list[int]]:
+def save_count(insns: list[tuple]) -> tuple[int, list[int]]:
     regs: set[int] = set()
-    for mn, ops, _hex in insns:
+    for insn in insns:
+        mn, ops = insn[0], insn[1]
         if mn == "stmw":
             m = STMW_RE.match(ops)
             if m:
@@ -137,13 +138,32 @@ def prologue(insns: list[tuple[str, str, str]], cap: int = 40) -> list[tuple[str
     return out
 
 
+def _masked_hex(hexs: list[str], offs: list[int], rel: set[int]) -> str:
+    """Concatenate instruction bytes with relocation-bearing words zeroed.
+
+    The split asm shows linked bytes (`lis r3, lbl@ha` carries the real address);
+    an unlinked candidate object carries zero in that slot. Comparing those bytes
+    verbatim calls an exact prologue different, so both sides are masked at the
+    retail relocation offsets.
+    """
+    out = []
+    for h, off in zip(hexs, offs):
+        words = [h[i:i + 8] for i in range(0, len(h), 8)]
+        for i in range(len(words)):
+            if (off + i * 4) in rel:
+                words[i] = "00000000"
+        out.append("".join(words))
+    return "".join(out)
+
+
 def retail_functions(module: str, stem: str) -> dict[str, tuple[int, list[int], str]]:
     paths = M.unit_paths(module, stem)
     asm = paths["asm"]
     if not asm.is_file():
         return {}
-    funcs: dict[str, list[tuple[str, str, str]]] = {}
+    funcs: dict[str, list[tuple[str, str, str, int]]] = {}
     cur = None
+    addrs: list[int] = []
     for line in asm.read_text(errors="replace").splitlines():
         s = line.strip()
         if s.startswith(".fn "):
@@ -158,17 +178,27 @@ def retail_functions(module: str, stem: str) -> dict[str, tuple[int, list[int], 
         m = INSN_RE.search(line)
         if m:
             hexm = HEX_RE.search(line)
-            funcs[cur].append((m.group(1), m.group(2).strip(),
-                               hexm.group(1).replace(" ", "").lower() if hexm else ""))
+            hexs = hexm.group(1).replace(" ", "").lower() if hexm else ""
+            addr = 0
+            am = re.search(r"/\*\s*([0-9A-Fa-f]+)", line)
+            if am:
+                addr = int(am.group(1), 16)
+                addrs.append(addr)
+            funcs[cur].append((m.group(1), m.group(2).strip(), hexs, addr))
             continue
-        # Macro spelling (hand-written SDK asm keeps _savegpr_N).
         tok = s.split()
         if tok and SAVEGPR_RE.match(tok[0]):
-            funcs[cur].append((tok[0], "", ""))
+            funcs[cur].append((tok[0], "", "", 0))
+    rel = {int(x.split()[0], 16) for x in
+           M.relocations(paths["retail"]).get(".text", [])}
+    base = min(addrs) if addrs else 0
     out: dict[str, tuple[int, list[int], str]] = {}
     for name, body in funcs.items():
-        n, regs = save_count(prologue(body))
-        out[name] = (n, regs, "".join(i[2] for i in prologue(body)))
+        pl = prologue(body)
+        n, regs = save_count(pl)
+        out[name] = (n, regs,
+                     _masked_hex([i[2] for i in pl],
+                                 [i[3] - base if i[3] else 0 for i in pl], rel))
     return out
 
 
@@ -176,27 +206,32 @@ def obj_functions(obj: Path) -> dict[str, tuple[int, list[int], str]]:
     proc = M.run([str(M.BIN / "powerpc-eabi-objdump"), "-d", "--section=.text", str(obj)])
     if proc.returncode != 0:
         return {}
-    funcs: dict[str, list[tuple[str, str, str]]] = {}
+    funcs: dict[str, list[tuple[str, str, str, int]]] = {}
     cur = None
     for line in proc.stdout.splitlines():
-        if ":	" not in line and "<" in line and line.rstrip().endswith(">:"):
+        if ":\t" not in line and "<" in line and line.rstrip().endswith(">:"):
             cur = line.split("<", 1)[1].rstrip(">:")
             funcs[cur] = []
             continue
-        if cur is None or ":	" not in line:
+        if cur is None or ":\t" not in line:
             continue
-        cols = line.split("	")
+        cols = line.split("\t")
         body = cols[-1].strip()
         parts = body.split(None, 1)
         if not parts:
             continue
         raw = cols[1].replace(" ", "").lower() if len(cols) > 2 else ""
         raw = re.sub(r"[^0-9a-f]", "", raw)
-        funcs[cur].append((parts[0], parts[1] if len(parts) > 1 else "", raw))
+        am = re.match(r"\s*([0-9a-f]+):", line)
+        off = int(am.group(1), 16) if am else 0
+        funcs[cur].append((parts[0], parts[1] if len(parts) > 1 else "", raw, off))
+    rel = {int(x.split()[0], 16) for x in M.relocations(obj).get(".text", [])}
     out: dict[str, tuple[int, list[int], str]] = {}
     for name, body in funcs.items():
-        n, regs = save_count(prologue(body))
-        out[name] = (n, regs, "".join(i[2] for i in prologue(body)))
+        pl = prologue(body)
+        n, regs = save_count(pl)
+        out[name] = (n, regs, _masked_hex([i[2] for i in pl],
+                                          [i[3] for i in pl], rel))
     return out
 
 
@@ -501,6 +536,120 @@ def cmd_report(args) -> int:
     return 0
 
 
+
+def _trip_counts(insns: list[tuple[str, str, str]]) -> list[int]:
+    """Immediate trip counts reaching `mtctr` (`li rN,K` then `mtctr rN`)."""
+    last: dict[str, int] = {}
+    out: list[int] = []
+    for mn, ops, _hex in insns:
+        if mn == "li":
+            m = re.match(r"r(\d+),\s*(-?(?:0x[0-9A-Fa-f]+|\d+))", ops)
+            if m:
+                try:
+                    last[m.group(1)] = int(m.group(2), 0)
+                except ValueError:
+                    pass
+        elif mn == "mtctr":
+            m = re.match(r"r(\d+)", ops)
+            if m and m.group(1) in last:
+                out.append(last[m.group(1)])
+        elif mn in ("bl", "b"):
+            last.clear()
+    return sorted(out)
+
+
+def retail_insns(module: str, stem: str) -> dict[str, list[tuple[str, str, str]]]:
+    paths = M.unit_paths(module, stem)
+    asm = paths["asm"]
+    if not asm.is_file():
+        return {}
+    funcs: dict[str, list[tuple[str, str, str]]] = {}
+    cur = None
+    for line in asm.read_text(errors="replace").splitlines():
+        s = line.strip()
+        if s.startswith(".fn "):
+            cur = s[4:].split(",")[0].strip(); funcs[cur] = []; continue
+        if s.startswith(".endfn"):
+            cur = None; continue
+        if cur is None:
+            continue
+        m = INSN_RE.search(line)
+        if m:
+            funcs[cur].append((m.group(1), m.group(2).strip(), ""))
+    return funcs
+
+
+def obj_insns(obj: Path) -> dict[str, list[tuple[str, str, str]]]:
+    proc = M.run([str(M.BIN / "powerpc-eabi-objdump"), "-d", "--section=.text", str(obj)])
+    funcs: dict[str, list[tuple[str, str, str]]] = {}
+    cur = None
+    for line in proc.stdout.splitlines():
+        if ":\t" not in line and "<" in line and line.rstrip().endswith(">:"):
+            cur = line.split("<", 1)[1].rstrip(">:")
+            funcs[cur] = []
+            continue
+        if cur is None or ":\t" not in line:
+            continue
+        body = line.split("\t")[-1].strip()
+        parts = body.split(None, 1)
+        if parts:
+            funcs[cur].append((parts[0], parts[1] if len(parts) > 1 else "", ""))
+    return funcs
+
+
+def cmd_loopshape(args) -> int:
+    con = sqlite3.connect(DB)
+    con.executescript(SCHEMA)
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS savereg_loop (
+      unit TEXT PRIMARY KEY, module TEXT, src TEXT, compiler TEXT, flags TEXT,
+      pct REAL, prologue_eq INTEGER, retail_trips TEXT, cand_trips TEXT,
+      mtctr_retail INTEGER, mtctr_cand INTEGER, doubled INTEGER, ts REAL);
+    """)
+    rows = list(con.execute(
+        "select p.unit,p.module,p.src,p.compiler,p.flags,p.pct,p.prologue_eq "
+        "from savereg_pop p where p.compile=1 and "
+        "(p.prologue_eq=1 or p.unit in (select unit from savereg_rescore "
+        "where prologue_eq=1)) and p.pct<99.9 and p.pct>=10 order by p.pct desc"))
+    if args.limit:
+        rows = rows[: args.limit]
+    TMP.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("MWCC_TMP", str(TMP))
+
+    def work(row):
+        unit, module, src, compiler, flags, pct, peq = row
+        r = {"unit": unit, "module": module, "stem": norm_module(unit)[1],
+             "src": src, "compiler": compiler, "flags": flags}
+        retail = retail_insns(module, r["stem"])
+        obj, err = compile_candidate(r, "base", f"{module}__{r['stem']}__loop")
+        if obj is None:
+            return None
+        cand = obj_insns(obj)
+        common = sorted(set(retail) & set(cand))
+        rt = [t for k in common for t in _trip_counts(retail[k])]
+        ct = [t for k in common for t in _trip_counts(cand[k])]
+        doubled = int(any(c * 2 == x for c in ct for x in rt)
+                      and sorted(rt) != sorted(ct))
+        return (unit, module, src, compiler, flags, pct, peq,
+                json.dumps(sorted(rt)), json.dumps(sorted(ct)),
+                len(rt), len(ct), doubled, time.time())
+
+    out = []
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        for res in pool.map(work, rows):
+            if res:
+                out.append(res)
+    con.executemany("insert or replace into savereg_loop values(?,?,?,?,?,?,?,?,?,?,?,?,?)", out)
+    con.commit()
+    print(f"loop-shaped {len(out)} unit(s)")
+    for r in sorted(out, key=lambda x: -x[5])[:args.limit or 20]:
+        if r[7] != r[8]:
+            print(f"  {r[0]:<32} pct={r[5]:<7} retail_mtctr={r[9]} cand_mtctr={r[10]} "
+                  f"retail={r[7]} cand={r[8]}")
+    print(json.dumps({"units": len(out), "trip_mismatch": sum(1 for r in out if r[7] != r[8])}))
+    con.close()
+    return 0
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -515,8 +664,12 @@ def main(argv: list[str]) -> int:
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--jobs", type=int, default=12)
     sub.add_parser("report")
+    l = sub.add_parser("loopshape")
+    l.add_argument("--limit", type=int, default=0)
+    l.add_argument("--jobs", type=int, default=12)
     args = ap.parse_args(argv)
-    return {"build": cmd_build, "rescore": cmd_rescore, "report": cmd_report}[args.cmd](args)
+    return {"build": cmd_build, "rescore": cmd_rescore, "report": cmd_report,
+                                   "loopshape": cmd_loopshape}[args.cmd](args)
 
 
 if __name__ == "__main__":

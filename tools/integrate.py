@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""One installer for every wave: submit manifests, drain them in one batch.
+
+The bottleneck this removes is structural, not tuning. Each wave used to run
+`install_units.py --apply` itself, and an install holds a global lock and rebuilds
+the whole link, so N waves meant N serialised full links with N-1 of them blocked,
+each also polling `pgrep` and each keeping a ninja alive. Measured: five install
+processes queued on one lock, one of them 34 minutes in, with every other wave
+idle behind it.
+
+A wave now submits a manifest and stops working on installs:
+
+    python3 tools/integrate.py --submit /var/tmp/w_x/manifest.json --wave w_x
+    python3 tools/integrate.py --status
+
+`--drain` merges everything pending into ONE batch, runs the installer once, and
+records the outcome per submission. That makes the cost of integration per drain
+instead of per wave, and it puts the decision about what to install in one place,
+so a manifest that would break the gate is bisected there rather than thrashing
+four other waves.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+QUEUE = ROOT / "build" / "scratch" / "queue"
+PENDING = QUEUE / "pending"
+DONE = QUEUE / "done"
+REJECTED = QUEUE / "rejected"
+BATCH = QUEUE / "batch.json"
+LOG = QUEUE / "drain.log"
+DB = ROOT / "scratch" / "data" / "project.db"
+
+SCHEMA = """
+create table if not exists integration (
+  ts real, wave text, manifest text, units int, installed int, verdict text, note text);
+"""
+
+
+def _conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB)
+    conn.execute(SCHEMA)
+    return conn
+
+
+def _valid(entries) -> list[dict]:
+    if not isinstance(entries, list):
+        raise ValueError("a manifest must be a JSON list")
+    out = []
+    for e in entries:
+        if not isinstance(e, dict) or not e.get("unit") or not e.get("src"):
+            raise ValueError(f"entry needs 'unit' and 'src': {e!r}")
+        out.append(e)
+    return out
+
+
+def submit(path: Path, wave: str) -> dict:
+    """Copy a manifest into the queue. Duplicate units are kept; the drain resolves."""
+    entries = _valid(json.loads(path.read_text()))
+    PENDING.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    name = f"{stamp}-{wave or path.stem}.json"
+    (PENDING / name).write_text(json.dumps(entries, indent=1) + "\n")
+    _conn().execute("insert into integration values (?,?,?,?,?,?,?)",
+                    (time.time(), wave, str(path), len(entries), 0, "submitted", name))
+    return {"queued": str(PENDING / name), "units": len(entries)}
+
+
+def pending() -> list[Path]:
+    return sorted(PENDING.glob("*.json")) if PENDING.is_dir() else []
+
+
+def status() -> dict:
+    conn = _conn()
+    rows = [dict(zip(("wave", "units", "installed", "verdict"), r)) for r in
+            conn.execute("select wave, units, installed, verdict from integration "
+                         "order by ts desc limit 20")]
+    return {"pending_files": [p.name for p in pending()], "recent": rows}
+
+
+def merge() -> tuple[list[dict], list[dict], dict[str, list[str]]]:
+    """One entry per unit, plus the provenance of every unit that was claimed twice."""
+    merged: dict[tuple[str, str], dict] = {}
+    provenance: dict[str, list[str]] = {}
+    conflicts = []
+    for path in pending():
+        for e in _valid(json.loads(path.read_text())):
+            key = (e.get("module", "main"), e["unit"])
+            tag = f"{path.name}:{e.get('src')}"
+            provenance.setdefault(e["unit"], []).append(tag)
+            if key in merged and Path(merged[key]["src"]).resolve() != Path(e["src"]).resolve():
+                conflicts.append({"unit": e["unit"], "kept": merged[key]["src"],
+                                  "dropped": e["src"], "from": path.name})
+                continue
+            merged[key] = e
+    return list(merged.values()), conflicts, provenance
+
+
+def drain(keep: bool = False) -> dict:
+    """Install everything pending as one batch, then file each submission."""
+    files = pending()
+    if not files:
+        return {"drained": False, "reason": "nothing pending", **status()}
+    batch, conflicts, provenance = merge()
+    QUEUE.mkdir(parents=True, exist_ok=True)
+    BATCH.write_text(json.dumps(batch, indent=1) + "\n")
+    started = time.time()
+    proc = subprocess.run(
+        [sys.executable, "tools/install_units.py", "--manifest", str(BATCH), "--apply"],
+        cwd=ROOT, capture_output=True, text=True)
+    LOG.write_text(proc.stdout + proc.stderr)
+    installed = 0
+    for line in proc.stdout.splitlines():
+        if line.startswith("installed "):
+            try:
+                installed = int(line.split()[1])
+            except (IndexError, ValueError):
+                pass
+    verdict = "installed" if proc.returncode == 0 else "failed"
+    conn = _conn()
+    per_file = {p.name: [] for p in files}
+    for unit, tags in provenance.items():
+        for tag in tags:
+            name = tag.split(":")[0]
+            if name in per_file:
+                per_file[name].append(unit)
+    ok_units = set()
+    for line in proc.stdout.splitlines():
+        if line.startswith("  installed "):
+            ok_units.add(line.split()[-1])
+    for path in files:
+        units = per_file.get(path.name, [])
+        hit = [u for u in units if u in ok_units]
+        if verdict != "installed":
+            (REJECTED / path.name).parent.mkdir(parents=True, exist_ok=True)
+            path.rename(REJECTED / path.name)
+        else:
+            DONE.mkdir(parents=True, exist_ok=True)
+            path.rename(DONE / path.name)
+        conn.execute("insert into integration values (?,?,?,?,?,?,?)",
+                     (time.time(), path.stem.split("-", 2)[-1], str(path), len(units),
+                      len(hit), verdict if verdict == "installed" else "batch-failed",
+                      ""))
+    conn.commit()
+    return {"drained": True, "units": len(batch), "installed": installed,
+            "returncode": proc.returncode, "verdict": verdict,
+            "conflicts": len(conflicts), "conflict_examples": conflicts[:5],
+            "seconds": round(time.time() - started, 1),
+            "log": str(LOG), "status": status()}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--submit", default="")
+    ap.add_argument("--wave", default="")
+    ap.add_argument("--drain", action="store_true")
+    ap.add_argument("--watch", type=int, default=0,
+                    help="drain every N seconds until the queue is empty")
+    ap.add_argument("--status", action="store_true")
+    a = ap.parse_args(argv)
+    if a.submit:
+        print(json.dumps(submit(Path(a.submit), a.wave), indent=1))
+        return 0
+    if a.drain:
+        out = drain()
+        print(json.dumps(out, indent=1, default=str))
+        return 0
+    if a.watch:
+        while True:
+            out = drain()
+            if out.get("drained"):
+                print(json.dumps({k: out[k] for k in ("units", "installed", "verdict")}),
+                      flush=True)
+            if not pending():
+                time.sleep(a.watch)
+            else:
+                time.sleep(1)
+    print(json.dumps(status(), indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1157,10 +1157,30 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--direct", action="store_true",
+                    help="install straight from this process instead of through "
+                         "tools/integrate.py (maintenance only; see the queue rule below)")
     ap.add_argument("--prove", action="store_true",
                     help="join, split and score a cluster without installing it: the tree is "
                          "put back exactly as found, so a wave can price a joined TU cheaply")
     args = ap.parse_args(argv)
+    # Installing from a wave is what made this project thrash: every install holds a
+    # global lock and rebuilds the link, so N waves meant N serialised full links with
+    # N-1 blocked (measured: five install processes queued on one lock, one of them 34
+    # minutes in, every other wave idle behind it). A wave submits a manifest and
+    # `tools/integrate.py --drain` installs the whole queue as one batch, so the cost is
+    # per drain instead of per wave - and one place decides what is safe to install.
+    if args.apply and not args.direct and os.environ.get("SFA_INTEGRATOR") != "1":
+        sys.stderr.write(
+            "install_units: refusing a direct --apply.\n"
+            "\n"
+            "Submit the manifest to the queue instead, and let one drain install the batch:\n"
+            "    python3 tools/integrate.py --submit <manifest.json> --wave <name>\n"
+            "\n"
+            "This is not a courtesy: each install rebuilds the whole link under one global\n"
+            "lock, so concurrent installs serialise into hours of idle waves. --direct exists\n"
+            "for maintenance (a rollback, a single repair) and is never needed by a wave.\n")
+        return 2
     # Two installs must never run at once: they both rewrite the generated config files
     # (and objdiff.json), and interleaved writes corrupt them. Serialise on a lock file.
     lock_path = ROOT / "build" / "scratch" / "install.lock"
