@@ -1450,7 +1450,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # Those references come from units that are already installed, so the only local fix is to
     # refuse the replacement. Only the project's own fn_/sub_ names are checked: data labels and
     # compiler-generated @N tables are legitimately renamed or moved to their own data unit.
-    partial = __import__("re").compile(r"^(?:fn|sub)_[0-9A-Fa-f]+$")
+    # A replacement that drops a symbol its split object defined breaks the link from a unit that
+    # is already installed, so it cannot be repaired locally. Match the project's fn_/sub_ names
+    # AND the SDK's name_<8 hex digits> style: 'undefined: UnlockedHandler_80138A64, Referenced
+    # from EXIGetID' was the SDK-shaped instance of exactly this.
+    partial = __import__("re").compile(
+        r"^(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*_[0-9A-Fa-f]{8})$")
     lost_defs: list[tuple[dict, str]] = []
     for u in list(verified):
         module, _, stem = u["unit"].rpartition(":")
