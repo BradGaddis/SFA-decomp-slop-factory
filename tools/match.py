@@ -575,9 +575,17 @@ def default_flags(module: str = "main") -> list[str]:
     sources with `-sdata 0 -sdata2 0`; the scoring paths did not, so a whole body of
     REL measurement has been made under the wrong arm.
     """
+    out: list[str] = []
     if module and module != "main":
-        return ["-sdata", "0", "-sdata2", "0"]
-    return []
+        out += ["-sdata", "0", "-sdata2", "0"]
+    # Measured from the split asm: 20-21 of mbg0/mbg1/mbg2's 104 files use the shared-save
+    # prologue (`bl _savegpr_N`) and NONE use `stmw`/`lmw`, while main has 795 stmw files
+    # and exactly one _savegpr. The mbg library was therefore built with the stmw idiom
+    # switched off; scoring it with the default emits `stmw r27,12(r1)` where retail has
+    # `addi r11,r1,...; bl _savegpr_27` and the body cannot match.
+    if module in ("mbg0", "mbg1", "mbg2"):
+        out += ["-use_lmw_stmw", "off"]
+    return out
 
 
 def with_module_flags(module: str, flags: list[str] | None) -> list[str]:

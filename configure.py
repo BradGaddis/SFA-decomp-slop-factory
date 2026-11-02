@@ -266,6 +266,21 @@ cflags_rel = [
 config.linker_version = "GC/2.6"
 
 
+def _module_cflags(module: str, flags: list[str] | None) -> list[str] | None:
+    """Flags every unit of a module needs, measured from that module's own objects.
+
+    20-21 of mbg0/1/2's 104 files save registers with `bl _savegpr_N` and none use
+    `stmw`/`lmw`, so the library was built with the stmw idiom off; every other module
+    (including main, 795 stmw files) uses it. A per-unit override still wins, because a
+    unit's own name in unit_flags.json is the more specific fact.
+    """
+    if flags and any(f.startswith("-use_lmw_stmw") for f in flags):
+        return flags
+    if module in ("mbg0", "mbg1", "mbg2"):
+        return list(flags or []) + ["-use_lmw_stmw off"]
+    return flags
+
+
 def DolphinLib(lib_name: str, objects: List[Object]) -> Dict[str, Any]:
     return {
         "lib": lib_name,
@@ -517,7 +532,7 @@ def discover_main_units() -> List[Object]:
             Matching, cfile.stem, source=cfile.name,
             src_dir=str(cfile.parent.relative_to(Path("."))),
             module=module,
-            extra_cflags=UNIT_FLAGS.get(key) or UNIT_FLAGS.get(cfile.stem),
+            extra_cflags=_module_cflags(module, UNIT_FLAGS.get(key) or UNIT_FLAGS.get(cfile.stem)),
             mw_version=UNIT_MW.get(key) or UNIT_MW.get(cfile.stem),
             postprocess=(
                          (f" && $python tools/data_fix.py "

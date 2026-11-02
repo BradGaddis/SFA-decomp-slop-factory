@@ -185,12 +185,15 @@ def drain(keep: bool = False, chunk: int = 15) -> dict:
     # unit because every failure split into two more build+gate cycles. A chunk bounds the
     # recovery cost, so one bad entry costs minutes instead of hours.
     logs, installed, failed = [], 0, 0
+    QUEUE.mkdir(parents=True, exist_ok=True)
     for i in range(0, len(clean), chunk):
         got, rc, tail = _install_batch(clean[i:i + chunk])
         installed += got
         failed += 1 if rc != 0 else 0
         logs.append(f"--- chunk {i // chunk + 1} rc={rc} installed={got}\n{tail}")
-    LOG.write_text("\n".join(logs))
+        # Written per chunk: a drain that takes an hour must be observable while it runs,
+        # otherwise "is it progressing" can only be answered by watching the scoreboard.
+        LOG.write_text("\n".join(logs))
     verdict = "installed" if failed == 0 else ("partial" if installed else "failed")
     conn = _conn()
     per_file = {p.name: [] for p in files}
@@ -233,6 +236,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--watch", type=int, default=0,
                     help="drain every N seconds until the queue is empty")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--chunk", type=int, default=15,
+                    help="units per install batch; a failed batch bisects, and every bisect "
+                         "step is a full rebuild, so a small chunk bounds the recovery cost")
     ap.add_argument("--dry", action="store_true",
                     help="merge and preflight the queue but install nothing")
     a = ap.parse_args(argv)
@@ -248,7 +254,7 @@ def main(argv: list[str]) -> int:
                           "dropped_examples": dropped[:8]}, indent=1, default=str))
         return 0
     if a.drain:
-        out = drain()
+        out = drain(chunk=max(1, a.chunk))
         print(json.dumps(out, indent=1, default=str))
         return 0
     if a.watch:
