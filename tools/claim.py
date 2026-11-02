@@ -73,7 +73,11 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         q = ("select a.module, a.unit, a.bytes, a.wall, a.words_off, a.best_pct, a.best_src,"
              " a.best_compiler, a.best_flags, a.first_diff_off, a.retail_insn, a.cand_insn"
              " from wall_atlas_unit a join unit u on u.module=a.module and u.name=a.unit"
-             " where u.status!='matched' and a.bytes<=?")
+             " where u.status!='matched' and a.bytes<=?"
+             # A row the atlas flagged, or whose only body is a Metrowerks asm block, is not
+             # work: the assembler reproduced retail and install_units rejects the block. tu_c16
+             # (8860 B, "100%") topped the queue this way once already.
+             " and coalesce(a.mislabel,'')='' and coalesce(a.wall,'')!='asm-block'")
         params: list = [max_bytes]
         # queue_audit.py marks atlas rows that the current split cannot install (unit gone,
         # recorded body defines the wrong symbol). Leasing one of those is a wasted session,
@@ -113,7 +117,13 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
                             (r[1],)).fetchone()
         if held and held[2] == 'working' and held[1] > now:
             continue
-        if held and held[2] in ('done', 'dropped'):
+        # 'done' means the unit was closed. 'dropped' does NOT: it is a report about one
+        # attempt, and a unit released without being started is still work. Skipping both
+        # stranded six pristine m4 units (fn_8_4711C/473A0/473D0 - three units from one body)
+        # where an earlier wave had released them before writing anything. A dropped unit that
+        # is still unmatched is offered again; the measured dead ends are demoted by the atlas
+        # priors and recorded in `finding`, not by hiding the unit for ever.
+        if held and held[2] == 'done':
             continue
         key = (r[0], r[1])
         t = truth.get(key) or {}

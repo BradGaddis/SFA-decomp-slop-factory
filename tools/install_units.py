@@ -1409,10 +1409,52 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         for ref in M.referenced_symbols(obj):
             if ref not in declared and ref not in batch_defs:
                 missing.append(f"{stem} -> {ref}")
-    if missing:
-        print("  preflight: undefined after this batch (likely link failure):", flush=True)
-        for m in missing[:10]:
-            print(f"    {m}", flush=True)
+    # A unit that references a symbol nothing in the batch and no retail object defines WILL
+    # fail the link - and a link failure costs a full rebuild plus a bisection over the batch.
+    # This used to print the list and carry on ("likely link failure"); it now drops exactly the
+    # units responsible, which turns a twenty-minute failure into a local, named drop. Dropping
+    # one unit can strand another, so the closure is recomputed until it is stable.
+    for _round in range(4):
+        if not missing:
+            break
+        bad = {line.split(" -> ")[0] for line in missing}
+        culprits = [u for u in verified
+                    if (u["unit"].rpartition(":")[2] or u["unit"]) in bad]
+        if not culprits:
+            print("  preflight: undefined after this batch (likely link failure):", flush=True)
+            for m in missing[:10]:
+                print(f"    {m}", flush=True)
+            break
+        for u in culprits:
+            refs = sorted({line.split(" -> ")[1] for line in missing
+                           if (line.split(" -> ")[0] == (u["unit"].rpartition(":")[2] or u["unit"]))})
+            print(f"  drop {u['unit']}: needs {', '.join(refs[:4])}, which nothing in this batch or "
+                  f"in a retail object defines", flush=True)
+        verified = [u for u in verified if u not in culprits]
+        dropped = dropped + culprits   # so gate() regenerates build.ninja without them
+        unstage(culprits)
+        batch_defs = set()
+        for u in verified:
+            module, _, stem = u["unit"].rpartition(":")
+            if not stem:
+                module, stem = "main", u["unit"]
+            obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+            if obj.is_file():
+                batch_defs |= M.defined_symbols(obj)
+        missing = []
+        for u in verified:
+            module, _, stem = u["unit"].rpartition(":")
+            if not stem:
+                module, stem = "main", u["unit"]
+            obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+            if not obj.is_file():
+                continue
+            for ref in M.referenced_symbols(obj):
+                if ref not in declared and ref not in batch_defs:
+                    missing.append(f"{stem} -> {ref}")
+        if not verified:
+            print("nothing left after the undefined-reference preflight", flush=True)
+            return [], False
     print(f"installing {len(verified)} unit(s)", flush=True)
     try:
         rc = gate(force_configure=bool(dropped))
