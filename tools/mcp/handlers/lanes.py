@@ -116,6 +116,10 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # rebuild at the default compiler (measured, recorded as a finding).
     comp = compiler or mw.get(name) or "GC/1.3"
     opts = list(flags) if flags else list(fl.get(name) or ["-O4,p"])
+    # A REL module was built with small data off (measured from its own relocations:
+    # zero SDA21 across every module), so scoring it under main's default memory model
+    # makes relocation equality unreachable whatever the body says.
+    opts = M.with_module_flags(module, opts)
     retail = M.unit_paths(module, name)["retail"]
     obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
     ok, log, used = M.build_like_install(src, obj, comp, opts, retail)

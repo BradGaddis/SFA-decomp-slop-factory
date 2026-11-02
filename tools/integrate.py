@@ -122,7 +122,11 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
 
     def one(entry: dict) -> tuple[dict, bool, str]:
-        unit = f"{entry.get('module', 'main')}:{entry['unit']}"
+        # A manifest may name the unit bare ("fn_8015B0F4") or qualified ("main:fn_...");
+        # both forms appear in this project's waves, and prefixing a qualified name produced
+        # "main:main:..." which every preflight then rejected.
+        unit = entry["unit"] if ":" in entry["unit"] else \
+            f"{entry.get('module', 'main')}:{entry['unit']}"
         try:
             out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
                                     entry.get("flags"))
@@ -217,9 +221,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--watch", type=int, default=0,
                     help="drain every N seconds until the queue is empty")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--dry", action="store_true",
+                    help="merge and preflight the queue but install nothing")
     a = ap.parse_args(argv)
     if a.submit:
         print(json.dumps(submit(Path(a.submit), a.wave), indent=1))
+        return 0
+    if a.dry:
+        batch, conflicts, _prov = merge()
+        clean, dropped = preflight(batch)
+        print(json.dumps({"queued": len(batch), "clean": len(clean),
+                          "dropped": len(dropped), "conflicts": len(conflicts),
+                          "clean_bytes": sum(0 for _ in clean),
+                          "dropped_examples": dropped[:8]}, indent=1, default=str))
         return 0
     if a.drain:
         out = drain()

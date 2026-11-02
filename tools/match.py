@@ -564,6 +564,30 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
     return ok, log[-2000:]
 
 
+def default_flags(module: str = "main") -> list[str]:
+    """The flags a module's shipped objects were built with.
+
+    Measured from the retail objects' own relocations: EVERY REL module has zero
+    SDA21/EMB_SDA21 relocations across its objects (m4 476/476, m8 468, m9 297, …),
+    while main has them in 2,395 of 5,155. So a REL unit scored under main's default
+    addressing mode is compiled with the wrong memory model, and its relocation list
+    cannot equal retail's however right the body is. `configure.py` already builds REL
+    sources with `-sdata 0 -sdata2 0`; the scoring paths did not, so a whole body of
+    REL measurement has been made under the wrong arm.
+    """
+    if module and module != "main":
+        return ["-sdata", "0", "-sdata2", "0"]
+    return []
+
+
+def with_module_flags(module: str, flags: list[str] | None) -> list[str]:
+    """Append the module's addressing mode when the caller did not choose one."""
+    out = list(flags or [])
+    if any(f.startswith("-sdata") for f in out):
+        return out
+    return out + default_flags(module)
+
+
 def build_like_install(cpath: Path, obj: Path, mw_version: str,
                        extra: list[str] | None, retail: Path) -> tuple[bool, str, list[str]]:
     """Compile the way `install_units.verify` does: retry with exceptions on.

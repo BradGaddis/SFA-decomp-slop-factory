@@ -265,6 +265,7 @@ def try_unit(module: str, unit: str, srcs: list[Path], retail: Path,
         sha = hashlib.sha256(staged.read_bytes()).hexdigest()
 
         def measure(cc: str, flags: list[str]) -> dict | None:
+            flags = M.with_module_flags(module, flags)
             f = flags + (["-Cpp_exceptions", "on"] if extab else [])
             ok, _log, used = M.build_like_install(staged, obj, cc, f, retail)
             if not ok:
