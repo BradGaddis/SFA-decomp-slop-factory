@@ -791,6 +791,17 @@ def configure_needed() -> bool:
     for module in conf.iterdir():
         if module.is_dir():
             inputs += list(module.glob("*.txt"))
+    # A source is a configure input too: configure.py discovers units by globbing src/, so a
+    # source staged after the last configure has no build rule. Leaving src/ out meant that a
+    # unit whose manifest carried no compiler/flags (nothing else touches config/) left
+    # build.ninja untouched, configure was skipped, and the schedule check dropped the unit as
+    # "not scheduled" - the same failure, one layer deeper.
+    src = ROOT / "src" / VERSION
+    if src.is_dir():
+        inputs += list(src.glob("*.c")) + list(src.glob("*.cp"))
+        for module in src.iterdir():
+            if module.is_dir() and module.name not in ("sdk", "include", "__pycache__"):
+                inputs += list(module.glob("*.c")) + list(module.glob("*.cp"))
     return any(p.is_file() and p.stat().st_mtime > stamp for p in inputs)
 
 

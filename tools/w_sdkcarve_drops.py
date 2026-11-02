@@ -74,6 +74,25 @@ def main(argv: list[str]) -> int:
         retail = M.section_bytes(M.unit_paths(module, stem)["retail"]).get(".text", b"")
         cb = b""
         off = rt = ci = ""
+        if r.get("sdk_src"):
+            sdkfile = ROOT / r["sdk_src"]
+            # the file on disk is whichever header variant was written last, which is not
+            # necessarily the one that was measured; regenerate variant 0 from the SDK file.
+            funcname = r.get("func") or stem
+            if funcname in W.defs_in(sdkfile) or True:
+                body = W.extract(sdkfile, funcname)
+                if body and funcname != stem:
+                    body = body.replace(funcname, stem)
+                if body:
+                    externs: dict[str, str] = {}
+                    blocks = W.aggregate_blocks(sdkfile)
+                    for _ in range(5):
+                        W.autodeclare(body, sdkfile, externs, blocks)
+                    text = "\n".join(W.includes(sdkfile)) + "\n\n" + \
+                        "\n".join(externs[k] for k in sorted(externs)) + "\n\n" + body + "\n"
+                    src = ROOT / "build" / "scratch" / "drops" / f"{module}__{stem}_probe.c"
+                    src.parent.mkdir(parents=True, exist_ok=True)
+                    src.write_text(text)
         if src.is_file():
             obj = src.with_suffix(".drop.o")
             cc = r.get("compiler") or "GC/1.2.5n"

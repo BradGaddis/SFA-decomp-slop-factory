@@ -75,13 +75,13 @@ def measurement_chain() -> str:
     """
     h = hashlib.sha256()
     h.update(f"wall_atlas/v{CACHE_VERSION}".encode())
-    h.update((HERE.parent / "tools" / "match.py").read_bytes())
+    h.update((ROOT / "tools" / "match.py").read_bytes())
     for name in POST_TOOLS:
-        p = HERE.parent / "tools" / name
+        p = ROOT / "tools" / name
         h.update(name.encode())
         h.update(p.read_bytes() if p.is_file() else b"missing")
     for name in ("unit_post.json", "extab_rename.json"):
-        p = HERE.parent / "config" / "GF7E01" / name
+        p = ROOT / "config" / "GF7E01" / name
         h.update(name.encode())
         h.update(p.read_bytes() if p.is_file() else b"missing")
     return h.hexdigest()[:16]

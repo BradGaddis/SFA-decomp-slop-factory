@@ -515,12 +515,45 @@ def print_attribution(rows: list[dict]) -> None:
     print(f"objects the chain changed   {sum(r['chain_changed'] for r in rows):>8} / {n}")
 
 
+# ------------------------------------------------------------------- self-check
+def check_atlas(con, n: int) -> int:
+    """Does the *fixed* wall_atlas.py reproduce atlas_truth? The gate for the tool itself.
+
+    This is the check that would have caught the original drift: the atlas published
+    37.06% where the install chain measures 1.48%, and two waves paid for that. It costs
+    n compiles and runs in the same pass a future edit to measure_unit/classify_unit needs.
+    """
+    import wall_atlas as WA  # noqa: PLC0415
+    rows = [dict(r) for r in con.execute(
+        "select w.* from wall_atlas_unit w join atlas_truth t"
+        " on t.module=w.module and t.unit=w.unit"
+        " where t.measured_pct is not null order by w.bytes desc limit ?", (n,))]
+    bad = 0
+    for r in rows:
+        rec = dict(src=r["best_src"], compiler=r["best_compiler"],
+                   flags=WA.parse_flags(r["best_flags"]), table="atlas",
+                   recorded_pct=r["best_pct"])
+        meas = WA.measure_unit((r["module"], r["unit"], [rec]))
+        u = WA.classify_unit((r["module"], r["unit"]), dict(r), [], meas)
+        t = con.execute("select measured_pct,measured_words_off from atlas_truth"
+                        " where module=? and unit=?", (r["module"], r["unit"])).fetchone()
+        same = (abs((u["best_pct"] or 0) - (t[0] or 0)) < 0.02
+                and (u["words_off"] or 0) == (t[1] or 0))
+        bad += 0 if same else 1
+        print(f"{'ok  ' if same else 'FAIL'} {r['module']}:{r['unit']:<30} "
+              f"atlas={u['best_pct']}w{u['words_off']} truth={t[0]}w{t[1]}")
+    print(f"\n{n - bad}/{n} atlas rows reproduce the install measurement")
+    return 0 if bad == 0 else 1
+
+
 # ------------------------------------------------------------------------ main
 def main(argv) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--measure", action="store_true")
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--feed", action="store_true", help="rebuild queue_next from truth")
+    ap.add_argument("--check-atlas", type=int, default=0, metavar="N",
+                    help="assert wall_atlas.py reproduces atlas_truth on N rows")
     ap.add_argument("--attribute", type=int, default=0, metavar="N",
                     help="split the overstatement into metric error and recipe drift on N rows")
     ap.add_argument("--finding", action="store_true", help="record the calibration finding")
@@ -530,6 +563,12 @@ def main(argv) -> int:
     args = ap.parse_args(argv)
 
     con = db()
+    if args.check_atlas:
+        WORK.mkdir(parents=True, exist_ok=True)
+        OBJ_DIR.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("MWCC_TMP", str(WORK / "tmp"))
+        (WORK / "tmp").mkdir(parents=True, exist_ok=True)
+        return check_atlas(con, args.check_atlas)
     if args.attribute:
         WORK.mkdir(parents=True, exist_ok=True)
         OBJ_DIR.mkdir(parents=True, exist_ok=True)
