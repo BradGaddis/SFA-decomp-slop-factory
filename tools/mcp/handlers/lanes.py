@@ -110,6 +110,7 @@ LANES = {
     "convnode": "convnode.py",
     "opt_lattice": "opt_lattice.py",
     "atlas_grind": "atlas_grind.py",
+    "extab_hand_scout": "extab_hand_scout.py",   # entry screen for the largest blocker
     "extab_hand_draft": "extab_hand_draft.py",
     "extab_hand_resweep": "extab_hand_resweep.py",
     "extab_hand_cluster": "extab_hand_cluster.py",
@@ -125,7 +126,9 @@ LANES = {
     "score_unit": "score_unit.py",          # per-unit/per-directory scorer the waves invoke directly
     "jt_lane": "jt_lane.py",                # the jumptable blocker (81 units, 278 KB)
     "poolfam_wave": "poolfam_wave.py",      # the pool blocker (710 units, 791 KB)
-    "w_ataddr": "w_ataddr.py",             # address-matched rewrite/score engine added after the lane list
+    "w_ataddr": "w_ataddr.py",              # address-matched rewrite/score engine added after the lane list
+    "interp_wall": "interp_wall.py",        # interpreter residual table, owned in the database
+    "gh2_bagsim": "gh2_bagsim.py",          # bag overlap: body right, scheduling wrong
     "gh2_sweep": "gh2_sweep.py",            # current Ghidra generation: recipe sweep over repaired bodies
     "gh2_remedy": "gh2_remedy.py",          # current Ghidra generation: mechanical repair
     "gh2_atlas": "gh2_atlas.py",            # current Ghidra generation: population census against m2c
@@ -172,7 +175,8 @@ def _retarget_post(command: str, module: str, name: str, obj: Path,
     return cmd.replace("$python", sys.executable)
 
 
-def _apply_post(obj: Path, retail: Path, name: str, module: str = "main") -> list[str]:
+def _apply_post(obj: Path, retail: Path, name: str,
+                module: str = "main") -> tuple[list[str], str]:
     """Run the same chain the build runs, so a relocation delta is a real target delta."""
     _, _, post = _conf()
     registered = post.get(f"{module}:{name}") if module != "main" else None
@@ -182,8 +186,8 @@ def _apply_post(obj: Path, retail: Path, name: str, module: str = "main") -> lis
         proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
                               check=False, cwd=paths.ROOT)
         if proc.returncode != 0:
-            return [f"unit_post_failed({proc.returncode})"]
-        return ["unit_post"]
+            return [f"unit_post_failed({proc.returncode})"], cmd
+        return ["unit_post"], cmd
     ran = []
     for tool in POST_CHAIN:
         script = paths.TOOLS / tool
@@ -200,7 +204,7 @@ def _apply_post(obj: Path, retail: Path, name: str, module: str = "main") -> lis
         proc = subprocess.run(argv, capture_output=True, check=False, cwd=paths.ROOT)
         if proc.returncode == 0:
             ran.append(tool)
-    return ran
+    return ran, ""
 
 
 def prepare_candidate(unit: str, source: str, compiler: str | None,
@@ -249,7 +253,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         post_log = ((proc.stdout or "") + (proc.stderr or ""))[-1500:]
         ran = ["manifest_post"]
     else:
-        ran = _apply_post(obj, retail, name, module)
+        ran, post_command = _apply_post(obj, retail, name, module)
     score = M.score(module, name, obj)
     M.record(score, "mcp lane", "mcp")
     return {"built": True, "unit": name, "module": module, "compiler": comp,

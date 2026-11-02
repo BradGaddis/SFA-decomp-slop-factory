@@ -24,6 +24,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import queue as _queue
+import threading
 import sqlite3
 import subprocess
 import sys
@@ -175,7 +177,27 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     return clean, dropped
 
 
-def _install_batch(entries: list[dict], gate: bool = True) -> dict:
+STATUS = QUEUE / "status.json"
+
+
+def _status(**fields) -> None:
+    """A file anyone can read at any moment: what the drain is doing right now.
+
+    The operator should not have to wait for a chunk to end, or read a log, to know
+    whether the install passed, failed or hung. Every event writes the phase, the
+    counters, the last line the installer printed and how long it has been silent.
+    """
+    try:
+        prev = json.loads(STATUS.read_text())
+    except (OSError, json.JSONDecodeError):
+        prev = {}
+    prev.update(fields)
+    prev["ts"] = time.strftime("%H:%M:%S")
+    QUEUE.mkdir(parents=True, exist_ok=True)
+    STATUS.write_text(json.dumps(prev, indent=1) + "\n")
+
+
+def _install_batch(entries: list[dict], gate: bool = True, stall: int = 300) -> dict:
     """Run the installer on one batch and return a verdict, not just a log tail.
 
     A batch that stages nothing has failed even when the installer exits 0: the process
@@ -192,16 +214,56 @@ def _install_batch(entries: list[dict], gate: bool = True) -> dict:
     env = dict(os.environ)
     if not gate:
         env["SFA_SKIP_GATE"] = "1"
+    # Streamed, not captured: the install must say what it is doing while it does it, and
+    # a silent process for `stall` seconds is a hang we can name, not a timeout we discover
+    # twenty minutes later. The previous version buffered everything until exit, which is how
+    # two chunks of 63 units reported rc=0 having installed nothing.
+    proc = subprocess.Popen(
+        [sys.executable, "tools/install_units.py", "--manifest", str(BATCH),
+         "--apply", "--token", token],
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        bufsize=1, env=env)
+    lines: _queue.Queue = _queue.Queue()
+
+    def _pump() -> None:
+        assert proc.stdout is not None
+        for raw in proc.stdout:
+            lines.put(raw.rstrip("\n"))
+        lines.put(None)
+
+    threading.Thread(target=_pump, daemon=True).start()
+    out: list[str] = []
+    last = time.time()
+    hung = False
     try:
-        proc = subprocess.run(
-            [sys.executable, "tools/install_units.py", "--manifest", str(BATCH),
-             "--apply", "--token", token],
-            cwd=ROOT, capture_output=True, text=True, env=env)
+        while True:
+            try:
+                line = lines.get(timeout=1.0)
+            except _queue.Empty:
+                if time.time() - last > stall:
+                    hung = True
+                    proc.kill()
+                    break
+                continue
+            if line is None:
+                break
+            out.append(line)
+            last = time.time()
+            print("    " + line, flush=True)
+            _status(phase="chunk", last_event=line, silent_s=0,
+                    chunks_done=out.count("installed "))
+        proc.wait()
+        rc = proc.returncode
     finally:
         TOKEN.unlink(missing_ok=True)
+    if hung:
+        message = f"installer produced no output for {stall}s -> killed (hang, not slowness)"
+        print("    " + message, flush=True)
+        out.append(message)
+        rc = -9
     installed = 0
     drops: list[str] = []
-    for line in proc.stdout.splitlines():
+    for line in out:
         stripped = line.strip()
         if line.startswith("installed "):
             try:
@@ -210,12 +272,11 @@ def _install_batch(entries: list[dict], gate: bool = True) -> dict:
                 pass
         elif stripped.startswith("drop ") or stripped.startswith("skipped "):
             drops.append(stripped)
-    return {"installed": installed, "rc": proc.returncode, "drops": drops,
-            "queued": len(entries),
-            "tail": (proc.stdout + proc.stderr)[-4000:]}
+    return {"installed": installed, "rc": rc, "drops": drops, "hung": hung,
+            "queued": len(entries), "tail": "\n".join(out[-200:])}
 
 
-def drain(keep: bool = False, chunk: int = 15) -> dict:
+def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
     """Install everything pending as one batch, then file each submission."""
     files = pending()
     if not files:
@@ -240,7 +301,7 @@ def drain(keep: bool = False, chunk: int = 15) -> dict:
     print(header, flush=True)
     logs.append(header)
     for i in range(0, total, chunk):
-        last = i + chunk >= total
+        last = (i + chunk >= total) and gate
         res = _install_batch(clean[i:i + chunk], gate=last)
         installed += res["installed"]
         failed += 1 if res["rc"] != 0 else 0
@@ -320,6 +381,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--chunk", type=int, default=15,
                     help="units per install batch; a failed batch bisects, and every bisect "
                          "step is a full rebuild, so a small chunk bounds the recovery cost")
+    ap.add_argument("--no-gate", action="store_true",
+                    help="stage every chunk and never link: a diagnostic mode, not a policy")
     ap.add_argument("--dry", action="store_true",
                     help="merge and preflight the queue but install nothing")
     a = ap.parse_args(argv)
@@ -335,7 +398,7 @@ def main(argv: list[str]) -> int:
                           "dropped_examples": dropped[:8]}, indent=1, default=str))
         return 0
     if a.drain:
-        out = drain(chunk=max(1, a.chunk))
+        out = drain(chunk=max(1, a.chunk), gate=not a.no_gate)
         print(json.dumps(out, indent=1, default=str))
         return 0
     if a.watch:

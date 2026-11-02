@@ -127,11 +127,11 @@ EXPERIMENTS = [
     ("tail_assoc", _tail("((obj->mul * (obj->val * 2 + 1)) * obj->tab[obj->idx])"), ""),
     ("tail_valshlu", _tail("obj->mul * (s32)(((u32)obj->val << 1) + 1u) * obj->tab[obj->idx]"), ""),
     ("tail_named2", [(V_TAIL,
-                      "    s32 q_, d_; \\\n"
+                      "    s32 d_; \\\n"
                       "    d_ = obj->val * 2 + 1; \\\n"
                       "    q_ = (s32)((((obj->mul * d_ * obj->tab[obj->idx]) >> 4) - 1) | 1); \\")], ""),
     ("tail_named3", [(V_TAIL,
-                      "    s32 q_, d_, m_; \\\n"
+                      "    s32 d_, m_; \\\n"
                       "    d_ = obj->val * 2 + 1; \\\n"
                       "    m_ = obj->mul * d_; \\\n"
                       "    q_ = (s32)((((m_ * obj->tab[obj->idx]) >> 4) - 1) | 1); \\")], ""),
@@ -150,6 +150,17 @@ EXPERIMENTS = [
             sym = w2 >> 24;
             SYM8W();
             TAIL();""")], ""),
+
+    # --- the pre-loop decode block: the only *non-body* excess ----------
+    # fn_801BE2FC reloads obj->first out of memory to store obj->idx (mwcc
+    # keeps it when the value goes through the already-declared `e`).  This
+    # is the one change measured here that is a strict improvement: -2 words
+    # of diff, -1 word of size, and the 81 identical bodies stay identical.
+    ("first_via_e", [("""    obj->first = (s8)*p;
+    obj->idx = obj->first;""",
+                      """    e = (s8)*p;
+    obj->first = e;
+    obj->idx = e;""")], ""),
 
     # --- lever: whole-unit flags ----------------------------------------
     ("flag_nocse", [], "-opt nocse"),
@@ -172,9 +183,11 @@ def compile_unit(unit: str, source: Path, flags: list[str], tag: str) -> dict:
     retail = M.unit_paths(unit.rpartition(":")[0] or "main",
                           unit.rpartition(":")[2])["retail"]
     import interp_regs as IR
+    # .text words, not object bytes: the object also carries .data/.sdata and
+    # relocations, so st_size/4 is not the function length and reads ~1.4x high.
     res = {"compile": True, "obj": obj, "retail": retail,
-           "cand_words": obj.stat().st_size // 4,
-           "retail_words": retail.stat().st_size // 4}
+           "cand_words": len(IC.listing_obj(obj)),
+           "retail_words": len(IC.listing_obj(retail))}
     res.update(IR.body_score(obj, retail))
     res["per_body"] = IR.IC.compare(unit.rpartition(":")[2],
                                     IC.base_addr(unit.rpartition(":")[2]),

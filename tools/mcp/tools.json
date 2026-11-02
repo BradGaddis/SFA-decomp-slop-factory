@@ -59,7 +59,7 @@
    "impl": "handlers.units:unit_info",
    "side_effect": "read",
    "timeout_s": 90,
-   "description": "Artifact paths, retail size, extab ownership, and the data symbols the unit references.",
+   "description": "Artifact paths, the unit's measured text/data size (text_bytes/data_bytes, from the split) next to the retail .o file size, extab ownership, and the data symbols the unit references.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -78,7 +78,7 @@
    "impl": "handlers.units:unit_functions",
    "side_effect": "read",
    "timeout_s": 30,
-   "description": "Function rows for one unit in address order, with size, kind, status and match percent.",
+   "description": "Function rows for one unit in address order (address, address_hex, size, kind). status and match_pct are the unit's measured values; the project does not measure functions separately.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -181,7 +181,7 @@
    "impl": "handlers.database:db_query",
    "side_effect": "read",
    "timeout_s": 30,
-   "description": "One read-only SELECT/WITH statement against scratch/data/project.db. Tables: unit, function, attempt, finding, diff_sig, metric, hint, queue, mcp_tool. Writes and DDL are refused.",
+   "description": "One read-only SELECT/WITH statement against scratch/data/project.db. Tables: unit, function, attempt, finding, diff_sig, metric, hint, queue, mcp_tool. Writes and DDL are refused; keywords inside string literals or comments are not treated as writes.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -205,7 +205,7 @@
    "impl": "handlers.artifacts:artifact",
    "side_effect": "read",
    "timeout_s": 90,
-   "description": "Read retail evidence for one unit: its split assembly, disassembly, relocations, section table, or symbol table.",
+   "description": "Read retail evidence for one unit: its split assembly, disassembly, relocations, section table, or the symbols the split defines in the unit's ranges plus the ones it references (limit caps entries).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -239,7 +239,7 @@
    "impl": "handlers.units:match_score",
    "side_effect": "compute",
    "timeout_s": 300,
-   "description": "Byte-score a unit. With a source, compiles it using the cached hint (or -O4,p with GC/2.6) and records the attempt; without one, scores the existing object. Returns pct, per-section equality, reloc equality and the first differing offset.",
+   "description": "Byte-score a unit. With a source, compiles it with the build's registered compiler/flags (falling back to the cached hint, then -O4,p at GC/1.3), applies the build's post chain, and records the attempt; without one, scores the object build.ninja produced (what the gate hashes). Returns pct, per-section equality, reloc equality and the first differing offset.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -252,7 +252,18 @@
      },
      "compiler": {
       "type": "string",
-      "description": "e.g. GC/2.6; ignored when a hint exists."
+      "description": "e.g. GC/1.3; overrides the registered compiler."
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Exact mwcc flags; overrides the registered flags."
+     },
+     "post": {
+      "type": "string",
+      "description": "A manifest's post command to run instead of the registered chain."
      }
     },
     "required": [
@@ -283,6 +294,10 @@
      "jobs": {
       "type": "integer",
       "description": "Parallel compiles, 1..32 (default 6)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum result rows to return (default 30)."
      },
      "wait": {
       "type": "boolean",
@@ -524,7 +539,7 @@
    "impl": "handlers.units:unit_build_flags",
    "side_effect": "read",
    "timeout_s": 60,
-   "description": "The compiler and cflags build.ninja uses for a unit. Removes the hand-read of build.ninja that every wave was doing, and shows a unit whose registered flags differ from project defaults.",
+   "description": "The compiler and cflags build.ninja uses for a unit, plus the per-unit recipe registered in config/GF7E01/unit_mw.json and unit_flags.json (registered_compiler / registered_flags).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -634,6 +649,10 @@
        "type": "string"
       }
      },
+     "post": {
+      "type": "string",
+      "description": "A manifest's post command to run instead of the registered chain."
+     },
      "limit": {
       "type": "integer"
      }
@@ -650,7 +669,7 @@
    "impl": "handlers.units:dead_code",
    "side_effect": "read",
    "timeout_s": 120,
-   "description": "Instruction ranges in a retail unit that no branch reaches. A large range means retail carried an inlined helper with a constant-folded argument that every reconstruction loses to dead-code elimination \u2014 the unit cannot reach 100% until that body is reproduced on purpose.",
+   "description": "Instruction ranges in a retail unit that no branch reaches. A large range means retail carried an inlined helper with a constant-folded argument that every reconstruction loses to dead-code elimination — the unit cannot reach 100% until that body is reproduced on purpose.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -703,7 +722,7 @@
      },
      "compiler": {
       "type": "string",
-      "description": "MWCC version, e.g. GC/1.3. Defaults to the registered hint."
+      "description": "MWCC version, e.g. GC/1.3. Defaults to the build's registered compiler, then the cached hint."
      },
      "flags": {
       "type": "array",
@@ -711,6 +730,10 @@
        "type": "string"
       },
       "description": "Exact mwcc flags, e.g. ['-O4,p','-Cpp_exceptions','on']."
+     },
+     "post": {
+      "type": "string",
+      "description": "A manifest's post command to run instead of the registered chain."
      },
      "blame": {
       "type": "boolean",
@@ -751,6 +774,10 @@
       "items": {
        "type": "string"
       }
+     },
+     "post": {
+      "type": "string",
+      "description": "A manifest's post command to run instead of the registered chain."
      }
     },
     "required": [
@@ -785,7 +812,7 @@
    "impl": "handlers.lanes:lane_run",
    "side_effect": "compute",
    "job": true,
-   "description": "Run one recovery lane as a job with that tool's own argv: prior_harvest, sdk_sweep, sdk_statics, sdk_tu, extab_recall, extab_sweep, shortpath_sweep, reloclass, interp_cases, magic_double, tu_join and the rest of the registered lane list.",
+   "description": "Run one recovery lane as a job with that tool's own argv: prior_harvest, sdk_sweep, sdk_match, score_unit, jt_lane, poolfam_wave, extab_recall, reloclass, interp_cases, magic_double, tu_join and the rest of the registered lane list. The enum is checked against the handler's LANES table and against the scripts on disk by the selftest.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -806,12 +833,19 @@
        "extab_hand_draft",
        "extab_hand_residuals",
        "extab_hand_resweep",
+       "extab_hand_scout",
        "extab_index",
        "extab_recall",
        "extab_sweep",
+       "gh2_atlas",
+       "gh2_bagsim",
+       "gh2_remedy",
+       "gh2_sweep",
        "ghidra_lift",
        "ghidra_run",
        "interp_cases",
+       "interp_wall",
+       "jt_lane",
        "lever_sweep",
        "lift_batch",
        "lift_scaffold",
@@ -823,6 +857,7 @@
        "pattern_match",
        "payload_reg",
        "phantom_args",
+       "poolfam_wave",
        "prevsrc_sweep",
        "prior_harvest",
        "recall_prior",
@@ -830,6 +865,8 @@
        "relm_rescore",
        "reloclass",
        "savereg_census",
+       "score_unit",
+       "sdk_match",
        "sdk_run_sweep",
        "sdk_statics",
        "sdk_sweep",
@@ -842,6 +879,7 @@
        "tu_join",
        "twin_harvest",
        "variant_lab",
+       "w_ataddr",
        "wall_atlas"
       ]
      },

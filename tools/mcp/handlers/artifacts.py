@@ -2,10 +2,61 @@
 """Raw evidence for one unit: disassembly, relocations, sections, symbols."""
 from __future__ import annotations
 
+import re
+
 import match as M
 import paths
 
 MAX_CHARS = 400_000
+
+
+def _symbols(module: str) -> dict[str, dict]:
+    """name -> {section, address, size, kind} from the module's symbols.txt.
+
+    `match.symbol_table` drops the address and keeps the size, so the old handler
+    formatted every symbol's *size* as its address. The split config is the authority here.
+    """
+    path = (paths.ROOT / "config" / "GF7E01" /
+            ("symbols.txt" if module == "main" else f"{module}/symbols.txt"))
+    out: dict[str, dict] = {}
+    if not path.is_file():
+        return out
+    for line in path.read_text(errors="replace").splitlines():
+        m = re.match(r"^(\S+)\s*=\s*\.(\w+):0x([0-9A-Fa-f]+);\s*//(.*)$", line.strip())
+        if not m:
+            continue
+        attrs = m.group(4)
+        size = re.search(r"size:0x([0-9A-Fa-f]+)", attrs)
+        out[m.group(1)] = {
+            "section": m.group(2),
+            "address": int(m.group(3), 16),
+            "size": int(size.group(1), 16) if size else 0,
+            "kind": "function" if "type:function" in attrs else "object",
+        }
+    return out
+
+
+def _unit_ranges(module: str, name: str) -> list[tuple[str, int, int]]:
+    """Section ranges the split assigns to one unit, from the split config itself."""
+    path = (paths.ROOT / "config" / "GF7E01" /
+            ("splits.txt" if module == "main" else f"{module}/splits.txt"))
+    if not path.is_file():
+        return []
+    out: list[tuple[str, int, int]] = []
+    current = None
+    for line in path.read_text(errors="replace").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if not line[:1].isspace() and stripped.endswith(":"):
+            current = stripped[:-1]
+            continue
+        if current != name:
+            continue
+        m = re.match(r"^\.(\w+)\s+start:0x([0-9A-Fa-f]+)\s+end:0x([0-9A-Fa-f]+)", stripped)
+        if m:
+            out.append((m.group(1), int(m.group(2), 16), int(m.group(3), 16)))
+    return out
 
 
 def _clip(text: str, limit: int, unit: str) -> dict:
@@ -36,15 +87,42 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
             "reloc_types": M.reloc_types(retail),
         }
     if kind == "symbols":
-        table = M.symbol_table(module)
+        # The module table is 15,134 names for main. Returning all of it ignored the unit
+        # and ignored `limit` (one call was ~1.5 MB of JSON). A unit's own symbols are the
+        # ones the split gives it a range for; the ones it references are the relocation
+        # targets, which is what "is this name in the split?" is asked about.
+        table = _symbols(module)
+        ranges = _unit_ranges(module, name)
+        referenced = set()
+        if retail.is_file():
+            for lines in M.relocations(retail).values():
+                for line in lines:
+                    referenced.add(line.split()[-1])
+        picked = {}
+        for sym, entry in sorted(table.items()):
+            inside = any(entry["section"] == r[0] and r[1] <= entry["address"] < r[2]
+                         for r in ranges)
+            if inside or sym in referenced or sym == name:
+                picked[sym] = {
+                    "section": entry["section"],
+                    "address": f"0x{entry['address']:08X}",
+                    "size": entry["size"],
+                    "kind": entry["kind"],
+                    "defined_in_unit": inside,
+                }
+        symbols = dict(sorted(picked.items())[:limit])
         return {
             "unit": name,
             "module": module,
             "kind": kind,
-            "symbols": {
-                sym: {"section": sec, "address": f"0x{addr:08X}", "kind": typ}
-                for sym, (sec, addr, typ) in sorted(table.items())
-            },
+            "count": len(symbols),
+            "total": len(picked),
+            "truncated": len(picked) > limit,
+            "ranges": [{"section": s, "start": f"0x{a:08X}", "end": f"0x{b:08X}"}
+                       for s, a, b in ranges],
+            "note": "" if ranges else "no split range for this unit; only referenced and "
+                                      "self symbols are reported",
+            "symbols": symbols,
         }
     if kind == "asm":
         if not p["asm"].is_file():

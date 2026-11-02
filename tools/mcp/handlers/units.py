@@ -351,7 +351,7 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     import insn_diff  # noqa: PLC0415 - only needed when a diff is asked for
     from handlers.lanes import prepare_candidate  # noqa: PLC0415 - one shared chain
 
-    out = prepare_candidate(unit, source, compiler, flags)
+    out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"built": False, "compiler": out.get("compiler"),
                 "flags": out.get("flags"), "error": out.get("error", "")}

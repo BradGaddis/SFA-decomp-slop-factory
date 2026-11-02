@@ -530,7 +530,12 @@ def verify(units: list[dict]) -> list[dict]:
     import match as M
     known = known_units()
     keep = []
-    for u in units:
+    total = len(units)
+    for index, u in enumerate(units, 1):
+        # Live progress: the verifier compiles one unit at a time and used to say nothing
+        # until the batch ended, so a drain could sit silent for minutes with no way to tell
+        # slow from hung. A line per unit makes silence mean exactly one thing.
+        print(f"  verify {index}/{total} {u['unit']}", flush=True)
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
             module, stem = "main", u["unit"]

@@ -55,6 +55,16 @@ def validate_args(args: dict, schema: dict) -> dict:
                 raise ValueError(f"{key}: expected {want}, got boolean")
             if not isinstance(value, JSON_TYPES[want]):
                 raise ValueError(f"{key}: expected {want}, got {type(value).__name__}")
+            if want == "array":
+                item_type = (spec.get("items") or {}).get("type")
+                if item_type in JSON_TYPES:
+                    for index, item in enumerate(value):
+                        item_bool = isinstance(item, bool)
+                        if (item_bool and item_type != "boolean") or (
+                                not item_bool and not isinstance(item, JSON_TYPES[item_type])):
+                            raise ValueError(
+                                f"{key}[{index}]: expected {item_type}, "
+                                f"got {type(item).__name__}")
         enum = spec.get("enum")
         if enum is not None and value not in enum:
             raise ValueError(f"{key}: expected one of {', '.join(map(str, enum))}")

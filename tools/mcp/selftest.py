@@ -16,7 +16,9 @@ Registered as a step of tools/verify.py, so the server cannot rot silently.
 """
 from __future__ import annotations
 
+import inspect
 import json
+import re
 import signal
 import subprocess
 import sys
@@ -82,6 +84,30 @@ class Client:
 
     def call(self, name: str, arguments: dict | None = None) -> dict:
         return self.request("tools/call", {"name": name, "arguments": arguments or {}})
+
+
+def fixture_matched() -> dict | None:
+    """A small matched unit with a source and the object build.ninja produced.
+
+    The compile-backed checks need all three or they measure a path, not a behaviour.
+    """
+    conn = db.connect()
+    db.init(conn)
+    rows = conn.execute(
+        "SELECT module, name, text_size, c_path FROM unit "
+        "WHERE status='matched' AND kind='code' AND c_path IS NOT NULL AND text_size > 0 "
+        "ORDER BY text_size ASC"
+    ).fetchall()
+    for row in rows:
+        module, name = row[0], row[1]
+        sub = Path("build/GF7E01") / ("src" if module == "main" else f"{module}/src")
+        obj = paths.ROOT / sub / f"{name}.o"
+        src = paths.ROOT / row[3]
+        if obj.is_file() and src.is_file():
+            unit = name if module == "main" else f"{module}:{name}"
+            return {"unit": unit, "module": module, "name": name,
+                    "source": row[3], "text_size": row[2], "object": obj}
+    return None
 
 
 def fixture_unit() -> str:
@@ -167,7 +193,14 @@ def _suite(client: Client, loaded: dict) -> None:
     check("tools/list matches the manifest", lambda: _same(names, declared))
     check("every tool advertises an object schema",
           lambda: _all_schemas(listed["tools"]))
+    check("schema and handler signature agree",
+          lambda: _signatures_agree(loaded["tools"]))
+    check("argument validation checks array items", _array_items_validated)
+    check("a module cached before a helper existed still works", _module_flag_shim)
     check("lane list matches the schema", lambda: _lane_enum(loaded["tools"]))
+    check("lane table has no duplicate keys", _lane_table_has_no_duplicates)
+    check("lane whitelist covers the wave vocabulary",
+          lambda: _lane_coverage(loaded["tools"]))
     check("job tools declare wait",
           lambda: _jobs_declare_wait(listed["tools"]))
 
@@ -194,12 +227,42 @@ def _suite(client: Client, loaded: dict) -> None:
 
     check("artifact sections", lambda: _artifact_or_missing(client, unit))
 
+    matched = fixture_matched()
+    if matched is None:
+        print("     (no matched unit with a source and a built object; "
+              "skipping the measurement checks)")
+    else:
+        print(f"     measurement fixture: {matched['unit']} "
+              f"({matched['text_size']} bytes)")
+        check("match_score without a source scores the built object",
+              lambda: _match_score_built(client, matched))
+        check("unit_functions reports the unit's measured status",
+              lambda: _unit_functions_status(client, matched))
+        check("unit_info reports the split's text size",
+              lambda: _unit_info_size(client, unit))
+        check("artifact symbols are scoped to the unit",
+              lambda: _artifact_symbols_scoped(client, unit))
+        check("unit_class hint flags is a list",
+              lambda: _unit_class_hint(client, matched))
+        check("unit_build_flags reports the registered recipe",
+              lambda: _unit_build_flags(client, matched))
+        check("scoring tools agree on one recipe",
+              lambda: _recipe_agrees(client, matched))
+        check("unit_score applies a manifest post",
+              lambda: _manifest_post(client, matched))
+
+    check("db_query reads a keyword inside a literal",
+          lambda: _db_query_literal(client))
+
     started = check("job start returns a handle", lambda: _start_failing_job(client))
     if started:
         job_id = started["job"]
         check("job reaches a terminal state", lambda: _await_job(client, job_id))
         check("job result names the failure", lambda: _job_failure(client, job_id))
         check("job log is readable", lambda: _job_log(client, job_id))
+        # The fixture job is evidence for this run, not for the next one: 20 selftest runs
+        # had left 20 records in front of every real job a wave asked job_list for.
+        check("job fixture is cleaned up", lambda: _cleanup_job(job_id))
 
     refused = [
         ("unknown argument", lambda: client.call("project_status", {"bogus": 1})),
@@ -245,6 +308,106 @@ def _all_schemas(tools: list) -> None:
     for tool in tools:
         if tool["inputSchema"].get("type") != "object":
             raise RuntimeError(f"{tool['name']}: inputSchema is not an object schema")
+
+
+def _signatures_agree(tools: list) -> None:
+    """Every advertised argument must be accepted, and every accepted one advertised.
+
+    `registry.load()` only checks that the keys exist, so a schema that promises `limit` to
+    a handler without it (or hides one the handler takes) stays green until a wave calls it.
+    A job tool's `wait` is consumed by the server and is the one allowed exception.
+    """
+    for tool in tools:
+        params = inspect.signature(tool["fn"]).parameters
+        if any(p.kind is p.VAR_KEYWORD for p in params.values()):
+            continue
+        props = set(tool["inputSchema"].get("properties", {}))
+        accepted = set(params) | ({"wait"} if tool.get("job") else set())
+        extra = props - accepted
+        hidden = set(params) - props
+        if extra:
+            raise RuntimeError(f"{tool['name']}: schema promises {sorted(extra)}, "
+                               f"handler does not accept them")
+        if hidden:
+            raise RuntimeError(f"{tool['name']}: handler accepts {sorted(hidden)}, "
+                               f"schema does not advertise them")
+        required = set(tool["inputSchema"].get("required", []))
+        if required - set(params):
+            raise RuntimeError(f"{tool['name']}: required {sorted(required - set(params))} "
+                               f"are not handler parameters")
+
+
+def _array_items_validated() -> None:
+    import capture  # noqa: PLC0415
+
+    schema = {"type": "object", "properties": {"units": {"type": "array",
+                                                         "items": {"type": "string"}}}}
+    capture.validate_args({"units": ["m8:fn_11_2C22C"]}, schema)
+    try:
+        capture.validate_args({"units": [7]}, schema)
+    except ValueError as exc:
+        if "units[0]" not in str(exc):
+            raise RuntimeError(f"unhelpful item error: {exc}") from None
+        return
+    raise RuntimeError("an array of integers passed a schema of strings")
+
+
+def _module_flag_shim() -> None:
+    """The server holds imported modules for its lifetime.
+
+    A helper added to tools/match.py after boot is invisible to the handle the handlers use,
+    which surfaced as AttributeError: with_module_flags and a wave reporting two tools
+    "broken". Delete the attribute here and prove the shim still applies the rule.
+    """
+    import match as M  # noqa: PLC0415
+
+    from handlers import lanes  # noqa: PLC0415
+
+    had = getattr(M, "with_module_flags", None)
+    try:
+        if had is not None:
+            delattr(M, "with_module_flags")
+        flags = lanes._module_flags("m8", ["-O4,p"])
+    finally:
+        if had is not None and not hasattr(M, "with_module_flags"):
+            setattr(M, "with_module_flags", had)
+    if "-sdata" not in flags:
+        raise RuntimeError(f"a REL unit scored without small-data flags: {flags}")
+
+
+def _lane_table_has_no_duplicates() -> None:
+    """A duplicate dict key collapses silently, hiding a lane from the enum."""
+    from handlers import lanes  # noqa: PLC0415
+
+    source = (HERE / "handlers" / "lanes.py").read_text()
+    block = source.split("LANES = {", 1)[1].split("\n}", 1)[0]
+    keys = re.findall(r'^\s+"([a-z0-9_]+)":', block, re.MULTILINE)
+    duplicates = sorted({key for key in keys if keys.count(key) > 1})
+    if duplicates:
+        raise RuntimeError(f"duplicate LANES keys collapse: {duplicates}")
+    if len(keys) != len(lanes.LANES):
+        raise RuntimeError(f"{len(keys)} declarations but {len(lanes.LANES)} lanes")
+
+
+def _lane_coverage(tools: list) -> None:
+    """Lanes the waves already run from a shell, checked by the selftest so a later edit
+    cannot silently drop one and send an agent back to re-deriving flags by hand."""
+    from handlers import lanes  # noqa: PLC0415
+
+    required = {"sdk_match", "score_unit", "jt_lane", "poolfam_wave", "w_ataddr",
+                "gh2_sweep", "gh2_remedy", "gh2_atlas", "gh2_bagsim", "interp_wall"}
+    enum = {t["name"]: t for t in tools}["lane_run"]["inputSchema"]["properties"]["lane"].get(
+        "enum") or []
+    missing = sorted(required - set(enum))
+    if missing:
+        raise RuntimeError(f"lane_run cannot reach {missing}")
+    for name, script in lanes.LANES.items():
+        text = (paths.TOOLS / script).read_text(errors="replace")
+        # A lane that does not read argv would ignore `args` and report a green run that
+        # did something else entirely.
+        if "argparse" not in text and "sys.argv" not in text:
+            raise RuntimeError(f"lane {name}: {script} reads no arguments, so args are "
+                               f"silently ignored")
 
 
 def _lane_enum(tools: list) -> None:
@@ -356,6 +519,128 @@ def _job_log(client: Client, job_id: str) -> None:
     reply = client.call("job_log", {"id": job_id, "tail": 5})
     if reply.get("isError"):
         raise RuntimeError(_text(reply)[:300])
+
+
+def _cleanup_job(job_id: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", job_id or ""):
+        raise RuntimeError(f"refusing to remove a job id that is not an id: {job_id!r}")
+    directory = paths.STATE / "jobs" / job_id
+    if directory.is_dir():
+        import shutil  # noqa: PLC0415
+
+        shutil.rmtree(directory)
+    if directory.exists():
+        raise RuntimeError(f"job fixture {job_id} still on disk")
+
+
+def _data(client: Client, name: str, arguments: dict) -> dict:
+    reply = client.call(name, arguments)
+    if reply.get("isError"):
+        raise RuntimeError(f"{name}: {_text(reply)[:400]}")
+    return reply["structuredContent"]
+
+
+def _match_score_built(client: Client, matched: dict) -> None:
+    """A gate-accepted unit must not measure 0.0% because the tool looked in scratch."""
+    data = _data(client, "match_score", {"unit": matched["unit"]})
+    candidate = data.get("candidate") or ""
+    if not candidate.endswith(f"src/{matched['name']}.o"):
+        raise RuntimeError(f"scored {candidate!r}, not the object build.ninja produced")
+    score = data.get("score") or {}
+    if score.get("pct") is None or score.get("pct") <= 0:
+        raise RuntimeError(f"built object measured {score.get('pct')!r} "
+                           f"({score.get('why')!r})")
+
+
+def _unit_functions_status(client: Client, matched: dict) -> None:
+    conn = db.connect()
+    db.init(conn)
+    row = conn.execute("SELECT status, match_pct FROM unit WHERE module=? AND name=?",
+                       (matched["module"], matched["name"])).fetchone()
+    data = _data(client, "unit_functions", {"unit": matched["unit"]})
+    if data.get("status") != row["status"]:
+        raise RuntimeError(f"status {data.get('status')!r} != unit row {row['status']!r}")
+    for fn in data.get("functions", []):
+        if fn.get("status") != row["status"] or fn.get("match_pct") != row["match_pct"]:
+            raise RuntimeError(f"function {fn.get('name')} reports "
+                               f"{fn.get('status')}/{fn.get('match_pct')}, unit row says "
+                               f"{row['status']}/{row['match_pct']}")
+        if "address_hex" not in fn:
+            raise RuntimeError(f"function {fn.get('name')} has no address_hex")
+
+
+def _unit_info_size(client: Client, unit: str) -> None:
+    """The reported size has to be the split's, not the ELF container's file size."""
+    info = _data(client, "unit_info", {"unit": unit})
+    symbols = _data(client, "artifact", {"unit": unit, "kind": "symbols", "limit": 1})
+    ranges = [r for r in symbols.get("ranges") or [] if r["section"] in ("text", "init")]
+    if not ranges:
+        raise RuntimeError(f"{unit}: no text range in the split config")
+    total = sum(int(r["end"], 16) - int(r["start"], 16) for r in ranges)
+    if info.get("text_bytes") != total:
+        raise RuntimeError(f"text_bytes {info.get('text_bytes')!r} != {total} "
+                           f"(the split's text range)")
+
+
+def _artifact_symbols_scoped(client: Client, unit: str) -> None:
+    data = _data(client, "artifact", {"unit": unit, "kind": "symbols", "limit": 50})
+    if data.get("count") != min(data.get("total", 0), 50):
+        raise RuntimeError(f"count {data.get('count')} does not respect limit 50 "
+                           f"(total {data.get('total')})")
+    if not data.get("ranges"):
+        raise RuntimeError("no split ranges reported")
+    for sym, entry in (data.get("symbols") or {}).items():
+        if entry.get("defined_in_unit"):
+            inside = any(
+                entry["section"] == r["section"]
+                and int(r["start"], 16) <= int(entry["address"], 16) < int(r["end"], 16)
+                for r in data["ranges"])
+            if not inside:
+                raise RuntimeError(f"{sym} reported in-unit outside the split ranges")
+
+
+def _unit_class_hint(client: Client, matched: dict) -> None:
+    data = _data(client, "unit_class", {"unit": matched["unit"]})
+    hint = data.get("hint")
+    if hint and not isinstance(hint.get("flags"), list):
+        raise RuntimeError(f"hint flags is {type(hint.get('flags')).__name__}, not a list")
+
+
+def _unit_build_flags(client: Client, matched: dict) -> None:
+    data = _data(client, "unit_build_flags", {"unit": matched["unit"]})
+    conf = paths.ROOT / "config" / "GF7E01" / "unit_flags.json"
+    registered = json.loads(conf.read_text()).get(matched["name"])
+    if registered is not None and data.get("extra_flags_from_config") != list(registered):
+        raise RuntimeError(f"extra_flags_from_config {data.get('extra_flags_from_config')} "
+                           f"!= registered {registered}")
+    if "-inline" in (data.get("extra_flags_from_config") or []):
+        raise RuntimeError("a bare -inline is not a usable flag (its value is required)")
+
+
+def _recipe_agrees(client: Client, matched: dict) -> None:
+    """match_score and unit_score must resolve the same compiler and flags for one source."""
+    arguments = {"unit": matched["unit"], "source": matched["source"]}
+    one = _data(client, "match_score", arguments)
+    two = _data(client, "unit_score", arguments)
+    if one.get("compiler") != two.get("compiler"):
+        raise RuntimeError(f"compiler {one.get('compiler')} vs {two.get('compiler')}")
+    if one.get("flags") != two.get("flags"):
+        raise RuntimeError(f"flags {one.get('flags')} vs {two.get('flags')}")
+
+
+def _manifest_post(client: Client, matched: dict) -> None:
+    data = _data(client, "unit_score", {"unit": matched["unit"],
+                                        "source": matched["source"], "post": "true"})
+    if data.get("post") != ["manifest_post"]:
+        raise RuntimeError(f"manifest post not applied: {data.get('post')!r}")
+    if data.get("post_ok") is not True:
+        raise RuntimeError(f"manifest post reported {data.get('post_ok')!r}")
+
+
+def _db_query_literal(client: Client) -> None:
+    data = _data(client, "db_query", {"sql": "SELECT 'delete' AS word, 'update' AS w2"})
+    if data.get("rows") != [{"word": "delete", "w2": "update"}]:
+        raise RuntimeError(f"literal SELECT returned {data.get('rows')!r}")
 
 
 if __name__ == "__main__":
