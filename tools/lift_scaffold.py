@@ -235,6 +235,30 @@ def prologue_end(lines: list[str]) -> int:
     return len(lines)
 
 
+def func_start(lines: list[str]) -> int:
+    """Index of the first function definition, or len(lines)."""
+    return prologue_end(lines)
+
+
+def sig_index(lines: list[str], idx: int) -> int | None:
+    """Index of the signature of the function that contains line `idx`.
+
+    Several rules used to search for "the function signature" from the top of
+    the file, which silently edited the *first* function's parameter list for a
+    diagnostic raised in the twentieth -- `void fn_A(void *arg0)` kept its
+    `void *` while every copy of the rule rewrote `fn_A` again and the real
+    offender never changed, so the file could not make progress.  A body line
+    belongs to exactly one signature; use that one.
+    """
+    start, _ = scope_of(lines, idx)
+    if start <= 0:
+        return None
+    for i in range(start - 1, -1, -1):
+        if is_func_line(lines[i]):
+            return i
+    return None
+
+
 def find_decl(lines: list[str], name: str) -> int | None:
     pat = re.compile(rf"\b{re.escape(name)}\b\s*(\[[^\]]*\])?\s*(;|,|\))")
     for i, line in enumerate(lines):
@@ -558,6 +582,38 @@ def rule_macro_decl(lines: list[str], ctx: Ctx) -> bool:
     return changed
 
 
+UNSET_REG = re.compile(r"M2C_ERROR\s*\(\s*/\*.*?\*/\s*\)")
+
+
+def rule_m2c_unset(lines: list[str], ctx: Ctx) -> bool:
+    """`M2C_ERROR(/* Read from unset register $r5 */)` -- m2c gave up on a value.
+
+    `M2C_ERROR(x)` is `(0)` in m2c_macros.h, so a lift built on unset-register
+    reads is a lift built on `*0` and `0 = expr`, which CodeWarrior rejects in a
+    dozen places at once (illegal operand, not an lvalue, illegal explicit
+    conversion).  Substituting a null byte pointer keeps the *shape* of the
+    expression -- it is still an address that can be added to and dereferenced --
+    without inventing a symbol, a section or a relocation:
+    `*M2C_ERROR(..)` becomes `*((u8 *)0)` (a byte lvalue) and
+    `M2C_FIELD(M2C_ERROR(..), f32 *, 4)` becomes a real field read.
+
+    558 of the 858 residual `.cp` failures contain at least one M2C_ERROR, and
+    most of them contain dozens, so this one substitution is what lets the rest
+    of the body be judged on its own merits.
+    """
+    n = 0
+    for i, line in enumerate(lines):
+        if "M2C_ERROR" not in line:
+            continue
+        new = UNSET_REG.sub("((u8 *)0)", line)
+        if new != line:
+            lines[i] = new
+            n += 1
+    if n:
+        ctx.hit("m2c-unset", f"{n} lines")
+    return n > 0
+
+
 def rule_dollar_symbol(lines: list[str], ctx: Ctx) -> bool:
     """`EndofProgramInstruction$162_8021C5A8` -- m2c keeps the assembler's `$`.
 
@@ -827,7 +883,7 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
             changed = True
             continue
         if "(void *)" in line and re.search(r"\(void \*\)\s*\([^()]*[+\-]", line):
-            sig = next((i for i, l in enumerate(lines) if is_func_line(l)), None)
+            sig = sig_index(lines, idx)
             if sig is not None:
                 new = re.sub(r"\bvoid \*(\s*\*?\s*)(\w+)", r"u8 *\1\2", lines[sig])
                 if new != lines[sig]:
@@ -944,6 +1000,7 @@ def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
     meant it, and the deref is rewritten as the word access it is.
     """
     changed = False
+    first_func = func_start(lines)
     for e in errors:
         if classify(e["msg"]) != "ptr-base":
             continue
@@ -952,6 +1009,7 @@ def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
             continue
         line = lines[idx]
         cand = None
+        local = None
         for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\+", line):
             name = m.group(1)
             d = find_decl(lines, name)
@@ -960,8 +1018,27 @@ def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
             dm = DECL_RE.match(lines[d])
             if not dm or "*" in dm.group("ty") or dm.group("arr"):
                 continue
+            if d >= first_func:
+                # A local, not a data symbol.  An `extern u8 x[]` inside a body is
+                # not assignable (`x = 0` -> "not an lvalue") and not comparable,
+                # so array-declaring a local turned one pointer/array error into a
+                # cascade that no later rule could climb out of.  Keep the local
+                # as an integer and rewrite only the dereference.
+                local = (name, line)
+                break
             cand = (name, d, dm)
             break
+        if local is not None:
+            name, line = local
+            if ctx.fresh("ptr-base-local", name):
+                new = deref_to_field(line, name)
+                if new == line:
+                    new = deref_scalar(line) or line
+                if new != line and new.count("(") == new.count(")"):
+                    lines[idx] = new
+                    ctx.hit("ptr-base-local", f"field-access {name}")
+                    changed = True
+                    continue
         if cand is not None:
             name, d, dm = cand
             if not ctx.fresh("ptr-base", name):
@@ -1030,9 +1107,9 @@ def rule_void_arith(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                 changed = True
                 break
         done_here = False
+        sig = sig_index(lines, idx)
         for m in re.finditer(r"\b([A-Za-z_]\w*)\s*(?:\+=|-=|[+\-](?![\-=]))", line):
             name = m.group(1)
-            sig = next((i for i, l in enumerate(lines) if is_func_line(l)), None)
             if sig is None:
                 break
             if re.search(rf"\bvoid \*\s*{re.escape(name)}\b", lines[sig]):
@@ -1043,7 +1120,6 @@ def rule_void_arith(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                 done_here = True
                 break
         if not done_here:
-            sig = next((i for i, l in enumerate(lines) if is_func_line(l)), None)
             if sig is not None:
                 for m in re.finditer(r"\b([A-Za-z_]\w*)\s*(?:\+=|-=|[+\-](?![\-=]))", line):
                     name = m.group(1)
@@ -1077,8 +1153,22 @@ def rule_overload(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
 
 
 def rule_nonfunction(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
-    """`call of non-function` -- a data symbol is being called; declare it a function."""
+    """`call of non-function` -- a data symbol is being called; declare it a function.
+
+    The dominant shape in the `.cp` corpus is not a call at all: `M2C_STRUCT_COPY`
+    expands to `memcpy` (include/m2c_macros.h) and no lift includes string.h, so
+    every struct copy is "call of non-function".  One prototype at the top fixes
+    all of them, and memcpy's arguments are already (dst, src, n).
+    """
     changed = False
+    if any("M2C_STRUCT_COPY" in l for l in lines) and \
+            not any(re.search(r"\bmemcpy\s*\(", l) and ";" in l and "M2C_STRUCT_COPY" not in l
+                    for l in lines):
+        if ctx.fresh("memcpy-proto", "memcpy"):
+            lines.insert(prologue_end(lines),
+                         "extern void *memcpy(void *, const void *, unsigned long);")
+            ctx.hit("memcpy-proto", "declare memcpy for M2C_STRUCT_COPY")
+            changed = True
     for e in errors:
         if classify(e["msg"]) != "nonfunction":
             continue
@@ -1142,12 +1232,16 @@ def rule_decl_syntax(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
     return changed
 
 
-RULES = [
+PROLOGUE = [
     ("hoist-include", lambda L, E, C: rule_hoist_include(L, C)),
+    ("m2c-unset", lambda L, E, C: rule_m2c_unset(L, C)),
     ("at-symbol", lambda L, E, C: rule_at_symbol(L, C)),
     ("deref-void", lambda L, E, C: rule_deref_void(L, C)),
     ("macro-decl", lambda L, E, C: rule_macro_decl(L, C)),
     ("dollar-symbol", lambda L, E, C: rule_dollar_symbol(L, C)),
+]
+
+RULES = PROLOGUE + [
     ("unproto", rule_unproto),
     ("undef-ident", rule_undef_ident),
     ("cast-conv", rule_cast),
@@ -1170,7 +1264,7 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
     ctx = Ctx(cpp=work.suffix.lower() in (".cp", ".cpp", ".cc"))
     lines = text.splitlines()
     # prologue rules run once, before any compile: they are pure syntax fixes
-    for name, fn in RULES[:5]:
+    for name, fn in PROLOGUE:
         fn(lines, [], ctx)
     obj = work.with_suffix(".o")
     ok = False
@@ -1184,7 +1278,7 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
         if not errors:
             return False, "\n".join(lines) + "\n", ctx, log
         before = "\n".join(lines)
-        for _name, fn in RULES[5:]:
+        for _name, fn in RULES[len(PROLOGUE):]:
             try:
                 fn(lines, errors, ctx)
             except Exception as exc:  # a rule must never kill the run
@@ -1254,6 +1348,74 @@ def survey(jobs: list[Path], out: Path, args) -> int:
     return 0
 
 
+def rank(jobs: list[Path], args) -> int:
+    """Rank the residual failures by the *diagnostic text*, not by class.
+
+    `--survey` answers "how many compile"; this answers "what is the next rule".
+    It compiles the best-effort text the repair pass already shipped (which is
+    what a re-run starts from) and prints, for every residual error, the
+    normalised message and the source line it points at, so a rule can be
+    designed against the dominant shape instead of the loudest one.
+    """
+    first: collections.Counter = collections.Counter()
+    anyc: collections.Counter = collections.Counter()
+    buckets: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+
+    def norm(m: str) -> str:
+        m = re.sub(r"'[^']*'", "'X'", m)
+        m = re.sub(r"\b0[xX][0-9A-Fa-f]+\b", "N", m)
+        m = re.sub(r"\b\d+\b", "N", m)
+        return m[:110]
+
+    out = Path(args.out)
+
+    def probe(src: Path) -> tuple[bool, list[dict]]:
+        obj = out / (src.stem + ".o")
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        ok, log = M.build(src, obj, args.compiler,
+                          (args.flag or ["-O4,p"]) + ["-maxerrors", "12"])
+        return ok, parse_errors(log)
+
+    okn = 0
+    with ThreadPoolExecutor(args.jobs) as ex:
+        for ok, errs in ex.map(probe, jobs):
+            if ok:
+                okn += 1
+                continue
+            if errs:
+                first[norm(errs[0]["msg"])] += 1
+            for e in errs:
+                k = norm(e["msg"]).split(" from")[0].split(" '")[0][:50]
+                anyc[k] += 1
+                buckets[k][e["code"].strip()[:105]] += 1
+    print(f"rank: {okn}/{len(jobs)} compile, {len(jobs)-okn} residual")
+    print("--- first error")
+    for k, v in first.most_common(25):
+        print(f"{v:5d}  {k}")
+    print("--- any occurrence")
+    for k, v in anyc.most_common(25):
+        print(f"{v:5d}  {k}")
+    for k, _ in anyc.most_common(8):
+        print(f"===== {k}")
+        for line, v in buckets[k].most_common(8):
+            print(f"{v:5d} | {line}")
+    if args.db:
+        con = sqlite3.connect(args.db)
+        con.execute("create table if not exists lift_rank ("
+                    "ts real, source text, total int, compiled int, first text, any text)")
+        con.execute("insert into lift_rank values (?,?,?,?,?,?)",
+                    (time.time(), str(args.out), len(jobs), okn,
+                     str(dict(first)), str(dict(anyc))))
+        con.execute("create table if not exists lift_rank_line ("
+                    "ts real, cls text, line text, n int)")
+        ts = time.time()
+        con.executemany("insert into lift_rank_line values (?,?,?,?)",
+                        [(ts, k, ln, v) for k, cc in buckets.items() for ln, v in cc.items()])
+        con.commit()
+        con.close()
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", default="")
@@ -1269,6 +1431,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--survey", action="store_true",
                     help="compile only; no repair. Records the diagnostic class of every "
                          "failure, which is how the rule list is ranked.")
+    ap.add_argument("--rank", action="store_true",
+                    help="rank residual failures by normalised diagnostic text and the "
+                         "line it points at; run it on a repaired output directory.")
     args = ap.parse_args(argv)
     flags = args.flag or ["-O4,p"]
     out = Path(args.out)
@@ -1290,6 +1455,8 @@ def main(argv: list[str]) -> int:
 
     if args.survey:
         return survey(jobs, out, args)
+    if args.rank:
+        return rank(jobs, args)
 
     t0 = time.time()
     results = []

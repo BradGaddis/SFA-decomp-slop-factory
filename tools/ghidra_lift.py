@@ -48,6 +48,23 @@ def split_functions(text: str) -> list[dict]:
     return out
 
 
+def address_index(module: str) -> dict[int, str]:
+    """address -> unit, so a raw-binary import (all FUN_xxxx names) still matches.
+
+    Importing the DOL rather than the linked ELF means Ghidra has no symbol names, but
+    it does have exact addresses, and the project database knows which unit owns each
+    function address. Matching by address is therefore both simpler and more reliable
+    than matching by name.
+    """
+    conn = sqlite3.connect(DB)
+    out = {}
+    for unit, addr in conn.execute(
+            "SELECT unit, MIN(address) FROM function WHERE module=? GROUP BY unit", (module,)):
+        if addr:
+            out[int(addr)] = unit
+    return out
+
+
 def unit_index(module: str) -> dict[str, str]:
     """name -> unit, plus lowercased names, from the project database."""
     conn = sqlite3.connect(DB)
@@ -110,6 +127,9 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--c", required=True, help="Ghidra export produced by ghidra_export.java")
     ap.add_argument("--module", default="main")
+    ap.add_argument("--by-address", action="store_true",
+                    help="match functions by entry address (for a raw DOL import, which "
+                         "has no symbol names)")
     ap.add_argument("--out", default="/tmp/opencode/ghidra_lift")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0)
@@ -118,11 +138,17 @@ def main(argv: list[str]) -> int:
     text = Path(a.c).read_text(errors="replace")
     funcs = split_functions(text)
     index = unit_index(a.module)
+    by_addr = address_index(a.module) if a.by_address else {}
     workdir = Path(a.out)
     workdir.mkdir(parents=True, exist_ok=True)
     jobs, matched = [], 0
     for f in funcs:
         unit = index.get(f["name"]) or index.get(f["name"].lower())
+        if not unit and by_addr:
+            try:
+                unit = by_addr.get(int(f["addr"], 0))
+            except (TypeError, ValueError):
+                unit = None
         if not unit:
             continue
         matched += 1

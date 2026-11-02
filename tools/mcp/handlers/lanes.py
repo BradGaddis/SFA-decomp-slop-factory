@@ -86,6 +86,7 @@ LANES = {
     "variant_lab": "variant_lab.py",
     "claim": "claim.py",
     "ghidra_lift": "ghidra_lift.py",
+    "ghidra_run": "ghidra_run.py",
     "tu_join": "tu_join.py",
     "data_solve": "data_solve.py",
     # The measurement and reconstruction engines built since the lane list was written.
@@ -119,6 +120,7 @@ LANES = {
     "variant_lab": "variant_lab.py",
     "claim": "claim.py",
     "ghidra_lift": "ghidra_lift.py",
+    "ghidra_run": "ghidra_run.py",
 }
 
 POST_CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")

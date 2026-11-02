@@ -810,6 +810,7 @@
        "extab_recall",
        "extab_sweep",
        "ghidra_lift",
+       "ghidra_run",
        "interp_cases",
        "lever_sweep",
        "lift_batch",

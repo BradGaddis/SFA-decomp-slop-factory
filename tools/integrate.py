@@ -106,6 +106,31 @@ def merge() -> tuple[list[dict], list[dict], dict[str, list[str]]]:
     return list(merged.values()), conflicts, provenance
 
 
+def _unit_symbols(module: str, unit: str) -> set[str]:
+    conn = _conn()
+    rows = conn.execute("SELECT name FROM function WHERE module=? AND unit=?", (module, unit))
+    names = {r[0] for r in rows}
+    names.add(unit.split(":")[-1])
+    return names
+
+
+def _defines(obj: str, wanted: set[str]) -> bool:
+    """Does this object define any symbol the split assigns to the unit?
+
+    Text equality is not enough: an SDK-derived source can reproduce retail's bytes while
+    defining `GXSetTevSwapModeTable` where the split expects `fn_8015B0F4`, and the link
+    then fails with `undefined: 'fn_8015B0F4'` after the unit was accepted. Three units
+    inside one batch were exactly that.
+    """
+    nm = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-nm"
+    if not nm.is_file() or not Path(obj).is_file():
+        return True
+    import subprocess  # noqa: PLC0415
+    out = subprocess.run([str(nm), "--defined-only", obj], capture_output=True, text=True).stdout
+    have = {line.split()[-1] for line in out.splitlines() if line.split()}
+    return bool(have & wanted)
+
+
 def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict]]:
     """Re-verify every entry against the retail object before it can reach the gate.
 
@@ -136,6 +161,11 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
             return entry, False, (out.get("error") or "does not compile").strip().splitlines()[-1:]
         score = out["score"]
         ok = bool(score.get("ok"))
+        if ok:
+            module = unit.split(":")[0]
+            wanted = _unit_symbols(module, unit.split(":")[-1])
+            if not _defines(out.get("obj", ""), wanted):
+                return entry, False, "defines none of the unit's symbols (name mismatch)"
         return entry, ok, f"{score.get('pct'):.2f}%"
 
     clean, dropped = [], []
