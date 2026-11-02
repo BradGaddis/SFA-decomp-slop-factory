@@ -1,0 +1,566 @@
+#!/usr/bin/env python3
+"""Re-measure every `wall_atlas_unit` row through the chain an install actually uses.
+
+`wall_atlas.py` answers "what is left on this unit" with a measurement of its own making,
+and the queue is ranked from its `best_pct`. Two independent waves found that number did
+not survive contact with reality: one slice re-scored all 57 units and found the best at
+87.88% with 24 bodies missing, another re-ran 321 near-miss bodies and installed none.
+The atlas was right for the rows a wave had just touched and fiction for the rest, and
+nothing in the project could tell which was which.
+
+So this tool measures the same population a second time and stores the difference instead
+of overwriting the claim:
+
+  1. the recipe the atlas *recorded* for the row (`best_src`, `best_compiler`,
+     `best_flags`),
+  2. through `match.build_like_install` -- the compile path `install_units.verify` uses,
+     including the `-Cpp_exceptions on` retry,
+  3. with the module's addressing mode (`match.with_module_flags`), which the atlas
+     measurement omitted entirely,
+  4. followed by the registered post chain the build runs (`unit_post.json`,
+     `data_fix.py` for auto data units, `link_alias`, `reloc_offset_alias`, `autopost`,
+     `jumptable_sym`, `pool_sym`, `extab_rename`),
+  5. scored with `match.score`, whose percentage is *positional*: a word counts only if
+     the same word is at the same byte offset in retail.
+
+The last point is the measurement bug this tool exists to expose. `wall_atlas.py`
+computed its percentage from `difflib`'s equal-word count, which credits a word that
+moved as a match, so a body with a one-word insertion near the front reports a high
+percentage while scoring 0% positionally. `atlas_truth.measured_pct` is what an install
+would see; `wall_atlas_unit.best_pct` is what the queue was ranked on.
+
+    python3 tools/atlas_truth.py --measure             # every row with a body on disk
+    python3 tools/atlas_truth.py --measure --limit 40  # smoke test
+    python3 tools/atlas_truth.py --measure --where "wall='text+reloc-exact'"
+    python3 tools/atlas_truth.py --calibrate           # calibration from the table only
+    python3 tools/atlas_truth.py --feed                # rebuild queue_next from truth
+
+Nothing under `src/` or `config/` is written and no unit is installed; the only writes are
+the `atlas_truth` table, a finding row, and (with --feed) `queue_next`.
+
+Measurement cache: `/var/tmp/w_truth/truth_cache.json`. The key covers the source bytes,
+the compiler, the flags after module resolution, the retail object's bytes, and a
+fingerprint of the whole post chain -- not the source path and not its mtime, and not a
+version number the loader forgets to check. That was the first atlas's cache failure: it
+keyed on the source bytes only, so a change to the measurement method (or to an included
+header, or to a post tool) silently reused a measurement of a different object.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import math
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+DB = ROOT / "scratch" / "data" / "project.db"
+CONF = ROOT / "config" / "GF7E01"
+WORK = Path("/var/tmp/w_truth")
+OBJ_DIR = WORK / "obj"
+CACHE_PATH = WORK / "truth_cache.json"
+
+import match as M  # noqa: E402
+
+# Bump when the measurement itself changes: the shape of what is stored, or the order of
+# the post chain. The loader refuses a cache written by a different schema *by value*.
+CACHE_VERSION = 3
+
+# Every tool the build runs after compiling a unit, in the order `configure.py` and
+# `install_units.verify` run them. Their bytes are part of the measurement.
+POST_TOOLS = ("link_alias.py", "reloc_offset_alias.py", "autopost.py",
+              "jumptable_sym.py", "pool_sym.py", "local_sym_alias.py",
+              "data_fix.py", "extab_rename.py")
+
+CACHE: dict[str, dict] = {}
+CACHE_LOCK = threading.Lock()
+
+TS = time.time()
+
+
+def db() -> sqlite3.Connection:
+    con = sqlite3.connect(DB, timeout=180)
+    con.row_factory = sqlite3.Row
+    con.execute("pragma busy_timeout=180000")
+    return con
+
+
+# ------------------------------------------------------------------------- cache
+def chain_fingerprint() -> str:
+    """Hash of everything that can change a measurement without changing the source."""
+    h = hashlib.sha256()
+    h.update(f"atlas_truth/v{CACHE_VERSION}".encode())
+    for name in POST_TOOLS:
+        p = ROOT / "tools" / name
+        h.update(name.encode())
+        h.update(p.read_bytes() if p.is_file() else b"missing")
+    for name in ("unit_post.json", "extab_rename.json"):
+        p = CONF / name
+        h.update(name.encode())
+        h.update(p.read_bytes() if p.is_file() else b"missing")
+    # match.py owns build/score; a change there changes every number in the table.
+    h.update((ROOT / "tools" / "match.py").read_bytes())
+    return h.hexdigest()[:16]
+
+
+def load_cache(chain: str) -> None:
+    global CACHE
+    try:
+        raw = json.loads(CACHE_PATH.read_text())
+    except Exception:
+        CACHE = {}
+        return
+    # The atlas wrote a version and never read it. Here a version *or chain* mismatch
+    # empties the cache instead of serving a measurement of a different object.
+    if raw.get("v") != CACHE_VERSION or raw.get("chain") != chain:
+        print(f"cache: discarding (v={raw.get('v')} chain={raw.get('chain')} "
+              f"!= v={CACHE_VERSION} chain={chain})", flush=True)
+        CACHE = {}
+        return
+    CACHE = raw.get("rows", {})
+
+
+def save_cache(chain: str) -> None:
+    with CACHE_LOCK:
+        snapshot = dict(CACHE)
+    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"v": CACHE_VERSION, "chain": chain, "rows": snapshot}))
+    tmp.replace(CACHE_PATH)
+
+
+# --------------------------------------------------------------------- the chain
+_AUTODATA = re.compile(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$")
+
+
+def _run(cmd, shell: bool = False) -> None:
+    subprocess.run(cmd, shell=shell, capture_output=True, cwd=ROOT, check=False)
+
+
+def post_chain(module: str, stem: str, obj: Path, retail: Path) -> str:
+    """The exact sequence `install_units.verify` runs before it scores an object."""
+    try:
+        registered = json.loads((CONF / "unit_post.json").read_text())
+    except Exception:
+        registered = {}
+    cmd = registered.get(stem) or registered.get(f"{module}:{stem}")
+    if cmd:
+        c = cmd.replace("$python", sys.executable)
+        emitter = (f"build/GF7E01/src/{stem}.o" if module == "main"
+                   else f"build/GF7E01/{module}/src/{stem}.o")
+        c = c.replace(emitter, str(obj))
+        _run(c, shell=True)
+    if _AUTODATA.match(stem):
+        _run([sys.executable, str(ROOT / "tools" / "data_fix.py"), str(obj), stem, "--force"])
+    for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
+        p = ROOT / "tools" / tool
+        if p.is_file():
+            _run([sys.executable, str(p), str(obj), str(retail)])
+    if not cmd:
+        for tool in ("jumptable_sym.py", "pool_sym.py"):
+            p = ROOT / "tools" / tool
+            if p.is_file():
+                _run([sys.executable, str(p), str(obj), str(retail)])
+    try:
+        renames = json.loads((CONF / "extab_rename.json").read_text()).get(stem)
+    except Exception:
+        renames = None
+    if renames:
+        _run([sys.executable, str(ROOT / "tools" / "extab_rename.py"), str(obj), *renames])
+    return "registered" if cmd else "default"
+
+
+def _derive_extab_pairs(obj: Path, retail: Path):
+    """Local copy of install_units.derive_extab_pairs (importing that module runs its CLI
+    argument parsing surface and pulls the whole installer in; this is four lines)."""
+    local = re.compile(r"^@\d+$")
+    tr, cr = M.relocations(retail), M.relocations(obj)
+    pairs: list[str] = []
+    for section in ("extab", "extabindex"):
+        a = [line.split()[-1].split("+")[0] for line in tr.get(section, [])]
+        b = [line.split()[-1].split("+")[0] for line in cr.get(section, [])]
+        if len(a) != len(b):
+            return None
+        for want, have in zip(a, b):
+            if want == have:
+                continue
+            if local.match(have) and want.startswith("@et"):
+                pairs.append(f"{have}={want}")
+            else:
+                return None
+    return pairs or None
+
+
+def positional_words(rt: bytes, ct: bytes) -> tuple[int, int]:
+    """(words retail has, words equal at the same offset)."""
+    n = len(rt) // 4
+    m = 0
+    for i in range(n):
+        if rt[i * 4:i * 4 + 4] == ct[i * 4:i * 4 + 4]:
+            m += 1
+    return n, m
+
+
+def measure(row, chain: str) -> dict:
+    module, unit = row["module"], row["unit"]
+    src = Path(row["best_src"]) if row["best_src"] else None
+    out = dict(module=module, unit=unit, bytes=row["bytes"], stated_pct=row["best_pct"],
+               stated_words_off=row["words_off"], stated_wall=row["wall"],
+               measured_pct=None, measured_words_off=None, reloc_equal=None,
+               sections=None, recipe=None, ok=0, note="")
+    if src is None or not src.is_file():
+        out["note"] = "no body on disk"
+        out["unbuildable"] = "no-body"
+        return out
+    paths = M.unit_paths(module, unit)
+    retail = paths["retail"]
+    if not retail.is_file():
+        out["note"] = "no retail object"
+        out["unbuildable"] = "no-retail"
+        return out
+
+    compiler = row["best_compiler"] or "GC/1.3"
+    raw_flags = row["best_flags"]
+    if isinstance(raw_flags, str) and raw_flags.startswith("["):
+        try:
+            flags = [str(x) for x in json.loads(raw_flags)]
+        except Exception:
+            flags = raw_flags.replace("[", " ").replace("]", " ").replace('"', " ").split()
+    else:
+        flags = str(raw_flags or "").replace('"', " ").replace("[", " ").replace("]", " ").split()
+    # Module addressing mode -- the atlas left this out, so every REL row was measured
+    # under main's memory model.
+    eff = M.with_module_flags(module, list(flags))
+    out["recipe"] = " ".join([compiler, *flags])
+
+    try:
+        sha_src = hashlib.sha256(src.read_bytes()).hexdigest()
+    except OSError as exc:
+        out["note"] = f"unreadable body: {exc}"
+        out["unbuildable"] = "unreadable"
+        return out
+    sha_retail = hashlib.sha256(retail.read_bytes()).hexdigest()[:16]
+    ck = "|".join([unit, module, sha_src, compiler, " ".join(eff), sha_retail, chain])
+    if ck in CACHE:
+        out.update(CACHE[ck])
+        out["note"] = (out.get("note") or "") + ("; cached" if out.get("note") else "cached")
+        return out
+
+    digest = hashlib.sha1(ck.encode()).hexdigest()[:20]
+    obj = OBJ_DIR / f"{module}__{unit}__{digest}.o"
+    if obj.exists():
+        obj.unlink()
+    try:
+        ok, log, used = M.build_like_install(src, obj, compiler, eff, retail)
+    except Exception as exc:
+        ok, log, used = False, f"build error: {exc}", eff
+    if not ok or not obj.is_file():
+        out["note"] = "compile failed: " + " ".join((log or "").split())[-200:]
+        out["unbuildable"] = "compile"
+        with CACHE_LOCK:
+            CACHE[ck] = dict(measured_pct=None, measured_words_off=None, reloc_equal=None,
+                             sections=None, ok=0, note=out["note"],
+                             unbuildable="compile", recipe=out["recipe"])
+        return out
+    out["recipe"] = " ".join([compiler, *used])
+    post_chain(module, unit, obj, retail)
+    sc = M.score(module, unit, obj=obj)
+    if not sc.get("reloc_equal"):
+        pairs = _derive_extab_pairs(obj, retail)
+        if pairs:
+            _run([sys.executable, str(ROOT / "tools" / "extab_rename.py"), str(obj), *pairs])
+            sc = M.score(module, unit, obj=obj)
+    rt = M.section_bytes(retail).get(".text", b"")
+    ct = M.section_bytes(obj).get(".text", b"")
+    n, matched = positional_words(rt, ct)
+    pct = 100.0 * matched / n if n else 0.0
+    words_off = max(len(rt), len(ct)) // 4 - matched
+    extra = sc.get("extra_sections") or []
+    ok_row = bool(sc.get("ok") and sc.get("reloc_equal") and pct == 100.0 and not extra)
+    out.update(measured_pct=round(pct, 2), measured_words_off=words_off,
+               reloc_equal=int(bool(sc.get("reloc_equal"))),
+               sections=json.dumps(sc.get("sections") or {}, sort_keys=True),
+               ok=int(ok_row),
+               note=("installable" if ok_row else
+                     (f"extra_sections {extra}" if extra else
+                      ("relocations differ" if not sc.get("reloc_equal") else
+                       "text differs"))))
+    out.pop("unbuildable", None)
+    with CACHE_LOCK:
+        CACHE[ck] = {k: out[k] for k in ("measured_pct", "measured_words_off",
+                                         "reloc_equal", "sections", "ok", "note")}
+        CACHE[ck]["recipe"] = out["recipe"]
+    return out
+
+
+# ------------------------------------------------------------------------ schema
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS atlas_truth (
+    module TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    bytes INTEGER,
+    stated_pct REAL,
+    measured_pct REAL,
+    stated_words_off INTEGER,
+    measured_words_off INTEGER,
+    reloc_equal INTEGER,
+    sections TEXT,
+    recipe TEXT,
+    ok INTEGER NOT NULL DEFAULT 0,
+    ts REAL NOT NULL,
+    stated_wall TEXT,
+    note TEXT,
+    PRIMARY KEY (module, unit)
+);
+CREATE INDEX IF NOT EXISTS atlas_truth_ok ON atlas_truth(ok, measured_pct);
+"""
+
+
+def write_rows(con, rows: list[dict]) -> None:
+    con.executescript(SCHEMA)
+    con.executemany(
+        "insert or replace into atlas_truth (module,unit,bytes,stated_pct,measured_pct,"
+        "stated_words_off,measured_words_off,reloc_equal,sections,recipe,ok,ts,stated_wall,note)"
+        " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [(r["module"], r["unit"], r["bytes"], r["stated_pct"], r["measured_pct"],
+          r["stated_words_off"], r["measured_words_off"], r["reloc_equal"],
+          r.get("sections"), r.get("recipe"), r["ok"], TS, r.get("stated_wall"),
+          r.get("note")) for r in rows])
+    con.commit()
+
+
+# ------------------------------------------------------------------- calibration
+def pearson(xs, ys):
+    n = len(xs)
+    if n < 2:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    sx = math.sqrt(sum((x - mx) ** 2 for x in xs))
+    sy = math.sqrt(sum((y - my) ** 2 for y in ys))
+    if not sx or not sy:
+        return None
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy)
+
+
+def spearman(xs, ys):
+    def rankify(v):
+        order = sorted(range(len(v)), key=lambda i: v[i])
+        r = [0.0] * len(v)
+        i = 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and v[order[j + 1]] == v[order[i]]:
+                j += 1
+            avg = (i + j) / 2 + 1
+            for k in range(i, j + 1):
+                r[order[k]] = avg
+            i = j + 1
+        return r
+    return pearson(rankify(xs), rankify(ys))
+
+
+def calibrate(con, write_finding: bool = False) -> dict:
+    rows = [dict(r) for r in con.execute("select * from atlas_truth")]
+    built = [r for r in rows if r["measured_pct"] is not None]
+    unbuildable = [r for r in rows if r["measured_pct"] is None]
+    pairs = [(r["stated_pct"], r["measured_pct"]) for r in built
+             if r["stated_pct"] is not None]
+    over = [r for r in built if r["stated_pct"] is not None
+            and r["stated_pct"] - r["measured_pct"] >= 5]
+    under = [r for r in built if r["stated_pct"] is not None
+             and r["measured_pct"] - r["stated_pct"] >= 5]
+    exact = [r for r in built if r["stated_pct"] is not None
+             and abs(r["stated_pct"] - r["measured_pct"]) < 5]
+    installable = [r for r in rows if r["ok"]]
+    xs = [p[0] for p in pairs]
+    ys = [p[1] for p in pairs]
+    res = dict(
+        rows=len(rows), built=len(built), unbuildable=len(unbuildable),
+        unbuildable_bytes=sum(r["bytes"] or 0 for r in unbuildable),
+        overstated=len(over), overstated_bytes=sum(r["bytes"] or 0 for r in over),
+        understated=len(under), understated_bytes=sum(r["bytes"] or 0 for r in under),
+        within5=len(exact), installable=len(installable),
+        installable_bytes=sum(r["bytes"] or 0 for r in installable),
+        pearson=round(pearson(xs, ys), 4) if pairs else None,
+        spearman=round(spearman(xs, ys), 4) if pairs else None,
+        median_stated_delta=(sorted(r["stated_pct"] - r["measured_pct"] for r in built
+                                    if r["stated_pct"] is not None)
+                             [len(pairs) // 2] if pairs else None),
+        stated_total_bytes=sum(r["bytes"] or 0 for r in rows),
+        stated_sum_pct=round(sum(xs), 1),
+        measured_sum_pct=round(sum(ys), 1),
+    )
+    # per stated wall, so the report says which labels are trustworthy
+    by_wall: dict[str, dict] = {}
+    for r in rows:
+        w = r["stated_wall"] or "?"
+        e = by_wall.setdefault(w, dict(rows=0, built=0, over=0, unbuildable=0,
+                                       stated=0.0, measured=0.0, bytes=0, installable=0))
+        e["rows"] += 1
+        e["bytes"] += r["bytes"] or 0
+        if r["measured_pct"] is None:
+            e["unbuildable"] += 1
+            continue
+        e["built"] += 1
+        e["installable"] += r["ok"]
+        if r["stated_pct"] is not None:
+            e["stated"] += r["stated_pct"]
+            e["measured"] += r["measured_pct"]
+            if r["stated_pct"] - r["measured_pct"] >= 5:
+                e["over"] += 1
+    for w in by_wall.values():
+        w["mean_stated"] = round(w["stated"] / w["built"], 2) if w["built"] else None
+        w["mean_measured"] = round(w["measured"] / w["built"], 2) if w["built"] else None
+        del w["stated"], w["measured"]
+    res["by_wall"] = by_wall
+    if write_finding:
+        claim = (
+            f"Atlas calibration, measured={len(rows)} rows with a body on disk re-run "
+            f"through build_like_install + module flags + the registered post chain: "
+            f"{res['overstated']} overstated by >=5 points "
+            f"({res['overstated_bytes']} B), {res['understated']} understated "
+            f"({res['understated_bytes']} B), {res['within5']} within 5 points, "
+            f"{res['unbuildable']} do not build at the recorded recipe "
+            f"({res['unbuildable_bytes']} B), {res['installable']} installable today. "
+            f"Stated vs measured Pearson r={res['pearson']} Spearman rho={res['spearman']}. "
+            f"The atlas states {res['stated_sum_pct']} points of matching across these rows "
+            f"and the chain measures {res['measured_sum_pct']}."
+        )
+        evidence = (
+            "tables atlas_truth (per row: stated_pct from wall_atlas_unit, measured_pct "
+            "positional from match.score after the install chain, stated/measured "
+            "words_off, reloc_equal, sections, recipe, ok), wall_atlas_unit (unchanged "
+            "claim), finding. Method: every wall_atlas_unit row whose best_src exists was "
+            "compiled from that source at its recorded compiler+flags, with the module's "
+            "default addressing mode appended (match.with_module_flags), the "
+            "-Cpp_exceptions on retry (match.build_like_install), then the build's post "
+            "chain (unit_post.json, data_fix for auto data units, link_alias, "
+            "reloc_offset_alias, autopost, jumptable_sym, pool_sym, extab_rename). "
+            "measured_pct counts instruction words equal at the same offset; the atlas "
+            "counted difflib-equal words, which credits a relocated word as a match. "
+            f"Overstated rows: " + "; ".join(
+                f"{r['module']}:{r['unit']} {r['stated_pct']}->{r['measured_pct']}"
+                for r in sorted(over, key=lambda r: r["stated_pct"] - r["measured_pct"],
+                                reverse=True)[:10]))
+        con.execute("delete from finding where topic='atlas-calibration'")
+        con.execute("insert into finding (ts,topic,claim,evidence,confidence) "
+                    "values (?,?,?,?,?)", (TS, "atlas-calibration", claim, evidence,
+                                           "measured"))
+        con.commit()
+    return res
+
+
+def print_calibration(res: dict) -> None:
+    print("== atlas calibration (atlas_truth vs wall_atlas_unit)")
+    print(f"rows measured            {res['rows']:>6}")
+    print(f"built at recorded recipe {res['built']:>6}")
+    print(f"unbuildable              {res['unbuildable']:>6}  {res['unbuildable_bytes']:>9} B")
+    print(f"overstated >=5 pts       {res['overstated']:>6}  {res['overstated_bytes']:>9} B")
+    print(f"understated >=5 pts      {res['understated']:>6}  {res['understated_bytes']:>9} B")
+    print(f"within 5 pts             {res['within5']:>6}")
+    print(f"installable today        {res['installable']:>6}  {res['installable_bytes']:>9} B")
+    print(f"pearson r / spearman rho {res['pearson']} / {res['spearman']}")
+    print(f"sum stated / measured    {res['stated_sum_pct']} / {res['measured_sum_pct']} pts")
+    print("\n== by stated wall")
+    print(f"{'wall':<28}{'rows':>6}{'built':>6}{'over':>6}{'nobuild':>8}"
+          f"{'mean_stated':>12}{'mean_meas':>10}{'install':>8}")
+    for w, e in sorted(res["by_wall"].items(), key=lambda kv: -kv[1]["bytes"]):
+        print(f"{w:<28}{e['rows']:>6}{e['built']:>6}{e['over']:>6}{e['unbuildable']:>8}"
+              f"{str(e['mean_stated']):>12}{str(e['mean_measured']):>10}{e['installable']:>8}")
+
+
+# ------------------------------------------------------------------------ main
+def main(argv) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--measure", action="store_true")
+    ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--feed", action="store_true", help="rebuild queue_next from truth")
+    ap.add_argument("--finding", action="store_true", help="record the calibration finding")
+    ap.add_argument("--where", default="", help="extra SQL predicate on wall_atlas_unit")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--jobs", type=int, default=3)
+    args = ap.parse_args(argv)
+
+    con = db()
+    if (args.calibrate or args.finding) and not args.measure:
+        res = calibrate(con, write_finding=args.finding)
+        print_calibration(res)
+        return 0
+    if args.feed:
+        res = calibrate(con)
+        n = feed(con)
+        print_calibration(res)
+        print(f"\nqueue_next rebuilt: {n} rows")
+        return 0
+    if not args.measure:
+        ap.print_help()
+        return 2
+
+    WORK.mkdir(parents=True, exist_ok=True)
+    OBJ_DIR.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("MWCC_TMP", str(WORK / "tmp"))
+    (WORK / "tmp").mkdir(parents=True, exist_ok=True)
+    chain = chain_fingerprint()
+    load_cache(chain)
+    print(f"cache: {len(CACHE)} measured rows (chain {chain})", flush=True)
+
+    sql = "select * from wall_atlas_unit where best_src is not null and best_src != ''"
+    if args.where:
+        sql += " and " + args.where
+    rows = [dict(r) for r in con.execute(sql)]
+    rows = [r for r in rows if r["best_src"] and Path(r["best_src"]).is_file()]
+    rows.sort(key=lambda r: (r["bytes"] or 0), reverse=True)
+    if args.limit:
+        rows = rows[:args.limit]
+    print(f"measuring {len(rows)} rows with a body on disk", flush=True)
+
+    results = []
+    t0 = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        futs = {pool.submit(measure, r, chain): r for r in rows}
+        done = 0
+        for fut in concurrent.futures.as_completed(futs):
+            done += 1
+            try:
+                results.append(fut.result())
+            except Exception as exc:
+                r = futs[fut]
+                results.append(dict(module=r["module"], unit=r["unit"], bytes=r["bytes"],
+                                    stated_pct=r["best_pct"],
+                                    stated_words_off=r["words_off"],
+                                    stated_wall=r["wall"], measured_pct=None,
+                                    measured_words_off=None, reloc_equal=None,
+                                    sections=None, recipe=None, ok=0,
+                                    note=f"measure error: {exc}"))
+            if done % 100 == 0:
+                print(f"  {done}/{len(rows)} ({time.time() - t0:.0f}s)", flush=True)
+                save_cache(chain)
+    save_cache(chain)
+    print(f"measured {len(results)} rows in {time.time() - t0:.0f}s", flush=True)
+    write_rows(con, results)
+    res = calibrate(con)
+    print_calibration(res)
+    if args.finding:
+        calibrate(con, write_finding=True)
+    return 0
+
+
+def feed(con) -> int:
+    """Rebuild queue_next from atlas_truth. Delegates so there is one ranking."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import queue_audit as QA  # noqa: PLC0415
+    return len(QA.rank(con, 200, time.time()))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

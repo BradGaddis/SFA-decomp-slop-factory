@@ -197,7 +197,7 @@ def _status(**fields) -> None:
     STATUS.write_text(json.dumps(prev, indent=1) + "\n")
 
 
-def _install_batch(entries: list[dict], gate: bool = True, stall: int = 300) -> dict:
+def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> dict:
     """Run the installer on one batch and return a verdict, not just a log tail.
 
     A batch that stages nothing has failed even when the installer exits 0: the process
@@ -232,6 +232,9 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 300) -> 
         lines.put(None)
 
     threading.Thread(target=_pump, daemon=True).start()
+    # 900 s, not 300: the installer now relays the build's own progress lines, so silence really
+    # does mean hung - but a single mwcc on a large unit can still be quiet for a couple of
+    # minutes, and killing a build truncates .ninja_deps and forces a 4,285-edge rebuild.
     out: list[str] = []
     last = time.time()
     hung = False

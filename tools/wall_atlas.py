@@ -27,6 +27,7 @@ import os
 import re
 import shlex
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -55,20 +56,55 @@ CACHE: dict[str, dict] = {}
 CACHE_LOCK = threading.Lock()
 
 
-CACHE_VERSION = 2
+CACHE_VERSION = 3
+
+# Everything the build runs after compiling a unit, in order. A measurement is a
+# function of these tools too, so their bytes belong in the cache key.
+POST_TOOLS = ("link_alias.py", "reloc_offset_alias.py", "autopost.py",
+              "jumptable_sym.py", "pool_sym.py", "local_sym_alias.py",
+              "data_fix.py", "extab_rename.py")
+
+
+def measurement_chain() -> str:
+    """Fingerprint of the measurement chain: build helper, post tools, post config.
+
+    The first cache keyed on the source path's bytes and a version number that the
+    loader wrote and never compared (``raw.get("rows", {})`` ignored ``v``). Bumping
+    the version or changing a post tool therefore kept serving measurements of a
+    different object, which is indistinguishable from a unit "getting worse".
+    """
+    h = hashlib.sha256()
+    h.update(f"wall_atlas/v{CACHE_VERSION}".encode())
+    h.update((HERE.parent / "tools" / "match.py").read_bytes())
+    for name in POST_TOOLS:
+        p = HERE.parent / "tools" / name
+        h.update(name.encode())
+        h.update(p.read_bytes() if p.is_file() else b"missing")
+    for name in ("unit_post.json", "extab_rename.json"):
+        p = HERE.parent / "config" / "GF7E01" / name
+        h.update(name.encode())
+        h.update(p.read_bytes() if p.is_file() else b"missing")
+    return h.hexdigest()[:16]
 
 
 def load_cache():
     global CACHE
+    chain = measurement_chain()
     try:
         raw = json.loads(CACHE_PATH.read_text())
     except Exception:
         CACHE = {}
         return CACHE
-    # The file was wrapped in {"v":2,"rows":{...}} so a future schema can be detected
-    # instead of silently read as an empty cache (which makes every run a full rebuild),
-    # while an unwrapped cache from an older run still loads.
-    CACHE = raw.get("rows", {}) if isinstance(raw, dict) and "v" in raw else raw
+    # A version or chain mismatch is *not* an empty cache to be silently refilled: it is
+    # a measurement of a different object. Discard it loudly, once.
+    if not isinstance(raw, dict) or raw.get("v") != CACHE_VERSION or \
+            raw.get("chain") != chain:
+        print(f"cache: discarding {CACHE_PATH} (v={raw.get('v') if isinstance(raw, dict) else '?'}"
+              f" chain={raw.get('chain') if isinstance(raw, dict) else '?'}"
+              f" != v={CACHE_VERSION} chain={chain})", flush=True)
+        CACHE = {}
+        return CACHE
+    CACHE = raw.get("rows", {})
     return CACHE
 
 
@@ -76,8 +112,87 @@ def save_cache():
     with CACHE_LOCK:
         snapshot = dict(CACHE)
     tmp = CACHE_PATH.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"v": CACHE_VERSION, "rows": snapshot}))
+    tmp.write_text(json.dumps({"v": CACHE_VERSION, "chain": measurement_chain(),
+                               "rows": snapshot}))
     tmp.replace(CACHE_PATH)
+
+
+# ---------------------------------------------------------------- the install chain
+_AUTODATA = re.compile(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$")
+
+
+def _sysrun(cmd, shell: bool = False) -> None:
+    subprocess.run(cmd, shell=shell, capture_output=True, cwd=ROOT, check=False)
+
+
+def run_post(module: str, stem: str, obj: Path, retail: Path) -> str:
+    """The post-compile chain `install_units.verify` runs before it scores.
+
+    Measuring without it rejects units the image accepts: a body that only reaches
+    100% after `autopost` renamed its private jump table is scored as a residual when
+    the recipe that was stored does not mention the post step at all.
+    """
+    conf = ROOT / "config" / "GF7E01"
+    try:
+        registered = json.loads((conf / "unit_post.json").read_text())
+    except Exception:
+        registered = {}
+    cmd = registered.get(stem) or registered.get(f"{module}:{stem}")
+    if cmd:
+        c = cmd.replace("$python", sys.executable)
+        emitter = (f"build/GF7E01/src/{stem}.o" if module == "main"
+                   else f"build/GF7E01/{module}/src/{stem}.o")
+        _sysrun(c.replace(emitter, str(obj)), shell=True)
+    if _AUTODATA.match(stem):
+        _sysrun([sys.executable, str(ROOT / "tools" / "data_fix.py"), str(obj), stem,
+                 "--force"])
+    for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
+        p = ROOT / "tools" / tool
+        if p.is_file():
+            _sysrun([sys.executable, str(p), str(obj), str(retail)])
+    if not cmd:
+        for tool in ("jumptable_sym.py", "pool_sym.py"):
+            p = ROOT / "tools" / tool
+            if p.is_file():
+                _sysrun([sys.executable, str(p), str(obj), str(retail)])
+    try:
+        renames = json.loads((conf / "extab_rename.json").read_text()).get(stem)
+    except Exception:
+        renames = None
+    if renames:
+        _sysrun([sys.executable, str(ROOT / "tools" / "extab_rename.py"), str(obj), *renames])
+    return "registered" if cmd else "default"
+
+
+def positional_words(rt: bytes, ct: bytes) -> tuple[int, int]:
+    """(words retail has, words equal *at the same byte offset*).
+
+    The number `match.score` publishes and `install_units.verify` enforces. The atlas
+    used difflib's equal-word count instead, which credits a word that *moved* as a
+    match, so one inserted word near the front makes the remaining 90% score high
+    while an install sees 0%.
+    """
+    n = len(rt) // 4
+    return n, sum(1 for i in range(n) if rt[i * 4:i * 4 + 4] == ct[i * 4:i * 4 + 4])
+
+
+# Flags that take a separate value; anything else without a leading '-' is a profile
+# name (`O4s_lmw_off`), not a compiler flag, and mwcc exits 0 while ignoring the build.
+VALUE_FLAGS = {"-opt", "-sdata", "-sdata2", "-schedule", "-fp_contract", "-inline",
+               "-enum", "-Cpp_exceptions", "-lang", "-proc", "-align", "-ipa",
+               "-pool", "-strpool", "-rostr", "-char", "-bool", "-max_inline"}
+
+
+def valid_flags(flags: list[str]) -> list[str]:
+    out = []
+    for i, tok in enumerate(flags):
+        if tok.startswith("-"):
+            out.append(tok)
+        elif i and flags[i - 1] in VALUE_FLAGS:
+            out.append(tok)
+        else:
+            return []
+    return out
 
 
 # --------------------------------------------------------------------------- walls

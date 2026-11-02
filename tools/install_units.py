@@ -30,6 +30,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import sys
 import time
 from pathlib import Path
@@ -891,23 +892,41 @@ def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
     seconds, a configure is ~10 s, a full incremental build is a couple of minutes.
     """
     start = time.time()
+    # Streamed, and it has to be: a full build prints nothing for minutes, and the drain kills
+    # a phase that is silent for 300 s on the (correct) assumption that silence means hung. That
+    # is exactly what happened - a 4,285-edge gate was SIGKILLed at 300 s and the whole drain was
+    # filed as failed ('rc=-9'), losing 194 units of verified work. Relaying ninja's own progress
+    # lines makes silence mean silence again, and it makes the log say what the build was doing.
+    print(f"  {label}: starting (budget {expect_s}s)", flush=True)
+    proc = subprocess.Popen(cmd, cwd=cwd or ROOT, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, bufsize=1)
+    lines: list[str] = []
+
+    def _pump() -> None:
+        assert proc.stdout is not None
+        for raw in proc.stdout:
+            line = raw.rstrip("\n")
+            lines.append(line)
+            print("    " + line, flush=True)
+
+    threading.Thread(target=_pump, daemon=True).start()
     try:
-        proc = subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True,
-                              timeout=expect_s)
-    except subprocess.TimeoutExpired as exc:
+        proc.wait(timeout=expect_s)
+    except subprocess.TimeoutExpired:
         # A phase that blew its budget is a failed install, not a crash: the caller must roll
         # back. Measured cost of getting this wrong: a tree left half-staged with a 900 s
         # timeout that surfaced as a traceback instead of a rollback.
-        partial = (exc.stdout or b"")
-        partial = partial.decode("utf-8", "replace") if isinstance(partial, bytes) else str(partial)
+        proc.kill()
+        proc.wait()
         raise SystemExit(
             f"FAILED: {label} exceeded {expect_s}s (its measured budget)\n"
-            f"{partial[-600:]}") from None
+            + "\n".join(lines[-12:])) from None
     spent = time.time() - start
+    out = "\n".join(lines)
     print(f"  {label}: {spent:.1f}s", flush=True)
     if check and proc.returncode != 0:
-        raise SystemExit(f"FAILED: {label}\n{(proc.stdout + proc.stderr)[-800:]}")
-    return proc
+        raise SystemExit(f"FAILED: {label}\n{out[-800:]}")
+    return subprocess.CompletedProcess(cmd, proc.returncode, out, "")
 
 
 def resplit() -> None:
