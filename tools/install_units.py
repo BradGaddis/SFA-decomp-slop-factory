@@ -271,6 +271,35 @@ def reject_asm(units: list[dict]) -> list[dict]:
 _PREEXISTING: dict[Path, str] = {}
 
 
+def _keep_pre_existing(path: Path, module: str, stem: str) -> bool:
+    """Is this source someone else's installed work, rather than this run's leftover?
+
+    The first version restored every source that existed before the run, which is right for a
+    unit the database calls matched and wrong for a leftover from a killed drain: configure
+    globs src/, so the leftover is compiled and linked for a unit no manifest claims. A source
+    that git tracks is committed work; a matched unit's source is installed work; anything else
+    was staged by a run that never gated it and is this run's to remove.
+    """
+    import sqlite3
+    db = ROOT / "scratch" / "data" / "project.db"
+    if db.is_file():
+        conn = sqlite3.connect(db)
+        try:
+            row = conn.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                               (module or "main", stem)).fetchone()
+            if row and row[0] == "matched":
+                return True
+        finally:
+            conn.close()
+    try:
+        rel = path.resolve().relative_to(ROOT)
+        out = subprocess.run(["git", "ls-files", "--error-unmatch", str(rel)],
+                             cwd=ROOT, capture_output=True, text=True)
+        return out.returncode == 0
+    except Exception:
+        return False
+
+
 def unstage(units: list[dict]) -> None:
     """Remove sources copied for a unit that failed verification.
 
@@ -295,7 +324,7 @@ def unstage(units: list[dict]) -> None:
             p = d / f"{stem}{ext}"
             if not p.exists():
                 continue
-            if p in _PREEXISTING:
+            if p in _PREEXISTING and _keep_pre_existing(p, module, stem):
                 p.write_text(_PREEXISTING[p])
                 print(f"  keep {u['unit']}: pre-existing source restored", flush=True)
             else:
