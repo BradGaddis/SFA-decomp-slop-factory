@@ -26,6 +26,34 @@ from pathlib import Path
 
 import db
 import match as M
+
+
+def _module_flags(module: str, flags: list[str] | None) -> list[str]:
+    """`match.with_module_flags`, tolerating a server that loaded match before it existed.
+
+    The MCP server holds its modules for the life of the process; editing match.py adds a
+    function that the long-lived handle does not see, and the failure is an AttributeError
+    deep inside a scoring call - one wave reported match_score and unit_diff as "broken"
+    for exactly this reason. Reload once, then fall back to the rule itself.
+    """
+    fn = getattr(M, "with_module_flags", None)
+    if fn is None:
+        import importlib  # noqa: PLC0415
+        try:
+            importlib.reload(M)
+        except Exception:  # noqa: BLE001 - a reload failure must not kill the tool
+            pass
+        fn = getattr(M, "with_module_flags", None)
+    if fn is not None:
+        return fn(module, flags)
+    out = list(flags or [])
+    if any(f.startswith("-sdata") for f in out):
+        return out
+    if module and module != "main":
+        out += ["-sdata", "0", "-sdata2", "0"]
+    if module in ("mbg0", "mbg1", "mbg2"):
+        out += ["-use_lmw_stmw", "off"]
+    return out
 import paths
 
 CONF = paths.ROOT / "config" / "GF7E01"
@@ -153,7 +181,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
-    opts = M.with_module_flags(module, opts)
+    opts = _module_flags(module, opts)
     retail = M.unit_paths(module, name)["retail"]
     obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
     ok, log, used = M.build_like_install(src, obj, comp, opts, retail)

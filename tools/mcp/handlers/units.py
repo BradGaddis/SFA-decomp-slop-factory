@@ -11,6 +11,12 @@ import paths
 import unit as U
 
 
+def _module_flags(module: str, flags: list[str] | None) -> list[str]:
+    """See handlers.lanes._module_flags: the server caches `match` across edits."""
+    from handlers.lanes import _module_flags as impl  # noqa: PLC0415
+    return impl(module, flags)
+
+
 def _extab(retail) -> bool | None:
     if not retail.is_file():
         return None
