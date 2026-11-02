@@ -937,10 +937,24 @@ def record(result: dict, approach: str, tool: str) -> None:
          1 if result["ok"] else 0, result.get("why") or ""),
     )
     if result["ok"]:
-        conn.execute(
-            "UPDATE unit SET status='matched', match_pct=100 WHERE module=? AND name=?",
-            (result["module"], result["unit"]),
-        )
+        # A measurement is not an install. This used to flip status='matched' for any 100%
+        # score, which left 28 units claiming to be matched with no source on disk and made
+        # every lane that trusts `status` as install state read a lie. The status belongs to
+        # the installer; a score only records that a body measured exact.
+        row = conn.execute(
+            "SELECT c_path FROM unit WHERE module=? AND name=?",
+            (result["module"], result["unit"])).fetchone()
+        installed = bool(row and row[0] and (ROOT / row[0]).is_file())
+        if installed:
+            conn.execute(
+                "UPDATE unit SET status='matched', match_pct=100 WHERE module=? AND name=?",
+                (result["module"], result["unit"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE unit SET match_pct=100 WHERE module=? AND name=?",
+                (result["module"], result["unit"]),
+            )
     else:
         conn.execute(
             "UPDATE unit SET match_pct=? WHERE module=? AND name=?",

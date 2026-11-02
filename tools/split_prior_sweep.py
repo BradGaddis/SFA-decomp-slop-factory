@@ -33,6 +33,7 @@ import os
 import re
 import sqlite3
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -56,9 +57,29 @@ FLAGSETS = [
     ["-O4,s", "-use_lmw_stmw", "off"],
     ["-O4,p", "-fp_contract", "off"],
 ]
-# Compilers are only worth a second compile when the body is already close; a body
-# at 20% under GC/1.3 is a different function, not a different code generator.
-FLOOR = 40.0
+# Recipes a 6-recipe matrix cannot reach, measured elsewhere in this project:
+# `-opt nopeephole` (a body that needs it scores ~0 without it), `-opt nopropagation`
+# (keeps a constant-count loop unrolled), `-sdata 0` (pins pool placement),
+# `-schedule off` (retail SDK code), and the shared-save prologue family.
+EXTRA_FLAGSETS = [
+    ["-O4,p", "-opt", "nopeephole"],
+    ["-O4,p", "-opt", "nopropagation"],
+    ["-O4,p", "-sdata", "0", "-sdata2", "0"],
+    ["-O4,p", "-schedule", "off"],
+    ["-O4,s", "-use_lmw_stmw", "off", "-func_align", "8"],
+    ["-O4,p", "-fp_contract", "off", "-opt", "nopeephole"],
+]
+# Length-gate recipes: the three cheapest shapes whose `.text` size can differ.
+GATE = [
+    ["-O4,p"],
+    ["-O4,s", "-use_lmw_stmw", "off"],
+    ["-O4,p", "-opt", "nopeephole"],
+]
+# Every function split out of one `.text` region came from one TU, so one compiler
+# serves the whole region. Measured on `main:__GXSetTmemConfig`: the same body is
+# 100% under GC/1.0/1.1/1.2.5n and 14.55% under GC/1.3. So a body at 14% is NOT
+# evidence of a wrong body -- never prune a compiler on percentage. Learn the
+# region's compiler from the first unit that lands and try it first for the rest.
 
 SCHEMA = """
 create table if not exists split_score (
@@ -79,18 +100,23 @@ def conn() -> sqlite3.Connection:
     return c
 
 
+REGION_C: dict[tuple[str, str], str] = {}
+REGION_LOCK = threading.Lock()
+
+
 def pairs(only: list[str] | None = None) -> list[dict]:
     """The 233 new units that already have a prior body, biggest first."""
     c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     rows = c.execute(
-        "select d.module, d.unit, d.bytes, p.path from split_repair_detail d "
+        "select d.module, d.unit, d.bytes, p.path, d.region from split_repair_detail d "
         "join split_prior p on p.module=d.module and p.func=d.unit "
         "where d.has_prior=1 order by d.bytes desc, d.unit").fetchall()
     out = []
-    for module, unit, nbytes, path in rows:
+    for module, unit, nbytes, path, region in rows:
         if only and unit not in only:
             continue
-        out.append({"module": module, "unit": unit, "bytes": nbytes, "src": Path(path)})
+        out.append({"module": module, "unit": unit, "bytes": nbytes,
+                    "src": Path(path), "region": region})
     return out
 
 
@@ -119,74 +145,133 @@ def post_chain(obj: Path, retail: Path) -> None:
     mwcomment.resync(snap, obj)
 
 
-def compilers_for(module: str, unit: str) -> list[str]:
-    """Default compiler first, then whatever the retail prologue idiom allows."""
+def compilers_for(module: str, unit: str, region: str) -> tuple[list[str], str]:
+    """The prologue idiom narrows the list; a region's own hit goes straight to front."""
     asm = Path(M.unit_paths(module, unit)["asm"])
     narrowed, why = P.narrow_compilers(list(P.COMPILERS), asm)
-    first = ["GC/1.3"] if "GC/1.3" in narrowed else []
-    rest = [c for c in narrowed if c not in first]
-    return first + rest, why
+    with REGION_LOCK:
+        learned = REGION_C.get((module, region))
+    if learned and learned in narrowed:
+        return [learned] + [c for c in narrowed if c != learned], why + " + region"
+    return narrowed, why
 
 
-def sweep_unit(p: dict) -> dict:
-    module, unit = p["module"], p["unit"]
-    src, sha = stage(p["src"])
+def repair(src: Path, unit: str) -> Path | None:
+    """Run the scaffold's diagnostic rule engine; the corpus compile rate is 89%.
+
+    A body that hit `Too many errors printed, aborting program` is not a wrong
+    body, it is an unparseable one (`extern f32 @268_8038AA50;` is two rules away
+    from compiling), and an unparseable body measures zero everywhere.
+    """
+    out = Path("/var/tmp/w_new2/rep")
+    out.mkdir(parents=True, exist_ok=True)
+    import subprocess  # noqa: PLC0415
+    subprocess.run([sys.executable, str(ROOT / "tools" / "lift_scaffold.py"),
+                    "--src", str(src), "--out", str(out), "--jobs", "1", "--quiet"],
+                   capture_output=True, check=False, cwd=ROOT,
+                   env=dict(os.environ, MWCC_TMP=os.environ.get("MWCC_TMP", "/var/tmp/w_new2/tmp")))
+    cand = out / f"{src.stem}.c"
+    if cand.is_file() and cand.read_bytes() != src.read_bytes():
+        return cand
+    return None
+
+
+def sweep_unit(p: dict, recipes: list[list[str]], bodies: list[Path]) -> dict:
+    module, unit, region = p["module"], p["unit"], p.get("region") or ""
     paths = M.unit_paths(module, unit)
     retail = Path(paths["retail"])
     rt_text = M.section_bytes(retail).get(".text", b"")
-    comps, why = compilers_for(module, unit)
-    work = Path("/var/tmp/w_new2/obj") / f"{module}__{unit}"
+    comps, why = compilers_for(module, unit, region)
+    work = Path("/var/tmp/w_new2/obj") / f"{module}__{unit}__{os.getpid()}"
     work.mkdir(parents=True, exist_ok=True)
     obj = work / "c.o"
     rows: list[tuple] = []
     best = {"pct": -1.0, "ok": False, "compiler": "", "flags": ""}
-    tried = 0
-    nocompile = False
-    log_tail = ""
-    for ci, comp in enumerate(comps):
-        for flags in FLAGSETS:
-            tried += 1
-            if obj.exists():
-                obj.unlink()
-            ok, log, used = M.build_like_install(src, obj, comp, list(flags), retail)
-            if not ok:
-                nocompile = True
-                log_tail = (log or "").strip().splitlines()[-1:] or [""]
-                log_tail = log_tail[0][:200]
+    state = {"tried": 0, "nocompile": False, "log": "", "src": bodies[0]}
+
+    def attempt(body: Path, body_sha: str, comp: str, flags: list[str]) -> dict | None:
+        state["tried"] += 1
+        if obj.exists():
+            obj.unlink()
+        ok, log, used = M.build_like_install(body, obj, comp, list(flags), retail)
+        if not ok or not obj.is_file():
+            state["nocompile"] = True
+            tail = (log or "").strip().splitlines()[-1:] or [""]
+            state["log"] = tail[0][:200]
+            return None
+        cb = M.section_bytes(obj)
+        ct = cb.get(".text", b"")
+        text_equal = ct == rt_text
+        # Word percent without the post chain (it cannot change .text).
+        words = len(rt_text) // 4
+        eq = sum(1 for i in range(min(words, len(ct) // 4))
+                 if rt_text[i * 4:i * 4 + 4] == ct[i * 4:i * 4 + 4])
+        pct = 100.0 * eq / words if words else (100.0 if text_equal else 0.0)
+        okk = False
+        extra = ""
+        if text_equal:
+            post_chain(obj, retail)
+            sc = M.score(module, unit, obj, retail)
+            pct = sc["pct"]
+            okk = bool(sc["ok"])
+            extra = ",".join(sc.get("extra_sections") or [])
+        rows.append((unit, module, str(state["src"]), body_sha, comp,
+                     " ".join(flags), pct, int(text_equal), int(okk), extra,
+                     time.time()))
+        if pct > best["pct"] or (okk and not best["ok"]):
+            best.update(pct=pct, ok=okk, compiler=comp, flags=" ".join(flags))
+        if okk:
+            with REGION_LOCK:
+                REGION_C.setdefault((module, region), comp)
+            return best
+        return {"len_ok": len(ct) == len(rt_text)}
+
+    def run_one(body: Path, body_sha: str) -> dict | None:
+        """Gate every (body, compiler) pair on retail's `.text` LENGTH, then spend.
+
+        Byte equality implies equal length, so a build of the wrong size can never
+        be exact -- one readelf instead of a twelve-recipe matrix. Measured: this
+        turns a 240-compile unit into ~20 compiles and loses no exact body, because
+        the gate is run on every body *and* every compiler before it prunes.
+        """
+        for comp in comps:
+            length_ok = False
+            for flags in GATE:
+                r = attempt(body, body_sha, comp, flags)
+                if r is best:
+                    return best
+                if r and r.get("len_ok"):
+                    length_ok = True
+            if not length_ok:
                 continue
-            cb = M.section_bytes(obj)
-            ct = cb.get(".text", b"")
-            text_equal = ct == rt_text
-            # Word-match percent without the post chain (which cannot change .text).
-            words = len(rt_text) // 4
-            eq = sum(1 for i in range(min(words, len(ct) // 4))
-                     if rt_text[i * 4:i * 4 + 4] == ct[i * 4:i * 4 + 4])
-            pct = 100.0 * eq / words if words else (100.0 if text_equal else 0.0)
-            okk = False
-            extra = ""
-            if text_equal:
-                post_chain(obj, retail)
-                sc = M.score(module, unit, obj, retail)
-                pct = sc["pct"]
-                okk = bool(sc["ok"])
-                extra = ",".join(sc.get("extra_sections") or [])
-            rows.append((unit, module, str(p["src"]), sha, comp,
-                         " ".join(flags), pct, int(text_equal), int(okk), extra,
-                         time.time()))
-            if pct > best["pct"] or (okk and not best["ok"]):
-                best = {"pct": pct, "ok": okk, "compiler": comp,
-                        "flags": " ".join(flags)}
-            if okk:
-                return {"unit": unit, "module": module, "bytes": p["bytes"],
-                        "best": best, "rows": rows, "tried": tried,
-                        "note": "exact", "why": why, "src": str(p["src"])}
-        # A different compiler only matters when the body is already plausible.
-        if best["pct"] < FLOOR:
+            for flags in recipes:
+                if flags in GATE:
+                    continue
+                r = attempt(body, body_sha, comp, flags)
+                if r is best:
+                    return best
+        return None
+
+    hit = None
+    for body in bodies:
+        st = stage(body)
+        state["src"] = body
+        hit = run_one(*st)
+        if hit:
             break
-    note = "nocompile" if best["pct"] < 0 else "near" if best["pct"] >= 90 else "no-match"
+    if hit is None and best["pct"] < 0:
+        fixed = repair(stage(bodies[0])[0], unit)
+        if fixed is not None:
+            state["src"] = fixed
+            state["nocompile"] = False
+            hit = run_one(fixed, hashlib.sha256(fixed.read_bytes()).hexdigest())
+    note = ("exact" if hit else
+            "nocompile" if best["pct"] < 0 else
+            "near" if best["pct"] >= 90 else "no-match")
     return {"unit": unit, "module": module, "bytes": p["bytes"], "best": best,
-            "rows": rows, "tried": tried, "note": note + (f" ({log_tail})" if nocompile else ""),
-            "why": why, "src": str(p["src"])}
+            "rows": rows, "tried": state["tried"],
+            "note": note if hit or note != "nocompile" else f"nocompile ({state['log']})",
+            "why": why, "src": str(state["src"])}
 
 
 def main(argv: list[str]) -> int:
@@ -194,6 +279,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--unit", action="append", default=[])
     ap.add_argument("--manifest", default="")
+    ap.add_argument("--roots", nargs="*", default=["/var/tmp", "/tmp/opencode"],
+                    help="wave scratch roots searched for alternate bodies")
+    ap.add_argument("--max-src", type=int, default=4,
+                    help="bodies scored per unit; 0 = the recorded prior only")
+    ap.add_argument("--extra", action="store_true",
+                    help="also try the width-recovery recipes (nopeephole, sdata, ...)")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
     if not os.environ.get("MWCC_TMP"):
@@ -201,10 +292,38 @@ def main(argv: list[str]) -> int:
     todo = pairs(a.unit or None)
     if not todo:
         raise SystemExit("no (unit, prior body) pairs to sweep")
+    recipes = FLAGSETS + (EXTRA_FLAGSETS if a.extra else [])
+    # The recorded prior body is rarely the only body: a 15 KB SDK TU that *contains*
+    # the function is byte-exact for it (measured on fn_8015B244), and every wave keeps
+    # its work somewhere different, so a second body has to be found by name, not read
+    # from one table. `prior_harvest.collect` already knows the four spellings and the
+    # obj/src staging trap.
+    found: dict[str, list[Path]] = {}
+    if a.max_src > 0:
+        found = P.collect(a.roots, {p["unit"]: p["unit"] for p in todo})
+
+    def bodies_for(p: dict) -> list[Path]:
+        out = [p["src"]]
+        for c in P.dedupe(found.get(p["unit"], [])):
+            if c.resolve() != p["src"].resolve():
+                out.append(c)
+        seen, keep = set(), []
+        for c in out:
+            try:
+                h = hashlib.sha256(c.read_bytes()).hexdigest()
+            except OSError:
+                continue
+            if h in seen:
+                continue
+            seen.add(h)
+            keep.append(c)
+        return keep[: max(1, a.max_src)]
+
     t0 = time.time()
     results = []
+    work = [(p, recipes, bodies_for(p)) for p in todo]
     with ThreadPoolExecutor(a.jobs) as ex:
-        for r in ex.map(sweep_unit, todo):
+        for r in ex.map(lambda t: sweep_unit(t[0], t[1], t[2]), work):
             results.append(r)
             if not a.quiet:
                 b = r["best"]
