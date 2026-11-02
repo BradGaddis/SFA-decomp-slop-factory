@@ -540,17 +540,15 @@ def discover_main_units() -> List[Object]:
                           f"{cfile.stem}"
                           if re.match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
                                       cfile.stem) else
-                          (f" && {UNIT_POST[key]}" if key in UNIT_POST else
-                           (f" && {UNIT_POST[cfile.stem]}"
-                            if cfile.stem in UNIT_POST else "")))
+                          (f" && {UNIT_POST[key]}" if key in UNIT_POST else ""))
                          # A registered data-unit post step (same-section relocation repoint,
                          # dtk symbol rename) still has to run after the automatic data_fix;
                          # the auto-unit branch above only supplies data_fix itself.
-                         + (f" && {(UNIT_POST.get(key) or UNIT_POST.get(cfile.stem))}"
+                         + (f" && {UNIT_POST[key]}"
                             if re.match(
                                 r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
                                 cfile.stem)
-                            and (UNIT_POST.get(key) or UNIT_POST.get(cfile.stem)) else "")
+                            and UNIT_POST.get(key) else "")
                          + ("" if re.match(
                              r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$",
                              cfile.stem) else
@@ -660,6 +658,35 @@ try:
 except Exception:
     pass
 
+def _strip_comment(config) -> None:
+    """Drop `.comment` from the split objects named in config/GF7E01/strip_comment.json.
+
+    MWCC's `.comment` is a parallel array to `.symtab` and mwldeppc reads it. One split
+    object (OSSync.o) makes the linker spin forever at 99% CPU with a 0-byte output, and
+    delta-debugging the real 4,919-entry response file showed it needs a second object
+    (auto_00_80003100_init.o) present to trigger. The array matches its own symbol table,
+    so this is a linker bug rather than a malformed object; `.comment` is not loaded, so
+    dropping it cannot change the image.
+    """
+    import json as _json
+    import subprocess as _sp
+    conf = Path("config") / config.version / "strip_comment.json"
+    if not conf.is_file():
+        return
+    try:
+        units = _json.loads(conf.read_text()).get("strip") or []
+    except Exception:
+        return
+    objcopy = Path("build") / "tools" / "binutils" / "powerpc-eabi-objcopy"
+    for unit in units:
+        obj = Path("build") / config.version / "obj" / f"{unit}.o"
+        if not obj.is_file():
+            continue
+        if _sp.run([str(objcopy), "--remove-section", ".comment", str(obj)],
+                   capture_output=True).returncode == 0:
+            print(f"strip_comment: {unit}.o", flush=True)
+
+
 def _private_wibo() -> None:
     """Point every generated wibo invocation at a per-process TMPDIR wrapper.
 
@@ -685,6 +712,7 @@ def _private_wibo() -> None:
 if args.mode == "configure":
     generate_build(config)
     _private_wibo()
+    _strip_comment(config)
 elif args.mode == "progress":
     calculate_progress(config)
 else:

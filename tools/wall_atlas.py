@@ -342,9 +342,13 @@ def collect_evidence(con, queue):
                         flags=r["flags"], words=r["diff_words"])),
         ("savereg_rescore",
          "select unit,src,compiler,profile,pct,diff,bytes,retail_bytes,reloc from savereg_rescore",
+         # `profile` is a named variant (`O4s_lmw_off`), not a flag list. Storing it in
+         # `flags` made the atlas recompile with `mwcc O4s_lmw_off`, which exits 0 and
+         # ignores the token, so the measurement was of the default recipe under a
+         # label that claimed otherwise.
          lambda r: dict(pct=r["pct"], size_match=int(r["bytes"] == r["retail_bytes"]),
                         reloc_ok=r["reloc"], src=r["src"], compiler=r["compiler"],
-                        flags=r["profile"], words=r["diff"])),
+                        flags=None, profile=r["profile"], words=r["diff"])),
         ("lift_score",
          "select unit,module,src,compiler,flags,pct,size_match,reloc_equal,first_diff,"
          "retail_word,cand_word,text_size from lift_score",
@@ -611,8 +615,14 @@ def candidate_recipes(ev_rows, limit=3):
         src = r["src"]
         if not Path(src).is_file():
             continue
-        flags = tuple(parse_flags(r.get("flags")))
-        key = (src, r["compiler"], flags)
+        # A recorded "flags" field is sometimes a named profile (`O4s_lmw_off`,
+        # `nostrength`) copied out of savereg_rescore.profile. It is not a compiler
+        # flag; mwcc exits 0 while ignoring it, so measuring it measures nothing. Those
+        # rows are still evidence of a stage reached, but they are not a recipe.
+        flags = valid_flags(parse_flags(r.get("flags")))
+        if parse_flags(r.get("flags")) and not flags:
+            continue
+        key = (src, r["compiler"], tuple(flags))
         if key in seen:
             continue
         seen.add(key)
@@ -635,54 +645,71 @@ def measure_unit(job) -> dict:
     rt = text_words(M.section_bytes(retail).get(".text", b""))
     res["retail_words"] = len(rt)
     digest = hashlib.sha1(f"{module}:{unit}".encode()).hexdigest()[:12]
+    sha_retail = hashlib.sha256(retail.read_bytes()).hexdigest()[:16]
+    chain = measurement_chain()
     best = None
     for k, rec in enumerate(recipes):
         try:
             sha = hashlib.sha1(Path(rec["src"]).read_bytes()).hexdigest()
         except OSError:
             continue
-        ck = f"{module}:{unit}|{sha}|{rec['compiler']}|{' '.join(rec['flags'])}"
+        # The module's addressing mode is part of the recipe, not a detail of the caller:
+        # 102 REL rows were measured under main's memory model, so their relocation list
+        # could never equal retail's and their percentage measured the wrong arm.
+        eff = M.with_module_flags(module, list(rec["flags"]))
+        ck = f"{module}:{unit}|{sha}|{rec['compiler']}|{' '.join(eff)}|{sha_retail}|{chain}"
         cached = CACHE.get(ck)
         if cached:
-            row = dict(recipe=rec, compiled=True, ana=cached["ana"],
+            row = dict(recipe=dict(rec, flags=cached.get("used") or eff), compiled=True,
+                       ana=cached["ana"], pct=cached["pct"],
+                       words_off=cached["words_off"],
                        reloc_equal=cached.get("reloc_equal"),
                        sections=cached.get("sections", {}), obj="cache")
             res["shelves"].append(row)
             key = (0 if row["ana"]["size_delta"] == 0 else 1,
-                   abs(row["ana"]["size_delta"]), row["ana"]["words_off"])
+                   abs(row["ana"]["size_delta"]), row["words_off"])
             if best is None or key < best[0]:
                 best = (key, row)
-            if key[0] == 0 and row["ana"]["words_off"] == 0 and row["reloc_equal"]:
+            if key[0] == 0 and row["words_off"] == 0 and row["reloc_equal"]:
                 break
             continue
         obj = COMPILE_DIR / f"{digest}_{k}.o"
         if obj.exists():
             obj.unlink()
         try:
-            ok, log = M.build(Path(rec["src"]), obj, rec["compiler"], rec["flags"])
+            ok, log, used = M.build_like_install(Path(rec["src"]), obj, rec["compiler"],
+                                                 eff, retail)
         except Exception as exc:  # invalid flag, missing compiler
-            ok, log = False, f"build error: {exc}"
+            ok, log, used = False, f"build error: {exc}", eff
         if not ok or not obj.is_file():
             res["shelves"].append(dict(recipe=rec, compiled=False, log=log[-300:]))
             continue
+        run_post(module, unit, obj, retail)
         ct = text_words(M.section_bytes(obj).get(".text", b""))
         ana = analyse_diff(rt, ct)
+        nwords, matched = positional_words(
+            M.section_bytes(retail).get(".text", b""),
+            M.section_bytes(obj).get(".text", b""))
+        pct = 100.0 * matched / nwords if nwords else 0.0
+        words_off = max(len(rt), len(ct)) - matched
         try:
             sc = M.score(module, unit, obj=obj)
             reloc_equal = sc.get("reloc_equal")
             sections = sc.get("sections", {})
         except Exception as exc:
             reloc_equal, sections = None, {"error": str(exc)}
-        store = dict(ana=ana, reloc_equal=reloc_equal, sections=sections)
+        store = dict(ana=ana, pct=round(pct, 2), words_off=words_off, used=list(used),
+                     reloc_equal=reloc_equal, sections=sections)
         with CACHE_LOCK:
             CACHE[ck] = store
-        row = dict(recipe=rec, compiled=True, ana=ana, reloc_equal=reloc_equal,
+        row = dict(recipe=dict(rec, flags=list(used)), compiled=True, ana=ana,
+                   pct=round(pct, 2), words_off=words_off, reloc_equal=reloc_equal,
                    sections=sections, obj=str(obj))
         res["shelves"].append(row)
-        key = (0 if ana["size_delta"] == 0 else 1, abs(ana["size_delta"]), ana["words_off"])
+        key = (0 if ana["size_delta"] == 0 else 1, abs(ana["size_delta"]), words_off)
         if best is None or key < best[0]:
             best = (key, row)
-        if ana["size_delta"] == 0 and not ana["diffs"] and reloc_equal:
+        if ana["size_delta"] == 0 and words_off == 0 and reloc_equal:
             break
     res["measured"] = sum(1 for s in res["shelves"] if s.get("compiled"))
     if best:
@@ -734,11 +761,15 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
         out["flags"] = " ".join(best["recipe"]["flags"])
         out["size_match"] = int(ana["size_delta"] == 0)
         out["reloc_ok"] = None if best.get("reloc_equal") is None else int(bool(best["reloc_equal"]))
-        delta = ana["size_delta"]
+        # `ana["size_delta"]` is in *instruction words*; the table column and the
+        # probability tiers are in bytes, and `delta // 4` treated words as bytes.
+        delta = ana["size_delta"] * 4
         out["delta"] = delta
-        out["words_off"] = ana["words_off"]
-        out["best_pct"] = round(100.0 * ana["matched"] / ana["nwords"], 2) \
-            if ana["nwords"] else 0.0
+        # Positional, not difflib: `ana["matched"]` counts words that moved as equal, so a
+        # single inserted word near the front reported 40-70% for a body an install scores
+        # at 1%. `match.score` is the number the installer enforces and the one stored here.
+        out["words_off"] = best["words_off"]
+        out["best_pct"] = best["pct"]
         out["diff_json"] = json.dumps(ana["detail"][:12])
         if ana["detail"]:
             d0 = ana["detail"][0]
@@ -746,7 +777,7 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
             out["retail_insn"] = d0["retail"]
             out["cand_insn"] = d0["cand"]
         wall, share = dominant(ana["labels"]) if ana["labels"] else ("", 0.0)
-        if not ana["words_off"] and delta == 0:
+        if not out["words_off"] and delta == 0:
             if out["reloc_ok"] == 1:
                 sec = best.get("sections") or {}
                 bad = [s for s, v in sec.items() if v != "ok"]
@@ -757,12 +788,12 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
                 out["note"] = "text identical, relocations differ"
         elif delta == 0:
             out["wall"] = wall or "form-other"
-            out["note"] = f"{ana['words_off']} word(s), dominant share {share:.0%}"
-            if ana["words_off"] > max(10, 0.22 * ana["nwords"]):
+            out["note"] = f"{out['words_off']} word(s), dominant share {share:.0%}"
+            if out["words_off"] > max(10, 0.22 * ana["nwords"]):
                 # the length is right but a fifth of the body is a different
                 # reconstruction: no colouring lever closes that, so do not sell it as one
                 out["wall"] = "body-mismatch"
-                out["note"] = (f"{ana['words_off']}/{ana['nwords']} words differ "
+                out["note"] = (f"{out['words_off']}/{ana['nwords']} words differ "
                                f"({share:.0%} of residual is {wall})")
         else:
             # A short residual with a clean signature is a named wall that costs words
@@ -771,11 +802,11 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
             if abs(delta) <= 12 and share >= 0.45 and wall not in ("", "form-other",
                                                                    "no-compiling-body"):
                 out["wall"] = wall
-                out["note"] = (f"{ana['words_off']} word(s) incl. {delta // 4:+d} length, "
+                out["note"] = (f"{out['words_off']} word(s) incl. {delta:+d} B length, "
                                f"dominant share {share:.0%}")
             elif abs(delta) <= 4 and wall not in ("", "no-compiling-body"):
                 out["wall"] = wall
-                out["note"] = f"{ana['words_off']} word(s) incl. {delta // 4:+d} length"
+                out["note"] = f"{out['words_off']} word(s) incl. {delta:+d} B length"
             else:
                 out["wall"] = "no-compiling-body"
                 out["note"] = (f"size {ana['nwords_cand'] * 4}/{ana['nwords'] * 4} B "
@@ -794,7 +825,8 @@ def classify_unit(key, qrow, ev_rows, meas) -> dict:
             if not ever_compiled:
                 out["note"] = "no candidate compiles"
             elif out["best_pct"]:
-                out["note"] = f"best recorded {out['best_pct']}%"
+                out["note"] = (f"recorded {out['best_pct']}% (unmeasured: no body was "
+                               f"compiled for this row, scale unverified)")
 
         if out["words_off"] is None and out["size_match"] and out["best_pct"]:
             out["words_off"] = max(1, round(nwords * (100.0 - out["best_pct"]) / 100.0))

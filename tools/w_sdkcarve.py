@@ -42,12 +42,14 @@ SDK = ROOT / "src" / "sdk"
 DB = ROOT / "scratch" / "data" / "project.db"
 
 RECIPES = [
+    ("GC/1.2.5n", ["-O4,p", "-DDEBUG"]),
     ("GC/1.2.5n", ["-O4,p"]),
+    ("GC/1.2.5n", ["-O4,p", "-DDEBUG", "-schedule", "off"]),
     ("GC/1.2.5n", ["-O4,p", "-schedule", "off"]),
+    ("GC/1.3", ["-O4,p", "-DDEBUG"]),
     ("GC/1.3", ["-O4,p"]),
-    ("GC/1.3", ["-O4,p", "-schedule", "off"]),
-    ("GC/1.2.5n", ["-O3,p"]),
-    ("GC/1.0", ["-O4,p"]),
+    ("GC/1.2.5n", ["-O3,p", "-DDEBUG"]),
+    ("GC/1.0", ["-O4,p", "-DDEBUG"]),
 ]
 
 UNDEF_RE = re.compile(r"undefined identifier '([A-Za-z_]\w*)'")
@@ -131,6 +133,11 @@ def file_scope(path: Path) -> tuple[dict[str, str], dict[str, str]]:
             line = line[m.end():]
         if not line.endswith((";", "{", ",")):
             continue
+        # function-pointer variable: `void (*LastState)(DVDCommandBlock*);`
+        m = re.match(r"^([A-Za-z_]\w*)\s*\(\s*\*\s*([A-Za-z_]\w*)\s*\)\s*\(([^)]*)\)\s*;", line)
+        if m:
+            data[m.group(2)] = f"{m.group(1)} (*{m.group(2)})({m.group(3)});"
+            continue
         # function definition or prototype: `type name(args)` at column 0
         m = re.match(r"^([A-Za-z_][\w \t\*]*?)\b([A-Za-z_]\w*)\s*\(([^;{]*)\)", line)
         if m and "(" in line:
@@ -143,11 +150,14 @@ def file_scope(path: Path) -> tuple[dict[str, str], dict[str, str]]:
             keep = " ".join(q for q in seen_quals if q in ("const", "volatile"))
             decl = (keep + " " if keep else "") + \
                 f"{m.group('type')} {m.group('stars')}{m.group('name')}{m.group('arr')}"
-            data[m.group("name")] = decl + ";"
+            # `extern` is not decoration here: without it the line is a *tentative
+            # definition*, so the candidate object would define a symbol that retail
+            # only references, and the link would see two definitions of it.
+            data[m.group("name")] = "extern " + decl + ";"
     return data, funcs
 
 
-ATTR = re.compile(r"__attribute__\s*\(\([^)]*\)\)")
+ATTR = re.compile(r"__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)")
 TYPEREF = re.compile(r"(?m)^(typedef\s+)?(?:static\s+)?(?:const\s+)?(?:volatile\s+)?"
                      r"(struct|union|enum)\s*\w*\s*\{")
 
@@ -188,9 +198,13 @@ def aggregate_blocks(path: Path) -> list[tuple[list[str], str]]:
             snippet = re.sub(r"^\s*static\s+", "", snippet)
             snippet = re.sub(r"\s*=\s*\{.*\}", "", snippet, flags=re.S)
             snippet = re.sub(r"\s*=\s*[^;]*;", ";", snippet)
+            snippet = "extern " + snippet
         if names:
             out.append((names, snippet))
     return out
+
+
+def header_variants(base: list[str]) -> list[list[str]]:
     """The file's own includes first, then progressively narrower sets."""
     out = [base]
     priv = [l for l in base if re.search(r'"[^"]+"', l)]
@@ -283,7 +297,8 @@ def reloc_map(cand: Path, retail: Path) -> tuple[dict[str, str], list[str]]:
     return pairs, missing + leftovers
 
 
-def carve(unit: str, out: Path, idx: dict[str, list[Path]]) -> dict:
+def carve(unit: str, out: Path, idx: dict[str, list[Path]],
+          override: tuple[Path, str] | None = None) -> dict:
     module, _, stem = unit.rpartition(":")
     module = module or "main"
     paths = M.unit_paths(module, stem)
@@ -293,12 +308,19 @@ def carve(unit: str, out: Path, idx: dict[str, list[Path]]) -> dict:
     rtext = retail.get(".text", b"")
     if not rtext:
         return {"unit": unit, "error": "no retail text"}
-    if stem not in idx:
-        return {"unit": unit, "error": "unit name is not an SDK symbol"}
-    src = idx[stem][0]
-    body = extract(src, stem)
+    if override is not None:
+        src, funcname = override
+    else:
+        if stem not in idx:
+            return {"unit": unit, "error": "unit name is not an SDK symbol"}
+        src, funcname = idx[stem][0], stem
+    body = extract(src, funcname)
     if body is None:
-        return {"unit": unit, "error": f"{stem} not found in {src}"}
+        return {"unit": unit, "error": f"{funcname} not found in {src}"}
+    if funcname != stem:
+        # the split's symbol for this unit is a stripped name; the shipped function is
+        # the same code under its own name, so only the definition's spelling changes.
+        body = re.sub(rf"\b{re.escape(funcname)}\b", stem, body)
     out.mkdir(parents=True, exist_ok=True)
     dest = out / f"{module}__{stem}.c"
     extra = ["-i", f"src/sdk/{src.parent.name}"]
@@ -381,6 +403,8 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", action="append", default=[])
     ap.add_argument("--from-db", action="store_true")
+    ap.add_argument("--from-search", default="",
+                    help="w_sdkcarve_search.py JSON: carve stripped-name units by bytes")
     ap.add_argument("--module", default="main")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=1)

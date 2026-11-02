@@ -137,6 +137,19 @@ def stage(units: list[dict], check: bool) -> list[str]:
 LOCAL_SYM = __import__("re").compile(r"^@\d+$")
 
 
+def qualify_units(units: list[dict]) -> list[dict]:
+    """Fold a manifest's separate `module` field into the unit key."""
+    out = []
+    for u in units:
+        u = dict(u)
+        module = (u.get("module") or "").strip()
+        name = u.get("unit") or ""
+        if module and module != "main" and ":" not in name:
+            u["unit"] = f"{module}:{name}"
+        out.append(u)
+    return out
+
+
 def _post_paths(cmd: str, module: str, stem: str) -> str:
     """Point a manifest's post command at the object the build actually produces.
 
@@ -1051,6 +1064,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     retry costs a full gate, so callers bisect. Installed units are reported by name; the
     caller keeps them and re-tries the rest.
     """
+    # A manifest may carry the module in its own field ({"module": "m7", "unit": "_prolog"})
+    # instead of in the key ("m7:_prolog"). stage() only understood the key form, so it fell
+    # back to module="" and stored the recipe under the bare stem - and configure.py applies a
+    # bare-stem post to EVERY module's unit of that name. One m7 post therefore ran against
+    # md0/src/_prolog.o and failed the link; _prolog/_epilog/_unresolved exist in every REL.
+    units = qualify_units(units)
     units = resolve_unit_names(units)
     units = expand_clusters(units)
     snap = snapshot(units)

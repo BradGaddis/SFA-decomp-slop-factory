@@ -50,8 +50,24 @@ def _has(conn, table: str) -> bool:
         "select 1 from sqlite_master where type='table' and name=?", (table,)).fetchone())
 
 
+# A stated percentage is the atlas's *alignment* score, which credits a word that moved
+# to a different offset. measured_pct in atlas_truth is what an install sees. The two
+# routinely differ by tens of points on bodies with any length delta, so a lease that
+# only carries best_pct sells a unit as a near-miss that is really an authoring job.
+OVERSTATED_TOLERANCE = 20.0
+
+
+def _truth(conn) -> dict[tuple[str, str], dict]:
+    if not _has(conn, "atlas_truth"):
+        return {}
+    return {(r[0], r[1]): dict(measured_pct=r[2], measured_words_off=r[3], truth_ok=r[4])
+            for r in conn.execute(
+                "select module,unit,measured_pct,measured_words_off,ok from atlas_truth")}
+
+
 def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
-              blocker: str | None, limit: int) -> list[dict]:
+              blocker: str | None, limit: int,
+              allow_overstated: bool = False) -> tuple[list[dict], int]:
     now = time.time()
     if _has(conn, "wall_atlas_unit"):
         q = ("select a.module, a.unit, a.bytes, a.wall, a.words_off, a.best_pct, a.best_src,"
@@ -90,12 +106,25 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         q += " order by q.bytes limit ?"
         params.append(limit * 60)
     rows = []
+    truth = _truth(conn)
+    refused = 0
     for r in conn.execute(q, params):
         held = conn.execute("select agent, lease_until, status from claim where unit=?",
                             (r[1],)).fetchone()
         if held and held[2] == 'working' and held[1] > now:
             continue
         if held and held[2] in ('done', 'dropped'):
+            continue
+        key = (r[0], r[1])
+        t = truth.get(key) or {}
+        stated = r[5]
+        measured = t.get("measured_pct")
+        # Refuse the lease unless the caller insists: a unit the atlas advertises at 60%
+        # and the install chain measures at 5% is a from-scratch body, and handing it out
+        # as a near-miss is exactly the trap that burned two waves.
+        if (not allow_overstated and measured is not None and stated is not None
+                and stated - measured > OVERSTATED_TOLERANCE):
+            refused += 1
             continue
         row = ''
         # The atlas records a score against a path, and paths rot: a wave's scratch
@@ -113,16 +142,27 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
                         "retail_insn", "cand_insn"), r))
         if src is None:
             row["best_src"] = None
+        # Carry the measurement beside the claim: proximity to close is measured_words_off,
+        # not the alignment words_off the atlas sorts on.
+        row["stated_pct"] = stated
+        row["measured_pct"] = measured
+        row["measured_words_off"] = t.get("measured_words_off")
         rows.append(row)
         if len(rows) >= limit:
             break
-    return rows
+    if not allow_overstated:
+        rows.sort(key=lambda x: (x["measured_words_off"] if x["measured_words_off"]
+                                 is not None else x["words_off"]
+                                 if x["words_off"] is not None else 1 << 30,
+                                 x["bytes"] or 0))
+    return rows, refused
 
 
 def next_work(agent: str, n: int, module: str | None, max_bytes: int, wall: str | None,
-              blocker: str | None) -> dict:
+              blocker: str | None, allow_overstated: bool = False) -> dict:
     conn = _conn()
-    rows = _eligible(conn, module, max_bytes, wall, blocker, n)
+    rows, refused = _eligible(conn, module, max_bytes, wall, blocker, n,
+                              allow_overstated)
     now = time.time()
     for row in rows:
         conn.execute(
@@ -134,7 +174,8 @@ def next_work(agent: str, n: int, module: str | None, max_bytes: int, wall: str 
     conn.commit()
     open_now = conn.execute(
         "select count(*) from claim where agent=? and status='working'", (agent,)).fetchone()[0]
-    return {"agent": agent, "claimed": len(rows), "open": open_now, "units": rows}
+    return {"agent": agent, "claimed": len(rows), "open": open_now,
+            "refused_overstated": refused, "units": rows}
 
 
 def release(agent: str, unit: str, status: str, why: str) -> dict:
@@ -146,6 +187,29 @@ def release(agent: str, unit: str, status: str, why: str) -> dict:
                  (status, why, unit))
     conn.commit()
     return {"unit": unit, "status": status, "why": why}
+
+
+def truth(unit: str | None, top: int) -> dict:
+    """What the install chain measures, beside what the atlas claims."""
+    conn = _conn()
+    if not _has(conn, "atlas_truth"):
+        return {"error": "no atlas_truth table: run tools/atlas_truth.py --measure"}
+    sql = ("select module,unit,bytes,stated_pct,measured_pct,stated_words_off,"
+           "measured_words_off,ok,recipe,note from atlas_truth")
+    if unit:
+        m, _, u = unit.rpartition(":")
+        if not u:
+            m, u = "main", unit
+        rows = [dict(zip(("module", "unit", "bytes", "stated_pct", "measured_pct",
+                          "stated_words_off", "measured_words_off", "ok", "recipe", "note"),
+                         r)) for r in conn.execute(sql + " where module=? and unit=?", (m, u))]
+        return {"rows": rows}
+    rows = [dict(zip(("module", "unit", "bytes", "stated_pct", "measured_pct",
+                      "stated_words_off", "measured_words_off", "ok", "recipe", "note"), r))
+            for r in conn.execute(
+                sql + " where measured_pct is not null and stated_pct is not null"
+                " order by (stated_pct - measured_pct) desc limit ?", (top,))]
+    return {"worst_overstated": rows}
 
 
 def stats() -> dict:
@@ -172,6 +236,11 @@ def main(argv: list[str]) -> int:
     n.add_argument("--max-bytes", type=int, default=4096)
     n.add_argument("--wall", default=None)
     n.add_argument("--blocker", default=None)
+    n.add_argument("--allow-overstated", action="store_true",
+                   help="lease units whose measured pct is >20 points below the atlas")
+    t = sub.add_parser("truth")
+    t.add_argument("--unit", default=None, help="module:unit, or omit for the worst rows")
+    t.add_argument("--top", type=int, default=20)
     for name in ("done", "drop"):
         p = sub.add_parser(name)
         p.add_argument("--agent", required=True)
@@ -180,8 +249,11 @@ def main(argv: list[str]) -> int:
     sub.add_parser("stats")
     a = ap.parse_args(argv)
     if a.cmd == "next":
-        print(json.dumps(next_work(a.agent, a.n, a.module, a.max_bytes, a.wall, a.blocker),
-                         indent=1))
+        print(json.dumps(next_work(a.agent, a.n, a.module, a.max_bytes, a.wall, a.blocker,
+                                   a.allow_overstated), indent=1))
+        return 0
+    if a.cmd == "truth":
+        print(json.dumps(truth(a.unit, a.top), indent=1))
         return 0
     if a.cmd in ("done", "drop"):
         status = "done" if a.cmd == "done" else "dropped"

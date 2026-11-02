@@ -821,6 +821,7 @@
       "description": "Lane name, e.g. prior_harvest.",
       "enum": [
        "atlas_grind",
+       "atlas_truth",
        "band_recover",
        "claim",
        "clone_convert",

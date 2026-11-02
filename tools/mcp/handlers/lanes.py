@@ -97,6 +97,10 @@ LANES = {
     # They are exposed here so an agent can call them through the MCP instead of shelling
     # out and re-deriving the flags, the post chain, or the module's addressing mode.
     "wall_atlas": "wall_atlas.py",
+    # The atlas's own calibration: re-measures every row with a body through the install
+    # chain and stores the delta. Without it a wave cannot tell a real near-miss from an
+    # alignment score, and the queue's P inherits the error.
+    "atlas_truth": "atlas_truth.py",
     "clone_index": "clone_index.py",
     "clone_convert": "clone_convert.py",
     "phantom_args": "phantom_args.py",

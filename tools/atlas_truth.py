@@ -76,12 +76,6 @@ import match as M  # noqa: E402
 # the post chain. The loader refuses a cache written by a different schema *by value*.
 CACHE_VERSION = 3
 
-# Every tool the build runs after compiling a unit, in the order `configure.py` and
-# `install_units.verify` run them. Their bytes are part of the measurement.
-POST_TOOLS = ("link_alias.py", "reloc_offset_alias.py", "autopost.py",
-              "jumptable_sym.py", "pool_sym.py", "local_sym_alias.py",
-              "data_fix.py", "extab_rename.py")
-
 CACHE: dict[str, dict] = {}
 CACHE_LOCK = threading.Lock()
 
@@ -96,21 +90,10 @@ def db() -> sqlite3.Connection:
 
 
 # ------------------------------------------------------------------------- cache
-def chain_fingerprint() -> str:
-    """Hash of everything that can change a measurement without changing the source."""
-    h = hashlib.sha256()
-    h.update(f"atlas_truth/v{CACHE_VERSION}".encode())
-    for name in POST_TOOLS:
-        p = ROOT / "tools" / name
-        h.update(name.encode())
-        h.update(p.read_bytes() if p.is_file() else b"missing")
-    for name in ("unit_post.json", "extab_rename.json"):
-        p = CONF / name
-        h.update(name.encode())
-        h.update(p.read_bytes() if p.is_file() else b"missing")
-    # match.py owns build/score; a change there changes every number in the table.
-    h.update((ROOT / "tools" / "match.py").read_bytes())
-    return h.hexdigest()[:16]
+# The chain lives in wall_atlas.py so the atlas and the truth measure the same thing.
+# Two copies of "what an install runs" is the Conway's-law failure that produced the
+# drift in the first place.
+from wall_atlas import measurement_chain, run_post, positional_words  # noqa: E402
 
 
 def load_cache(chain: str) -> None:
@@ -139,47 +122,6 @@ def save_cache(chain: str) -> None:
     tmp.replace(CACHE_PATH)
 
 
-# --------------------------------------------------------------------- the chain
-_AUTODATA = re.compile(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$")
-
-
-def _run(cmd, shell: bool = False) -> None:
-    subprocess.run(cmd, shell=shell, capture_output=True, cwd=ROOT, check=False)
-
-
-def post_chain(module: str, stem: str, obj: Path, retail: Path) -> str:
-    """The exact sequence `install_units.verify` runs before it scores an object."""
-    try:
-        registered = json.loads((CONF / "unit_post.json").read_text())
-    except Exception:
-        registered = {}
-    cmd = registered.get(stem) or registered.get(f"{module}:{stem}")
-    if cmd:
-        c = cmd.replace("$python", sys.executable)
-        emitter = (f"build/GF7E01/src/{stem}.o" if module == "main"
-                   else f"build/GF7E01/{module}/src/{stem}.o")
-        c = c.replace(emitter, str(obj))
-        _run(c, shell=True)
-    if _AUTODATA.match(stem):
-        _run([sys.executable, str(ROOT / "tools" / "data_fix.py"), str(obj), stem, "--force"])
-    for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
-        p = ROOT / "tools" / tool
-        if p.is_file():
-            _run([sys.executable, str(p), str(obj), str(retail)])
-    if not cmd:
-        for tool in ("jumptable_sym.py", "pool_sym.py"):
-            p = ROOT / "tools" / tool
-            if p.is_file():
-                _run([sys.executable, str(p), str(obj), str(retail)])
-    try:
-        renames = json.loads((CONF / "extab_rename.json").read_text()).get(stem)
-    except Exception:
-        renames = None
-    if renames:
-        _run([sys.executable, str(ROOT / "tools" / "extab_rename.py"), str(obj), *renames])
-    return "registered" if cmd else "default"
-
-
 def _derive_extab_pairs(obj: Path, retail: Path):
     """Local copy of install_units.derive_extab_pairs (importing that module runs its CLI
     argument parsing surface and pulls the whole installer in; this is four lines)."""
@@ -199,16 +141,6 @@ def _derive_extab_pairs(obj: Path, retail: Path):
             else:
                 return None
     return pairs or None
-
-
-def positional_words(rt: bytes, ct: bytes) -> tuple[int, int]:
-    """(words retail has, words equal at the same offset)."""
-    n = len(rt) // 4
-    m = 0
-    for i in range(n):
-        if rt[i * 4:i * 4 + 4] == ct[i * 4:i * 4 + 4]:
-            m += 1
-    return n, m
 
 
 def measure(row, chain: str) -> dict:
@@ -510,7 +442,7 @@ def main(argv) -> int:
     OBJ_DIR.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MWCC_TMP", str(WORK / "tmp"))
     (WORK / "tmp").mkdir(parents=True, exist_ok=True)
-    chain = chain_fingerprint()
+    chain = measurement_chain()
     load_cache(chain)
     print(f"cache: {len(CACHE)} measured rows (chain {chain})", flush=True)
 

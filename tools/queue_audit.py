@@ -88,7 +88,8 @@ CREATE TABLE IF NOT EXISTS queue_next (
     module TEXT NOT NULL, unit TEXT NOT NULL, bytes INTEGER,
     wall TEXT, best_body TEXT, recipe TEXT,
     first_diff_off INTEGER, first_diff_retail TEXT, first_diff_cand TEXT,
-    best_pct REAL, prob REAL, ev REAL, ts REAL
+    best_pct REAL, prob REAL, ev REAL, ts REAL,
+    measured_pct REAL, truth_ok INTEGER, prob_basis TEXT
 );
 CREATE INDEX IF NOT EXISTS queue_audit_row_unit ON queue_audit_row(source, module, unit);
 """
@@ -516,13 +517,37 @@ def is_rot_body(module: str, unit: str, src: str | None) -> bool:
 
 
 # ------------------------------------------------------------------------- ranking
+def ensure_columns(conn: sqlite3.Connection, table: str, spec: dict) -> None:
+    """Derived tables outlive a schema change; add columns instead of failing the insert."""
+    have = {r[1] for r in conn.execute(f"pragma table_info({table})")}
+    for name, typ in spec.items():
+        if name not in have:
+            conn.execute(f"alter table {table} add column {name} {typ}")
+
+
+QUEUE_NEXT_EXTRA = {"measured_pct": "REAL", "truth_ok": "INTEGER", "prob_basis": "TEXT"}
+
+
 def rank(conn: sqlite3.Connection, top: int, ts: float,
          classes: dict | None = None) -> list[dict]:
-    """bytes x P(close), P from the atlas. Only rows that can actually be installed."""
+    """bytes x P(close), P from the atlas. Only rows that can actually be installed.
+
+    `wall_atlas_unit.best_pct` is an *alignment* score (difflib equal words), and the
+    queue was ranked on it. atlas_truth holds the same population re-measured through
+    the install chain with a positional score, so wherever a measurement exists it — not
+    the claim — drives the probability; a body that does not build at its recorded
+    recipe cannot be a near-miss at any percentage.
+    """
     conn.executescript(SCHEMA)
+    ensure_columns(conn, "queue_next", QUEUE_NEXT_EXTRA)
     known = split_units()
     status = unit_status(conn)
     syms = Symbols() if classes is None else None
+    truth: dict[tuple[str, str], sqlite3.Row] = {}
+    if conn.execute("select 1 from sqlite_master where type='table' and name='atlas_truth'"
+                    ).fetchone():
+        truth = {(r["module"], r["unit"]): r for r in conn.execute(
+            "select module,unit,measured_pct,measured_words_off,ok,stated_pct from atlas_truth")}
     rows = []
     for r in conn.execute("select * from wall_atlas_unit"):
         m, u = r["module"], r["unit"]
@@ -539,10 +564,16 @@ def rank(conn: sqlite3.Connection, top: int, ts: float,
         # rejects asm blocks anyway. Never send a wave at one.
         if r["mislabel"] or (r["wall"] or "") == "asm-block":
             continue
+        t = truth.get((m, u))
+        measured = t["measured_pct"] if t is not None else None
+        measured_words = t["measured_words_off"] if t is not None else None
+        use_pct = measured if measured is not None else r["best_pct"]
+        use_words = measured_words if measured_words is not None else r["words_off"]
         prob = max(0.005, min(0.97, WA.probability({
-            "wall": r["wall"], "words_off": r["words_off"], "bytes": r["bytes"],
-            "best_pct": r["best_pct"], "size_match": r["size_match"],
+            "wall": r["wall"], "words_off": use_words, "bytes": r["bytes"],
+            "best_pct": use_pct, "size_match": r["size_match"],
             "delta": r["size_delta"], "unit": u})))
+        basis = "measured" if measured is not None else "stated"
         # A body that is no longer on disk is not a near-miss, it is a from-scratch authoring
         # job with a remembered score. 58 of the 200 ranked rows were in that state and carried
         # half the list's total expected value (7,640 of 15,517) on the strength of a best_pct
@@ -550,11 +581,18 @@ def rank(conn: sqlite3.Connection, top: int, ts: float,
         # exist. Cap those at the rate from-scratch authoring actually achieves.
         if not src or not Path(src).is_file():
             prob = min(prob, 0.12)
+            basis = "no-body-cap"
+        elif t is not None and measured is None:
+            # measured and did not compile: the recorded recipe cannot be rebuilt at all.
+            prob = min(prob, 0.05)
+            basis = "unbuildable-cap"
         ev = (r["bytes"] or 0) * prob
         recipe = " ".join(x for x in (r["best_compiler"], r["best_flags"]) if x)
         rows.append(dict(module=m, unit=u, bytes=r["bytes"], wall=r["wall"],
                          best_body=src, recipe=recipe, prob=round(prob, 3),
                          ev=round(ev, 1), best_pct=r["best_pct"],
+                         measured_pct=measured, truth_ok=(t["ok"] if t is not None else None),
+                         prob_basis=basis,
                          first_diff_off=r["first_diff_off"],
                          first_diff_retail=r["retail_insn"],
                          first_diff_cand=r["cand_insn"]))
@@ -563,11 +601,13 @@ def rank(conn: sqlite3.Connection, top: int, ts: float,
     conn.execute("delete from queue_next")
     conn.executemany(
         "insert into queue_next(rank,module,unit,bytes,wall,best_body,recipe,"
-        "first_diff_off,first_diff_retail,first_diff_cand,best_pct,prob,ev,ts)"
-        " values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "first_diff_off,first_diff_retail,first_diff_cand,best_pct,prob,ev,ts,"
+        "measured_pct,truth_ok,prob_basis)"
+        " values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [(i + 1, r["module"], r["unit"], r["bytes"], r["wall"], r["best_body"],
           r["recipe"], r["first_diff_off"], r["first_diff_retail"],
-          r["first_diff_cand"], r["best_pct"], r["prob"], r["ev"], ts)
+          r["first_diff_cand"], r["best_pct"], r["prob"], r["ev"], ts,
+          r["measured_pct"], r["truth_ok"], r["prob_basis"])
          for i, r in enumerate(rows)])
     conn.commit()
     return rows
