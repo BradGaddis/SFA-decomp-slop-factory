@@ -91,17 +91,54 @@ def merge() -> tuple[list[dict], list[dict], dict[str, list[str]]]:
     merged: dict[tuple[str, str], dict] = {}
     provenance: dict[str, list[str]] = {}
     conflicts = []
-    for path in pending():
+    # Newest submission wins a conflict. First-come was wrong: a later wave has usually
+    # re-worked the body (and the earlier one is often a stale backup path), so keeping the
+    # oldest silently installed the worse source - 39 such pairs in one batch.
+    for path in sorted(pending(), key=lambda p: p.stat().st_mtime):
         for e in _valid(json.loads(path.read_text())):
             key = (e.get("module", "main"), e["unit"])
             tag = f"{path.name}:{e.get('src')}"
             provenance.setdefault(e["unit"], []).append(tag)
             if key in merged and Path(merged[key]["src"]).resolve() != Path(e["src"]).resolve():
-                conflicts.append({"unit": e["unit"], "kept": merged[key]["src"],
-                                  "dropped": e["src"], "from": path.name})
-                continue
+                conflicts.append({"unit": e["unit"], "kept": e["src"],
+                                  "dropped": merged[key]["src"], "from": path.name})
             merged[key] = e
     return list(merged.values()), conflicts, provenance
+
+
+def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict]]:
+    """Re-verify every entry against the retail object before it can reach the gate.
+
+    A wave submits what it believes is clean, but a stale entry (a source that has since
+    changed, a unit that is already matched, a manifest whose path is a backup from an
+    earlier attempt) turns the install into a bisect over a 226-entry batch, and each
+    bisect step is a whole-image link. On a host where a link takes 25 minutes that is
+    hours of nothing. Scoring is cheap, so the integrator checks first and installs only
+    what it has just measured to be exact.
+    """
+    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+
+    def one(entry: dict) -> tuple[dict, bool, str]:
+        unit = f"{entry.get('module', 'main')}:{entry['unit']}"
+        try:
+            out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
+                                    entry.get("flags"))
+        except Exception as exc:  # noqa: BLE001 - a bad entry is data, not a crash
+            return entry, False, f"{type(exc).__name__}: {exc}"
+        if not out.get("built"):
+            return entry, False, (out.get("error") or "does not compile").strip().splitlines()[-1:]
+        score = out["score"]
+        ok = bool(score.get("ok"))
+        return entry, ok, f"{score.get('pct'):.2f}%"
+
+    clean, dropped = [], []
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        for entry, ok, note in pool.map(one, entries):
+            (clean if ok else dropped).append({**entry, "preflight": note})
+    return clean, dropped
 
 
 def drain(keep: bool = False) -> dict:
@@ -110,8 +147,11 @@ def drain(keep: bool = False) -> dict:
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}
     batch, conflicts, provenance = merge()
+    clean, dropped = preflight(batch)
     QUEUE.mkdir(parents=True, exist_ok=True)
-    BATCH.write_text(json.dumps(batch, indent=1) + "\n")
+    BATCH.write_text(json.dumps(clean, indent=1) + "\n")
+    if dropped:
+        (QUEUE / "preflight_dropped.json").write_text(json.dumps(dropped, indent=1) + "\n")
     started = time.time()
     # install_units refuses a direct --apply by design. The integrator proves itself with a
     # per-drain token: an environment variable was the first attempt and a wave simply
@@ -161,7 +201,8 @@ def drain(keep: bool = False) -> dict:
                       len(hit), verdict if verdict == "installed" else "batch-failed",
                       ""))
     conn.commit()
-    return {"drained": True, "units": len(batch), "installed": installed,
+    return {"drained": True, "units": len(clean), "dropped_in_preflight": len(dropped),
+            "installed": installed,
             "returncode": proc.returncode, "verdict": verdict,
             "conflicts": len(conflicts), "conflict_examples": conflicts[:5],
             "seconds": round(time.time() - started, 1),
