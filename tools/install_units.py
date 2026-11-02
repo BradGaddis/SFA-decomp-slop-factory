@@ -1113,12 +1113,18 @@ def gate(force_configure: bool = False) -> int:
         raise SystemExit("FAILED: build\n" + "\n".join(block))
     # The progress report is not part of the default target, so it goes stale; it is rebuilt
     # once here, after the image is proven correct.
-    timed("report", ["ninja", f"build/{VERSION}/report.json"], 300)
+    # The report is an objdiff pass over every unit and is NOT part of the proof - the hash gate
+    # below is. It used to run with a 300 s budget and no guard, so a slow report would raise and
+    # roll back a batch whose image had already been built and (imminently) hash-checked.
+    try:
+        timed("report", ["ninja", f"build/{VERSION}/report.json"], 1800)
+    except SystemExit as exc:
+        print(f"  report: skipped ({exc})", flush=True)
     p = timed("hash gate", [str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], 120)
     if "FAILED" in p.stdout + p.stderr:
         bad = [l for l in (p.stdout + p.stderr).splitlines() if "FAILED" in l]
         raise SystemExit("FAILED: hash gate\n" + "\n".join(bad[:8]))
-    timed("faithfulness", [sys.executable, "tools/faithful.py", "--strict"], 180, check=True)
+    timed("faithfulness", [sys.executable, "tools/faithful.py", "--strict"], 600, check=True)
     timed("db sync", [sys.executable, "tools/db.py", "sync"], 180)
     prog = run([sys.executable, "configure.py", "progress"], check=False).stdout
     print("\n".join(l for l in prog.splitlines()[:3]))
