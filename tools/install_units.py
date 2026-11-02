@@ -1099,10 +1099,21 @@ def gate(force_configure: bool = False) -> int:
                    f"mwldeppc link under this pressure looks like a hang (97% CPU, 0-byte "
                    f"output) because it is swapping.")
     jobs = build_jobs()
-    budget = max(900, (900 * 8) // jobs)
-    if budget > 900:
-        print(f"  build budget: {budget}s for {jobs} job(s) "
-              f"({_available_gb():.1f} GB available)", flush=True)
+    # Budget from the work, not from a constant. `ninja -n` is a second and says exactly how many
+    # edges are dirty: a 4,369-edge rebuild needs ~55 minutes at four jobs, and the old formula
+    # (max(900, 900*8/jobs) = 1,800 s) killed it at 30 - then the rollback rebuilt the same 4,369
+    # edges and the next attempt died the same way. 1.6 s per dirty edge is a measured ceiling;
+    # an incremental gate has a handful of edges and settles at the 900 s floor.
+    try:
+        dry = subprocess.run(["ninja", "-n", *link_targets()], cwd=ROOT,
+                             capture_output=True, text=True, timeout=120)
+        dirty = sum(1 for line in dry.stdout.splitlines() if line.startswith("["))
+    except Exception:
+        dirty = 0
+    # The per-edge cost was measured at four jobs; scale it with the job count we actually got.
+    budget = max(900, int(dirty * 1.6 * 4 / max(1, jobs)))
+    print(f"  build budget: {budget}s for {jobs} job(s), {dirty} dirty edge(s) "
+          f"({_available_gb():.1f} GB available)", flush=True)
     p = timed("build", ["ninja", "-j", str(jobs), *link_targets()], budget)
     if p.returncode != 0:
         lines = (p.stdout + p.stderr).splitlines()
