@@ -1413,6 +1413,36 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         for ref in M.referenced_symbols(obj):
             if ref not in declared and ref not in batch_defs:
                 missing.append(f"{stem} -> {ref}")
+    # A source that replaces a split object must still DEFINE what other installed objects
+    # reference. The binding check above only proves the unit's own symbol, so a body that
+    # reproduces the symbol the split names for the unit but drops a second function the same
+    # retail object defined passes verify and then fails the link:
+    #   undefined: 'fn_8015B61C'  Referenced from 'fn_800182F0' in auto_fn_800182F0_text.o
+    # Those references come from units that are already installed, so the only local fix is to
+    # refuse the replacement. Only the project's own fn_/sub_ names are checked: data labels and
+    # compiler-generated @N tables are legitimately renamed or moved to their own data unit.
+    partial = __import__("re").compile(r"^(?:fn|sub)_[0-9A-Fa-f]+$")
+    lost_defs: list[tuple[dict, str]] = []
+    for u in list(verified):
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        retail = M.unit_paths(module, stem).get("retail")
+        cand = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        if not retail or not retail.is_file() or not cand.is_file():
+            continue
+        want = {sym for sym in M.defined_symbols(retail) if partial.match(sym)}
+        lost = want - M.defined_symbols(cand)
+        if lost:
+            lost_defs.append((u, ", ".join(sorted(lost)[:4])))
+    for u, names in lost_defs:
+        print(f"  drop {u['unit']}: replaces its split object but does not define {names}", flush=True)
+        verified = [v for v in verified if v is not u]
+        dropped = dropped + [u]
+        unstage([u])
+    if lost_defs and not verified:
+        print("nothing left after the partial-unit preflight", flush=True)
+        return [], False
     # A unit that references a symbol nothing in the batch and no retail object defines WILL
     # fail the link - and a link failure costs a full rebuild plus a bisection over the batch.
     # This used to print the list and carry on ("likely link failure"); it now drops exactly the
