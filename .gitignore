@@ -87,3 +87,8 @@ scratch/cand/
 scratch/e1/out/
 scratch/analysis/out_e4/
 .ninja_lock
+
+# Ghidra (installed tool, not source) and Java build output
+tools/ghidra_*/
+*.class
+*.jar

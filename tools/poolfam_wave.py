@@ -148,31 +148,101 @@ def normalize(text: str) -> str:
     return FP_FIELD.sub(repl, text)
 
 
+_CTX_DECLS: dict[str, str] | None = None
+
+
+def ctx_decls() -> dict[str, str]:
+    """The shipped prototype for every symbol `build/GF7E01/ctx.h` knows.
+
+    m2c lifts a call but does not emit the callee's prototype: the body compiles on
+    an implicit `int` declaration, so a callee that really returns `f32`, `u64` or a
+    pointer generates the wrong code (an `OSGetTime` low/high pair collapses to one
+    word). Copying the shipped prototype back in is a measurement fix, not an
+    invention: the declaration already exists in the project.
+    """
+    global _CTX_DECLS
+    if _CTX_DECLS is None:
+        text = (ROOT / "build" / "GF7E01" / "ctx.h").read_text()
+        _CTX_DECLS = {
+            m.group(2): m.group(0)
+            for m in re.finditer(
+                r"^extern\s+([A-Za-z_][\w *]*?)\s+([A-Za-z_]\w*)\s*\(([^)]*)\);",
+                text, re.M)
+        }
+        # ctx.h types OSGetTime as the 32-bit `s32`, but the shipped body reads
+        # the full 64-bit OSTime (it stores the high word and the low word of one
+        # call into two adjacent fields). The declared return type is load-bearing
+        # for these units, so the exception is explicit here rather than silent.
+        _CTX_DECLS["OSGetTime"] = "extern u64 OSGetTime(void);"
+    return _CTX_DECLS
+
+
+def inject_ctx(text: str) -> str:
+    decls = ctx_decls()
+    head, sep, body = text.partition('#include "types.h"')
+    body = sep + body
+    calls = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body))
+    defined = set(re.findall(r"^[\w *]*?\b([A-Za-z_]\w*)\s*\([^;]*\)\s*\{", body, re.M))
+    add = []
+    for name in sorted(calls & set(decls)):
+        if name in defined:
+            continue
+        line = decls[name]
+        # Drop a weaker declaration m2c/autofix invented for the same name, then
+        # install the shipped one in one place.
+        pat = re.compile(r"^[ \t]*extern[^;\n]*\b" + re.escape(name) + r"\s*\([^;\n]*\);[ \t]*\n",
+                         re.M)
+        body = pat.sub("", body)
+        add.append(line)
+    if add:
+        body = body.replace('#include "types.h"',
+                            '#include "types.h"\n' + "\n".join(add), 1)
+    return head + body
+
+
 def repair_file(dst: Path, out: Path, unit: str) -> None:
     text = dst.read_text()
     if not text.lstrip().startswith("#include"):
         text = '#include "types.h"\n\n' + text
-    text = normalize(text)
-    dst.write_text(text)
+    plain = normalize(text)
     probe = Path(tempfile.mkdtemp(prefix="pfl-")) / "p.c"
-    ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
-    if ok:
-        return
-    fixed = M.autofix_compile(text, "GC/1.3", work=out / "fix" / unit)
-    if fixed:
-        dst.write_text(normalize(fixed))
+    # Two arms, measured not assumed: the shipped prototype of every callee
+    # (ctx.h) fixes wrong return types, but a ctx prototype whose pointer
+    # parameters the lift passes as integers does not compile at all. The arm
+    # that compiles wins; the other one is simply not a candidate.
+    for arm in (inject_ctx(plain), plain):
+        dst.write_text(arm)
+        ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
+        if ok:
+            return
+        fixed = M.autofix_compile(arm, "GC/1.3", work=out / "fix" / unit)
+        if fixed and fixed != arm:
+            dst.write_text(fixed)
+            ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
+            if ok:
+                return
+    dst.write_text(plain)
+
+
+def _repair_job(job: tuple[str, str, str]) -> int:
+    out, unit, root = job
+    dst = Path(out) / "lift" / f"{unit}.c"
+    if not dst.is_file():
+        return 0
+    repair_file(dst, Path(out), unit)
+    return 1
 
 
 def cmd_repair(args) -> int:
-    out = Path(args.out) / "lift"
     fam = read_family(args.family)
-    n = 0
-    for module, unit in fam:
-        dst = out / f"{unit}.c"
-        if not dst.is_file():
-            continue
-        repair_file(dst, Path(args.out), unit)
-        n += 1
+    jobs = [(args.out, unit, args.out) for _module, unit in fam]
+    if args.jobs > 1:
+        os.environ.setdefault("MWCC_TMP", os.path.join(tempfile.gettempdir(), "pf_mwcc"))
+    if args.jobs > 1:
+        with ProcessPoolExecutor(max_workers=args.jobs) as ex:
+            n = sum(ex.map(_repair_job, jobs, chunksize=4))
+    else:
+        n = sum(_repair_job(j) for j in jobs)
     print(json.dumps({"repaired": n}))
     return 0
 
@@ -236,6 +306,10 @@ def cmd_sweep(args) -> int:
         os.environ.setdefault("MWCC_TMP", os.path.join(tempfile.gettempdir(), "pf_mwcc"))
     print(f"jobs {len(jobs)}", file=sys.stderr)
     conn = connect()
+    if args.fresh:
+        conn.execute("delete from poolfam_score where module='main'")
+        conn.execute("delete from poolfam_try where module='main'")
+        conn.commit()
     t0 = time.time()
     best: dict[tuple[str, str], tuple] = {}
     with ProcessPoolExecutor(max_workers=args.jobs) as ex:
@@ -295,6 +369,70 @@ def cmd_report(args) -> int:
     return 0
 
 
+DECL = re.compile(r"^extern\s+(u32|s32)\s+([A-Za-z_]\w*)\s*\(([^)]*)\);", re.M)
+RETS = ("u32", "s32", "u64", "f32", "void *")
+
+
+def _mutants(text: str) -> list[tuple[str, str]]:
+    """One-line return-type flips on every call the body makes.
+
+    The residual on a near-miss in this family is almost never the body: it is the
+    type of a value the body consumes, and m2c had to guess it. `cmpwi` where
+    retail has `cmplwi` is a signed callee, `srawi` after a call is a 64-bit one.
+    Flipping exactly one declaration at a time keeps the search honest: a body only
+    changes when a single, named type was wrong.
+    """
+    out = []
+    for m in DECL.finditer(text):
+        ret, name = m.group(1), m.group(2)
+        for new in RETS:
+            if new == ret:
+                continue
+            line = f"extern {new} {name}({m.group(3)});"
+            out.append((f"{name}:{new.replace(' ', '')}", text[:m.start()] + line + text[m.end():]))
+    return out
+
+
+def cmd_tune(args) -> int:
+    conn = connect()
+    best = {}
+    q = ("select unit, variant, compiler, flags, pct, src from poolfam_score "
+         "where module='main' and pct >= ? order by pct desc")
+    for unit, variant, comp, flags, pct, src in conn.execute(q, (args.min_pct,)):
+        if unit not in best:
+            best[unit] = (variant, comp, flags, pct, src)
+    out = Path(args.out) / "tune"
+    out.mkdir(parents=True, exist_ok=True)
+    jobs = []
+    for unit, (variant, comp, flags, pct, src) in best.items():
+        text = Path(src).read_text()
+        for i, (name, mutant) in enumerate(_mutants(text)):
+            dst = out / f"{unit}__{i}.c"
+            dst.write_text(mutant)
+            jobs.append({"module": "main", "unit": unit, "src": str(dst),
+                         "variant": f"tune:{name}", "compiler": comp,
+                         "flags": json.loads(flags), "flagset": "tune"})
+    if args.jobs > 1:
+        os.environ.setdefault("MWCC_TMP", os.path.join(tempfile.gettempdir(), "pf_mwcc"))
+    print(f"tune jobs {len(jobs)}", file=sys.stderr)
+    t0 = time.time()
+    with ProcessPoolExecutor(max_workers=args.jobs) as ex:
+        for r in ex.map(_one_variant, jobs, chunksize=4):
+            if r["built"]:
+                conn.execute(
+                    "insert or replace into poolfam_score values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (r["module"], r["unit"], r["variant"], r["compiler"], r["flags"],
+                     r["pct"], r["ok"], r["reloc_equal"], r["extra"],
+                     r["first_diff"], 0, r["src"], time.time()))
+    conn.commit()
+    rows = conn.execute("select unit, max(pct), max(ok) from poolfam_score "
+                        "where module='main' group by unit").fetchall()
+    print(json.dumps({"measured": len(rows),
+                      "closed": sum(1 for r in rows if r[2]),
+                      "seconds": round(time.time() - t0)}))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -307,6 +445,7 @@ def main(argv: list[str]) -> int:
     p = sub.add_parser("repair")
     p.add_argument("--family", default="/var/tmp/w_poolfam/family.tsv")
     p.add_argument("--out", default="/var/tmp/w_poolfam")
+    p.add_argument("--jobs", type=int, default=1)
     p.set_defaults(func=cmd_repair)
 
     p = sub.add_parser("sweep")
@@ -318,7 +457,14 @@ def main(argv: list[str]) -> int:
     p.add_argument("--flagset", action="append")
     p.add_argument("--variant")
     p.add_argument("--extra-dir")
+    p.add_argument("--fresh", action="store_true")
     p.set_defaults(func=cmd_sweep)
+
+    p = sub.add_parser("tune")
+    p.add_argument("--out", default="/var/tmp/w_poolfam")
+    p.add_argument("--jobs", type=int, default=8)
+    p.add_argument("--min-pct", type=float, default=80.0)
+    p.set_defaults(func=cmd_tune)
 
     p = sub.add_parser("manifest")
     p.add_argument("--out", default="/var/tmp/w_poolfam")

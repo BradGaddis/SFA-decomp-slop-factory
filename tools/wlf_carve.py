@@ -70,23 +70,38 @@ def balanced(lines: list[str], start: int) -> str:
 
 
 def body_ranges(lines: list[str]) -> list[tuple[int, int]]:
-    """(start, end) line ranges of every top-level function definition."""
+    """(start, end) line ranges of every top-level function definition.
+
+    A brace-depth scan, not a signature regex: the regex missed any signature that
+    wrapped or that a macro built, and a missed signature left that function's tail
+    in the output as bare `}` lines (which is exactly how a whole emitted batch
+    failed with `declaration syntax error`).
+    """
     out = []
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if re.match(r"^[A-Za-z_][\w \t\*]*\s*\(", line) and not line.rstrip().endswith(";"):
-            j = i
-            seen = False
-            while j < len(lines):
-                seen = seen or "{" in lines[j]
-                if seen and lines[j].strip().endswith("}"):
-                    break
-                j += 1
-            out.append((i, j))
-            i = j + 1
-            continue
-        i += 1
+    depth = 0
+    start = None
+    buf: list[str] = []
+    for i, line in enumerate(lines):
+        if start is None and depth == 0:
+            # a signature can wrap: accumulate the head until the brace arrives
+            buf.append(line.split("{")[0])
+            if ";" in line:
+                buf = []
+        for ch in line:
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+        if start is None and depth > 0:
+            head = " ".join(buf)
+            if ")" in head and not head.lstrip().startswith(
+                    ("typedef", "struct", "union", "enum")) and "=" not in head:
+                start = i
+            buf = []
+        elif start is not None and depth <= 0:
+            out.append((start, i))
+            start = None
+            buf = []
     return out
 
 

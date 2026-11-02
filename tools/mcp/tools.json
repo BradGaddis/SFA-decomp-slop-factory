@@ -795,6 +795,7 @@
       "enum": [
        "atlas_grind",
        "band_recover",
+       "claim",
        "clone_convert",
        "clone_index",
        "comment_fix",
