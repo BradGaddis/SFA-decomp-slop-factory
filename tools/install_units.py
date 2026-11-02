@@ -1279,8 +1279,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # this source has a rule, and a source staged after the last configure has none - which
     # read as "configure.py did not schedule ..." and dropped every unit in the chunk. What a
     # staging chunk can skip is the ninja of its own objects, which is the expensive half.
-    if configure_needed() or staging_only:
-        _must([sys.executable, "configure.py"], "configure.py")
+    # Always: configure.py is ~20 s and it is the only thing that turns a staged source into a
+    # build rule. `configure_needed()` is a mtime heuristic, and a heuristic that is wrong once
+    # drops the whole chunk as "not scheduled" after the unit was verified - 269 of 363 units
+    # in one drain. The cost of being sure is twenty seconds; the cost of guessing was a full
+    # rebuild and a bisection.
+    _must([sys.executable, "configure.py"], "configure.py")
     if staging_only:
         print("  stage: object build deferred to the final chunk", flush=True)
     # Compile the staged units before the gate. A source that does not compile under the real
