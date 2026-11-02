@@ -145,18 +145,21 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     return clean, dropped
 
 
-def _install_batch(entries: list[dict]) -> tuple[int, int, str]:
+def _install_batch(entries: list[dict], gate: bool = True) -> tuple[int, int, str]:
     """Run the installer on one batch; return (installed, returncode, log tail)."""
     BATCH.write_text(json.dumps(entries, indent=1) + "\n")
     token = os.urandom(12).hex()
     TOKEN = QUEUE / "token"
     QUEUE.mkdir(parents=True, exist_ok=True)
     TOKEN.write_text(token)
+    env = dict(os.environ)
+    if not gate:
+        env["SFA_SKIP_GATE"] = "1"
     try:
         proc = subprocess.run(
             [sys.executable, "tools/install_units.py", "--manifest", str(BATCH),
              "--apply", "--token", token],
-            cwd=ROOT, capture_output=True, text=True)
+            cwd=ROOT, capture_output=True, text=True, env=env)
     finally:
         TOKEN.unlink(missing_ok=True)
     installed = 0
@@ -187,7 +190,8 @@ def drain(keep: bool = False, chunk: int = 15) -> dict:
     logs, installed, failed = [], 0, 0
     QUEUE.mkdir(parents=True, exist_ok=True)
     for i in range(0, len(clean), chunk):
-        got, rc, tail = _install_batch(clean[i:i + chunk])
+        last = i + chunk >= len(clean)
+        got, rc, tail = _install_batch(clean[i:i + chunk], gate=last)
         installed += got
         failed += 1 if rc != 0 else 0
         logs.append(f"--- chunk {i // chunk + 1} rc={rc} installed={got}\n{tail}")

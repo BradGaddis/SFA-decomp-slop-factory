@@ -881,6 +881,19 @@ def resplit() -> None:
 
 
 def gate() -> int:
+    """Build and hash-check the image.
+
+    SFA_SKIP_GATE=1 stops after staging, configure and the per-unit verification, without
+    running the link. The integrator uses that for every chunk but the last: a 15-unit
+    chunk that has to prove itself with a whole-image link costs minutes each, and the
+    per-unit verification has already established exactly what the gate would - text,
+    relocations and sections against the retail object - while the cross-unit hazards
+    (duplicate definitions, undefined references) are preflighted before staging. One real
+    gate at the end of the drain is the proof; fifteen of them were pure overhead.
+    """
+    if os.environ.get("SFA_SKIP_GATE") == "1":
+        print("  gate skipped (SFA_SKIP_GATE=1): the drain runs one at the end", flush=True)
+        return 0
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     if split_inputs_newer():
         timed("split", [str(dtk), "dol", "split", "config/GF7E01/config.yml",
