@@ -138,7 +138,7 @@ def _apply_post(obj: Path, retail: Path, name: str) -> list[str]:
 
 
 def prepare_candidate(unit: str, source: str, compiler: str | None,
-                      flags: list[str] | None) -> dict:
+                      flags: list[str] | None, post: str = "") -> dict:
     """Compile one candidate the way an install would, then score it."""
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
@@ -160,7 +160,21 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     if not ok:
         return {"built": False, "unit": name, "module": module, "compiler": comp,
                 "flags": used, "error": log[-1500:]}
-    post = _apply_post(obj, retail, name)
+    # A manifest may carry its own post command (a unit that needs `data_extern` or an
+    # objcopy rename to express retail's sections). Ignoring it here is why 29 seam units
+    # measured 100 % in a wave and were then dropped by this preflight: the chain that
+    # makes them exact lived in the manifest, not in unit_post.json.
+    if post:
+        import subprocess as _sp  # noqa: PLC0415
+        cmd = post.replace(f"build/GF7E01/src/{name}.o", str(obj))
+        cmd = cmd.replace(f"build/{M.VERSION if hasattr(M, 'VERSION') else 'GF7E01'}"
+                          f"/src/{name}.o", str(obj))
+        cmd = cmd.replace(f"build/GF7E01/{name}.o", str(obj)).replace("$python", sys.executable)
+        _sp.run(cmd, shell=True, capture_output=True, check=False, cwd=paths.ROOT)
+        ran = ["manifest_post"]
+    else:
+        ran = _apply_post(obj, retail, name)
+    post = ran
     score = M.score(module, name, obj)
     M.record(score, "mcp lane", "mcp")
     return {"built": True, "unit": name, "module": module, "compiler": comp,

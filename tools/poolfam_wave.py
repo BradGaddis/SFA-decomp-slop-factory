@@ -206,21 +206,29 @@ def repair_file(dst: Path, out: Path, unit: str) -> None:
         text = '#include "types.h"\n\n' + text
     plain = normalize(text)
     probe = Path(tempfile.mkdtemp(prefix="pfl-")) / "p.c"
-    # Two arms, measured not assumed: the shipped prototype of every callee
-    # (ctx.h) fixes wrong return types, but a ctx prototype whose pointer
-    # parameters the lift passes as integers does not compile at all. The arm
-    # that compiles wins; the other one is simply not a candidate.
-    for arm in (inject_ctx(plain), plain):
+    # Two arms, measured not assumed. `lift/` always holds the version without the
+    # ctx.h prototypes; `liftc/` holds the same body with the shipped prototypes,
+    # but only when that arm compiles. A ctx prototype whose pointer parameters the
+    # lift passes as integers is not a candidate, it is a build error, and shipping
+    # it in `lift/` would silently delete the unit from the sweep.
+    for arm in (plain, inject_ctx(plain)):
         dst.write_text(arm)
         ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
-        if ok:
-            return
-        fixed = M.autofix_compile(arm, "GC/1.3", work=out / "fix" / unit)
-        if fixed and fixed != arm:
-            dst.write_text(fixed)
-            ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
-            if ok:
+        if not ok:
+            fixed = M.autofix_compile(arm, "GC/1.3", work=out / "fix" / unit)
+            if fixed and fixed != arm:
+                dst.write_text(fixed)
+                ok, _log = M.build(dst, probe.with_suffix(".o"), "GC/1.3", ["-O4,p"])
+                arm = fixed
+        if arm == plain:
+            dst.write_text(plain)
+            if not ok:
                 return
+        else:
+            ctxdir = out / "liftc"
+            ctxdir.mkdir(parents=True, exist_ok=True)
+            if ok:
+                (ctxdir / dst.name).write_text(arm)
     dst.write_text(plain)
 
 
@@ -335,6 +343,80 @@ def cmd_sweep(args) -> int:
                       "closed": sum(1 for r in rows if r[2]),
                       "ge90": sum(1 for r in rows if r[1] >= 90.0),
                       "seconds": round(time.time() - t0)}))
+    return 0
+
+
+CLASS_DDL = """
+create table if not exists poolfam_class (
+  module text, unit text, pct real, klass text, first_diff int, detail text, ts real,
+  primary key (module, unit)
+);
+"""
+
+CMP_PAIR = {("cmpwi", "cmplwi"), ("cmplwi", "cmpwi"), ("cmpw", "cmplw"), ("cmplw", "cmpw")}
+
+
+def _classify(unit: str, src: str, comp: str, flags: list[str]) -> tuple[str, str]:
+    """Name the residual of one candidate from its first aligned edit.
+
+    The names are the ones a wave can act on: a declaration the lift guessed wrong,
+    the allocator's temporary register, argument-setup scheduling, or the body
+    shape. Everything else stays `body-shape` on purpose - an unnamed residual is
+    an honest one.
+    """
+    import tempfile
+
+    import insn_diff  # noqa: PLC0415
+
+    paths = M.unit_paths("main", unit)
+    retail = paths["retail"]
+    obj = Path(tempfile.mkdtemp(prefix="pc-")) / "c.o"
+    ok, _log, used = M.build_like_install(Path(src), obj, comp, flags, retail)
+    if not ok:
+        return "does-not-compile", ""
+    _post(obj, retail, unit)
+    r = M.score("main", unit, obj, retail)
+    if r.get("ok"):
+        return "exact", ""
+    ia, ib = insn_diff.instructions(obj), insn_diff.instructions(retail)
+    import difflib  # noqa: PLC0415
+
+    sm = difflib.SequenceMatcher(a=ia, b=ib, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        ra = ib[j1] if j1 < len(ib) else ""
+        ca = ia[i1] if i1 < len(ia) else ""
+        rw, cw = ra.split(" ")[0], ca.split(" ")[0]
+        detail = f"R:{ra} | C:{ca} @{j1 * 4:04X}"
+        if (rw, cw) in CMP_PAIR:
+            return "decl-type", detail
+        # The first diff inside the allocator's own setup or its result handling.
+        before = ib[:j1]
+        if any(x.startswith("bl ") for x in before[-6:]) or j1 < 8:
+            if rw in ("or.", "mr", "mr.", "cmplwi") or cw in ("or.", "mr", "mr."):
+                return "allocator-temp-register", detail
+            return "argument-setup", detail
+        return "body-shape", detail
+    return "body-shape", ""
+
+
+def cmd_classes(args) -> int:
+    conn = connect()
+    conn.executescript(CLASS_DDL)
+    best = {}
+    for unit, variant, comp, flags, pct, src in conn.execute(
+            "select unit, variant, compiler, flags, pct, src from poolfam_score "
+            "where module='main' order by pct desc"):
+        best.setdefault(unit, (variant, comp, flags, pct, src))
+    for unit, (variant, comp, flags, pct, src) in best.items():
+        klass, detail = _classify(unit, src, comp, json.loads(flags))
+        conn.execute("insert or replace into poolfam_class values (?,?,?,?,?,?,?)",
+                     ("main", unit, pct, klass, 0, detail, time.time()))
+    conn.commit()
+    for k, v, b in conn.execute(
+            "select klass, count(*), sum(0) from poolfam_class group by klass order by 2 desc"):
+        print(f"{v:4d} {k}")
     return 0
 
 
@@ -465,6 +547,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument("--min-pct", type=float, default=80.0)
     p.set_defaults(func=cmd_tune)
+
+    p = sub.add_parser("classes")
+    p.add_argument("--out", default="/var/tmp/w_poolfam")
+    p.set_defaults(func=cmd_classes)
 
     p = sub.add_parser("manifest")
     p.add_argument("--out", default="/var/tmp/w_poolfam")

@@ -129,7 +129,7 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
             f"{entry.get('module', 'main')}:{entry['unit']}"
         try:
             out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
-                                    entry.get("flags"))
+                                    entry.get("flags"), entry.get("post") or "")
         except Exception as exc:  # noqa: BLE001 - a bad entry is data, not a crash
             return entry, False, f"{type(exc).__name__}: {exc}"
         if not out.get("built"):
