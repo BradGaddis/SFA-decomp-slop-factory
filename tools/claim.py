@@ -110,6 +110,25 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         q += " order by q.bytes limit ?"
         params.append(limit * 60)
     rows = []
+    # A unit with no atlas row was invisible to the lease path, because the atlas query is the
+    # only source. Sixteen mbg0 units (21,121 B) were unworkable for that reason, and the `queue`
+    # fallback below is dead code whenever wall_atlas_unit exists. Give the atlas a moment, then
+    # add unmatched units the atlas does not describe.
+    if _has(conn, "wall_atlas_unit"):
+        seen = {(r[0], r[1]) for r in conn.execute(q, params)}
+        extra_q = ("select u.module, u.name, u.text_size, coalesce(q.blocker,'text'), null, null,"
+                   " null, null, null, null, null, null from unit u"
+                   " left join queue q on q.module=u.module and q.unit=u.name"
+                   " where u.status!='matched' and u.text_size>0 and u.text_size<=?"
+                   " and not exists (select 1 from wall_atlas_unit a"
+                   "   where a.module=u.module and a.unit=u.name)"
+                   " order by u.text_size limit ?")
+        if module:
+            extra_q = extra_q.replace(" order by", " and u.module=? order by")
+            rows_extra = conn.execute(extra_q, (max_bytes, module, limit * 10)).fetchall()
+        else:
+            rows_extra = conn.execute(extra_q, (max_bytes, limit * 10)).fetchall()
+        rows = [r for r in rows_extra if (r[0], r[1]) not in seen]
     truth = _truth(conn)
     refused = 0
     for r in conn.execute(q, params):
