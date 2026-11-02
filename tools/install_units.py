@@ -1204,6 +1204,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--token", default="",
+                    help="the per-drain token tools/integrate.py writes; proves the caller is "
+                         "the integrator, which cannot be forged by exporting a variable")
     ap.add_argument("--direct", action="store_true",
                     help="install straight from this process instead of through "
                          "tools/integrate.py (maintenance only; see the queue rule below)")
@@ -1217,7 +1220,10 @@ def main(argv: list[str]) -> int:
     # minutes in, every other wave idle behind it). A wave submits a manifest and
     # `tools/integrate.py --drain` installs the whole queue as one batch, so the cost is
     # per drain instead of per wave - and one place decides what is safe to install.
-    if args.apply and not args.direct and os.environ.get("SFA_INTEGRATOR") != "1":
+    token_file = ROOT / "build" / "scratch" / "queue" / "token"
+    token_ok = bool(args.token) and token_file.is_file() and \
+        token_file.read_text().strip() == args.token
+    if args.apply and not args.direct and not token_ok:
         sys.stderr.write(
             "install_units: refusing a direct --apply.\n"
             "\n"

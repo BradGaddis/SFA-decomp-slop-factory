@@ -113,12 +113,20 @@ def drain(keep: bool = False) -> dict:
     QUEUE.mkdir(parents=True, exist_ok=True)
     BATCH.write_text(json.dumps(batch, indent=1) + "\n")
     started = time.time()
-    # install_units refuses a direct --apply by design; the integrator is the one
-    # process allowed to install, and it says so in the environment it passes down.
-    env = dict(os.environ, SFA_INTEGRATOR="1")
-    proc = subprocess.run(
-        [sys.executable, "tools/install_units.py", "--manifest", str(BATCH), "--apply"],
-        cwd=ROOT, capture_output=True, text=True, env=env)
+    # install_units refuses a direct --apply by design. The integrator proves itself with a
+    # per-drain token: an environment variable was the first attempt and a wave simply
+    # exported it, so the guard became decoration and five installers queued on the lock again.
+    token = os.urandom(12).hex()
+    TOKEN = QUEUE / "token"
+    QUEUE.mkdir(parents=True, exist_ok=True)
+    TOKEN.write_text(token)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "tools/install_units.py", "--manifest", str(BATCH),
+             "--apply", "--token", token],
+            cwd=ROOT, capture_output=True, text=True)
+    finally:
+        TOKEN.unlink(missing_ok=True)
     LOG.write_text(proc.stdout + proc.stderr)
     installed = 0
     for line in proc.stdout.splitlines():
