@@ -286,6 +286,15 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
         return {"drained": False, "reason": "nothing pending", **status()}
     batch, conflicts, provenance = merge()
     clean, dropped = preflight(batch)
+    # The gate builds whatever configure.py finds in src/, so a source left behind by a killed
+    # drain or a rejected unit would be compiled and linked even though no manifest claims it -
+    # and the hash/fidelity gate would then fail on a unit nobody was installing. Sweep once,
+    # before staging, against the full drain list (the staged chunks accumulate on purpose).
+    try:
+        import install_units as _iu
+        _iu.sweep_stale_sources(clean)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  stale-source sweep skipped: {exc}", flush=True)
     QUEUE.mkdir(parents=True, exist_ok=True)
     if dropped:
         (QUEUE / "preflight_dropped.json").write_text(json.dumps(dropped, indent=1) + "\n")

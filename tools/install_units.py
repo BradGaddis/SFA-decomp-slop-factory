@@ -570,6 +570,50 @@ def build_jobs(ceiling: int = 8) -> int:
     return max(1, min(ceiling, jobs))
 
 
+def sweep_stale_sources(units: list[dict]) -> int:
+    """Delete sources of unmatched units that this run does not claim.
+
+    configure.py globs src/, so ANY leftover file is scheduled, compiled and linked - a source
+    staged by a killed drain or left behind by a rejected unit replaces a split assembly unit and
+    either fails the link or makes the fidelity gate red. The gate must therefore run on a tree
+    whose unmatched sources are exactly the batch's. Matched sources are never touched.
+    """
+    import sqlite3
+    db = ROOT / "scratch" / "data" / "project.db"
+    matched: set[tuple[str, str]] = set()
+    if db.is_file():
+        conn = sqlite3.connect(db)
+        try:
+            matched = {(m, n) for m, n in conn.execute(
+                "SELECT module, name FROM unit WHERE status='matched'")}
+        finally:
+            conn.close()
+    keep = set()
+    for u in units:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        keep.add((module or "main", stem))
+    src_root = ROOT / "src" / VERSION
+    removed = 0
+    for p in list(src_root.glob("*.c")) + list(src_root.glob("*.cp")):
+        if ("main", p.stem) in keep or ("main", p.stem) in matched:
+            continue
+        p.unlink()
+        removed += 1
+    for sub in (d for d in src_root.iterdir() if d.is_dir()):
+        if sub.name in ("sdk", "include", "__pycache__"):
+            continue
+        for p in list(sub.glob("*.c")) + list(sub.glob("*.cp")):
+            if (sub.name, p.stem) in keep or (sub.name, p.stem) in matched:
+                continue
+            p.unlink()
+            removed += 1
+    if removed:
+        print(f"  swept {removed} stale source(s) this run does not claim", flush=True)
+    return removed
+
+
 def verify(units: list[dict]) -> list[dict]:
     """Drop any unit that does not score 100% standalone, before it reaches the build.
 
