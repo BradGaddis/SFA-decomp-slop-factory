@@ -143,6 +143,67 @@ def _derive_extab_pairs(obj: Path, retail: Path):
     return pairs or None
 
 
+def _run(cmd: list[str], timeout: int = 120) -> int:
+    """Run one post tool; its failure is not fatal to a measurement."""
+    try:
+        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                              timeout=timeout, check=False).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+
+
+def _retarget(cmd: str, module: str, unit: str, obj: Path, retail: Path) -> str:
+    """Point a registered post at the object this measurement built.
+
+    `unit_post.json` commands name the object the *build* emits
+    (build/GF7E01/<module>/src/<unit>.o). A measurement compiles to a scratch path, so the
+    command has to be rewritten or it silently post-processes a stale build object and the
+    measurement reports a number about a different file.
+    """
+    out = cmd.replace("$python", sys.executable)
+    sub = f"{module}/src" if module not in ("", "main") else "src"
+    for wrong in (f"build/GF7E01/{sub}/{unit}.o",
+                  f"build/GF7E01/{unit}.o",
+                  f"build/GF7E01/{module}/{unit}.o"):
+        if wrong != str(obj):
+            out = out.replace(wrong, str(obj))
+    out = out.replace(f"build/GF7E01/obj/{unit}.o", str(retail))
+    return out
+
+
+def post_chain(module: str, unit: str, obj: Path, retail: Path) -> None:
+    """Apply the same post chain the build applies, so a measurement prices the install.
+
+    This function (and `_run`) was missing from the committed file, so every row that reached
+    it raised `name 'post_chain' is not defined` and was stored with measured_pct NULL - which
+    is why the REL modules, the largest remaining block, had never been ranked by the truth
+    pass at all.
+    """
+    conf = ROOT / "config" / "GF7E01" / "unit_post.json"
+    registered = {}
+    if conf.is_file():
+        try:
+            registered = json.loads(conf.read_text())
+        except json.JSONDecodeError:
+            registered = {}
+    cmd = registered.get(f"{module}:{unit}") or registered.get(unit)
+    if cmd:
+        _run(["/bin/sh", "-c", _retarget(cmd, module, unit, obj, retail)], timeout=300)
+        return
+    if re.match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", unit):
+        _run([sys.executable, str(ROOT / "tools" / "data_fix.py"), str(obj), unit])
+        return
+    link_alias = ROOT / "tools" / "link_alias.py"
+    reloc_alias = ROOT / "tools" / "reloc_offset_alias.py"
+    autopost = ROOT / "tools" / "autopost.py"
+    if link_alias.is_file():
+        _run([sys.executable, str(link_alias), str(obj), str(retail)])
+    if reloc_alias.is_file():
+        _run([sys.executable, str(reloc_alias), str(obj), str(retail)])
+    if autopost.is_file():
+        _run([sys.executable, str(autopost), str(obj)], timeout=180)
+
+
 def measure(row, chain: str) -> dict:
     module, unit = row["module"], row["unit"]
     src = Path(row["best_src"]) if row["best_src"] else None
