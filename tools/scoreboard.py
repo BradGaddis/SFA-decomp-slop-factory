@@ -169,14 +169,22 @@ def dashboard(conn: sqlite3.Connection) -> int:
     # Sessions, derived from the gap between samples.
     sessions = session_list(conn)
     cur = sessions[-1]
+    # The current session's end is *right now*, not its last sample: a sample is a deliberate
+    # reading, and waiting for one to see today's progress is how a dashboard lies by staleness.
+    cur["end_bytes"] = m["code_bytes"]
+    cur["end_pct"] = m["code_pct"]
     gained = cur["end_pct"] - cur["start_pct"]
-    need_bytes = TARGET / 100.0 * m["total_code"]
+    # 1% of what is LEFT, not 1% of the whole ROM. The target is a share of the remaining
+    # unmatched text at the START of the session, so it shrinks as the project is decompiled
+    # (the flat reading - 1% of 3.30 MB - over-stated the bar by 18% at 15% complete).
+    need_bytes = TARGET / 100.0 * (m["total_code"] - cur["start_bytes"])
     print(f"\nsession (gap > {SESSION_GAP // 3600}h starts a new one): "
           f"{cur['samples']} samples over {cur['minutes']:.0f} min")
-    print(f"  gained {gained:6.2f}% of code  "
-          f"({cur['end_bytes'] - cur['start_bytes']:+,} B; target {need_bytes:,.0f} B = {TARGET:.1f}%)")
-    print(f"  vs target: {gained / TARGET:6.0%}  "
-          f"{'MET' if gained >= TARGET else 'short by %.2f%%' % (TARGET - gained)}")
+    got = cur["end_bytes"] - cur["start_bytes"]
+    print(f"  gained {got:+,} B of .text  (target {need_bytes:,.0f} B = 1% of the "
+          f"{m['total_code'] - cur['start_bytes']:,} B that were still unmatched)")
+    print(f"  vs target: {got / need_bytes if need_bytes else 0:6.0%}  "
+          f"{'MET' if got >= need_bytes else 'short by %d B' % (need_bytes - got)}")
     met = [x for x in sessions if x["end_pct"] - x["start_pct"] >= TARGET]
     print(f"  sessions on record: {len(sessions)}, met {TARGET:.1f}%: {len(met)}")
     print(f"{'session':>8} {'samples':>7} {'minutes':>8} {'gain':>7} {'bytes':>10}")
