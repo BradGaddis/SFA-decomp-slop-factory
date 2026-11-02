@@ -849,8 +849,18 @@ def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
     seconds, a configure is ~10 s, a full incremental build is a couple of minutes.
     """
     start = time.time()
-    proc = subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True,
-                          timeout=expect_s)
+    try:
+        proc = subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True,
+                              timeout=expect_s)
+    except subprocess.TimeoutExpired as exc:
+        # A phase that blew its budget is a failed install, not a crash: the caller must roll
+        # back. Measured cost of getting this wrong: a tree left half-staged with a 900 s
+        # timeout that surfaced as a traceback instead of a rollback.
+        partial = (exc.stdout or b"")
+        partial = partial.decode("utf-8", "replace") if isinstance(partial, bytes) else str(partial)
+        raise SystemExit(
+            f"FAILED: {label} exceeded {expect_s}s (its measured budget)\n"
+            f"{partial[-600:]}") from None
     spent = time.time() - start
     print(f"  {label}: {spent:.1f}s", flush=True)
     if check and proc.returncode != 0:
@@ -886,7 +896,12 @@ def gate() -> int:
         log.append(f"note: only {avail:.1f} GB available; building serially. A whole-image "
                    f"mwldeppc link under this pressure looks like a hang (97% CPU, 0-byte "
                    f"output) because it is swapping.")
-    p = timed("build", ["ninja", "-j", str(build_jobs()), *link_targets()], 900)
+    jobs = build_jobs()
+    budget = max(900, (900 * 8) // jobs)
+    if budget > 900:
+        print(f"  build budget: {budget}s for {jobs} job(s) "
+              f"({_available_gb():.1f} GB available)", flush=True)
+    p = timed("build", ["ninja", "-j", str(jobs), *link_targets()], budget)
     if p.returncode != 0:
         lines = (p.stdout + p.stderr).splitlines()
         # Show the failing rule and its diagnostic, not the last six lines of traffic: the tail
