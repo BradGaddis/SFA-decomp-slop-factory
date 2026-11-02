@@ -1,0 +1,4 @@
+{
+ "_note": "Split objects whose .comment makes mwldeppc loop forever. Measured by delta-debugging the 4,919-entry link: OSSync.o alone does not hang and auto_00_80003100_init.o alone does not hang, but the pair spins at 99% CPU with a 0-byte output indefinitely (1,800 s observed twice). Stripping .comment from OSSync.o turns the hang into a normal link in 9 s. The array itself matches its symbol table (comment_fix reports ok), so this is a linker bug, not a malformed object; the image is unaffected because .comment is not loaded.",
+ "strip": ["OSSync"]
+}
