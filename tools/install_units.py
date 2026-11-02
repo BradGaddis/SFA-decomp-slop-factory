@@ -1165,7 +1165,8 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # Rebuild the same targets the gate checks. A plain `ninja` builds the default target,
         # which excludes the module RELs, so objects from rolled-back sources stay "up to date"
         # and the next gate compares a stale image to the pins.
-        subprocess.run(["ninja", "-j", "8", *link_targets()], cwd=ROOT, capture_output=True)
+        subprocess.run(["ninja", "-j", str(build_jobs()), *link_targets()], cwd=ROOT,
+                           capture_output=True)
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:
@@ -1267,7 +1268,7 @@ def main(argv: list[str]) -> int:
             if joined:
                 resplit()
             subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
-            subprocess.run(["ninja", "-j", "8", *link_targets()], cwd=ROOT,
+            subprocess.run(["ninja", "-j", str(build_jobs()), *link_targets()], cwd=ROOT,
                            capture_output=True)
         for u in units:
             mark = "OK  " if u in verified else "DROP"
@@ -1318,7 +1319,8 @@ def main(argv: list[str]) -> int:
         # The build artefacts still describe the rejected units; rebuild them so the tree
         # is left exactly as it was found.
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
-        subprocess.run(["ninja", "-j", "8", *link_targets()], cwd=ROOT, capture_output=True)
+        subprocess.run(["ninja", "-j", str(build_jobs()), *link_targets()], cwd=ROOT,
+                           capture_output=True)
         print("  rolled back the staged units after a failed gate", flush=True)
         raise exc
     if rc == 0:
