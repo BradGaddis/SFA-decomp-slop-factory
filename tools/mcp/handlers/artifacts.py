@@ -93,6 +93,17 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
         # targets, which is what "is this name in the split?" is asked about.
         table = _symbols(module)
         ranges = _unit_ranges(module, name)
+        range_source = "split"
+        if not ranges and p["asm"].is_file():
+            # A unit that a rename pass moved off its split key still has a range in its
+            # own assembly header, which dtk wrote from the split.
+            header = p["asm"].read_text(errors="replace").splitlines()[:8]
+            for line in header:
+                m = re.search(r"# 0x([0-9A-Fa-f]+)\.\.0x([0-9A-Fa-f]+)", line)
+                if m:
+                    ranges = [("text", int(m.group(1), 16), int(m.group(2), 16))]
+                    range_source = "asm"
+                    break
         referenced = set()
         if retail.is_file():
             for lines in M.relocations(retail).values():
@@ -120,6 +131,7 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
             "truncated": len(picked) > limit,
             "ranges": [{"section": s, "start": f"0x{a:08X}", "end": f"0x{b:08X}"}
                        for s, a, b in ranges],
+            "range_source": range_source if ranges else "",
             "note": "" if ranges else "no split range for this unit; only referenced and "
                                       "self symbols are reported",
             "symbols": symbols,
