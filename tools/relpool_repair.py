@@ -34,8 +34,8 @@ import match as M  # noqa: E402
 
 PROLOGUE_PATTERNS = [
     r"^\s*\*\(sp \+ \([^;]*\) = sp;\s*$",
-    r"^\s*M2C_FIELD\(sp, s32 \*, -?\d+\) = \(s32\) saved_reg_\w+;\s*$",
-    r"^\s*M2C_FIELD\(sp, s32 \*, -?\d+\) = saved_reg_\w+;\s*$",
+    r"^\s*M2C_FIELD\(sp, s32 \*, -?(?:\d+|0x[0-9A-Fa-f]+)\) = \(s32\) saved_reg_\w+;\s*$",
+    r"^\s*M2C_FIELD\(sp, s32 \*, -?(?:\d+|0x[0-9A-Fa-f]+)\) = saved_reg_\w+;\s*$",
 ]
 
 

@@ -22,6 +22,8 @@ four other waves.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import shutil
 import json
 import os
 import queue as _queue
@@ -65,8 +67,26 @@ def _valid(entries) -> list[dict]:
 
 
 def submit(path: Path, wave: str) -> dict:
-    """Copy a manifest into the queue. Duplicate units are kept; the drain resolves."""
+    """Copy a manifest into the queue, pinning each source's bytes. Duplicates are kept.
+
+    A manifest stores a *path*, and the wave's scratch directory is writable: one wave overwrote
+    a source between submitting and draining and had to resubmit, because the drain measured a
+    body the wave never validated. Pinning the bytes at submit time makes the queue a record of
+    what was actually scored.
+    """
     entries = _valid(json.loads(path.read_text()))
+    pinned = PENDING / "src"
+    pinned.mkdir(parents=True, exist_ok=True)
+    for e in entries:
+        src = Path(e["src"])
+        if not src.is_file():
+            continue  # the drain reports a missing source with the unit's name
+        digest = hashlib.sha1(src.read_bytes()).hexdigest()[:10]
+        copy = pinned / f"{digest}-{src.name}"
+        if not copy.is_file():
+            shutil.copyfile(src, copy)
+        e["origin"] = str(src)
+        e["src"] = str(copy)
     PENDING.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = f"{stamp}-{wave or path.stem}.json"
