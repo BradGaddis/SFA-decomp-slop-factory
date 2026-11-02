@@ -364,13 +364,30 @@ def main(argv: list[str]) -> int:
         units = keep
     if a.stage == 3:
         con = conn_to(Path(a.db))
-        best = {r[0]: r for r in con.execute(
+        con.row_factory = sqlite3.Row
+        best = {r["unit"]: r for r in con.execute(
             "SELECT unit, module, best_src, best_compiler, best_flags, hit FROM relm_unit "
             "WHERE best_src != ''")}
+
+        # A unit whose every build missed retail's length still has a body worth an A/B:
+        # the mode's effect on *length* is the measurement, and taking the closest build
+        # keeps the comparison on real code instead of dropping 80% of the corpus.
+        closest = {r["unit"]: r for r in con.execute(
+            "SELECT s.unit, s.src, s.compiler, s.flags FROM relm_score s "
+            "JOIN (SELECT unit, MIN(ABS(cand_len - rt_len)) d FROM relm_score "
+            "      WHERE cand_len > 0 GROUP BY unit) b "
+            "  ON b.unit = s.unit AND ABS(s.cand_len - s.rt_len) = b.d "
+            "WHERE s.cand_len > 0 GROUP BY s.unit")}
         con.close()
         bykey = {u["unit"]: u for u in units}
         keep = []
-        for unit, r in best.items():
+        todo = dict(best)
+        for unit, u0 in bykey.items():
+            if unit not in todo and unit in closest:
+                r = closest[unit]
+                todo[unit] = {"unit": unit, "best_src": r["src"],
+                              "best_compiler": r["compiler"], "best_flags": r["flags"]}
+        for unit, r in todo.items():
             u = bykey.get(unit)
             if not u:
                 continue

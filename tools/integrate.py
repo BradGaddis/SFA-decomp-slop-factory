@@ -145,21 +145,9 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     return clean, dropped
 
 
-def drain(keep: bool = False) -> dict:
-    """Install everything pending as one batch, then file each submission."""
-    files = pending()
-    if not files:
-        return {"drained": False, "reason": "nothing pending", **status()}
-    batch, conflicts, provenance = merge()
-    clean, dropped = preflight(batch)
-    QUEUE.mkdir(parents=True, exist_ok=True)
-    BATCH.write_text(json.dumps(clean, indent=1) + "\n")
-    if dropped:
-        (QUEUE / "preflight_dropped.json").write_text(json.dumps(dropped, indent=1) + "\n")
-    started = time.time()
-    # install_units refuses a direct --apply by design. The integrator proves itself with a
-    # per-drain token: an environment variable was the first attempt and a wave simply
-    # exported it, so the guard became decoration and five installers queued on the lock again.
+def _install_batch(entries: list[dict]) -> tuple[int, int, str]:
+    """Run the installer on one batch; return (installed, returncode, log tail)."""
+    BATCH.write_text(json.dumps(entries, indent=1) + "\n")
     token = os.urandom(12).hex()
     TOKEN = QUEUE / "token"
     QUEUE.mkdir(parents=True, exist_ok=True)
@@ -171,7 +159,6 @@ def drain(keep: bool = False) -> dict:
             cwd=ROOT, capture_output=True, text=True)
     finally:
         TOKEN.unlink(missing_ok=True)
-    LOG.write_text(proc.stdout + proc.stderr)
     installed = 0
     for line in proc.stdout.splitlines():
         if line.startswith("installed "):
@@ -179,7 +166,32 @@ def drain(keep: bool = False) -> dict:
                 installed = int(line.split()[1])
             except (IndexError, ValueError):
                 pass
-    verdict = "installed" if proc.returncode == 0 else "failed"
+    return installed, proc.returncode, (proc.stdout + proc.stderr)[-4000:]
+
+
+def drain(keep: bool = False, chunk: int = 15) -> dict:
+    """Install everything pending as one batch, then file each submission."""
+    files = pending()
+    if not files:
+        return {"drained": False, "reason": "nothing pending", **status()}
+    batch, conflicts, provenance = merge()
+    clean, dropped = preflight(batch)
+    QUEUE.mkdir(parents=True, exist_ok=True)
+    if dropped:
+        (QUEUE / "preflight_dropped.json").write_text(json.dumps(dropped, indent=1) + "\n")
+    started = time.time()
+    # Chunked on purpose. install_units bisects a failed batch, and each bisect step is
+    # another full rebuild: a 218-unit batch once ran 78 minutes without landing a single
+    # unit because every failure split into two more build+gate cycles. A chunk bounds the
+    # recovery cost, so one bad entry costs minutes instead of hours.
+    logs, installed, failed = [], 0, 0
+    for i in range(0, len(clean), chunk):
+        got, rc, tail = _install_batch(clean[i:i + chunk])
+        installed += got
+        failed += 1 if rc != 0 else 0
+        logs.append(f"--- chunk {i // chunk + 1} rc={rc} installed={got}\n{tail}")
+    LOG.write_text("\n".join(logs))
+    verdict = "installed" if failed == 0 else ("partial" if installed else "failed")
     conn = _conn()
     per_file = {p.name: [] for p in files}
     for unit, tags in provenance.items():

@@ -57,6 +57,34 @@ LANES = {
     "magic_double": "magic_double.py",
     "tu_join": "tu_join.py",
     "data_solve": "data_solve.py",
+    # The measurement and reconstruction engines built since the lane list was written.
+    # They are exposed here so an agent can call them through the MCP instead of shelling
+    # out and re-deriving the flags, the post chain, or the module's addressing mode.
+    "wall_atlas": "wall_atlas.py",
+    "clone_index": "clone_index.py",
+    "clone_convert": "clone_convert.py",
+    "phantom_args": "phantom_args.py",
+    "lift_scaffold": "lift_scaffold.py",
+    "lift_score": "lift_score.py",
+    "relm_rescore": "relm_rescore.py",
+    "savereg_census": "savereg_census.py",
+    "sib_census": "sib_census.py",
+    "split_census": "split_census.py",
+    "needstu_census": "needstu_census.py",
+    "lever_sweep": "lever_sweep.py",
+    "reg_homes": "reg_homes.py",
+    "convnode": "convnode.py",
+    "opt_lattice": "opt_lattice.py",
+    "atlas_grind": "atlas_grind.py",
+    "extab_hand_draft": "extab_hand_draft.py",
+    "extab_hand_resweep": "extab_hand_resweep.py",
+    "extab_hand_cluster": "extab_hand_cluster.py",
+    "extab_hand_residuals": "extab_hand_residuals.py",
+    "m4sd_survey": "m4sd_survey_w_m4sda.py",
+    "comment_fix": "comment_fix.py",
+    "status_reconcile": "status_reconcile.py",
+    "payload_reg": "payload_reg.py",
+    "magic_double": "magic_double.py",
 }
 
 POST_CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")
