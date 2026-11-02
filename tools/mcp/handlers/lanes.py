@@ -25,7 +25,9 @@ import tempfile
 from pathlib import Path
 
 import db
+import knowledge
 import match as M
+import paths
 
 
 def _module_flags(module: str, flags: list[str] | None) -> list[str]:
@@ -54,7 +56,7 @@ def _module_flags(module: str, flags: list[str] | None) -> list[str]:
     if module in ("mbg0", "mbg1", "mbg2"):
         out += ["-use_lmw_stmw", "off"]
     return out
-import paths
+
 
 CONF = paths.ROOT / "config" / "GF7E01"
 CACHE = paths.ROOT / "build" / "scratch" / "mcp"
@@ -116,11 +118,17 @@ LANES = {
     "comment_fix": "comment_fix.py",
     "status_reconcile": "status_reconcile.py",
     "payload_reg": "payload_reg.py",
-    "magic_double": "magic_double.py",
-    "variant_lab": "variant_lab.py",
-    "claim": "claim.py",
-    "ghidra_lift": "ghidra_lift.py",
-    "ghidra_run": "ghidra_run.py",
+    # Lanes the waves were already calling from a shell: each one owns a queue blocker or a
+    # whole measurement stage, and leaving it out is how an agent ends up re-deriving the
+    # flags and the post chain that these handlers exist to centralise.
+    "sdk_match": "sdk_match.py",            # SDK fingerprint index; cited by the bodies of every SDK unit
+    "score_unit": "score_unit.py",          # per-unit/per-directory scorer the waves invoke directly
+    "jt_lane": "jt_lane.py",                # the jumptable blocker (81 units, 278 KB)
+    "poolfam_wave": "poolfam_wave.py",      # the pool blocker (710 units, 791 KB)
+    "w_ataddr": "w_ataddr.py",             # address-matched rewrite/score engine added after the lane list
+    "gh2_sweep": "gh2_sweep.py",            # current Ghidra generation: recipe sweep over repaired bodies
+    "gh2_remedy": "gh2_remedy.py",          # current Ghidra generation: mechanical repair
+    "gh2_atlas": "gh2_atlas.py",            # current Ghidra generation: population census against m2c
 }
 
 POST_CHAIN = ("link_alias.py", "reloc_offset_alias.py", "autopost.py")
@@ -138,15 +146,43 @@ def _conf() -> tuple[dict, dict, dict]:
             _json(CONF / "unit_post.json"))
 
 
-def _apply_post(obj: Path, retail: Path, name: str) -> list[str]:
+# Post tools whose only object argument is the candidate and that derive the retail object
+# from it. A lane stages the candidate in a temp directory, so the derivation finds nothing
+# and the retarget silently no-ops; they take the retail object as an optional second argv.
+RETARGET_DERIVES_RETAIL = ("pool_sym.py", "autopost.py")
+
+
+def _retarget_post(command: str, module: str, name: str, obj: Path,
+                   retail: Path) -> str:
+    """Point a registered post command at the staged object, never at the build tree.
+
+    unit_post.json is keyed `module:unit` for a REL module and by the bare stem for main,
+    and its commands name the object as `build/GF7E01/[<module>/]src/<unit>.o`. Rewriting
+    only the main-module path left every REL command operating on the installed object:
+    the measurement then scored an unmodified candidate (and rewrote the build's own
+    object). All four spellings are rewritten here.
+    """
+    cmd = command
+    for staged in (f"build/GF7E01/src/{name}.o", f"build/GF7E01/{name}.o",
+                   f"build/GF7E01/{module}/src/{name}.o",
+                   f"build/GF7E01/{module}/{name}.o"):
+        cmd = cmd.replace(staged, str(obj))
+    if any(tool in cmd for tool in RETARGET_DERIVES_RETAIL) and str(retail) not in cmd:
+        cmd = f"{cmd} {retail}"
+    return cmd.replace("$python", sys.executable)
+
+
+def _apply_post(obj: Path, retail: Path, name: str, module: str = "main") -> list[str]:
     """Run the same chain the build runs, so a relocation delta is a real target delta."""
     _, _, post = _conf()
-    registered = post.get(name)
+    registered = post.get(f"{module}:{name}") if module != "main" else None
+    registered = registered or post.get(name)
     if registered:
-        cmd = registered.replace(f"build/GF7E01/src/{name}.o", str(obj))
-        cmd = cmd.replace(f"build/GF7E01/{name}.o", str(obj))
-        cmd = cmd.replace("$python", sys.executable)
-        subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=paths.ROOT)
+        cmd = _retarget_post(registered, module, name, obj, retail)
+        proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
+                              check=False, cwd=paths.ROOT)
+        if proc.returncode != 0:
+            return [f"unit_post_failed({proc.returncode})"]
         return ["unit_post"]
     ran = []
     for tool in POST_CHAIN:
@@ -177,9 +213,15 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         raise ValueError(f"source does not exist: {paths.relative(src)}")
     mw, fl, _ = _conf()
     # unit_mw / unit_flags are keyed by the bare stem: a `main:` prefix would silently
-    # rebuild at the default compiler (measured, recorded as a finding).
-    comp = compiler or mw.get(name) or "GC/1.3"
-    opts = list(flags) if flags else list(fl.get(name) or ["-O4,p"])
+    # rebuild at the default compiler (measured, recorded as a finding). The build's
+    # registered recipe wins because that is what an install compiles; the cached hint is
+    # the fallback for a unit with no registered recipe yet. Without the hint fallback the
+    # same source scored under a different compiler in match_score (hint-first) and
+    # unit_score (config-first), so the two tools could disagree about one candidate.
+    hint = knowledge.hint_get(name)
+    comp = compiler or mw.get(name) or (hint or {}).get("compiler") or "GC/1.3"
+    opts = list(flags) if flags else list(
+        fl.get(name) or (hint or {}).get("flags") or ["-O4,p"])
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
@@ -194,45 +236,55 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # objcopy rename to express retail's sections). Ignoring it here is why 29 seam units
     # measured 100 % in a wave and were then dropped by this preflight: the chain that
     # makes them exact lived in the manifest, not in unit_post.json.
+    post_ok, post_log = True, ""
+    post_command = ""
     if post:
-        import subprocess as _sp  # noqa: PLC0415
-        cmd = post.replace(f"build/GF7E01/src/{name}.o", str(obj))
-        cmd = cmd.replace(f"build/{M.VERSION if hasattr(M, 'VERSION') else 'GF7E01'}"
-                          f"/src/{name}.o", str(obj))
-        cmd = cmd.replace(f"build/GF7E01/{name}.o", str(obj)).replace("$python", sys.executable)
-        _sp.run(cmd, shell=True, capture_output=True, check=False, cwd=paths.ROOT)
+        # A manifest's own post is the chain that makes some units exact (data_extern, an
+        # objcopy rename). A failure here must be visible: silently scoring without it is
+        # what reported 100 % in a wave and then dropped the unit in the install preflight.
+        post_command = _retarget_post(post, module, name, obj, retail)
+        proc = subprocess.run(post_command, shell=True, capture_output=True, text=True,
+                              check=False, cwd=paths.ROOT)
+        post_ok = proc.returncode == 0
+        post_log = ((proc.stdout or "") + (proc.stderr or ""))[-1500:]
         ran = ["manifest_post"]
     else:
-        ran = _apply_post(obj, retail, name)
-    post = ran
+        ran = _apply_post(obj, retail, name, module)
     score = M.score(module, name, obj)
     M.record(score, "mcp lane", "mcp")
     return {"built": True, "unit": name, "module": module, "compiler": comp,
-            "flags": used, "post": post, "obj": str(obj), "retail": str(retail),
+            "flags": used, "post": ran, "post_ok": post_ok, "post_log": post_log,
+            "post_command": post_command, "obj": str(obj), "retail": str(retail),
             "score": score}
 
 
 def unit_score(unit: str, source: str, compiler: str | None = None,
                flags: list[str] | None = None, blame: bool = False,
-               limit: int = 20) -> dict:
+               limit: int = 20, post: str = "") -> dict:
     """Compile one candidate with explicit mwcc flags and score it; optionally blame.
 
     `ok` is true only for a byte-exact unit with equal relocations and no extra
     sections, which is the bar `install_units` installs at. The exceptions retry
     and the post chain are applied, so a text-exact unit is not reported broken
-    for a reason the build already fixes.
+    for a reason the build already fixes. `post` runs a manifest's own post command
+    instead of the registered chain, which is how a unit whose exactness lives in the
+    manifest is measured before it is installed.
     """
-    out = prepare_candidate(unit, source, compiler, flags)
+    out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return out
     score = out["score"]
     result = {
         "unit": out["unit"], "module": out["module"], "compiler": out["compiler"],
-        "flags": out["flags"], "post": out["post"], "pct": score.get("pct"),
-        "ok": bool(score.get("ok")), "reloc_equal": score.get("reloc_equal"),
+        "flags": out["flags"], "post": out["post"], "post_ok": out.get("post_ok"),
+        "post_command": out.get("post_command", ""), "pct": score.get("pct"),
+        "ok": bool(score.get("ok")) and bool(out.get("post_ok", True)),
+        "reloc_equal": score.get("reloc_equal"),
         "extra_sections": score.get("extra_sections"),
         "sections": score.get("sections"),
     }
+    if not out.get("post_ok", True):
+        result["post_log"] = out.get("post_log", "")
     if blame:
         import insn_diff  # noqa: PLC0415 - only loaded when a caller asks for blame
         result["diff"] = insn_diff.diff(Path(out["obj"]), Path(out["retail"]), limit)
@@ -241,14 +293,14 @@ def unit_score(unit: str, source: str, compiler: str | None = None,
 
 
 def reloc_class(unit: str, source: str, compiler: str | None = None,
-                flags: list[str] | None = None) -> dict:
+                flags: list[str] | None = None, post: str = "") -> dict:
     """Classify why a candidate's relocations differ, after the post chain ran.
 
     Classes are named (`compiler-local-pool`, `name-not-in-split`, `shape`,
     `name-address-equal`, ...). The point is to separate "the bytes are right and
     a name is missing" from "the body is wrong", which are different jobs.
     """
-    out = prepare_candidate(unit, source, compiler, flags)
+    out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return out
     import reloclass  # noqa: PLC0415
@@ -294,9 +346,12 @@ def unit_class(unit: str) -> dict:
         "ORDER BY match_pct DESC LIMIT 5", (name,)).fetchall()
     info["prior_bodies"] = [dict(r) for r in tries]
     info["best_prior_pct"] = max([r["match_pct"] or 0 for r in tries], default=0) or None
-    info["hint"] = conn.execute(
+    hint = conn.execute(
         "SELECT compiler, flags FROM hint WHERE unit=?", (name,)).fetchone()
-    info["hint"] = dict(info["hint"]) if info["hint"] else None
+    # `flags` is a JSON column; returning the raw string here made hint["flags"] a str in
+    # unit_class and a list in unit_brief/knowledge_screen, so the same field had two shapes.
+    info["hint"] = ({"compiler": hint["compiler"], "flags": json.loads(hint["flags"])}
+                    if hint else None)
     return info
 
 

@@ -258,7 +258,9 @@ def drain(keep: bool = False, chunk: int = 15) -> dict:
         # Fail fast: a chunk that stages nothing is a systemic problem (a schedule check, a
         # flag, a duplicated symbol), not one bad unit, and continuing burns the whole queue
         # against it. Stop and say what the drops were.
-        if res["queued"] and res["installed"] == 0:
+        # A chunk whose units were all already installed reports installed=0 with no drops;
+        # that is a no-op, not a failure. Only abort when units were actually refused.
+        if res["queued"] and res["installed"] == 0 and res["drops"]:
             reasons: dict[str, int] = {}
             for d in res["drops"]:
                 key = d.split(":", 1)[-1].strip()[:80]

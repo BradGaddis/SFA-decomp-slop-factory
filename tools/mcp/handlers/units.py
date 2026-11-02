@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import db
 import knowledge
@@ -41,11 +42,12 @@ def unit_brief(unit: str) -> dict:
 
 
 def unit_info(unit: str) -> dict:
-    """Artifact paths, extab ownership and the data symbols the unit references."""
+    """Artifact paths, the unit's measured size, extab ownership and data references."""
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     p = M.unit_paths(module, name)
     retail = p["retail"]
+    row = resolved["row"] or {}
     info = {
         "unit": name,
         "module": module,
@@ -53,7 +55,12 @@ def unit_info(unit: str) -> dict:
         "asm": paths.relative(p["asm"]),
         "asm_exists": p["asm"].is_file(),
         "retail": paths.relative(retail),
+        # The .o on disk is an ELF container (24 header bytes + sections), so its file size
+        # is not the unit's size: a 4-byte function's object is 724 bytes. The measured
+        # sizes are the database's, which is what the split and the queue count.
         "retail_bytes": retail.stat().st_size if retail.is_file() else 0,
+        "text_bytes": row.get("text_size"),
+        "data_bytes": row.get("data_size"),
         "extab": _extab(retail),
         "data_refs": {},
         "data_refs_note": "",
@@ -73,45 +80,57 @@ def unit_info(unit: str) -> dict:
     return info
 
 
-def match_score(unit: str, source: str | None = None, compiler: str | None = None) -> dict:
-    """Byte-score a unit: the existing object, or a source compiled with known flags."""
+def _installed_object(module: str, name: str):
+    """The object the build produced for a unit (what the gate hashes)."""
+    sub = Path("build/GF7E01") / ("src" if module == "main" else f"{module}/src")
+    return paths.ROOT / sub / f"{name}.o"
+
+
+def match_score(unit: str, source: str | None = None, compiler: str | None = None,
+                flags: list[str] | None = None, post: str = "") -> dict:
+    """Byte-score a unit: the built object, or a source compiled with known flags.
+
+    Without a source the candidate is the object build.ninja produced
+    (build/GF7E01/[<module>/]src/<unit>.o), which is what the hash gate hashes. It used to
+    be build/scratch/match/<module>__<unit>.o - a path only a previous sweep writes - so an
+    installed, gate-accepted unit measured 0.0% with `why: no candidate object`.
+    """
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     if source is None:
-        score = M.score(module, name)
-        return {"unit": name, "module": module, "compiled": False, "score": score}
+        installed = _installed_object(module, name)
+        scratch = M.unit_paths(module, name)["obj"]
+        candidate = installed if installed.is_file() else scratch
+        score = M.score(module, name, candidate)
+        return {"unit": name, "module": module, "compiled": False,
+                "candidate": paths.relative(candidate), "score": score}
     # A wave's source lives in its own working directory (/var/tmp/w_*), which is an approved
     # exchange path: reading one is fine, writing stays inside the project.
     src = paths.input_path(source)
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
-    # An explicit compiler wins over the cached hint: a wave testing GC/1.0 on an SDK unit was
-    # scored with the hint's -O2,p and saw 15% for a byte-exact source.
-    if compiler:
-        chosen = compiler
-        flags = ["-O4,p"]
-    else:
-        hint = knowledge.hint_get(name)
-        flags = list((hint or {}).get("flags") or ["-O4,p"])
-        chosen = (hint or {}).get("compiler") or "GC/2.6"
-    # Score the way an install would: the exceptions retry and the post chain both
-    # change the answer. Measured: 74 units were once recorded as "text-exact,
-    # relocations differ" only because the candidate was built without
-    # `-Cpp_exceptions on`, and a private pool symbol is retargeted by autopost.
+    # Score the way an install would: the exceptions retry, the build's registered
+    # compiler/flags and the post chain all change the answer. Measured: 74 units were once
+    # recorded as "text-exact, relocations differ" only because the candidate was built
+    # without `-Cpp_exceptions on`, and a private pool symbol is retargeted by autopost.
+    # `prepare_candidate` resolves the recipe once for every scoring tool, so match_score and
+    # unit_score can no longer disagree about one candidate.
     from handlers.lanes import prepare_candidate  # noqa: PLC0415 - shares one chain
-    out = prepare_candidate(f"{module}:{name}", str(src), chosen, flags)
+    out = prepare_candidate(f"{module}:{name}", str(src), compiler, flags, post)
     if not out.get("built"):
         return {"unit": name, "module": module, "compiled": False, "ok": False,
-                "compiler": chosen, "flags": flags, "log": out.get("error", "")}
+                "compiler": out.get("compiler"), "flags": out.get("flags"),
+                "log": out.get("error", "")}
     score = out["score"]
     return {
         "unit": name,
         "module": module,
         "compiled": True,
-        "ok": score["ok"],
+        "ok": bool(score["ok"]) and bool(out.get("post_ok", True)),
         "compiler": out["compiler"],
         "flags": out["flags"],
         "post": out["post"],
+        "post_ok": out.get("post_ok"),
         "score": score,
     }
 
@@ -152,20 +171,35 @@ def match_sweep(
 
 
 def unit_functions(unit: str) -> dict:
-    """Function rows for one unit, in address order."""
+    """Function rows for one unit, in address order.
+
+    The `function` table is the split's index and is never updated by a measurement or an
+    install, so its status/match_pct stay 'asm'/0.0 even for a unit the gate accepted. This
+    answered 0.0% for 4,383 function rows of 4,163 matched units. The unit's measured
+    values are reported instead; the project does not measure functions separately.
+    """
     resolved = paths.resolve_unit(unit)
     conn = db.connect()
     db.init(conn)
+    row = resolved["row"] or {}
+    status, pct = row.get("status"), row.get("match_pct")
     rows = [
         dict(r)
         for r in conn.execute(
-            "SELECT name, address, size, kind, status, match_pct FROM function "
+            "SELECT name, address, size, kind FROM function "
             "WHERE module=? AND unit=? ORDER BY address",
             (resolved["module"], resolved["unit"]),
         )
     ]
+    for r in rows:
+        r["address_hex"] = f"0x{r['address']:08X}" if r["address"] is not None else None
+        r["status"] = status
+        r["match_pct"] = pct
     return {"unit": resolved["unit"], "module": resolved["module"],
-            "count": len(rows), "functions": rows}
+            "count": len(rows), "status": status, "match_pct": pct,
+            "functions": rows,
+            "note": "status and match_pct are the unit's measured values; "
+                    "functions are not measured separately"}
 
 
 def unit_build_flags(unit: str) -> dict:
@@ -175,10 +209,17 @@ def unit_build_flags(unit: str) -> dict:
     wave was repeating by hand (and getting wrong when the unit's registered flags differ from
     the project defaults).
     """
+    import json as _json
     import re as _re
 
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
+    conf = paths.ROOT / "config" / "GF7E01"
+    try:
+        mw = _json.loads((conf / "unit_mw.json").read_text())
+        uf = _json.loads((conf / "unit_flags.json").read_text())
+    except (OSError, ValueError):
+        mw, uf = {}, {}
     ninja = paths.ROOT / "build.ninja"
     if not ninja.is_file():
         raise ValueError("build.ninja is missing; run configure.py first")
@@ -210,9 +251,12 @@ def unit_build_flags(unit: str) -> dict:
         "found": True,
         "compiler": " ".join(variables.get("mw_version", [])),
         "cflags": cflags,
-        "extra_flags_from_config": [f for f in cflags.split()
-                                    if f.startswith(("-O", "-sdata", "-opt", "-schedule",
-                                                     "-fp_contract", "-inline"))],
+        # The per-unit recipe as registered, not a token-prefix guess over the build line:
+        # the old filter emitted `-inline` and `-fp_contract` without their values and
+        # `-O4,p` twice, so a wave that re-used it compiled a different command.
+        "registered_compiler": mw.get(name) or mw.get(f"{module}:{name}"),
+        "registered_flags": (uf.get(name) or uf.get(f"{module}:{name}") or None),
+        "extra_flags_from_config": list(uf.get(name) or uf.get(f"{module}:{name}") or []),
         "postprocess": " ".join(variables.get("postprocess", [])),
     }
 
@@ -294,7 +338,8 @@ def joined_score(units: list[str], source: str, compiler: str = "",
 
 
 def unit_diff(unit: str, source: str, compiler: str | None = None,
-              flags: list[str] | None = None, limit: int = 25) -> dict:
+              flags: list[str] | None = None, limit: int = 25,
+              post: str = "") -> dict:
     """Where the candidate and retail instructions diverge, with both sides side by side.
 
     A percentage says how much is wrong; this says which instruction. The unit's registered
