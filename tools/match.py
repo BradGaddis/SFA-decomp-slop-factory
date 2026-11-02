@@ -536,6 +536,12 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         i = flags.index("-Cpp_exceptions")
         flags[i + 1] = "on"
     cmd = [str(WIBO), str(exe), *flags, *extra, "-c", "-o", str(obj), str(cpath)]
+    # Measurement compiles are the background load, and they were starving the link:
+    # a whole-image mwldeppc that takes ~40 s on an idle machine ran 45 minutes while ten
+    # agents pegged every core, and the wrapper then reported it as "wedged". Dropping the
+    # priority of the measurement path makes builds win the CPU instead of racing them.
+    if os.name == "posix" and shutil.which("nice"):
+        cmd = ["nice", "-n", "10", *cmd]
     # wibo is not safe to run concurrently *with a shared temp directory*: two compile
     # processes intermittently fail with an empty diagnostic, or - worse - one writes the
     # other's object, which shows up as "does not compile" (or a wrong score) for a unit that
