@@ -1042,10 +1042,14 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # that was staged. Doing both per chunk cost ~8 minutes each on a 15-unit chunk, which is
     # the difference between a drain that takes an hour and one that takes minutes.
     staging_only = os.environ.get("SFA_SKIP_GATE") == "1"
-    if staging_only:
-        print("  stage: configure and object build deferred to the final chunk", flush=True)
-    elif configure_needed():
+    # configure MUST still run per chunk: the schedule check below asks build.ninja whether
+    # this source has a rule, and a source staged after the last configure has none - which
+    # read as "configure.py did not schedule ..." and dropped every unit in the chunk. What a
+    # staging chunk can skip is the ninja of its own objects, which is the expensive half.
+    if configure_needed() or staging_only:
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
+    if staging_only:
+        print("  stage: object build deferred to the final chunk", flush=True)
     # Compile the staged units before the gate. A source that does not compile under the real
     # build (a header conflict, a missing include the unit's flags do not carry) otherwise costs a
     # split, a configure, a full build and a bisection round to discover. This is seconds.
