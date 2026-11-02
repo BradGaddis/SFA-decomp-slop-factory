@@ -492,6 +492,33 @@ def resolve_unit_names(units: list[dict]) -> list[dict]:
     return out
 
 
+def _available_gb() -> float:
+    """MemAvailable in GB, or -1 when it cannot be read."""
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 1024 / 1024
+    except OSError:
+        pass
+    return -1.0
+
+
+def build_jobs(ceiling: int = 8) -> int:
+    """How many parallel ninja jobs this machine can actually feed.
+
+    An apparent linker hang was measured to be swap thrash, not a linker bug: with
+    28 of 30 GB in use by an unrelated process and 23 GB of swap consumed, a whole-image
+    mwldeppc link spins at ~97% CPU with a 0-byte output for over eight minutes, while
+    single-object and 60-object links return in milliseconds. Scaling the job count to
+    available memory makes the harness fail honestly instead of waiting on the kernel.
+    """
+    avail = _available_gb()
+    if avail < 0:
+        return min(4, ceiling)
+    jobs = int(avail / 1.5)
+    return max(1, min(ceiling, jobs))
+
+
 def verify(units: list[dict]) -> list[dict]:
     """Drop any unit that does not score 100% standalone, before it reaches the build.
 
@@ -854,7 +881,12 @@ def gate() -> int:
         timed("configure", [sys.executable, "configure.py"], 180, check=True)
     else:
         print("  configure (unchanged, skipped)", flush=True)
-    p = timed("build", ["ninja", *link_targets()], 900)
+    avail = _available_gb()
+    if 0 <= avail < 0.5:
+        log.append(f"note: only {avail:.1f} GB available; building serially. A whole-image "
+                   f"mwldeppc link under this pressure looks like a hang (97% CPU, 0-byte "
+                   f"output) because it is swapping.")
+    p = timed("build", ["ninja", "-j", str(build_jobs()), *link_targets()], 900)
     if p.returncode != 0:
         lines = (p.stdout + p.stderr).splitlines()
         # Show the failing rule and its diagnostic, not the last six lines of traffic: the tail

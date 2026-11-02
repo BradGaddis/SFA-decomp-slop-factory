@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -112,9 +113,12 @@ def drain(keep: bool = False) -> dict:
     QUEUE.mkdir(parents=True, exist_ok=True)
     BATCH.write_text(json.dumps(batch, indent=1) + "\n")
     started = time.time()
+    # install_units refuses a direct --apply by design; the integrator is the one
+    # process allowed to install, and it says so in the environment it passes down.
+    env = dict(os.environ, SFA_INTEGRATOR="1")
     proc = subprocess.run(
         [sys.executable, "tools/install_units.py", "--manifest", str(BATCH), "--apply"],
-        cwd=ROOT, capture_output=True, text=True)
+        cwd=ROOT, capture_output=True, text=True, env=env)
     LOG.write_text(proc.stdout + proc.stderr)
     installed = 0
     for line in proc.stdout.splitlines():
