@@ -355,6 +355,20 @@ def calibrate(con, write_finding: bool = False) -> dict:
         w["mean_measured"] = round(w["measured"] / w["built"], 2) if w["built"] else None
         del w["stated"], w["measured"]
     res["by_wall"] = by_wall
+    att = None
+    if con.execute("select 1 from sqlite_master where type='table' and name='atlas_attrib'"
+                   ).fetchone():
+        a = [dict(r) for r in con.execute("select * from atlas_attrib")]
+        if a:
+            k = len(a)
+            att = dict(n=k,
+                       align=round(sum(r["align_pct"] for r in a) / k, 2),
+                       plain=round(sum(r["plain_pct"] for r in a) / k, 2),
+                       chain=round(sum(r["chain_pct"] for r in a) / k, 2),
+                       metric=round(sum(r["align_pct"] - r["plain_pct"] for r in a) / k, 2),
+                       chain_delta=round(sum(r["chain_pct"] - r["plain_pct"] for r in a) / k, 2),
+                       changed=sum(r["chain_changed"] for r in a))
+            res["attribution"] = att
     if write_finding:
         claim = (
             f"Atlas calibration, measured={len(rows)} rows with a body on disk re-run "
@@ -366,7 +380,21 @@ def calibrate(con, write_finding: bool = False) -> dict:
             f"({res['unbuildable_bytes']} B), {res['installable']} installable today. "
             f"Stated vs measured Pearson r={res['pearson']} Spearman rho={res['spearman']}. "
             f"The atlas states {res['stated_sum_pct']} points of matching across these rows "
-            f"and the chain measures {res['measured_sum_pct']}."
+            f"and the chain measures {res['measured_sum_pct']}. Root cause: "
+            f"wall_atlas.py:625 computed best_pct as 100*difflib-equal-words/retail-words, "
+            f"which credits a word that moved to a different offset; measured_pct counts "
+            f"only words equal at the same offset (match.score), which is what an install "
+            f"enforces. Attribution over {att['n']} rows compiled twice: align-stated "
+            f"{att['align']} minus positional {att['plain']} = {att['metric']} points of "
+            f"pure metric error, while the install chain (module flags + post) moves the "
+            f"same rows by only {att['chain_delta']} points and changed "
+            f"{att['changed']}/{att['n']} objects -- the chain is not the drift, the "
+            f"metric was. The cache was a second, latent bug: it keyed on the source bytes "
+            f"only and wrote a CACHE_VERSION it never compared, so a changed measurement "
+            f"method reused stale rows; it now keys on the module-resolved flags, the retail "
+            f"object and a fingerprint of the whole post chain. Recipe resolution was real "
+            f"for {res['unbuildable']} rows: savereg_rescore.profile (e.g. O4s_lmw_off) was "
+            f"copied into best_flags, and mwcc exits 0 ignoring it."
         )
         evidence = (
             "tables atlas_truth (per row: stated_pct from wall_atlas_unit, measured_pct "
