@@ -69,6 +69,44 @@ def field(text: str) -> str:
     return text
 
 
+def _argc(s: str) -> int:
+    s = s.strip()
+    if not s or s == "void":
+        return 0
+    return len(_split_args(s))
+
+
+def proto_arity(text: str) -> str:
+    """Drop a prototype whose arity disagrees with the retail call.
+
+    m2c takes prototypes from ctx.h, which describes the callee's own signature; the
+    caller may legitimately pass fewer registers (only the live-in ones).  A strict
+    prototype then fails the compile.  `T name();` accepts the retail arity and the
+    call is the source of truth.
+    """
+    pat = re.compile(r"(?m)^((?:__declspec\([^)]*\)\s*)?(?:extern\s+)?[\w *]+?\b(fn_\w+)\s*\()([^;{]*)(\)\s*;)")
+
+    def fix(m: re.Match) -> str:
+        name, args = m.group(2), m.group(3)
+        want = _argc(args)
+        if want == 0:
+            return m.group(0)
+        for c in re.finditer(rf"\b{re.escape(name)}\s*\(", text):
+            i, depth = c.end(), 1
+            while i < len(text) and depth:
+                if text[i] == "(":
+                    depth += 1
+                elif text[i] == ")":
+                    depth -= 1
+                i += 1
+            got = _argc(text[c.end():i - 1])
+            if got != want:
+                return f"extern u32 {name}();"
+        return m.group(0)
+
+    return pat.sub(fix, text)
+
+
 def poolize(text: str) -> str:
     # The alignment prologue and the callee-save spills are m2c's model of the frame,
     # not statements in the function.  `repair` drops the canonical spellings; these
@@ -81,9 +119,13 @@ def poolize(text: str) -> str:
     text = text.replace("M2C_UNK **", "u8 **").replace("M2C_UNK *", "u8 *")
     text = text.replace("M2C_UNK", "u8")
     text = field(text)
-    # A stored function address is a word, not an address-of-function.
-    text = re.sub(r"= &(fn_\w+|\w+);", r"= (u32) \1;", text)
+    # A stored function address is a word, not an address-of-function.  Only function
+    # designators are rewritten: `= &lbl_data;` is a real address of a data symbol.
+    text = re.sub(r"= &(fn_\w+);", r"= (u32) \1;", text)
     text = re.sub(r"= (fn_\w+);", r"= (u32) \1;", text)
+    # A pointer field holding a function address takes a pointer cast, not an integer.
+    text = re.sub(r"(\*\( ?u8 \*\* ?\) ?\([^;]*?\)) = \(u32\) (fn_\w+);",
+                  r"\1 = (u8 *) \2;", text)
     # Scalar rodata: retail loads lfs/lwz from a symbol; declare the array and index it.
     scalars = sorted(set(re.findall(r"^__declspec\(section \"\.data\"\) extern f32 (\w+);",
                                     text, re.M)))
@@ -116,7 +158,7 @@ def poolize(text: str) -> str:
     text = re.sub(r"M2C_BITWISE\(f32, \w+\)", "0", text)
     text = re.sub(r", M2C_ERROR\([^)]*\)", "", text)
     text = re.sub(r"M2C_ERROR\([^)]*\)", "0", text)
-    return text
+    return proto_arity(text)
 
 
 def main(argv: list[str]) -> int:

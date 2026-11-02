@@ -1330,10 +1330,13 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # twice, while reporting rc=0. What the check actually wants is "does configure.py know
     # this source": build.ninja carries one `build <target>:` line per scheduled object.
     def _absent() -> list[str]:
-        if staging_only:
-            ninja_text = (ROOT / "build.ninja").read_text(errors="replace")
-            return [t for t in obj_targets if f"build {t}:" not in ninja_text]
-        return [t for t in obj_targets if not (ROOT / t).is_file()]
+        # Always the rule, in both modes. The question this check exists to answer is "does
+        # configure.py know this source", and build.ninja carries one `build <target>:` line per
+        # scheduled object. Asking the filesystem instead means the answer depends on whether
+        # ninja has run yet - which is how a retry that had just re-staged and re-configured 329
+        # units still reported all 329 as unscheduled and dropped them.
+        ninja_text = (ROOT / "build.ninja").read_text(errors="replace")
+        return [t for t in obj_targets if f"build {t}:" not in ninja_text]
 
     absent = _absent()
     if absent:
@@ -1349,6 +1352,15 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             for p_ in problems:
                 print("  " + p_, flush=True)
             _must([sys.executable, "configure.py"], "configure.py (retry)")
+            # Build the retried objects too: the gate links the image, so a rule without an
+            # object is a link error waiting to happen.
+            if not staging_only:
+                todo = [t for t in absent if t in by_target]
+                try:
+                    subprocess.run(["ninja", "-j", str(build_jobs()), *todo], cwd=ROOT,
+                                   capture_output=True, timeout=max(600, 60 * len(todo)))
+                except subprocess.TimeoutExpired:
+                    print("  schedule check: retry compile timed out", flush=True)
             absent = _absent()
     for target in absent:
         hit = by_target[target]

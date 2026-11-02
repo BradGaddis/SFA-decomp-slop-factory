@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 DB = ROOT / "scratch" / "data" / "project.db"
 SRC = Path("/var/tmp/w_pool2/src")
+FORCE = False
 
 
 def one(spec: str) -> dict:
@@ -30,11 +31,12 @@ def one(spec: str) -> dict:
     if not unit:
         module, unit = "main", module
     src = SRC / f"{module}__{unit}.c"
-    p = subprocess.run([sys.executable, str(ROOT / "tools" / "wpool2_poolize.py"), spec,
-                        str(src)], capture_output=True, text=True)
-    if p.returncode != 0 or not src.is_file():
-        return {"module": module, "unit": unit, "built": 0, "pct": 0.0,
-                "error": (p.stderr or p.stdout)[-300:]}
+    if not src.is_file() or FORCE:
+        p = subprocess.run([sys.executable, str(ROOT / "tools" / "wpool2_poolize.py"), spec,
+                            str(src)], capture_output=True, text=True)
+        if p.returncode != 0:
+            return {"module": module, "unit": unit, "built": 0, "pct": 0.0,
+                    "error": (p.stderr or p.stdout)[-300:]}
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     out = prepare_candidate(spec, str(src), None, None, "")
     if not out.get("built"):
@@ -55,7 +57,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--max-bytes", type=int, default=4096)
     ap.add_argument("--min-bytes", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--force", action="store_true",
+                    help="re-poolize even when a hand-edited source already exists")
     a = ap.parse_args(argv)
+    global FORCE
+    FORCE = a.force
     if a.units:
         specs = a.units
     else:
