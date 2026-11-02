@@ -411,12 +411,118 @@ def print_calibration(res: dict) -> None:
               f"{str(e['mean_stated']):>12}{str(e['mean_measured']):>10}{e['installable']:>8}")
 
 
+# ------------------------------------------------------------------- attribution
+ATTRIB_SCHEMA = """
+CREATE TABLE IF NOT EXISTS atlas_attrib (
+    module TEXT NOT NULL, unit TEXT NOT NULL, bytes INTEGER,
+    align_pct REAL,      -- difflib equal-word share: what wall_atlas_unit.best_pct stores
+    plain_pct REAL,      -- positional, at the recorded recipe, no module flags, no post
+    chain_pct REAL,      -- positional, at the install chain (atlas_truth.measured_pct)
+    chain_changed INTEGER,
+    ts REAL NOT NULL,
+    PRIMARY KEY (module, unit)
+);
+"""
+
+
+def attribute(con, n: int) -> list[dict]:
+    """Split the overstatement into its two causes, on a stratified sample.
+
+    align_pct is the number the atlas published. plain_pct is the *same object* scored
+    positionally, so `align_pct - plain_pct` is the measurement bug alone (difflib
+    credits a word that moved). chain_pct is the object the install chain produces, so
+    `chain_pct - plain_pct` is recipe drift (module flags, -Cpp_exceptions retry, post).
+    """
+    import difflib
+    rows = [dict(r) for r in con.execute(
+        "select module,unit,bytes,best_src,best_compiler,best_flags from wall_atlas_unit"
+        " where best_src is not null and best_src != ''")]
+    rows = [r for r in rows if Path(r["best_src"]).is_file()]
+    # stratify: every named wall gets its turn, then fill by size
+    buckets: dict[str, list] = {}
+    for r in sorted(rows, key=lambda r: -(r["bytes"] or 0)):
+        buckets.setdefault(str(r["best_compiler"]) + "|" + str(r["best_flags"]), []).append(r)
+    sample: list[dict] = []
+    depth = 0
+    while len(sample) < n and depth < 40:
+        for b in buckets.values():
+            if depth < len(b) and len(sample) < n:
+                sample.append(b[depth])
+        depth += 1
+    out = []
+    for r in sample:
+        module, unit = r["module"], r["unit"]
+        retail = M.unit_paths(module, unit)["retail"]
+        if not retail.is_file():
+            continue
+        flags = str(r["best_flags"] or "").split()
+        compiler = r["best_compiler"] or "GC/1.3"
+        plain = OBJ_DIR / f"attr_plain_{module}__{unit}.o"
+        chain_o = OBJ_DIR / f"attr_chain_{module}__{unit}.o"
+        for o in (plain, chain_o):
+            if o.exists():
+                o.unlink()
+        okp, _, _ = M.build_like_install(Path(r["best_src"]), plain, compiler, flags, retail)
+        eff = M.with_module_flags(module, list(flags))
+        okc, _, _ = M.build_like_install(Path(r["best_src"]), chain_o, compiler, eff, retail)
+        if not okp or not okc:
+            continue
+        rt = M.section_bytes(retail).get(".text", b"")
+        pt = M.section_bytes(plain).get(".text", b"")
+        run_post(module, unit, chain_o, retail)
+        ct = M.section_bytes(chain_o).get(".text", b"")
+        nret, pmatched = positional_words(rt, pt)
+        _, cmatched = positional_words(rt, ct)
+        # The atlas's own metric: difflib equal words between retail and the *candidate*,
+        # over retail's word count. (Comparing a candidate with itself is trivially 100%.)
+        sm = difflib.SequenceMatcher(None, [rt[i:i + 4] for i in range(0, len(rt), 4)],
+                                     [pt[i:i + 4] for i in range(0, len(pt), 4)],
+                                     autojunk=False)
+        align = 100.0 * sum(i2 - i1 for tag, i1, i2, j1, j2 in sm.get_opcodes()
+                            if tag == "equal") / max(1, nret)
+        out.append(dict(module=module, unit=unit, bytes=r["bytes"],
+                        align_pct=round(align, 2),
+                        plain_pct=round(100.0 * pmatched / max(1, nret), 2),
+                        chain_pct=round(100.0 * cmatched / max(1, nret), 2),
+                        chain_changed=int(pt != ct)))
+        if len(out) % 10 == 0:
+            print(f"  attributed {len(out)}/{len(sample)}", flush=True)
+    con.executescript(ATTRIB_SCHEMA)
+    con.execute("delete from atlas_attrib")
+    con.executemany(
+        "insert or replace into atlas_attrib(module,unit,bytes,align_pct,plain_pct,"
+        "chain_pct,chain_changed,ts) values (?,?,?,?,?,?,?,?)",
+        [(r["module"], r["unit"], r["bytes"], r["align_pct"], r["plain_pct"],
+          r["chain_pct"], r["chain_changed"], TS) for r in out])
+    con.commit()
+    return out
+
+
+def print_attribution(rows: list[dict]) -> None:
+    if not rows:
+        print("attribution: no rows measured")
+        return
+    n = len(rows)
+    mean = lambda k: round(sum(r[k] for r in rows) / n, 2)  # noqa: E731
+    metric = [r["align_pct"] - r["plain_pct"] for r in rows]
+    chain = [r["chain_pct"] - r["plain_pct"] for r in rows]
+    print(f"\n== overstatement attribution ({n} rows, both recipes compiled)")
+    print(f"mean align_pct (atlas)      {mean('align_pct'):>8}")
+    print(f"mean plain_pct (positional) {mean('plain_pct'):>8}")
+    print(f"mean chain_pct (install)    {mean('chain_pct'):>8}")
+    print(f"mean align - plain          {round(sum(metric) / n, 2):>8}  <- measurement bug")
+    print(f"mean chain - plain          {round(sum(chain) / n, 2):>8}  <- recipe drift")
+    print(f"objects the chain changed   {sum(r['chain_changed'] for r in rows):>8} / {n}")
+
+
 # ------------------------------------------------------------------------ main
 def main(argv) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--measure", action="store_true")
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--feed", action="store_true", help="rebuild queue_next from truth")
+    ap.add_argument("--attribute", type=int, default=0, metavar="N",
+                    help="split the overstatement into metric error and recipe drift on N rows")
     ap.add_argument("--finding", action="store_true", help="record the calibration finding")
     ap.add_argument("--where", default="", help="extra SQL predicate on wall_atlas_unit")
     ap.add_argument("--limit", type=int, default=0)
@@ -424,6 +530,13 @@ def main(argv) -> int:
     args = ap.parse_args(argv)
 
     con = db()
+    if args.attribute:
+        WORK.mkdir(parents=True, exist_ok=True)
+        OBJ_DIR.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("MWCC_TMP", str(WORK / "tmp"))
+        (WORK / "tmp").mkdir(parents=True, exist_ok=True)
+        print_attribution(attribute(con, args.attribute))
+        return 0
     if (args.calibrate or args.finding) and not args.measure:
         res = calibrate(con, write_finding=args.finding)
         print_calibration(res)

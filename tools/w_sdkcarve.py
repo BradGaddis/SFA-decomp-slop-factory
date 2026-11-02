@@ -89,6 +89,25 @@ def extract(path: Path, name: str) -> str | None:
         depth, j = 0, i
         while j < len(text):
             c = text[j]
+            if c == "/" and j + 1 < len(text) and text[j + 1] == "*":
+                end = text.find("*/", j + 2)
+                j = len(text) if end < 0 else end + 2
+                continue
+            if c == "/" and j + 1 < len(text) and text[j + 1] == "/":
+                end = text.find("\n", j)
+                j = len(text) if end < 0 else end
+                continue
+            if c in "\"'":
+                k = j + 1
+                while k < len(text):
+                    if text[k] == "\\":
+                        k += 2
+                        continue
+                    if text[k] == c:
+                        break
+                    k += 1
+                j = k + 1
+                continue
             if c == "{":
                 depth += 1
             elif c == "}":
@@ -309,11 +328,17 @@ def carve(unit: str, out: Path, idx: dict[str, list[Path]],
     if not rtext:
         return {"unit": unit, "error": "no retail text"}
     if override is not None:
-        src, funcname = override
+        src, funcname = override[0], override[1]
     else:
         if stem not in idx:
             return {"unit": unit, "error": "unit name is not an SDK symbol"}
         src, funcname = idx[stem][0], stem
+    # A bytes-derived carve already knows which recipe produced the retail bytes, so that
+    # recipe is tried first: every other recipe is a guaranteed miss and costs a compile.
+    recipes = list(RECIPES)
+    if override is not None and len(override) >= 4:
+        # The bytes already came from this recipe; any other one is a guaranteed miss.
+        recipes = [(override[2], list(override[3]))]
     body = extract(src, funcname)
     if body is None:
         return {"unit": unit, "error": f"{funcname} not found in {src}"}
@@ -337,7 +362,7 @@ def carve(unit: str, out: Path, idx: dict[str, list[Path]],
             text += body + "\n"
             dest.write_text(text)
             hit = None
-            for compiler, rflags in RECIPES:
+            for compiler, rflags in recipes:
                 built = dest.with_name(f"{module}__{stem}.v{vno}.o")
                 ok, log, got = compile_once(dest, built, rtext, compiler, extra + rflags)
                 if not ok:
@@ -424,18 +449,24 @@ def main(argv: list[str]) -> int:
                 units.append(f"{a.module}:{name}")
     if a.limit:
         units = units[:a.limit]
+    overrides: dict[str, tuple[Path, str]] = {}
+    if a.from_search:
+        for h in json.loads(Path(a.from_search).read_text()):
+            u = f"{h['module']}:{h['unit']}"
+            overrides[u] = (ROOT / h["file"], h["func"], h["compiler"], list(h.get("flags") or []))
+            units.append(u)
     rows: list[dict] = []
     if a.jobs > 1:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=a.jobs) as pool:
-            futs = [pool.submit(carve, u, Path(a.out), idx) for u in units]
+            futs = [pool.submit(carve, u, Path(a.out), idx, overrides.get(u)) for u in units]
             for f in futs:
                 r = f.result()
                 rows.append(r)
                 print(json.dumps(r)[:700], flush=True)
     else:
         for u in units:
-            r = carve(u, Path(a.out), idx)
+            r = carve(u, Path(a.out), idx, overrides.get(u))
             rows.append(r)
             print(json.dumps(r)[:700], flush=True)
     Path(a.json).parent.mkdir(parents=True, exist_ok=True)

@@ -60,6 +60,21 @@ def repair(text: str, module: str, unit: str) -> str:
                   "extern u8 lbl_802B2900[];", text)
     text = text.replace("(u32) &lbl_802B2900", "lbl_802B2900")
 
+    # Function-pointer field stores: retail stores the symbol address as a word.
+    def fp_store(m: re.Match) -> str:
+        rhs = m.group(3).strip()
+        while True:
+            nxt = re.sub(r"^\([^()]*\)\s*\(", "", rhs, count=1)
+            if nxt == rhs:
+                break
+            rhs = nxt.strip()
+        rhs = rhs.rstrip(")")
+        rhs = rhs.lstrip("&")
+        return f"M2C_FIELD({m.group(1)}, u32 *, {m.group(2)}) = (u32) {rhs};"
+
+    text = re.sub(r"M2C_FIELD\(([^,]+), M2C_UNK \*\*, (0x[0-9A-Fa-f]+)\) = (.*);",
+                  fp_store, text)
+
     # `arg_spNN` are stack locals of the aligned region starting at r1+0x10.
     # The fake frame-pointer parameter (`arg_sp0`, offset zero) is not a local at
     # all: it is m2c's name for the frame pointer of the alignment prologue.
@@ -69,7 +84,7 @@ def repair(text: str, module: str, unit: str) -> str:
     n = (max(body_args) - 0x10) // 4 + 1 if body_args else 0
 
     def strip_params(m: re.Match) -> str:
-        kept = [p for p in m.group(2).split(",") if "arg_sp" not in p]
+        kept = [p for p in m.group(2).strip("()").split(",") if "arg_sp" not in p]
         return m.group(1) + "(" + ",".join(kept) + ")" + m.group(3)
 
     text = re.sub(r"(?m)^((?:[A-Za-z_][\w *]*?\s+)?[A-Za-z_]\w*\s*)(\([^;{)]*\))(\s*\{)",

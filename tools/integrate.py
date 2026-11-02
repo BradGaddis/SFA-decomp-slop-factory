@@ -350,20 +350,34 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
     # Units the installer said it installed, taken from every chunk's streamed output.
     ok_units: set[str] = set()
     for line in logs:
+        # "  installed <unit>" per unit; "installed 40 unit(s), 0 rejected by the gate" is the
+        # summary. The old parser skipped every line starting with "installed ", which is both of
+        # them, so ok_units was always empty and every wave's provenance read installed=0.
         stripped = line.strip()
-        if stripped.startswith("installed "):
-            continue
-        if stripped.startswith("  installed "):
+        if stripped.startswith("installed ") and "unit(s)" not in stripped:
             ok_units.add(stripped.split()[-1])
     for path in files:
         units = per_file.get(path.name, [])
         hit = [u for u in units if u in ok_units]
-        if verdict != "installed":
-            (REJECTED / path.name).parent.mkdir(parents=True, exist_ok=True)
-            path.rename(REJECTED / path.name)
-        else:
+        # File a submission by what actually happened to *its* units, not by the batch verdict.
+        # A drain is chunked, so one bad unit in the last chunk used to send every manifest -
+        # including 200 units that had installed - to `rejected`, and the queue had to be
+        # hand-restored twice. Now: every unit in -> done; otherwise the manifest stays pending
+        # and the next drain retries exactly the remainder.
+        if units and len(hit) == len(units):
             DONE.mkdir(parents=True, exist_ok=True)
             path.rename(DONE / path.name)
+        else:
+            # Keep a manifest for exactly the units that did not install, so the next drain
+            # retries the remainder instead of the whole submission, and keep the original in
+            # `partial/` as the record of what the wave actually submitted.
+            remain = [e for e in json.loads(path.read_text())
+                      if (f"{e.get('module')}:{e['unit']}" if e.get('module') not in (None, "", "main")
+                          else e["unit"]) not in hit]
+            (QUEUE / "partial").mkdir(parents=True, exist_ok=True)
+            path.rename(QUEUE / "partial" / path.name)
+            if remain:
+                (PENDING / path.name).write_text(json.dumps(remain, indent=1) + "\n")
         conn.execute("insert into integration values (?,?,?,?,?,?,?)",
                      (time.time(), path.stem.split("-", 2)[-1], str(path), len(units),
                       len(hit), verdict if verdict == "installed" else "batch-failed",

@@ -1295,12 +1295,14 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         restore(snap)
         if any(u.get("join") for u in units):
             resplit()
-        subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
+        # Streamed like every other phase: a rollback rebuild is a full-link job, and a silent
+        # one is indistinguishable from a hang to the drain's watchdog.
+        timed("configure (rollback)", [sys.executable, "configure.py"], 300, check=False)
         # Rebuild the same targets the gate checks. A plain `ninja` builds the default target,
         # which excludes the module RELs, so objects from rolled-back sources stay "up to date"
         # and the next gate compares a stale image to the pins.
-        subprocess.run(["ninja", "-j", str(build_jobs()), *link_targets()], cwd=ROOT,
-                           capture_output=True)
+        timed("rebuild (rollback)", ["ninja", "-j", str(build_jobs()), *link_targets()],
+              max(900, (900 * 8) // build_jobs()), check=False)
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:
@@ -1324,6 +1326,12 @@ def install_recursive(units: list[dict]) -> tuple[int, int]:
         return 0, 0
     installed, ok = install_batch(units)
     if ok:
+        # One line per unit, on purpose: this is the only record of *which* units a wave landed.
+        # The count alone left integrate.py with nothing to attribute, so `integration.installed`
+        # read 0 for every wave ever drained, and a batch that failed later could not tell which
+        # submissions had actually gone in.
+        for u in installed:
+            print(f"  installed {u['unit']}", flush=True)
         return len(installed), 0
     if len(units) == 1:
         print(f"  skipped {units[0]['unit']}: breaks the build", flush=True)
