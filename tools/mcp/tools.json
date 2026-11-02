@@ -809,6 +809,7 @@
        "extab_index",
        "extab_recall",
        "extab_sweep",
+       "ghidra_lift",
        "interp_cases",
        "lever_sweep",
        "lift_batch",
