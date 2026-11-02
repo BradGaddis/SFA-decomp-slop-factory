@@ -1329,11 +1329,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # for every unit and the chunk installs nothing - which is exactly what 40-unit chunks did,
     # twice, while reporting rc=0. What the check actually wants is "does configure.py know
     # this source": build.ninja carries one `build <target>:` line per scheduled object.
-    if staging_only:
-        ninja = (ROOT / "build.ninja").read_text(errors="replace")
-        absent = [t for t in obj_targets if f"build {t}:" not in ninja]
-    else:
-        def _absent() -> list[str]:
+    def _absent() -> list[str]:
         if staging_only:
             ninja_text = (ROOT / "build.ninja").read_text(errors="replace")
             return [t for t in obj_targets if f"build {t}:" not in ninja_text]
