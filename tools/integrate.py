@@ -175,8 +175,15 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     return clean, dropped
 
 
-def _install_batch(entries: list[dict], gate: bool = True) -> tuple[int, int, str]:
-    """Run the installer on one batch; return (installed, returncode, log tail)."""
+def _install_batch(entries: list[dict], gate: bool = True) -> dict:
+    """Run the installer on one batch and return a verdict, not just a log tail.
+
+    A batch that stages nothing has failed even when the installer exits 0: the process
+    "succeeded" while every unit in it was dropped, and the only trace was a tail of
+    `drop <unit>: <reason>` lines that nothing counted. Two drained chunks once installed
+    0 and 1 units out of 63 and reported `rc=0`, which is exactly the quiet failure the
+    project's rules forbid.
+    """
     BATCH.write_text(json.dumps(entries, indent=1) + "\n")
     token = os.urandom(12).hex()
     TOKEN = QUEUE / "token"
@@ -193,13 +200,19 @@ def _install_batch(entries: list[dict], gate: bool = True) -> tuple[int, int, st
     finally:
         TOKEN.unlink(missing_ok=True)
     installed = 0
+    drops: list[str] = []
     for line in proc.stdout.splitlines():
+        stripped = line.strip()
         if line.startswith("installed "):
             try:
                 installed = int(line.split()[1])
             except (IndexError, ValueError):
                 pass
-    return installed, proc.returncode, (proc.stdout + proc.stderr)[-4000:]
+        elif stripped.startswith("drop ") or stripped.startswith("skipped "):
+            drops.append(stripped)
+    return {"installed": installed, "rc": proc.returncode, "drops": drops,
+            "queued": len(entries),
+            "tail": (proc.stdout + proc.stderr)[-4000:]}
 
 
 def drain(keep: bool = False, chunk: int = 15) -> dict:
@@ -218,17 +231,49 @@ def drain(keep: bool = False, chunk: int = 15) -> dict:
     # unit because every failure split into two more build+gate cycles. A chunk bounds the
     # recovery cost, so one bad entry costs minutes instead of hours.
     logs, installed, failed = [], 0, 0
+    verdict = ""
     QUEUE.mkdir(parents=True, exist_ok=True)
-    for i in range(0, len(clean), chunk):
-        last = i + chunk >= len(clean)
-        got, rc, tail = _install_batch(clean[i:i + chunk], gate=last)
-        installed += got
-        failed += 1 if rc != 0 else 0
-        logs.append(f"--- chunk {i // chunk + 1} rc={rc} installed={got}\n{tail}")
+    total = len(clean)
+    chunks = max(1, (total + chunk - 1) // chunk)
+    header = (f"drain: {len(batch)} queued, {len(clean)} clean, {len(dropped)} dropped in "
+              f"preflight, {len(conflicts)} conflicts, {chunks} chunk(s) of {chunk}")
+    print(header, flush=True)
+    logs.append(header)
+    for i in range(0, total, chunk):
+        last = i + chunk >= total
+        res = _install_batch(clean[i:i + chunk], gate=last)
+        installed += res["installed"]
+        failed += 1 if res["rc"] != 0 else 0
+        line = (f"--- chunk {i // chunk + 1}/{chunks}: queued={res['queued']} "
+                f"installed={res['installed']} dropped={len(res['drops'])} rc={res['rc']}"
+                f"{' (gate)' if last else ''}")
+        print(line, flush=True)
+        logs.append(line)
+        if res["drops"]:
+            logs.append("\n".join(res["drops"][:20]))
+        logs.append(res["tail"])
         # Written per chunk: a drain that takes an hour must be observable while it runs,
         # otherwise "is it progressing" can only be answered by watching the scoreboard.
-        LOG.write_text("\n".join(logs))
-    verdict = "installed" if failed == 0 else ("partial" if installed else "failed")
+        LOG.write_text("\n".join(logs) + "\n")
+        # Fail fast: a chunk that stages nothing is a systemic problem (a schedule check, a
+        # flag, a duplicated symbol), not one bad unit, and continuing burns the whole queue
+        # against it. Stop and say what the drops were.
+        if res["queued"] and res["installed"] == 0:
+            reasons: dict[str, int] = {}
+            for d in res["drops"]:
+                key = d.split(":", 1)[-1].strip()[:80]
+                reasons[key] = reasons.get(key, 0) + 1
+            top = sorted(reasons.items(), key=lambda kv: -kv[1])[:4]
+            message = (f"chunk {i // chunk + 1} installed 0 of {res['queued']} and exited "
+                       f"{res['rc']}; stopping rather than draining the rest into the same "
+                       f"failure. Top drop reasons: " + "; ".join(f"{n}x {r}" for r, n in top))
+            logs.append(message)
+            LOG.write_text("\n".join(logs) + "\n")
+            print(message, file=sys.stderr, flush=True)
+            verdict = "failed"
+            break
+    if not verdict:
+        verdict = "installed" if failed == 0 else ("partial" if installed else "failed")
     conn = _conn()
     per_file = {p.name: [] for p in files}
     for unit, tags in provenance.items():
