@@ -1047,6 +1047,15 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # that was staged. Doing both per chunk cost ~8 minutes each on a 15-unit chunk, which is
     # the difference between a drain that takes an hour and one that takes minutes.
     staging_only = os.environ.get("SFA_SKIP_GATE") == "1"
+    # A staging chunk still has to make the split current: the schedule check below asks
+    # build.ninja whether the unit exists, and build.ninja is generated from config.json,
+    # which dtk rewrites from splits.txt. With a stale config.json the check drops units that
+    # exist ("configure.py did not schedule ... auto_fn_80114BF0_text.o"), which is exactly
+    # how a 40-unit chunk installed nothing. A split is seconds.
+    if split_inputs_newer():
+        dtk = ROOT / "build" / "tools" / "bin"
+        subprocess.run([str(dtk / "dtk"), "dol", "split", "config/GF7E01/config.yml",
+                        f"build/{VERSION}"], cwd=ROOT, capture_output=True)
     # configure MUST still run per chunk: the schedule check below asks build.ninja whether
     # this source has a rule, and a source staged after the last configure has none - which
     # read as "configure.py did not schedule ..." and dropped every unit in the chunk. What a
