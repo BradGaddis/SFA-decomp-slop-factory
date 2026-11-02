@@ -55,12 +55,20 @@ CACHE: dict[str, dict] = {}
 CACHE_LOCK = threading.Lock()
 
 
+CACHE_VERSION = 2
+
+
 def load_cache():
     global CACHE
     try:
-        CACHE = json.loads(CACHE_PATH.read_text())
+        raw = json.loads(CACHE_PATH.read_text())
     except Exception:
         CACHE = {}
+        return CACHE
+    # The file was wrapped in {"v":2,"rows":{...}} so a future schema can be detected
+    # instead of silently read as an empty cache (which makes every run a full rebuild),
+    # while an unwrapped cache from an older run still loads.
+    CACHE = raw.get("rows", {}) if isinstance(raw, dict) and "v" in raw else raw
     return CACHE
 
 
@@ -68,7 +76,7 @@ def save_cache():
     with CACHE_LOCK:
         snapshot = dict(CACHE)
     tmp = CACHE_PATH.with_suffix(".tmp")
-    tmp.write_text(json.dumps(snapshot))
+    tmp.write_text(json.dumps({"v": CACHE_VERSION, "rows": snapshot}))
     tmp.replace(CACHE_PATH)
 
 
@@ -940,7 +948,7 @@ def write_finding(con, roll, units, top):
     claim = (
         f"Wall atlas over {len(units)} unmatched units ({measured} re-compiled and decoded "
         f"instruction by instruction). Top walls by bytes: "
-        + "; ".join(f"{w} {r['units']}u/{r['bytes']}B best {r['best_pct']:.1f}%"
+        + "; ".join(f"{w} {r['units']}u/{r['bytes']}B best {r['best']:.1f}%"
                     for w, r in by_bytes)
         + f". {within3} units are within 3 instruction words of exact "
           f"({within1} within 1, {within2} within 2). The wall where a new lever pays most "
@@ -1051,6 +1059,10 @@ def main(argv):
                 print(f"  {done}/{len(jobs)} compiled ({time.time() - t0:.0f}s)", flush=True)
     print(f"measure pass {time.time() - t0:.0f}s, {sum(1 for r in results.values() if r.get('measured'))} "
           f"units produced an object", flush=True)
+    # Without this the cache was loaded and never written, so every rerun recompiled
+    # every recipe (the algorithm was warm in memory only). Persist before the write
+    # phase so a later crash in table writing cannot throw the measurements away.
+    save_cache()
 
     units = []
     for key, qrow in queue.items():

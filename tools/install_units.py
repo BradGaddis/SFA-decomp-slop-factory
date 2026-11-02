@@ -236,6 +236,9 @@ def reject_asm(units: list[dict]) -> list[dict]:
     return keep
 
 
+_PREEXISTING: dict[Path, str] = {}
+
+
 def unstage(units: list[dict]) -> None:
     """Remove sources copied for a unit that failed verification.
 
@@ -245,6 +248,10 @@ def unstage(units: list[dict]) -> None:
     here keeps the failure local.
     """
     src_root = ROOT / "src" / VERSION
+    # Only a source this run created may be deleted. Queue rot puts already-matched units in
+    # manifests, and the old code unlinked their source on any drop - one failing batch
+    # removed src/GF7E01/mbg0/fn_19_3478.c, which scores 100%. A path that existed before
+    # stage() is restored to its snapshot bytes instead of being removed.
     for u in units:
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
@@ -254,7 +261,12 @@ def unstage(units: list[dict]) -> None:
         d = src_root / module if module not in ("", "main") else src_root
         for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
             p = d / f"{stem}{ext}"
-            if p.exists():
+            if not p.exists():
+                continue
+            if p in _PREEXISTING:
+                p.write_text(_PREEXISTING[p])
+                print(f"  keep {u['unit']}: pre-existing source restored", flush=True)
+            else:
                 p.unlink()
 
 
@@ -278,6 +290,7 @@ def snapshot(units: list[dict]) -> tuple[dict, dict, dict]:
         if path.is_file():
             snap_config[name] = path.read_text()
     snap_sources: dict[Path, str | None] = {}
+    _PREEXISTING.clear()
     for u in units:
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
@@ -288,6 +301,8 @@ def snapshot(units: list[dict]) -> tuple[dict, dict, dict]:
         for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
             path = d / f"{stem}{ext}"
             snap_sources[path] = path.read_text() if path.is_file() else None
+            if snap_sources[path] is not None:
+                _PREEXISTING[path] = snap_sources[path]
     # A joined unit is installed by editing splits.txt: the members' blocks become one
     # block covering their ranges. The edit is byte-neutral, but it is still an edit, so
     # it must be in the snapshot or a failed gate leaves the split claiming a unit that
@@ -1052,16 +1067,28 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # which dtk rewrites from splits.txt. With a stale config.json the check drops units that
     # exist ("configure.py did not schedule ... auto_fn_80114BF0_text.o"), which is exactly
     # how a 40-unit chunk installed nothing. A split is seconds.
+    def _must(cmd: list[str], what: str) -> None:
+        """A failed split or configure leaves build.ninja exactly as it was.
+
+        Both used to be run with capture_output and the return code ignored, so a crash in
+        either one looked like "configure.py did not schedule <unit>" for every unit in the
+        chunk - the error was one line away and never printed. Fail here, with the tail of
+        what the tool actually said, while the cause is still local.
+        """
+        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        if p.returncode != 0:
+            tail = (p.stdout + p.stderr).strip().splitlines()[-8:]
+            raise RuntimeError(f"{what} failed rc={p.returncode}: " + " | ".join(tail))
+
     if split_inputs_newer():
-        dtk = ROOT / "build" / "tools" / "bin"
-        subprocess.run([str(dtk / "dtk"), "dol", "split", "config/GF7E01/config.yml",
-                        f"build/{VERSION}"], cwd=ROOT, capture_output=True)
+        _must([str(ROOT / "build" / "tools" / "bin" / "dtk"), "dol", "split",
+               "config/GF7E01/config.yml", f"build/{VERSION}"], "dtk dol split")
     # configure MUST still run per chunk: the schedule check below asks build.ninja whether
     # this source has a rule, and a source staged after the last configure has none - which
     # read as "configure.py did not schedule ..." and dropped every unit in the chunk. What a
     # staging chunk can skip is the ninja of its own objects, which is the expensive half.
     if configure_needed() or staging_only:
-        subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
+        _must([sys.executable, "configure.py"], "configure.py")
     if staging_only:
         print("  stage: object build deferred to the final chunk", flush=True)
     # Compile the staged units before the gate. A source that does not compile under the real
@@ -1100,7 +1127,16 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # image never contained it. (That is what a `.cpp` source did: configure.py globs `*.cp`.)
     # ninja answers "no work to do" for a path it has no rule for, so the compile check above
     # cannot see it; look at the filesystem instead.
-    absent = [t for t in obj_targets if not (ROOT / t).is_file()]
+    # In a staging chunk the object is deliberately not built yet ("object build deferred to
+    # the final chunk"), so asking the filesystem whether it exists answers "not scheduled"
+    # for every unit and the chunk installs nothing - which is exactly what 40-unit chunks did,
+    # twice, while reporting rc=0. What the check actually wants is "does configure.py know
+    # this source": build.ninja carries one `build <target>:` line per scheduled object.
+    if staging_only:
+        ninja = (ROOT / "build.ninja").read_text(errors="replace")
+        absent = [t for t in obj_targets if f"build {t}:" not in ninja]
+    else:
+        absent = [t for t in obj_targets if not (ROOT / t).is_file()]
     for target in absent:
         hit = by_target[target]
         print(f"  drop {hit['unit']}: configure.py did not schedule {target} - "

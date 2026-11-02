@@ -59,6 +59,12 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
              " from wall_atlas_unit a join unit u on u.module=a.module and u.name=a.unit"
              " where u.status!='matched' and a.bytes<=?")
         params: list = [max_bytes]
+        # queue_audit.py marks atlas rows that the current split cannot install (unit gone,
+        # recorded body defines the wrong symbol). Leasing one of those is a wasted session,
+        # so the lease path must honour the mark rather than re-deriving the check.
+        if _has(conn, "queue_audit_stale"):
+            q += (" and not exists (select 1 from queue_audit_stale s"
+                  " where s.source='wall_atlas_unit' and s.module=a.module and s.unit=a.unit)")
         if module:
             q += " and a.module=?"
             params.append(module)

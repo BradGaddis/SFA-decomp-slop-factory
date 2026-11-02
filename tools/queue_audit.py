@@ -408,6 +408,10 @@ def prune(conn: sqlite3.Connection, rows: list[dict], known: set, ts: float) -> 
     counts = Counter()
     bad = {(r["source"], r["module"], r["unit"]): r for r in rows
            if r["class"] != "installable" and "parse_error" not in r}
+    # Marks are current operational state, not a ledger: an old mark on a unit that has
+    # since come back would otherwise keep a valid unit out of claim.py forever. The
+    # per-run audit rows in queue_audit keep the history.
+    conn.execute("delete from queue_audit_stale")
 
     # 1. queue: derived from `unit`, so dropping rot is a no-op for the next build.
     for module, unit in list(conn.execute("select module,unit from queue")):

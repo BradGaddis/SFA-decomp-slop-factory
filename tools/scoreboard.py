@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the project against the expressed 1%-of-code-per-minute target.
+"""Measure the project against the expressed target of 1% of code per session.
 
 A rate is only meaningful against a defined measure, so this fixes three:
 
@@ -29,7 +29,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 import db  # noqa: E402
 
 DB = ROOT / "scratch" / "data" / "project.db"
-TARGET = 1.0  # percent of code per minute
+# The expressed target is 1% of .text per *session*. A session is not something anyone
+# writes down, so it is derived: consecutive `progress` samples closer together than
+# SESSION_GAP are the same session. That makes the target measurable from history instead
+# of from memory, and it cannot be inflated by taking samples more often.
+TARGET = 1.0           # percent of code per session
+SESSION_GAP = 4 * 3600  # seconds of silence that end a session
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS progress (
@@ -109,6 +114,23 @@ def rate(conn: sqlite3.Connection, minutes: float) -> tuple[float, float] | None
     return last[1] - first[1], (last[1] - first[1]) / span
 
 
+def session_list(conn: sqlite3.Connection) -> list[dict]:
+    """Group `progress` samples into sessions by the gap between them."""
+    rows = conn.execute(
+        "SELECT ts, code_pct, code_bytes FROM progress ORDER BY ts").fetchall()
+    out: list[dict] = []
+    for ts, pct, nbytes in rows:
+        if out and ts - out[-1]["end_ts"] <= SESSION_GAP:
+            out[-1].update(end_ts=ts, end_pct=pct, end_bytes=nbytes,
+                           samples=out[-1]["samples"] + 1)
+        else:
+            out.append({"start_ts": ts, "end_ts": ts, "start_pct": pct, "end_pct": pct,
+                        "start_bytes": nbytes, "end_bytes": nbytes, "samples": 1})
+    for x in out:
+        x["minutes"] = (x["end_ts"] - x["start_ts"]) / 60.0
+    return out
+
+
 def bar(pct: float, width: int = 40) -> str:
     filled = int(round(pct / 100.0 * width))
     return "[" + "#" * filled + "-" * (width - filled) + "]"
@@ -139,35 +161,43 @@ def dashboard(conn: sqlite3.Connection) -> int:
     if line:
         print(f"trend {line}   (oldest .. newest)")
     print()
-    print(f"{'window':>8} {'gain':>7} {'%/min':>7} {'vs target':>10}")
+    rows = conn.execute("SELECT COUNT(*), MIN(ts) FROM progress").fetchone()
+    if rows[0] < 2:
+        print("(one reading so far - take another with --sample to start measuring)")
+        return 0
+
+    # Sessions, derived from the gap between samples.
+    sessions = session_list(conn)
+    cur = sessions[-1]
+    gained = cur["end_pct"] - cur["start_pct"]
+    need_bytes = TARGET / 100.0 * m["total_code"]
+    print(f"\nsession (gap > {SESSION_GAP // 3600}h starts a new one): "
+          f"{cur['samples']} samples over {cur['minutes']:.0f} min")
+    print(f"  gained {gained:6.2f}% of code  "
+          f"({cur['end_bytes'] - cur['start_bytes']:+,} B; target {need_bytes:,.0f} B = {TARGET:.1f}%)")
+    print(f"  vs target: {gained / TARGET:6.0%}  "
+          f"{'MET' if gained >= TARGET else 'short by %.2f%%' % (TARGET - gained)}")
+    met = [x for x in sessions if x["end_pct"] - x["start_pct"] >= TARGET]
+    print(f"  sessions on record: {len(sessions)}, met {TARGET:.1f}%: {len(met)}")
+    print(f"{'session':>8} {'samples':>7} {'minutes':>8} {'gain':>7} {'bytes':>10}")
+    for i, x in enumerate(sessions, 1):
+        mark = " *" if x is cur else ""
+        print(f"{i:>8} {x['samples']:>7} {x['minutes']:>8.0f} "
+              f"{x['end_pct'] - x['start_pct']:6.2f}% {x['end_bytes'] - x['start_bytes']:+10,}{mark}")
+
     best = 0.0
+    print()
     for label, mins in (("15 min", 15), ("60 min", 60), ("6 h", 360), ("24 h", 1440), ("all", 1e9)):
         r = rate(conn, mins)
         if r is None:
             continue
         gain, per_min = r
         best = max(best, per_min)
-        print(f"{label:>8} {gain:6.2f}% {per_min:7.3f} {per_min / TARGET:9.0%}")
-    rows = conn.execute("SELECT COUNT(*), MIN(ts) FROM progress").fetchone()
-    if rows[0] < 2:
-        print("(one reading so far - take another with --sample to start measuring)")
-        return 0
-    gained, per_min = rate(conn, 1e9) or (0.0, 0.0)
-    span_min = (time.time() - rows[1]) / 60.0 or 1.0
-    bytes_per_min = gained / 100.0 * m["total_code"] / span_min
-    need = TARGET / 100.0 * m["total_code"]
-    print(f"\nthroughput {bytes_per_min:,.0f} B/min of .text; "
-          f"{TARGET:.1f}%/min needs {need:,.0f} B/min ({need / 60:,.0f} B/s)")
+        print(f"  {label:>7} {gain:6.2f}%  ({per_min:6.3f}%/min)")
     remaining = 100.0 - m["code_pct"]
     if best > 0:
         print(f"remaining {remaining:.2f}% - at the best sustained rate "
-              f"({best:.3f}%/min) that is {remaining / best:,.0f} min")
-    if best < TARGET:
-        deficit = TARGET - best
-        print(f"target is {TARGET:.1f}%/min: {deficit:.3f}%/min short "
-              f"({deficit * 60:.1f} points/hour)")
-    else:
-        print(f"target {TARGET:.1f}%/min met")
+              f"({best:.3f}%/min) that is {remaining / best:,.0f} min of work")
 
     # Where the next point of progress actually is: the largest unmatched units.
     print("\nlargest unmatched units (next point of progress):")
