@@ -9,33 +9,66 @@ the line.  It is a rule engine, not a patch set: each rule is written against
 the diagnostic text (plus, where it matters, the caret the compiler prints), so
 it covers every instance of that class in the corpus.
 
-Measured on the whole `build/scratch/lift` corpus -- 17,205 bodies (14,825 `.c`
-+ 2,380 `.cp`):
+Measured on the whole `build/scratch/lift` corpus, wave w_cpp, `GC/1.3 -O4,p`,
+`-Cpp_exceptions` on for `.cp` and off for `.c` (the project default):
 
-    before   10,521 / 17,205 compile   61.2 %
-    after    15,443 / 17,205 compile   89.8 %
+    corpus  before                 after
+    .c      13,831 / 14,825  93.3%  14,343 / 14,825  96.7%
+    .cp      1,521 /  2,380  63.9%   2,038 /  2,380  85.6%
 
-The rules, ranked by the number of files they touch in that run (`ok` is how
-many of those files ended up compiling):
+The `.cp` half is entirely `main`-module (`2380/2380` files are `main__*`; every
+`m4`/`m8`/`m9` lift in this corpus is a `.c`), so what the C++ rules buy is the
+main-image virtual-dispatch/allocator bodies, not the REL game code.
 
-    rule              files  ok    diagnostic it answers
-    ---------------   -----  ----  --------------------------------------------
-    cast-conv          4192  2951  illegal implicit/explicit conversion, type mismatch
-    undef-ident        3279  2230  undefined identifier 'x'
-    unproto            1930  1243  function call 'f(...)' does not match
-    ptr-base-deref     1068   539  pointer/array required (scalar deref)
-    dollar-symbol      1055    ~0  ';' expected on `name$162_8021C5A8`
-    ptr-base            685   192  pointer/array required (symbol + offset)
-    illegal-operand     468    57  illegal operand (pointer vs int)
-    hoist-include       417   380  declaration syntax error at line 1 (.cp)
-    void-arith-decl     321   179  illegal type (void* arithmetic on a variable)
-    ptr-base-cast       293   132  pointer/array required (undeclared base)
-    void-arith-param    236   137  illegal type (void* arithmetic on a parameter)
-    void-arith          182    75  illegal type (void* arithmetic, in-line)
-    macro-decl          247     0  ')' expected (a declaration shadowed a macro)
-    deref-void           85    16  illegal operand on `*(void *)0x...`
-    overload             36    28  illegal name overloading
-    at-symbol            18    12  declaration syntax error on `@69_...`
+The rules, ranked by the number of files they touch in a `.cp` run (`files_ok`
+is how many of those files ended up compiling):
+
+    rule                 hits  files  files_ok  diagnostic it answers
+    -------------------  ----  -----  --------  ---------------------------------
+    undef-ident         11252   1564      1297  undefined identifier 'x'
+    unproto              7154   1617      1379  function call does not match
+    cast-conv            4710   1246      1041  illegal implicit/explicit conversion
+    ptr-base-deref       1340    406       358  pointer/array required (scalar deref)
+    m2c-unset            1175   1175      1006  M2C_ERROR(/* unset register */)
+    void-arith-decl       677    198       158  illegal type (void* arithmetic)
+    ptr-base-wrap         601    194       161  pointer/array required (word at address)
+    hoist-include         400    400       396  declaration syntax error above the include
+    illegal-operand       386    123        71  illegal operand (pointer vs int)
+    void-arith-param      307    176       151  illegal type on a parameter
+    void-arith            245     76        53  illegal type, in-line void*
+    illegal-operand-addr  203     18         9  illegal operand on `&local`
+    cast-bridge           202     82        16  float<->pointer cast needs a u32 bridge
+    ptr-base-local        144    104        85  pointer/array required on a local
+    ptr-base               69     50        42  pointer/array required on a symbol
+    overload               42     18        11  illegal name overloading (duplicate extern)
+    deref-void             40     40        32  illegal operand on `*(void *)0x..`
+    illegal-operand-load   23     11         9  int arithmetic on a `*(void **)` load
+    void-cast              16     16        16  `= (void)(x)` value-discarding cast
+    at-symbol               9      9         8  `@69_80262AE0` is not an identifier
+    voidptr-store           6      6         4  `*(void **)0x.. = int`
+    dollar-symbol           4      4         2  `name$162_8021C5A8` is not an identifier
+
+The `.c` half is touched by the same rules with different weights: cast-conv
+9,606 hits / 2,793 files, m2c-unset 6,169 / 6,169, undef-ident 6,495 / 1,725.
+
+Three lessons are encoded as structure, not as patches:
+
+  * **one line numbering per round.**  Inserting a declaration shifts every line
+    after it, and the diagnostics were parsed against the pre-insert numbering, so
+    a cast rule running later in the same round edited a line N above the one it
+    was told about (`(unsigned int *) var_r4_2 = 1;` on an innocent assignment).
+    Declaration inserts are deferred to the end of the round; this alone took
+    `.cp` from 77.1 % to 82.4 %.
+  * **`*` is ambiguous.**  `a * M2C_FIELD(..)` and `*M2C_FIELD(..)` read the same
+    to a regex; treating the first as a dereference rewrote the macro into an
+    indirect call.  `is_binary_op` resolves it by looking left, and treats a
+    `)` that closes a *cast* as an operator (not an operand), which is what made
+    `(s32) * M2C_ERROR(..)` look like multiplication.
+  * **a placeholder has a position.**  m2c's unset-register marker is a number in
+    `x = M2C_ERROR(..)` and an address in `M2C_FIELD(M2C_ERROR(..), ..)`.  One
+    substitution cannot serve both: a null byte pointer in an arithmetic position
+    is an "illegal operand", a null integer in a dereference position is a
+    "pointer/array required".
 
 Every edit is chosen so that it cannot change the generated instruction stream
 where that is cheap to guarantee: a same-width int<->pointer cast, an
@@ -58,6 +91,17 @@ Two things this tool learned the hard way, both encoded as rules of thumb:
     python3 tools/lift_scaffold.py --dir build/scratch/lift --out /var/tmp/w/fixed --jobs 8
     python3 tools/lift_scaffold.py --unit m4:fn_8_183C0 --out /var/tmp/w/lift
     python3 tools/lift_scaffold.py --dir build/scratch/lift --survey --jobs 8 --db scratch/data/project.db
+    python3 tools/lift_scaffold.py --dir /var/tmp/w/fixed --rank --out /var/tmp/w/rank
+    python3 tools/lift_scaffold.py --dir /var/tmp/w/fixed --score --out /var/tmp/w/s --manifest /var/tmp/w/s/manifest.json
+
+`--rank` is the rule-design loop: it compiles the repaired text and prints the
+normalised diagnostic *text* (and the line it points at) for every residual
+failure, so the next rule is written against the dominant shape rather than the
+loudest class.  `--score` is the delivery step: it rebuilds each body the way the
+installer will -- `-Cpp_exceptions` follows the retail object's `.extab`, because
+a `.cp` compiled with exceptions on but no `.extab` in retail fails the *section*
+comparison and is reported as a relocation problem -- scores it, and writes the
+manifest of the units that came out byte-exact.
 
 `--survey` compiles without repairing and records the diagnostic class of every
 failure, which is how the table above is ranked; run it before adding a rule and
@@ -67,6 +111,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import json
 import os
 import re
 import sqlite3
@@ -217,14 +262,18 @@ def scope_of(lines: list[str], idx: int) -> tuple[int, int]:
     return start, len(lines)
 
 
-def insert_decl(lines: list[str], idx: int, decl: str) -> None:
-    """Insert `decl` at the top of the function body that owns line idx."""
+def insert_position(lines: list[str], idx: int) -> int:
+    """Where `insert_decl` would put a declaration for the function owning idx."""
     start, _ = scope_of(lines, idx)
     pos = start
-    # keep declarations ahead of statements: skip the existing declaration block
     while pos < len(lines) and (DECL_RE.match(lines[pos]) or not lines[pos].strip()):
         pos += 1
-    lines.insert(pos, f"    {decl}")
+    return pos
+
+
+def insert_decl(lines: list[str], idx: int, decl: str) -> None:
+    """Insert `decl` at the top of the function body that owns line idx."""
+    lines.insert(insert_position(lines, idx), f"    {decl}")
 
 
 def prologue_end(lines: list[str]) -> int:
@@ -259,11 +308,22 @@ def sig_index(lines: list[str], idx: int) -> int | None:
     return None
 
 
-def find_decl(lines: list[str], name: str) -> int | None:
-    pat = re.compile(rf"\b{re.escape(name)}\b\s*(\[[^\]]*\])?\s*(;|,|\))")
+def find_decl(lines: list[str], name: str, idx: int = -1) -> int | None:
+    """Index of the declaration of `name`, preferring the innermost scope.
+
+    A file can have twenty functions that each declare `var_r4` -- one as
+    `void *`, one as `u8 *`, one as `s32`.  Returning the first declaration in
+    the file made every rule that retypes an operand act on (or skip) the wrong
+    function's variable: `var_r4 += 0x14` stayed an "illegal type" because the
+    `u8 *var_r4` in function 1 shadowed the `void *var_r4` in function 4.
+    """
+    if idx >= 0:
+        start, end = scope_of(lines, idx)
+        for i in range(start, min(end + 1, len(lines))):
+            m = DECL_RE.match(lines[i])
+            if m and m.group("name") == name:
+                return i
     for i, line in enumerate(lines):
-        if not DECL_RE.match(line) and not line.strip().endswith(";"):
-            continue
         m = DECL_RE.match(line)
         if m and m.group("name") == name:
             return i
@@ -374,12 +434,64 @@ def operand_span(line: str, pos: int) -> tuple[int, int] | None:
 KEYWORDS = ("if", "while", "for", "switch", "return", "else", "do", "case", "goto")
 
 
+def field_arg_spans(line: str) -> list[tuple[int, int]]:
+    """Spans of M2C_FIELD's expression and type arguments.
+
+    The macro is `(*(type *)((s8 *)(expr) + off))`: it already casts the
+    expression to a byte pointer, so a cast inserted there is at best redundant
+    and at worst illegal (`(s8 *)((int) arg0)` is an int-to-pointer conversion --
+    "illegal explicit conversion").  The offset argument stays castable.
+    """
+    out = []
+    for m in re.finditer(r"\bM2C_FIELD\s*\(", line):
+        i = m.end()
+        depth, commas = 1, []
+        while i < len(line):
+            c = line[i]
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0:
+                    if len(commas) >= 2:
+                        out.append((m.end(), commas[0]))
+                        out.append((commas[0] + 1, commas[1]))
+                    break
+            elif c == "," and depth == 1:
+                commas.append(i)
+            i += 1
+    return out
+
+
+def in_field_arg(pos: int, line: str) -> bool:
+    return any(a <= pos < b for a, b in field_arg_spans(line))
+
+
+def is_assign_target(line: str, e: int) -> bool:
+    """True when the operand ending at `e` is the thing being assigned to.
+
+    A caret-driven cast that lands on the left-hand side turns
+    `var_r4 = &WaitingQueue;` into `(u32) var_r4 = &WaitingQueue;`, which is not
+    an lvalue -- one edit, two new errors, and no rule can climb back out.  The
+    compiler asks for a conversion *to* the type of the left side; the value to
+    convert is always on the right.
+    """
+    rest = line[e:].lstrip()
+    if not rest:
+        return False
+    if rest.startswith("=") and not rest.startswith("=="):
+        return True
+    return rest.startswith(("+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="))
+
+
 def add_cast(line: str, pos: int, ty: str) -> str | None:
     """Insert `(ty)` before the operand at `pos`, unless it is already there."""
     span = operand_span(line, pos)
     if span is None:
         return None
-    s, _e = span
+    s, e = span
+    if is_assign_target(line, e) or in_field_arg(s, line):
+        return None
     tok = re.match(r"(\*?)\s*([A-Za-z_]\w*)", line[s:])
     if tok and tok.group(2) in TYPE_WORDS and not tok.group(1):
         return None
@@ -454,10 +566,25 @@ class Ctx:
         self.cpp = cpp
         self.hits: collections.Counter = collections.Counter()
         self.notes: list[str] = []
+        # Declarations to add *after* this round's rules have run.  Inserting a
+        # line shifts every line after it, and the diagnostics this round were
+        # parsed against the pre-insert numbering -- so a cast rule running later
+        # in the same round edited a line N above the one it was told about, and
+        # produced things like `(unsigned int *) var_r4_2 = 1;` on an innocent
+        # assignment.  Deferring the insert keeps one numbering per round.
+        self.pending: list[tuple[int, str]] = []
         # (rule, line, diagnostic) already attempted: the compiler reports the
         # same diagnostic until the *edit* is right, and re-applying the same
         # edit forever is what burned the round budget before.
         self.tried: set = set()
+
+    def defer(self, at: int, decl: str) -> None:
+        self.pending.append((at, decl))
+
+    def flush(self, lines: list[str]) -> None:
+        for at, decl in sorted(self.pending, key=lambda p: -p[0]):
+            lines.insert(at, f"    {decl}")
+        self.pending.clear()
 
     def hit(self, rule: str, note: str) -> None:
         self.hits[rule] += 1
@@ -585,6 +712,25 @@ def rule_macro_decl(lines: list[str], ctx: Ctx) -> bool:
 UNSET_REG = re.compile(r"M2C_ERROR\s*\(\s*/\*.*?\*/\s*\)")
 
 
+def _unset_placeholder(line: str, m: re.Match) -> str:
+    """The placeholder that fits the position: an address, or a number.
+
+    m2c's unset-register marker stands for a *value* most of the time
+    (`x = M2C_ERROR(..)`, `M2C_ERROR(..) == 1.0f`), and for an *address* when it
+    is dereferenced or used as an M2C_FIELD base.  A null byte pointer in an
+    arithmetic or comparison position is an "illegal operand"/"type mismatch";
+    a null integer in a dereference position is a "pointer/array required".
+    Choosing by position is what makes one substitution satisfy both.
+    """
+    before = line[:m.start()].rstrip()
+    if before.endswith("*") and not is_binary_op(before, len(before) - 1):
+        return "((u8 *)0)"
+    for macro in ("M2C_FIELD", "M2C_LWL", "M2C_FIRST3BYTES", "M2C_UNALIGNED32"):
+        if before.endswith(macro + "(") or before.endswith(macro + " ("):
+            return "((u8 *)0)"
+    return "((s32)0)"
+
+
 def rule_m2c_unset(lines: list[str], ctx: Ctx) -> bool:
     """`M2C_ERROR(/* Read from unset register $r5 */)` -- m2c gave up on a value.
 
@@ -605,12 +751,74 @@ def rule_m2c_unset(lines: list[str], ctx: Ctx) -> bool:
     for i, line in enumerate(lines):
         if "M2C_ERROR" not in line:
             continue
-        new = UNSET_REG.sub("((u8 *)0)", line)
+        new = UNSET_REG.sub(lambda m: _unset_placeholder(line, m), line)
         if new != line:
             lines[i] = new
             n += 1
     if n:
         ctx.hit("m2c-unset", f"{n} lines")
+    return n > 0
+
+
+def is_binary_op(line: str, pos: int) -> bool:
+    """True when the operator at `pos` has a left operand.
+
+    `*` is both multiplication and dereference, and the two read identically to a
+    regex.  Getting this wrong is expensive: treating `temp_f8 * M2C_FIELD(...)`
+    as a dereference rewrote the macro into an indirect call
+    `((M2C_UNK (*)()) M2C_FIELD)(...)`, and treating `*((u8 *)0)` as
+    multiplication turned the unset-register placeholder into `*((s32)0)`, which
+    is a fresh "pointer/array required" on every single line that used it.
+    """
+    i = pos - 1
+    while i >= 0 and line[i] == " ":
+        i -= 1
+    if i < 0:
+        return False
+    c = line[i]
+    if c == ")":
+        # `(f32) * ptr` -- the `)` closes a cast, so the `*` is a dereference
+        depth = 0
+        for j in range(i, -1, -1):
+            if line[j] == ")":
+                depth += 1
+            elif line[j] == "(":
+                depth -= 1
+                if depth == 0:
+                    inner = line[j + 1:i]
+                    words = re.findall(r"[A-Za-z_]\w*", inner)
+                    if words and all(w in TYPE_WORDS for w in words):
+                        return False
+                    break
+        return True
+    return c.isalnum() or c in "_]"
+
+
+NULLPTR_ARITH = re.compile(r"([-+*/%])\s*\(\s*\(\s*u8\s*\*\s*\)\s*0\s*\)")
+
+
+def rule_nullptr_arith(lines: list[str], ctx: Ctx) -> bool:
+    """`-((u8 *)0)` -- the unset-register placeholder used as a number.
+
+    m2c-unset makes an unset register a null *byte pointer*, which is what a
+    dereference or a field base needs; where m2c instead did arithmetic on the
+    value (`-x`, `a * x`), a pointer operand is illegal.  Swapping that one
+    occurrence for a null integer keeps the expression a number.
+    """
+    n = 0
+    for i, line in enumerate(lines):
+        if "((u8 *)0)" not in line:
+            continue
+        out = line
+        for m in reversed(list(NULLPTR_ARITH.finditer(out))):
+            if m.group(1) in "*/%" and not is_binary_op(out, m.start(1)):
+                continue
+            out = out[:m.start()] + f"{m.group(1)} ((s32)0)" + out[m.end():]
+        if out != line:
+            lines[i] = out
+            n += 1
+    if n:
+        ctx.hit("nullptr-arith", f"{n} lines")
     return n > 0
 
 
@@ -684,14 +892,31 @@ def rule_unproto(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
 PARAM_RE = re.compile(r"([A-Za-z_][\w ]*?[\w\*])\s*\b([A-Za-z_]\w*)\s*(?=[,)]|$)")
 
 
-def _decl_type(lines: list[str], name: str) -> str | None:
+def _decl_type(lines: list[str], name: str, idx: int = -1, strict: bool = False) -> str | None:
     """The declared type of `name`: a local/extern declaration, or a parameter.
 
     Parameters mattered: `arg0 * 0x14` is illegal only because `arg0` is a
     `u8 *` parameter in the signature, and a lookup that only read whole
     declaration lines never saw it -- so the rule that widens the operand to
     `u32` silently did nothing for every function argument in the corpus.
+
+    With `idx`, the lookup is scoped to the function that contains that line:
+    `var_r4` in function 3 is not the `var_r4` declared in function 1.
     """
+    if idx >= 0:
+        start, end = scope_of(lines, idx)
+        for i in range(start, min(end + 1, len(lines))):
+            m = DECL_RE.match(lines[i])
+            if m and m.group("name") == name:
+                return m.group("ty").strip()
+        sig = sig_index(lines, idx)
+        if sig is not None:
+            inner = lines[sig][lines[sig].index("(") + 1:lines[sig].rindex(")")]
+            for m in PARAM_RE.finditer(inner):
+                if m.group(2) == name:
+                    return " ".join(m.group(1).split())
+        if strict:
+            return None
     for line in lines:
         m = DECL_RE.match(line)
         if m and m.group("name") == name:
@@ -725,25 +950,172 @@ def rule_undef_ident(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
         name = m.group(1)
         if name in MACROS:
             continue
-        if _decl_type(lines, name) is not None or not ctx.fresh("undef-ident", name):
+        local = bool(re.fullmatch(r"(?:unk)?(?:sp|var|temp)\w*", name)
+                     or name.startswith("saved_reg_"))
+        idx = max(0, (e["line"] or 1) - 1)
+        if _decl_type(lines, name, idx if local else -1, strict=local) is not None:
+            continue
+        # a local declaration belongs to one function, so the same name can be
+        # missing in several of them; a file-scope extern only has to be added once
+        key = (name, insert_position(lines, idx)) if local else name
+        if not ctx.fresh("undef-ident", key):
+            continue
+        if name == "sp":
+            # m2c refers to the stack pointer itself; a byte-pointer local is the
+            # declaration that makes both `M2C_FIELD(sp, ...)` and `*(sp + n)` legal
+            ctx.defer(insert_position(lines, idx), "u8 *sp;")
+            ctx.hit("undef-ident", "declare sp")
+            changed = True
             continue
         if re.search(rf"\b{re.escape(name)}\s*\(", "\n".join(lines)):
             decl = f"extern M2C_UNK {name}();"
-            at = prologue_end(lines)
-        elif re.fullmatch(r"(?:unk)?sp[0-9A-Fa-f]*", name) or name.startswith("saved_reg_"):
+            ctx.defer(prologue_end(lines), decl)
+        elif local:
             # stack slot / saved register: a local, so the codegen stays a local
-            decl = f"u32 {name};"
-            at = None
+            ctx.defer(insert_position(lines, idx), f"u32 {name};")
         else:
-            decl = f"extern M2C_UNK {name};"
-            at = prologue_end(lines)
-        if at is None:
-            insert_decl(lines, max(0, (e["line"] or 1) - 1), decl)
-        else:
-            lines.insert(at, decl)
+            ctx.defer(prologue_end(lines), f"extern M2C_UNK {name};")
         ctx.hit("undef-ident", f"declare {name}")
         changed = True
     return changed
+
+
+CANON_ALT = {
+    "float": r"(?:float|f32)", "double": r"(?:double|f64)",
+    "int": r"(?:int|s32)", "unsigned int": r"(?:unsigned\s+int|unsigned|u32|uint)",
+    "short": r"(?:short|s16)", "unsigned short": r"(?:unsigned\s+short|u16)",
+    "char": r"(?:char|s8)", "unsigned char": r"(?:unsigned\s+char|u8)",
+    "void": r"void",
+}
+
+
+def cast_re(ty: str) -> re.Pattern:
+    """A regex for `(ty)` as it can appear in source, aliases included.
+
+    The diagnostic prints the type the way mwcc canonicalises it (`f32` becomes
+    `float`, `u32` becomes `unsigned int`); the source line still spells the
+    lift's typedef.  Matching only the printed spelling never found the cast the
+    compiler was complaining about.
+    """
+    t = canon(" ".join(ty.replace("const", "").replace("volatile", "").split()))
+    star = ""
+    while t.endswith("*"):
+        star += r"\s*\*"
+        t = t[:-1].strip()
+    word = CANON_ALT.get(t, re.escape(t))
+    return re.compile(r"\(\s*" + word + star + r"\s*\)")
+
+
+def operand_type(line: str, pos: int, lines: list[str], idx: int = -1) -> str | None:
+    """Best-effort type of the expression that starts at `pos`."""
+    s = pos
+    while s < len(line) and line[s] == " ":
+        s += 1
+    if s >= len(line):
+        return None
+    if line[s] == "&":
+        return "pointer"
+    m = re.match(r"M2C_FIELD\s*\([^,]*,\s*([A-Za-z_]\w*\s*\*)", line[s:])
+    if m:
+        return m.group(1).strip()
+    m = re.match(r"([A-Za-z_]\w*)", line[s:])
+    if m:
+        t = _decl_type(lines, m.group(1), idx)
+        if t:
+            return t
+        if m.group(1) in ("M2C_ERROR",):
+            return "pointer"
+    return None
+
+
+def bridge_cast(line: str, src: str, dst: str, lines: list[str], idx: int = -1) -> str | None:
+    """`(T *)(float_expr)` -> `(T *)(u32)(float_expr)` in place.
+
+    mwcc refuses a *direct* float<->pointer cast, and it refuses the direct cast
+    even when an enclosing `(u32)` was added around it -- the inner cast is the
+    one that is diagnosed, so wrapping the whole right-hand side produced
+    `(void *)(u32)((void *)(f32expr))`, which still contains the illegal cast and
+    then grew another layer every round.  The bridge belongs *at* the offending
+    cast.
+    """
+    if not ((canon(src).startswith(("float", "double", "const float", "const double"))
+             and "*" in dst) or
+            ("*" in src and canon(dst).split()[-1] in ("float", "double"))):
+        return None
+    pat = cast_re(dst)
+    fallback = None
+    for m in pat.finditer(line):
+        if line[m.end():].lstrip().startswith("(u32)"):
+            continue
+        ot = operand_type(line, m.end(), lines, idx)
+        if ot and same_type(ot, src):
+            return line[:m.end()] + "(u32)" + line[m.end():]
+        if fallback is None:
+            fallback = m
+    if fallback is not None:
+        return line[:fallback.end()] + "(u32)" + line[fallback.end():]
+    return None
+
+
+def type_family(ty: str) -> str:
+    """Coarse class of a type: pointer / float / int.
+
+    mwcc prints `int` where the source says `u32` and `double` where it says
+    `f64`, so the comparison that decides "is this assignment's conversion the
+    one being diagnosed" has to be about the register class, not the spelling.
+    """
+    t = canon(" ".join(ty.split()))
+    if "*" in t:
+        return "ptr"
+    if t in ("float", "double"):
+        return "float"
+    return "int"
+
+
+def lhs_type(line: str, eq: int, lines: list[str], idx: int = -1) -> str | None:
+    """Declared type of the value stored by the assignment that ends at `eq`."""
+    left = line[:eq].rstrip()
+    m = re.search(r"(M2C_FIELD|M2C_BITWISE)\s*\([^,]*,\s*([A-Za-z_]\w*\s*\*)\s*,", left)
+    if m:
+        # the macro stores into the *pointee*, so `M2C_FIELD(x, f32 *, 4) = ...`
+        # is an f32 assignment, not a pointer one
+        return m.group(2).strip().rstrip("*").strip()
+    m = re.search(r"\*\s*\(\s*([A-Za-z_]\w*)\s*(\*+)\s*\)\s*\([^()]*\)\s*$", left)
+    if m:
+        return m.group(1) + " " + "*" * (len(m.group(2)) - 1)
+    m = re.search(r"([A-Za-z_]\w*)\s*$", left)
+    if m:
+        return _decl_type(lines, m.group(1), idx)
+    return None
+
+
+def bitwise_bridge(line: str, dst: str) -> str | None:
+    """`M2C_BITWISE(void *, floatexpr)` -> `M2C_BITWISE(void *, (u32) (floatexpr))`.
+
+    M2C_BITWISE's first argument is a *type*, so the pointer cast mwcc complains
+    about never appears as `(void *)` in the source and the cast rules cannot see
+    it.  The macro is `((type)(expr))`; putting the 32-bit bridge on the operand
+    is where it belongs.
+    """
+    if "*" not in dst:
+        return None
+    for m in re.finditer(r"\bM2C_BITWISE\s*\(", line):
+        open_i = line.index("(", m.start())
+        close = matching_paren(line, open_i)
+        if close < 0:
+            continue
+        inner = line[open_i + 1:close - 1]
+        parts = inner.split(",", 1)
+        if len(parts) != 2:
+            continue
+        ty, expr = parts[0].strip(), parts[1]
+        if not ty.endswith("*") or expr.lstrip().startswith("(u32)"):
+            continue
+        cand = (line[:open_i + 1] + parts[0] + ", (u32) (" + expr + ")"
+                + line[close - 1:])
+        if cand.count("(") == cand.count(")"):
+            return cand
+    return None
 
 
 def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
@@ -784,10 +1156,19 @@ def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
             continue
         # mwcc refuses a *direct* float<->pointer cast ("illegal explicit
         # conversion"), so those go through a 32-bit integer, which it accepts.
-        bridge = ((canon(src) in ("float", "double") and "*" in dst) or
+        bridge = ((canon(src) in ("float", "double", "const float", "const double") and "*" in dst) or
                   ("*" in src and canon(dst) in ("float", "double")))
-        if bridge and f"({dst})(u32)" in line:
-            continue
+        if bridge:
+            fixed = bridge_cast(line, src, dst, lines, idx)
+            if fixed is None:
+                fixed = bitwise_bridge(line, dst)
+            if fixed is not None and fixed != line and fixed.count("(") == fixed.count(")"):
+                lines[idx] = fixed
+                ctx.hit("cast-bridge", f"{src}->{dst} @{e['line']}")
+                changed = True
+                continue
+            if f"(u32)" in line:
+                continue
         if line.count("(") > 40:
             continue  # already mangled by earlier casts; a deeper nest cannot help
         new = None
@@ -796,10 +1177,18 @@ def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
             s0, e0 = span
             head = line[:s0].rstrip()
             tail = line[e0:]
-            if bridge:
-                new = line[:s0] + f"({dst})(u32) (" + line[s0:e0] + ")" + tail
-            elif not head.endswith(f"({dst})"):
-                new = line[:s0] + f"({dst}) (" + line[s0:e0] + ")" + tail
+            eq = -1 if re.match(r"^\s*return\b", line) else line.rfind("=", 0, s0)
+            lt = lhs_type(line, eq, lines, idx) if eq > 0 else None
+            # An assignment's conversion is always *to* the type of the left
+            # side.  When the diagnostic names a different destination, the
+            # conversion it saw is inside a sub-expression on this line, and
+            # wrapping the whole right-hand side with the wrong type is how
+            # `sp18 = 1.0f;` became `sp18 = (void *)(u32)(1.0f);`.
+            if lt is not None and type_family(lt) != type_family(dst):
+                span = None
+            else:
+                if not head.endswith(f"({dst})"):
+                    new = line[:s0] + f"({dst}) (" + line[s0:e0] + ")" + tail
         if new is None:
             caret = e["caret"]
             if caret is not None and 0 <= caret < len(line) and not in_span(caret, type_arg_span(line)):
@@ -813,11 +1202,13 @@ def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                 name = m.group(1)
                 if name in TYPE_WORDS:
                     continue
-                t = _decl_type(lines, name)
+                t = _decl_type(lines, name, idx)
                 if t and same_type(t, src):
                     span = operand_span(line, m.start())
                     if span:
-                        s0, _ = span
+                        s0, e0 = span
+                        if is_assign_target(line, e0) or in_field_arg(s0, line):
+                            continue
                         new = line[:s0] + f"({dst}) " + line[s0:]
                         break
         if new is None or new == line:
@@ -861,7 +1252,7 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
             name = m.group(1)
             if name in TYPE_WORDS or name in KEYWORDS:
                 continue
-            t = _decl_type(lines, name)
+            t = _decl_type(lines, name, idx)
             if not t or "*" not in t:
                 continue
             if new[:m.start()].rstrip().endswith("(u32)"):
@@ -870,6 +1261,8 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
             if span is None:
                 continue
             s0, e0 = span
+            if is_assign_target(new, e0):
+                continue  # `(u32) x = ...` is not an lvalue
             if new[:s0].rstrip().endswith(("(u32)", "(u32) ")):
                 continue
             new = new[:s0] + "(u32) " + new[s0:]
@@ -882,6 +1275,33 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
             ctx.hit("illegal-operand", f"u32 widen @{e['line']}")
             changed = True
             continue
+        # `(u32) x != NULL` -- NULL is a pointer, the other side is not
+        if re.search(r"\bNULL\b", line) and ctx.fresh("null-vs-int", (idx, line)):
+            if re.search(r"\(u32\)|\b[0-9]", line):
+                lines[idx] = re.sub(r"\bNULL\b", "0", line)
+                ctx.hit("illegal-operand", f"NULL -> 0 @{e['line']}")
+                changed = True
+                continue
+        # `&sp10 == (u32) *0x800000D8` -- the address is the pointer operand, and
+        # an address is a 32-bit register value like any other.
+        m = re.search(r"(?<![\w\)])&\s*[A-Za-z_]\w*", line)
+        if m and line[:m.start()].rstrip()[-6:] != "(u32)":
+            if ctx.fresh("illegal-operand-addr", (idx, line)):
+                new = line[:m.start()] + "(u32) " + line[m.start():]
+                if new.count("(") == new.count(")"):
+                    lines[idx] = new
+                    ctx.hit("illegal-operand-addr", f"u32 address @{e['line']}")
+                    changed = True
+                    continue
+        # `*(void **)0x800000F8 / 240`: m2c loaded a pointer where the code does
+        # integer arithmetic on the value.  Loading the same word as u32 is the
+        # same instruction and makes the arithmetic legal.
+        if "*(void **)" in line and re.search(r"<<|>>|[/%]|&\s*0[xX]|\|\s*0[xX]|\^", line):
+            if ctx.fresh("illegal-operand-load", (idx, line)):
+                lines[idx] = line.replace("*(void **)", "*(u32 *)")
+                ctx.hit("illegal-operand-load", f"void** load -> u32* @{e['line']}")
+                changed = True
+                continue
         if "(void *)" in line and re.search(r"\(void \*\)\s*\([^()]*[+\-]", line):
             sig = sig_index(lines, idx)
             if sig is not None:
@@ -901,7 +1321,7 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
             continue
         pty = None
         for m in re.finditer(r"\b([A-Za-z_]\w*)\b", line):
-            t = _decl_type(lines, m.group(1))
+            t = _decl_type(lines, m.group(1), idx)
             if t and "*" in t and m.start() != call.start(1):
                 pty = t.strip()
                 break
@@ -919,6 +1339,62 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
         ctx.hit("illegal-operand", f"cast call -> {dst}")
         changed = True
     return changed
+
+
+MEMCPY_DECL = "extern void *memcpy(...);"
+
+
+def normalize_memcpy(lines: list[str]) -> bool:
+    """One memcpy prototype, or none -- never a data declaration beside it.
+
+    `M2C_STRUCT_COPY` is `memcpy`, so a lift that uses it needs a prototype; but
+    the undefined-identifier rule first sees `memcpy` in an expression and
+    declares it as data (`extern M2C_UNK memcpy;`).  Retyping it produced two
+    declarations and "identifier 'memcpy' redeclared" -- so collapse every
+    memcpy declaration to exactly one correct prototype.
+    """
+    want = any("M2C_STRUCT_COPY" in l for l in lines)
+    decls = [i for i, l in enumerate(lines)
+             if re.match(r"^\s*extern\b", l) and re.search(r"\bmemcpy\b", l)]
+    if not want and not decls:
+        return False
+    if want and len(decls) == 1 and lines[decls[0]].strip() == MEMCPY_DECL:
+        return False
+    if not want:
+        return False
+    keep = decls[0] if decls else None
+    for i in reversed(decls):
+        if i != keep:
+            del lines[i]
+    if keep is not None:
+        lines[keep] = MEMCPY_DECL
+    else:
+        lines.insert(prologue_end(lines), MEMCPY_DECL)
+    return True
+
+
+VOIDPTR_STORE = re.compile(r"\*\(\s*void\s*\*\s*\*\)\s*(0[xX][0-9A-Fa-f]+)\s*=")
+
+
+def rule_voidptr_store(lines: list[str], ctx: Ctx) -> bool:
+    """`*(void **)0xCC003000 = 2;` -- a store to an absolute address.
+
+    The value is data, not an address, so the pointee has to be an integer type;
+    `void **` makes the assignment "illegal implicit conversion from 'int' to
+    'void *'".  Same instruction, and the load form (`*(void **)p` used as a
+    pointer) is left alone, which is why this is keyed on the store.
+    """
+    n = 0
+    for i, line in enumerate(lines):
+        if "*(void **)" not in line:
+            continue
+        new = VOIDPTR_STORE.sub(r"*(u32 *)\1 =", line)
+        if new != line:
+            lines[i] = new
+            n += 1
+    if n:
+        ctx.hit("voidptr-store", f"{n} lines")
+    return n > 0
 
 
 def rule_deref_void(lines: list[str], ctx: Ctx) -> bool:
@@ -976,19 +1452,94 @@ def deref_scalar(line: str) -> str | None:
 
     m2c writes a dereference for a value it knows is an address but typed as an
     int (`*temp_r3_2`, `*lbl_80385DD0`).  The field macro is the same access with
-    the width spelled out, which is what the compiler needs to see.
+    the width spelled out, which is what the compiler needs to see.  A `*` with a
+    left operand is multiplication, not a dereference.
     """
-    m = DEREF_SCALAR.search(line)
-    if not m:
+    for m in DEREF_SCALAR.finditer(line):
+        break
+    else:
         return None
     name = m.group(1)
+    rest = line[m.end():].lstrip()
+    if name in MACROS:
+        # `*M2C_FIELD(x, u32 *, 0)` dereferences a word; the macro already names
+        # the width, so the access is a field of the loaded value
+        if rest.startswith("(") and "M2C_FIELD" in line[:m.end() + 1]:
+            open_i = line.index("(", m.end())
+            close = matching_paren(line, open_i)
+            if close > 0:
+                inner = line[m.start():close]
+                return line[:m.start()] + f"M2C_FIELD({inner[1:]}, M2C_UNK *, 0)" + line[close:]
+        return None
     if name in TYPE_WORDS:
         return None
-    rest = line[m.end():].lstrip()
     if rest.startswith("("):
         # `(*ptr)(args)` is an indirect call: a field load would not be callable
         return line[:m.start()] + f"((M2C_UNK (*)()) {name})" + line[m.end():]
     return line[:m.start()] + f"M2C_FIELD({name}, M2C_UNK *, 0)" + line[m.end():]
+
+
+VOID_CAST = re.compile(r"\(\s*void\s*\)\s*(?=\()")
+
+
+def rule_void_cast_strip(lines: list[str], ctx: Ctx) -> bool:
+    """`= (void)(0x61)` -- m2c's value-discarding cast used where a value is wanted.
+
+    m2c writes `(void)(x)` when the instruction stores a value into a location it
+    typed `void`, so the lift reads `*(void *)0xCC008000 = (void)(0x61);`.  The
+    cast throws the value away, which is a C error on the right of an assignment
+    ("illegal implicit conversion from 'void'"), and the cast rule then answered
+    that by wrapping the whole expression in `(void *)`, round after round, into
+    a hundred-deep nest that could never compile.  Dropping the cast leaves the
+    value where m2c meant it and the ordinary conversion rules take over.
+    """
+    n = 0
+    for i, line in enumerate(lines):
+        if "(void)" not in line.replace(" ", ""):
+            continue
+        new = VOID_CAST.sub("", line)
+        if new != line and new.count("(") == new.count(")"):
+            lines[i] = new
+            n += 1
+    if n:
+        ctx.hit("void-cast", f"{n} lines")
+    return n > 0
+
+
+def wrap_deref(line: str) -> str | None:
+    """`*(A + B)` -> `M2C_FIELD(A + B, M2C_UNK *, 0)`.
+
+    m2c writes a dereference when the *value* it loads is an address, so the base
+    is an int expression: `*(M2C_FIELD(arg0, s32 *, 0) + (arg1 * 0xC))` is a word
+    load at that address, but C says you cannot dereference an int.  Spelling the
+    access as the field macro keeps the width (word) and the address arithmetic
+    intact, and it does not invent a declaration.
+    """
+    for m in re.finditer(r"\*\s*\(", line):
+        open_idx = line.index("(", m.start())
+        close = matching_paren(line, open_idx)
+        if close < 0:
+            continue
+        inner = line[open_idx + 1:close - 1]
+        # a cast expression is already a real pointer: leave it alone
+        if re.match(r"\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*\s*\*", inner):
+            continue
+        depth = 0
+        top = False
+        for c in inner:
+            if c in "([":
+                depth += 1
+            elif c in ")]":
+                depth -= 1
+            elif depth == 0 and c in "+-":
+                top = True
+                break
+        if not top:
+            continue
+        cand = line[:m.start()] + f"M2C_FIELD({inner}, M2C_UNK *, 0)" + line[close:]
+        if cand.count("(") == cand.count(")"):
+            return cand
+    return None
 
 
 def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
@@ -1012,7 +1563,7 @@ def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
         local = None
         for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\+", line):
             name = m.group(1)
-            d = find_decl(lines, name)
+            d = find_decl(lines, name, idx)
             if d is None:
                 continue
             dm = DECL_RE.match(lines[d])
@@ -1058,6 +1609,12 @@ def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                 ctx.hit("ptr-base-deref", "scalar deref -> M2C_FIELD")
                 changed = True
                 continue
+            wrapped = wrap_deref(line)
+            if wrapped is not None:
+                lines[idx] = wrapped
+                ctx.hit("ptr-base-wrap", "deref int expr -> M2C_FIELD")
+                changed = True
+                continue
             # a bare `*(a + b)` where neither side is a declared symbol
             m = re.search(r"\*\s*\(\s*([^()]+?)\s*([+\-])", line)
             if m:
@@ -1097,7 +1654,7 @@ def rule_void_arith(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
         # arithmetic on a `void *` variable/parameter: retype its declaration
         for m in re.finditer(r"\b([A-Za-z_]\w*)\s*(?:\+=|-=|[+\-](?![\-=]))", line):
             name = m.group(1)
-            d = find_decl(lines, name)
+            d = find_decl(lines, name, idx)
             if d is None:
                 continue
             dm = DECL_RE.match(lines[d])
@@ -1161,14 +1718,6 @@ def rule_nonfunction(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
     all of them, and memcpy's arguments are already (dst, src, n).
     """
     changed = False
-    if any("M2C_STRUCT_COPY" in l for l in lines) and \
-            not any(re.search(r"\bmemcpy\s*\(", l) and ";" in l and "M2C_STRUCT_COPY" not in l
-                    for l in lines):
-        if ctx.fresh("memcpy-proto", "memcpy"):
-            lines.insert(prologue_end(lines),
-                         "extern void *memcpy(void *, const void *, unsigned long);")
-            ctx.hit("memcpy-proto", "declare memcpy for M2C_STRUCT_COPY")
-            changed = True
     for e in errors:
         if classify(e["msg"]) != "nonfunction":
             continue
@@ -1177,7 +1726,7 @@ def rule_nonfunction(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
             continue
         for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", lines[idx]):
             name = m.group(1)
-            d = find_decl(lines, name)
+            d = find_decl(lines, name, idx)
             if d is None:
                 continue
             dm = DECL_RE.match(lines[d])
@@ -1235,7 +1784,10 @@ def rule_decl_syntax(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
 PROLOGUE = [
     ("hoist-include", lambda L, E, C: rule_hoist_include(L, C)),
     ("m2c-unset", lambda L, E, C: rule_m2c_unset(L, C)),
+    ("nullptr-arith", lambda L, E, C: rule_nullptr_arith(L, C)),
+    ("void-cast", lambda L, E, C: rule_void_cast_strip(L, C)),
     ("at-symbol", lambda L, E, C: rule_at_symbol(L, C)),
+    ("voidptr-store", lambda L, E, C: rule_voidptr_store(L, C)),
     ("deref-void", lambda L, E, C: rule_deref_void(L, C)),
     ("macro-decl", lambda L, E, C: rule_macro_decl(L, C)),
     ("dollar-symbol", lambda L, E, C: rule_dollar_symbol(L, C)),
@@ -1269,7 +1821,10 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
     obj = work.with_suffix(".o")
     ok = False
     log = ""
+    best_n: int | None = None
+    best_lines: list[str] | None = None
     for _round in range(max_rounds):
+        normalize_memcpy(lines)
         work.write_text("\n".join(lines) + "\n")
         ok, log = M.build(work, obj, compiler, flags + MAXERRORS)
         if ok:
@@ -1277,12 +1832,26 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
         errors = parse_errors(log)
         if not errors:
             return False, "\n".join(lines) + "\n", ctx, log
+        # Never keep a round that made the file worse.  A rule cannot know
+        # whether its edit will satisfy the *next* diagnostic chain, and the
+        # expensive failure mode of this tool is a cast rule answering its own
+        # output ("(void *)(u32)((void *)(float))") for ten rounds until the line
+        # is a hundred casts deep.  The keys of the reverted edits stay burned in
+        # `ctx.tried`, so the next round tries a *different* rule instead of
+        # repeating the same damage -- and a body that was at three errors is
+        # never abandoned at nine.
+        n = len(errors)
+        if best_n is not None and n > best_n + 3:
+            lines[:] = best_lines
+            continue
+        best_n, best_lines = n, list(lines)
         before = "\n".join(lines)
         for _name, fn in RULES[len(PROLOGUE):]:
             try:
                 fn(lines, errors, ctx)
             except Exception as exc:  # a rule must never kill the run
                 ctx.hit("rule-error", f"{_name}: {exc}")
+        ctx.flush(lines)
         if "\n".join(lines) == before:
             return False, "\n".join(lines) + "\n", ctx, log
     return False, "\n".join(lines) + "\n", ctx, log
@@ -1377,8 +1946,9 @@ def rank(jobs: list[Path], args) -> int:
         return ok, parse_errors(log)
 
     okn = 0
+    fails: list[tuple[str, str, str]] = []
     with ThreadPoolExecutor(args.jobs) as ex:
-        for ok, errs in ex.map(probe, jobs):
+        for src, (ok, errs) in zip(jobs, ex.map(probe, jobs)):
             if ok:
                 okn += 1
                 continue
@@ -1388,6 +1958,7 @@ def rank(jobs: list[Path], args) -> int:
                 k = norm(e["msg"]).split(" from")[0].split(" '")[0][:50]
                 anyc[k] += 1
                 buckets[k][e["code"].strip()[:105]] += 1
+                fails.append((src.name, norm(e["msg"]), e["code"].strip()[:115]))
     print(f"rank: {okn}/{len(jobs)} compile, {len(jobs)-okn} residual")
     print("--- first error")
     for k, v in first.most_common(25):
@@ -1411,9 +1982,82 @@ def rank(jobs: list[Path], args) -> int:
         ts = time.time()
         con.executemany("insert into lift_rank_line values (?,?,?,?)",
                         [(ts, k, ln, v) for k, cc in buckets.items() for ln, v in cc.items()])
+        con.execute("create table if not exists lift_rank_fail ("
+                    "ts real, name text, cls text, line text)")
+        con.executemany("insert into lift_rank_fail values (?,?,?,?)",
+                        [(ts, n, m, ln) for n, m, ln in fails])
         con.commit()
         con.close()
     return 0
+
+
+def score_dir(jobs: list[Path], args) -> int:
+    """Score repaired bodies against retail and write the install manifest.
+
+    A `.cp` body is scored the way the installer will build it, with one C++
+    specific rule: the game's retail object for a unit either owns `.extab` or it
+    does not, and CodeWarrior only emits exception tables with
+    `-Cpp_exceptions on`.  Compiling everything with exceptions on therefore
+    makes every unit that has no `.extab` fail the *section* comparison, which is
+    reported as "relocations differ" and sends the whole lane chasing a phantom.
+    So the flag follows the retail object.
+    """
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+
+    rows: list[dict] = []
+
+    def one(src: Path) -> dict:
+        stem = src.stem
+        module, _, unit = stem.partition("__")
+        if not unit:
+            module, unit = "main", stem
+        retail = M.unit_paths(module, unit)["retail"]
+        has_extab = bool(M.section_bytes(retail).get("extab")) if retail.is_file() else True
+        flags = list(args.flag or ["-O4,p"])
+        if not any(f.startswith("-Cpp_exceptions") for f in flags):
+            flags = ["-Cpp_exceptions", "on" if has_extab else "off"] + flags
+        try:
+            out = prepare_candidate(f"{module}:{unit}", str(src), args.compiler, flags)
+        except Exception as exc:  # noqa: BLE001 - a bad row is data
+            return {"unit": unit, "module": module, "src": str(src), "ok": False,
+                    "pct": 0.0, "why": f"{type(exc).__name__}: {exc}"}
+        if not out.get("built"):
+            return {"unit": unit, "module": module, "src": str(src), "ok": False,
+                    "pct": 0.0, "why": (out.get("error") or "").strip().splitlines()[-1:] or "no build"}
+        sc = out["score"]
+        return {"unit": unit, "module": module, "src": str(src), "ok": bool(sc.get("ok")),
+                "pct": sc.get("pct", 0.0), "sections": sc.get("sections", {}),
+                "why": sc.get("why", ""), "flags": flags, "compiler": out.get("compiler")}
+
+    with ThreadPoolExecutor(max_workers=args.jobs) as ex:
+        rows = list(ex.map(one, jobs))
+    ok = [r for r in rows if r["ok"]]
+    exact_text = [r for r in rows if r["pct"] == 100.0]
+    print(f"scored {len(rows)}: {len(exact_text)} text-exact, {len(ok)} fully exact")
+    if args.db:
+        con = sqlite3.connect(args.db)
+        con.execute("create table if not exists lift_score_cpp ("
+                    "ts real, unit text primary key, module text, src text, ok int,"
+                    " pct real, sections text, why text)")
+        con.executemany(
+            "insert or replace into lift_score_cpp values (?,?,?,?,?,?,?,?)",
+            [(time.time(), r["unit"], r["module"], r["src"], int(r["ok"]), r["pct"],
+              str(r.get("sections", "")), str(r.get("why", ""))) for r in rows])
+        con.commit()
+        con.close()
+    manifest = Path(args.manifest or (Path(args.out) / "manifest.json"))
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(
+        [{"module": r["module"], "unit": r["unit"], "src": r["src"],
+          "compiler": r.get("compiler") or args.compiler, "flags": r.get("flags")}
+         for r in ok], indent=1) + "\n")
+    print(f"manifest: {manifest} ({len(ok)} units)")
+    for r in rows:
+        if not r["ok"] and r["pct"] == 100.0:
+            print(f"  text-exact-not-clean {r['module']}:{r['unit']} {r['why']}")
+    return 0 if ok else 1
 
 
 def main(argv: list[str]) -> int:
@@ -1431,6 +2075,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--survey", action="store_true",
                     help="compile only; no repair. Records the diagnostic class of every "
                          "failure, which is how the rule list is ranked.")
+    ap.add_argument("--manifest", default="")
+    ap.add_argument("--score", action="store_true",
+                    help="score the repaired directory against retail and write the "
+                         "install manifest (extab decides -Cpp_exceptions)")
     ap.add_argument("--rank", action="store_true",
                     help="rank residual failures by normalised diagnostic text and the "
                          "line it points at; run it on a repaired output directory.")
@@ -1457,6 +2105,8 @@ def main(argv: list[str]) -> int:
         return survey(jobs, out, args)
     if args.rank:
         return rank(jobs, args)
+    if args.score:
+        return score_dir(jobs, args)
 
     t0 = time.time()
     results = []

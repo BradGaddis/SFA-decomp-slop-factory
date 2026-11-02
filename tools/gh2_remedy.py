@@ -29,6 +29,7 @@ Nothing here installs or scores; `gh2_atlas.py` drives it.
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -60,7 +61,16 @@ TYPE_MAP = {
     "undefined": "u8",
     "uint3": "u32",
     "int3": "s32",
-    "code": "void (*)()",
+    "code": "code_t",
+    "ulonglong": "u64",
+    "longlong": "s64",
+    "ulong": "u32",
+    "ushort": "u16",
+    "uchar": "u8",
+    "uint": "u32",
+    "byte": "u8",
+    "ushort3": "u16",
+    "wword": "u32",
 }
 
 _OBJ_CACHE: list[dict] | None = None
@@ -100,7 +110,7 @@ def _load_objects() -> list[dict]:
 
 
 DATA_TYPE = {"float": "f32", "double": "f64", "byte": "u8",
-             "2byte": "u16", "4byte": "u32", "string": "u8"}
+             "2byte": "u16", "4byte": "u32", "string": "u8[]"}
 
 
 def hint_type(name: str) -> str | None:
@@ -144,6 +154,27 @@ SDA_DEREF = re.compile(r"\*\s*\(\s*([A-Za-z_][\w ]*\*)\s*\)\s*\(\s*(unaff_r(?:13
 SDA_BARE = re.compile(r"\(\s*(unaff_r(?:13|2))\s*\+\s*(" + CONST + r")\s*\)")
 DAT_ADDR = re.compile(r"\b(_?DAT_([0-9a-fA-F]{8}))\b")
 FUN_ADDR = re.compile(r"\b(FUN_([0-9a-fA-F]{8}))\b")
+NAMED_ADDR = re.compile(r"\b([A-Za-z_]\w*_([0-9a-fA-F]{8}))\b")
+FOLD_T = (r"(u8|u16|u32|u64|s8|s16|s32|s64|int|uint|short|ushort|char|uchar"
+          r"|long|ulong|float|double)")
+FOLD = re.compile(r"\*\s*\(\s*" + FOLD_T + r"\s*\*\s*\)\s*\(\s*\(u8 \*\)\s*&\s*(\w+)\s*\)")
+FOLD_BARE = re.compile(r"\*\s*\(\s*" + FOLD_T + r"\s*\*\s*\)\s*\(u8 \*\)\s*&\s*(\w+)\b")
+
+WIDTH = {"u8": 1, "s8": 1, "char": 1, "uchar": 1,
+         "u16": 2, "s16": 2, "short": 2, "ushort": 2,
+         "u32": 4, "s32": 4, "int": 4, "uint": 4, "long": 4, "ulong": 4,
+         "float": 4, "f32": 4,
+         "u64": 8, "s64": 8, "double": 8, "f64": 8}
+IDX = r"(?:\*\([^()]*\)\s*\([^()]*\)|\w+)"
+DISP_INDEX = re.compile(
+    r"\*\s*\(\s*(?P<t>u8|u16|u32|u64|s8|s16|s32|s64|int|uint|short|ushort|char|uchar|long|ulong|float|double|f32|f64)"
+    r"\s*\*\s*\)\s*\(\s*(?P<base>[^()]*(?:\([^()]*\)[^()]*)*?)\s*\+\s*(?P<idx>" + IDX +
+    r")\s*\*\s*(?P<scale>\d+)\s*\)")
+DISP_INDEX2 = re.compile(
+    r"\*\s*\(\s*(?P<t>u8|u16|u32|u64|s8|s16|s32|s64|int|uint|short|ushort|char|uchar|long|ulong|float|double|f32|f64)"
+    r"\s*\*\s*\)\s*\(\s*(?P<base>[^()]*(?:\([^()]*\)[^()]*)*?)\s*\+\s*(?P<idx>" + IDX +
+    r")\s*\*\s*(?P<scale>\d+)\s*\+\s*(?P<k>[0-9a-fA-Fx]+)\s*\)")
+NEG_CMP = re.compile(r"-1\s*<\s*(\(?[\w\[\]. \t+*()-]{1,60}?\)?)\s*(?=[&|;)]|$)")
 WARN = re.compile(r"/\* WARNING:.*?\*/\s*", re.S)
 
 
@@ -164,6 +195,7 @@ class Repair:
         self.func_names = func_names
         self.decls: dict[str, str] = {}
         self.rules: dict[str, int] = {}
+        self.fold = os.environ.get("GH2_FOLD", "1") != "0"
 
     def hit(self, rule: str, n: int = 1) -> None:
         self.rules[rule] = self.rules.get(rule, 0) + n
@@ -254,22 +286,136 @@ class Repair:
 
         self.body = FUN_ADDR.sub(sub, self.body)
 
+    # -- Ghidra's invented data names ------------------------------------
+    def _named_addr(self) -> None:
+        """`s_Devkit_set_to____ld_8021c5b0` carries its own address.
+
+        Ghidra names an anonymous datum from its contents plus the address when
+        it has no symbol; the split sometimes has no label either, but the
+        address still names the enclosing object, which is what the retail
+        relocation uses.
+        """
+        def sub(m: re.Match) -> str:
+            tok, hexs = m.group(1), m.group(2)
+            r = resolve(int(hexs, 16))
+            if not r:
+                return tok
+            name, delta = r
+            if name == tok:
+                return tok
+            self.decls.setdefault(name, hint_type(name) or "u8")
+            self.hit("named-addr")
+            return f"((u8 *)&{name}" + (f" + 0x{delta:x}" if delta else "") + ")"
+
+        self.body = NAMED_ADDR.sub(sub, self.body)
+
+    # -- displacement addressing -----------------------------------------
+    def _disp_index(self) -> None:
+        """`*(T *)(base + K + i * sizeof(T))` -> `((T *)(base + K))[i]`.
+
+        mwcc will not fold the constant into a store displacement while the
+        whole address is one integer sum: it materialises `i*4 + K` and uses an
+        indexed store (`stwx`).  Writing the constant as part of the base and
+        the index as an array subscript produces retail's `add` +
+        `stw rX,K(r3)` instead.  The address is identical; only the spelling of
+        the same expression changes.
+        """
+        def sub(m: re.Match) -> str:
+            ty, base, idx, scale = (m.group(g) for g in ("t", "base", "idx", "scale"))
+            if WIDTH.get(ty) != int(scale):
+                return m.group(0)
+            self.hit("disp-index")
+            return f"(({ty} *)({base}))[{idx}]"
+
+        self.body = DISP_INDEX.sub(sub, self.body)
+
+        def sub2(m: re.Match) -> str:
+            ty, base, idx, scale, k = (m.group(g) for g in ("t", "base", "idx", "scale", "k"))
+            if WIDTH.get(ty) != int(scale):
+                return m.group(0)
+            self.hit("disp-index2")
+            return f"(({ty} *)({base} + {k}))[{idx}]"
+
+        self.body = DISP_INDEX2.sub(sub2, self.body)
+
+    # -- comparison spelling ---------------------------------------------
+    def _cmp(self) -> None:
+        """`-1 < x` -> `0 <= x`: the same test, but the compare retail emits.
+
+        Ghidra normalises `if (x >= 0)` into `if (-1 < x)`; mwcc then compares
+        against -1 (`cmpwi r3,-1`) where the retail object compares against 0
+        (`cmpwi r3,0`).  Both branches are right; only one is the retail byte.
+        """
+        def neg(m: re.Match) -> str:
+            self.hit("neg-cmp")
+            return f"0 <= {m.group(1).strip()}"
+
+        before = self.body
+        self.body = NEG_CMP.sub(neg, self.body)
+        if self.body == before:
+            self.body = before
+
+    # -- redundant access casts ------------------------------------------
+    def _fold(self) -> None:
+        """`*(int *)(u8 *)&lbl` where `lbl` is a 4-byte object -> `lbl`.
+
+        Ghidra re-types every access from its own inference, so a signed compare
+        on an unsigned global comes out as `cmpwi` where retail has `cmplwi`.
+        When the access is the whole object, the split's own declaration is the
+        better type: dropping the cast restores the unsigned comparison and is
+        bit-identical for every other use.
+        """
+        width = {"u8": 8, "s8": 8, "char": 8, "uchar": 8,
+                 "u16": 16, "s16": 16, "short": 16, "ushort": 16,
+                 "u32": 32, "s32": 32, "int": 32, "uint": 32,
+                 "long": 32, "ulong": 32,
+                 "u64": 64, "s64": 64, "float": 32, "double": 64, "f32": 32, "f64": 64}
+
+        def sub(m: re.Match) -> str:
+            ty, name = m.group(1), m.group(2)
+            decl = hint_type(name)
+            if not decl or decl.endswith("[]"):
+                return m.group(0)
+            if width.get(ty) != width.get(decl):
+                return m.group(0)
+            self.hit("deref-fold")
+            return name
+
+        self.body = FOLD.sub(sub, self.body)
+        self.body = FOLD_BARE.sub(sub, self.body)
+
     # -- spelling --------------------------------------------------------
     def _types(self) -> None:
         before = self.body
-        self.body = self.body.replace("code *", "void (*)()")
         for g, p in TYPE_MAP.items():
             self.body = re.sub(rf"\b{g}\b", p, self.body)
         if self.body != before:
             self.hit("type-name")
 
-    def run(self) -> tuple[str, str]:
+    def run(self) -> tuple[str, dict[str, str]]:
         self._sda()
         self._dat()
+        self._named_addr()
         self._fun()
+        if self.fold:
+            self._fold()
+            self._disp_index()
+            self._cmp()
         self._types()
-        decls = "\n".join(f"extern {ty} {name};" for name, ty in sorted(self.decls.items()))
-        return self.body, decls
+        return self.body, self.decls
+
+
+def decl_lines(decls: dict[str, str]) -> list[str]:
+    """Emit the extern block; `u8[]` means "array of" and moves the brackets."""
+    out = []
+    for name, ty in sorted(decls.items()):
+        if ty.endswith("[]"):
+            out.append(f"extern {ty[:-2]} {name}[];")
+        elif ty == "@fn":
+            out.append(f"extern u32 {name}();")
+        else:
+            out.append(f"extern {ty} {name};")
+    return out
 
 
 def try_recover_sda(probe: list[tuple[int, int, str]]) -> dict[str, int]:

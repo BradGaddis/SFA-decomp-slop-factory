@@ -112,37 +112,90 @@ def callee_prototypes(body: str, names: set[str]) -> str:
 
 
 PREAMBLE = '#include "types.h"\n'
+GHIDRA_TYPES = """\
+typedef unsigned int size_t;
+typedef int ssize_t;
+typedef int ptrdiff_t;
+typedef int intptr_t;
+typedef unsigned int uintptr_t;
+typedef signed char int8_t;
+typedef unsigned char uint8_t;
+typedef signed short int16_t;
+typedef unsigned short uint16_t;
+typedef signed int int32_t;
+typedef unsigned int uint32_t;
+typedef signed long long int64_t;
+typedef unsigned long long uint64_t;
+typedef int bool;
+typedef void (*code_t)();
+#define true 1
+#define false 0
+"""
 
 
 def assemble(unit: str, bodies: list[tuple[int, str]], names: dict[int, str]) -> str:
     chunks, decls, callees = [], {}, set()
     defined = {names[a] for a, _ in bodies if a in names}
+    known = set(names.values())
     for addr, body in bodies:
         rep = R.Repair(body, names)
         text, d = rep.run()
-        for line in d.splitlines():
-            if line.startswith("extern "):
-                parts = line.split()
-                decls[parts[2].rstrip(";")] = parts[1]
+        decls.update(d)
         for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", text):
-            if m.group(1) not in KEYWORDS:
+            if m.group(1) in known:
                 callees.add(m.group(1))
         chunks.append(text)
     joined = "\n".join(chunks)
-    # Ghidra's raw import already carries the split's names for globals it could
-    # seed; they need declarations just like the ones this repair introduced.
+    # Ghidra's raw import already carries the split's names for globals,
+    # functions and strings it could seed; they need declarations just like the
+    # ones this repair introduced.
     for ident in set(re.findall(r"\b([A-Za-z_]\w*)\b", joined)):
         if ident in decls or ident in defined or ident in callees:
+            continue
+        if ident in known:
+            decls[ident] = "@fn"
+            callees.add(ident)
             continue
         ty = R.hint_type(ident)
         if ty:
             decls[ident] = ty
-    head = [PREAMBLE]
-    head += [f"extern {ty} {n};" for n, ty in sorted(decls.items())]
+    head = [PREAMBLE, GHIDRA_TYPES]
+    head += R.decl_lines(decls)
     protos = callee_prototypes(joined, callees - defined)
     if protos:
         head.append(protos)
     return "\n".join(head) + "\n" + joined + "\n"
+
+
+def derive_extab_pairs(obj: Path, retail: Path) -> list[str] | None:
+    """Positional map from a candidate's local @N extab symbols to retail's names.
+
+    The installer derives this itself at install time; measuring without the
+    same rewrite marks every unit that owns an exception table as
+    reloc-different, which is a tool artefact, not a body defect.
+    """
+    tr, cr = M.relocations(retail), M.relocations(obj)
+    pairs = []
+    for section in ("extab", "extabindex"):
+        a = [line.split()[-1].split("+")[0] for line in tr.get(section, [])]
+        b = [line.split()[-1].split("+")[0] for line in cr.get(section, [])]
+        if len(a) != len(b):
+            return None
+        for want, have in zip(a, b):
+            if want == have:
+                continue
+            if re.fullmatch(r"@\w+", have) and want.startswith("@et"):
+                pairs.append(f"{have}={want}")
+            else:
+                return None
+    return pairs or None
+
+
+def fix_extab(module: str, unit: str, obj: Path, retail: Path) -> None:
+    pairs = derive_extab_pairs(obj, retail) or M.extab_rename_pairs(module, unit, obj)
+    if pairs:
+        subprocess.run([sys.executable, str(ROOT / "tools" / "extab_rename.py"),
+                        str(obj), *pairs], capture_output=True, check=False)
 
 
 def score_unit(job: dict) -> dict:
@@ -150,7 +203,7 @@ def score_unit(job: dict) -> dict:
     paths = M.unit_paths(module, unit)
     retail = paths["retail"]
     src = job["src"]
-    obj = Path(job["out"]) / (unit + ".o")
+    obj = Path(job["out"]) / (unit + "." + job.get("variant", "src") + ".o")
     row = {"module": module, "unit": unit, "src": str(src),
            "bytes": job["bytes"], "m2c_pct": job["m2c_pct"],
            "nfuncs": job["nfuncs"], "nhave": job["nhave"],
@@ -169,6 +222,9 @@ def score_unit(job: dict) -> dict:
                    err=(log.strip().splitlines() or ["?"])[-1][:300])
         return row
     sc = M.score(module, unit, obj, retail)
+    if not sc.get("reloc_equal"):
+        fix_extab(module, unit.split(":")[-1], obj, retail)
+        sc = M.score(module, unit, obj, retail)
     row.update(built=1, ok=int(bool(sc.get("ok"))),
                gh_pct=float(sc.get("pct") or 0.0),
                reloc=sc.get("reloc_equal"), extra=sc.get("extra_sections"))
@@ -184,9 +240,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--only", default="", help="comma-separated unit names")
+    ap.add_argument("--calibrate", type=int, default=0,
+                    help="score N already-matched units instead: a repair that "
+                         "cannot reproduce a known-exact unit is broken")
     a = ap.parse_args(argv)
     out = Path(a.out)
     (out / "src").mkdir(parents=True, exist_ok=True)
+    (out / "src_nofold").mkdir(parents=True, exist_ok=True)
     (out / "obj").mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MWCC_TMP", str(out / "tmp"))
 
@@ -195,11 +255,14 @@ def main(argv: list[str]) -> int:
     names = func_names()
 
     conn = connect()
+    where = "u.status='matched'" if a.calibrate else "u.status!='matched'"
     rows = list(conn.execute(
         "SELECT u.name, u.functions, u.text_size, wa.bytes, wa.best_pct "
         "FROM unit u LEFT JOIN wall_atlas_unit wa "
         "  ON wa.module=u.module AND wa.unit=u.name "
-        "WHERE u.module=? AND u.status!='matched' ORDER BY u.name", (a.module,)))
+        f"WHERE u.module=? AND {where} ORDER BY u.name", (a.module,)))
+    if a.calibrate:
+        rows = [r for r in rows if r[2] <= 400][: a.calibrate]
     fnrows: dict[str, list[int]] = {}
     for unit, addr in conn.execute(
             "SELECT unit, address FROM function WHERE module=? ORDER BY address", (a.module,)):
@@ -221,28 +284,45 @@ def main(argv: list[str]) -> int:
           f"{sum(1 for j in jobs if j['bodies'])} have Ghidra bodies", flush=True)
 
     for j in jobs:
-        src = out / "src" / (j["unit"] + ".c")
-        if j["bodies"]:
-            src.write_text(assemble(j["unit"], j["bodies"], names))
-        j["src"] = out / "fixed" / (j["unit"] + ".c")
+        for variant, fold in (("src", "1"), ("src_nofold", "0")):
+            src = out / variant / (j["unit"] + ".c")
+            if j["bodies"]:
+                os.environ["GH2_FOLD"] = fold
+                src.write_text(assemble(j["unit"], j["bodies"], names))
+            j.setdefault("srcs", {})[variant] = out / variant.replace("src", "fixed") / (j["unit"] + ".c")
+    os.environ["GH2_FOLD"] = "1"
 
     # Ghidra's bodies need the same diagnostic-driven scaffold pass m2c's do:
     # a Ghidra TU routinely has ten errors (its own types, unknown globals,
     # unprototyped callees), and mwcc aborts before any of it is measurable.
-    subprocess.run([sys.executable, str(ROOT / "tools" / "lift_scaffold.py"),
-                    "--dir", str(out / "src"), "--out", str(out / "fixed"),
-                    "--jobs", str(a.jobs), "--quiet"],
-                   cwd=ROOT, check=False)
+    for variant in ("src", "src_nofold"):
+        subprocess.run([sys.executable, str(ROOT / "tools" / "lift_scaffold.py"),
+                        "--dir", str(out / variant), "--out", str(out / variant.replace("src", "fixed")),
+                        "--jobs", str(a.jobs), "--quiet"],
+                       cwd=ROOT, check=False)
 
     t0 = time.time()
+    tasks = []
+    for j in jobs:
+        for variant, src in j["srcs"].items():
+            tasks.append({**j, "src": src, "variant": variant})
     results = []
     with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
-        for i, row in enumerate(pool.map(score_unit, jobs), 1):
+        for i, row in enumerate(pool.map(score_unit, tasks), 1):
             results.append(row)
-            if i % 100 == 0:
+            if i % 200 == 0:
                 el = time.time() - t0
-                print(f"  {i}/{len(jobs)}  {el:.0f}s  "
+                print(f"  {i}/{len(tasks)}  {el:.0f}s  "
                       f"({el / i:.2f}s/unit)", flush=True)
+    # Keep the better spelling per unit: which of Ghidra's access casts to keep
+    # is not decidable from the source alone, only from the bytes it produces.
+    best: dict[str, dict] = {}
+    for r in results:
+        cur = best.get(r["unit"])
+        key = lambda x: (x.get("built") or 0, x.get("gh_pct") or 0.0)
+        if cur is None or key(r) > key(cur):
+            best[r["unit"]] = r
+    results = list(best.values())
     conn.executemany(
         "INSERT OR REPLACE INTO gh2_atlas VALUES "
         "(:module,:unit,:bytes,:m2c_pct,:gh_pct,:delta,:built,:ok,:reloc,:extra,"

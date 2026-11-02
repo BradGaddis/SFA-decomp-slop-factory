@@ -1037,7 +1037,14 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # configure.py has to run before the per-object compile check: a source that was just staged
     # is unknown to the *previous* build.ninja, and ninja answers "no work to do" for a path it
     # has no rule for, so the check below would pass over an object that will never be built.
-    if configure_needed():
+    # A staging chunk that is not going to gate itself does not need configure or a ninja
+    # of its own objects: the final chunk configures once and the gate compiles everything
+    # that was staged. Doing both per chunk cost ~8 minutes each on a 15-unit chunk, which is
+    # the difference between a drain that takes an hour and one that takes minutes.
+    staging_only = os.environ.get("SFA_SKIP_GATE") == "1"
+    if staging_only:
+        print("  stage: configure and object build deferred to the final chunk", flush=True)
+    elif configure_needed():
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
     # Compile the staged units before the gate. A source that does not compile under the real
     # build (a header conflict, a missing include the unit's flags do not carry) otherwise costs a
@@ -1051,7 +1058,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         target = f"build/{VERSION}/{sub}/{stem}.o"
         obj_targets.append(target)
         by_target[target] = u
-    if obj_targets:
+    if obj_targets and not staging_only:
         p_obj = subprocess.run(["ninja", *obj_targets], cwd=ROOT, capture_output=True,
                                text=True, timeout=300)
         if p_obj.returncode != 0:
