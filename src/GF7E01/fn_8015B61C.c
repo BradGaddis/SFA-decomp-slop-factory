@@ -3,6 +3,10 @@
 #include <dolphin/os.h>
 
 #include "__gx.h"
+
+// The split names this unit after the retail symbol, which is the same function
+// stripped of its SDK name; the shim gives the definition the name the link expects.
+#define GXInitFogAdjTable fn_8015B61C
 #if 0 /* other TU members */
 
 
