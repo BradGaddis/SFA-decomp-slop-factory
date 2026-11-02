@@ -38,8 +38,16 @@
  "OSGetTime": [
   "OSGetTime"
  ],
+ "OSMemory": [
+  "Config24MB",
+  "Config48MB",
+  "RealMode"
+ ],
  "OSRestoreInterrupts": [
   "*"
+ ],
+ "OSSync": [
+  "SystemCallVector"
  ],
  "PPCArch": [
   "*"

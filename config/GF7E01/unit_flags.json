@@ -315,7 +315,75 @@
   "-cwd",
   "source"
  ],
+ "OSMemory": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
  "OSMessage": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
+ "OSReboot": [
   "-nodefaults",
   "-proc",
   "gekko",
@@ -4665,6 +4733,9 @@
  "fn_80155020": [
   "-O4,p"
  ],
+ "fn_80159B4C": [
+  "-O4,p"
+ ],
  "fn_8015ADB0": [
   "-O4,p"
  ],
@@ -4685,6 +4756,11 @@
  ],
  "fn_8015B408": [
   "-O4,p"
+ ],
+ "fn_8015B61C": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
  ],
  "fn_8015B7CC": [
   "-O4,p"
@@ -5602,6 +5678,13 @@
  ],
  "m0:fn_4_1C54": [
   "-O4,p"
+ ],
+ "m0:fn_4_1CC0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m0:fn_4_2EC0": [
   "-O4,p"
@@ -10090,6 +10173,14 @@
   "-O4,p",
   "-opt",
   "nopeephole"
+ ],
+ "main:fn_80159B4C": [
+  "-O4,p"
+ ],
+ "main:fn_8015B61C": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
  ],
  "main:fn_8015BF18": [
   "-O4,p",

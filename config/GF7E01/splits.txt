@@ -562,6 +562,9 @@ OSAlloc:
 OSArena:
 	.text       start:0x8012EDE4 end:0x8012EE30
 
+OSAudioSystem:
+	.text       start:0x8012EE30 end:0x8012F0C4
+
 gap_8012F0C4:
 	.text       start:0x8012F0C4 end:0x8012F528
 
@@ -689,8 +692,32 @@ __OSModuleInit:
 OSMessage:
 	.text       start:0x80134044 end:0x80134248
 
+OSMemory:
+	.text       start:0x80134248 end:0x80134520
+
+gap_80134520:
+	.text       start:0x80134520 end:0x80134590
+
+OSReboot:
+	.text       start:0x80134590 end:0x80134614
+
+OSReset:
+	.text       start:0x80134614 end:0x80134A98
+
+OSResetSW:
+	.text       start:0x80134A98 end:0x80134E24
+
+OSRtc:
+	.text       start:0x80134E24 end:0x80135B44
+
 OSStopwatch:
 	.text       start:0x80135B44 end:0x80135C1C
+
+OSSync:
+	.text       start:0x80135C1C end:0x80135CA0
+
+gap_80135CA0:
+	.text       start:0x80135CA0 end:0x80136FA8
 
 OSGetTime:
 	.text       start:0x80136FA8 end:0x80136FC0
@@ -8839,28 +8866,3 @@ fn_80200828:
 
 Hu_IsStub:
 	.text       start:0x80200AC0 end:0x80200AC8
-
-# --- sdk carve (tools/sdk_carve.py) ---
-OSMemory:
-	.text       start:0x80134248 end:0x80134520
-
-gap_80134520:
-	.text       start:0x80134520 end:0x80134590
-
-OSReboot:
-	.text       start:0x80134590 end:0x80134614
-
-OSReset:
-	.text       start:0x80134614 end:0x80134A98
-
-OSResetSW:
-	.text       start:0x80134A98 end:0x80134E24
-
-OSRtc:
-	.text       start:0x80134E24 end:0x80135B44
-
-OSSync:
-	.text       start:0x80135C1C end:0x80135CA0
-
-gap_80135CA0:
-	.text       start:0x80135CA0 end:0x80136FA8
