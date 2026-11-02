@@ -51,7 +51,6 @@ FLAGSETS: dict[str, list[str]] = {
     "nocse": ["-O4,p", "-opt", "nocse"],
     "nopeep": ["-O4,p", "-opt", "nopeephole"],
     "nosched": ["-O4,p", "-opt", "noschedule"],
-    "noglobal": ["-O4,p", "-opt", "noglobal"],
     "lmw_off": ["-O4,p", "-use_lmw_stmw", "off"],
     "noinline": ["-O4,p", "-inline", "off"],
 }

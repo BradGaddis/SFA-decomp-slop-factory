@@ -102,8 +102,9 @@ def stage(units: list[dict], check: bool) -> list[str]:
             for key in keys:
                 flags[key] = u["flags"]
         if u.get("post"):
+            fixed = _post_paths(u["post"], module if module not in ("", "main") else "", stem)
             for key in keys:
-                post[key] = u["post"]
+                post[key] = fixed
         if check:
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -133,6 +134,23 @@ def stage(units: list[dict], check: bool) -> list[str]:
 
 
 LOCAL_SYM = __import__("re").compile(r"^@\d+$")
+
+
+def _post_paths(cmd: str, module: str, stem: str) -> str:
+    """Point a manifest's post command at the object the build actually produces.
+
+    A wave verifies its candidate at build/scratch/verify/<module>__<stem>.o and then writes a
+    post that names the *installed* object path (build/GF7E01/m7/_prolog.o). The builder emits
+    build/GF7E01/m7/src/_prolog.o, so reloc_target_alias.py ran during the gate and reported
+    "missing object" - a full rebuild to learn that a string was wrong.
+    """
+    sub = f"{module}/src" if module else "src"
+    correct = f"build/{VERSION}/{sub}/{stem}.o"
+    wrong = ([f"build/{VERSION}/{module}/{stem}.o"] if module else []) + [f"build/{VERSION}/{stem}.o"]
+    for w in wrong:
+        if w != correct:
+            cmd = cmd.replace(w, correct)
+    return cmd
 
 
 def unit_ext(src: Path) -> str:
@@ -530,7 +548,11 @@ def build_jobs(ceiling: int = 8) -> int:
     avail = _available_gb()
     if avail < 0:
         return min(4, ceiling)
-    jobs = int(avail / 1.5)
+    # 1.5 GB per job was pessimistic by an order of magnitude: one mwcc peaks well under
+    # 200 MB, so with 2.2 GB available the old formula asked ninja for a single job, and a
+    # 4,285-edge rebuild at one job is the difference between a four-minute gate and an hour.
+    # Keep a desktop's worth of headroom (0.8 GB) and budget 0.35 GB per job.
+    jobs = int((avail - 0.8) / 0.35)
     return max(1, min(ceiling, jobs))
 
 
