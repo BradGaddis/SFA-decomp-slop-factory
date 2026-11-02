@@ -1229,6 +1229,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         return [], False
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
+    print(f"  batch: {len(units)} staged, {len(verified)} verified, {len(dropped)} refused", flush=True)
     if dropped:
         unstage(dropped)
     if not verified:
@@ -1332,7 +1333,27 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         ninja = (ROOT / "build.ninja").read_text(errors="replace")
         absent = [t for t in obj_targets if f"build {t}:" not in ninja]
     else:
-        absent = [t for t in obj_targets if not (ROOT / t).is_file()]
+        def _absent() -> list[str]:
+        if staging_only:
+            ninja_text = (ROOT / "build.ninja").read_text(errors="replace")
+            return [t for t in obj_targets if f"build {t}:" not in ninja_text]
+        return [t for t in obj_targets if not (ROOT / t).is_file()]
+
+    absent = _absent()
+    if absent:
+        # Self-healing: a target with no rule and no source cannot be a unit problem - the source
+        # was staged a few lines above. Re-stage exactly those and configure once more, then judge.
+        # This is not a guess about why a source vanished; it is the check making its own premise
+        # true before it reports a 40-unit chunk as unschedulable.
+        retry = [by_target[t] for t in absent if t in by_target]
+        if retry:
+            print(f"  schedule check: {len(absent)} target(s) unscheduled, re-staging "
+                  f"{len(retry)} and configuring again", flush=True)
+            problems = stage(retry, False)
+            for p_ in problems:
+                print("  " + p_, flush=True)
+            _must([sys.executable, "configure.py"], "configure.py (retry)")
+            absent = _absent()
     for target in absent:
         hit = by_target[target]
         print(f"  drop {hit['unit']}: configure.py did not schedule {target} - "
@@ -1651,6 +1672,7 @@ def main(argv: list[str]) -> int:
     units = reject_asm(units)
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
+    print(f"  batch: {len(units)} staged, {len(verified)} verified, {len(dropped)} refused", flush=True)
     if dropped:
         unstage(dropped)
     units = verified
