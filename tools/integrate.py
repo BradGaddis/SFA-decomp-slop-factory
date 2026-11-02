@@ -314,6 +314,11 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
         print(line, flush=True)
         logs.append(line)
         if res["drops"]:
+            # Also on stdout: the reasons were going only to drain.log, so anyone watching the
+            # drain process saw counters and had to open a second file to learn why 8 of 40
+            # units were refused.
+            for d in res["drops"][:20]:
+                print("    " + d, flush=True)
             logs.append("\n".join(res["drops"][:20]))
         logs.append(res["tail"])
         # Written per chunk: a drain that takes an hour must be observable while it runs,

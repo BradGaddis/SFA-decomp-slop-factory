@@ -4,10 +4,17 @@
 Every matching wave re-discovers the same compiler walls. This tool aggregates the
 per-unit measurements already in scratch/data/project.db, re-compiles the best
 recorded candidate for each unmatched unit (one-unit compiles are cheap; the
-whole-image build is not), decodes the residual instruction by instruction, and
-labels each unit with a named wall plus the row that proves it. It then ranks the
-unmatched units by expected value = bytes x probability of closing, where the
-probability comes from the measured residual, not from a guess.
+whole-image build is not) through the same chain `install_units.verify` uses --
+`match.build_like_install`, the module's addressing mode, and the registered post
+chain -- decodes the residual instruction by instruction, and labels each unit with a
+named wall plus the row that proves it. It then ranks the unmatched units by expected
+value = bytes x probability of closing, where the probability comes from the measured
+residual, not from a guess.
+
+`best_pct` is the **positional** score `match.score` publishes: a word counts only when
+the same word sits at the same byte offset in retail. It used to be difflib's equal-word
+share, which credits a word that moved, and that inflated 89% of rows by 5 points or
+more (tools/atlas_truth.py measures the delta and keeps the old claim as the finding).
 
 Read-only with respect to source; the only writes are new tables
 (wall_atlas, wall_atlas_unit, atlas_queue) and one finding row.
