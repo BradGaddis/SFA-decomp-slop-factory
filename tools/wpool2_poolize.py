@@ -131,7 +131,7 @@ def poolize(text: str) -> str:
                                     text, re.M)))
     for s in scalars:
         text = re.sub(rf"^__declspec\(section \"\.data\"\) extern f32 {s};",
-                      f"extern const f32 {s}[];", text, flags=re.M)
+                      f"extern f32 {s}[];", text, flags=re.M)
         text = re.sub(rf"\(f32\) {s}\b", f"{s}[0]", text)
     # A scalar rodata symbol used without a cast (m2c emits `x = lbl_...;`) is still
     # a load from that symbol's address in retail.

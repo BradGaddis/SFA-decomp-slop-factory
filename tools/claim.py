@@ -67,18 +67,18 @@ def _truth(conn) -> dict[tuple[str, str], dict]:
 
 def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
               blocker: str | None, limit: int,
-              allow_overstated: bool = False) -> tuple[list[dict], int]:
+              allow_overstated: bool = False, min_bytes: int = 0) -> tuple[list[dict], int]:
     now = time.time()
     if _has(conn, "wall_atlas_unit"):
         q = ("select a.module, a.unit, a.bytes, a.wall, a.words_off, a.best_pct, a.best_src,"
              " a.best_compiler, a.best_flags, a.first_diff_off, a.retail_insn, a.cand_insn"
              " from wall_atlas_unit a join unit u on u.module=a.module and u.name=a.unit"
-             " where u.status!='matched' and a.bytes<=?"
+             " where u.status!='matched' and a.bytes between ? and ?"
              # A row the atlas flagged, or whose only body is a Metrowerks asm block, is not
              # work: the assembler reproduced retail and install_units rejects the block. tu_c16
              # (8860 B, "100%") topped the queue this way once already.
              " and coalesce(a.mislabel,'')='' and coalesce(a.wall,'')!='asm-block'")
-        params: list = [max_bytes]
+        params: list = [min_bytes, max_bytes]
         # queue_audit.py marks atlas rows that the current split cannot install (unit gone,
         # recorded body defines the wrong symbol). Leasing one of those is a wasted session,
         # so the lease path must honour the mark rather than re-deriving the check.
@@ -102,7 +102,7 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
     else:
         q = ("select q.module, q.unit, q.bytes, q.blocker as wall, null, null, null, null,"
              " null, null, null, null from queue q join unit u"
-             " on u.module=q.module and u.name=q.unit where u.status!='matched' and q.bytes<=?")
+             " on u.module=q.module and u.name=q.unit where u.status!='matched' and q.bytes between ? and ?")
         params = [max_bytes]
         if module:
             q += " and q.module=?"
@@ -119,15 +119,15 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         extra_q = ("select u.module, u.name, u.text_size, coalesce(q.blocker,'text'), null, null,"
                    " null, null, null, null, null, null from unit u"
                    " left join queue q on q.module=u.module and q.unit=u.name"
-                   " where u.status!='matched' and u.text_size>0 and u.text_size<=?"
+                   " where u.status!='matched' and u.text_size between ? and ?"
                    " and not exists (select 1 from wall_atlas_unit a"
                    "   where a.module=u.module and a.unit=u.name)"
                    " order by u.text_size limit ?")
         if module:
             extra_q = extra_q.replace(" order by", " and u.module=? order by")
-            rows_extra = conn.execute(extra_q, (max_bytes, module, limit * 10)).fetchall()
+            rows_extra = conn.execute(extra_q, (min_bytes, max_bytes, module, limit * 10)).fetchall()
         else:
-            rows_extra = conn.execute(extra_q, (max_bytes, limit * 10)).fetchall()
+            rows_extra = conn.execute(extra_q, (min_bytes, max_bytes, limit * 10)).fetchall()
         rows = [r for r in rows_extra if (r[0], r[1]) not in seen]
     truth = _truth(conn)
     refused = 0
@@ -188,10 +188,11 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
 
 
 def next_work(agent: str, n: int, module: str | None, max_bytes: int, wall: str | None,
-              blocker: str | None, allow_overstated: bool = False) -> dict:
+              blocker: str | None, allow_overstated: bool = False,
+              min_bytes: int = 0) -> dict:
     conn = _conn()
     rows, refused = _eligible(conn, module, max_bytes, wall, blocker, n,
-                              allow_overstated)
+                              allow_overstated, min_bytes)
     now = time.time()
     for row in rows:
         conn.execute(
@@ -278,6 +279,9 @@ def main(argv: list[str]) -> int:
     n.add_argument("--n", type=int, default=5)
     n.add_argument("--module", default=None)
     n.add_argument("--max-bytes", type=int, default=4096)
+    # A slice is a band, not just a ceiling: a wave told to work 1,025-2,048 B was handed six
+    # units of 136-440 B that another wave owned, because there was no floor to express.
+    n.add_argument("--min-bytes", type=int, default=0)
     n.add_argument("--wall", default=None)
     n.add_argument("--blocker", default=None)
     n.add_argument("--allow-overstated", action="store_true",
@@ -294,7 +298,7 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "next":
         print(json.dumps(next_work(a.agent, a.n, a.module, a.max_bytes, a.wall, a.blocker,
-                                   a.allow_overstated), indent=1))
+                                   a.allow_overstated, a.min_bytes), indent=1))
         return 0
     if a.cmd == "truth":
         print(json.dumps(truth(a.unit, a.top), indent=1))
