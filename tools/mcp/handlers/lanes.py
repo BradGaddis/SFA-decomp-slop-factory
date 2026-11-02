@@ -134,6 +134,10 @@ LANES = {
     "gh2_sweep": "gh2_sweep.py",            # current Ghidra generation: recipe sweep over repaired bodies
     "gh2_remedy": "gh2_remedy.py",          # current Ghidra generation: mechanical repair
     "gh2_atlas": "gh2_atlas.py",            # current Ghidra generation: population census against m2c
+    # The queue's own gate: every work source is checked against the current split before
+    # a wave trusts it. A drain once installed nothing for 60 already-matched units and
+    # 5 units that no longer existed; this lane is the check that stops that recurring.
+    "queue_audit": "queue_audit.py",
 }
 
 # A lane that writes build objects or the database is not unattended-safe. lane_run takes any

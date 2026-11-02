@@ -61,6 +61,7 @@ CONF = ROOT / "config" / "GF7E01"
 BUILD = ROOT / "build" / "GF7E01"
 NM = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-nm"
 PENDING = ROOT / "build" / "scratch" / "queue" / "pending"
+BATCH = ROOT / "build" / "scratch" / "queue" / "batch.json"
 CACHE_DIR = Path("/var/tmp/w_queue")
 SYM_CACHE = CACHE_DIR / "retail_syms.json"
 
@@ -266,7 +267,8 @@ def classify(module: str, unit: str, src: str | None, known: set, status: dict,
         p = Path(src)
         if not p.is_file():
             return ("source-gone", str(p))
-        return binding(module, unit, src, syms)
+        cls, note = binding(module, unit, src, syms)
+        return (cls or "installable", note)
     return ("installable", "")
 
 
@@ -275,6 +277,27 @@ def manifest_files() -> list[Path]:
     if not PENDING.is_dir():
         return []
     return sorted(PENDING.glob("*.json"))
+
+
+def _manifest_rows(path: Path, source: str) -> list[dict]:
+    out = []
+    try:
+        entries = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        return [dict(source=source, ref=path.name, module="?", unit="?", src=None,
+                     bytes=0, parse_error=f"unreadable manifest: {exc}")]
+    if not isinstance(entries, list):
+        return [dict(source=source, ref=path.name, module="?", unit="?", src=None,
+                     bytes=0, parse_error="manifest is not a list")]
+    for e in entries:
+        if not isinstance(e, dict):
+            out.append(dict(source=source, ref=path.name, module="?", unit="?", src=None,
+                            bytes=0, parse_error="manifest entry is not an object"))
+            continue
+        m, u = norm(str(e.get("unit", "")), e.get("module"))
+        out.append(dict(source=source, ref=path.name, module=m, unit=u,
+                        src=e.get("src"), bytes=0, entry=e))
+    return out
 
 
 def collect(conn: sqlite3.Connection) -> list[dict]:
@@ -296,23 +319,11 @@ def collect(conn: sqlite3.Connection) -> list[dict]:
             rows.append(dict(source="claim", ref=f"{agent}:{st}", module=m, unit=u,
                              src=None, bytes=0))
     for path in manifest_files():
-        try:
-            entries = json.loads(path.read_text())
-        except (OSError, json.JSONDecodeError) as exc:
-            rows.append(dict(source=f"manifest:{path.name}", ref=path.name, module="?",
-                             unit="?", src=None, bytes=0,
-                             parse_error=f"unreadable manifest: {exc}"))
-            continue
-        if not isinstance(entries, list):
-            rows.append(dict(source=f"manifest:{path.name}", ref=path.name, module="?",
-                             unit="?", src=None, bytes=0,
-                             parse_error="manifest is not a list"))
-            continue
-        for e in entries:
-            m, u = norm(str(e.get("unit", "")), e.get("module"))
-            rows.append(dict(source=f"manifest:{path.name}", ref=path.name, module=m,
-                             unit=u, src=e.get("src"), bytes=0,
-                             entry=e))
+        rows.extend(_manifest_rows(path, f"manifest:pending/{path.name}"))
+    # The drain's live aggregate is what actually gets installed, so it is a work source
+    # too. It is read-only here: rewriting a file an install is reading is not an audit.
+    if BATCH.is_file():
+        rows.extend(_manifest_rows(BATCH, "manifest:batch"))
     return rows
 
 
@@ -357,17 +368,23 @@ def write_audit(conn: sqlite3.Connection, rows: list[dict], ts: float) -> None:
 
 
 def histogram(conn: sqlite3.Connection) -> list[dict]:
+    """Aggregate per family so 20+ pending files do not bury the signal."""
+    fam: dict[str, Counter] = {}
+    for source, cls, n, b in conn.execute(
+            "select source,class,rows,bytes from queue_audit"):
+        if source.startswith("manifest:pending/"):
+            family = "manifest:pending"
+        else:
+            family = source
+        e = fam.setdefault(family, Counter())
+        e[cls] += n
+        e["bytes_" + cls] += b
     out = []
-    for source in [r[0] for r in conn.execute(
-            "select distinct source from queue_audit order by source")]:
-        counts = {c: 0 for c in CLASSES}
-        bytes_ = {c: 0 for c in CLASSES}
-        for c, n, b in conn.execute(
-                "select class,rows,bytes from queue_audit where source=?", (source,)):
-            counts[c] = counts.get(c, 0) + n
-            bytes_[c] = bytes_.get(c, 0) + b
-        out.append(dict(source=source, total=sum(counts.values()), **counts,
-                        installable_bytes=bytes_.get("installable", 0)))
+    for family in sorted(fam):
+        e = fam[family]
+        counts = {c: e.get(c, 0) for c in CLASSES}
+        out.append(dict(source=family, total=sum(counts.values()), **counts,
+                        installable_bytes=e.get("bytes_installable", 0)))
     return out
 
 
@@ -437,7 +454,8 @@ def prune(conn: sqlite3.Connection, rows: list[dict], known: set, ts: float) -> 
         keep = []
         for e in entries:
             m, u = norm(str(e.get("unit", "")), e.get("module"))
-            info = bad.get((f"manifest:{path.name}", m, u))
+            source = f"manifest:pending/{path.name}"
+            info = bad.get((source, m, u))
             if not info and (m, u) in known and not status_ok(conn, m, u) \
                     and not is_rot_body(m, u, e.get("src")):
                 keep.append(e)
@@ -446,7 +464,7 @@ def prune(conn: sqlite3.Connection, rows: list[dict], known: set, ts: float) -> 
                 conn.execute(
                     "insert or replace into queue_audit_stale"
                     "(source,module,unit,class,ref,reason,ts) values(?,?,?,?,?,?,?)",
-                    (f"manifest:{path.name}", m, u, cls, path.name,
+                    (source, m, u, cls, path.name,
                      (info or {}).get("note", ""), ts))
         dropped = len(entries) - len(keep)
         counts["manifest_entries_dropped"] += dropped
@@ -462,7 +480,7 @@ def prune(conn: sqlite3.Connection, rows: list[dict], known: set, ts: float) -> 
     # 4. wall_atlas_unit: keep the row (it is evidence), mark it stale so claim/atlas
     #    consumers can refuse it. atlas_queue is derived and is rebuilt by wall_atlas.
     for (source, m, u), r in bad.items():
-        if source in ("queue", "claim"):
+        if source != "wall_atlas_unit":
             continue
         conn.execute(
             "insert or replace into queue_audit_stale(source,module,unit,class,ref,reason,ts)"

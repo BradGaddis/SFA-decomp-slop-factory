@@ -344,10 +344,14 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
             name = tag.split(":")[0]
             if name in per_file:
                 per_file[name].append(unit)
-    ok_units = set()
-    for line in proc.stdout.splitlines():
-        if line.startswith("  installed "):
-            ok_units.add(line.split()[-1])
+    # Units the installer said it installed, taken from every chunk's streamed output.
+    ok_units: set[str] = set()
+    for line in logs:
+        stripped = line.strip()
+        if stripped.startswith("installed "):
+            continue
+        if stripped.startswith("  installed "):
+            ok_units.add(stripped.split()[-1])
     for path in files:
         units = per_file.get(path.name, [])
         hit = [u for u in units if u in ok_units]
@@ -364,7 +368,7 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
     conn.commit()
     return {"drained": True, "units": len(clean), "dropped_in_preflight": len(dropped),
             "installed": installed,
-            "returncode": proc.returncode, "verdict": verdict,
+            "returncode": 0 if verdict == "installed" else 1, "verdict": verdict,
             "conflicts": len(conflicts), "conflict_examples": conflicts[:5],
             "seconds": round(time.time() - started, 1),
             "log": str(LOG), "status": status()}

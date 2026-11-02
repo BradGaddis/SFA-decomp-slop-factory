@@ -860,6 +860,7 @@
        "poolfam_wave",
        "prevsrc_sweep",
        "prior_harvest",
+       "queue_audit",
        "recall_prior",
        "reg_homes",
        "relm_rescore",
