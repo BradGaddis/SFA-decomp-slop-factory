@@ -293,7 +293,7 @@ def cmd_sweep(args) -> int:
         variants = [(Path(args.variant or "lift").name, base)]
         if args.extra_dir:
             for extra in sorted((out / args.extra_dir).glob(f"{unit}*.c")):
-                variants.append((extra.stem, extra))
+                variants.append((extra.parent.name, extra))
         for vname, src in variants:
             for comp in (args.compiler or COMPILERS):
                 for fname, flags in FLAGSETS.items():

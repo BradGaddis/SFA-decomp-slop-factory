@@ -15,7 +15,10 @@
 # fail, it spins at 100% CPU with a 0-byte output for as long as it is left, and every
 # lane that waits for the gate waits with it. A healthy step is 1-10 s (a whole-image
 # link under three concurrent spinners was measured at 135 s), so a run past
-# SFA_WIBO_TIMEOUT (default 600 s) is a wedge, and the useful thing to do is say so at
+# A whole-image link of ~4,900 objects takes 5-15 minutes on this host and longer when
+# another process holds the memory, so the default ceiling is 1800 s: at 600 s a healthy
+# link was being killed and reported as a wedge, which reddened the gate twice.
+# SFA_WIBO_TIMEOUT (default 1800 s) is a wedge, and the useful thing to do is say so at
 # the step that caused it: ninja then reports FAILED with the object's name and the
 # next check is `tools/comment_fix.py --check <obj>`.
 #
@@ -28,7 +31,7 @@ if [ ! -x "$real" ]; then
     echo "wibo_private: no wibo at $real" >&2
     exit 127
 fi
-limit="${SFA_WIBO_TIMEOUT:-600}"
+limit="${SFA_WIBO_TIMEOUT:-1800}"
 base="${TMPDIR:-/tmp}"
 tmp="$base/wibo.$$.$(date +%s%N)"
 mkdir -p "$tmp" || exit 1
