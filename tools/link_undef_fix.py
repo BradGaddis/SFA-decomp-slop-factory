@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import collections
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -89,11 +90,16 @@ def main(argv: list[str]) -> int:
     for name, who in culprits.items():
         print(f"  {name}: referenced by {', '.join(sorted(set(who))[:4])}")
         for unit in sorted(set(who)):
-            src = ROOT / "src" / VERSION / f"{unit}.c"
-            if src.is_file() and revert:
+            for src in [ROOT / "src" / VERSION / f"{unit}.c",
+                        ROOT / "src" / VERSION / f"{unit}.cp"]:
+                if not src.is_file() or not revert:
+                    continue
+                backup = Path("/tmp/opencode/reverted_sources3")
+                backup.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, backup / src.name)
                 src.unlink()
                 reverted.append(unit)
-                print(f"    reverted {unit}: source removed, split asm provides it again")
+                print(f"    reverted {unit}: source removed (backed up), split asm provides it")
     if revert:
         print(f"link_undef_fix: {len(reverted)} source(s) reverted")
     return 0

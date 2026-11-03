@@ -113,5 +113,7 @@
  "fn_80159878": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "fn_8016B16C": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "m8:fn_11_1720": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
- "__DVDCheckWaitingQueue": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again"
+ "__DVDCheckWaitingQueue": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
+ "GXInit": "its registered data_extern post drops .bss wholesale, so the object references resetFuncRegistered$145 / @267_* and defines neither: 'undefined: resetFuncRegistered$145_803868B4, Referenced from GXInit in GXInit.o'. Needs a per-symbol data_extern, not a section-wide one.",
+ "__GXInitGX": "its registered data_extern post drops .bss wholesale, so the object references resetFuncRegistered$145 / @267_* and defines neither: 'undefined: resetFuncRegistered$145_803868B4, Referenced from GXInit in GXInit.o'. Needs a per-symbol data_extern, not a section-wide one."
 }

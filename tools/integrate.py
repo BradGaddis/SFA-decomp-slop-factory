@@ -345,6 +345,14 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
                          cwd=ROOT, capture_output=True, text=True)
     for line in (dup.stdout or "").splitlines():
         print("  " + line, flush=True)
+    # And the opposite repair: an installed source that references a symbol nothing in the link
+    # defines cannot be linked, and finding it by bisection costs a whole-image link per split.
+    # Such a source is a carve that lost its helpers; reverting it puts the split's assembly back
+    # (byte-exact by construction) and the unit returns to the queue. It is backed up first.
+    und = subprocess.run([sys.executable, "tools/link_undef_fix.py", "--revert"],
+                         cwd=ROOT, capture_output=True, text=True)
+    for line in (und.stdout or "").splitlines():
+        print("  " + line, flush=True)
     files = pending()
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}
