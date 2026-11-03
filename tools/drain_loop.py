@@ -108,10 +108,20 @@ def main(argv: list[str]) -> int:
             print("nothing installable left in the queue", flush=True)
             return 0
         installed, last = run_pass(a.chunk)
-        print(f"pass {n}: installed {installed} unit(s)  [{last}]", flush=True)
-        idle = idle + 1 if installed == 0 else 0
+        after_units, after_bytes = queued_unmatched()
+        print(f"pass {n}: installed {installed} unit(s); queue now "
+              f"{after_units} unit(s) / {after_bytes} B  [{last}]", flush=True)
+        # A pass works from the manifest set it sees at its start; work submitted while it runs is
+        # picked up by the NEXT pass, which is why this loops. So an idle pass is only a reason to
+        # stop when the queue did not grow: two idle passes while a wave keeps submitting would
+        # otherwise quit with fresh work sitting in pending/.
+        if installed == 0 and after_units <= units:
+            idle += 1
+        else:
+            idle = 0
         if idle >= 2:
-            print("two passes installed nothing: stopping so the operator can look", flush=True)
+            print("two passes installed nothing and the queue did not grow: stopping so the "
+                  "operator can look", flush=True)
             return 1
         time.sleep(a.pause)
     print(f"reached {a.max_passes} pass(es); rerun to continue", flush=True)
