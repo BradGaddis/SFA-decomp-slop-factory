@@ -182,6 +182,22 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     except (OSError, ValueError):
         deny = {}
 
+    # What is already installed, so a queue that still lists it is skipped instead of compiled and
+    # gated. 415 of 1,935 pending entries after one drain were re-submissions of matched units;
+    # each cost a compile, a link and a gate to change nothing, and the drain looked busy while
+    # its unit count stood still.
+    import sqlite3 as _sq  # noqa: PLC0415
+    _installed: dict[str, str] = {}
+    try:
+        _db = ROOT / "scratch" / "data" / "project.db"
+        _c = _sq.connect(f"file:{_db}?mode=ro", uri=True)
+        for m, n, cp in _c.execute(
+                "SELECT module, name, c_path FROM unit WHERE status='matched' AND c_path IS NOT NULL"):
+            _installed[f"{m}:{n}"] = cp
+        _c.close()
+    except Exception:  # noqa: BLE001
+        _installed = {}
+
     def one(entry: dict) -> tuple[dict, bool, str]:
         # A manifest may name the unit bare ("fn_8015B0F4") or qualified ("main:fn_...");
         # both forms appear in this project's waves, and prefixing a qualified name produced
@@ -190,6 +206,15 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
             f"{entry.get('module', 'main')}:{entry['unit']}"
         if unit in deny or unit.rpartition(":")[2] in deny:
             return entry, False, f"denied: {deny.get(unit) or deny.get(unit.rpartition(':')[2])}"
+        installed_path = _installed.get(unit)
+        if installed_path:
+            try:
+                here = Path(entry["src"]).read_bytes()
+                there = (ROOT / installed_path).read_bytes()
+                if here == there:
+                    return entry, False, "already installed (identical source)"
+            except OSError:
+                pass
         try:
             out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
                                     entry.get("flags"), entry.get("post") or "")
