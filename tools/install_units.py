@@ -1123,6 +1123,28 @@ STAGED_LEDGER = ROOT / "build" / "scratch" / "queue" / "staged_symbols.json"
 _SPLIT_OWNERS: dict[str, dict[str, str]] = {}
 
 
+_INSTALLED: set[tuple[str, str]] | None = None
+
+
+def installed_units() -> set[tuple[str, str]]:
+    """(module, unit) pairs the database calls matched. Cached per process."""
+    global _INSTALLED
+    if _INSTALLED is not None:
+        return _INSTALLED
+    import sqlite3
+    out: set[tuple[str, str]] = set()
+    db = ROOT / "scratch" / "data" / "project.db"
+    try:
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        out = {(m, n) for m, n in conn.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+        conn.close()
+    except Exception:  # noqa: BLE001
+        pass
+    _INSTALLED = out
+    return out
+
+
 def split_owners(module: str) -> dict[str, str]:
     """symbol -> unit, from the split's *retail* objects for one module.
 
@@ -1872,9 +1894,16 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             owner = owners_external.get(sym)
             if owner and (owner == u["unit"] or (owner.rpartition(":")[2] or owner) == stem):
                 continue
-            # The split's own retail object is the authority: if it gives this symbol to another
-            # unit, this candidate defining it is a duplicate whatever state the build tree is in.
-            owner = owner or by_split.get(sym)
+            # A symbol can be defined by more than one retail object: dtk duplicates a data
+            # symbol into every per-function object whose range touches it (738 symbols across
+            # 212 unmatched units). Refusing on that alone blocks units that are installable,
+            # because the twin unit is not in the link. The question is not "does the split also
+            # give this to someone" but "is that someone in the link or in this batch" - so the
+            # split is consulted only when the twin is actually installed.
+            if not owner:
+                twin = by_split.get(sym)
+                if twin and twin != stem and ((module or "main"), twin) in installed_units():
+                    owner = twin
             if owner and owner != stem:
                 extraneous.setdefault(u["unit"], (u, owner))
                 break
