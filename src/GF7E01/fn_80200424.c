@@ -1,7 +1,8 @@
 #include "types.h"
-#define AT_ADDRESS(addr) : (addr)
-volatile unsigned int __EXIRegs[] AT_ADDRESS(0XCC006800);
 
+#define AT_ADDRESS(addr) : (addr)
+
+volatile u32 __EXIRegs[0x40] AT_ADDRESS(0xCC006800);
 
 extern s32 OSDisableInterrupts(void);
 extern void OSRestoreInterrupts(s32);
@@ -18,6 +19,6 @@ void fn_80200424(u32 *arg0, u32 arg1) {
     *arg0 = (u32) lbl_80386C08;
     lbl_80386BF8 = arg1;
     __OSMaskInterrupts(0x18000);
-    __EXIRegs[0xa] = 0;
+    __EXIRegs[0xA] = 0;
     OSRestoreInterrupts(level);
 }

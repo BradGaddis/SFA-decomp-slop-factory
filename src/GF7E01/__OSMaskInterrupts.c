@@ -1,9 +1,10 @@
-#include <dolphin.h>
+#include "types.h"
 
-asm BOOL OSDisableInterrupts(void);
-asm BOOL OSRestoreInterrupts(register BOOL level);
-u32 SetInterruptMask(OSInterruptMask mask, OSInterruptMask current);
-OSInterruptMask __OSMaskInterrupts(OSInterruptMask global);
+typedef u32 OSInterruptMask;
+
+BOOL OSDisableInterrupts(void);
+void OSRestoreInterrupts(BOOL level);
+OSInterruptMask fn_80132EDC(OSInterruptMask mask, OSInterruptMask current);
 
 OSInterruptMask __OSMaskInterrupts(OSInterruptMask global) {
     BOOL enabled;
@@ -12,13 +13,13 @@ OSInterruptMask __OSMaskInterrupts(OSInterruptMask global) {
     OSInterruptMask mask;
 
     enabled = OSDisableInterrupts();
-    prev = *(OSInterruptMask *)OSPhysicalToCached(0x00C4);
-    local = *(OSInterruptMask *)OSPhysicalToCached(0x00C8);
+    prev = *(volatile OSInterruptMask*) 0x800000C4;
+    local = *(volatile OSInterruptMask*) 0x800000C8;
     mask = ~(prev | local) & global;
     global |= prev;
-    *(OSInterruptMask *)OSPhysicalToCached(0x00C4) = global;
+    *(volatile OSInterruptMask*) 0x800000C4 = global;
     while (mask) {
-        mask = SetInterruptMask(mask, global | local);
+        mask = fn_80132EDC(mask, global | local);
     }
     OSRestoreInterrupts(enabled);
     return prev;

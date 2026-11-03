@@ -2,7 +2,6 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
-
 void fn_80159F1C(GXTexObj* obj, GXTexRegion* region, GXTexMapID id);
 
 void fn_8015A098(GXTexObj* obj, GXTexMapID id) {

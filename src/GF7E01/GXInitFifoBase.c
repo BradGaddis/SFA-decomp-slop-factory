@@ -2,13 +2,33 @@
 #include <dolphin/base/PPCArch.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
+
 #include "__gx.h"
 
-extern __GXFifoObj *CPUFifo;
-extern __GXFifoObj *GPFifo;
-void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size);
-void fn_8015683C(GXFifoObj* fifo, u32 hiWatermark, u32 loWatermark);
-void fn_801567CC(GXFifoObj* fifo, void* readPtr, void* writePtr);
+extern OSThread* __GXCurrentThread;
+extern GXBool CPGPLinked;
+extern BOOL GXOverflowSuspendInProgress;
+extern GXBreakPtCallback BreakPointCB;
+extern u32 __GXOverflowCount;
+
+#if DEBUG
+extern BOOL IsWGPipeRedirected;
+#endif
+
+extern __GXFifoObj* CPUFifo;
+extern __GXFifoObj* GPFifo;
+extern void* __GXCurrentBP;
+
+extern void __GXFifoReadEnable(void);
+extern void __GXFifoReadDisable(void);
+extern void __GXFifoLink(u8 en);
+extern void __GXWriteFifoIntEnable(u8 hiWatermarkEn, u8 loWatermarkEn);
+extern void __GXWriteFifoIntReset(u8 hiWatermarkClr, u8 loWatermarkClr);
+
+#if DEBUG
+extern char __data_0[];
+#endif
+
 
 void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {
     __GXFifoObj* realFifo = (__GXFifoObj*)fifo;

@@ -1,26 +1,46 @@
+/* CARDUnlock.c: shipped SDK source, reproduced as the retail object fn_80150074.
+ *
+ * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
+ * function compiled from src/sdk; the #define gives the definition the retail
+ * symbol name without touching the body.
+ */
+
+#define __CARDUnlock fn_80150074
+#define DummyLen fn_8014FFB0
+#define ReadArrayUnlock fn_8014FE6C
+#define bitrev fn_8014FD00
+
 #include <stdlib.h>
 #include <dolphin.h>
 #include <dolphin/card.h>
 #include "__card.h"
 
-int CARDRand(void);
-void CARDSrand(unsigned int seed);
+static s32 DummyLen(void);
+static u32 GetInitVal(void);
+static s32 ReadArrayUnlock(s32 chan, u32 data, void* rbuf, s32 rlen, int mode);
+static u32 bitrev(u32 data);
+static u32 exnor(u32 data, u32 lshift);
+static u32 exnor_1st(u32 data, u32 rshift);
+static int CARDRand(void);
+static void CARDSrand(unsigned int seed);
 extern u8 CardData[352];
-void DoneCallback(void* _task);
-s32 DummyLen(void);
-u32 GetInitVal(void);
-void InitCallback(void* _task);
-s32 ReadArrayUnlock(s32 chan, u32 data, void* rbuf, s32 rlen, int mode);
-u32 bitrev(u32 data);
-u32 exnor(u32 data, u32 lshift);
-u32 exnor_1st(u32 data, u32 rshift);
+extern void InitCallback(void* _task);
+extern void DoneCallback(void* _task);
 extern u32 next;
+extern s32 DummyLen(void);
+extern s32 ReadArrayUnlock(s32 chan, u32 data, void* rbuf, s32 rlen, int mode);
+extern u32 bitrev(u32 data);
+static inline u32 GetInitVal(void) {
+    u32 tmp;
+    u32 tick;
 
-static inline u32 exnor(u32 data, u32 lshift);
-static inline u32 exnor_1st(u32 data, u32 rshift);
-static inline u32 GetInitVal(void);
-static inline void CARDSrand(unsigned int seed);
-static inline int CARDRand(void);
+    tick = OSGetTick();
+    CARDSrand(tick);
+    tmp = 0x7fec8000;
+    tmp |= CARDRand();
+    tmp &= 0xfffff000;
+    return tmp;
+}
 
 static inline u32 exnor(u32 data, u32 lshift) {
     u32 wk;
@@ -51,28 +71,17 @@ static inline u32 exnor_1st(u32 data, u32 rshift) {
     return work;
 }
 
-static inline u32 GetInitVal(void) {
-    u32 tmp;
-    u32 tick;
-
-    tick = OSGetTick();
-    CARDSrand(tick);
-    tmp = 0x7fec8000;
-    tmp |= CARDRand();
-    tmp &= 0xfffff000;
-    return tmp;
+static inline int CARDRand(void) {
+    next = (next * 0x41C64E6D) + 0x3039;
+    return (next / 0x10000) & 0x7FFF;
 }
 
 static inline void CARDSrand(unsigned int seed) {
     next = seed;
 }
 
-static inline int CARDRand(void) {
-    next = (next * 0x41C64E6D) + 0x3039;
-    return (next / 0x10000) & 0x7FFF;
-}
 
-s32 fn_80150074(s32 chan, u8 flashID[12]) {
+s32 __CARDUnlock(s32 chan, u8 flashID[12]) {
     u32 init_val;
     u32 data;
 

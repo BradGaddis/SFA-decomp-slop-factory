@@ -2,6 +2,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void fn_801577B0(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc src_param, u32 mtx, GXBool normalize, u32 pt_texmtx) {
     u32 reg = 0;
     u32 row;

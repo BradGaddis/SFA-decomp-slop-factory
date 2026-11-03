@@ -173,12 +173,22 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
     from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
 
+    # A unit can be refused by name, with a reason, so a known-bad source does not come back on
+    # every drain and cost a bisect. config/GF7E01/unit_deny.json is operator-owned.
+    try:
+        import json as _json  # noqa: PLC0415
+        deny = _json.loads((ROOT / "config" / "GF7E01" / "unit_deny.json").read_text())
+    except (OSError, ValueError):
+        deny = {}
+
     def one(entry: dict) -> tuple[dict, bool, str]:
         # A manifest may name the unit bare ("fn_8015B0F4") or qualified ("main:fn_...");
         # both forms appear in this project's waves, and prefixing a qualified name produced
         # "main:main:..." which every preflight then rejected.
         unit = entry["unit"] if ":" in entry["unit"] else \
             f"{entry.get('module', 'main')}:{entry['unit']}"
+        if unit in deny or unit.rpartition(":")[2] in deny:
+            return entry, False, f"denied: {deny.get(unit) or deny.get(unit.rpartition(':')[2])}"
         try:
             out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
                                     entry.get("flags"), entry.get("post") or "")

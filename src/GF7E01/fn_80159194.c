@@ -2,6 +2,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void __GXVerifCopy(void* dest, u8 clear);
 
 void fn_80159194(void* dest, GXBool clear) {

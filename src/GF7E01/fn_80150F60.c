@@ -1,17 +1,7 @@
-/* CARDRdwr.c: shipped SDK source, reproduced as the retail object fn_80150F60.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define BlockReadCallback fn_80150F60
-
 #include <dolphin/card.h>
 #include "__card.h"
 
-
-void BlockReadCallback(s32 chan, s32 result) {
+ void fn_80150F60(s32 chan, s32 result) {
     CARDControl* card;
     CARDCallback callback;
 
@@ -23,7 +13,7 @@ void BlockReadCallback(s32 chan, s32 result) {
         ((u8*)card->buffer) += 0x200;
 
         if (--card->repeat > 0) {
-            result = __CARDReadSegment(chan, BlockReadCallback);
+            result = __CARDReadSegment(chan, fn_80150F60);
             if (result >= 0) {
                 return;
             }
