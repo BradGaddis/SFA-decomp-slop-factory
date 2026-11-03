@@ -965,9 +965,31 @@ def score(module: str, unit: str, obj: Path | None = None,
 
 
 def record(result: dict, approach: str, tool: str) -> None:
+    """Record a measurement. Never let the bookkeeping block the measurement.
+
+    `connect()` asks sqlite to wait two minutes for a writer, and the preflight scores units on
+    four threads while waves write to the same database. A held write lock therefore turned
+    every preflight call into a 120 s stall (measured: `preflight(batch[:8])` was still inside
+    `record()` after 25 s, with the whole drain idle). A measurement row is auxiliary: bound the
+    wait, and if the row cannot be written say so in one line instead of stalling the installer.
+    """
     from db import connect, init  # noqa: PLC0415
-    conn = connect()
-    init(conn)
+    try:
+        conn = connect()
+        conn.execute("PRAGMA busy_timeout=5000")
+        init(conn)
+    except Exception as exc:  # noqa: BLE001
+        print(f"record: {result.get('unit')}: not recorded ({exc})", file=sys.stderr)
+        return
+    try:
+        _record_rows(conn, result, approach, tool)
+    except Exception as exc:  # noqa: BLE001
+        print(f"record: {result.get('unit')}: not recorded ({exc})", file=sys.stderr)
+    finally:
+        conn.close()
+
+
+def _record_rows(conn, result: dict, approach: str, tool: str) -> None:
     conn.execute(
         "INSERT INTO attempt(ts,unit,approach,tool,match_pct,bytes_equal,notes) "
         "VALUES (?,?,?,?,?,?,?)",
