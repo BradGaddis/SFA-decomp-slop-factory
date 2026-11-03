@@ -1,10 +1,9 @@
-#include "types.h"
+#include <dolphin/si.h>
+#include <dolphin/vi.h>
+#include "__os.h"
 
-extern s32 Si_80263FBC;
+extern SIControl Si_80263FBC;
 
-s32 fn_801393F4(void) {
-    if ((s32) Si_80263FBC != -1) {
-        return 1;
-    }
-    return 0;
+BOOL fn_801393F4(void) {
+    return (Si_80263FBC.chan != -1) ? TRUE : FALSE;
 }

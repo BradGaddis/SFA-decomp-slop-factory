@@ -1,9 +1,11 @@
-#include "types.h"
+#include <dolphin.h>
+#include <dolphin/dvd.h>
+#include "__dvd.h"
 
-extern M2C_UNK (*lbl_80386648)();
+extern void (*lbl_80386648)();
 
 void fn_8013F8A8(void) {
-    if (((M2C_UNK (*)()) lbl_80386648) != NULL) {
+    if (lbl_80386648) {
         lbl_80386648();
     }
 }

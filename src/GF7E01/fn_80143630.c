@@ -1,17 +1,21 @@
-#include "types.h"
-extern u32 fn_801435D0();
+#include <dolphin.h>
+#include <dolphin/pad.h>
+#include <dolphin/si.h>
+#include "__si.h"
 
-extern u32 lbl_803866E8;
+extern void (*lbl_803866E8)();
+void fn_801435D0(__OSInterrupt interrupt, OSContext* context);
 
-u32 fn_80143630(u32 arg0) {
-    u32 temp_r31;
+PADSamplingCallback fn_80143630(PADSamplingCallback callback) {
+    PADSamplingCallback prev;
 
-    temp_r31 = lbl_803866E8;
-    lbl_803866E8 = arg0;
-    if (arg0 != 0) {
-        fn_80139B28((u32) fn_801435D0);
+    prev = lbl_803866E8;
+    lbl_803866E8 = callback;
+    if (callback) {
+        fn_80139B28(fn_801435D0);
     } else {
-        fn_80139BF4((u32) fn_801435D0);
+        fn_80139BF4(fn_801435D0);
     }
-    return temp_r31;
+
+    return prev;
 }

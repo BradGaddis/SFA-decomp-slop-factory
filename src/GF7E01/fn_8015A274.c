@@ -1,11 +1,10 @@
-#include "types.h"
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include "__gx.h"
 
-extern void *__restrict __GXData;
+GXTlutRegionCallback fn_8015A274(GXTlutRegionCallback f) {
+    GXTlutRegionCallback oldcb = __GXData->tlutRegionCallback;
 
-s32 fn_8015A274(s32 arg0) {
-    s32 temp_r0;
-
-    temp_r0 = M2C_FIELD(__GXData, s32 *, 0x4CC);
-    M2C_FIELD(__GXData, s32 *, 0x4CC) = arg0;
-    return temp_r0;
+    __GXData->tlutRegionCallback = f;
+    return oldcb;
 }

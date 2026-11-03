@@ -1,5 +1,11 @@
-#include "types.h"
+#include <stddef.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include "__gx.h"
 
-s32 fn_80156AF0(void *arg0) {
-    return M2C_FIELD(arg0, s32 *, 8);
+u32 fn_80156AF0(const GXFifoObj* fifo) {
+    __GXFifoObj* realFifo = (__GXFifoObj*)fifo;
+
+    return realFifo->size;
 }

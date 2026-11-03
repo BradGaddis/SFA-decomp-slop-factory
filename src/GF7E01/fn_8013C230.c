@@ -1,10 +1,13 @@
-#include "types.h"
+#include <dolphin.h>
+#include <dolphin/dvd.h>
+#include "__dvd.h"
+#include "__os.h"
 
-extern s32 StopAtNextInt_80386590;
-extern s32 lbl_803865B0;
+extern volatile BOOL lbl_803865B0;
+extern volatile BOOL StopAtNextInt_80386590;
 
-s32 fn_8013C230(void) {
-    StopAtNextInt_80386590 = 1;
-    lbl_803865B0 = 1;
-    return 1;
+BOOL fn_8013C230(void) {
+	StopAtNextInt_80386590 = TRUE;
+	lbl_803865B0 = TRUE;
+	return TRUE;
 }
