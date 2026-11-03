@@ -1604,6 +1604,18 @@ def rule_ptr_base(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
             ctx.hit("ptr-base", f"array-declare {name}")
             changed = True
             continue
+        # A struct field used as a base. m2c types the field as the word it loads
+        # (`M2C_FIELD(arg1, s32 *, 0x2C)`) and then does pointer arithmetic on it, which C
+        # rejects: "pointer/array required (scalar deref)". The field holds a POINTER, so the
+        # honest declaration is a pointer-to-pointer and the index is element-sized. This one
+        # shape is all that keeps four of the switch slice's units from compiling at all.
+        fld = re.search(r"M2C_FIELD\(([^,]+),\s*([A-Za-z_]\w*)\s*\*\s*,", line)
+        if fld and "*" in line and ctx.fresh("ptr-base-field", (idx, fld.group(0))):
+            lines[idx] = (line[:fld.start(2)] + "u8 **"
+                          + line[fld.end(2) + 1:])
+            ctx.hit("ptr-base-field", f"field {fld.group(1).strip()} holds a pointer")
+            changed = True
+            continue
         # no scalar base to retype: the value itself is an int used as an address
         if DECL_RE.match(line) or is_func_line(line):
             continue
