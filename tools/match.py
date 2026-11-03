@@ -652,6 +652,30 @@ def section_bytes(obj: Path) -> dict[str, bytes]:
     return out
 
 
+def section_map(obj: Path) -> dict[str, tuple[str, int, bytes]]:
+    """name -> (type, size, contents) for every allocatable section, NOBITS included.
+
+    `section_bytes` reports NOBITS sections as empty, so a `.bss` that is 4 bytes too large is
+    invisible to it - and one such unit moved every symbol after it in the image and failed all 23
+    hash targets at once. This is the comparison the gate actually makes.
+    """
+    out: dict[str, tuple[str, int, bytes]] = {}
+    hdr = run([str(BIN / "powerpc-eabi-readelf"), "-SW", str(obj)])
+    raw = obj.read_bytes()
+    for line in hdr.stdout.splitlines():
+        m = re.match(r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+"
+                     r"([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s+[0-9A-Fa-f]+\s+(\S*)", line)
+        if not m:
+            continue
+        name, typ, _addr, off, size, flags = m.groups()
+        if "A" not in flags:
+            continue
+        size = int(size, 16)
+        data = b"" if typ == "NOBITS" else raw[int(off, 16):int(off, 16) + size]
+        out[name] = (typ, size, data)
+    return out
+
+
 _DEF_CACHE: dict[str, set[str]] = {}
 _REF_CACHE: dict[str, set[str]] = {}
 

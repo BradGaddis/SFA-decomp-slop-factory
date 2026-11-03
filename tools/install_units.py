@@ -827,6 +827,31 @@ def verify(units: list[dict]) -> list[dict]:
                 if len(parts) >= 3 and parts[2] == name:
                     return parts[1]
             return ""
+        # Every allocatable section, contents AND size. `M.score` compares .text bytes and the
+        # sections retail owns, but it cannot see a `.bss` that is too large (`section_bytes`
+        # reports NOBITS as empty), and 115 units passed it while differing from retail in .text
+        # length, extab, .sdata2 or .bss. One .bss difference moves every symbol after it, so the
+        # gate failed all 23 targets and cost hours of bisection. Refuse here, by name.
+        try:
+            rs = M.section_map(M.unit_paths(module, stem)["retail"])
+            cs = M.section_map(obj)
+        except Exception:
+            rs = cs = {}
+        sec_problems = []
+        for name in sorted(rs):
+            if name not in cs:
+                sec_problems.append(f"{name} missing (retail {rs[name][1]} B)")
+            elif cs[name][1] != rs[name][1]:
+                sec_problems.append(f"{name} {cs[name][1]} B vs retail {rs[name][1]} B")
+            elif cs[name][2] != rs[name][2]:
+                sec_problems.append(f"{name} contents differ")
+        for name in sorted(set(cs) - set(rs)):
+            if cs[name][1]:
+                sec_problems.append(f"{name} not in retail ({cs[name][1]} B)")
+        if sec_problems:
+            print(f"  drop {u['unit']}: sections differ: " + "; ".join(sec_problems[:4]),
+                  flush=True)
+            continue
         want_b = binding(M.unit_paths(module, stem)["retail"], stem)
         got_b = binding(obj, stem)
         if want_b and got_b and want_b.isupper() != got_b.isupper():
