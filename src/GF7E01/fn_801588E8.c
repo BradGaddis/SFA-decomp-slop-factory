@@ -1,9 +1,6 @@
-#include <dolphin.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
 #include "__gx.h"
-
-extern void fn_80159A84(GXTexFmt, u16, u16, u32 *, u32 *, u32 *);
-
-#define __GetImageTileCount fn_80159A84
 
 void fn_801588E8(u16 wd, u16 ht, GXTexFmt fmt, GXBool mipmap) {
     u32 rowTiles;
@@ -12,8 +9,11 @@ void fn_801588E8(u16 wd, u16 ht, GXTexFmt fmt, GXBool mipmap) {
     u32 peTexFmt;
     u32 peTexFmtH;
 
+    CHECK_GXBEGIN(1327, "fn_801588E8");
+
     __GXData->cpTexZ = 0;
     peTexFmt = fmt & 0xF;
+    ASSERTMSGLINEV(1358, peTexFmt < 13, "%s: invalid texture format", "fn_801588E8");
 
     if (fmt == GX_TF_Z16) {
         peTexFmt = 0xB;
@@ -40,8 +40,8 @@ void fn_801588E8(u16 wd, u16 ht, GXTexFmt fmt, GXBool mipmap) {
     __GetImageTileCount(fmt, wd, ht, &rowTiles, &colTiles, &cmpTiles);
 
     __GXData->cpTexStride = 0;
-    SET_REG_FIELD(1390, __GXData->cpTexStride, 10, 0, rowTiles * cmpTiles);
-    SET_REG_FIELD(1392, __GXData->cpTexStride, 8, 24, 0x4D);
+    SET_REG_FIELD(1390, __GXData->cpTexStride, 10,  0, rowTiles * cmpTiles);
+    SET_REG_FIELD(1392, __GXData->cpTexStride,  8, 24, 0x4D);
     SET_REG_FIELD(1392, __GXData->cpTex, 1, 9, mipmap);
     SET_REG_FIELD(1393, __GXData->cpTex, 3, 4, peTexFmt);
 }

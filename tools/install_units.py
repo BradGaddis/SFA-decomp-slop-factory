@@ -298,6 +298,14 @@ def _keep_pre_existing(path: Path, module: str, stem: str) -> bool:
     was staged by a run that never gated it and is this run's to remove.
     """
     import sqlite3
+    # A unit staged by an EARLIER CHUNK of this drain is installed work, whoever the database
+    # thinks owns it: chunk 1 installs 299 units, chunk 2 re-stages one of them, drops it, and
+    # unstage deleted the source chunk 1 had just installed. The gate then rebuilt without it and
+    # the drain's total never moved. The ledger is the record of what a chunk installed.
+    ledger = staged_symbols()
+    key = f"{(module or 'main')}:{stem}"
+    if key in ledger or stem in ledger:
+        return True
     db = ROOT / "scratch" / "data" / "project.db"
     if db.is_file():
         conn = sqlite3.connect(db)
@@ -1293,7 +1301,13 @@ def gate(force_configure: bool = False) -> int:
         bad = [l for l in (p.stdout + p.stderr).splitlines() if "FAILED" in l]
         raise SystemExit("FAILED: hash gate\n" + "\n".join(bad[:8]))
     timed("faithfulness", [sys.executable, "tools/faithful.py", "--strict"], 600, check=True)
-    timed("db sync", [sys.executable, "tools/db.py", "sync"], 180)
+    sync = timed("db sync", [sys.executable, "tools/db.py", "sync"], 180)
+    if sync.returncode != 0:
+        # Silent sync failure is not allowed: the next chunk decides what may be deleted from
+        # these statuses, so a stale database turns installed work into "a leftover to remove".
+        print(f"  WARNING: db sync failed (rc={sync.returncode}); statuses are stale",
+              flush=True)
+        print((sync.stdout or "")[-300:] + (sync.stderr or "")[-300:], flush=True)
     prog = run([sys.executable, "configure.py", "progress"], check=False).stdout
     print("\n".join(l for l in prog.splitlines()[:3]))
     return 0

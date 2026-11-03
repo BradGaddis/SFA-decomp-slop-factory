@@ -2,6 +2,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void fn_8015B244(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map, GXChannelID color) {
     u32* ptref;
     u32 tmap;

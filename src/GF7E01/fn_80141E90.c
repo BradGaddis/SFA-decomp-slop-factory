@@ -1,29 +1,23 @@
-/* Pad.c: shipped SDK source, reproduced as the retail object fn_80141E90.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define PADOriginCallback fn_80141E90
-#define UpdateOrigin fn_80141CEC
-
 #include <dolphin.h>
 #include <dolphin/pad.h>
 #include <dolphin/si.h>
 #include "__si.h"
 
-static void DoReset();
-static void PADEnable(s32 chan);
-static void UpdateOrigin(s32 chan);
-extern s32 ResettingChan;
-extern u32 ResettingBits;
-extern PADStatus Origin[4];
-extern void PADTypeAndStatusCallback(s32 chan, u32 type);
-extern u32 EnabledBits;
+typedef void (*SPECCallback)(s32, PADStatus*, u32*);
+
 extern u32 AnalogMode;
-extern u32 XPatchBits;
-extern void UpdateOrigin(s32 chan);
+void DoReset();
+extern u32 EnabledBits;
+extern PADStatus Origin[4];
+void PADEnable(s32 chan);
+void PADTypeAndStatusCallback(s32 chan, u32 type);
+extern u32 ResettingBits;
+extern s32 ResettingChan;
+void UpdateOrigin(s32 chan);
+
+static inline void DoReset();
+static inline void PADEnable(s32 chan);
+
 static inline void DoReset() {
     u32 chanBit;
 
@@ -51,8 +45,7 @@ static inline void PADEnable(s32 chan) {
     SIEnablePolling(EnabledBits);
 }
 
-
-void PADOriginCallback(s32 chan, u32 error, OSContext* context) {
+ void fn_80141E90(s32 chan, u32 error, OSContext* context) {
     ASSERTLINE(641, 0 <= ResettingChan && ResettingChan < SI_MAX_CHAN);
     ASSERTLINE(642, chan == ResettingChan);
 

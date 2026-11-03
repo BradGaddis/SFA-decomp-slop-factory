@@ -1,19 +1,19 @@
 #include "types.h"
 
 extern u8 lbl_802B2900[];
-extern u8* fn_8003D1D4(u8*, s32, s32, s32);
-extern void fn_11_3C9B4(u8*, u8*);
-extern void fn_11_93A8(u8*, u8*);
+extern void *fn_8003D1D4(void *, u32, s32, s32);
+extern void fn_11_3C9B4(u32, f32 *);
+extern void fn_11_93A8(u32, f32 *);
 
-u8* fn_11_9324(s32 a, u8* b) {
-    u8* p;
-    u8 buf[0x10] __attribute__((aligned(16)));
+u32 fn_11_9324(u32 arg0, u32 arg1) {
+    u32 p = (u32) fn_8003D1D4(lbl_802B2900, arg0, -1, 0x1C0);
 
-    p = fn_8003D1D4(lbl_802B2900, a, -1, 0x1C0);
-    if (p != NULL) {
-        fn_11_3C9B4(b, buf);
-        *(u32*)(p + 0x100) = (u32)b;
-        fn_11_93A8(p, buf);
+    if (p != 0) {
+        f32 v[3] __attribute__((aligned(16)));
+
+        fn_11_3C9B4(arg1, v);
+        *(u32 *) (p + 0x100) = arg1;
+        fn_11_93A8(p, v);
     }
     return p;
 }

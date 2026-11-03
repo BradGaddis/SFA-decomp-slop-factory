@@ -2,6 +2,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void fn_8015A288(GXTexCoordID coord, GXBool enable, u16 ss, u16 ts) {
     CHECK_GXBEGIN(1989, "fn_8015A288");
     ASSERTMSGLINEV(1991, coord < GX_MAX_TEXCOORD, "%s: bad texcoord specified", "fn_8015A288");

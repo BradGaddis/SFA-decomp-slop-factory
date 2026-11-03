@@ -1,40 +1,37 @@
-#include "types.h"
+#include <dolphin/ai.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include "__gx.h"
 
-u32 fn_801438D4();
-u32 fn_80143AAC();
-u32 fn_80143B04();
-u32 fn_80143AD8();
-void fn_80143AE8(u32);
-void fn_80143ABC(u32);
-void fn_80143E00();
-u32 OSDisableInterrupts(void);
-void OSRestoreInterrupts(u32);
+u32 fn_801438D4(void);
+u32 fn_80143AAC(void);
+u8 fn_80143AD8(void);
+u8 fn_80143B04(void);
+void fn_80143ABC(u8 vol);
+void fn_80143AE8(u8 vol);
+void fn_80143E00(void);
 
-void fn_801437FC(u32 arg0) {
-    u32 level;
-    u32 var_r30;
-    u32 var_r29;
+void fn_801437FC(u32 state) {
+    BOOL old;
+    u8 vol_left;
+    u8 vol_right;
 
-    var_r29 = arg0;
-    if (fn_801438D4() == arg0) {
-        return;
-    }
-    if (fn_80143AAC() == 0 && arg0 == 1) {
-        var_r30 = fn_80143B04();
-        var_r29 = fn_80143AD8();
-        fn_80143AE8(0);
-        fn_80143ABC(0);
-        level = OSDisableInterrupts();
-        fn_80143E00();
-        M2C_FIELD((void *) 0xCC006C00, u32 *, 0) =
-            (M2C_FIELD((void *) 0xCC006C00, u32 *, 0) & ~0x20) | 0x20;
-        M2C_FIELD((void *) 0xCC006C00, u32 *, 0) =
-            (M2C_FIELD((void *) 0xCC006C00, u32 *, 0) & ~1) | 1;
-        OSRestoreInterrupts(level);
-        fn_80143ABC(var_r30);
-        fn_80143AE8(var_r29);
-    } else {
-        M2C_FIELD((void *) 0xCC006C00, u32 *, 0) =
-            (M2C_FIELD((void *) 0xCC006C00, u32 *, 0) & ~1) | arg0;
+    if (state != fn_801438D4()) {
+        if (fn_80143AAC() == 0 && state == AI_STREAM_START) {
+            vol_left = fn_80143B04();
+            vol_right = fn_80143AD8();
+            fn_80143AE8(0);
+            fn_80143ABC(0);
+            old = OSDisableInterrupts();
+            fn_80143E00();
+            OLD_SET_REG_FIELD(0, __AIRegs[0], 1, 5, 1);
+            OLD_SET_REG_FIELD(0, __AIRegs[0], 1, 0, AI_STREAM_START);
+            OSRestoreInterrupts(old);
+            fn_80143ABC(vol_left);
+            fn_80143AE8(vol_right);
+            return;
+        }
+        OLD_SET_REG_FIELD(653, __AIRegs[0], 1, 0, state);
     }
 }
