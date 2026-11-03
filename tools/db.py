@@ -172,14 +172,35 @@ def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=120)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    # busy_timeout first: `PRAGMA journal_mode=WAL` needs a lock to *switch* the journal, and
+    # asking for it on every connection made each of them contend with the writers - the
+    # preflight's four scoring threads reported "database is locked" while no other process
+    # held a lock on the file, because the pragma itself was the lock request. Only ask when
+    # the database is not already in WAL mode.
     conn.execute("PRAGMA busy_timeout=120000")
+    mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+    if str(mode).lower() != "wal":
+        conn.execute("PRAGMA journal_mode=WAL")
     return conn
 
 
+_SCHEMA_READY: set[str] = set()
+
+
 def init(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA)
-    conn.commit()
+    """Create the schema once per process; `executescript` is a write transaction.
+
+    Calling it on every connection made every measurement a writer, so four preflight threads
+    and the waves queued behind each other for a schema that already existed.
+    """
+    key = str(DB_PATH)
+    if key in _SCHEMA_READY:
+        return
+    have = conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]
+    if have == 0:
+        conn.executescript(SCHEMA)
+        conn.commit()
+    _SCHEMA_READY.add(key)
 
 
 SYMBOL_RE = re.compile(
