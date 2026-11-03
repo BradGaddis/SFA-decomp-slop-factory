@@ -59,10 +59,26 @@ def queued_unmatched() -> tuple[int, int]:
 def run_pass(chunk: int) -> tuple[int, str]:
     """One gated drain. Returns (units installed, the last chunk line)."""
     before = queued_unmatched()[0]
-    proc = subprocess.run(
-        [sys.executable, "tools/integrate.py", "--drain", "--chunk", str(chunk), "--gate-each"],
-        cwd=ROOT, capture_output=True, text=True)
-    out = proc.stdout + proc.stderr
+    # Streamed, not captured. A pass that buffers its output is the exact quiet failure this
+    # project forbids: the supervisor says "pass 1" and then nothing for twenty minutes, and there
+    # is no way to tell a slow bisect from a hang or a stuck build. The integrator's own lines go
+    # straight to the supervisor's stdout and to a per-pass log.
+    log = QUEUE / f"loop-pass-{time.strftime('%H%M%S')}.log"
+    lines: list[str] = []
+    with open(log, "w") as fh, subprocess.Popen(
+            [sys.executable, "tools/integrate.py", "--drain", "--chunk", str(chunk),
+             "--gate-each"],
+            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            bufsize=1) as proc:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            fh.write(line)
+            fh.flush()
+            lines.append(line.rstrip("\n"))
+            if line.startswith(("--- chunk", "drain:", "installing ")) or "FAILED" in line:
+                print("  " + line.rstrip("\n")[:110], flush=True)
+        proc.wait()
+    out = "\n".join(lines)
     installed = 0
     last = ""
     for line in out.splitlines():
