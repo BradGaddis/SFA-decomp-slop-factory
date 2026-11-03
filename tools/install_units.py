@@ -2015,6 +2015,21 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # what killed the gate with 'multiply-defined: __SIVersion in fn_8013A0B4.o / Previously
         # defined in SIInterruptHandler.o' while both chunks passed their own preflight.
         record_staged(verified)
+        # Commit what the gate just proved. An install that only lives in the working tree is one
+        # `git checkout` away from vanishing: killing a drain mid-pass and cleaning up afterwards
+        # silently reverted three units earlier this session, and the scoreboard went DOWN. A green
+        # gate is the only moment the tree is known-good, so that is when it is recorded.
+        try:
+            names = " ".join(sorted({u["unit"] for u in verified})[:6])
+            more = "" if len(verified) <= 6 else f" (+{len(verified) - 6} more)"
+            subprocess.run(["git", "add", "-A", f"src/{VERSION}", f"config/{VERSION}"],
+                           cwd=ROOT, capture_output=True, check=False)
+            subprocess.run(["git", "-c", "user.name=decomp", "-c", "user.email=decomp@local",
+                            "commit", "-q", "-m",
+                            f"install: {len(verified)} unit(s) gated green  {names}{more}"],
+                           cwd=ROOT, capture_output=True, check=False)
+        except Exception as exc:  # noqa: BLE001 - a commit failure must not fail the gate
+            print(f"  note: could not commit the gated patch set ({exc})", flush=True)
         # The image is green and every staged object is in it: snapshot both, so the next failure
         # can undo itself by copy instead of by rebuild.
         subprocess.run([sys.executable, "tools/artifact_cache.py", "--save"],

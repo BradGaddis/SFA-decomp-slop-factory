@@ -38,11 +38,22 @@ OUT = Path("/var/tmp/w_corpus/refer")
 IDENT = re.compile(r"^[A-Za-z_]\w*$")
 
 
-def _diag(unit: str, src: str) -> dict:
+LADDER = [None, ["-O4,p", "-Cpp_exceptions", "off"], ["-O4,p", "-opt", "noloop"],
+          ["-O4,p", "-func_align", "8"], ["-O4,s"]]
+
+
+def _diag(unit: str, src: str, ladder: bool = False) -> dict:
     """Compile, then return the rename map source->retail and the sections status."""
     import match as M  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     out = prepare_candidate(unit, src, None, None)
+    if ladder and out.get("built") and (out["score"].get("pct") or 0) < 100.0:
+        for flags in LADDER[1:]:
+            alt = prepare_candidate(unit, src, None, flags)
+            if alt.get("built") and (alt["score"].get("pct") or 0) > (out["score"].get("pct") or 0):
+                out = alt
+            if out.get("built") and (out["score"].get("pct") or 0) >= 100.0:
+                break
     if not out.get("built"):
         return {"unit": unit, "why": "does not compile"}
     sc = out["score"]
@@ -77,8 +88,8 @@ def _diag(unit: str, src: str) -> dict:
             "src": src, "ok": bool(sc.get("ok"))}
 
 
-def _diag_job(job: tuple[str, str]) -> dict:
-    return _diag(job[0], job[1])
+def _diag_job(job: tuple[str, str, bool]) -> dict:
+    return _diag(job[0], job[1], job[2])
 
 
 def _apply(job: tuple[str, str, dict, str]) -> tuple:
@@ -110,6 +121,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", action="append", default=[])
     ap.add_argument("--min-pct", type=float, default=100.0)
     ap.add_argument("--all-sources", action="store_true")
+    ap.add_argument("--ladder", action="store_true",
+                    help="try alternative recipes before diagnosing a source")
     ap.add_argument("--tables", action="store_true",
                     help="take (unit, source) pairs from every scoring table in the database, "
                          "not just the join's verify table")
@@ -167,6 +180,7 @@ def main(argv: list[str]) -> int:
         pairs = multi
     else:
         pairs = list(best.items())
+    pairs = [(u, s, a.ladder) for u, s in pairs]
     print(f"{len(best)} text-exact units to diagnose", flush=True)
     diags = []
     with ProcessPoolExecutor(max_workers=a.jobs) as pool:

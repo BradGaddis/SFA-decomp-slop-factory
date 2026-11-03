@@ -7,7 +7,7 @@ in a 2.5 KB body is one word, and the shapes that fix it are enumerated here.
         --old 'n = 0;\n    j = n;' --file /var/tmp/w_big2/shapes/51a4.txt
 """
 from __future__ import annotations
-import argparse, sys
+import argparse, json, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +30,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True)
     ap.add_argument("--base", required=True)
     ap.add_argument("--old", required=True)
-    ap.add_argument("--file", required=True, help="one shape per line (\\n escaped)")
+    ap.add_argument("--file", required=True,
+                    help="JSON array of shapes, or one \\\\n-escaped shape per line")
     ap.add_argument("--compiler", default="GC/1.3")
     ap.add_argument("--flag", action="append", default=[])
     args = ap.parse_args(argv)
@@ -46,8 +47,13 @@ def main(argv: list[str]) -> int:
     obj = WORK / f"{module}__{stem}.shape.o"
     obj.parent.mkdir(parents=True, exist_ok=True)
     best = None
-    for i, line in enumerate(Path(args.file).read_text().splitlines()):
-        if not line.strip() or line.lstrip().startswith("#"):
+    raw = Path(args.file).read_text()
+    if raw.lstrip().startswith("["):
+        shapes = json.loads(raw)
+    else:
+        shapes = [ln for ln in raw.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    for i, line in enumerate(shapes):
+        if not line.strip():
             continue
         new = line.encode().decode("unicode_escape")
         src = WORK / f"{module}__{stem}.shape{i}.c"
