@@ -29,6 +29,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import threading
 import sys
@@ -56,8 +57,27 @@ def load(path: Path) -> dict:
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
+def write_if_changed(path: Path, text: str) -> bool:
+    """Write only when the bytes differ.
+
+    Every file this tool rewrites (the three config manifests, every snapshotted source) is
+    an input of the build: a write that reproduces the same bytes still moves the mtime, and
+    an mtime is a rebuild. restore() used to rewrite all of them unconditionally, so a
+    rollback recompiled the whole batch it had just rolled back, and stage() did the same
+    for a source a bisect re-staged with identical bytes - which is every bisect round.
+    """
+    if path.is_file():
+        try:
+            if path.read_text(errors="surrogateescape") == text:
+                return False
+        except OSError:
+            pass
+    path.write_text(text)
+    return True
+
+
 def save(path: Path, data: dict) -> None:
-    path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    write_if_changed(path, json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
 def _with_module_flags(module: str, flags: list[str]) -> list[str]:
@@ -140,7 +160,12 @@ def stage(units: list[dict], check: bool) -> list[str]:
         # itself raises SameFileError and takes the whole batch down.
         try:
             if src.resolve() != dest.resolve():
-                shutil.copyfile(src, dest)
+                # A bisect re-stages the same bytes over and over. copyfile always writes,
+                # so the source looked modified and every round recompiled the batch.
+                same = dest.is_file() and dest.stat().st_size == src.stat().st_size and \
+                    dest.read_bytes() == src.read_bytes()
+                if not same:
+                    shutil.copyfile(src, dest)
         except OSError as exc:
             problems.append(f"{stem}: cannot stage: {exc}")
     if check:
@@ -281,7 +306,7 @@ def reject_asm(units: list[dict]) -> list[dict]:
             stems = {u["unit"] for u in rejected}
             for key in [k for k in data if k in stems or k.rpartition(":")[2] in stems]:
                 del data[key]
-            path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+            write_if_changed(path, json.dumps(data, indent=1, sort_keys=True) + "\n")
     return keep
 
 
@@ -350,8 +375,12 @@ def unstage(units: list[dict]) -> None:
             if not p.exists():
                 continue
             if p in _PREEXISTING and _keep_pre_existing(p, module, stem):
-                p.write_text(_PREEXISTING[p])
-                print(f"  keep {u['unit']}: pre-existing source restored", flush=True)
+                # write-if-changed: this source belongs to work that is already green, and a
+                # rewrite with the same bytes would recompile it for nothing.
+                if write_if_changed(p, _PREEXISTING[p]):
+                    print(f"  keep {u['unit']}: pre-existing source restored", flush=True)
+                else:
+                    print(f"  keep {u['unit']}: pre-existing source untouched", flush=True)
             else:
                 p.unlink()
 
@@ -408,14 +437,14 @@ def snapshot(units: list[dict]) -> tuple[dict, dict, dict]:
 def restore(snap: tuple[dict, dict, dict]) -> None:
     snap_config, snap_sources, snap_splits = snap
     for name, text in snap_config.items():
-        (CONF / name).write_text(text)
+        write_if_changed(CONF / name, text)
     for path, text in snap_sources.items():
         if text is None:
             path.unlink(missing_ok=True)
         else:
-            path.write_text(text)
+            write_if_changed(path, text)
     for path, text in snap_splits.items():
-        path.write_text(text)
+        write_if_changed(path, text)
 
 
 def cluster_members(spec: str) -> list[str]:
@@ -905,8 +934,48 @@ def refresh_queue() -> None:
                    capture_output=True, check=False)
 
 
+def split_inputs() -> list[Path]:
+    inputs = [ROOT / "config" / "GF7E01" / "config.yml",
+              ROOT / "config" / "GF7E01" / "symbols.txt",
+              ROOT / "config" / "GF7E01" / "splits.txt"]
+    for module in sorted((ROOT / "config" / "GF7E01").iterdir()):
+        if module.is_dir():
+            inputs += [module / "symbols.txt", module / "splits.txt"]
+    return [p for p in inputs if p.is_file()]
+
+
+SPLIT_STAMP = ROOT / "build" / VERSION / ".split_inputs"
+
+
+def split_digest() -> str:
+    """sha256 over the split inputs' bytes and names."""
+    import hashlib
+    h = hashlib.sha256()
+    for p in split_inputs():
+        h.update(p.relative_to(ROOT).as_posix().encode())
+        h.update(b"\0")
+        h.update(p.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def mark_split() -> None:
+    """Record the inputs a successful split was made from."""
+    try:
+        SPLIT_STAMP.parent.mkdir(parents=True, exist_ok=True)
+        SPLIT_STAMP.write_text(split_digest() + "\n")
+    except OSError:
+        pass
+
+
 def split_inputs_newer() -> bool:
-    """True when the split inputs changed since build/<ver>/config.json was written.
+    """True when the split inputs changed since the tree was last split.
+
+    Content, not mtime. Any tool that rewrites splits.txt with the same bytes (tu_join,
+    apply_splits_patch, sync_split_names, a wave's tidy-up) moved the mtime and forced a
+    re-split, and a re-split rewrites 7,367 files - every retail object, every .s, all 23
+    linker scripts - which dirties every link edge. The digest ignores a rewrite that
+    changed nothing.
 
     Re-splitting is only meaningful when the symbols or split definitions moved. Installing a
     source changes neither, and a split costs minutes while the install gate runs it per batch —
@@ -915,15 +984,20 @@ def split_inputs_newer() -> bool:
     produced = ROOT / "build" / VERSION / "config.json"
     if not produced.is_file():
         return True
-    stamp = produced.stat().st_mtime
-    inputs = [ROOT / "config" / "GF7E01" / "config.yml",
-              ROOT / "config" / "GF7E01" / "symbols.txt",
-              ROOT / "config" / "GF7E01" / "splits.txt"]
-    for module in (ROOT / "config" / "GF7E01").iterdir():
-        if module.is_dir():
-            inputs += [module / "symbols.txt", module / "splits.txt"]
-    if any(p.is_file() and p.stat().st_mtime > stamp for p in inputs):
-        return True
+    want = split_digest()
+    try:
+        have = SPLIT_STAMP.read_text().strip()
+    except OSError:
+        have = ""
+    if have == want:
+        return False
+    if not have:
+        # No stamp yet (first run after this change): fall back to the old mtime test so an
+        # existing tree is not re-split just because the stamp is missing.
+        stamp = produced.stat().st_mtime
+        if not any(p.stat().st_mtime > stamp for p in split_inputs()):
+            mark_split()
+            return False
     # A deleted source leaves the rule behind and no mtime moves, so the build dies with
     # "missing and no known rule to make it" after a full recompile. Ask the ninja file
     # whether every source it names still exists - that is the only check that sees a
@@ -1186,8 +1260,10 @@ def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
     # filed as failed ('rc=-9'), losing 194 units of verified work. Relaying ninja's own progress
     # lines makes silence mean silence again, and it makes the log say what the build was doing.
     print(f"  {label}: starting (budget {expect_s}s)", flush=True)
+    # Its own process group, so stopping the phase also stops the compiler/linker it forked.
     proc = subprocess.Popen(cmd, cwd=cwd or ROOT, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, bufsize=1)
+                            stderr=subprocess.STDOUT, text=True, bufsize=1,
+                            start_new_session=True)
     lines: list[str] = []
 
     def _pump() -> None:
@@ -1198,14 +1274,40 @@ def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
             print("    " + line, flush=True)
 
     threading.Thread(target=_pump, daemon=True).start()
+
+    def _stop() -> None:
+        """Stop the phase without desynchronising .ninja_deps.
+
+        Ninja flushes and closes the deps log on SIGINT; SIGKILL leaves a partial record.
+        A partial record is cheap by itself (one edge), but the log's path ids keep counting
+        from the records that were lost, so the *next* load fails its id check, truncates the
+        log there, and every build after that is a full rebuild. Measured: 4,209 compiles
+        (~230 s) per invocation, three invocations per install chunk. The whole process group
+        is signalled because a bare kill of the phase leaves a live ninja writing the log
+        while the next phase starts a second one.
+        """
+        try:
+            os.killpg(proc.pid, signal.SIGINT)
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=30)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        proc.wait()
+
     try:
         proc.wait(timeout=expect_s)
     except subprocess.TimeoutExpired:
         # A phase that blew its budget is a failed install, not a crash: the caller must roll
         # back. Measured cost of getting this wrong: a tree left half-staged with a 900 s
         # timeout that surfaced as a traceback instead of a rollback.
-        proc.kill()
-        proc.wait()
+        _stop()
         raise SystemExit(
             f"FAILED: {label} exceeded {expect_s}s (its measured budget)\n"
             + "\n".join(lines[-12:])) from None
@@ -1227,6 +1329,7 @@ def resplit() -> None:
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     subprocess.run([str(dtk), "dol", "split", "config/GF7E01/config.yml",
                     f"build/{VERSION}"], cwd=ROOT, capture_output=True)
+    mark_split()
 
 
 def gate(force_configure: bool = False) -> int:
@@ -1247,6 +1350,7 @@ def gate(force_configure: bool = False) -> int:
     if split_inputs_newer():
         timed("split", [str(dtk), "dol", "split", "config/GF7E01/config.yml",
                         f"build/{VERSION}"], 300, check=True)
+        mark_split()
     else:
         print("  split (unchanged, skipped)", flush=True)
     # force_configure exists because a *deletion* does not bump any mtime: verify() drops a
@@ -1269,17 +1373,29 @@ def gate(force_configure: bool = False) -> int:
     # (max(900, 900*8/jobs) = 1,800 s) killed it at 30 - then the rollback rebuilt the same 4,369
     # edges and the next attempt died the same way. 1.6 s per dirty edge is a measured ceiling;
     # an incremental gate has a handful of edges and settles at the 900 s floor.
+    # A desynchronised deps log would make the count (and therefore the budget) meaningless:
+    # repair it first, so `dirty` is the number of edges that really need building.
     try:
-        dry = subprocess.run(["ninja", "-n", *link_targets()], cwd=ROOT,
+        subprocess.run([sys.executable, "tools/deps_repair.py", "--apply"], cwd=ROOT,
+                       capture_output=True, text=True, timeout=120)
+    except Exception:
+        pass
+    try:
+        dry = subprocess.run([sys.executable, "tools/ninja_run.py", "-n",
+                              *link_targets()], cwd=ROOT,
                              capture_output=True, text=True, timeout=120)
         dirty = sum(1 for line in dry.stdout.splitlines() if line.startswith("["))
     except Exception:
         dirty = 0
-    # The per-edge cost was measured at four jobs; scale it with the job count we actually got.
-    budget = max(900, int(dirty * 1.6 * 4 / max(1, jobs)))
+    # 0.055 s per dirty edge at 8 jobs (4,209 compiles + 45 links = 232 s, measured). The old
+    # 1.6 s/edge figure was a swap-thrash measurement, and it handed a 4,277-edge plan a 3,421 s
+    # budget: a build that hangs (mwldeppc's OSSync loop, a dead compiler under wibo) is not
+    # stopped for almost an hour. 0.25 s/edge is 4.5x headroom over the measured rate.
+    budget = max(600, int(dirty * 0.25 * 8 / max(1, jobs)))
     print(f"  build budget: {budget}s for {jobs} job(s), {dirty} dirty edge(s) "
           f"({_available_gb():.1f} GB available)", flush=True)
-    p = timed("build", ["ninja", "-j", str(jobs), *link_targets()], budget)
+    p = timed("build", [sys.executable, "tools/ninja_run.py", "-j", str(jobs),
+                        *link_targets()], budget)
     if p.returncode != 0:
         lines = (p.stdout + p.stderr).splitlines()
         # Show the failing rule and its diagnostic, not the last six lines of traffic: the tail
@@ -1293,7 +1409,8 @@ def gate(force_configure: bool = False) -> int:
     # below is. It used to run with a 300 s budget and no guard, so a slow report would raise and
     # roll back a batch whose image had already been built and (imminently) hash-checked.
     try:
-        timed("report", ["ninja", f"build/{VERSION}/report.json"], 1800)
+        timed("report", [sys.executable, "tools/ninja_run.py",
+                         f"build/{VERSION}/report.json"], 1800)
     except SystemExit as exc:
         print(f"  report: skipped ({exc})", flush=True)
     p = timed("hash gate", [str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], 120)
@@ -1406,18 +1523,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     if not verified:
         print("nothing verified; refusing to install")
         return [], False
-    # A previous attempt may have been rolled back after ninja had already recorded the
-    # object as built, leaving .ninja_log claiming a file that the rollback deleted. ninja then
-    # skips the compile and the link fails with "Specified file ... not found", which looks
-    # like a broken unit and sends the batch into a pointless bisection. Force the compile.
-    for u in verified:
-        module, _, stem = u["unit"].rpartition(":")
-        if not stem:
-            module, stem = "main", u["unit"]
-        sub = "src" if module in ("main", "") else f"{module}/src"
-        stale = Path("build") / VERSION / sub / f"{stem}.o"
-        if stale.is_file():
-            stale.unlink()
+    # The object used to be deleted here, on the theory that a rolled-back .ninja_log could
+    # claim a file the rollback removed. That hazard is gone now that artifact_cache restores
+    # .ninja_log and .ninja_deps with the image, and the delete cost far more than it saved:
+    # a bisect re-stages half the batch per round, so it recompiled every unit of every half
+    # even when the bytes were identical. stage() is write-if-changed, so an unchanged source
+    # keeps its mtime and its object stays valid.
     # configure.py has to run before the per-object compile check: a source that was just staged
     # is unknown to the *previous* build.ninja, and ninja answers "no work to do" for a path it
     # has no rule for, so the check below would pass over an object that will never be built.
@@ -1447,6 +1558,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     if split_inputs_newer():
         _must([str(ROOT / "build" / "tools" / "bin" / "dtk"), "dol", "split",
                "config/GF7E01/config.yml", f"build/{VERSION}"], "dtk dol split")
+        mark_split()
     # configure MUST still run per chunk: the schedule check below asks build.ninja whether
     # this source has a rule, and a source staged after the last configure has none - which
     # read as "configure.py did not schedule ..." and dropped every unit in the chunk. What a
@@ -1472,8 +1584,8 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         obj_targets.append(target)
         by_target[target] = u
     if obj_targets and not staging_only:
-        p_obj = subprocess.run(["ninja", *obj_targets], cwd=ROOT, capture_output=True,
-                               text=True, timeout=300)
+        p_obj = subprocess.run([sys.executable, "tools/ninja_run.py", *obj_targets],
+                               cwd=ROOT, capture_output=True, text=True, timeout=300)
         if p_obj.returncode != 0:
             broken = [line.split()[1] for line in p_obj.stdout.splitlines()
                       if line.startswith("FAILED:") and len(line.split()) > 1]
@@ -1528,7 +1640,8 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             if not staging_only:
                 todo = [t for t in absent if t in by_target]
                 try:
-                    subprocess.run(["ninja", "-j", str(build_jobs()), *todo], cwd=ROOT,
+                    subprocess.run([sys.executable, "tools/ninja_run.py", "-j",
+                                    str(build_jobs()), *todo], cwd=ROOT,
                                    capture_output=True, timeout=max(600, 60 * len(todo)))
                 except subprocess.TimeoutExpired:
                     print("  schedule check: retry compile timed out", flush=True)
@@ -1835,8 +1948,8 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # which excludes the module RELs, so objects from rolled-back sources stay "up to date"
         # and the next gate compares a stale image to the pins.
         # Only edges the restore did not cover are dirty now; a handful of compiles at most.
-        timed("rebuild (rollback)", ["ninja", "-j", str(build_jobs()), *link_targets()],
-              900, check=False)
+        timed("rebuild (rollback)", [sys.executable, "tools/ninja_run.py", "-j",
+                                     str(build_jobs()), *link_targets()], 900, check=False)
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:
@@ -1953,8 +2066,8 @@ def main(argv: list[str]) -> int:
             if joined:
                 resplit()
             subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
-            subprocess.run(["ninja", "-j", str(build_jobs()), *link_targets()], cwd=ROOT,
-                           capture_output=True)
+            subprocess.run([sys.executable, "tools/ninja_run.py", "-j", str(build_jobs()),
+                            *link_targets()], cwd=ROOT, capture_output=True)
         for u in units:
             mark = "OK  " if u in verified else "DROP"
             n = len(u.get("join") or [])
@@ -2005,8 +2118,8 @@ def main(argv: list[str]) -> int:
         # The build artefacts still describe the rejected units; rebuild them so the tree
         # is left exactly as it was found.
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT, capture_output=True)
-        subprocess.run(["ninja", "-j", str(build_jobs()), *link_targets()], cwd=ROOT,
-                           capture_output=True)
+        subprocess.run([sys.executable, "tools/ninja_run.py", "-j", str(build_jobs()),
+                        *link_targets()], cwd=ROOT, capture_output=True)
         print("  rolled back the staged units after a failed gate", flush=True)
         raise exc
     if rc == 0:

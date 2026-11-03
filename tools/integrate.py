@@ -27,6 +27,7 @@ import shutil
 import json
 import os
 import queue as _queue
+import signal  # noqa: F401
 import threading
 import sqlite3
 import subprocess
@@ -232,6 +233,40 @@ def _status(**fields) -> None:
     STATUS.write_text(json.dumps(prev, indent=1) + "\n")
 
 
+def _group_cpu(pgid: int) -> float | None:
+    """CPU seconds burned by every process in this process group (None if unreadable)."""
+    total = None
+    try:
+        for p in Path("/proc").iterdir():
+            if not p.name.isdigit():
+                continue
+            try:
+                fields = (p / "stat").read_text().rsplit(") ", 1)[-1].split()
+                if int(fields[2]) != pgid:      # pgrp is field 5 of stat
+                    continue
+                total = (total or 0.0) + (int(fields[11]) + int(fields[12])) / 100.0
+            except (OSError, IndexError, ValueError):
+                continue
+    except OSError:
+        return None
+    return total
+
+
+def _stop_group(proc: subprocess.Popen, grace: float = 30.0) -> None:
+    """SIGINT (so ninja flushes .ninja_deps), then SIGKILL the whole group."""
+    import signal  # noqa: PLC0415
+    for sig, wait in ((signal.SIGINT, grace), (signal.SIGKILL, 10.0)):
+        try:
+            os.killpg(proc.pid, sig)
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=wait)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
 def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> dict:
     """Run the installer on one batch and return a verdict, not just a log tail.
 
@@ -253,11 +288,15 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> 
     # a silent process for `stall` seconds is a hang we can name, not a timeout we discover
     # twenty minutes later. The previous version buffered everything until exit, which is how
     # two chunks of 63 units reported rc=0 having installed nothing.
+    # Its own session: a stall kill must stop the installer *and* the ninja it started.
+    # Killing only the installer leaves an orphan ninja appending to .ninja_deps while the
+    # next chunk starts a second one, and two writers desynchronise the log's path ids -
+    # after which every build on this tree is a full 4,209-object rebuild.
     proc = subprocess.Popen(
         [sys.executable, "tools/install_units.py", "--manifest", str(BATCH),
          "--apply", "--token", token],
         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-        bufsize=1, env=env)
+        bufsize=1, env=env, start_new_session=True)
     lines: _queue.Queue = _queue.Queue()
 
     def _pump() -> None:
@@ -273,14 +312,23 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> 
     out: list[str] = []
     last = time.time()
     hung = False
+    cpu_seen = _group_cpu(proc.pid)
     try:
         while True:
             try:
                 line = lines.get(timeout=1.0)
             except _queue.Empty:
-                if time.time() - last > stall:
+                # Silence is not the same as a hang: a whole-image mwldeppc link prints
+                # nothing for minutes, and the old guard killed it at 900 s (and left its
+                # ninja running). Only call it hung when the process group has burned no CPU
+                # either.
+                now_cpu = _group_cpu(proc.pid)
+                if now_cpu is not None and cpu_seen is not None and now_cpu > cpu_seen + 0.5:
+                    cpu_seen = now_cpu
+                    last = time.time()
+                elif time.time() - last > stall:
                     hung = True
-                    proc.kill()
+                    _stop_group(proc)
                     break
                 continue
             if line is None:

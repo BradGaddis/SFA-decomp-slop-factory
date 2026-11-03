@@ -3,8 +3,23 @@
 
 A failed batch rolls back by restoring sources and rebuilding every link target: measured at 217 s
 on a warm tree, and a bisect does that once per split. The artifacts of the last green gate are
-still valid for every unit that was not replaced, so they are snapshotted as hard links and restored
-by hard link - the same files, no compiles, no link.
+still valid for every unit that was not replaced, so they are snapshotted and restored.
+
+Snapshots must own their inodes
+-------------------------------
+The first version hard-linked every artifact into the cache. mwcc, mwldeppc and objcopy write
+their output *in place* (they truncate, they do not unlink), so the "green" copy and the live
+file were the same inode: every later build overwrote the snapshot, and `--restore` re-linked
+a file whose bytes were already the failed build's. Measured: the cached main.elf carried the
+mtime of the *failed* relink (10:27:38) instead of the green one (09:51). Copies (or reflinks)
+are therefore mandatory in both directions.
+
+The ninja logs are artifacts too
+--------------------------------
+Ninja decides an edge is dirty when the deps record's mtime differs from the output's mtime,
+so restoring bytes without restoring `.ninja_deps`/`.ninja_log` recompiles exactly the objects
+the rollback was meant to bring back. Both logs are snapshotted and restored with the image, so
+a rollback returns the build state that was green: zero dirty edges instead of ~230 s.
 
     python3 tools/artifact_cache.py --save      # after a green gate
     python3 tools/artifact_cache.py --restore   # on a failed batch, before dropping units
@@ -16,6 +31,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -26,13 +42,32 @@ CACHE = ROOT / "build" / "scratch" / "green"
 MANIFEST = CACHE / "manifest.json"
 
 GLOBS = ("*.o", "*.elf", "*.dol", "*.rel", "*.map", "*.lst")
+# The build state ninja reads, not just the bytes it produced.
+# The two files ninja decides dirtiness from. build.ninja is not here on purpose: a
+# restore is always followed by configure.py, which regenerates it from the same inputs.
+EXTRA = (ROOT / ".ninja_deps", ROOT / ".ninja_log")
 
 
 def artifacts() -> list[Path]:
     out: list[Path] = []
     for pattern in GLOBS:
         out += [p for p in BUILD.rglob(pattern) if p.is_file() and p.stat().st_size]
+    out += [p for p in EXTRA if p.is_file() and p.stat().st_size]
     return sorted(p for p in out if CACHE not in p.parents)
+
+
+def _snapshot(src: Path, dst: Path) -> None:
+    """Give the cache its own inode. A hard link shares the inode, and the compilers write
+    their outputs in place, so a hard-linked "snapshot" mutates with the next build."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists() or dst.is_symlink():
+        dst.unlink()
+    try:
+        # reflink where the filesystem supports it (btrfs/xfs): a copy, but instant
+        subprocess.run(["cp", "--reflink=auto", "--preserve=timestamps", str(src), str(dst)],
+                       check=True, capture_output=True)
+    except Exception:
+        shutil.copy2(src, dst)
 
 
 def save(quiet: bool = False) -> int:
@@ -43,12 +78,7 @@ def save(quiet: bool = False) -> int:
     entries = []
     for p in files:
         rel = p.relative_to(ROOT)
-        dst = CACHE / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            os.link(p, dst)                 # hard link: no copy, no extra space
-        except OSError:
-            shutil.copy2(p, dst)
+        _snapshot(p, CACHE / rel)
         entries.append(str(rel))
     MANIFEST.write_text(json.dumps({"ts": time.time(), "files": entries}, indent=0) + "\n")
     if not quiet:
@@ -67,13 +97,9 @@ def restore(quiet: bool = False) -> int:
         dst = ROOT / rel
         if not src.is_file():
             continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        if dst.exists() or dst.is_symlink():
-            dst.unlink()
-        try:
-            os.link(src, dst)
-        except OSError:
-            shutil.copy2(src, dst)
+        # Copy, never link: a link would hand the cache's inode to the live tree, and the
+        # next in-place write by mwcc/objcopy would then re-dirty the snapshot.
+        _snapshot(src, dst)
         restored += 1
     if not quiet:
         print(f"artifact_cache: restored {restored} artifact(s) from the last green gate")

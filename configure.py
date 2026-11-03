@@ -658,6 +658,32 @@ try:
 except Exception:
     pass
 
+def _elf_sections(path: Path) -> set[str]:
+    """Section names of a 32-bit ELF, without spawning objdump."""
+    import struct
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return set()
+    if data[:4] != b"\x7fELF" or data[4] != 1:
+        return set()
+    order = ">" if data[5] == 2 else "<"
+    try:
+        (shoff,) = struct.unpack_from(order + "I", data, 0x20)
+        shentsize, shnum, shstrndx = struct.unpack_from(order + "HHH", data, 0x2E)
+        heads = [struct.unpack_from(order + "IIIIIIIIII", data, shoff + i * shentsize)
+                 for i in range(shnum)]
+        name_off, _t, _f, _a, off, size = heads[shstrndx][:6]
+    except struct.error:
+        return set()
+    strtab = data[off:off + size]
+    out = set()
+    for h in heads:
+        end = strtab.find(b"\0", h[0])
+        out.add(strtab[h[0]:end if end >= 0 else len(strtab)].decode("latin-1"))
+    return out
+
+
 def _strip_comment(config) -> None:
     """Drop `.comment` from the split objects named in config/GF7E01/strip_comment.json.
 
@@ -681,6 +707,12 @@ def _strip_comment(config) -> None:
     for unit in units:
         obj = Path("build") / config.version / "obj" / f"{unit}.o"
         if not obj.is_file():
+            continue
+        # objcopy rewrites the file - new mtime, same bytes - whenever it is asked, and this
+        # object is an input of the main.elf link. Running it on an object that no longer has
+        # a .comment therefore relinked the whole image (5.5 s measured, minutes under swap)
+        # on *every* configure, i.e. once per install chunk, with nothing to gain.
+        if ".comment" not in _elf_sections(obj):
             continue
         if _sp.run([str(objcopy), "--remove-section", ".comment", str(obj)],
                    capture_output=True).returncode == 0:
