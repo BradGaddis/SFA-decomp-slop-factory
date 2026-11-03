@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Does a candidate object match retail in EVERY section, or only in .text?
+
+`unit_score` compares .text bytes and relocations. It says nothing about the other allocatable
+sections, and that gap cost this project a green image: 115 units passed their own score while
+differing from their retail object in `.text` length, extab/extabindex, .sdata2 or .bss, and one
+.bss difference moved every symbol after it, so all 23 hash targets failed at once.
+
+A unit is only installable if its object's section *set and contents* equal the split object's.
+
+    python3 tools/unit_sections.py main:fn_801595B8 /path/to/candidate.c [--compiler GC/1.3]
+                                [--flags -O4,p,-Cpp_exceptions,off] [--post "..."]
+    python3 tools/unit_sections.py --staged          # check everything already in src/
+
+Exit 0 when every section matches, 1 when any differs (and it prints which).
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+
+import match as M  # noqa: E402
+
+
+def compare(module: str, stem: str, cand: Path, retail: Path) -> list[str]:
+    a = M.section_bytes(cand)
+    b = M.section_bytes(retail)
+    diff = []
+    for key in sorted(set(a) | set(b)):
+        if a.get(key) != b.get(key):
+            la = len(a.get(key) or b"")
+            lb = len(b.get(key) or b"")
+            diff.append(f"{key}: candidate {la} B, retail {lb} B")
+    return diff
+
+
+def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
+        post: str) -> int:
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    out = prepare_candidate(unit, source, compiler, flags, post)
+    if not out.get("built"):
+        print(f"{unit}: does not compile\n{(out.get('error') or '')[-800:]}")
+        return 1
+    score = out.get("score") or {}
+    module, _, stem = unit.rpartition(":")
+    if not stem:
+        module, stem = "main", unit
+    retail = M.unit_paths(module, stem)["retail"]
+    diff = compare(module, stem, Path(out["obj"]), retail)
+    pct = score.get("pct")
+    if not diff:
+        print(f"{unit}: sections match ({pct:.2f}%)")
+        return 0
+    print(f"{unit}: {pct:.2f}% text, but sections differ:")
+    for line in diff:
+        print(f"  {line}")
+    return 1
+
+
+def staged() -> int:
+    root = ROOT / "src" / "GF7E01"
+    bad = 0
+    for module, base in [(("main"), root)] + [(d.name, d) for d in root.iterdir() if d.is_dir()]:
+        built = (ROOT / "build" / "GF7E01" / ("" if module == "main" else module) / "src")
+        if not built.is_dir():
+            continue
+        for obj in built.glob("*.o"):
+            retail = M.unit_paths(module, obj.stem)["retail"]
+            if not retail.is_file():
+                continue
+            src = base / f"{obj.stem}.c"
+            if not src.is_file() and not (base / f"{obj.stem}.cp").is_file():
+                continue          # object of a source that was reverted
+            diff = compare(module, obj.stem, obj, retail)
+            if diff:
+                bad += 1
+                print(f"{module}:{obj.stem}: " + "; ".join(diff[:4]))
+    print(f"staged: {bad} object(s) differ from retail")
+    return 1 if bad else 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("unit", nargs="?")
+    ap.add_argument("source", nargs="?")
+    ap.add_argument("--staged", action="store_true")
+    ap.add_argument("--compiler", default=None)
+    ap.add_argument("--flags", default="")
+    ap.add_argument("--post", default="")
+    a = ap.parse_args(argv)
+    if a.staged:
+        return staged()
+    if not a.unit or not a.source:
+        ap.error("need <unit> <source>, or --staged")
+    flags = [f for f in a.flags.split(",") if f] or None
+    return one(a.unit, a.source, a.compiler, flags, a.post)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
