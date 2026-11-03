@@ -34,12 +34,15 @@ def collect() -> dict:
     seen: dict[str, str] = {}
     for path in sorted(QUEUE.glob("pending/*.json")):
         try:
-            for e in json.loads(path.read_text()):
-                unit = e.get("unit", "")
-                module, _, name = unit.rpartition(":")
-                if not name:
-                    module, name = e.get("module", "main"), unit
-                seen[f"{module or 'main'}:{name}"] = path.stem
+            entries = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        for e in entries:
+            unit = e.get("unit", "")
+            module, _, name = unit.rpartition(":")
+            if not name:
+                module, name = e.get("module", "main"), unit
+            seen[f"{module or 'main'}:{name}"] = path.stem
     backlog = sorted(u for u in seen if (tuple(u.split(":", 1)) not in matched))
     installed = sorted(u for u in seen if tuple(u.split(":", 1)) in matched)
     return {"backlog": backlog, "installed": installed, "manifests": len(
