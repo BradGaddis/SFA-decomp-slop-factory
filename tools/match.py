@@ -695,7 +695,7 @@ def reloc_list(obj: Path) -> list[tuple[str, str, str, str]]:
     return out
 
 
-def symbol_table(obj: Path) -> set[tuple[str, str, str, int]]:
+def obj_symbol_table(obj: Path) -> set[tuple[str, str, str, int]]:
     """{(name, binding, type, size)} for every defined or undefined symbol with a name.
 
     The index and the order are compiler bookkeeping; the linker reads names, bindings and sizes.
@@ -754,7 +754,7 @@ def object_equivalent(cand: Path, retail: Path) -> list[str]:
             if x != y:
                 problems.append(f"reloc {x[1]} {x[3]} vs {y[3]}")
                 break
-    sa, sb = symbol_table(cand), symbol_table(retail)
+    sa, sb = obj_symbol_table(cand), obj_symbol_table(retail)
     if sa != sb:
         only_a = {x[0] for x in sa - sb} - {"<local>"}
         only_b = {x[0] for x in sb - sa} - {"<local>"}

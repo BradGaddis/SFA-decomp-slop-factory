@@ -1765,8 +1765,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # is already installed, so it cannot be repaired locally. Match the project's fn_/sub_ names
     # AND the SDK's name_<8 hex digits> style: 'undefined: UnlockedHandler_80138A64, Referenced
     # from EXIGetID' was the SDK-shaped instance of exactly this.
+    # `@267_8038AA4C` and `resetFuncRegistered$145_803868B4` are the two shapes the first version
+    # missed, and they are exactly the ones a data-bearing code unit loses when its source keeps
+    # the plain name: fn_801551DC's retail object defines both, the candidate defined neither, the
+    # unit scored 100% on .text, and the link died with 'undefined: resetFuncRegistered$145_...'.
     partial = __import__("re").compile(
-        r"^(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*_[0-9A-Fa-f]{8})$")
+        r"^(?:@\d+|(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*(?:\$\w+)?_[0-9A-Fa-f]{8}))$")
     lost_defs: list[tuple[dict, str]] = []
     for u in list(verified):
         module, _, stem = u["unit"].rpartition(":")

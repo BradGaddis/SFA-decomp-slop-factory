@@ -398,6 +398,20 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
     # candidate in install_units' undefined-reference preflight (references resolved against the
     # split's retail objects, no build needed). tools/link_undef_fix.py remains an explicit
     # repair command for a tree that is already broken.
+    # A killed drain leaves the recipe maps dirty: stage() writes unit_mw/unit_flags/unit_post
+    # for every unit in the batch, and a drain that is killed before its rollback never restores
+    # them. The next build then compiles *installed* units with another unit's compiler and flags,
+    # which moves the linked image by a few bytes and fails all 23 hash targets for a reason no
+    # unit can be blamed for - measured: main's .text grew 0x40 bytes and every section after it
+    # shifted. They are tracked files, so the committed version is the one the tree was proven with.
+    CFG = ("config/GF7E01/unit_mw.json", "config/GF7E01/unit_flags.json",
+           "config/GF7E01/unit_post.json", "config/GF7E01/extab_rename.json")
+    dirty = subprocess.run(["git", "diff", "--name-only", "--", *CFG], cwd=ROOT,
+                           capture_output=True, text=True).stdout.split()
+    for name in dirty:
+        subprocess.run(["git", "checkout", "--", name], cwd=ROOT,
+                       capture_output=True, check=False)
+        print(f"  restored {name} (left dirty by an earlier drain)", flush=True)
     files = pending()
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}
