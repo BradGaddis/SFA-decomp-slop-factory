@@ -175,5 +175,20 @@
  ],
  "tu_d18": [
   "__AICallbackStackSwitch"
+ ],
+ "gap_8012F0C4": [
+  "DCEnable",
+  "DCInvalidateRange",
+  "DCFlushRange",
+  "DCStoreRange",
+  "DCFlushRangeNoSync",
+  "DCStoreRangeNoSync",
+  "ICInvalidateRange",
+  "ICFlashInvalidate",
+  "ICEnable",
+  "LCDisable"
+ ],
+ "OSReset": [
+  "Reset"
  ]
 }
