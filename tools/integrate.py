@@ -206,15 +206,13 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
             f"{entry.get('module', 'main')}:{entry['unit']}"
         if unit in deny or unit.rpartition(":")[2] in deny:
             return entry, False, f"denied: {deny.get(unit) or deny.get(unit.rpartition(':')[2])}"
-        installed_path = _installed.get(unit)
-        if installed_path:
-            try:
-                here = Path(entry["src"]).read_bytes()
-                there = (ROOT / installed_path).read_bytes()
-                if here == there:
-                    return entry, False, "already installed (identical source)"
-            except OSError:
-                pass
+        if unit in _installed:
+            # A matched unit is installed work. Re-staging it can only be a no-op or a
+            # regression, and the queue accumulates these: 415 of 1,935 entries after one drain
+            # were re-submissions of matched units, each costing a compile, a link and a gate to
+            # change nothing. Replacing a matched unit is a deliberate operator action (unstage
+            # it first), not something a drain should discover from a stale manifest.
+            return entry, False, "already matched (stale queue entry)"
         try:
             out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
                                     entry.get("flags"), entry.get("post") or "")
