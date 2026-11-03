@@ -304,7 +304,8 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> 
             "queued": len(entries), "tail": "\n".join(out[-200:])}
 
 
-def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
+def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
+          gate_each: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
     # A stopped process keeps its sqlite connection open and its write lock with it, and sqlite
     # answers "database is locked" without naming the owner. That is how a SIGSTOPped sweep2.py
@@ -366,7 +367,11 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
     print(header, flush=True)
     logs.append(header)
     for i in range(0, total, chunk):
-        last = (i + chunk >= total) and gate
+        # One gate for the whole drain is cheapest when it passes, and ruinous when it does not:
+        # a 175-unit chunk failing at the link bisects through 20-minute rebuilds and lands
+        # nothing. --gate-each builds per chunk so installed work is monotonic even while a
+        # link-breaking class is still being found.
+        last = gate and (gate_each or (i + chunk >= total))
         res = _install_batch(clean[i:i + chunk], gate=last)
         installed += res["installed"]
         failed += 1 if res["rc"] != 0 else 0
@@ -469,6 +474,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--chunk", type=int, default=15,
                     help="units per install batch; a failed batch bisects, and every bisect "
                          "step is a full rebuild, so a small chunk bounds the recovery cost")
+    ap.add_argument("--gate-each", action="store_true",
+                    help="build+gate every chunk instead of only the last: installed work is "
+                         "monotonic while a link-breaking class is still being found")
     ap.add_argument("--no-gate", action="store_true",
                     help="stage every chunk and never link: a diagnostic mode, not a policy")
     ap.add_argument("--dry", action="store_true",
@@ -486,7 +494,8 @@ def main(argv: list[str]) -> int:
                           "dropped_examples": dropped[:8]}, indent=1, default=str))
         return 0
     if a.drain:
-        out = drain(chunk=max(1, a.chunk), gate=not a.no_gate)
+        out = drain(chunk=max(1, a.chunk), gate=not a.no_gate,
+                    gate_each=bool(getattr(a, 'gate_each', False)))
         print(json.dumps(out, indent=1, default=str))
         return 0
     if a.watch:
