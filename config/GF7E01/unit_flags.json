@@ -7640,6 +7640,33 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m4:fn_8_24EF0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_2517C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_25408": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_25694": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -7655,6 +7682,15 @@
   "off"
  ],
  "m4:fn_8_25954": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_25BD0": [
   "-O4,p",
   "-sdata",
   "0",
@@ -7790,6 +7826,15 @@
  "m4:fn_8_2E54": [
   "-O4,p"
  ],
+ "m4:fn_8_2EB78": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_2EE28": [
   "-O4,p"
  ],
@@ -7817,6 +7862,15 @@
   "off",
   "-sdata",
   "0"
+ ],
+ "m4:fn_8_3112C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_3120": [
   "-O4,p",
