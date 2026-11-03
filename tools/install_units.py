@@ -60,6 +60,15 @@ def save(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
+def _with_module_flags(module: str, flags: list[str]) -> list[str]:
+    """Add the module's addressing model when the manifest did not choose one."""
+    import match as _M  # noqa: PLC0415
+    out = list(flags)
+    if any(f.startswith("-sdata") for f in out):
+        return out
+    return out + _M.default_flags(module)
+
+
 def stage(units: list[dict], check: bool) -> list[str]:
     problems = []
     src_root = ROOT / "src" / VERSION
@@ -100,8 +109,16 @@ def stage(units: list[dict], check: bool) -> list[str]:
             for key in keys:
                 mw[key] = u["compiler"]
         if u.get("flags"):
+            # A manifest's flags REPLACE the registered recipe, so a REL unit that names any flag
+            # loses the module's memory model and the link dies with
+            #   Small data relocation (109) in function 'fn_7_6150' ... requires that symbol
+            #   'lbl_7_data_954' be in a small data section but is in .data
+            # preflight measures through handlers.lanes, which re-adds them; the build does not,
+            # which is why the unit verified and then failed the link. Apply the same rule here.
+            staged_flags = _with_module_flags(module if module not in ("", "main") else "main",
+                                              u["flags"])
             for key in keys:
-                flags[key] = u["flags"]
+                flags[key] = staged_flags
         if u.get("post"):
             fixed = _post_paths(u["post"], module if module not in ("", "main") else "", stem)
             for key in keys:

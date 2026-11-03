@@ -25,9 +25,55 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _strip(obj: str, retail: str) -> int:
+def _section_layout(obj: Path) -> dict[str, tuple[str, int]]:
+    """name -> (type, size) for every allocatable section.
+
+    `match.section_bytes` reports a NOBITS section as empty, so a `.bss`/`.sbss` that is *larger*
+    than retail's compares equal there while the install refuses it (one over-sized .bss moves
+    every later symbol). The size is the part that matters, so it is read from the header.
+    """
+    import re  # noqa: PLC0415
     import subprocess  # noqa: PLC0415
-    tool = ROOT / "tools" / "w_main6_strip_extra.py"
+    rw = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-readelf"
+    out = subprocess.run([str(rw), "-SW", str(obj)], capture_output=True, text=True).stdout
+    res: dict[str, tuple[str, int]] = {}
+    for line in out.splitlines():
+        m = re.match(r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+"
+                     r"([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s+[0-9A-Fa-f]+\s+(\S*)", line)
+        if not m:
+            continue
+        name, typ, _addr, _off, size, flags = m.groups()
+        if "A" not in flags:
+            continue
+        res[name] = (typ, int(size, 16))
+    return res
+
+
+def _partial_defs(nm: Path, obj: Path) -> set[str]:
+    """Symbols install_units insists a replacement still defines (project fn_/sub_/name_<hex>)."""
+    import re  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    pat = re.compile(r"^(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*_[0-9A-Fa-f]{8})$")
+    out = subprocess.run([str(nm), "--defined-only", str(obj)],
+                         capture_output=True, text=True).stdout
+    return {line.split()[-1] for line in out.splitlines()
+            if line.split() and pat.match(line.split()[-1])}
+
+
+def _binding(nm: Path, obj: Path, name: str) -> str:
+    import subprocess  # noqa: PLC0415
+    out = subprocess.run([str(nm), "--defined-only", str(obj)],
+                         capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[2] == name:
+            return parts[1]
+    return ""
+
+
+def _relign(obj: str, retail: str) -> int:
+    import subprocess  # noqa: PLC0415
+    tool = ROOT / "tools" / "w_main6_relign.py"
     p = subprocess.run([sys.executable, str(tool), str(obj), str(retail)],
                        capture_output=True, text=True)
     return p.returncode
@@ -73,6 +119,16 @@ def _worker(entry: dict) -> dict:
     for key in sorted(set(a) | set(b)):
         if a.get(key) != b.get(key):
             diff.append(f"{key}: cand {len(a.get(key) or b'')}B retail {len(b.get(key) or b'')}B")
+    la, lb = _section_layout(Path(out["obj"])), _section_layout(retail)
+    for key in sorted(set(la) | set(lb)):
+        ca, ra = la.get(key), lb.get(key)
+        if ca == ra:
+            continue
+        # An extra section that carries no bytes (a zero-size NOBITS an objcopy left behind) is
+        # what install_units tolerates; anything with size is a layout change and is refused.
+        if ra is None and (ca[1] == 0 or ca[0] == "NOBITS" and ca[1] == 0):
+            continue
+        diff.append(f"{key}: layout cand {ca} retail {ra}")
     base = {"unit": unit, "module": module, "src": entry["src"],
             "compiler": out.get("compiler") or entry.get("compiler"),
             "flags": out.get("flags") or entry.get("flags"),
@@ -85,21 +141,32 @@ def _worker(entry: dict) -> dict:
         # operator never has to bisect for it. When the only differences are private data
         # sections retail does not own and nothing references, the strip post makes the unit
         # exact without touching a byte of code - try it here and prove it before offering it.
-        if strip and score.get("pct") == 100.0 and score.get("reloc_equal"):
-            rc = _strip(out["obj"], out["retail"])
-            if rc == 0:
-                a2 = M.section_bytes(Path(out["obj"]))
-                if all(a2.get(k) == b.get(k) for k in set(a2) | set(b)):
-                    s2 = M.score(module, stem, Path(out["obj"]))
-                    if s2.get("ok") and s2.get("reloc_equal"):
-                        post = (f"$python tools/autopost.py build/GF7E01/src/{stem}.o "
-                                f"build/GF7E01/obj/{stem}.o && $python "
-                                f"tools/w_main6_strip_extra.py build/GF7E01/src/{stem}.o "
-                                f"build/GF7E01/obj/{stem}.o")
-                        return {**base, "verdict": "exact", "pct": 100.0,
-                                "reloc_equal": True, "post": post,
-                                "note": "stripped " + "; ".join(diff[:3])}
+        if strip and score.get("pct") == 100.0:
+            # The relign repair is the one that closes the name/section class: rename relocation
+            # targets, externise private data to retail's symbols, drop what is left. It proves
+            # itself, so accept only after a re-measure.
+            rc = _relign(out["obj"], out["retail"])
+            s2 = M.score(module, stem, Path(out["obj"]))
+            if s2.get("ok") and s2.get("reloc_equal"):
+                post = (f"$python tools/w_main6_relign.py build/GF7E01/src/{stem}.o "
+                        f"build/GF7E01/obj/{stem}.o")
+                return {**base, "verdict": "exact", "pct": 100.0, "reloc_equal": True,
+                        "post": post, "note": "relign " + "; ".join(diff[:3])}
         return {**base, "verdict": "section", "note": "; ".join(diff[:5])}
+    # install_units refuses a unit whose own symbol has a different binding from retail's
+    # (`t` where retail has `T`), and match.score cannot see it. Check it here or the drain
+    # drops the unit after a full compile.
+    nm = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-nm"
+    if nm.is_file():
+        want = _binding(nm, Path(retail), stem)
+        got = _binding(nm, Path(out["obj"]), stem)
+        if want and got and want.isupper() != got.isupper():
+            return {**base, "verdict": "binding",
+                    "note": f"symbol binding {got!r} but retail has {want!r}"}
+        lost = _partial_defs(nm, Path(retail)) - _partial_defs(nm, Path(out["obj"]))
+        if lost:
+            return {**base, "verdict": "lost-def",
+                    "note": "does not define " + ", ".join(sorted(lost)[:4])}
     if not (score.get("ok") and score.get("reloc_equal")):
         secs = score.get("sections") or {}
         bad = [f"{k}={v}" for k, v in secs.items() if v != "ok"]

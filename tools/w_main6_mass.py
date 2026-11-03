@@ -196,6 +196,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--cc-gate", type=float, default=92.0)
     ap.add_argument("--stage", default="ABC")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--max-per-unit", type=int, default=0)
     a = ap.parse_args(argv)
     os.environ.setdefault("MWCC_TMP", "/var/tmp/w_main6/mwcctmp")
     Path(os.environ["MWCC_TMP"]).mkdir(parents=True, exist_ok=True)
@@ -230,7 +231,29 @@ def main(argv: list[str]) -> int:
             sha = hashlib.sha1(text.encode()).hexdigest()[:12]
             jobs.append({"unit": unit, "src": str(p), "sha": sha,
                          "compiler": info["compiler"], "flags": info["flags"]})
-    print(f"units with a corpus body: {len(covered)}; candidates: {len(jobs)}", flush=True)
+    # The corpora are heavily redundant: the same body appears in lift/, in a scaffold repair and
+    # in every permutation directory. One compile per (unit, content) is the whole cost model.
+    seenj = set()
+    uniq = []
+    for j in jobs:
+        k = (j["unit"], j["sha"])
+        if k in seenj:
+            continue
+        seenj.add(k)
+        uniq.append(j)
+    print(f"units with a corpus body: {len(covered)}; candidates: {len(jobs)} "
+          f"({len(uniq)} after content dedupe)", flush=True)
+    if a.max_per_unit:
+        per: dict[str, int] = {}
+        capped = []
+        for j in uniq:
+            if per.get(j["unit"], 0) >= a.max_per_unit:
+                continue
+            per[j["unit"]] = per.get(j["unit"], 0) + 1
+            capped.append(j)
+        uniq = capped
+        print(f"  capped to {len(uniq)} candidates", flush=True)
+    jobs = uniq
     if a.limit:
         jobs = jobs[:a.limit]
 

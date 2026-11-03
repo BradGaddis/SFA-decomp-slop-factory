@@ -27,8 +27,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _post(stem: str) -> str:
-    return (f"$python tools/autopost.py build/GF7E01/src/{stem}.o build/GF7E01/obj/{stem}.o "
-            f"&& $python tools/w_main6_relign.py build/GF7E01/src/{stem}.o "
+    # No `autopost.py` in this string: lanes._retarget_post appends the retail path to any post
+    # command that *mentions* autopost, which turns the chain into
+    # `relign.py <obj> <retail> <retail>` and makes relign exit on the extra argument. The
+    # installer runs link_alias/reloc_offset_alias/autopost after the manifest post anyway.
+    return (f"$python tools/w_main6_relign.py build/GF7E01/src/{stem}.o "
             f"build/GF7E01/obj/{stem}.o")
 
 
@@ -97,10 +100,12 @@ def main(argv: list[str]) -> int:
                       flush=True)
     seen, manifest = set(), []
     for r in results:
-        if r["verdict"] != "exact" or r["unit"] in seen:
+        if r["verdict"] not in ("exact", "already_exact") or r["unit"] in seen:
             continue
         seen.add(r["unit"])
-        e = {"unit": r["unit"], "src": r["src"], "post": r["post"]}
+        e = {"unit": r["unit"], "src": r["src"]}
+        if r.get("post"):
+            e["post"] = r["post"]
         if r.get("compiler"):
             e["compiler"] = r["compiler"]
         if r.get("flags"):

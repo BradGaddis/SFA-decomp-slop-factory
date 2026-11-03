@@ -83,6 +83,12 @@ class Elf:
                             "info": info, "bind": info >> 4})
         return out
 
+    def sh_size(self, name: str) -> int:
+        for s in self.secs:
+            if self._names[s["i"]] == name:
+                return s["size"]
+        return 0
+
     def alloc(self) -> set[str]:
         return {self._names[s["i"]] for s in self.secs
                 if s["flags"] & SHF_ALLOC and self._names[s["i"]]}
@@ -211,19 +217,26 @@ def main(argv: list[str]) -> int:
     if not a.dry_run:
         for cmd in cmds:
             subprocess.run(cmd, capture_output=True, check=False)
-        # Whatever private section is still unreferenced after the renames is dead weight from
-        # the whole-TU object; dropping it restores retail's section set without touching code.
-        strip = ROOT / "tools" / "w_main6_strip_extra.py"
-        if strip.is_file() and any(n not in retail_alloc for n in Elf(cp).alloc()):
-            subprocess.run([sys.executable, str(strip), str(cp), str(rp)],
+        # Drop every private section, then keep the removal only if the relocation records still
+        # match retail's. That is the proof that nothing the code references lived there; the
+        # `live` heuristic in strip_extra is unnecessary and did not converge on whole-TU data.
+        for secname in [n for n in Elf(cp).alloc() if n not in retail_alloc and n.startswith(".")]:
+            backup = cp.read_bytes()
+            guard = sorted((x["sec"], x["off"], x["type"], x["sym"], x["add"])
+                           for x in _lines(cp) if x["sec"] in retail_alloc)
+            subprocess.run([str(OBJCOPY), "--remove-section", secname, str(cp)],
                            capture_output=True, check=False)
+            after = sorted((x["sec"], x["off"], x["type"], x["sym"], x["add"])
+                           for x in _lines(cp) if x["sec"] in retail_alloc)
+            if after != guard:
+                cp.write_bytes(backup)
 
     c2 = Elf(cp)
     cr2 = [x for x in _lines(cp) if x["sec"] in retail_alloc]
     rr2 = [x for x in rr if x["sec"] in retail_alloc]
     same = sorted((x["sec"], x["off"], x["type"], x["sym"], x["add"]) for x in cr2) == \
         sorted((x["sec"], x["off"], x["type"], x["sym"], x["add"]) for x in rr2)
-    extra = [n for n in c2.alloc() if n not in retail_alloc]
+    extra = [n for n in c2.alloc() if n not in retail_alloc and c2.sh_size(n) > 0]
     print(f"{cp.name}: {len(plain)} renamed, {sum(len(v) for v in extern.values())} "
           f"externised from {sorted(extern)}; relocs {'match' if same else 'DIFFER'}"
           + (f"; extra {extra}" if extra else "")

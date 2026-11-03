@@ -185,8 +185,16 @@ def _retarget_post(command: str, module: str, name: str, obj: Path,
                    f"build/GF7E01/{module}/src/{name}.o",
                    f"build/GF7E01/{module}/{name}.o"):
         cmd = cmd.replace(staged, str(obj))
-    if any(tool in cmd for tool in RETARGET_DERIVES_RETAIL) and str(retail) not in cmd:
-        cmd = f"{cmd} {retail}"
+    # Per segment, not per command. A chained post that merely *mentions* autopost.py used to get
+    # the retail path appended to the whole string, so it became `relign.o <obj> <retail> <retail>`
+    # and died: a wave's chained repair could never be measured even though it would have installed.
+    segments = []
+    for segment in cmd.split(" && "):
+        if (any(tool in segment for tool in RETARGET_DERIVES_RETAIL)
+                and str(retail) not in segment):
+            segment = f"{segment} {retail}"
+        segments.append(segment)
+    cmd = " && ".join(segments)
     return cmd.replace("$python", sys.executable)
 
 
@@ -267,6 +275,11 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         post_ok = proc.returncode == 0
         post_log = ((proc.stdout or "") + (proc.stderr or ""))[-1500:]
         ran = ["manifest_post"]
+        # install_units runs the build's own chain after a manifest post, always: a unit that
+        # fixes a runtime-helper name still needs the build's rename and structural retargets.
+        # Not doing it here made a post-carrying unit measure differently from how it installs.
+        extra, _ = _apply_post(obj, retail, name, module)
+        ran += [f"after:{x}" for x in extra]
     else:
         ran, post_command = _apply_post(obj, retail, name, module)
     score = M.score(module, name, obj)
