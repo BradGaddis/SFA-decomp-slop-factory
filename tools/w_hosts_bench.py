@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import re
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -24,13 +25,11 @@ import match as M  # noqa: E402
 
 TMP = Path("/var/tmp/w_hosts/tmp")
 TMP.mkdir(parents=True, exist_ok=True)
-FLAGS = ["-O4,p", "-sdata", "0", "-sdata2", "0"]
+FLAGS = ["-O4,p", "-sdata", "0", "-sdata2", "0", "-Cpp_exceptions", "off"]
 
 
 def insn_stream(path: Path, retail: bool = False) -> list[str]:
-    args = [str(M.BIN / "powerpc-eabi-objdump"), "-d"]
-    if not retail:
-        args += ["-r", "--section=.text"]
+    args = [str(M.BIN / "powerpc-eabi-objdump"), "-d", "--section=.text"]
     r = M.run(args + [str(path)])
     out: list[str] = []
     for line in r.stdout.splitlines():
@@ -40,7 +39,7 @@ def insn_stream(path: Path, retail: bool = False) -> list[str]:
                 bytes.fromhex(p[1].replace(" ", ""))
             except ValueError:
                 continue
-            out.append(p[2].strip())
+            out.append(re.sub(r"<[^>]*>", "", p[2].strip()).strip())
         elif len(p) >= 2 and p[0].strip().endswith(":") and "R_PPC" in p[-1]:
             if out:
                 out[-1] = out[-1] + "   [" + p[-1].strip() + "]"
@@ -82,7 +81,7 @@ def main() -> int:
     ap.add_argument("--only", default=None)
     ap.add_argument("--quiet-exact", action="store_true")
     args = ap.parse_args()
-    srcs = sorted(Path(args.dir).glob("*.c"))
+    srcs = sorted(list(Path(args.dir).glob("*.c")) + list(Path(args.dir).glob("*.cp")))
     if args.only:
         srcs = [s for s in srcs if args.only in s.stem]
     if not srcs:

@@ -1800,8 +1800,13 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # missed, and they are exactly the ones a data-bearing code unit loses when its source keeps
     # the plain name: fn_801551DC's retail object defines both, the candidate defined neither, the
     # unit scored 100% on .text, and the link died with 'undefined: resetFuncRegistered$145_...'.
+    # The mangled/pool shapes a data-bearing code unit drops: `@268_8038AA50` (a pool constant with
+    # its address suffix), `resetFuncRegistered$145_803868B4` (a TU-local static that retail exports
+    # under a decorated name), plus the fn_/sub_ and name_<8 hex> forms. Missing any of them means
+    # the unit scores 100 % on .text and the link dies with `undefined: ... Referenced from ...`.
     partial = __import__("re").compile(
-        r"^(?:@\d+|(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*(?:\$\w+)?_[0-9A-Fa-f]{8}))$")
+        r"^(?:@\d+(?:_[0-9A-Fa-f]{8})?"
+        r"|(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*(?:\$\w+)?_[0-9A-Fa-f]{8}))$")
     lost_defs: list[tuple[dict, str]] = []
     for u in list(verified):
         module, _, stem = u["unit"].rpartition(":")
