@@ -121,5 +121,6 @@
  "auto_fn_80114BF0_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
  "auto_fn_801275DC_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
  "auto_fn_80127E34_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
- "auto_fn_8012BAC4_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm"
+ "auto_fn_8012BAC4_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
+ "fn_801551DC": "its retail object DEFINES @267_8038AA4C / @268_8038AA50 (pool labels) and resetFuncRegistered$145_803868B4; the source reproduces only plain resetFuncRegistered, so installing it removes definitions other units reference (undefined: @268_8038AA50 x44 in one pass)"
 }
