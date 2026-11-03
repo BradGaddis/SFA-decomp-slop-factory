@@ -88,3 +88,58 @@ def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence:
     conn.commit()
     row = conn.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
     return {"recorded": True, "topic": topic, "findings_total": row}
+
+
+def drain_status() -> dict:
+    """What the install queue is doing right now, and what is left in it.
+
+    One call instead of a shell pipeline: phase and last event from the watchdog's status file,
+    how many manifests are pending, how many of their units are genuinely unmatched, and the
+    current matched totals. A wave or an operator should never have to poll the filesystem to know
+    whether the drain is working, stuck, or idle.
+    """
+    import json  # noqa: PLC0415
+    import sqlite3  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+    queue = Path("build/scratch/queue")
+    out: dict = {}
+    try:
+        out.update(json.loads((queue / "status.json").read_text()))
+    except (OSError, ValueError):
+        out["phase"] = "unknown"
+    manifests = sorted(queue.glob("pending/*.json"))
+    out["pending_manifests"] = len(manifests)
+    try:
+        conn = sqlite3.connect("file:scratch/data/project.db?mode=ro", uri=True)
+        matched = {(m, n) for m, n in conn.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+        size = {(m, n): b for m, n, b in conn.execute(
+            "SELECT module, name, text_size FROM unit")}
+        total = conn.execute("SELECT count(*), coalesce(sum(text_size),0) FROM unit").fetchone()
+        got = conn.execute(
+            "SELECT count(*), coalesce(sum(text_size),0) FROM unit WHERE status='matched'").fetchone()
+    except Exception as exc:  # noqa: BLE001
+        return {**out, "error": str(exc)}
+    seen: set[tuple[str, str]] = set()
+    bytes_left = 0
+    for path in manifests:
+        try:
+            entries = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        for e in entries:
+            unit = e.get("unit", "")
+            module, _, name = unit.rpartition(":")
+            if not name:
+                module, name = e.get("module", "main"), unit
+            key = (module or "main", name)
+            if key not in matched:
+                seen.add(key)
+    bytes_left = sum(size.get(k, 0) for k in seen)
+    out.update({
+        "units": total[0], "text_bytes": total[1],
+        "matched_units": got[0], "matched_bytes": got[1],
+        "pct": round(100.0 * got[1] / total[1], 2) if total[1] else 0.0,
+        "queued_unmatched_units": len(seen), "queued_unmatched_bytes": bytes_left,
+    })
+    return out

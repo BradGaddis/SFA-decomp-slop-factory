@@ -385,3 +385,43 @@ def dead_code(unit: str) -> dict:
     result["unit"] = name
     result["module"] = module
     return result
+
+
+def unit_sections(unit: str, source: str, compiler: str | None = None,
+                  flags: list[str] | None = None, post: str = "") -> dict:
+    """The acceptance check: does the candidate match its split object in EVERY section?
+
+    `unit_score` compares .text and relocations and says nothing about the other allocatable
+    sections. 115 units passed it while differing in .text length, extab, .sdata2 or .bss, and one
+    .bss difference moved every symbol after it and failed all 23 hash targets at once. This is the
+    check that predicts the gate, so a wave should run it before every submit.
+    """
+    import tempfile  # noqa: PLC0415
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    out = prepare_candidate(unit, source, compiler, flags, post)
+    if not out.get("built"):
+        return {"unit": name, "module": module, "built": False,
+                "error": (out.get("error") or "")[-800:]}
+    retail = M.unit_paths(module, name)["retail"]
+    cand = Path(out["obj"])
+    a, b = M.section_map(cand), M.section_map(retail)
+    diff = []
+    for key in sorted(set(a) | set(b)):
+        av, bv = a.get(key), b.get(key)
+        if av is None:
+            diff.append(f"{key} not in candidate (retail {bv[1]} B)")
+        elif bv is None:
+            if av[1]:
+                diff.append(f"{key} not in retail ({av[1]} B)")
+        elif av[1] != bv[1]:
+            diff.append(f"{key} {av[1]} B vs retail {bv[1]} B")
+        elif av[2] != bv[2]:
+            diff.append(f"{key} contents differ")
+    score = out.get("score") or {}
+    return {"unit": name, "module": module, "built": True,
+            "pct": score.get("pct"), "ok": score.get("ok"),
+            "reloc_equal": score.get("reloc_equal"),
+            "sections_match": not diff, "section_diff": diff,
+            "verdict": "sections match" if not diff else "; ".join(diff[:4])}

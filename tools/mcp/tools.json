@@ -970,6 +970,45 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "unit_sections",
+   "impl": "handlers.units:unit_sections",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "unit, e.g. main:fn_8014DD04 or m8:fn_11_115AC"
+     },
+     "source": {
+      "type": "string",
+      "description": "path to the candidate C/C++ source"
+     },
+     "compiler": {
+      "type": "string",
+      "description": "optional compiler id, e.g. GC/1.3"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "optional complete flag list (replaces the recipe)"
+     },
+     "post": {
+      "type": "string",
+      "description": "optional post command, as a manifest would carry it"
+     }
+    },
+    "required": [
+     "unit",
+     "source"
+    ]
+   }
   }
  ],
  "resources": [
