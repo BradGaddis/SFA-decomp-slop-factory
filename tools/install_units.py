@@ -689,13 +689,28 @@ def verify(units: list[dict]) -> list[dict]:
                 want = [line.split()[2] for line in out2.splitlines()
                         if len(line.split()) >= 3 and line.split()[1] in ("T", "W")]
             if len(names) == 1 and want and names[0] not in want:
+                shim_text = f"#define {names[0]} {want[0]}\n" + src.read_text()
                 shim = ROOT / "build" / "scratch" / "shim" / f"{stem}{src.suffix or '.c'}"
                 shim.parent.mkdir(parents=True, exist_ok=True)
-                shim.write_text(f"#define {names[0]} {want[0]}\n" + src.read_text())
+                shim.write_text(shim_text)
                 ok2, _ = M.build(shim, obj, u.get("compiler") or "GC/1.3", flags)
                 if ok2:
                     u["src"] = str(shim)
                     src = shim
+                    # The shim is what the *scoring* object was built from, so it must also be
+                    # what the tree builds. stage() copies the raw source before verify() runs,
+                    # so prefixing only the verify copy left the installed source defining the
+                    # SDK/library name: gap_80134520 scored 100% (as fn_80134520, through the
+                    # shim) and then failed the link with
+                    #   undefined: 'fn_80134520'  Referenced from 'fn_801365AC' in gap_80135CA0.o
+                    # because the build compiled `void gap_80134520(...)`. Write the same shim
+                    # in front of the staged source, so verify and build never disagree.
+                    staged = ROOT / "src" / VERSION / (
+                        "" if module == "main" else module) / f"{stem}{src.suffix or '.c'}"
+                    if staged.is_file() and not staged.read_text(errors="replace").startswith("#define " + names[0]):
+                        staged.write_text(shim_text)
+                        print(f"  shim {u['unit']}: #define {names[0]} {want[0]} "
+                              f"(staged source now matches the scored object)", flush=True)
                 ok = ok2
         if ok:
             # A unit whose retail object owns exception tables but whose source was built

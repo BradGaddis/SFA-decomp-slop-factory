@@ -1,8 +1,13 @@
-#include "types.h"
-extern u8 *__GXData;
+#include <string.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include <dolphin/vi.h>
+#include "__gx.h"
 
-u32 fn_8015539C(u32 arg0) {
-    u32 r;
-    if (arg0 >= 0x14) { r = 0; } else { r = (u32) (__GXData + arg0 * 0x10 + 0x388); }
-    return r;
+ GXTlutRegion* fn_8015539C(u32 idx) {
+    if (idx >= 20) {
+        return NULL;
+    }
+    return &__GXData->TlutRegions[idx];
 }

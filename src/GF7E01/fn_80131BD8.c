@@ -1,18 +1,9 @@
-/* OSFont.c: shipped SDK source, reproduced as the retail object fn_80131BD8.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define Decode fn_80131BD8
-
 #include <dolphin.h>
 #include <dolphin/os.h>
 #include "__os.h"
 
 
-void Decode(u8* s, u8* d) {
+ void fn_80131BD8(u8* s, u8* d) {
     int i;
     int j;
     int k;

@@ -1,19 +1,12 @@
-/* Pad.c: shipped SDK source, reproduced as the retail object fn_80142DBC.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define SPEC0_MakeStatus fn_80142DBC
-
 #include <dolphin.h>
 #include <dolphin/pad.h>
 #include <dolphin/si.h>
 #include "__si.h"
 
 
-void SPEC0_MakeStatus(s32 chan, PADStatus* status, u32 data[2]) {
+typedef void(*SPECCallback)(s32, PADStatus*, u32*);
+
+ void fn_80142DBC(s32 chan, PADStatus* status, u32 data[2]) {
     status->button = 0;
     status->button |= ((data[0] >> 16) & 0x0008) ? PAD_BUTTON_A : 0;
     status->button |= ((data[0] >> 16) & 0x0020) ? PAD_BUTTON_B : 0;

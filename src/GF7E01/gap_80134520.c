@@ -1,3 +1,4 @@
+#define gap_80134520 fn_80134520
 #include <dolphin.h>
 #include <dolphin/os.h>
 #include "__os.h"

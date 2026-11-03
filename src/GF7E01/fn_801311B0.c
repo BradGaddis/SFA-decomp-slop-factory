@@ -4,6 +4,7 @@
 #include <dolphin/exi.h>
 #include "__os.h"
 
+
  void fn_801311B0(u16 xfbW, u16 xfbH) {
     GXRenderModeObj mode;
     mode.fbWidth = xfbW;

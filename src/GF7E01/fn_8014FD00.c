@@ -1,19 +1,10 @@
-/* CARDUnlock.c: shipped SDK source, reproduced as the retail object fn_8014FD00.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define bitrev fn_8014FD00
-
 #include <stdlib.h>
 #include <dolphin.h>
 #include <dolphin/card.h>
 #include "__card.h"
 
 
-u32 bitrev(u32 data) {
+ u32 fn_8014FD00(u32 data) {
     u32 wk;
     u32 i;
     u32 k = 0;

@@ -2,6 +2,7 @@
 #include <dolphin/ar.h>
 #include "__ar.h"
 
+
 extern ARQCallback lbl_80386774;
 extern u32 lbl_80386778;
 extern ARQRequest *lbl_8038676C;

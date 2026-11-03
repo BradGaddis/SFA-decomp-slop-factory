@@ -3,6 +3,7 @@
 #include <dolphin/si.h>
 #include "__si.h"
 
+
 typedef void(*SPECCallback)(s32, PADStatus*, u32*);
 
  void fn_80142F30(s32 chan, PADStatus* status, u32 data[2]) {
