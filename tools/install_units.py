@@ -722,8 +722,17 @@ def verify(units: list[dict]) -> list[dict]:
         src = (ROOT / "src" / VERSION / ("" if module == "main" else module)) / f"{stem}{unit_ext(Path(u['src']))}"
         obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
         obj.parent.mkdir(parents=True, exist_ok=True)
-        flags = list(u.get("flags") or [])
-        ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", flags)
+        # The REGISTERED recipe is what the build will use. A manifest that names neither a
+        # compiler nor flags (a repair wave's entries look like that) used to be verified at
+        # GC/1.3 with no flags while `handlers.lanes.prepare_candidate` measured it with the
+        # registered recipe - so the same unit scored 100 % in the wave and 2 % here, and the
+        # installer dropped 135 of 117 units that were in fact exact. Both paths now read the
+        # same two maps for the same reason the build does.
+        mw_map, fl_map, _post_map = load(CONF / "unit_mw.json"), load(CONF / "unit_flags.json"), None
+        comp = (u.get("compiler") or mw_map.get(f"{module}:{stem}") or mw_map.get(stem)
+                or "GC/1.3")
+        flags = list(u.get("flags") or fl_map.get(f"{module}:{stem}") or fl_map.get(stem) or [])
+        ok, _log = M.build(src, obj, comp, flags)
         if ok:
             # SDK-derived sources keep their library name for the definition; the split
             # object needs the retail name. A one-line #define shim in front of the source
@@ -747,7 +756,7 @@ def verify(units: list[dict]) -> list[dict]:
                 shim = ROOT / "build" / "scratch" / "shim" / f"{stem}{src.suffix or '.c'}"
                 shim.parent.mkdir(parents=True, exist_ok=True)
                 shim.write_text(shim_text)
-                ok2, _ = M.build(shim, obj, u.get("compiler") or "GC/1.3", flags)
+                ok2, _ = M.build(shim, obj, comp, flags)
                 if ok2:
                     u["src"] = str(shim)
                     src = shim
@@ -774,7 +783,7 @@ def verify(units: list[dict]) -> list[dict]:
             cb = M.section_bytes(obj)
             if rb.get("extab") and not cb.get("extab") and "-Cpp_exceptions" not in flags:
                 flags = flags + ["-Cpp_exceptions", "on"]
-                ok, _log = M.build(src, obj, u.get("compiler") or "GC/1.3", flags)
+                ok, _log = M.build(src, obj, comp, flags)
                 if ok:
                     u["flags"] = flags
         if (module, stem) not in known:
