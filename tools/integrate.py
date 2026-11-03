@@ -306,6 +306,14 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> 
 
 def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
     """Install everything pending as one batch, then file each submission."""
+    # A stopped process keeps its sqlite connection open and its write lock with it, and sqlite
+    # answers "database is locked" without naming the owner. That is how a SIGSTOPped sweep2.py
+    # blocked every measurement for 53 minutes while /proc/locks showed nothing on the file.
+    # A stopped process writes nothing and will never release the lock: clear it here, by name.
+    guard = subprocess.run([sys.executable, "tools/db_guard.py", "--kill-stopped"],
+                           cwd=ROOT, capture_output=True, text=True)
+    for line in (guard.stdout or "").splitlines():
+        print("  " + line, flush=True)
     files = pending()
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}

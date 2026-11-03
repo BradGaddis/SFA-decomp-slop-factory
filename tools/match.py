@@ -979,12 +979,14 @@ def record(result: dict, approach: str, tool: str) -> None:
         conn.execute("PRAGMA busy_timeout=5000")
         init(conn)
     except Exception as exc:  # noqa: BLE001
-        print(f"record: {result.get('unit')}: not recorded ({exc})", file=sys.stderr)
+        print(f"record: {result.get('unit')}: not recorded ({exc}; see tools/db_guard.py)",
+              file=sys.stderr)
         return
     try:
         _record_rows(conn, result, approach, tool)
     except Exception as exc:  # noqa: BLE001
-        print(f"record: {result.get('unit')}: not recorded ({exc})", file=sys.stderr)
+        print(f"record: {result.get('unit')}: not recorded ({exc}; see tools/db_guard.py)",
+              file=sys.stderr)
     finally:
         conn.close()
 
