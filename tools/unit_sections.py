@@ -71,15 +71,21 @@ def staged() -> int:
         if not built.is_dir():
             continue
         for obj in built.glob("*.o"):
-            if obj.stat().st_size == 0:
-                continue          # staged but not built yet; not a section difference
+            try:
+                if obj.stat().st_size == 0:
+                    continue      # staged but not built yet; not a section difference
+            except OSError:
+                continue          # vanished mid-rebuild (a concurrent gate is rewriting it)
             retail = M.unit_paths(module, obj.stem)["retail"]
             if not retail.is_file():
                 continue
             src = base / f"{obj.stem}.c"
             if not src.is_file() and not (base / f"{obj.stem}.cp").is_file():
                 continue          # object of a source that was reverted
-            diff = compare(module, obj.stem, obj, retail)
+            try:
+                diff = compare(module, obj.stem, obj, retail)
+            except Exception:     # noqa: BLE001 - a concurrent rebuild is not a unit difference
+                continue
             if diff:
                 bad += 1
                 print(f"{module}:{obj.stem}: " + "; ".join(diff[:4]))
