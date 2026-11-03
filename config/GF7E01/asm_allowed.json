@@ -190,5 +190,20 @@
  ],
  "OSReset": [
   "Reset"
+ ],
+ "OSContext": [
+  "__OSLoadFPUContext",
+  "__OSSaveFPUContext",
+  "OSLoadFPUContext",
+  "OSSaveFPUContext",
+  "OSSetCurrentContext",
+  "OSSaveContext",
+  "OSLoadContext",
+  "OSGetStackPointer",
+  "OSSwitchStack",
+  "OSSwitchFiber",
+  "OSInitContext",
+  "OSSwitchFPUContext",
+  "OSFillFPUContext"
  ]
 }
