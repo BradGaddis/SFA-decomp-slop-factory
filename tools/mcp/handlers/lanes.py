@@ -204,14 +204,19 @@ def _apply_post(obj: Path, retail: Path, name: str,
     _, _, post = _conf()
     registered = post.get(f"{module}:{name}") if module != "main" else None
     registered = registered or post.get(name)
+    ran: list[str] = []
     if registered:
         cmd = _retarget_post(registered, module, name, obj, retail)
         proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
                               check=False, cwd=paths.ROOT)
         if proc.returncode != 0:
             return [f"unit_post_failed({proc.returncode})"], cmd
-        return ["unit_post"], cmd
-    ran = []
+        ran.append("unit_post")
+        # and then the build's own chain, which install_units runs after a registered post for
+        # every unit. Returning here made 13 units measure as failures that install at 100%
+        # (found by the w_repair wave): link_alias/reloc_offset_alias/autopost are not optional.
+    else:
+        cmd = ""
     for tool in POST_CHAIN:
         script = paths.TOOLS / tool
         if not script.is_file():
