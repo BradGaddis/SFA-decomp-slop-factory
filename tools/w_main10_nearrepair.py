@@ -129,7 +129,7 @@ def main(argv: list[str]) -> int:
             for comp in COMPILERS[:4]:
                 for fl in FLAGS[:4]:
                     jobs.append({"unit": unit, "src": src, "compiler": comp,
-                                 "flags": fl})
+                                 "flags": fl, "text_size": size})
     print(f"{len(plan)} units, {len(jobs)} first-pass compiles")
     best: dict[str, dict] = {}
     t0 = time.time()
@@ -155,7 +155,7 @@ def main(argv: list[str]) -> int:
                 for comp in COMPILERS:
                     for fl in FLAGS:
                         jobs2.append({"unit": unit, "src": src, "compiler": comp,
-                                      "flags": fl})
+                                      "flags": fl, "text_size": size})
         print(f"widening {len(wide)} units -> {len(jobs2)} compiles")
         with ProcessPoolExecutor(max_workers=max(1, a.jobs)) as pool:
             for i, r in enumerate(pool.map(try_one, jobs2, chunksize=4), 1):

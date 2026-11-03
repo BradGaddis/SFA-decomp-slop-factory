@@ -88,6 +88,32 @@ def submit(path: Path, wave: str) -> dict:
             shutil.copyfile(src, copy)
         e["origin"] = str(src)
         e["src"] = str(copy)
+    # Drop entries this queue already holds with the same bytes. Waves resubmit each other's work
+    # constantly - one wave's 45-unit delivery was 100% duplicates of units queued up to five times
+    # already - and each copy costs a preflight measurement plus a line in every later audit. A
+    # *different* source for the same unit is kept, because newest-wins is how a repair supersedes
+    # an earlier attempt.
+    seen: set[tuple[str, str]] = set()
+    for old in PENDING.glob("*.json"):
+        try:
+            for e in json.loads(old.read_text()):
+                unit = e.get("unit", "")
+                key = unit if ":" in unit else f"{e.get('module', 'main')}:{unit}"
+                if e.get("src"):
+                    seen.add((key, Path(e["src"]).name))
+        except (OSError, ValueError):
+            continue
+    unique = []
+    for e in entries:
+        unit = e.get("unit", "")
+        key = unit if ":" in unit else f"{e.get('module', 'main')}:{unit}"
+        if (key, Path(e["src"]).name) in seen:
+            continue
+        unique.append(e)
+    duplicates = len(entries) - len(unique)
+    entries = unique
+    if not entries:
+        return {"queued": None, "units": 0, "already_queued": duplicates}
     PENDING.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = f"{stamp}-{wave or path.stem}.json"
@@ -99,7 +125,8 @@ def submit(path: Path, wave: str) -> dict:
     conn.execute("insert into integration values (?,?,?,?,?,?,?)",
                  (time.time(), wave, str(path), len(entries), 0, "submitted", name))
     conn.commit()
-    return {"queued": str(PENDING / name), "units": len(entries)}
+    return {"queued": str(PENDING / name), "units": len(entries),
+            "already_queued": duplicates}
 
 
 def pending() -> list[Path]:

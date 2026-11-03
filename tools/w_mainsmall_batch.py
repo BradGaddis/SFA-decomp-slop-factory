@@ -141,6 +141,42 @@ def one(src: Path, unit: str, compiler: str, flags: list[str], conn) -> dict:
     return res
 
 
+STAGE1 = (["GC/1.0", "GC/1.2.5n", "GC/1.3"],
+          [["-O4,p"], ["-O4,p", "-Cpp_exceptions", "off"]])
+
+
+def score_file(f: Path, unit: str, comps: list[str], sets: list[list[str]], conn) -> dict:
+    """One candidate: try the matrix, stop at the first exact hit.
+
+    A full 7x5 sweep per candidate costs 35 compiles for an answer that is usually
+    decided by the body, not the compiler: the staged order tries the two recipes that
+    produce most hits first and only escalates when the body is close (or exact).
+    """
+    first = None
+    best = None
+    for comp in comps:
+        for fl in sets:
+            r = one(f, unit, comp, fl, conn)
+            if first is None:
+                first = r
+            if best is None or r["pct"] > best["pct"]:
+                best = r
+            if r["exact"]:
+                return r
+    if best is not None and best["pct"] >= 95.0:
+        # close under one recipe: the remaining compilers may still nail the homes
+        for comp in COMPILERS:
+            for fl in FLAGSETS:
+                if (comp, fl) in {(c, s) for c in comps for s in sets}:
+                    continue
+                r = one(f, unit, comp, fl, conn)
+                if r["exact"]:
+                    return r
+                if r["pct"] > best["pct"]:
+                    best = r
+    return best or first
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("dir")
@@ -151,25 +187,26 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--top", type=int, default=3)
     a = ap.parse_args(argv)
 
-    comps = a.compilers.split(",") if a.compilers else COMPILERS
-    sets = [x.split() for x in a.flags.split(";")] if a.flags else FLAGSETS
+    comps = a.compilers.split(",") if a.compilers else STAGE1[0]
+    sets = [x.split() for x in a.flags.split(";")] if a.flags else STAGE1[1]
     conn = cache_init()
     files = sorted(Path(a.dir).glob("*.c"))
-    jobs = []
+    todo = []
     for f in files:
         unit = f.stem.split("__")[0]
         if unit not in {u for (u,) in conn.execute(
                 "select unit from queue where module='main'")}:
             print(f"# skip {f.name}: not an unmatched main unit")
             continue
-        for comp in comps:
-            for fl in sets:
-                jobs.append((f, unit, comp, fl))
-    results = []
+        todo.append((f, unit))
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        futs = [ex.submit(one, f, u, c, fl, conn) for f, u, c, fl in jobs]
-        for fu in futs:
-            results.append(fu.result())
+        futs = {fu: (f, u) for fu, (f, u) in
+                zip([ex.submit(score_file, f, u, comps, sets, conn) for f, u in todo], todo)}
+        results = []
+        for fu, (f, u) in futs.items():
+            r = fu.result()
+            r["tag"] = f.stem
+            results.append(r)
     conn.commit()
 
     by_unit: dict[str, list[dict]] = {}

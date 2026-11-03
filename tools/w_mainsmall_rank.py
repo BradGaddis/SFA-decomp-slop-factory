@@ -52,8 +52,12 @@ def classify(module: str, unit: str) -> dict | None:
     fpr = sum(1 for o in ops if o.startswith(("lfs", "lfd", "stfs", "stfd", "fmul", "fadd",
                                              "fsub", "fdiv", "fcmpo", "fcmpu", "fabs",
                                              "fneg", "frsp", "fctiw", "psq", "ps_")))
+    exotic = sum(1 for o in ops if o.startswith(("mtspr", "mfspr", "stwux", "lwzux", "stswi",
+                                                 "lswi", "dcbz", "dcbf", "icbi", "sync",
+                                                 "eieio", "tlbie", "stwcx", "lwarx", "sc",
+                                                 "lmw", "stmw", "ps_", "psq_")))
     return {"unit": unit, "module": module, "words": len(ops), "calls": calls,
-            "loops": loops, "cond": cond, "fpr": fpr}
+            "loops": loops, "cond": cond, "fpr": fpr, "exotic": exotic}
 
 
 def main(argv: list[str]) -> int:
@@ -81,6 +85,9 @@ def main(argv: list[str]) -> int:
                 continue
         elif a.cls == "no-loop":
             if f["loops"]:
+                continue
+        elif a.cls == "clean":
+            if f["loops"] or f["cond"] > 2 or f["fpr"] > 2 or f["exotic"]:
                 continue
         out.append(f)
     out.sort(key=lambda f: -f["bytes"])
