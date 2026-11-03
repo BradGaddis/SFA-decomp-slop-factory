@@ -11706,6 +11706,9 @@
  "main:SISetXY": [
   "-O4,p"
  ],
+ "main:SITransfer": [
+  "-O4,p"
+ ],
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
