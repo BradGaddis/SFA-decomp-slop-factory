@@ -84,11 +84,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True, help="module:unit")
     ap.add_argument("--source", required=True)
     ap.add_argument("--compiler")
+    # `nargs="*"` makes argparse treat `-O4,p` as an option, so every mwcc flag had to be
+    # spelled `--flags=-O4,p` and a second one was impossible. Accept both: values are collected
+    # as-is and any token starting with `-` is kept as a flag rather than parsed as an option.
     ap.add_argument("--flags", nargs="*")
     ap.add_argument("--max", type=int, default=720, help="attempt cap (6! default; 7! = 5040)")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--out")
-    args = ap.parse_args(argv)
+    # `-O4,p` is a flag, not an option: with plain parse_args argparse rejects it, so every
+    # mwcc flag had to be spelled `--flags=-O4,p` and a second flag was impossible. Collect the
+    # tokens argparse did not recognise and treat them as flags.
+    args, unknown = ap.parse_known_args(argv)
+    if unknown:
+        args.flags = list(args.flags or []) + unknown
 
     module, _, unit = args.unit.rpartition(":")
     if not unit:

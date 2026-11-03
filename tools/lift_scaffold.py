@@ -960,11 +960,15 @@ def rule_undef_ident(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
         key = (name, insert_position(lines, idx)) if local else name
         if not ctx.fresh("undef-ident", key):
             continue
-        if name == "sp":
-            # m2c refers to the stack pointer itself; a byte-pointer local is the
-            # declaration that makes both `M2C_FIELD(sp, ...)` and `*(sp + n)` legal
-            ctx.defer(insert_position(lines, idx), "u8 *sp;")
-            ctx.hit("undef-ident", "declare sp")
+        if name == "sp" or re.fullmatch(r"(?:unk)?sp\w+", name):
+            # m2c refers to the stack pointer itself and to numbered stack slots
+            # (`sp14`, `sp38`, `sp3C`). Both are used exclusively through
+            # `M2C_FIELD(sp38, T*, off)` and `*(sp38 + off)`, which need a POINTER, so a
+            # `u32 sp38;` declaration compiles one use and then fails the next: five units
+            # in the switch slice stayed unmeasurable (277 uses of `sp38` in one body)
+            # because the rule only knew the bare name `sp`.
+            ctx.defer(insert_position(lines, idx), f"u8 *{name};")
+            ctx.hit("undef-ident", f"declare stack slot {name}")
             changed = True
             continue
         if re.search(rf"\b{re.escape(name)}\s*\(", "\n".join(lines)):
