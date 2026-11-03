@@ -1882,7 +1882,17 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         retail = M.unit_paths(module, stem).get("retail")
         if not obj.is_file() or not retail or not retail.is_file():
             continue
-        extra = all_defined_symbols(obj) - M.defined_symbols(retail)
+        # EVERY defined symbol is checked against what the link already holds, not only the ones
+        # retail's object does not have. dtk duplicates a data symbol into several per-function
+        # objects, so both objects legitimately define it in the split - but only one may reach the
+        # linker. `multiply-defined: __SIVersion in SITransfer.o` came from exactly that: retail's
+        # SITransfer.o defines it, so it was never "extra", and the data unit that owns it was
+        # already installed.
+        # Data symbols only: a function symbol shared between split objects is the normal
+        # auto_fn_*/gap_* arrangement and must not be refused here; a shared OBJECT is what
+        # produces `multiply-defined`.
+        extra = {name for name, binding, kind, _size in M.obj_symbol_table(obj)
+                 if kind == "OBJECT" and binding != "LOCAL"}
         # A unit never collides with its own symbol. This dropped mbg1:fn_20_3478 with the
         # message "defines fn_20_3478, which mbg1:fn_20_3478 owns", because the REL retail object
         # names the function differently and the ledger had the unit recorded under that name.
