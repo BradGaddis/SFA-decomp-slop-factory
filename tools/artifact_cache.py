@@ -92,7 +92,14 @@ def restore(quiet: bool = False) -> int:
         return 1
     data = json.loads(MANIFEST.read_text())
     restored = 0
+    skip = {str(p.relative_to(ROOT)) for p in EXTRA}
     for rel in data["files"]:
+        # `.ninja_deps`/`.ninja_log` are saved for inspection but NOT restored: the log records
+        # command hashes for the tree that was green, and configure.py regenerates build.ninja
+        # afterwards. Restoring them let ninja treat a failed batch's outputs as up to date, and a
+        # bisect then failed every single-unit round for the same reason and never converged.
+        if rel in skip:
+            continue
         src = CACHE / rel
         dst = ROOT / rel
         if not src.is_file():
