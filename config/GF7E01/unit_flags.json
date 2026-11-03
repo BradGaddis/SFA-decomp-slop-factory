@@ -4932,6 +4932,11 @@
   "-i",
   "include"
  ],
+ "fn_80148D18": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
  "fn_801492A0": [
   "-Iinclude",
   "-Iinclude/libc",
