@@ -240,6 +240,26 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
             # change nothing. Replacing a matched unit is a deliberate operator action (unstage
             # it first), not something a drain should discover from a stale manifest.
             return entry, False, "already matched (stale queue entry)"
+        # The drain does NOT re-measure here. install_units.verify already compiles every unit and
+        # refuses anything that is not 100% + reloc_equal + section-equal, before it stages a build
+        # - and it does that with the registered recipe, the registered post and the whole post
+        # chain. Measuring a second time with a slightly different path made this preflight
+        # stricter than the installer: it called 766 of 818 entries unclean, while a direct run of
+        # 25 of those same entries installed 21 of them. That disagreement is what kept the queue
+        # full and the scoreboard flat. Only the cheap disqualifiers stay here.
+        if not Path(entry["src"]).is_file():
+            return entry, False, "source missing"
+        try:
+            import sqlite3 as _sq2  # noqa: PLC0415
+            _c2 = _sq2.connect(f"file:{ROOT / 'scratch/data/project.db'}?mode=ro", uri=True)
+            row = _c2.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                              (unit.split(":")[0], unit.split(":")[-1])).fetchone()
+            _c2.close()
+            if row and row[0] == "matched":
+                return entry, False, "already matched (stale queue entry)"
+        except Exception:  # noqa: BLE001
+            pass
+        return entry, True, "queued for install verification"
         try:
             out = prepare_candidate(unit, entry["src"], entry.get("compiler"),
                                     entry.get("flags"), entry.get("post") or "")
