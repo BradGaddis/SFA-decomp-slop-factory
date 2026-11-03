@@ -1477,6 +1477,40 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     if lost_defs and not verified:
         print("nothing left after the partial-unit preflight", flush=True)
         return [], False
+    # Two units in the SAME batch can define the same data label: a code source that reproduces
+    # `lbl_80386648` and the auto_*_sbss unit that owns it were both in one batch, so the
+    # duplicate check - which compares against objects already in the link - saw neither and the
+    # link died with 'multiply-defined: lbl_80386648 in fn_8013F8A8.o'. The data unit keeps the
+    # symbol; the code unit is refused, because a code source that emits a label it does not own
+    # is either stale or the wrong body.
+    owners: dict[str, list[dict]] = {}
+    for u in verified:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        if not obj.is_file():
+            continue
+        for sym in M.defined_symbols(obj):
+            owners.setdefault(sym, []).append(u)
+    data_unit = __import__("re").compile(r"^auto_\d+_[0-9A-Fa-f]+_(?:data|sdata|sdata2|rodata|sbss|bss)$")
+    clash: dict[str, dict] = {}
+    for sym, us in owners.items():
+        if len(us) < 2:
+            continue
+        keep = next((x for x in us
+                     if data_unit.match((x["unit"].rpartition(":")[2] or x["unit"]))), us[0])
+        for x in us:
+            if x is not keep and x not in clash.values():
+                clash[x["unit"]] = x
+    for unit, u in clash.items():
+        print(f"  drop {unit}: another unit in this batch already defines its data label", flush=True)
+        verified = [v for v in verified if v is not u]
+        dropped = dropped + [u]
+        unstage([u])
+    if clash and not verified:
+        print("nothing left after the in-batch duplicate preflight", flush=True)
+        return [], False
     # A unit that references a symbol nothing in the batch and no retail object defines WILL
     # fail the link - and a link failure costs a full rebuild plus a bisection over the batch.
     # This used to print the list and carry on ("likely link failure"); it now drops exactly the
