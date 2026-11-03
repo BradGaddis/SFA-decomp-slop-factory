@@ -4742,6 +4742,11 @@
  "fn_80143C80": [
   "-O4,p"
  ],
+ "fn_80143CFC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_80143DA8": [
   "-O4,p"
  ],
@@ -12208,6 +12213,11 @@
  ],
  "main:fn_80143C80": [
   "-O4,p"
+ ],
+ "main:fn_80143CFC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_80143DA8": [
   "-O4,p"
