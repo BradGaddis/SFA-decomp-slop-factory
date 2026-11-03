@@ -324,6 +324,16 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
             print(f"  staged ledger: {pruned} entry(ies) dropped (source gone)", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"  staged ledger prune skipped: {exc}", flush=True)
+    # Repair the duplicates already in the tree before adding more. Two chunks of different
+    # drains can each install a source that defines the same SDK global (__SIVersion, __cpReg,
+    # __PADFixBits) and no per-batch preflight can see the other chunk; the link then dies with
+    # 'multiply-defined' after a full rebuild. link_dup_fix decides ownership from the split and
+    # rewrites the losing definitions (extern when a retail object owns the symbol, static when it
+    # is TU-local in the shipped build).
+    dup = subprocess.run([sys.executable, "tools/link_dup_fix.py", "--apply"],
+                         cwd=ROOT, capture_output=True, text=True)
+    for line in (dup.stdout or "").splitlines():
+        print("  " + line, flush=True)
     files = pending()
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}

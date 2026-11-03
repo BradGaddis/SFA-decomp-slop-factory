@@ -979,6 +979,40 @@ def split_symbol_owners() -> tuple[dict[str, str], dict[str, set[str]]]:
 STAGED_LEDGER = ROOT / "build" / "scratch" / "queue" / "staged_symbols.json"
 
 
+_SPLIT_OWNERS: dict[str, dict[str, str]] = {}
+
+
+def split_owners(module: str) -> dict[str, str]:
+    """symbol -> unit, from the split's *retail* objects for one module.
+
+    The live objects are not authoritative: a rollback deletes them, and a chunk that installs
+    without a gate leaves staged sources with no object at all. The retail objects always exist
+    and are exactly the split's assignment of every symbol, so this is what a candidate must be
+    checked against - "does the split give this symbol to some other unit".
+    """
+    if module in _SPLIT_OWNERS:
+        return _SPLIT_OWNERS[module]
+    base = ROOT / "build" / VERSION
+    objdir = (base / "obj") if module in ("", "main") else (base / module / "obj")
+    owners: dict[str, str] = {}
+    if objdir.is_dir():
+        objs = [str(p) for p in sorted(objdir.glob("*.o"))]
+        for i in range(0, len(objs), 300):
+            out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
+                                  "--defined-only", "--extern-only", *objs[i:i + 300]],
+                                 capture_output=True, text=True).stdout
+            cur = ""
+            for line in out.splitlines():
+                if line.endswith(":") and ".o" in line:
+                    cur = Path(line[:-1]).stem
+                    continue
+                parts = line.split()
+                if len(parts) >= 3 and parts[1] in ("T", "D", "B", "R", "S", "G", "W"):
+                    owners.setdefault(parts[2], cur)
+    _SPLIT_OWNERS[module] = owners
+    return owners
+
+
 def staged_symbols() -> dict[str, list[str]]:
     """symbols of the units already staged by earlier chunks of this drain.
 
@@ -1628,9 +1662,22 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         if not obj.is_file() or not retail or not retail.is_file():
             continue
         extra = all_defined_symbols(obj) - M.defined_symbols(retail)
+        # A unit never collides with its own symbol. This dropped mbg1:fn_20_3478 with the
+        # message "defines fn_20_3478, which mbg1:fn_20_3478 owns", because the REL retail object
+        # names the function differently and the ledger had the unit recorded under that name.
+        own_names = {stem} | (unit_syms.get(u["unit"]) or set())
+        by_split = split_owners(module or "main")
         for sym in sorted(extra):
-            if sym in owners_external:
-                extraneous.setdefault(u["unit"], (u, sym))
+            if sym in own_names:
+                continue
+            owner = owners_external.get(sym)
+            if owner and (owner == u["unit"] or (owner.rpartition(":")[2] or owner) == stem):
+                continue
+            # The split's own retail object is the authority: if it gives this symbol to another
+            # unit, this candidate defining it is a duplicate whatever state the build tree is in.
+            owner = owner or by_split.get(sym)
+            if owner and owner != stem:
+                extraneous.setdefault(u["unit"], (u, owner))
                 break
     for unit, (u, sym) in extraneous.items():
         if unit in clash:

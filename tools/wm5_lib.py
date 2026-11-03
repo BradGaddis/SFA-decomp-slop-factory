@@ -63,6 +63,11 @@ FLAGSETS = [
     ["-opt", "nodeadcode"],
     ["-schedule", "off"],
     ["-opt", "noschedule"],
+    ["-sdata", "0", "-sdata2", "0"],
+    ["-fp_contract", "off"],
+    ["-opt", "nopeephole", "-sdata", "0", "-sdata2", "0"],
+    ["-opt", "nopropagation", "-sdata", "0", "-sdata2", "0"],
+    ["-use_lmw_stmw", "off"],
 ]
 
 SCHEMA = """
