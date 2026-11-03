@@ -1378,7 +1378,16 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     for u in verified:
         _m, _, _stem = u["unit"].rpartition(":")
         batch_stems.add(_stem or u["unit"])
-    owners = linked_object_symbols({"__none__"})
+    # Exclude the batch's own stems: a unit's RETAIL object is in the link right now, so it counts
+    # as a provider - but the batch is about to replace it, and if the replacement does not define
+    # the same symbols the link fails from an already-installed caller:
+    #   undefined: 'UnlockedHandler_80138A64' / 'Previously defined in auto_10_803865D8_sbss.o'
+    # for 'lbl_80386640 in stateBusy.o'. Both were "defined" as far as this scan could see.
+    _batch_stems = set()
+    for _u in verified:
+        _m, _, _s = _u["unit"].rpartition(":")
+        _batch_stems.add(_s or _u["unit"])
+    owners = linked_object_symbols(_batch_stems | {"__none__"})
     unit_syms: dict[str, set[str]] = {}
     conflicts: list[tuple[dict, str, str]] = []
     for u in list(verified):
