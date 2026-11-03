@@ -1,25 +1,17 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef int s32;
-typedef int BOOL;
+#include <dolphin/si.h>
+#include <dolphin/vi.h>
+#include "__os.h"
 
-#define AT_ADDRESS(addr) : (addr)
-volatile u32 __SIRegs[] AT_ADDRESS(0xCC006400);
-
-typedef struct {
-    u32 unk0;
-    volatile u32 poll;
-} SIControl;
-
-__declspec(section ".data") extern SIControl Si_80263FBC;
-
-extern BOOL OSDisableInterrupts(void);
-extern void OSRestoreInterrupts(BOOL level);
+u32 SISetXY(u32 x, u32 y);
+extern SIControl Si_80263FBC;
 
 u32 SISetXY(u32 x, u32 y) {
     u32 poll;
     BOOL enabled;
+
+    ASSERTMSGLINE(803, x >= 8, "SISetXY(): x is out of range (8 <= x <= 1023).");
+    ASSERTMSGLINE(804, x <= 1023, "SISetXY(): x is out of range (8 <= x <= 1023).");
+    ASSERTMSGLINE(805, y <= 255, "SISetXY(): y is out of range (0 <= y <= 255).");
 
     poll = x << 0x10;
     poll |= y << 8;
