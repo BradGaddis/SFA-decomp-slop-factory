@@ -43,6 +43,17 @@ def main(argv: list[str]) -> int:
             present.add(parts[2])
     missing = [n for n in names if n not in present]
     if missing:
+        # A post step runs on every build, so it must be idempotent: once a symbol has been
+        # stripped, a later run finds it absent. Failing here turned a harmless no-op into a
+        # link-breaking build failure ('fn_8015983C.o: nothing to redirect in [.sdata2]' plus
+        # 'not in fn_8015983C.o: _half, _three'). Nothing left to strip is success; some present
+        # and some missing still fails, because that is a stale post that no longer matches the
+        # source.
+        present_names = [n for n in names if n in present]
+        if not present_names:
+            print(f"w_repair_strip: nothing to strip in {obj.name} "
+                  f"({len(missing)} already absent)", file=sys.stderr)
+            return 0
         print(f"w_repair_strip: not in {obj.name}: {', '.join(missing)}", file=sys.stderr)
         return 1
     live = [n for n in names if n in reloc_syms]
