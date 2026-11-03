@@ -1,8 +1,8 @@
-#include "types.h"
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include "__gx.h"
 
-extern void *__GXData;
-
-u32 fn_80159018(u32 arg0) {
-    M2C_FIELD(__GXData, s32 *, 0x1EC) = (s32) ((M2C_FIELD(__GXData, s32 *, 0x1EC) & ~0x180) | ((arg0 << 7) & 0x180));
-    return arg0;
+void fn_80159018(GXGamma gamma) {
+    CHECK_GXBEGIN(1741, "fn_80159018");
+    SET_REG_FIELD(1742, __GXData->cpDisp, 2, 7, gamma);
 }

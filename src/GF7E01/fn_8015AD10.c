@@ -2,6 +2,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void fn_8015A8D8(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTexFormat format, GXIndTexBiasSel bias_sel, GXIndTexMtxID matrix_sel, GXIndTexWrap wrap_s, GXIndTexWrap wrap_t, GXBool add_prev, GXBool utc_lod, GXIndTexAlphaSel alpha_sel);
 
 void fn_8015AD10(GXTevStageID tev_stage) {

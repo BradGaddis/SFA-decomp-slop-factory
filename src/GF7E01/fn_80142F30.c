@@ -5,7 +5,7 @@
 
 typedef void(*SPECCallback)(s32, PADStatus*, u32*);
 
-static void fn_80142F30(s32 chan, PADStatus* status, u32 data[2]) {
+ void fn_80142F30(s32 chan, PADStatus* status, u32 data[2]) {
     status->button = 0;
     status->button |= ((data[0] >> 16) & 0x0080) ? PAD_BUTTON_A : 0;
     status->button |= ((data[0] >> 16) & 0x0100) ? PAD_BUTTON_B : 0;

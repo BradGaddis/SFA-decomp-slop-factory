@@ -3,6 +3,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void fn_801585F8(GXCullMode mode) {
     GXCullMode hwMode;
 

@@ -4,6 +4,7 @@
 #include <dolphin/hw_regs.h>
 #include "__gx.h"
 
+
 extern AIDCallback lbl_80386674;
 
 AIDCallback fn_8013FD8C(AIDCallback callback) {

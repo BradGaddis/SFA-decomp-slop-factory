@@ -1,9 +1,9 @@
-#include "types.h"
-#define AT_ADDRESS(addr) : (addr)
-volatile unsigned int __AIRegs[] AT_ADDRESS(0XCC006C00);
+#include <dolphin/ai.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include <dolphin/hw_regs.h>
+#include "__gx.h"
 
-
-u32 fn_80143ABC(u32 arg0) {
-    __AIRegs[0x1] = (s32) ((__AIRegs[0x1] & 0xFFFFFF00 & ~0xFF) | (arg0 & 0xFF));
-    return arg0;
+void fn_80143ABC(u8 vol) {
+    OLD_SET_REG_FIELD(945, __AIRegs[1], 8, 0, vol);
 }

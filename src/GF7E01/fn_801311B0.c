@@ -4,7 +4,7 @@
 #include <dolphin/exi.h>
 #include "__os.h"
 
-static void fn_801311B0(u16 xfbW, u16 xfbH) {
+ void fn_801311B0(u16 xfbW, u16 xfbH) {
     GXRenderModeObj mode;
     mode.fbWidth = xfbW;
     mode.efbHeight = 480;

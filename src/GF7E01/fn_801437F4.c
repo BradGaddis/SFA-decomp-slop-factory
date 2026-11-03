@@ -1,11 +1,7 @@
-#include <dolphin/ai.h>
-#include <dolphin/gx.h>
-#include <dolphin/os.h>
-#include <dolphin/hw_regs.h>
-#include "__gx.h"
+#include "types.h"
 
-extern BOOL lbl_80386708;
+extern s32 lbl_80386708;
 
-BOOL fn_801437F4(void) {
+s32 fn_801437F4(void) {
     return lbl_80386708;
 }

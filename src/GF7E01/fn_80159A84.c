@@ -1,60 +1,68 @@
-#include "types.h"
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include "__gx.h"
 
-void fn_80159A84(s32 mode, u16 w, u16 h, s32* outA, s32* outB, s32* outC) {
-    u32 sx;
-    u32 sy;
+void __GXGetTexTileShift(GXTexFmt fmt, u32* rowTileS, u32* colTileS);
 
-    switch (mode) {
-    case 0:
-    case 8:
-    case 14:
-    case 32:
-    case 48:
-        sx = 3;
-        sy = 3;
+static inline void __GXGetTexTileShift(GXTexFmt fmt, u32* rowTileS, u32* colTileS);
+
+static inline void __GXGetTexTileShift(GXTexFmt fmt, u32* rowTileS, u32* colTileS) {
+    switch (fmt) {
+    case GX_TF_I4:
+    case 0x8:
+    case GX_TF_CMPR:
+    case GX_CTF_R4:
+    case GX_CTF_Z4:
+        *rowTileS = 3;
+        *colTileS = 3;
         break;
-    case 1:
-    case 2:
-    case 9:
-    case 17:
-    case 34:
-    case 39:
-    case 40:
-    case 41:
-    case 42:
-    case 57:
-    case 58:
-        sx = 3;
-        sy = 2;
+    case GX_TF_I8:
+    case GX_TF_IA4:
+    case 0x9:
+    case GX_TF_Z8:
+    case GX_CTF_RA4:
+    case GX_TF_A8:
+    case GX_CTF_R8:
+    case GX_CTF_G8:
+    case GX_CTF_B8:
+    case GX_CTF_Z8M:
+    case GX_CTF_Z8L:
+        *rowTileS = 3;
+        *colTileS = 2;
         break;
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 10:
-    case 19:
-    case 22:
-    case 35:
-    case 43:
-    case 44:
-    case 60:
-        sx = 2;
-        sy = 2;
+    case GX_TF_IA8:
+    case GX_TF_RGB565:
+    case GX_TF_RGB5A3:
+    case GX_TF_RGBA8:
+    case 0xA:
+    case GX_TF_Z16:
+    case GX_TF_Z24X8:
+    case GX_CTF_RA8:
+    case GX_CTF_RG8:
+    case GX_CTF_GB8:
+    case GX_CTF_Z16L:
+        *rowTileS = 2;
+        *colTileS = 2;
         break;
     default:
-        sy = 0;
-        sx = 0;
+        *rowTileS = *colTileS = 0;
+        ASSERTMSGLINEV(444, 0, "%s: invalid texture format", "GX");
         break;
     }
+}
 
-    if (w == 0) {
-        w = 1;
-    }
-    if (h == 0) {
-        h = 1;
-    }
+void fn_80159A84(GXTexFmt fmt, u16 wd, u16 ht, u32* rowTiles, u32* colTiles, u32* cmpTiles) {
+    u32 texRowShift;
+    u32 texColShift;
 
-    *outA = (w + (1 << sx) - 1) >> sx;
-    *outB = (h + (1 << sy) - 1) >> sy;
-    *outC = (mode == 6 || mode == 22) ? 2 : 1;
+    __GXGetTexTileShift(fmt, &texRowShift, &texColShift);
+    if (wd == 0) {
+        wd = 1;
+    }
+    if (ht == 0) {
+        ht = 1;
+    }
+    *rowTiles = (wd + (1 << texRowShift) - 1) >> texRowShift;
+    *colTiles = (ht + (1 << texColShift) - 1) >> texColShift;
+    *cmpTiles = (fmt == GX_TF_RGBA8 || fmt == GX_TF_Z24X8) ? 2 : 1;
 }

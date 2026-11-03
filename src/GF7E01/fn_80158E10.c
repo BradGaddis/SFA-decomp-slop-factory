@@ -2,6 +2,7 @@
 #include <dolphin/os.h>
 #include "__gx.h"
 
+
 void fn_80158E10(GXBool aa, const u8 sample_pattern[12][2], GXBool vf, const u8 vfilter[7]) {
     u32 msLoc[4];
     u32 coeff0;

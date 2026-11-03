@@ -1,10 +1,12 @@
-/*
- * GXSetVtxAttrFmt     retail 0x801571F8..0x80157454 (0x25C)
- * src/sdk/gx/GXAttr.c
- */
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
 #include "__gx.h"
+
+#define CHECK_ATTRNAME4(line, attr)  ASSERTMSGLINE(line, ((attr) >= GX_VA_POS && (attr) <= GX_VA_TEX7) || (attr) == GX_VA_NBT, "GXSetVtxAttrFmt: Invalid vertex attribute name")
+#define CHECK_VTXFMT(line, vtxfmt)   ASSERTMSGLINE(line, (vtxfmt) < GX_MAX_VTXFMT, "GXSetVtxAttrFmt: Format Index is out of range")
+#define CHECK_FRAC(line, frac)       ASSERTMSGLINE(line, (frac) < 32, "GXSetVtxAttrFmt: Frac value is >= 32")
+
+static inline void SETVAT(u32* va, u32* vb, u32* vc, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 shft);
 
 static inline void SETVAT(u32* va, u32* vb, u32* vc, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 shft) {
     switch (attr) {
@@ -80,10 +82,19 @@ void fn_801571F8(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u
     u32* vb;
     u32* vc;
 
+    CHECK_GXBEGIN(666, "fn_801571F8");
+    CHECK_VTXFMT(667, vtxfmt);
+    CHECK_ATTRNAME4(671, attr);
+    CHECK_FRAC(672, frac);
+
     va = &__GXData->vatA[vtxfmt];
     vb = &__GXData->vatB[vtxfmt];
     vc = &__GXData->vatC[vtxfmt];
     SETVAT(va, vb, vc, attr, cnt, type, frac);
+
+#ifdef DEBUG
+    __GXVerifyVATImm(attr, cnt, type, frac);
+#endif
 
     __GXData->dirtyState |= 0x10;
     __GXData->dirtyVAT |= (u8)(1 << (u8)vtxfmt);

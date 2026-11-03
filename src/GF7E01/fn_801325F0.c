@@ -2,7 +2,7 @@
 #include <dolphin/os.h>
 #include "__os.h"
 
-static void fn_801325F0(OSFontHeader* font, u8* src, u8* dst) { 
+ void fn_801325F0(OSFontHeader* font, u8* src, u8* dst) { 
     int i;
     u8* colorIndex = &font->c0;
 

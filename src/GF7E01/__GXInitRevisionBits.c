@@ -1,10 +1,16 @@
-#include <dolphin.h>
+#include <string.h>
+#include <dolphin/base/PPCArch.h>
+#include <dolphin/gx.h>
+#include <dolphin/os.h>
+#include <dolphin/vi.h>
 #include "__gx.h"
 
 #define SOME_SET_REG_MACRO(reg, size, shift, val)                                                   \
 	do {                                                                                            \
 		(reg) = (u32)__rlwimi((u32)(reg), (val), (shift), (32 - (shift) - (size)), (31 - (shift))); \
 	} while (0);
+
+void __GXInitRevisionBits(void);
 
 void __GXInitRevisionBits(void) {
     u32 i;
@@ -34,6 +40,9 @@ void __GXInitRevisionBits(void) {
 
         SOME_SET_REG_MACRO(reg2, 1, 0, 1);
         GX_WRITE_XF_REG(0x12, reg2);
+#if DEBUG
+        __gxVerif->xfRegsDirty[0] = 0;
+#endif
     }
 
     {

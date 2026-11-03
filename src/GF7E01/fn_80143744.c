@@ -1,20 +1,12 @@
-/* ai.c: shipped SDK source, reproduced as the retail object fn_80143744.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define AIInitDMA fn_80143744
-
 #include <dolphin/ai.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
 #include <dolphin/hw_regs.h>
 #include "__gx.h"
 
+void AIStartDMA(void);
 
-void AIInitDMA(u32 start_addr, u32 length) {
+void fn_80143744(u32 start_addr, u32 length) {
     BOOL old;
 
     old = OSDisableInterrupts();

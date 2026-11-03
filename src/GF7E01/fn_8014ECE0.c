@@ -1,17 +1,8 @@
-/* CARDBios.c: shipped SDK source, reproduced as the retail object fn_8014ECE0.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define __CARDReadVendorID fn_8014ECE0
-
 #include <dolphin/card.h>
 #include "__card.h"
 
 
-int __CARDReadVendorID(s32 chan, u16* id) {
+int fn_8014ECE0(s32 chan, u16* id) {
     BOOL err;
     u32 cmd;
 

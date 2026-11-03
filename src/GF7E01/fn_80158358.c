@@ -1,38 +1,30 @@
-/* GXGeometry.c: shipped SDK source, reproduced as the retail object fn_80158358.
- *
- * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
- * function compiled from src/sdk; the #define gives the definition the retail
- * symbol name without touching the body.
- */
-
-#define __GXSetDirtyState fn_80158358
-
 #include <stddef.h>
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
 #include "__gx.h"
 
+void fn_80158654(void);
 
-void __GXSetDirtyState(void) {
+void fn_80158358(void) {
     u32 dState = __GXData->dirtyState;
 
     if (dState & 1) {
-        __GXSetSUTexRegs();
+        fn_8015A408();
     }
     if (dState & 2) {
-        __GXUpdateBPMask();
+        fn_8015AD58();
     }
     if (dState & 4) {
-        __GXSetGenMode();
+        fn_80158654();
     }
     if (dState & 8) {
-        __GXSetVCD();
+        fn_80156FE0();
     }
     if (dState & 0x10) {
-        __GXSetVAT();
+        fn_801576D4();
     }
     if (dState & 0x18) {
-        __GXCalculateVLim();
+        fn_8015709C();
     }
 
     __GXData->dirtyState = 0;

@@ -1,15 +1,13 @@
-/*
- * GXSetVtxAttrFmtv    retail 0x80157454..0x801576D4 (0x280)
- * src/sdk/gx/GXAttr.c
- *
- * The unit's jump table (17 entries, 0x8026A2AC..0x8026A2F0) sits between the
- * tables of GXSetVtxAttrFmt and GXSetTexCoordGen2 in .data but is not claimed
- * by any unit in config/GF7E01/splits.txt, so this object necessarily carries
- * an extra .data section.  Text and relocation kinds are exact.
- */
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
 #include "__gx.h"
+
+#define CHECK_ATTRNAME4(line, attr)  ASSERTMSGLINE(line, ((attr) >= GX_VA_POS && (attr) <= GX_VA_TEX7) || (attr) == GX_VA_NBT, "GXSetVtxAttrFmt: Invalid vertex attribute name")
+#define CHECK_VTXFMT(line, vtxfmt)   ASSERTMSGLINE(line, (vtxfmt) < GX_MAX_VTXFMT, "GXSetVtxAttrFmt: Format Index is out of range")
+#define CHECK_FRAC(line, frac)       ASSERTMSGLINE(line, (frac) < 32, "GXSetVtxAttrFmt: Frac value is >= 32")
+#define CHECK_LISTPTR(line, list)    ASSERTMSGLINE(line, (list) != NULL, "GXSetVtxAttrFmt: list pointer is NULL")
+
+static inline void SETVAT(u32* va, u32* vb, u32* vc, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 shft);
 
 static inline void SETVAT(u32* va, u32* vb, u32* vc, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 shft) {
     switch (attr) {
@@ -85,12 +83,21 @@ void fn_80157454(GXVtxFmt vtxfmt, const GXVtxAttrFmtList* list) {
     u32* vb;
     u32* vc;
 
+    CHECK_GXBEGIN(713, "fn_80157454");
+    CHECK_LISTPTR(714, list);
+    CHECK_VTXFMT(715, vtxfmt);
+
     va = &__GXData->vatA[vtxfmt];
     vb = &__GXData->vatB[vtxfmt];
     vc = &__GXData->vatC[vtxfmt];
 
     while (list->attr != GX_VA_NULL) {
+        CHECK_ATTRNAME4(725, list->attr);
+        CHECK_FRAC(726, list->frac);
         SETVAT(va, vb, vc, list->attr, list->cnt, list->type, list->frac);
+#ifdef DEBUG
+        __GXVerifyVATImm(list->attr, list->cnt, list->type, list->frac);
+#endif
         list++;
     }
     __GXData->dirtyState |= 0x10;
