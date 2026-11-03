@@ -97,7 +97,16 @@ def main(argv: list[str]) -> int:
                if s["shndx"] == text["i"] and s["size"] and s["name"]}
     missing = [n for n in names if n not in by_name]
     if missing:
-        raise SystemExit(f"not a function in .text: {missing}")
+        # Idempotent, because this runs as a build post and the build re-runs it: a previous run
+        # (or a previous drain that was rolled back and re-staged) has already removed these
+        # symbols, and failing here turns a harmless no-op into a link failure for the whole gate.
+        # Nothing to trim is success.
+        present = [n for n in names if n in by_name]
+        if not present:
+            print(f"trim_dead: nothing to trim ({len(missing)} named function(s) already absent)",
+                  file=sys.stderr)
+            return 0
+        raise SystemExit(f"not a function in .text: {missing} (present: {present[:4]})")
     ranges = sorted((by_name[n]["value"], by_name[n]["size"], n) for n in names)
     for (a, sa, na), (b, sb, nb) in zip(ranges, ranges[1:]):
         if a + sa > b:
