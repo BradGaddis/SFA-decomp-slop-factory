@@ -91,8 +91,13 @@ def submit(path: Path, wave: str) -> dict:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = f"{stamp}-{wave or path.stem}.json"
     (PENDING / name).write_text(json.dumps(entries, indent=1) + "\n")
-    _conn().execute("insert into integration values (?,?,?,?,?,?,?)",
-                    (time.time(), wave, str(path), len(entries), 0, "submitted", name))
+    # Commit on the same connection: `_conn().execute(...)` created a throw-away connection and
+    # nothing committed it, so every submission was rolled back and --status showed only the
+    # drains. A wave could not tell whether its manifest had been received.
+    conn = _conn()
+    conn.execute("insert into integration values (?,?,?,?,?,?,?)",
+                 (time.time(), wave, str(path), len(entries), 0, "submitted", name))
+    conn.commit()
     return {"queued": str(PENDING / name), "units": len(entries)}
 
 
