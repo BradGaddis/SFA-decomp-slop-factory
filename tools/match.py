@@ -676,6 +676,96 @@ def section_map(obj: Path) -> dict[str, tuple[str, int, bytes]]:
     return out
 
 
+def reloc_list(obj: Path) -> list[tuple[str, str, str, str]]:
+    """[(section, offset, type, symbol)] in file order, ignoring addends that carry no name."""
+    out: list[tuple[str, str, str, str]] = []
+    text = run([str(BIN / "powerpc-eabi-readelf"), "-rW", str(obj)]).stdout
+    cur = ""
+    for line in text.splitlines():
+        if line.startswith("Relocation section"):
+            cur = line.split("'")[1] if "'" in line else ""
+            continue
+        parts = line.split()
+        if len(parts) >= 5 and len(parts[0]) == 8:
+            # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while GNU as and MWCC >=1.3
+            # record it at the instruction address; mask to 4 bytes so the same field lines up
+            # (the same rule link_alias.py uses).
+            off = f"{int(parts[0], 16) & ~3:08x}"
+            out.append((cur, off, parts[2], parts[4].split("+")[0]))
+    return out
+
+
+def symbol_table(obj: Path) -> set[tuple[str, str, str, int]]:
+    """{(name, binding, type, size)} for every defined or undefined symbol with a name.
+
+    The index and the order are compiler bookkeeping; the linker reads names, bindings and sizes.
+    """
+    out: set[tuple[str, str, str, int]] = set()
+    text = run([str(BIN / "powerpc-eabi-readelf"), "-sW", str(obj)]).stdout
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 8 or not parts[0].endswith(":"):
+            continue
+        if parts[3] not in ("FUNC", "OBJECT", "NOTYPE", "SECTION"):
+            continue
+        name = parts[7] if len(parts) > 7 else ""
+        if not name or name == "UND":
+            continue
+        try:
+            size = int(parts[2])
+        except ValueError:
+            size = 0
+        binding = parts[4]
+        # a local symbol's name is the compiler's business, and mwcc renames pool constants per
+        # object; the linker never sees them, so they are compared by presence, not by name
+        if binding == "LOCAL":
+            name = "<local>"
+        out.add((name, binding, parts[3], size))
+    return out
+
+
+def object_equivalent(cand: Path, retail: Path) -> list[str]:
+    """Why two objects cannot be interchangeable at link time ([] means they are).
+
+    If every allocatable section, every relocation and every symbol matches, the linker's input is
+    identical and the image cannot move. That is the property a unit has to have; the hash gate is
+    then a confirmation rather than a bisection device (a failed gate costs a 5-minute whole-image
+    link per bisect step).
+    """
+    problems: list[str] = []
+    a, b = section_map(cand), section_map(retail)
+    for name in sorted(set(a) | set(b)):
+        if name not in b:
+            if a[name][1]:
+                problems.append(f"{name} not in retail")
+            continue
+        if name not in a:
+            problems.append(f"{name} missing")
+            continue
+        if a[name][1] != b[name][1]:
+            problems.append(f"{name} {a[name][1]}B vs {b[name][1]}B")
+        elif a[name][2] != b[name][2]:
+            problems.append(f"{name} bytes differ")
+    ra, rb = reloc_list(cand), reloc_list(retail)
+    if len(ra) != len(rb):
+        problems.append(f"{len(ra)} relocations vs {len(rb)}")
+    else:
+        for x, y in zip(ra, rb):
+            if x != y:
+                problems.append(f"reloc {x[1]} {x[3]} vs {y[3]}")
+                break
+    sa, sb = symbol_table(cand), symbol_table(retail)
+    if sa != sb:
+        only_a = {x[0] for x in sa - sb} - {"<local>"}
+        only_b = {x[0] for x in sb - sa} - {"<local>"}
+        if only_a or only_b:
+            problems.append("symbols only in candidate: " + ", ".join(sorted(only_a)[:3])
+                            if only_a else "symbols only in retail: " + ", ".join(sorted(only_b)[:3]))
+        else:
+            problems.append("symbol binding/size differs")
+    return problems
+
+
 _DEF_CACHE: dict[str, set[str]] = {}
 _REF_CACHE: dict[str, set[str]] = {}
 

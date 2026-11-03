@@ -71,6 +71,8 @@ def staged() -> int:
         if not built.is_dir():
             continue
         for obj in built.glob("*.o"):
+            if obj.stat().st_size == 0:
+                continue          # staged but not built yet; not a section difference
             retail = M.unit_paths(module, obj.stem)["retail"]
             if not retail.is_file():
                 continue
@@ -98,7 +100,11 @@ def main(argv: list[str]) -> int:
         return staged()
     if not a.unit or not a.source:
         ap.error("need <unit> <source>, or --staged")
-    flags = [f for f in a.flags.split(",") if f] or None
+    # `-O4,p` contains a comma, so splitting on commas turns it into `-O4` and a file named `p`.
+    # Whitespace is the separator; a comma-separated list is still accepted when it is not part
+    # of a flag value.
+    raw = a.flags.replace(", ", " ").split()
+    flags = raw or None
     return one(a.unit, a.source, a.compiler, flags, a.post)
 
 

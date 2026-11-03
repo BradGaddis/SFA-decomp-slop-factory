@@ -25,12 +25,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _strip(obj: str, retail: str) -> int:
+    import subprocess  # noqa: PLC0415
+    tool = ROOT / "tools" / "w_main6_strip_extra.py"
+    p = subprocess.run([sys.executable, str(tool), str(obj), str(retail)],
+                       capture_output=True, text=True)
+    return p.returncode
+
+
 def _worker(entry: dict) -> dict:
     sys.path.insert(0, str(ROOT / "tools"))
     sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import re  # noqa: PLC0415
     import match as M  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
 
+    src = Path(entry["src"])
+    strip = os.environ.get("W_MAIN6_STRIP") == "1"
+    try:
+        text = src.read_text(errors="replace")
+    except OSError:
+        return {**entry, "verdict": "nosrc", "note": "unreadable"}
+    # The installer rejects a translation unit whose body is an inline-assembly block, so a
+    # source that scores 100 % that way is not installable however good its object is. This
+    # guard is the difference between a manifest the drain keeps and one it bisects.
+    if re.search(r"\b(__)?asm\s+(static\s+)?(void|u8|u16|u32|s8|s16|s32|f32|f64|int|"
+                 r"char|unsigned|signed|long|short)\b", text):
+        return {**entry, "verdict": "asmblock", "note": "inline asm body"}
     unit = entry["unit"] if ":" in entry["unit"] else f"{entry.get('module', 'main')}:{entry['unit']}"
     module, _, stem = unit.partition(":")
     try:
@@ -61,7 +82,23 @@ def _worker(entry: dict) -> dict:
         base["post"] = entry["post"]
     if diff:
         # text-equal but a section differs: not installable, and the reason is recorded so the
-        # operator never has to bisect for it.
+        # operator never has to bisect for it. When the only differences are private data
+        # sections retail does not own and nothing references, the strip post makes the unit
+        # exact without touching a byte of code - try it here and prove it before offering it.
+        if strip and score.get("pct") == 100.0 and score.get("reloc_equal"):
+            rc = _strip(out["obj"], out["retail"])
+            if rc == 0:
+                a2 = M.section_bytes(Path(out["obj"]))
+                if all(a2.get(k) == b.get(k) for k in set(a2) | set(b)):
+                    s2 = M.score(module, stem, Path(out["obj"]))
+                    if s2.get("ok") and s2.get("reloc_equal"):
+                        post = (f"$python tools/autopost.py build/GF7E01/src/{stem}.o "
+                                f"build/GF7E01/obj/{stem}.o && $python "
+                                f"tools/w_main6_strip_extra.py build/GF7E01/src/{stem}.o "
+                                f"build/GF7E01/obj/{stem}.o")
+                        return {**base, "verdict": "exact", "pct": 100.0,
+                                "reloc_equal": True, "post": post,
+                                "note": "stripped " + "; ".join(diff[:3])}
         return {**base, "verdict": "section", "note": "; ".join(diff[:5])}
     if not (score.get("ok") and score.get("reloc_equal")):
         secs = score.get("sections") or {}
@@ -79,10 +116,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--report", default="")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--strip", action="store_true")
     a = ap.parse_args(argv)
     entries = json.loads(Path(a.inp).read_text())
     if a.limit:
         entries = entries[:a.limit]
+    if a.strip:
+        os.environ["W_MAIN6_STRIP"] = "1"
     os.environ.setdefault("MWCC_TMP", str(Path("/var/tmp/w_main6/mwcctmp")))
     Path(os.environ["MWCC_TMP"]).mkdir(parents=True, exist_ok=True)
     results = []

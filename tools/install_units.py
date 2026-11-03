@@ -832,24 +832,32 @@ def verify(units: list[dict]) -> list[dict]:
         # reports NOBITS as empty), and 115 units passed it while differing from retail in .text
         # length, extab, .sdata2 or .bss. One .bss difference moves every symbol after it, so the
         # gate failed all 23 targets and cost hours of bisection. Refuse here, by name.
+        # A unit is installable exactly when the linker's input is the same as retail's:
+        # every allocatable section (name, size, bytes) and every relocation. Symbol-table
+        # differences are advisory - an extra undefined reference or a helper retail kept local
+        # cannot move the image, and the duplicate/undefined preflights cover the cases that can.
+        # Sections are the hard rule. Relocations are NOT: a data unit's relocations legitimately
+        # name symbols retail spells differently, and 579 units in the green tree differ there.
+        # `.text` relocations are already covered by `reloc_equal` above, so sections + reloc_equal
+        # together are the property that makes the link output unmovable.
         try:
             rs = M.section_map(M.unit_paths(module, stem)["retail"])
             cs = M.section_map(obj)
         except Exception:
             rs = cs = {}
-        sec_problems = []
+        hard = []
         for name in sorted(rs):
             if name not in cs:
-                sec_problems.append(f"{name} missing (retail {rs[name][1]} B)")
+                hard.append(f"{name} missing (retail {rs[name][1]} B)")
             elif cs[name][1] != rs[name][1]:
-                sec_problems.append(f"{name} {cs[name][1]} B vs retail {rs[name][1]} B")
+                hard.append(f"{name} {cs[name][1]} B vs retail {rs[name][1]} B")
             elif cs[name][2] != rs[name][2]:
-                sec_problems.append(f"{name} contents differ")
+                hard.append(f"{name} contents differ")
         for name in sorted(set(cs) - set(rs)):
             if cs[name][1]:
-                sec_problems.append(f"{name} not in retail ({cs[name][1]} B)")
-        if sec_problems:
-            print(f"  drop {u['unit']}: sections differ: " + "; ".join(sec_problems[:4]),
+                hard.append(f"{name} not in retail ({cs[name][1]} B)")
+        if hard:
+            print(f"  drop {u['unit']}: object differs from retail: " + "; ".join(hard[:4]),
                   flush=True)
             continue
         want_b = binding(M.unit_paths(module, stem)["retail"], stem)
@@ -1776,14 +1784,19 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         restore(snap)
         if any(u.get("join") for u in units):
             resplit()
-        # Streamed like every other phase: a rollback rebuild is a full-link job, and a silent
-        # one is indistinguishable from a hang to the drain's watchdog.
+        # Restoring the last green artifacts by hard link costs seconds; rebuilding every link
+        # target to get back to the same bytes costs 217 s per failure, and a bisect does that
+        # once per split. The cache is exactly the artifact set the last green gate proved.
+        restored = subprocess.run([sys.executable, "tools/artifact_cache.py", "--restore"],
+                                  cwd=ROOT, capture_output=True, text=True)
+        print("  " + (restored.stdout or restored.stderr).strip(), flush=True)
         timed("configure (rollback)", [sys.executable, "configure.py"], 300, check=False)
         # Rebuild the same targets the gate checks. A plain `ninja` builds the default target,
         # which excludes the module RELs, so objects from rolled-back sources stay "up to date"
         # and the next gate compares a stale image to the pins.
+        # Only edges the restore did not cover are dirty now; a handful of compiles at most.
         timed("rebuild (rollback)", ["ninja", "-j", str(build_jobs()), *link_targets()],
-              max(900, (900 * 8) // build_jobs()), check=False)
+              900, check=False)
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:
@@ -1792,6 +1805,10 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # what killed the gate with 'multiply-defined: __SIVersion in fn_8013A0B4.o / Previously
         # defined in SIInterruptHandler.o' while both chunks passed their own preflight.
         record_staged(verified)
+        # The image is green and every staged object is in it: snapshot both, so the next failure
+        # can undo itself by copy instead of by rebuild.
+        subprocess.run([sys.executable, "tools/artifact_cache.py", "--save"],
+                       cwd=ROOT, capture_output=True, check=False)
         # A joined unit's members are inside its object now: their own sources would
         # define the same functions and are never built again (configure.py finds no
         # unit for them). Leaving them is the "staged and never linked" failure the
