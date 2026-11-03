@@ -1628,9 +1628,18 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
         if not obj.is_file():
             continue
+        # A reference is resolvable if the batch defines it, or a split object does. The split's
+        # retail objects are the truth and always exist, so this needs no build - and it catches
+        # the defect that cost three drains: a post (data_extern/trim) drops a definition the
+        # candidate still references, so the object references `resetFuncRegistered$145...` or
+        # `@267_*` and defines neither. That only surfaced at link time after a full rebuild.
+        split_defs = split_owners(module or "main")
         for ref in M.referenced_symbols(obj):
-            if ref not in declared and ref not in batch_defs:
-                missing.append(f"{stem} -> {ref}")
+            if ref in batch_defs or ref in declared or ref in split_defs:
+                continue
+            if ref.startswith("_"):        # linker and runtime symbols (_SDA_BASE_, _ctors, ...)
+                continue
+            missing.append(f"{stem} -> {ref}")
     # A source that replaces a split object must still DEFINE what other installed objects
     # reference. The binding check above only proves the unit's own symbol, so a body that
     # reproduces the symbol the split names for the unit but drops a second function the same

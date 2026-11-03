@@ -345,14 +345,11 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
                          cwd=ROOT, capture_output=True, text=True)
     for line in (dup.stdout or "").splitlines():
         print("  " + line, flush=True)
-    # And the opposite repair: an installed source that references a symbol nothing in the link
-    # defines cannot be linked, and finding it by bisection costs a whole-image link per split.
-    # Such a source is a carve that lost its helpers; reverting it puts the split's assembly back
-    # (byte-exact by construction) and the unit returns to the queue. It is backed up first.
-    und = subprocess.run([sys.executable, "tools/link_undef_fix.py", "--revert"],
-                         cwd=ROOT, capture_output=True, text=True)
-    for line in (und.stdout or "").splitlines():
-        print("  " + line, flush=True)
+    # NOT here: reverting a source at drain start changes the tree, so the next build is a full
+    # rebuild - the exact cost this drain is trying to avoid. The same defect is refused per
+    # candidate in install_units' undefined-reference preflight (references resolved against the
+    # split's retail objects, no build needed). tools/link_undef_fix.py remains an explicit
+    # repair command for a tree that is already broken.
     files = pending()
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}
