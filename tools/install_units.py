@@ -995,6 +995,30 @@ def staged_symbols() -> dict[str, list[str]]:
         return {}
 
 
+def prune_staged() -> int:
+    """Forget ledger entries whose source is no longer in the tree.
+
+    The ledger must outlive a single drain: a batch that installed 316 units without a gate
+    (chunk 1) and a later batch that installs 169 more are ONE link, and the conflict between
+    them - __PADFixBits in SITransfer.o vs SIInterruptHandler.o - is invisible if the ledger is
+    cleared when the next drain starts. It is pruned against the tree instead, so a rolled-back
+    batch cannot leave claims behind for sources that were removed.
+    """
+    import json  # noqa: PLC0415
+    ledger = staged_symbols()
+    keep = {}
+    for unit, syms in ledger.items():
+        module, _, stem = unit.rpartition(":")
+        if not stem:
+            module, stem = "main", unit
+        base = ROOT / "src" / VERSION / ("" if module in ("", "main") else module)
+        if any(base.glob(f"{stem}.*")):
+            keep[unit] = syms
+    if len(keep) != len(ledger):
+        STAGED_LEDGER.write_text(json.dumps(keep, indent=1) + "\n")
+    return len(ledger) - len(keep)
+
+
 def record_staged(units: list[dict]) -> None:
     import json  # noqa: PLC0415
     ledger = staged_symbols()

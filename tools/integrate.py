@@ -314,10 +314,16 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True) -> dict:
                            cwd=ROOT, capture_output=True, text=True)
     for line in (guard.stdout or "").splitlines():
         print("  " + line, flush=True)
-    # The staged-symbol ledger describes the units earlier chunks of *this* drain put in the tree.
-    # A new drain starts from a tree whose contents it re-derives, so a stale ledger would refuse
-    # units for colliding with symbols that are no longer staged.
-    (ROOT / "build" / "scratch" / "queue" / "staged_symbols.json").unlink(missing_ok=True)
+    # The staged-symbol ledger spans drains, not just chunks: the tree carries installed sources
+    # from earlier drains and the next gate links all of them together. Prune entries whose source
+    # was removed (a rolled-back batch) instead of clearing it.
+    try:
+        import install_units as _iu
+        pruned = _iu.prune_staged()
+        if pruned:
+            print(f"  staged ledger: {pruned} entry(ies) dropped (source gone)", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  staged ledger prune skipped: {exc}", flush=True)
     files = pending()
     if not files:
         return {"drained": False, "reason": "nothing pending", **status()}
