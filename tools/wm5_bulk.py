@@ -63,6 +63,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--threshold", type=float, default=60.0)
     ap.add_argument("--manifest", default="/var/tmp/w_main5/bulk.json")
+    ap.add_argument("--prefer", nargs="*", default=[],
+                    help="directory prefixes whose bodies are measured first")
     a = ap.parse_args(argv)
 
     idx = sqlite3.connect(a.index)
@@ -86,6 +88,10 @@ def main(argv: list[str]) -> int:
             continue
         seen.add(k)
         todo.append(r)
+    if a.prefer:
+        def rank(r):
+            return 0 if r[1].startswith(tuple(a.prefer)) else 1
+        todo.sort(key=rank)
     if a.limit:
         todo = todo[: a.limit]
     print(f"{len(rows)} pairs, {len(todo)} to probe", flush=True)

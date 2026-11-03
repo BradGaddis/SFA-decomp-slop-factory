@@ -976,6 +976,40 @@ def split_symbol_owners() -> tuple[dict[str, str], dict[str, set[str]]]:
     return owners, unit_syms
 
 
+STAGED_LEDGER = ROOT / "build" / "scratch" / "queue" / "staged_symbols.json"
+
+
+def staged_symbols() -> dict[str, list[str]]:
+    """symbols of the units already staged by earlier chunks of this drain.
+
+    A drain installs in chunks and only the last chunk builds, so a duplicate that spans two
+    chunks is invisible to an in-batch check: SIInterruptHandler (chunk 1) and fn_8013A0B4
+    (chunk 2) both emitted __SIVersion, the link died with 'multiply-defined: __SIVersion in
+    fn_8013A0B4.o / Previously defined in SIInterruptHandler.o', and both chunks had passed
+    their own preflight. The ledger makes the batch a batch.
+    """
+    import json  # noqa: PLC0415
+    try:
+        return json.loads(STAGED_LEDGER.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def record_staged(units: list[dict]) -> None:
+    import json  # noqa: PLC0415
+    ledger = staged_symbols()
+    for u in units:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        if not obj.is_file():
+            continue
+        ledger[u["unit"]] = sorted(all_defined_symbols(obj))
+    STAGED_LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    STAGED_LEDGER.write_text(json.dumps(ledger, indent=1) + "\n")
+
+
 def all_defined_symbols(obj: Path) -> set[str]:
     """Every global definition in an object, data as well as functions."""
     out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
@@ -1403,6 +1437,15 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         _m, _, _s = _u["unit"].rpartition(":")
         _batch_stems.add(_s or _u["unit"])
     owners = linked_object_symbols(_batch_stems | {"__none__"})
+    # `owners` is read as "who defines this in the tree"; the batch's own stems are excluded so a
+    # replaced unit's retail object cannot count as a provider, which also makes it the right
+    # answer for "is this symbol already claimed by an installed object".
+    owners_external = dict(owners)
+    for prev_unit, syms in staged_symbols().items():
+        if (prev_unit.rpartition(":")[2] or prev_unit) in _batch_stems:
+            continue
+        for sym in syms:
+            owners_external.setdefault(sym, prev_unit)
     unit_syms: dict[str, set[str]] = {}
     conflicts: list[tuple[dict, str, str]] = []
     for u in list(verified):
@@ -1518,17 +1561,59 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         for sym in M.defined_symbols(obj):
             owners.setdefault(sym, []).append(u)
     data_unit = __import__("re").compile(r"^auto_\d+_[0-9A-Fa-f]+_(?:data|sdata|sdata2|rodata|sbss|bss)$")
+
+    def retail_defines(u: dict, sym: str) -> bool:
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        retail = M.unit_paths(module, stem).get("retail")
+        if not retail or not retail.is_file():
+            return False
+        return sym in M.defined_symbols(retail)
+
     clash: dict[str, dict] = {}
     for sym, us in owners.items():
         if len(us) < 2:
             continue
-        keep = next((x for x in us
-                     if data_unit.match((x["unit"].rpartition(":")[2] or x["unit"]))), us[0])
+        # The split is the authority on who owns a symbol. A name pattern cannot express this:
+        # `__SIVersion` and `__PADFixBits` are ordinary globals that two SDK sources both emit,
+        # and picking the "data-looking" unit first had nothing to say about them, so the gate
+        # died with 'multiply-defined: __PADFixBits in SIInit.o / Previously defined in
+        # SIInterruptHandler.o'. Prefer the unit whose retail object actually defines the
+        # symbol; fall back to a dedicated data unit, then to the first.
+        keep = next((x for x in us if retail_defines(x, sym)), None)
+        if keep is None:
+            keep = next((x for x in us
+                         if data_unit.match((x["unit"].rpartition(":")[2] or x["unit"]))), None)
+        # If no unit in the batch owns the symbol by the split, none of them may keep it: the
+        # owner is elsewhere (an installed auto_*_data unit), and keeping "the first" only moves
+        # the multiply-defined from one pair to another. Refuse all of them.
         for x in us:
             if x is not keep and x not in clash.values():
-                clash[x["unit"]] = x
-    for unit, u in clash.items():
-        print(f"  drop {unit}: another unit in this batch already defines its data label", flush=True)
+                clash[x["unit"]] = (x, sym, keep["unit"] if keep else "the tree")
+    # A batch unit that defines a symbol its own split object does not own is either a stale
+    # source or the wrong body - and it will collide with whoever does own it, in this batch or
+    # already in the link. Refuse it by name rather than paying for a link to find out.
+    extraneous: dict[str, tuple[dict, str]] = {}
+    for u in list(verified):
+        module, _, stem = u["unit"].rpartition(":")
+        if not stem:
+            module, stem = "main", u["unit"]
+        obj = ROOT / "build" / "scratch" / "verify" / f"{module}__{stem}.o"
+        retail = M.unit_paths(module, stem).get("retail")
+        if not obj.is_file() or not retail or not retail.is_file():
+            continue
+        extra = all_defined_symbols(obj) - M.defined_symbols(retail)
+        for sym in sorted(extra):
+            if sym in owners_external:
+                extraneous.setdefault(u["unit"], (u, sym))
+                break
+    for unit, (u, sym) in extraneous.items():
+        if unit in clash:
+            continue
+        clash[unit] = (u, sym, owners_external.get(sym, "the tree"))
+    for unit, (u, sym, keeper) in clash.items():
+        print(f"  drop {unit}: defines {sym}, which {keeper} owns", flush=True)
         verified = [v for v in verified if v is not u]
         dropped = dropped + [u]
         unstage([u])
@@ -1606,6 +1691,11 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         print(f"  FAILED for this batch ({exc}); rolled back", flush=True)
         return [], False
     if rc == 0:
+        # Staged units are in the tree now, so the next chunk's duplicate check has to know the
+        # symbols they define: only the last chunk builds, and a duplicate spanning two chunks is
+        # what killed the gate with 'multiply-defined: __SIVersion in fn_8013A0B4.o / Previously
+        # defined in SIInterruptHandler.o' while both chunks passed their own preflight.
+        record_staged(verified)
         # A joined unit's members are inside its object now: their own sources would
         # define the same functions and are never built again (configure.py finds no
         # unit for them). Leaving them is the "staged and never linked" failure the
