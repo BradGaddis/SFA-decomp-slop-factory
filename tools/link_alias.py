@@ -96,7 +96,12 @@ def main(argv: list[str]) -> int:
         # reference mwcc emitted to a name the shipped build spelled differently - OSAlloc's
         # pool reference is `@243` here and `lbl_802626C8` in retail's own object, at the
         # same slot with the same type - so it is renamed exactly like any other reference.
-        if sym_a.startswith("@") and sym_a in own:
+        # Never rename a symbol the object DEFINES. Renaming a definition to retail's name makes
+        # this object a second owner of a symbol another object already defines - stateBusy's
+        # file-static became lbl_80386640, which auto_10_803865D8_sbss owns, and the link died
+        # with 'multiply-defined'. Only undefined references are aliased here; a unit's own
+        # definition is renamed by the shim in verify(), which knows the split's name.
+        if sym_a in own:
             continue
         if sym_a in known:
             continue
