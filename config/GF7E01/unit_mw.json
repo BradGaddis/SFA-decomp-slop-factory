@@ -2387,6 +2387,7 @@
  "main:DVDLowStopMotor": "GC/1.2.5n",
  "main:DVDLowWaitCoverClose": "GC/1.2.5n",
  "main:DVDReset": "GC/1.2.5n",
+ "main:GXInit": "GC/1.2.5n",
  "main:GXInitFifoBase": "GC/1.2.5n",
  "main:GXInitTexCacheRegion": "GC/1.2.5n",
  "main:GXSetCPUFifo": "GC/1.2.5n",
