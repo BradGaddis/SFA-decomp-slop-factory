@@ -76,6 +76,22 @@ def submit(path: Path, wave: str) -> dict:
     what was actually scored.
     """
     entries = _valid(json.loads(path.read_text()))
+    # A manifest that omits its recipe was measured with flags the installer will not use.
+    # Seven m4 destructor units were verified `sections match` under `-Cpp_exceptions off`,
+    # submitted without a `flags` field, and then installed at 3-45 % with `.extab` the unit
+    # does not own - four separate stops in one drain, each looking like a bad body. The
+    # recipe is part of the evidence, so a submission without one is refused here rather
+    # than silently recompiled with the default.
+    missing = [e.get("unit") or e.get("src", "?") for e in entries
+               if not e.get("flags") or not e.get("compiler")]
+    if missing:
+        raise SystemExit(
+            "submit: refusing a manifest whose entries carry no compiler/flags - the "
+            "measurement cannot be reproduced by the installer.\n  missing on: "
+            + ", ".join(str(m) for m in missing[:10])
+            + (f" (+{len(missing) - 10} more)" if len(missing) > 10 else "")
+            + "\n  add \"compiler\": \"GC/1.3\" and the exact \"flags\" list that "
+              "unit_sections accepted.")
     pinned = PENDING / "src"
     pinned.mkdir(parents=True, exist_ok=True)
     for e in entries:
