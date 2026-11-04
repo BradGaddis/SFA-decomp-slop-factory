@@ -820,6 +820,7 @@
   "include"
  ],
  "__OSInterruptInit": [
+  "-O4,p",
   "-opt",
   "nopeephole"
  ],
