@@ -606,7 +606,9 @@
   "off"
  ],
  "VIGetTvFormat": [
-  "-O4,p"
+  "-O4,p",
+  "-schedule",
+  "off"
  ],
  "VerifyFAT": [
   "-O4,p"
@@ -11802,7 +11804,9 @@
   "off"
  ],
  "main:VIGetTvFormat": [
-  "-O4,p"
+  "-O4,p",
+  "-schedule",
+  "off"
  ],
  "main:__CARDMountCallback": [
   "-O4,p"
