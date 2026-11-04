@@ -114,7 +114,14 @@ def main(argv: list[str]) -> int:
     # `-O4,p -sdata 0` works by whitespace. The old split broke every mwcc invocation that used
     # the documented comma form ('Unknown option -sdata ... while parsing option -O').
     import re as _re
-    raw = [t for chunk in _re.split(r",(?=-)", a.flags) for t in chunk.split()]
+    raw: list[str] = []
+    for chunk in _re.split(r",(?=-)", a.flags):
+        for token in chunk.split():
+            # `-O4,p` is one legal option; `-sdata,0` is a joined list and must separate.
+            if "," in token and not _re.fullmatch(r"-O\d+,[a-z]", token):
+                raw.extend(part for part in token.split(",") if part)
+            else:
+                raw.append(token)
     flags = raw or None
     return one(a.unit, a.source, a.compiler, flags, a.post)
 
