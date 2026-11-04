@@ -847,6 +847,9 @@
   "-opt",
   "nopeephole"
  ],
+ "__init_user": [
+  "-O4,p"
+ ],
  "auto_03_8001197C_text": [
   "-O4,p"
  ],
@@ -11861,6 +11864,9 @@
   "nopeephole"
  ],
  "main:__PADDisableRecalibration": [
+  "-O4,p"
+ ],
+ "main:__init_user": [
   "-O4,p"
  ],
  "main:auto_03_80015884_text": [

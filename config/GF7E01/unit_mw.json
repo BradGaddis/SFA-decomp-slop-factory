@@ -2414,6 +2414,7 @@
  "main:__OSInterruptInit": "GC/1.2.5n",
  "main:__OSMaskInterrupts": "GC/1.2.5n",
  "main:__PADDisableRecalibration": "GC/1.2.5n",
+ "main:__init_user": "GC/1.0",
  "main:auto_03_80015884_text": "GC/2.0",
  "main:auto_03_8001AF34_text": "GC/2.6",
  "main:auto_03_8002982C_text": "GC/2.6",
