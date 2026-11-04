@@ -149,7 +149,11 @@ def merge() -> tuple[list[dict], list[dict], dict[str, list[str]]]:
     # Newest submission wins a conflict. First-come was wrong: a later wave has usually
     # re-worked the body (and the earlier one is often a stale backup path), so keeping the
     # oldest silently installed the worse source - 39 such pairs in one batch.
-    for path in sorted(pending(), key=lambda p: p.stat().st_mtime):
+    # Sort by mtime AND name. A wave that re-pins sources copies files, and every pending manifest
+    # then carries the same mtime; with mtime alone the "newest wins" rule becomes arbitrary and a
+    # fresh submission can lose to a stale entry measured with the wrong flags. The manifest name
+    # carries a second-resolution timestamp, so it is a reliable tie-break.
+    for path in sorted(pending(), key=lambda p: (p.stat().st_mtime, p.name)):
         for e in _valid(json.loads(path.read_text())):
             key = (e.get("module", "main"), e["unit"])
             tag = f"{path.name}:{e.get('src')}"
