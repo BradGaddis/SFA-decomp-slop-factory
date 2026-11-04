@@ -112,9 +112,6 @@
  "WriteFPSCR": [
   "*"
  ],
- "__AICallbackStackSwitch": [
-  "*"
- ],
  "__DBExceptionDestination": [
   "*"
  ],
@@ -131,6 +128,12 @@
   "*"
  ],
  "fn_8013AD04": [
+  "*"
+ ],
+ "fn_801438E4": [
+  "*"
+ ],
+ "fn_80143B14": [
   "*"
  ],
  "fn_80143DA8": [
