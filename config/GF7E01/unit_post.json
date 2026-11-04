@@ -157,6 +157,7 @@
  "m8:fn_11_1E64": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_1E64.o",
  "m8:fn_11_38F14": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_38F14.o",
  "m8:fn_11_41EFC": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_41EFC.o",
+ "m8:fn_11_5A14": "python3 tools/data_extern.py build/GF7E01/src/fn_11_5A14.o --section .rodata=lbl_11_rodata_740 --sym @18=lbl_11_rodata_740",
  "m9:fn_12_20C00": "$python tools/pool_sym.py build/GF7E01/m9/src/fn_12_20C00.o",
  "main:InitializeProgramEndTrap": "$python tools/retarget_sym.py build/GF7E01/src/InitializeProgramEndTrap.o build/GF7E01/obj/InitializeProgramEndTrap.o",
  "main:OSReset": "$python tools/w_rename_post_alias.py build/GF7E01/src/OSReset.o build/GF7E01/obj/OSReset.o",
