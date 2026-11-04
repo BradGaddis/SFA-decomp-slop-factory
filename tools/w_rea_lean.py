@@ -30,6 +30,24 @@ sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 
 def score_one(job):
     unit, src, compiler, flags = job
+    import signal
+
+    def _bail(_sig, _frm):
+        raise TimeoutError("compile exceeded 30 s")
+
+    old = signal.signal(signal.SIGALRM, _bail)
+    signal.alarm(30)
+    try:
+        return _score_one(job)
+    except TimeoutError:
+        return (unit, src, compiler, " ".join(flags), 0.0, 0, "timeout")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+
+
+def _score_one(job):
+    unit, src, compiler, flags = job
     import match as M  # noqa: PLC0415
     from handlers import lanes  # noqa: PLC0415
     module, _, name = unit.partition(":")

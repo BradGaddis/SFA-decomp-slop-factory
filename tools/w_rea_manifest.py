@@ -42,12 +42,14 @@ def main(argv: list[str]) -> int:
     good = []
     for h in hits:
         unit = h["unit"]
-        if unit in blocked:
+        bare = unit.split(":")[-1]
+        if unit in blocked or bare in blocked or f"main:{bare}" in blocked:
             print(f"skip {unit}: already queued")
             continue
-        flags = " ".join(h.get("flags") or ["-O4,p"])
+        fl = h.get("flags") or ["-O4,p"]
+        flags = fl if isinstance(fl, str) else " ".join(fl)
         cmd = [sys.executable, str(ROOT / "tools" / "unit_sections.py"), unit, h["src"],
-               "--compiler", h.get("compiler") or "GC/1.3", "--flags", flags]
+               "--compiler", h.get("compiler") or "GC/1.3", "--flags=" + flags]
         r = subprocess.run(cmd, capture_output=True, text=True, check=False)
         line = (r.stdout or r.stderr).strip().splitlines()
         text = line[-1] if line else ""

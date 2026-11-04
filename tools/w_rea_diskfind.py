@@ -38,7 +38,11 @@ CREATE TABLE IF NOT EXISTS diskfind (
 def open_units() -> dict[str, str]:
     conn = sqlite3.connect(f"file:{ROOT / 'scratch'/'data'/'project.db'}?mode=ro", uri=True)
     out = {}
+    matched = {(m, n) for m, n in
+               conn.execute("SELECT module, name FROM unit WHERE status='matched'")}
     for module, unit in conn.execute("SELECT module, unit FROM queue"):
+        if (module, unit) in matched:
+            continue
         out[unit] = unit if module == "main" else f"{module}:{unit}"
     conn.close()
     return out
@@ -109,12 +113,21 @@ def score_one(job):
                              ["-O4,p", "-sdata", "0", "-sdata2", "0"],
                              ["-O4,s", "-sdata", "0", "-sdata2", "0"])]
     best = (0.0, 0, "", "")
+    import match as M  # noqa: PLC0415
+    module, _, name = unit.partition(":")
+    if not name:
+        module, name = "main", unit
+    if not M.unit_paths(module, name)["retail"].is_file():
+        return (unit, src, "", "", 0.0, 0, "no-retail")
     for comp, flags in recipes:
-        r = lean((unit, src, comp, flags))
+        try:
+            r = lean((unit, src, comp, flags))
+        except Exception as exc:  # noqa: BLE001
+            return (unit, src, "", "", 0.0, 0, f"error {str(exc)[:60]}")
         if r[5]:
             return (unit, src, r[2], " ".join(r[3]), 100.0, 1, "")
         if r[4] > best[0]:
-            best = (r[4], 0, comp, " ".join(r[3]) + " | " + r[6])
+            best = (r[4], 0, comp, r[3] + " | " + r[6])
     return (unit, src, best[2], best[3], best[0], 0, "")
 
 
@@ -122,17 +135,25 @@ def score(jobs_n: int, limit: int, per_unit: int, mode: str) -> int:
     conn = sqlite3.connect(DB, timeout=60)
     rows = conn.execute(
         """SELECT unit, src FROM (
-               SELECT unit, src, mtime,
+               SELECT unit, src, mtime, size,
                       ROW_NUMBER() OVER (PARTITION BY unit ORDER BY mtime DESC) AS rn
                FROM diskfind WHERE ok=0 AND note='')
-           WHERE rn <= ? ORDER BY mtime DESC LIMIT ?""", (per_unit, limit)).fetchall()
+           WHERE rn <= ? AND size <= 60000 ORDER BY mtime DESC LIMIT ?""", (per_unit, limit)).fetchall()
+    blocked = set()
+    bl = PROJ / "backlog.json"
+    if bl.is_file():
+        blocked = {u.split(":")[-1] for u in json.loads(bl.read_text())}
+    if blocked:
+        before = len(rows)
+        rows = [(u, s) for u, s in rows if u.split(":")[-1] not in blocked]
+        print(f"dropped {before - len(rows)} files belonging to units already in the drain queue")
     print(f"scoring {len(rows)} files")
     hits = []
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=jobs_n) as pool:
         for r in pool.map(score_one, [(u, s, mode) for u, s in rows], chunksize=2):
             conn.execute("UPDATE diskfind SET pct=?, ok=?, note=? WHERE unit=? AND src=?",
-                         (r[4], r[5], r[6][:120], r[0], r[1]))
+                         (r[4], r[5], r[6][:120] or "scored", r[0], r[1]))
             if r[5]:
                 hits.append(r)
                 print(f"EXACT {r[0]} {r[1]} {r[2]} [{r[3]}]")
@@ -140,8 +161,13 @@ def score(jobs_n: int, limit: int, per_unit: int, mode: str) -> int:
                 print(f"  near {r[0]} {r[4]:.2f}% {r[1]} [{r[2]} {r[3]}]")
     conn.commit()
     print(f"exact {len(hits)}/{len(rows)} in {time.time() - t0:.0f}s")
+    all_hits = conn.execute(
+        "SELECT unit, src, pct FROM diskfind WHERE ok=1 ORDER BY pct DESC").fetchall()
+    conn.close()
     Path(PROJ / "diskfind_hits.json").write_text(json.dumps(
-        [{"unit": r[0], "src": r[1], "compiler": r[2], "flags": r[3].split()} for r in hits], indent=1))
+        [{"unit": u, "src": s, "compiler": "GC/1.3", "flags": ["-O4,p"]}
+         for u, s, _p in all_hits], indent=1))
+    print(f"cumulative exact units: {len(all_hits)}")
     return 0
 
 

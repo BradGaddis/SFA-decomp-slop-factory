@@ -1087,6 +1087,12 @@ def record(result: dict, approach: str, tool: str) -> None:
     `record()` after 25 s, with the whole drain idle). A measurement row is auxiliary: bound the
     wait, and if the row cannot be written say so in one line instead of stalling the installer.
     """
+    # A sweep that scores thousands of variants does not need a row for each one, and the write
+    # itself takes sqlite's write lock: measured 0.15 s per compile with recording off against ~1 s
+    # with it on. SFA_NO_RECORD=1 is the documented switch for bulk measurement.
+    import os as _os  # noqa: PLC0415
+    if _os.environ.get("SFA_NO_RECORD"):
+        return
     from db import connect, init  # noqa: PLC0415
     try:
         conn = connect()

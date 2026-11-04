@@ -66,6 +66,36 @@ def build_triplets() -> int:
     return 0
 
 
+def _reloc_map(member: str) -> dict[str, str]:
+    """{symbol} by relocation offset for one retail member object."""
+    module, _, name = member.partition(":")
+    retail = M.unit_paths(module, name)["retail"]
+    return {off: sym for _sec, off, _ty, sym in M.reloc_list(retail)}
+
+
+def rename_maps(row: tuple[str, str, str]) -> list[dict[str, str]]:
+    """mbg0 -> each member symbol map, built from the retail relocation OFFSETS.
+
+    A prefix swap is not enough: mbg2 renumbers its *data* as well as its functions
+    (mbg0 lbl_19_data_B370 is mbg2 lbl_21_data_7378 - the offsets are not even a
+    constant difference, because mbg2's data layout is packed differently). The
+    three members have identical instruction streams, so the relocation at a given
+    .text offset refers to the same source expression in all three; matching by
+    offset recovers the true per-member symbol names.
+    """
+    base = _reloc_map(row[0])
+    out = []
+    for member in row:
+        other = _reloc_map(member)
+        m: dict[str, str] = {}
+        for off, sym in base.items():
+            tgt = other.get(off)
+            if tgt and tgt != sym:
+                m[sym] = tgt
+        out.append(m)
+    return out
+
+
 def emit(unit: str, src: Path, outdir: Path) -> list[tuple[str, Path]]:
     row = load(unit)
     if row is None:
@@ -74,13 +104,15 @@ def emit(unit: str, src: Path, outdir: Path) -> list[tuple[str, Path]]:
     text = src.read_text()
     outdir.mkdir(parents=True, exist_ok=True)
     own = row[0].split(":")[1]              # fn_19_XXXX, the name the body was written for
+    maps = rename_maps(row)
     res = []
-    for module, member in (("mbg0", row[0]), ("mbg1", row[1]), ("mbg2", row[2])):
+    for (module, member), m in zip((("mbg0", row[0]), ("mbg1", row[1]), ("mbg2", row[2])), maps):
         name = member.split(":")[1]
+        t = text.replace(own, name)         # the unit's own symbol first (also prefix-matching)
+        for sym, tgt in sorted(m.items(), key=lambda kv: -len(kv[0])):
+            t = t.replace(sym, tgt)
         num = {"mbg0": "19", "mbg1": "20", "mbg2": "21"}[module]
-        # own symbol first (it also matches the prefix rule), then every other _19_ symbol
-        t = text.replace(own, name)
-        t = t.replace("_19_", f"_{num}_")
+        t = t.replace("_19_", f"_{num}_")   # anything the map did not cover
         if name != own:
             t = t.replace(own, name)
         p = outdir / f"{name}.c"
