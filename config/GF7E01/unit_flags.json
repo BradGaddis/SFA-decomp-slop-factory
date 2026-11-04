@@ -750,7 +750,9 @@
   "-O4,p"
  ],
  "__GXInitGX": [
-  "-O4,p"
+  "-O4,p",
+  "-opt",
+  "off"
  ],
  "__GXInitRevisionBits": [
   "-O4,p",
@@ -10050,8 +10052,28 @@
   "-i",
   "include"
  ],
+ "fn_8016110C": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
  "fn_80162620": [
   "-O4,p"
+ ],
+ "fn_801626CC": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
+ "fn_80162F4C": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
+ "fn_80163878": [
+  "-O4,p",
+  "-opt",
+  "off"
  ],
  "fn_801658B0": [
   "-O4,p",
@@ -16690,6 +16712,11 @@
  "main:__GXFifoInit": [
   "-O4,p"
  ],
+ "main:__GXInitGX": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
  "main:__GXInitRevisionBits": [
   "-O4,p",
   "-opt",
@@ -17541,6 +17568,26 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8016110C": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
+ "main:fn_801626CC": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
+ "main:fn_80162F4C": [
+  "-O4,p",
+  "-opt",
+  "off"
+ ],
+ "main:fn_80163878": [
+  "-O4,p",
+  "-opt",
+  "off"
  ],
  "main:fn_801658B0": [
   "-O4,p",
