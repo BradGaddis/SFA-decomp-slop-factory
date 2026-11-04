@@ -724,13 +724,32 @@ def obj_symbol_table(obj: Path) -> set[tuple[str, str, str, int]]:
     return out
 
 
+def defined_global_text(obj: Path) -> list[str]:
+    """The global function symbols an object defines, sorted (nm type T or W).
+
+    This is the part of the symbol table the link actually resolves by name. A local symbol
+    (`ctor_800073C8`, mwcc's `@N`, a static helper) cannot move the image and is not part of
+    the install contract, so it must not be compared by `object_equivalent`.
+    """
+    out = run([str(BIN / "powerpc-eabi-nm"), "--defined-only", "--extern-only", str(obj)]).stdout
+    names = [line.split()[2] for line in out.splitlines()
+             if len(line.split()) >= 3 and line.split()[1] in ("T", "W")]
+    return sorted(names)
+
+
 def object_equivalent(cand: Path, retail: Path) -> list[str]:
     """Why two objects cannot be interchangeable at link time ([] means they are).
 
-    If every allocatable section, every relocation and every symbol matches, the linker's input is
-    identical and the image cannot move. That is the property a unit has to have; the hash gate is
-    then a confirmation rather than a bisection device (a failed gate costs a 5-minute whole-image
-    link per bisect step).
+    This mirrors the install contract (`tools/unit_sections.py` + `install_units.verify`):
+    every allocatable section (name, size, contents) and every .text relocation must match,
+    and the candidate must define the same *global text* symbols retail does. Local symbols
+    are compiler bookkeeping the linker never reads by name - comparing the whole local
+    table rejected candidates (a ctor unit's local `ctor_<addr>`) that the installer accepts,
+    which made agents mis-judge their own work.
+
+    Use `object_equivalent_strict` when a caller genuinely needs the full symbol table (for
+    example a byte-for-byte object audit). It is deliberately a different name so the two
+    contracts cannot be confused again.
     """
     problems: list[str] = []
     a, b = section_map(cand), section_map(retail)
@@ -754,6 +773,26 @@ def object_equivalent(cand: Path, retail: Path) -> list[str]:
             if x != y:
                 problems.append(f"reloc {x[1]} {x[3]} vs {y[3]}")
                 break
+    ga, gb = defined_global_text(cand), defined_global_text(retail)
+    if ga != gb:
+        only_a = sorted(set(ga) - set(gb))
+        only_b = sorted(set(gb) - set(ga))
+        if only_a:
+            problems.append("global text symbols only in candidate: " + ", ".join(only_a[:3]))
+        elif only_b:
+            problems.append("global text symbols only in retail: " + ", ".join(only_b[:3]))
+        else:
+            problems.append("global text symbol order differs")
+    return problems
+
+
+def object_equivalent_strict(cand: Path, retail: Path) -> list[str]:
+    """`object_equivalent` plus the full symbol table. Not the install contract.
+
+    Kept as a distinct name on purpose: only an object-level audit wants this, and every
+    installer/candidate lane must use the contract-shaped `object_equivalent`.
+    """
+    problems = object_equivalent(cand, retail)
     sa, sb = obj_symbol_table(cand), obj_symbol_table(retail)
     if sa != sb:
         only_a = {x[0] for x in sa - sb} - {"<local>"}

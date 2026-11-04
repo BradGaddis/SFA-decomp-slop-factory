@@ -174,13 +174,97 @@ def audit(path: Path) -> list[int]:
     return bad
 
 
+def _repack(path: Path, elf) -> None:
+    """Write `elf` back with its current section data (same layout rules as pool_sym)."""
+    import struct
+    new_sections = elf.sections
+    names = [s.name for s in new_sections]
+    shstr = bytearray(b"\0")
+    offsets = {}
+    for i, name in enumerate(names):
+        if not name:
+            offsets[i] = 0
+            continue
+        offsets[i] = len(shstr)
+        shstr += name.encode() + b"\0"
+    si = elf.e_shstrndx
+    new_sections[si].data = bytes(shstr)
+    new_sections[si].size = len(shstr)
+    out = bytearray(b"\0" * 52)
+    for sec in new_sections:
+        if sec.type == 8:  # SHT_NOBITS
+            sec.offset = len(out)
+            continue
+        align = max(1, sec.align)
+        while len(out) % align:
+            out += b"\0"
+        sec.offset = len(out)
+        sec.size = len(sec.data)
+        out += sec.data
+    while len(out) % 4:
+        out += b"\0"
+    e_shoff = len(out)
+    for i, sec in enumerate(new_sections):
+        out += struct.pack(">IIIIIIIIII", offsets[i], sec.type, sec.flags,
+                           sec.addr, sec.offset, sec.size, sec.link, sec.info,
+                           max(1, sec.align), sec.entsize)
+    out[16:52] = struct.pack(">HHIIIIIHHHHHH", elf.e_type, elf.e_machine,
+                             elf.e_version, elf.e_entry, elf.e_phoff, e_shoff,
+                             elf.e_flags, elf.e_ehsize, elf.e_phentsize,
+                             elf.e_phnum, elf.e_shentsize, len(new_sections),
+                             elf.e_shstrndx)
+    out[0:16] = elf.raw[0:16]
+    path.write_bytes(bytes(out))
+
+
+def ensure(path: Path) -> bool:
+    """Make the record array describe the symbol table exactly. Returns True if changed.
+
+    `resync` handles a rename (same count) by re-deriving every kind. Some post steps
+    *append* symbols (wfin_reloc_pair adds an undefined entry per retail slot it has to
+    name) and never grow the array; objdiff reads one record per symbol and a short array
+    aborts the whole progress report with "Not enough bytes to read u32" (measured:
+    main:fn_801400C0, 88 symbols / 83 records). The appended symbols are undefined, so
+    their kind is 0.
+    """
+    import pool_sym as P
+
+    elf = P.Elf(path)
+    com = next((s for s in elf.sections if s.name == ".comment"), None)
+    if com is None or len(com.data) < COMMENT_HEADER_SIZE:
+        return False
+    if bytes(com.data[:len(COMMENT_MAGIC)]) != COMMENT_MAGIC:
+        return False
+    want = elf.symtab_index()
+    symtab = elf.sections[want]
+    n_syms = symtab.size // 16
+    old = (len(com.data) - COMMENT_HEADER_SIZE) // COMMENT_SYM_SIZE
+    if old == n_syms:
+        return False
+    syms = symbols(path)
+    body = bytearray(com.data[COMMENT_HEADER_SIZE:])
+    if old > n_syms:
+        del body[n_syms * COMMENT_SYM_SIZE:]
+    else:
+        for sym in syms[old:]:
+            body += kind(sym).to_bytes(4, "big") + b"\0" * (COMMENT_SYM_SIZE - 4)
+    com.data = bytearray(com.data[:COMMENT_HEADER_SIZE]) + body
+    _repack(path, elf)
+    return True
+
+
 def main(argv: list[str]) -> int:
     if not argv:
-        sys.exit("usage: mwcomment.py <object.o> [...]")
+        sys.exit("usage: mwcomment.py [--ensure] <object.o> [...]")
+    ensure_mode = "--ensure" in argv
     drift = 0
     for name in [a for a in argv if not a.startswith("-")]:
         path = Path(name)
         if not path.is_file():
+            continue
+        if ensure_mode:
+            if ensure(path):
+                print(f"mwcomment: {path.name}: rebuilt .comment to match the symbol table")
             continue
         bad = audit(path)
         if bad:

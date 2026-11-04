@@ -638,6 +638,14 @@ def join(units: list[str], name: str, write: bool, take_foreign: bool) -> int:
         for (m2, u2), i2 in index.items():
             for sym_name in i2["defined"]:
                 owner.setdefault((m2, sym_name), u2)
+        # A translation unit's pool is one contiguous blob, so the bytes *between*
+        # two of its own literals are its own: an 8-byte constant is 8-byte aligned
+        # and the pad in front of it belongs to the TU that needed the alignment.
+        # Taking only the symbol ranges leaves the pad behind, which makes the
+        # joined block shorter than the compiler's own .sdata2/.rodata and drops the
+        # unit at the section check. Claim the whole span per owner, but only across
+        # a gap no other symbol of that owner already occupies.
+        spans: dict[tuple[str, str], list[tuple[int, int]]] = defaultdict(list)
         for stem in stems:
             info = index.get((module, stem))
             if not info:
@@ -648,9 +656,30 @@ def join(units: list[str], name: str, write: bool, take_foreign: bool) -> int:
                     continue
                 _t, sec, val, size = index[(module, other)]["defined"][sym]
                 if sec in POOL_SECTIONS and POOL_NAME.match(sym) and size:
-                    merged[sec].append((val, val + size))
-                    taken_ranges[sec].add((val, val + size))
+                    spans[(sec, other)].append((val, val + size))
                     taken[other].append(sym)
+        for (sec, other), rs in spans.items():
+            rs.sort()
+            # every symbol the owner defines in this section, so a pad is never
+            # confused with somebody else's data
+            busy = sorted((v, v + s2) for _n, (t2, sec2, v, s2)
+                          in index.get((module, other), {}).get("defined", {}).items()
+                          if sec2 == sec and s2)
+            cur: list | None = None
+            for a, b in rs:
+                if cur is not None and a >= cur[1] and a - cur[1] <= 8:
+                    pad_lo, pad_hi = cur[1], a
+                    if not any(x < pad_hi and y > pad_lo for x, y in busy):
+                        cur[1] = b
+                        continue
+                if cur is not None:
+                    merged[sec].append((cur[0], cur[1]))
+                cur = [a, b]
+            if cur is not None:
+                merged[sec].append((cur[0], cur[1]))
+        for (sec, _other), rs in spans.items():
+            for a, b in merge_ranges(rs):
+                taken_ranges[sec].add((a, b))
     # Nothing outside the member set may own a byte inside the merged ranges: a
     # section is emitted in the order the objects reach the linker, so a foreign
     # range inside the union would be pulled out of its own position in the output

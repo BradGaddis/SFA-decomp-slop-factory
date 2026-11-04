@@ -165,6 +165,15 @@ def main(argv: list[str]) -> int:
                              cand.e_shstrndx)
     out[0:16] = cand.raw[0:16]
     cpath.write_bytes(bytes(out))
+    # An appended symbol grows .symtab; the Metrowerks .comment array is a parallel table
+    # and must grow with it, or objdiff cannot read the object ("Not enough bytes to read
+    # u32") and mwldeppc reads a record that does not describe the symbol.
+    if new_syms:
+        try:
+            from mwcomment import ensure as _comment_ensure
+            _comment_ensure(cpath)
+        except Exception:  # noqa: BLE001 - an object without a CodeWarrior comment is fine
+            pass
     print(f"wfin_reloc_pair: {cpath.name}: {changed} reloc(s) repointed")
     return 0
 

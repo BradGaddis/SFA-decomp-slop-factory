@@ -36,7 +36,15 @@ pair up or a private symbol has no retail counterpart: a wrong answer here
 would be a wrong link, so it fails locally and loudly instead.
 
 USAGE
-    python3 tools/pool_sym.py <candidate.o> [<retail.o>]
+    python3 tools/pool_sym.py <candidate.o> <retail.o>
+
+The retail object is REQUIRED. It is what proves the pool bytes being pointed at are
+retail's bytes (step 2a) and what says which symbols are module-level. A one-argument
+invocation used to derive it and, when the derivation failed, the caller (autopost) threw
+the error away - so a unit that needed the retarget was scored without it and dropped four
+stages later. There is no longer a default: pass the retail object or the tool exits 2.
+`--derive-retail` opts into the old `/src/` -> `/obj/` derivation for ad-hoc use, and it
+still fails loudly when the derived file does not exist.
 
 INSTALLING IT FOR A UNIT (two config entries, no per-unit heroics)
     config/GF7E01/unit_flags.json   "m10:fn_13_3A2C": ["-sdata2", "0"]
@@ -170,16 +178,46 @@ def retail_path_for(candidate: Path) -> Path:
     raise ElfError(f"{candidate}: cannot derive retail object path; pass it")
 
 
+def augment_command(cmd: str) -> str:
+    """Append the retail object to a single-argument `pool_sym.py` invocation.
+
+    `config/GF7E01/unit_post.json` and older manifests record the form
+    `$python tools/pool_sym.py build/<ver>/[<mod>/]src/<unit>.o`. pool_sym no longer
+    accepts that (the retail object is proof, not a default), so the build expands it
+    here, from the candidate path itself: `/src/` -> `/obj/`. Only a `pool_sym.py`
+    invocation that is the last token of its `&&` segment is touched, so an
+    already-explicit two-argument command is left exactly as written.
+    """
+    import re as _re
+    pat = _re.compile(r"(tools/pool_sym\.py[ \t]+(\S+))(?=[ \t]*(?:&&|$))")
+
+    def repl(m: _re.Match) -> str:
+        cand = m.group(2)
+        if "/src/" not in cand:
+            return m.group(1)
+        return f"{m.group(1)} {cand.replace('/src/', '/obj/', 1)}"
+
+    return pat.sub(repl, cmd)
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) < 1:
-        sys.exit("usage: pool_sym.py <candidate.o> [<retail.o>]")
+    if len(argv) < 2 and "--derive-retail" not in argv:
+        print("usage: pool_sym.py <candidate.o> <retail.o>\n"
+              "pool_sym: the retail split object is required - it is the proof that the "
+              "pool bytes you are pointing at are retail's bytes. Pass it explicitly "
+              "(or use --derive-retail for an ad-hoc /src/ -> /obj/ derivation)",
+              file=sys.stderr)
+        return 2
+    derive = "--derive-retail" in argv
+    argv = [a for a in argv if a != "--derive-retail"]
     cand_path = Path(argv[0])
     try:
         retail_path = Path(argv[1]) if len(argv) > 1 else retail_path_for(cand_path)
     except ElfError as exc:
         sys.exit(f"pool_sym: {exc}")
     if not retail_path.is_file():
-        sys.exit(f"pool_sym: missing retail object {retail_path}")
+        sys.exit(f"pool_sym: missing retail object {retail_path}"
+                 + (" (derived; pass it explicitly)" if derive else ""))
 
     try:
         cand = Elf(cand_path)

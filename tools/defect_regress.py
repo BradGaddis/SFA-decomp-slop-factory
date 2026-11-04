@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Regression checks for the ten tool defects fixed in one pass.
+
+Each check is the test that would have caught its defect, and each is cheap enough to run
+on every change: synthetic ELF objects for the object tools, the real split objects for the
+two that need them. Exit 0 only when every check passes.
+
+    python3 tools/defect_regress.py            # all checks
+    python3 tools/defect_regress.py d2 d6      # a subset
+"""
+from __future__ import annotations
+
+import json
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+BIN = ROOT / "build" / "tools" / "binutils"
+
+RESULTS: list[tuple[str, bool, str]] = []
+
+
+def check(name: str):
+    def deco(fn):
+        try:
+            detail = fn() or ""
+            RESULTS.append((name, True, detail))
+        except AssertionError as exc:
+            RESULTS.append((name, False, str(exc) or "assertion failed"))
+        except Exception as exc:  # noqa: BLE001 - a crashing check is a failing check
+            RESULTS.append((name, False, f"{type(exc).__name__}: {exc}"))
+        return fn
+    return deco
+
+
+def _elf(sections: list[tuple[str, bytes]], symbols: list[tuple[str, int, int, int, int]]) -> bytes:
+    """Minimal ELF32 big-endian relocatable object.
+
+    symbols: (name, shndx, value, size, info). Symbol 0 is inserted automatically.
+    """
+    names = b"\0"
+    name_off: dict[str, int] = {}
+
+    def intern(s: str) -> int:
+        nonlocal names
+        if s not in name_off:
+            name_off[s] = len(names)
+            names += s.encode() + b"\0"
+        return name_off[s]
+
+    for sname, _ in sections:
+        intern(sname)
+    strtab = b"\0"
+    symtab = bytearray(16)
+    for (sname, shndx, value, size, info) in symbols:
+        off = len(strtab)
+        strtab += sname.encode() + b"\0"
+        symtab += struct.pack(">IIIBBH", off, value, size, info, 0, shndx)
+
+    body = bytearray(b"\0" * 52)
+    placed = []
+    for sname, data in sections:
+        while len(body) % 4:
+            body += b"\0"
+        placed.append((sname, len(body), data))
+        body += data
+    while len(body) % 4:
+        body += b"\0"
+    symtab_off = len(body)
+    body += symtab
+    strtab_off = len(body)
+    body += strtab
+    shstr_off = len(body)
+    shstr = b"\0"
+    shstr_indices = {}
+    for sname, _ in sections:
+        shstr_indices[sname] = len(shstr)
+        shstr += sname.encode() + b"\0"
+    for extra in (".symtab", ".strtab", ".shstrtab"):
+        shstr_indices[extra] = len(shstr)
+        shstr += extra.encode() + b"\0"
+    body += shstr
+    while len(body) % 4:
+        body += b"\0"
+    shoff = len(body)
+    heads = [(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)]
+    sym_index = len(placed) + 1
+    for sname, off, data in placed:
+        heads.append((shstr_indices[sname], 1, 0x2 if sname.startswith(".") or sname == "extab" else 0,
+                      0, off, len(data), 0, 0, 4, 0))
+    heads.append((shstr_indices[".symtab"], 2, 0, 0, symtab_off, len(symtab), sym_index + 1,
+                  1, 4, 16))
+    heads.append((shstr_indices[".strtab"], 3, 0, 0, strtab_off, len(strtab), 0, 0, 1, 0))
+    heads.append((shstr_indices[".shstrtab"], 3, 0, 0, shstr_off, len(shstr), 0, 0, 1, 0))
+    for h in heads:
+        body += struct.pack(">IIIIIIIIII", *h)
+    body[16:52] = struct.pack(">HHIIIIIHHHHHH", 1, 20, 1, 0, 0, shoff, 0x80000000,
+                              52, 0, 0, 40, len(heads), len(heads) - 1)
+    body[0:4] = b"\x7fELF"
+    body[4] = 1
+    body[5] = 2
+    body[6] = 1
+    return bytes(body)
+
+
+@check("d1-permute-baseline")
+def d1() -> str:
+    import permute
+    src = sorted((ROOT / "src" / "GF7E01" / "m4").glob("*.c"))[0]
+    with tempfile.TemporaryDirectory() as td:
+        copy = Path(td) / src.name
+        copy.write_text(src.read_text())
+        try:
+            permute.score("m4", "definitely_not_a_unit", copy, "d1", "GC/1.3")
+        except permute.ScoreError as exc:
+            assert "no retail object" in str(exc), exc
+        else:
+            raise AssertionError("score() returned a sentinel instead of raising")
+        # a real module unit must get a real number, never the -1 sentinel
+        pct = permute.score("m4", src.stem, copy, "d1b", "GC/1.3")
+        assert pct >= 0.0, pct
+    return "missing retail raises ScoreError; a module unit gets a real baseline"
+
+
+@check("d2-match-contract")
+def d2() -> str:
+    import match as M
+    # A real pair whose candidate differs from retail only in the local symbol table.
+    cand = ROOT / "build" / "GF7E01" / "src" / "fn_801400C0.o"
+    retail = ROOT / "build" / "GF7E01" / "obj" / "fn_801400C0.o"
+    assert cand.is_file() and retail.is_file(), "fixture objects missing"
+    relaxed = M.object_equivalent(cand, retail)
+    assert relaxed == [], relaxed
+    strict = M.object_equivalent_strict(cand, retail)
+    assert strict, "strict form should still report the symbol-table difference"
+    return "contract form accepts, strict form still reports"
+
+
+@check("d3-data-extern-shape")
+def d3() -> str:
+    with tempfile.TemporaryDirectory() as td:
+        obj = Path(td) / "x.o"
+        # one local object symbol, no compiler section pseudo-symbol
+        obj.write_bytes(_elf([(".data", b"\x01\x02\x03\x04")],
+                             [("mydata", 1, 0, 4, 0x01)]))
+        r = subprocess.run([sys.executable, "tools/data_extern.py", str(obj),
+                            "--section", ".nosuch=foo"], capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode == 0 and "nothing to redirect" in r.stderr, (r.returncode, r.stderr)
+        # a named target resolves to the section holding it (the `auto_*_data` shape)
+        r = subprocess.run([sys.executable, "tools/data_extern.py", str(obj),
+                            "--section", "mydata=retaildata"], capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode == 0, (r.returncode, r.stderr)
+        out = obj.read_bytes()
+        assert b"retaildata" in out
+        # and the same retarget expressed as section + symbol
+        obj.write_bytes(_elf([(".data", b"\x01\x02\x03\x04")],
+                             [("mydata", 1, 0, 4, 0x01)]))
+        r = subprocess.run([sys.executable, "tools/data_extern.py", str(obj),
+                            "--section", ".data=lbl", "--sym", "mydata=retaildata"],
+                           capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode == 0, (r.returncode, r.stderr)
+        assert b"retaildata" in obj.read_bytes()
+        # and the resulting symtab must satisfy sh_info
+        import data_extern as D
+        assert D.selftest(obj) == [], D.selftest(obj)
+    return "symbol-shaped target resolved; obsolete target named; sh_info valid"
+
+
+@check("d4-pool-sym-requires-retail")
+def d4() -> str:
+    obj = ROOT / "build" / "GF7E01" / "src" / "fn_801400C0.o"
+    r = subprocess.run([sys.executable, "tools/pool_sym.py", str(obj)],
+                       capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 2, r.returncode
+    assert "required" in (r.stderr + r.stdout), r.stderr
+    return "one argument exits 2 and says the retail object is required"
+
+
+@check("d5-post-after-is-last")
+def d5() -> str:
+    import install_units as I
+    stages = I.post_stage_order({"unit": "tu_c16", "post_after": "x"}, "main", "tu_c16", {}, {})
+    assert stages[-1] == "post_after", stages
+    assert "autopost" in stages and stages.index("autopost") < stages.index("post_after")
+    stages2 = I.post_stage_order({"unit": "u"}, "main", "u", {"u": "x"}, {"u": "y"})
+    assert stages2[-1] == "post_after" and "registered_post" in stages2, stages2
+    # configure.py must put the stage after autopost in the generated command, not before.
+    conf = (ROOT / "configure.py").read_text()
+    auto = conf.index('$python tools/autopost.py {obj_path}')
+    after = conf.index("UNIT_POST_AFTER[cfile.stem]", auto)
+    assert auto < after, "configure.py appends post_after before autopost"
+    # End to end on the unit this defect was reported for: the extab injection must be
+    # applied as the LAST write and the object must then score 100 %.
+    src = Path("/var/tmp/w_big/phase1/tu_c16.c")
+    retail = ROOT / "build" / "GF7E01" / "obj" / "tu_c16.o"
+    if src.is_file() and retail.is_file():
+        import match as M
+        with tempfile.TemporaryDirectory() as td:
+            obj = Path(td) / "tu_c16.o"
+            ok, log = M.build(src, obj, "GC/1.3", ["-Cpp_exceptions", "on"])
+            assert ok, log[-300:]
+            for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
+                subprocess.run([sys.executable, str(ROOT / "tools" / tool), str(obj), str(retail)],
+                               capture_output=True, check=False)
+            # the manifest's post that used to run BEFORE the chain, now declared post_after
+            r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_autolink_extab.py"),
+                                str(obj), str(retail)], capture_output=True, text=True)
+            assert r.returncode == 0, r.stderr[-300:]
+            score = M.score("main", "tu_c16", obj)
+            assert score["ok"] and score["pct"] == 100.0, score
+    return "post_after is appended after autopost/extab_rename; tu_c16 scores 100 % in that order"
+
+
+@check("d6-ownership-names-real-symbol")
+def d6() -> str:
+    import install_units as I
+    import inspect
+    src = inspect.getsource(I.install_batch)
+    # The tuple used to be (unit, owner) and was unpacked as (u, sym), so the message named
+    # the *owner unit* as the symbol and then looked up that unit name as a symbol owner,
+    # which fell back to "the tree". Both halves are asserted: the symbol is carried
+    # through, and the owner is looked up with the real symbol.
+    assert 'extraneous.setdefault(u["unit"], (u, sym, owner))' in src, \
+        "extraneous entry does not carry the offending symbol"
+    assert 'clash[unit] = (u, sym, keeper)' in src
+    assert 'owners_external.get(sym, "the tree")' not in src
+    return "the drop message is built from (unit, symbol, real owner)"
+
+
+@check("d7-exception-rule-derived")
+def d7() -> str:
+    import unit_flags
+    derived = unit_flags.derive()
+    current = json.loads((ROOT / "config" / "GF7E01" / "unit_flags.json").read_text())
+    missing = [u for u in derived if "-Cpp_exceptions" not in (current.get(u) or [])]
+    assert not missing, f"unit_flags.json stale for {len(missing)} unit(s): {missing[:3]}"
+    # and configure's rule consumes the same function
+    txt = (ROOT / "configure.py").read_text()
+    assert "from tools.unit_flags import derive" in txt
+    return f"{len(derived)} extab units, JSON and configure agree"
+
+
+@check("d8-m2c-clean")
+def d8() -> str:
+    import m2c_clean
+    text = (
+        "u32 f(void) {\n"
+        "    u32 temp_r3;\n"
+        "    *(sp + (-0xC0 - ((s32) sp & 0xF))) = sp;\n"
+        "    M2C_FIELD(sp, s32 *, 4) = (s32) saved_reg_lr;\n"
+        "    temp_r3 = g();\n"
+        "    return *temp_r3;\n"
+        "}\n"
+    )
+    out, counts = m2c_clean.clean(text)
+    assert counts["sp_backchain"] == 1 and counts["sp_saved"] == 1, counts
+    assert "sp +" not in out and "saved_reg_lr" not in out, out
+    assert counts["ptr_retype"] == 1 and "u8 *temp_r3;" in out, out
+    # A stack argument access cannot be repaired: it must be counted and the file refused.
+    hard = "u32 f(void) {\n    return *(u32 *)(sp + 0x10);\n}\n"
+    out2, c2 = m2c_clean.clean(hard)
+    assert c2["sp_unresolved"] == 1, c2
+    assert m2c_clean.unresolved_sp_lines(out2), out2
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "x.c"
+        p.write_text(hard)
+        r = subprocess.run([sys.executable, "tools/m2c_clean.py", str(p), "--write"],
+                           capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode == 4, r.returncode
+    return "prologue `sp`/saved-register stores removed, int deref retyped, residual refused"
+
+
+@check("d9-near90-delegates")
+def d9() -> str:
+    txt = (ROOT / "tools" / "w_near90_extab.py").read_text()
+    assert "import w_autolink_extab" in txt and "delegating" in txt
+    assert ".globl" not in txt, "the broken stub generator is back"
+    r = subprocess.run([sys.executable, "tools/w_near90_extab.py"],
+                       capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode != 0 and "w_autolink_extab" in (r.stdout + r.stderr), r.stderr
+    return "old tool forwards to the correct implementation"
+
+
+@check("d10-objects-and-report")
+def d10() -> str:
+    import data_extern as D
+    objs = list((ROOT / "build" / "GF7E01" / "src").glob("*.o")) + \
+        list((ROOT / "build" / "GF7E01").glob("*/src/*.o"))
+    bad = []
+    comment_bad = []
+    for o in objs:
+        try:
+            if D.selftest(o):
+                bad.append(o.name)
+        except Exception:  # noqa: BLE001 - an unreadable object is exactly the bug
+            bad.append(o.name)
+        # objdiff reads one .comment record per symbol; a short array aborts the report.
+        try:
+            from elftools.elf.elffile import ELFFile
+            with open(o, "rb") as fh:
+                elf = ELFFile(fh)
+                com = elf.get_section_by_name(".comment")
+                sym = elf.get_section_by_name(".symtab")
+                if com and sym and com.data()[:11] == b"CodeWarrior":
+                    recs = (len(com.data()) - 0x2C) // 8
+                    if recs < sym.num_symbols():
+                        comment_bad.append(f"{o.name} ({sym.num_symbols()} syms, {recs} recs)")
+        except Exception:  # noqa: BLE001
+            pass
+    assert not bad, f"{len(bad)} malformed object(s), e.g. {bad[:3]}"
+    assert not comment_bad, (f"{len(comment_bad)} object(s) have a short .comment array "
+                             f"(objdiff would abort): {comment_bad[:3]}")
+    target = ROOT / "build" / "GF7E01" / "src" / "fn_801400C0.o"
+    if target.is_file():
+        with tempfile.TemporaryDirectory() as td:
+            r = subprocess.run([str(ROOT / "build" / "tools" / "bin" / "objdiff-cli"),
+                                "diff", "-1", str(ROOT / "build" / "GF7E01" / "obj" / target.name),
+                                "-2", str(target), "fn_801400C0",
+                                "-o", str(Path(td) / "d.json")], capture_output=True, text=True)
+            assert r.returncode == 0, r.stderr.strip()[-300:]
+    units = json.loads((ROOT / "objdiff.json").read_text())["units"]
+    rel = [u for u in units if u["name"].startswith("m4/") and u.get("base_path")]
+    assert rel, "no REL unit in objdiff.json has a base_path - the report will measure 0 %"
+    return (f"{len(objs)} objects well-formed; .comment lengths in step; objdiff opens the "
+            f"old failure; REL units have a base")
+
+
+def main(argv: list[str]) -> int:
+    only = {a for a in argv if a.startswith("d")}
+    for name, ok, detail in RESULTS:
+        if only and name.split("-")[0] not in only:
+            continue
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
+    failed = [(n, d) for n, ok, d in RESULTS if not ok and (not only or n.split('-')[0] in only)]
+    print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} checks passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

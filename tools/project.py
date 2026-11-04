@@ -1673,7 +1673,14 @@ def generate_objdiff_config(
         if existing_unit is not None:
             unit_config["symbol_mappings"] = existing_unit.get("symbol_mappings")
 
-        obj = objects.get(obj_name)
+        obj = objects.get(f"{module_name}:{obj_name}")
+        if obj is None:
+            # The executable's objects are keyed by bare name; a REL module's are keyed
+            # `module:name` because every module has its own _prolog/_epilog/_unresolved.
+            # Looking up only the bare name made every module unit collide with (or miss)
+            # the DOL object, so objdiff.json got no base_path/scratch for REL units and
+            # the report measured them as 0 % forever.
+            obj = objects.get(obj_name)
         if obj is None:
             objdiff_config["units"].append(unit_config)
             return

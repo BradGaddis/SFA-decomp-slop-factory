@@ -18,6 +18,13 @@ Order matters: the tools that DELETE private data run first (a private .sdata2/.
 constant, then a private switch table), and the rename runs last so it sees the object
 with every extra section already gone. A unit can need all three.
 
+THE RETAIL OBJECT IS REQUIRED
+    Every step compares against the retail split object. This used to be optional: with
+    one argument the tool passed one argument on to pool_sym, whose own derivation could
+    fail (a verify object is `build/scratch/verify/main__fn.o`, not `.../src/fn.o`), and
+    the failure was swallowed. The unit was then scored without the retarget it needed and
+    dropped at install time. Now a missing retail object is a hard error and any step that
+    fails stops the chain with that step's own message.
 
     python3 tools/autopost.py build/GF7E01/m10/src/fn_13_3A2C.o [<retail.o>]
 """
@@ -43,18 +50,35 @@ def retail_for(obj: Path) -> Path | None:
 
 def main(argv: list[str]) -> int:
     if not argv:
-        return 0
+        print("autopost: usage: autopost.py <candidate.o> <retail.o>", file=sys.stderr)
+        return 2
     obj = Path(argv[0])
     if not obj.is_file():
-        return 0
+        print(f"autopost: candidate object {obj} does not exist", file=sys.stderr)
+        return 2
     retail = Path(argv[1]) if len(argv) > 1 else retail_for(obj)
-    extra = [str(retail)] if retail is not None and retail.is_file() else []
+    if retail is None or not retail.is_file():
+        # Never run a retarget without the object it is proved against.
+        print(f"autopost: {obj.name}: no retail object (pass it as the second argument; "
+              f"a path outside .../src/... cannot be derived)", file=sys.stderr)
+        return 2
     for tool in ("pool_sym.py", "jumptable_sym.py", "local_sym_alias.py"):
         path = ROOT / "tools" / tool
         if not path.is_file():
             continue
-        subprocess.run([sys.executable, str(path), str(obj), *extra],
-                       capture_output=True, check=False)
+        proc = subprocess.run([sys.executable, str(path), str(obj), str(retail)],
+                              capture_output=True, text=True)
+        if proc.returncode == 0:
+            continue
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        print(f"autopost: {obj.name}: {tool} rc={proc.returncode}: "
+              f"{detail[-1] if detail else 'no diagnostic'}", file=sys.stderr)
+        if proc.returncode == 2:
+            # rc 2 is "this tool was invoked without the argument it needs", never "this
+            # object does not apply". That is a caller bug and must not be swallowed.
+            return 2
+        # A plain refusal (rc 1: no .text, a public symbol already disagrees) means the
+        # object is not that tool's business; the other steps still apply.
     return 0
 
 

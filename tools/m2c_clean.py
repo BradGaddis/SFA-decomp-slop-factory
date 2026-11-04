@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove the three m2c artifacts that stop a correct lift from scoring.
+"""Remove the m2c artifacts that stop a correct lift from scoring.
 
 m2c reconstructs control flow well enough that its output often *is* the shipped function,
 but `--valid-syntax` output can still fail to compile for reasons that carry no meaning:
@@ -15,12 +15,31 @@ but `--valid-syntax` output can still fail to compile for reasons that carry no 
      emits extra instructions).
   3. `M2C_ERROR(/* Unsupported instruction ... */)` as a whole statement - the statement did
      not exist in source; drop the line so the body is scoreable.
+  4. m2c's `sp` pseudo-register for the incoming frame. It writes the frame back-chain and
+     the callee-save area itself:
+         *(sp + (-0xC0 - ((s32) sp & 0xF))) = sp;
+         M2C_FIELD(sp, s32 *, 4) = (s32) saved_reg_lr;
+     mwcc emits those instructions from the prologue. The statements are m2c modelling the
+     frame, not source, so they are deleted. A `sp` reference that survives this is a real
+     stack-argument access; m2c could not recover its type or the caller's layout, so it
+     cannot be repaired mechanically. That is reported by line and counted
+     (`sp_unresolved`), and the tool exits non-zero instead of emitting a file that silently
+     will not compile.
+  5. implicit int/pointer conversions in m2c arithmetic:
+         temp_r4 = *temp_r3;            // temp_r3 declared s32
+         *temp_r3 = value;
+     where the declared type is an integer and the use is a dereference. The declaration is
+     retyped to `u8 *` (m2c's arithmetic is byte-scaled, so the pointer width is what the
+     integer was standing in for) and counted as `ptr_retype`. A use the scan does not
+     recognise is left alone.
 
-None of these edits invent code: 1 and 2 delete tokens m2c added, 3 deletes a statement that
-compiled to nothing. What remains is scored against retail like any other candidate.
+None of these edits invent code: 1-4 delete tokens m2c added, 5 changes a declaration type
+to the only type a dereference can accept. What remains is scored against retail like any
+other candidate.
 
     python3 tools/m2c_clean.py build/scratch/lift/x.c --write
     python3 tools/m2c_clean.py --text "$(cat x.c)"
+    python3 tools/m2c_clean.py x.c --check          # exit 4 if an sp access is unresolved
 """
 from __future__ import annotations
 
@@ -34,6 +53,44 @@ SAVED = re.compile(r"^[ \t]*\w+ = saved_reg_\w+;[ \t]*\n", re.M)
 ERR_ARG = re.compile(r",[ \t]*M2C_ERROR\([^()]*\)")
 # A whole statement that is only an M2C_ERROR (or its `;`).
 ERR_STMT = re.compile(r"^[ \t]*M2C_ERROR\([^()]*\);[ \t]*\n", re.M)
+
+# The frame model m2c writes for the incoming stack pointer. Both forms end in `;` and are
+# whole statements; nothing else in the function reads the value they store.
+SP_BACKCHAIN = re.compile(r"^[ \t]*\*\([ \t]*sp[ \t]*\+[^;\n]*\)[ \t]*=[ \t]*sp;[ \t]*\n", re.M)
+SP_SAVED = re.compile(
+    r"^[ \t]*M2C_FIELD\([ \t]*sp[ \t]*,[^;\n]*\)[ \t]*=[ \t]*\(s32\)[ \t]*saved_reg_\w+;[ \t]*\n", re.M)
+SP_DECL = re.compile(r"^[ \t]*extern[ \t]+u32[ \t]+sp;[ \t]*\n", re.M)
+
+# `u32 name;` / `s32 name;` / `s16 name;` ... inside a function body (not a prototype).
+INT_DECL = re.compile(
+    r"^([ \t]*)(u8|u16|u32|s8|s16|s32|int|u64|s64)[ \t]+(\w+)[ \t]*;[ \t]*$", re.M)
+IDENT = r"[A-Za-z_]\w*"
+
+
+def _retype_dereferenced_ints(text: str) -> tuple[str, int]:
+    """Retype integer locals used as a *direct* pointer base (`*x`, `x[..]`).
+
+    m2c models a pointer it could not type as an integer. A dereference of an integer is
+    not C, so the only mechanical repair is a pointer declaration. Bounded to locals that
+    are actually dereferenced: a plain integer stays an integer (retyping everything would
+    change arithmetic and codegen for no reason). `M2C_FIELD(x, ...)` is NOT a trigger: the
+    macro casts its first argument to `s8 *`, so an integer there is legal and retyping it
+    would break the assignment that produced it.
+    """
+    changed = 0
+
+    def decl(m: re.Match) -> str:
+        nonlocal changed
+        indent, _typ, name = m.group(1), m.group(2), m.group(3)
+        body = text[m.end():]
+        used = re.search(rf"(?<![\w.>])\*[ \t]*{re.escape(name)}\b"
+                         rf"|(?<![\w.>]){re.escape(name)}[ \t]*\[", body)
+        if not used:
+            return m.group(0)
+        changed += 1
+        return f"{indent}u8 *{name};"
+
+    return INT_DECL.sub(decl, text), changed
 
 
 def clean(text: str) -> tuple[str, dict[str, int]]:
@@ -51,7 +108,26 @@ def clean(text: str) -> tuple[str, dict[str, int]]:
     text, k = re.subn(r"\(\s*\)", "()", text)
     counts["empty_call"] = k
     counts["error_stmt"], text = len(ERR_STMT.findall(text)), ERR_STMT.sub("", text)
+    # 4. m2c's frame model. Delete before counting what is left, so a repaired lift is not
+    # reported as having an unresolved `sp` access it no longer has.
+    counts["sp_backchain"], text = len(SP_BACKCHAIN.findall(text)), SP_BACKCHAIN.sub("", text)
+    counts["sp_saved"], text = len(SP_SAVED.findall(text)), SP_SAVED.sub("", text)
+    if counts["sp_backchain"] or counts["sp_saved"]:
+        # With every frame statement gone, a leftover `extern u32 sp;` declares a tag
+        # nothing uses and it is not part of the original source either.
+        if not re.search(r"(?<![\w])sp(?![\w])", SP_DECL.sub("", text)):
+            text = SP_DECL.sub("", text)
+    # 5. int<->pointer.
+    text, counts["ptr_retype"] = _retype_dereferenced_ints(text)
+    # What cannot be repaired: a stack-argument access through sp.
+    counts["sp_unresolved"] = len(re.findall(r"(?<![\w.>])sp(?![\w])", text))
     return text, counts
+
+
+def unresolved_sp_lines(text: str) -> list[int]:
+    return [i for i, line in enumerate(text.splitlines(), 1)
+            if re.search(r"(?<![\w.>])sp(?![\w])", line)
+            and not line.lstrip().startswith(("extern u32 sp", "u32 sp;"))]
 
 
 def main(argv: list[str]) -> int:
@@ -60,6 +136,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--text")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--check", action="store_true",
+                    help="exit 4 when a stack-pointer access could not be repaired")
+    ap.add_argument("--allow-unresolved", action="store_true",
+                    help="write the file even though an `sp` access remains")
     args = ap.parse_args(argv)
     if args.text is not None:
         text = args.text
@@ -68,14 +148,22 @@ def main(argv: list[str]) -> int:
     else:
         ap.error("give a path or --text")
     out, counts = clean(text)
+    lines = unresolved_sp_lines(out)
     print(json_counts(counts), file=sys.stderr)
+    if lines:
+        print(f"m2c_clean: {len(lines)} unresolved `sp` stack-argument access(es) at line(s) "
+              f"{', '.join(map(str, lines[:8]))}{' ...' if len(lines) > 8 else ''}: m2c could no"
+              f"t recover the caller's stack layout, so this cannot be repaired mechanically",
+              file=sys.stderr)
+    if args.check:
+        return 4 if lines else 0
     if args.out:
         Path(args.out).write_text(out)
     elif args.write and args.path:
         Path(args.path).write_text(out)
     else:
         print(out, end="")
-    return 0
+    return 4 if lines and not args.allow_unresolved else 0
 
 
 def json_counts(counts: dict[str, int]) -> str:

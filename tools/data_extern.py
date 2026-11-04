@@ -80,6 +80,37 @@ class Obj:
         return out
 
 
+def selftest(path: Path) -> list[str]:
+    """Structural checks that make an object unreadable to the report/link tools.
+
+    `sh_info` of .symtab is "one greater than the last LOCAL symbol", not "the first
+    global": Metrowerks emits globals after the locals, and `data_extern` turns a local
+    into an undefined global in place. Setting sh_info to the first global then left
+    locals *after* sh_info - an ELF violation that GNU readelf warns about and that
+    objdiff-cli rejects with "Not enough bytes to read u32", which aborted the whole
+    progress report (and made every module print 0 %).
+    """
+    problems: list[str] = []
+    o = Obj(path.read_bytes())
+    symtab = o.symtab()
+    last_local = 0
+    for s in o.symbols():
+        if (s["info"] >> 4) != 0:  # not STB_LOCAL
+            continue
+        # A tool that blanks a symbol in place leaves a zero entry (no name, UND, NOTYPE).
+        # It is inert and readelf does not treat it as a local with a name; counting it
+        # would report a correctly-formatted table as malformed.
+        if not s["name"] and s["shndx"] == 0:
+            continue
+        last_local = max(last_local, s["i"])
+    (info,) = struct.unpack_from(">I", o.d, symtab["base"] + 28)
+    want = last_local + 1
+    if info < want:
+        problems.append(f"{path.name}: .symtab sh_info={info} but the last local symbol "
+                        f"is {last_local}; sh_info must be >= {want}")
+    return problems
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("obj")
@@ -87,16 +118,64 @@ def main(argv: list[str]) -> int:
                     help="SECTION=RETAIL_SYMBOL naming the symbol the block starts at")
     ap.add_argument("--sym", action="append", default=[],
                     help="LOCAL_NAME=RETAIL_SYMBOL for one object")
+    ap.add_argument("--check", action="store_true",
+                    help="only run the structural self-check; change nothing")
     a = ap.parse_args(argv)
     path = Path(a.obj)
     sections = dict(s.split("=", 1) for s in a.section)
     symmap = dict(s.split("=", 1) for s in a.sym)
     o = Obj(path.read_bytes())
     secs = {o.name_of(s): s for s in o.sections()}
-    targets = {n: sections[n] for n in sections if n in secs}
+    if a.check:
+        problems = selftest(path)
+        for p in problems:
+            print(p)
+        return 1 if problems else 0
+    # A requested section that is not in the object is not "nothing to do": the caller
+    # asked for a specific retarget and the object cannot provide it. Returning 0 here
+    # is how a unit reached the install stage without the step the manifest promised.
+    missing = [n for n in sections if n not in secs]
+    obsolete: list[str] = []
+    if missing:
+        # An `auto_*` unit's post step sometimes names a *symbol* it owns
+        # (`auto_07_802268EC_data`) rather than the section holding it. The symbol is a
+        # local in `.data`/`.sdata`; resolving it is the same retarget, and refusing it here
+        # is what left those units with a post step that could never do anything.
+        sym_by_name = {s["name"]: s for s in o.symbols()
+                       if s["name"] and s["shndx"] not in (SHN_UNDEF, 0xFFF1, 0xFFF2)
+                       and s["shndx"] < o.shnum}
+        for name in missing:
+            sym = sym_by_name.get(name)
+            if sym is None:
+                # Neither a section nor a definition: the entry is obsolete for this
+                # object (a recipe from a different compiler/flag combination). Say so by
+                # name - a silent "no target section present" is how a unit reached the
+                # install stage without the step the manifest promised.
+                obsolete.append(name)
+                continue
+            holder = o.name_of(o.sh(sym["shndx"]))
+            if holder not in secs:
+                print(f"{path.name}: {name} is defined in section {holder}, which is not in "
+                      f"the section table", file=sys.stderr)
+                return 2
+            # The caller named the symbol, so that symbol is what has to be renamed as well
+            # as the section's base being retargeted.
+            symmap.setdefault(name, sections[name])
+            sections[holder] = sections.pop(name)
+        if obsolete:
+            print(f"{path.name}: requested target(s) not present as a section or a defined "
+                  f"symbol, nothing to redirect: {', '.join(sorted(obsolete))}",
+                  file=sys.stderr)
+            for name in obsolete:
+                sections.pop(name, None)
+        if not any(n in sections for n in secs):
+            # Every requested target was obsolete; this is a real (if uninteresting) answer,
+            # not a failure. It is printed, so the caller can act on it.
+            return 0
+    targets = {n: sections[n] for n in sections}
     if not targets:
-        print(f"{path.name}: no target section present")
-        return 0
+        print(f"{path.name}: no --section given", file=sys.stderr)
+        return 2
     # names to assign: explicit map plus each section's base pseudo-symbol
     assign: dict[tuple[int, str], str] = {}
     for s in o.symbols():
@@ -109,9 +188,24 @@ def main(argv: list[str]) -> int:
             assign[(s["i"], s["name"])] = symmap[s["name"]]
         elif s["name"].startswith("..."):
             assign[(s["i"], s["name"])] = targets[sec]
+    unused = sorted(set(symmap) - {name for _i, name in assign})
+    if unused:
+        defined = {s["name"] for s in o.symbols()
+                   if s["name"] and 0 < s["shndx"] < o.shnum}
+        absent = [n for n in unused if n not in defined]
+        misplaced = [n for n in unused if n in defined]
+        if absent:
+            print(f"{path.name}: --sym named symbol(s) {', '.join(absent)} that the object "
+                  f"does not define; nothing to redirect for them", file=sys.stderr)
+        if misplaced:
+            print(f"{path.name}: --sym named symbol(s) {', '.join(misplaced)} that are not "
+                  f"defined in {', '.join(sorted(targets))}; the section argument names the "
+                  f"wrong section", file=sys.stderr)
+            return 2
     if not assign:
-        print(f"{path.name}: nothing to redirect in {sorted(targets)}")
-        return 0
+        print(f"{path.name}: nothing to redirect in {sorted(targets)} (no global definition "
+              f"and no compiler section pseudo-symbol there)", file=sys.stderr)
+        return 2
     # one fresh string table at EOF holding everything the old one had plus
     # the retail names, so no section has to move.
     symtab = o.symtab()
@@ -134,13 +228,16 @@ def main(argv: list[str]) -> int:
                          info, 0, SHN_UNDEF)
     # sh_info marks the first global symbol; renaming a local one moves that
     # boundary down, and the table must agree with the binding bits.
+    # sh_info is "one greater than the last LOCAL symbol", not "the first global": a
+    # local that this step renames to an undefined global keeps its index, which can be
+    # below an untouched local. Taking the first global then publishes a table with
+    # locals after sh_info; GNU readelf warns and objdiff-cli refuses the whole report.
     symtab = o.symtab()
-    first_global = None
+    last_local = 0
     for s in o.symbols():
-        if (s["info"] >> 4) == STB_GLOBAL and first_global is None:
-            first_global = s["i"]
-    if first_global is not None:
-        struct.pack_into(">I", o.d, symtab["base"] + 28, first_global)
+        if (s["info"] >> 4) == 0:
+            last_local = max(last_local, s["i"])
+    struct.pack_into(">I", o.d, symtab["base"] + 28, last_local + 1)
     # The section's relocation section has to go with it: leaving `.rela.data` at its old size
     # keeps a relocation whose target symbol is now undefined, and every consumer that pairs
     # relocations by offset then reports a reference retail resolves at compile time
@@ -158,6 +255,14 @@ def main(argv: list[str]) -> int:
         if o.name_of(sh) in rela_names:
             struct.pack_into(">I", o.d, sh["base"] + 20, 0)
     path.write_bytes(bytes(o.d))
+    bad = selftest(path)
+    if bad:
+        # The object is on disk before this point, but a malformed symtab is not a warning:
+        # every consumer that parses it (objdiff, ld) sees a different table. Fail so the
+        # post chain does not report success for an object it just made unreadable.
+        for line in bad:
+            print("data_extern: " + line, file=sys.stderr)
+        return 3
     print(f"{path.name}: {len(assign)} data symbol(s) -> retail, "
           f"dropped {', '.join(sorted(targets))}")
     return 0

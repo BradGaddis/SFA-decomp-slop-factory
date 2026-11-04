@@ -93,6 +93,7 @@ def stage(units: list[dict], check: bool) -> list[str]:
     problems = []
     src_root = ROOT / "src" / VERSION
     mw, flags, post = load(CONF / "unit_mw.json"), load(CONF / "unit_flags.json"), load(CONF / "unit_post.json")
+    post_after = load(CONF / "unit_post_after.json")
     for u in units:
         src = Path(u["src"])
         if not src.is_file():
@@ -143,6 +144,14 @@ def stage(units: list[dict], check: bool) -> list[str]:
             fixed = _post_paths(u["post"], module if module not in ("", "main") else "", stem)
             for key in keys:
                 post[key] = fixed
+        if u.get("post_after"):
+            # An explicit "run this AFTER the registered chain" step. Some object repairs
+            # can only be the last write: folding retail's extab pair into a unit whose body
+            # is an asm block is undone by any later symbol-table pass (autopost). Declaring
+            # the stage instead of relying on list order makes the intent checkable.
+            fixed = _post_paths(u["post_after"], module if module not in ("", "main") else "", stem)
+            for key in keys:
+                post_after[key] = fixed
         if check:
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -173,6 +182,7 @@ def stage(units: list[dict], check: bool) -> list[str]:
     save(CONF / "unit_mw.json", mw)
     save(CONF / "unit_flags.json", flags)
     save(CONF / "unit_post.json", post)
+    save(CONF / "unit_post_after.json", post_after)
     return problems
 
 
@@ -298,7 +308,8 @@ def reject_asm(units: list[dict]) -> list[dict]:
         unstage(rejected)
         # stage() also registered the unit's compiler/flags/post step; those entries would
         # outlive the rejected source and be read back by audit_tree as if the unit existed.
-        for name in ("unit_mw.json", "unit_flags.json", "unit_post.json"):
+        for name in ("unit_mw.json", "unit_flags.json", "unit_post.json",
+                     "unit_post_after.json"):
             path = CONF / name
             if not path.is_file():
                 continue
@@ -400,7 +411,8 @@ def known_units() -> set[tuple[str, str]]:
 def snapshot(units: list[dict]) -> tuple[dict, dict, dict]:
     """Record every source and config file an install may touch, before it touches them."""
     snap_config: dict[str, str] = {}
-    for name in ("unit_mw.json", "unit_flags.json", "unit_post.json", "extab_rename.json"):
+    for name in ("unit_mw.json", "unit_flags.json", "unit_post.json",
+                 "unit_post_after.json", "extab_rename.json"):
         path = CONF / name
         if path.is_file():
             snap_config[name] = path.read_text()
@@ -697,6 +709,49 @@ def sweep_stale_sources(units: list[dict]) -> int:
     return removed
 
 
+def _retail_post_args(cmd: str, retail: Path) -> str:
+    """Make sure a pool_sym step in a post command names the retail object.
+
+    pool_sym requires it (it is the proof the pool bytes are retail's). A manifest or a
+    registered `unit_post.json` entry written before that rule carries one path only; the
+    build expands it in configure.py and verify expands it here, against the same retail
+    object verify scores with.
+    """
+    import re as _re
+    pat = _re.compile(r"(tools/pool_sym\.py[ \t]+(\S+))(?=[ \t]*(?:&&|$))")
+
+    def repl(m: _re.Match) -> str:
+        if str(retail) in m.group(0):
+            return m.group(1)
+        return f"{m.group(1)} {retail}"
+
+    return pat.sub(repl, cmd)
+
+
+def post_stage_order(u: dict, module: str, stem: str, registered: dict,
+                     registered_after: dict) -> list[str]:
+    """The order verify() applies a unit's object post steps.
+
+    `post_after` is LAST by contract: a step that folds retail's extab pair into an
+    asm-only unit cannot survive any later symbol-table pass, so "run it after the chain"
+    has to be a stage, not a hope about dict order. This function is the single readable
+    statement of that order; the regression check asserts it and the tool docs reference it.
+    """
+    stages: list[str] = []
+    if u.get("post"):
+        stages.append("post")
+    elif registered.get(stem) or registered.get(f"{module}:{stem}"):
+        stages.append("registered_post")
+    stages += ["link_alias", "reloc_offset_alias", "autopost"]
+    if not u.get("post"):
+        stages += ["jumptable_sym", "pool_sym"]
+    stages.append("extab_rename")
+    if (u.get("post_after") or registered_after.get(stem)
+            or registered_after.get(f"{module}:{stem}")):
+        stages.append("post_after")
+    return stages
+
+
 def verify(units: list[dict]) -> list[dict]:
     """Drop any unit that does not score 100% standalone, before it reaches the build.
 
@@ -809,6 +864,7 @@ def verify(units: list[dict]) -> list[dict]:
             for mod_prefix in (f"build/{VERSION}/{module}/src/",):
                 cmd = cmd.replace(f"{mod_prefix}{stem}.o", str(obj))
             cmd = cmd.replace("$python", sys.executable)
+            cmd = _retail_post_args(cmd, M.unit_paths(module, stem)["retail"])
             subprocess.run(cmd, shell=True, capture_output=True, check=False,
                            cwd=ROOT)
         if __import__("re").match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", stem):
@@ -822,6 +878,10 @@ def verify(units: list[dict]) -> list[dict]:
             registered = json.loads((CONF / "unit_post.json").read_text())
         except Exception:
             registered = {}
+        try:
+            registered_after = json.loads((CONF / "unit_post_after.json").read_text())
+        except Exception:
+            registered_after = {}
         post_cmd = u.get("post") or registered.get(stem) or registered.get(f"{module}:{stem}")
         if post_cmd and not u.get("post"):
             import re as _re
@@ -831,6 +891,7 @@ def verify(units: list[dict]) -> list[dict]:
             cmd = cmd.replace(obj_path, str(obj))
             retail_path = f"build/{VERSION}/obj/{stem}.o" if module == "main" \
                 else f"build/{VERSION}/{module}/obj/{stem}.o"
+            cmd = _retail_post_args(cmd, M.unit_paths(module, stem)["retail"])
             subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=ROOT)
         # configure.py appends link_alias + reloc_offset_alias + autopost to every unit's
         # postprocess chain whether or not the unit has a registered post step, so verify must
@@ -859,6 +920,25 @@ def verify(units: list[dict]) -> list[dict]:
         if renames:
             subprocess.run([sys.executable, str(ROOT / "tools" / "extab_rename.py"),
                             str(obj), *renames], capture_output=True, check=False)
+        # `post_after` is the explicitly LAST object write. A manifest that carries an
+        # extab/extabindex injection needs it here: the chain above (autopost's symbol
+        # passes) is the last writer otherwise, and a `post` that ran before the chain was
+        # undone by it. Running it before the score means verify judges what the build
+        # links, not an intermediate object.
+        after_cmd = (u.get("post_after") or registered_after.get(stem)
+                     or registered_after.get(f"{module}:{stem}"))
+        if after_cmd:
+            cmd = after_cmd.replace("$python", sys.executable)
+            for prefix in (f"build/{VERSION}/src/", f"build/{VERSION}/main/src/",
+                           f"build/{VERSION}/{module}/src/"):
+                cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
+            cmd = _retail_post_args(cmd, M.unit_paths(module, stem)["retail"])
+            done = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=ROOT)
+            if done.returncode != 0:
+                detail = (done.stderr or done.stdout).strip().splitlines()
+                print(f"  drop {u['unit']}: post_after failed (rc={done.returncode}): "
+                      f"{detail[-1] if detail else 'no diagnostic'}", flush=True)
+                continue
         r = M.score(module, stem, obj)
         if not (r.get("ok") and r.get("reloc_equal")):
             # The only remaining difference may be the compiler-local names of the
@@ -1913,7 +1993,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # A batch unit that defines a symbol its own split object does not own is either a stale
     # source or the wrong body - and it will collide with whoever does own it, in this batch or
     # already in the link. Refuse it by name rather than paying for a link to find out.
-    extraneous: dict[str, tuple[dict, str]] = {}
+    extraneous: dict[str, tuple[dict, str, str]] = {}
     for u in list(verified):
         module, _, stem = u["unit"].rpartition(":")
         if not stem:
@@ -1955,12 +2035,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
                 if twin and twin != stem and ((module or "main"), twin) in installed_units():
                     owner = twin
             if owner and owner != stem:
-                extraneous.setdefault(u["unit"], (u, owner))
+                extraneous.setdefault(u["unit"], (u, sym, owner))
                 break
-    for unit, (u, sym) in extraneous.items():
+    for unit, (u, sym, keeper) in extraneous.items():
         if unit in clash:
             continue
-        clash[unit] = (u, sym, owners_external.get(sym, "the tree"))
+        clash[unit] = (u, sym, keeper)
     for unit, (u, sym, keeper) in clash.items():
         print(f"  drop {unit}: defines {sym}, which {keeper} owns", flush=True)
         verified = [v for v in verified if v is not u]
