@@ -847,6 +847,13 @@
  "__equals_dec": [
   "-O4,p"
  ],
+ "__flush_buffer": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-opt",
+  "nocse"
+ ],
  "__init_cpp": [
   "-O4,p",
   "-opt",
@@ -16787,6 +16794,13 @@
  ],
  "main:__PADDisableRecalibration": [
   "-O4,p"
+ ],
+ "main:__flush_buffer": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-opt",
+  "nocse"
  ],
  "main:__init_user": [
   "-O4,p"
