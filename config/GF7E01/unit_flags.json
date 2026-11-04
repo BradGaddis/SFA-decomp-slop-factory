@@ -16914,6 +16914,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800D2A50_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_800D3008_text": [
   "-O3,p",
   "-Cpp_exceptions",
