@@ -268,11 +268,21 @@ tu_d02:
 	extabindex  start:0x8000B0A4 end:0x8000B0B0
 	.text       start:0x80084DE4 end:0x80086940
 
+tu_8008ABF4:
+	extab       start:0x80006F08 end:0x80006F18
+	extabindex  start:0x8000B20C end:0x8000B224
+	.text       start:0x8008ABF4 end:0x8008AD38
+
 auto_fn_8008FEF8_text:
 	extab       start:0x80007030 end:0x80007038
 	extabindex  start:0x8000B3C8 end:0x8000B3D4
 	.text       start:0x8008FEF8 end:0x80090060
 	.data       start:0x8022CCC8 end:0x8022CD48
+
+tu_800924A4:
+	extab       start:0x800070C0 end:0x800070D0
+	extabindex  start:0x8000B4A0 end:0x8000B4B8
+	.text       start:0x800924A4 end:0x800925BC
 
 auto_fn_80098D60_text:
 	extab       start:0x80007250 end:0x80007258

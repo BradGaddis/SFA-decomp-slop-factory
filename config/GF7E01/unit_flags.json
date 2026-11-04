@@ -20741,6 +20741,14 @@
  "strncmp": [
   "-O4,p"
  ],
+ "tu_8008ABF4": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "tu_800924A4": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "tu_8013AFB8": [
   "-O4,p",
   "-opt",
