@@ -397,14 +397,93 @@ def validate_unit_flags(flags: Dict[str, List[str]]) -> None:
 
 
 UNIT_FLAGS = load_unit_flags()
+
+
+def merge_exception_rule(flags: Dict[str, List[str]]) -> List[str]:
+    """Apply the configure-time extab rule: retail owns the tables => compile with them.
+
+    `tools/unit_flags.py` writes this from the retail objects, but a generated file that
+    nobody regenerates is exactly how 1,057 units / 1,024,936 B ended up on the hash gate
+    with a missing `-Cpp_exceptions on` (540 symbols shifted). The rule is therefore
+    derived here, on every configure, from the same function the writer uses - so the file
+    can be stale without the image moving. Existing per-unit recipes are preserved; the
+    flag is only added when absent.
+    """
+    from tools.unit_flags import derive
+
+    try:
+        derived = derive(Path("build") / config.version)
+    except OSError:
+        return []
+    added: List[str] = []
+    for unit, want in derived.items():
+        have = flags.get(unit)
+        if have is None:
+            flags[unit] = list(want)
+            added.append(unit)
+        elif "-Cpp_exceptions" not in have:
+            flags[unit] = list(have) + [f for f in want if f not in have]
+            added.append(unit)
+    return added
+
+
+_EXC_ADDED = merge_exception_rule(UNIT_FLAGS)
+if _EXC_ADDED:
+    # Loud, because the JSON is the record and this is the safety net firing.
+    print(f"configure: {len(_EXC_ADDED)} unit(s) own extab/extabindex but unit_flags.json "
+          f"lacks -Cpp_exceptions on; derived it from the retail objects "
+          f"(e.g. {', '.join(_EXC_ADDED[:3])})")
 validate_unit_flags(UNIT_FLAGS)
+
+
+def _escape_ninja_dollars(command: str) -> str:
+    """Make a literal `$` survive both ninja and the shell.
+
+    Metrowerks mangles file-scope statics as `_half$localstatic0$sqrtf__Ff`, so a data_extern
+    post that names one contains `$`. Two expanders eat it: ninja treats `$l...` as a variable
+    reference, and the shell then treats `$localstatic0` as an (empty) variable, so the tool
+    received `_half` and reported "named symbol(s) _half, _three that the object does not
+    define". Ninja's escape is `$$` and the shell's is single quotes, so each token containing
+    a literal `$` is quoted and doubled. The `$python` placeholder dtk substitutes later is
+    left alone.
+    """
+    out = []
+    for token in command.split(" "):
+        if "$" in token and not token.startswith("$python") and "'" not in token:
+            token = "'" + token.replace("$", "$$") + "'"
+        out.append(token)
+    return " ".join(out)
 
 
 def load_unit_post() -> Dict[str, str]:
     """Per-unit object post-processing commands (alignment, symbol renames)."""
     import json
     path = Path("config") / config.version / "unit_post.json"
-    return json.loads(path.read_text()) if path.is_file() else {}
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text())
+    # pool_sym requires the retail object; a registered entry written as
+    # `pool_sym.py build/<ver>/src/<unit>.o` is expanded to name it explicitly instead of
+    # failing the build (or, worse, silently skipping the retarget).
+    from tools.pool_sym import augment_command
+
+    return {key: _escape_ninja_dollars(augment_command(cmd)) for key, cmd in raw.items()}
+
+
+def load_unit_post_after() -> Dict[str, str]:
+    """Per-unit object post-processing that must run after the registered chain.
+
+    Same shape as unit_post.json, different stage. See config/<ver>/unit_post_after.json
+    and the `post_after` field of an install manifest.
+    """
+    import json
+    path = Path("config") / config.version / "unit_post_after.json"
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text())
+    from tools.pool_sym import augment_command
+
+    return {key: _escape_ninja_dollars(augment_command(cmd)) for key, cmd in raw.items()}
 
 
 def load_extab_renames() -> Dict[str, List[str]]:
@@ -438,6 +517,7 @@ def load_extab_renames() -> Dict[str, List[str]]:
 
 EXTAB_RENAMES = load_extab_renames()
 UNIT_POST = load_unit_post()
+UNIT_POST_AFTER = load_unit_post_after()
 
 
 def load_unit_mw() -> Dict[str, str]:
@@ -511,6 +591,10 @@ def discover_main_units() -> List[Object]:
             postprocess = postprocess + (
                 f" && $python tools/reloc_offset_alias.py {obj_path} {retail_path}")
             postprocess = postprocess + f" && $python tools/autopost.py {obj_path}"
+        if cfile.stem in UNIT_POST_AFTER:
+            # `post_after` is the last writer by definition: a repair such as folding
+            # retail's extab pair into an asm-only unit is undone by any later symtab pass.
+            postprocess = (postprocess or "") + f" && {UNIT_POST_AFTER[cfile.stem]}"
         units.append(Object(
             Matching, cfile.stem, source=cfile.name,
             extra_cflags=UNIT_FLAGS.get(cfile.stem),
@@ -559,7 +643,8 @@ def discover_main_units() -> List[Object]:
                             f"build/{config.version}/{module}/src/{cfile.stem}.o "
                             f"build/{config.version}/{module}/obj/{cfile.stem}.o"
                             f" && $python tools/autopost.py "
-                            f"build/{config.version}/{module}/src/{cfile.stem}.o")),
+                            f"build/{config.version}/{module}/src/{cfile.stem}.o")
+                         + (f" && {UNIT_POST_AFTER[key]}" if key in UNIT_POST_AFTER else "")),
         ))
     return units
 
