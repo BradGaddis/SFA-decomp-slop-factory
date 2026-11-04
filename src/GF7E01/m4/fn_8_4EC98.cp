@@ -1,51 +1,32 @@
+#define fn_8_fn_8_4EC98 fn_8_4EC98
 #include "types.h"
 
-class RefBase {
+struct Unk4 { u32 x; };
+class Dyn : public Unk4 {
 public:
-    u32 refcount;
+    virtual void v00();
+    virtual void v01();
+    virtual void v02(u32 v);
+    virtual void v03(u32 v);
+    virtual void v04(u32 v);
+    virtual void v05(u32 v);
+    virtual void v06(u32 v);
+    virtual void v07(u32 v);
 };
+struct Obj { u8 pad[0xd8]; Dyn* fD8; };
+struct A { u8* f0; u8 pad[0x1c]; u8* f20; };
+struct Node { u32 f0; u32 f4; };
+struct Self { u8 pad0[0xc]; Obj* in; u8 pad1[0x10]; A* a; u8 pad2[0x94]; Node* cur; };
 
-class Item : public RefBase {
-public:
-    virtual void v00(void* arg);
-    virtual void v01(void* arg);
-    virtual void v02(void* arg);
-    virtual void v03(void* arg);
-};
-
-struct Inner {
-    u8 gap0[0xd8];
-    Item* item;
-};
-
-struct Table {
-    void* data;
-    u8 gap4[0x1c];
-    void* field20;
-};
-
-struct Stream {
-    u8 gap0[0xc];
-    Inner* inner;
-    u8 gap10[0x10];
-    Table* table;
-    u8 gap24[0x94];
-    u8* cursor;
-};
-
-extern "C" void fn_8_4EC98(Stream* self) {
-    u8* cursor = self->cursor;
-    Inner* inner = self->inner;
-    Item* item = inner->item;
-    Table* table = self->table;
-    u32 index;
-    u8* data;
-    u32 slot;
-
-    index = *(u32*)(cursor + 4) << 3;
-    data = (u8*)table->data;
-    slot = *(u32*)((u8*)table->field20 + index + 4);
-    if (item != 0)
-        item->v03(*(void**)(data + slot));
-    self->cursor = cursor + 8;
+extern "C" void fn_8_fn_8_4EC98(Self* self) {
+    Node* cur = self->cur;
+    Obj* in = self->in;
+    A* a = self->a;
+    u8* base = a->f0;
+    u32 off = *(u32*)(a->f20 + cur->f4 * 8 + 4);
+    Dyn* d = in->fD8;
+    if (d != 0) {
+        d->v03(*(u32*)(base + off));
+    }
+    self->cur = cur + 1;
 }
