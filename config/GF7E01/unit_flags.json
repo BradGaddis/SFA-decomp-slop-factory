@@ -327,38 +327,7 @@
   "source"
  ],
  "OSAudioSystem": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-O4,p",
-  "-inline",
-  "auto",
-  "-D__GEKKO__",
-  "-DSDK_REVISION=1",
-  "-I-",
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-ir",
-  "src",
-  "-cwd",
-  "source"
+  "-O4,p"
  ],
  "OSMemory": [
   "-nodefaults",
@@ -710,17 +679,6 @@
   "-O4,p"
  ],
  "__CARDMountCallback": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
   "-O4,p"
  ],
  "__CARDPutControlBlock": [
@@ -11765,38 +11723,7 @@
   "-O4,p"
  ],
  "main:OSAudioSystem": [
-  "-nodefaults",
-  "-proc",
-  "gekko",
-  "-align",
-  "powerpc",
-  "-enum",
-  "int",
-  "-fp",
-  "hardware",
-  "-Cpp_exceptions",
-  "off",
-  "-maxerrors",
-  "1",
-  "-nosyspath",
-  "-fp_contract",
-  "on",
-  "-str",
-  "reuse",
-  "-multibyte",
-  "-O4,p",
-  "-inline",
-  "auto",
-  "-D__GEKKO__",
-  "-DSDK_REVISION=1",
-  "-I-",
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-ir",
-  "src",
-  "-cwd",
-  "source"
+  "-O4,p"
  ],
  "main:OSMemory": [
   "-nodefaults",
@@ -11858,17 +11785,6 @@
   "-O4,p"
  ],
  "main:__CARDMountCallback": [
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/include",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
-  "-D__GEKKO__",
-  "-i",
-  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
   "-O4,p"
  ],
  "main:__DVDCheckWaitingQueue": [
@@ -12179,6 +12095,9 @@
  "main:fn_8013BFB4": [
   "-O4,p"
  ],
+ "main:fn_8013C0D8": [
+  "-O4,p"
+ ],
  "main:fn_8013C230": [
   "-O4,p"
  ],
@@ -12369,6 +12288,12 @@
   "-O4,p"
  ],
  "main:fn_80145B98": [
+  "-O4,p"
+ ],
+ "main:fn_801465F4": [
+  "-O4,p"
+ ],
+ "main:fn_80146F7C": [
   "-O4,p"
  ],
  "main:fn_8014EB30": [
