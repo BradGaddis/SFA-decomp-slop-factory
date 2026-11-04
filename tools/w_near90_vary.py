@@ -31,6 +31,11 @@ WORK = Path("/var/tmp/w_near90/work/v")
 
 DECL = re.compile(r"^(?P<indent>\s{4})(?P<type>(?:const\s+)?[A-Za-z_]\w*(?:\s*\*+\s*|\s+))"
                   r"(?P<name>[A-Za-z_]\w*)(?P<arr>\[[^\]]*\])?;\s*$")
+# A function-pointer declaration (`u32 (*fn)(s32);`) has no usable name group above but is
+# still a declaration and must keep its place in the run, or one declaration-order probe
+# silently degenerates into "no variants" for the whole function.
+DECL_ANY = re.compile(r"^\s{4}(?!(?:return|if|else|for|while|do|switch|case|break|continue)\b)"
+                      r"[^;{}]+;\s*$")
 
 
 def lines_of(src: str) -> list[str]:
@@ -54,7 +59,7 @@ def decl_runs(lines: list[str], s: int, e: int):
     """Yield (a, b) index ranges of consecutive simple declarations inside a block."""
     run = []
     for i in range(s + 1, e):
-        if DECL.match(lines[i].rstrip("\n")):
+        if DECL.match(lines[i].rstrip("\n")) or DECL_ANY.match(lines[i].rstrip("\n")):
             run.append(i)
             continue
         if run:
@@ -73,13 +78,19 @@ def fam_declorder(lines: list[str]) -> list[list[str]]:
                 continue
             seen = set()
             cands = [list(reversed(block))]
+            # move one declaration to the end / to the front: the single move that the
+            # allocation model says changes exactly one home (and everything it displaces)
+            for i in range(len(block)):
+                v = block[:i] + block[i + 1:] + [block[i]]
+                cands.append(v)
+                v = [block[i]] + block[:i] + block[i + 1:]
+                cands.append(v)
             for k in range(1, len(block)):
                 cands.append(block[k:] + block[:k])
-            for i in range(len(block)):
-                for j in range(i + 1, len(block)):
-                    v = block[:]
-                    v[i], v[j] = v[j], v[i]
-                    cands.append(v)
+            for i in range(len(block) - 1):
+                v = block[:]
+                v[i], v[i + 1] = v[i + 1], v[i]
+                cands.append(v)
             for c in cands:
                 key = tuple(c)
                 if key in seen:
@@ -177,7 +188,56 @@ def fam_ifelse(lines: list[str]) -> list[list[str]]:
     return out
 
 
-FAMILIES = {"declorder": fam_declorder, "init": fam_init, "assignorder": fam_assignorder,
+def _idents(text: str) -> set[str]:
+    return set(re.findall(r"[A-Za-z_]\w*", text))
+
+
+def fam_stmtorder(lines: list[str]) -> list[list[str]]:
+    """Swap adjacent simple statements whose identifier sets are disjoint.
+
+    MWCC schedules and colours by the order values become live, so two independent
+    statements can change which register a later load lands in without changing semantics.
+    """
+    out = []
+    simple = re.compile(r"^\s{4}[^;{}]+;\s*$")
+
+    def usable(ln: str) -> bool:
+        t = ln.strip()
+        if not simple.match(ln):
+            return False
+        return not re.match(r"^(return|if|for|while|do|switch|case|break|continue|goto|"
+                            r"asm|__asm)\b", t) and t.endswith(";")
+
+    for s, e in func_blocks(lines):
+        for i in range(s + 1, e - 1):
+            a, b = lines[i], lines[i + 1]
+            if not usable(a) or not usable(b):
+                continue
+            if a.strip().startswith("}") or b.strip().startswith("}"):
+                continue
+            ia, ib = _idents(a), _idents(b)
+            # `b` reading what `a` writes is a dependence; identical sets are ambiguous.
+            if ia & ib:
+                continue
+            nl = lines[:]
+            nl[i], nl[i + 1] = b, a
+            out.append(nl)
+        # move one statement one slot earlier/later across an independent neighbour
+        for i in range(s + 1, e):
+            if not usable(lines[i]):
+                continue
+            for j in (i - 1, i + 1):
+                if j <= s or j >= e or not usable(lines[j]):
+                    continue
+                if _idents(lines[i]) & _idents(lines[j]):
+                    continue
+                nl = lines[:]
+                nl[i], nl[j] = nl[j], nl[i]
+                out.append(nl)
+    return out
+
+
+FAMILIES = {"stmtorder": fam_stmtorder, "declorder": fam_declorder, "init": fam_init, "assignorder": fam_assignorder,
             "ternary": fam_ternary, "ifelse": fam_ifelse}
 
 

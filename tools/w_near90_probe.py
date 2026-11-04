@@ -29,13 +29,15 @@ create table if not exists probe (
   module text, unit text, src text, compiler text, flags text,
   built int, pct real, reloc_equal int, extra_sections text,
   section_diff text, text_len int, retail_len int, err text, ts real,
-  primary key (module, unit, compiler, flags)
+  primary key (module, unit, compiler, flags, src)
 );
 """
 
 
 def db():
-    c = sqlite3.connect(OUT)
+    c = sqlite3.connect(OUT, timeout=120)
+    c.execute("pragma journal_mode=wal")
+    c.execute("pragma busy_timeout=120000")
     c.executescript(SCHEMA)
     return c
 

@@ -75,9 +75,11 @@ def classify(r: str, c: str) -> str:
         return f"opcode {mr}->{mc}"
     if regs(orr) != regs(oc):
         if regs(orr) and regs(oc) and len(regs(orr)) == len(regs(oc)):
-            if all(a == b for a, b in zip(regs(orr), regs(oc)) if a.startswith("f")) and \
-               any(a != b for a, b in zip(regs(orr), regs(oc))):
+            dr = [(a, b) for a, b in zip(regs(orr), regs(oc)) if a != b]
+            if dr and all(a.startswith("f") for a, _ in dr):
                 return "fpr-home"
+            if dr and all(a.startswith("r") for a, _ in dr):
+                return "gpr-home"
             return "register"
         return "operand-shape"
     return "immediate"

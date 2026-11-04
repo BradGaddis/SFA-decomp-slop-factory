@@ -68,7 +68,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args(argv)
-    c = sqlite3.connect(DB)
+    c = sqlite3.connect(DB, timeout=120)
+    c.execute("pragma journal_mode=wal")
+    c.execute("pragma busy_timeout=120000")
     if a.report:
         q = """select p.module, p.unit, round(p.pct,2), p.src, p.flags
                from probe p join (
@@ -81,12 +83,12 @@ def main(argv: list[str]) -> int:
         return 0
     q = """select p.module, p.unit, p.src, p.compiler, p.pct from probe p
            where p.pct=(select max(q.pct) from probe q where q.module=p.module and q.unit=p.unit)
-             and p.pct>=? and p.pct<? and p.built=1
-           group by p.module, p.unit"""
+             and p.pct>=? and p.pct<? and p.built=1"""
     args: list = [a.min_pct, a.max_pct]
     if a.unit:
         q += " and p.unit=?"
         args.append(a.unit)
+    q += " group by p.module, p.unit"
     rows = list(c.execute(q, args))
     print(f"{len(rows)} units", flush=True)
     import w_near90_bench as B

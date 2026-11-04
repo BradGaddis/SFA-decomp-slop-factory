@@ -26,9 +26,21 @@ create table if not exists probe (
   module text, unit text, src text, compiler text, flags text,
   built int, pct real, reloc_equal int, extra_sections text,
   section_diff text, text_len int, retail_len int, err text, ts real,
-  primary key (module, unit, compiler, flags)
+  primary key (module, unit, compiler, flags, src)
 );
 """
+
+
+def _conn(path):
+    """One connection policy for the wave: WAL so a sweep and a ladder can write at once,
+    and a long busy timeout so a checkpoint never turns into a crash."""
+    c = sqlite3.connect(path, timeout=120)
+    c.execute("pragma busy_timeout=120000")
+    try:
+        c.execute("pragma journal_mode=wal")
+    except sqlite3.OperationalError:
+        pass
+    return c
 
 
 def _sections(module: str, stem: str, obj: Path, retail: Path) -> str:
@@ -82,13 +94,29 @@ def main(argv: list[str]) -> int:
     ap.add_argument("batch", nargs="?", default="-")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--skip-known", action="store_true")
     a = ap.parse_args(argv)
     raw = sys.stdin.read() if a.batch == "-" else Path(a.batch).read_text()
     entries = json.loads(raw)
     if isinstance(entries, dict):
         entries = entries.get("entries", [])
-    c = sqlite3.connect(DB)
+    c = _conn(DB)
     c.executescript(SCHEMA)
+    if a.skip_known:
+        known = {(r[0], r[1], r[2], r[3], r[4]) for r in c.execute(
+            "select module, unit, compiler, flags, src from probe where built=1")}
+        kept = []
+        for e in entries:
+            module, _, name = e["unit"].partition(":")
+            if not name:
+                module, name = "main", e["unit"]
+            key = (module, name, e.get("compiler") or "GC/1.3",
+                   " ".join(e.get("flags") or ["-O4,p"]), e["src"])
+            if key in known:
+                continue
+            kept.append(e)
+        print(f"skip-known: {len(entries) - len(kept)} already measured", flush=True)
+        entries = kept
     best: dict[str, tuple] = {}
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for rec in ex.map(one, entries, chunksize=1):
