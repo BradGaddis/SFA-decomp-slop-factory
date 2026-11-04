@@ -7845,6 +7845,15 @@
  "m4:fn_8_2FA0": [
   "-O4,p"
  ],
+ "m4:fn_8_2FA48": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_2FA8": [
   "-O4,p"
  ],
