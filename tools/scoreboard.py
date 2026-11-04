@@ -201,7 +201,13 @@ def dashboard(conn: sqlite3.Connection) -> int:
             continue
         gain, per_min = r
         best = max(best, per_min)
-        print(f"  {label:>7} {gain:6.2f}%  ({per_min:6.3f}%/min)")
+        # `gain` is how many percentage points were ADDED in the window, not how complete the
+        # project is. Printing it as "all 13.51%" read exactly like a completion figure and was
+        # mistaken for one; the label now says what it is.
+        print(f"  {label:>7} gained {gain:6.2f} pts  ({per_min:6.3f} pts/min)")
+    print(f"\nCOMPLETE: {m['code_pct']:.2f}% of .text "
+          f"({m['code_bytes']:,} / {m['total_code']:,} B), "
+          f"{m['unit_pct']:.2f}% of units ({m['matched_units']} / {m['total_units']})")
     remaining = 100.0 - m["code_pct"]
     if best > 0:
         print(f"remaining {remaining:.2f}% - at the best sustained rate "
