@@ -10488,6 +10488,13 @@
   "-opt",
   "nopropagation"
  ],
+ "m8:fn_11_3A530": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m8:fn_11_3A85C": [
   "-O3,p"
  ],
@@ -11757,6 +11764,40 @@
  "main:InitializeProgramEndTrap": [
   "-O4,p"
  ],
+ "main:OSAudioSystem": [
+  "-nodefaults",
+  "-proc",
+  "gekko",
+  "-align",
+  "powerpc",
+  "-enum",
+  "int",
+  "-fp",
+  "hardware",
+  "-Cpp_exceptions",
+  "off",
+  "-maxerrors",
+  "1",
+  "-nosyspath",
+  "-fp_contract",
+  "on",
+  "-str",
+  "reuse",
+  "-multibyte",
+  "-O4,p",
+  "-inline",
+  "auto",
+  "-D__GEKKO__",
+  "-DSDK_REVISION=1",
+  "-I-",
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-ir",
+  "src",
+  "-cwd",
+  "source"
+ ],
  "main:OSMemory": [
   "-nodefaults",
   "-proc",
@@ -11814,6 +11855,20 @@
   "off"
  ],
  "main:VIGetTvFormat": [
+  "-O4,p"
+ ],
+ "main:__CARDMountCallback": [
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include/libc",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/include",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk",
+  "-D__GEKKO__",
+  "-i",
+  "/var/home/brad/Projects/starfox-decomp-v5/src/sdk/card",
   "-O4,p"
  ],
  "main:__DVDCheckWaitingQueue": [
