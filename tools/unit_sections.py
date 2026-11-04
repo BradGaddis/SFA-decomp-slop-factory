@@ -109,7 +109,12 @@ def main(argv: list[str]) -> int:
     # `-O4,p` contains a comma, so splitting on commas turns it into `-O4` and a file named `p`.
     # Whitespace is the separator; a comma-separated list is still accepted when it is not part
     # of a flag value.
-    raw = a.flags.replace(", ", " ").split()
+    # Split at a ",-" boundary so a comma-joined flag list works while a flag that legally
+    # contains a comma keeps it: `-O4,p,-sdata,0` -> ['-O4,p', '-sdata', '0'], and
+    # `-O4,p -sdata 0` works by whitespace. The old split broke every mwcc invocation that used
+    # the documented comma form ('Unknown option -sdata ... while parsing option -O').
+    import re as _re
+    raw = [t for chunk in _re.split(r",(?=-)", a.flags) for t in chunk.split()]
     flags = raw or None
     return one(a.unit, a.source, a.compiler, flags, a.post)
 
