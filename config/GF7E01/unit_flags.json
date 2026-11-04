@@ -16833,6 +16833,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8003C180_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80055430_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -17005,6 +17009,10 @@
  ],
  "main:auto_fn_80123D10_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80124E20_text": [
   "-Cpp_exceptions",
   "on"
  ],
