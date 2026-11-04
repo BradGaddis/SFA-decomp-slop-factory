@@ -235,6 +235,26 @@ def _apply_post(obj: Path, retail: Path, name: str,
     return ran, ""
 
 
+def _prune_stale_lane_dirs(max_age_s: int = 600) -> int:
+    """Remove lane-* scratch directories left by measurements older than `max_age_s`."""
+    import shutil
+    import time
+    removed = 0
+    try:
+        tmp = Path(tempfile.gettempdir())
+        for d in tmp.glob("lane-*"):
+            try:
+                if not d.is_dir() or time.time() - d.stat().st_mtime < max_age_s:
+                    continue
+                shutil.rmtree(d, ignore_errors=True)
+                removed += 1
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return removed
+
+
 def prepare_candidate(unit: str, source: str, compiler: str | None,
                       flags: list[str] | None, post: str = "") -> dict:
     """Compile one candidate the way an install would, then score it."""
@@ -259,6 +279,12 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # makes relocation equality unreachable whatever the body says.
     opts = _module_flags(module, opts)
     retail = M.unit_paths(module, name)["retail"]
+    # Every measurement made a fresh lane-* directory and never removed it: one wave filled
+    # the 16 GB /tmp tmpfs with 262,000 of them and every compile after that failed ENOSPC.
+    # The object is returned to the caller (`blame` re-reads it), so it cannot be deleted
+    # here - but the directories from earlier runs can, and pruning them at entry keeps the
+    # tree from growing without bound.
+    _prune_stale_lane_dirs()
     obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
     ok, log, used = M.build_like_install(src, obj, comp, opts, retail)
     if not ok:
