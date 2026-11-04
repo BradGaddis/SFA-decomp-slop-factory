@@ -631,8 +631,15 @@ def _recipe_agrees(client: Client, matched: dict) -> None:
 def _manifest_post(client: Client, matched: dict) -> None:
     data = _data(client, "unit_score", {"unit": matched["unit"],
                                         "source": matched["source"], "post": "true"})
-    if data.get("post") != ["manifest_post"]:
-        raise RuntimeError(f"manifest post not applied: {data.get('post')!r}")
+    # The build's own chain runs after a manifest post by design: a unit that fixes a
+    # runtime-helper name still needs the rename and the structural retargets, and
+    # scoring without them rejected units the image accepts. So the contract is that
+    # the manifest post ran *first*, not that it ran alone.
+    ran = data.get("post") or []
+    if not ran or ran[0] != "manifest_post":
+        raise RuntimeError(f"manifest post not applied first: {ran!r}")
+    if any(not str(step).startswith(("manifest_post", "after:")) for step in ran):
+        raise RuntimeError(f"unexpected post step: {ran!r}")
     if data.get("post_ok") is not True:
         raise RuntimeError(f"manifest post reported {data.get('post_ok')!r}")
 
