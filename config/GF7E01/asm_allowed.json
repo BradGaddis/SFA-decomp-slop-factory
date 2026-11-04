@@ -26,6 +26,21 @@
  "OSAlarm": [
   "DecrementerExceptionHandler"
  ],
+ "OSContext": [
+  "__OSLoadFPUContext",
+  "__OSSaveFPUContext",
+  "OSLoadFPUContext",
+  "OSSaveFPUContext",
+  "OSSetCurrentContext",
+  "OSSaveContext",
+  "OSLoadContext",
+  "OSGetStackPointer",
+  "OSSwitchStack",
+  "OSSwitchFiber",
+  "OSInitContext",
+  "OSSwitchFPUContext",
+  "OSFillFPUContext"
+ ],
  "OSDisableInterrupts": [
   "*"
  ],
@@ -42,6 +57,9 @@
   "Config24MB",
   "Config48MB",
   "RealMode"
+ ],
+ "OSReset": [
+  "Reset"
  ],
  "OSRestoreInterrupts": [
   "*"
@@ -106,6 +124,9 @@
  "do_src2": [
   "do_src2"
  ],
+ "fn_8000ECC8": [
+  "*"
+ ],
  "fn_8013AD04": [
   "*"
  ],
@@ -154,28 +175,6 @@
  "fn_801ED408": [
   "fn_801ED408"
  ],
- "tu_c01": [
-  "fn_8016EDD4",
-  "fn_8016C0A4",
-  "fn_8016C918",
-  "fn_8016CB8C"
- ],
- "tu_c03": [
-  "fn_801BBC70",
-  "fn_801BC320",
-  "fn_801BC718",
-  "fn_801BCD74"
- ],
- "tu_c17_reverb_hi": [
-  "fn_8014963C",
-  "fn_801494AC"
- ],
- "tu_c17_reverb_std": [
-  "fn_8014A508"
- ],
- "tu_d18": [
-  "__AICallbackStackSwitch"
- ],
  "gap_8012F0C4": [
   "DCEnable",
   "DCInvalidateRange",
@@ -188,22 +187,29 @@
   "ICEnable",
   "LCDisable"
  ],
- "OSReset": [
-  "Reset"
+ "tu_c01": [
+  "fn_8016EDD4",
+  "fn_8016C0A4",
+  "fn_8016C918",
+  "fn_8016CB8C"
  ],
- "OSContext": [
-  "__OSLoadFPUContext",
-  "__OSSaveFPUContext",
-  "OSLoadFPUContext",
-  "OSSaveFPUContext",
-  "OSSetCurrentContext",
-  "OSSaveContext",
-  "OSLoadContext",
-  "OSGetStackPointer",
-  "OSSwitchStack",
-  "OSSwitchFiber",
-  "OSInitContext",
-  "OSSwitchFPUContext",
-  "OSFillFPUContext"
+ "tu_c03": [
+  "fn_801BBC70",
+  "fn_801BC320",
+  "fn_801BC718",
+  "fn_801BCD74"
+ ],
+ "tu_c16": [
+  "*"
+ ],
+ "tu_c17_reverb_hi": [
+  "fn_8014963C",
+  "fn_801494AC"
+ ],
+ "tu_c17_reverb_std": [
+  "fn_8014A508"
+ ],
+ "tu_d18": [
+  "__AICallbackStackSwitch"
  ]
 }
