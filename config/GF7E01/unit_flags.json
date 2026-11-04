@@ -12735,7 +12735,8 @@
   "-O4,p"
  ],
  "main:stateBusy": [
-  "-O4,p"
+  "-O4,p",
+  "-DDEBUG"
  ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
@@ -15367,7 +15368,8 @@
   "-O4,p"
  ],
  "stateBusy": [
-  "-O4,p"
+  "-O4,p",
+  "-DDEBUG"
  ],
  "stateReadingFST": [
   "-Iinclude",
