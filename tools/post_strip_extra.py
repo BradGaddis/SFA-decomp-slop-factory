@@ -47,14 +47,37 @@ def alloc_sections(path: Path) -> list[str]:
     return out
 
 
+def alloc_sizes(path: Path) -> dict[str, int]:
+    """name -> size for every alloc section: retail's zero-size section is not owned."""
+    data = path.read_bytes()
+    shoff, = struct.unpack_from(">I", data, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from(">HHH", data, 0x2E)
+    raw = []
+    for i in range(shnum):
+        base = shoff + i * shentsize
+        name, typ, flags, addr, off, size = struct.unpack_from(">IIIIII", data, base)
+        raw.append((name, flags, size))
+    stroff, = struct.unpack_from(">I", data, shoff + shstrndx * shentsize + 16)
+    out = {}
+    for name, flags, size in raw:
+        o = stroff + name
+        nm = data[o:data.index(b"\x00", o)].decode("latin-1")
+        if flags & 0x2 and nm not in KEEP:
+            out[nm] = size
+    return out
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
         return 2
     cand, retail = Path(argv[0]), Path(argv[1])
-    want = set(alloc_sections(retail))
-    have = alloc_sections(cand)
-    extra = [s for s in have if s not in want]
+    want = alloc_sizes(retail)
+    have = alloc_sizes(cand)
+    # A section retail has at size 0 is not owned by the unit: the split gives that unit no
+    # bytes there, and any bytes the candidate carries move every later symbol in the image.
+    extra = [s for s, size in have.items()
+             if size > 0 and (s not in want or want[s] == 0)]
     if not extra:
         print(f"{cand.name}: no extra alloc section (candidate {have}, retail {sorted(want)})")
         return 0
