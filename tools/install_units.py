@@ -1250,14 +1250,23 @@ def linked_object_symbols(exclude: set[str]) -> dict[str, str]:
     One `nm` over all objects (it takes many files at once) is far cheaper than the gate, and it
     is the authoritative answer to "does something else already define this symbol".
     """
-    objs: list[str] = []
-    for d in [ROOT / "build" / VERSION / "obj", ROOT / "build" / VERSION / "src"]:
-        if d.is_dir():
-            objs += [str(p) for p in d.glob("*.o")]
-    for m in sorted((ROOT / "build" / VERSION).iterdir()):
-        if m.is_dir() and m.name not in ("obj", "src", "include", "asm"):
-            for sub in ("obj", "src"):
-                objs += [str(p) for p in (m / sub).glob("*.o")] if (m / sub).is_dir() else []
+    # Only objects that are actually IN the link. Scanning the whole obj/ directory counts retail
+    # objects for units the split still gives to assembly but that nothing links, and a data symbol
+    # defined there then looks "already owned" - which refused ~30 installable units whose only
+    # competitor was an unlinked tu_* object. build.ninja is the authority for what is linked.
+    import re as _re
+    linked: set[str] = set()
+    ninja = ROOT / "build.ninja"
+    if ninja.is_file():
+        text = ninja.read_text(errors="replace")
+        for block in _re.finditer(r"^build build/GF7E01/\S*\.(?:elf|dol|rel): \w+ (.*?)(?=^\S)",
+                                  text, _re.S | _re.M):
+            linked |= set(_re.findall(r"(build/GF7E01/[\w/]+\.o)", block.group(1)))
+    objs: list[str] = sorted(linked) if linked else []
+    if not objs:                       # no build.ninja yet: fall back to the directories
+        for d in [ROOT / "build" / VERSION / "obj", ROOT / "build" / VERSION / "src"]:
+            if d.is_dir():
+                objs += [str(p.relative_to(ROOT)) for p in d.glob("*.o")]
     objs = [o for o in objs if Path(o).stem not in exclude]
     owners: dict[str, str] = {}
     if not objs:
