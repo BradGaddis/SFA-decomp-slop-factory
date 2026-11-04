@@ -606,9 +606,7 @@
   "off"
  ],
  "VIGetTvFormat": [
-  "-O4,p",
-  "-schedule",
-  "off"
+  "-O4,p"
  ],
  "VerifyFAT": [
   "-O4,p"

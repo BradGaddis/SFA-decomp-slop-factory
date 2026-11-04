@@ -123,7 +123,7 @@
  "TRK_ppc_memcpy": "GC/1.2.5n",
  "UnlockedCallback": "GC/1.2.5n",
  "UnlockedHandler": "GC/1.2.5n",
- "VIGetTvFormat": "GC/1.0",
+ "VIGetTvFormat": "GC/1.2.5n",
  "VerifyFAT": "GC/1.2.5n",
  "WriteFPSCR": "GC/1.2.5n",
  "_ExitProcess": "GC/1.2.5n",
