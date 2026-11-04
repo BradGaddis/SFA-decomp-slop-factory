@@ -16825,6 +16825,14 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8003B898_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8003BF68_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80055430_text": [
   "-O4,p",
   "-Cpp_exceptions",
