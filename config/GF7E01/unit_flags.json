@@ -4160,6 +4160,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_8012BAC4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocommonsubs"
+ ],
  "auto_fn_8012BBDC_text": [
   "-Cpp_exceptions",
   "on"
