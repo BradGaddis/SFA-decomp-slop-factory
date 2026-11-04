@@ -750,9 +750,7 @@
   "-O4,p"
  ],
  "__GXInitGX": [
-  "-O4,p",
-  "-opt",
-  "off"
+  "-O4,p"
  ],
  "__GXInitRevisionBits": [
   "-O4,p",
@@ -19535,12 +19533,6 @@
  "mbg1:fn_20_349C": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
   "off"
  ],
  "mbg1:fn_20_34BC": [
@@ -20043,23 +20035,11 @@
   "8"
  ],
  "mbg2:fn_21_3490": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
+  "-O4,p"
  ],
  "mbg2:fn_21_34B4": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
   "off"
  ],
  "mbg2:fn_21_34D4": [

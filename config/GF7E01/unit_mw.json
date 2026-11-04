@@ -160,7 +160,7 @@
  "__DVDTestAlarm": "GC/1.2.5n",
  "__GXFifoInit": "GC/1.0",
  "__GXFlushTextureState": "GC/1.2.5n",
- "__GXInitGX": "GC/1.3",
+ "__GXInitGX": "GC/1.2.5n",
  "__GXInitRevisionBits": "GC/1.2.5n",
  "__GXSetIndirectMask": "GC/1.2.5n",
  "__GXSetMatrixIndex": "GC/1.0",
