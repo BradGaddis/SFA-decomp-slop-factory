@@ -179,6 +179,7 @@
  "mbg0:fn_19_61E0": "$python tools/pool_sym.py build/GF7E01/mbg0/src/fn_19_61E0.o",
  "mbg1:fn_20_61E0": "$python tools/pool_sym.py build/GF7E01/mbg1/src/fn_20_61E0.o",
  "mbg2:fn_21_6200": "$python tools/pool_sym.py build/GF7E01/mbg2/src/fn_21_6200.o",
+ "tu_c16": "$python tools/w_near90_extab.py build/GF7E01/src/tu_c16.o build/GF7E01/obj/tu_c16.o",
  "tu_c17_reverb_hi": "$python tools/extab_rename.py build/GF7E01/src/tu_c17_reverb_hi.o __AXFXAlloc=lbl_80385878 __AXFXFree=lbl_8038587C powf=fn_801FFF84",
  "tu_c17_reverb_std": "$python tools/extab_rename.py build/GF7E01/src/tu_c17_reverb_std.o __AXFXAlloc=lbl_80385878 __AXFXFree=lbl_8038587C powf=fn_801FFF84",
  "tu_dvd": "$python tools/data_extern.py build/GF7E01/src/tu_dvd.o --section .data=BB2_802DE680 --sym @153=jumptable_80264320 --sym BB2_802DE680=BB2_802DE680 --sym DummyCommandBlock_802DE6C0=DummyCommandBlock_802DE6C0 --sym ResetAlarm_802DE6F0=ResetAlarm_802DE6F0 && build/tools/binutils/powerpc-eabi-objcopy --remove-section=.rela.data build/GF7E01/src/tu_dvd.o",
