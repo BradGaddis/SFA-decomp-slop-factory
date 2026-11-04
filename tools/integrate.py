@@ -92,6 +92,39 @@ def submit(path: Path, wave: str) -> dict:
             + (f" (+{len(missing) - 10} more)" if len(missing) > 10 else "")
             + "\n  add \"compiler\": \"GC/1.3\" and the exact \"flags\" list that "
               "unit_sections accepted.")
+    # A transcribed `asm void f(){ nofralloc ... }` block reproduces the bytes without
+    # reconstructing the source, so it is not a decompilation. The installer refuses such a
+    # unit unless the block is on the curated allow-list - and the way around that is to add
+    # the unit to the allow-list, which is what happened once: 68 transcribed units were
+    # installed that way and inflated the score by 226,624 B before being reverted. The rule
+    # belongs here, at the submission, before any wave can build on it.
+    from faithful import ASM_BLOCK, ASM_DEF  # noqa: PLC0415
+    allowed_path = ROOT / "config" / "GF7E01" / "asm_allowed.json"
+    try:
+        allowed = json.loads(allowed_path.read_text())
+    except (OSError, ValueError):
+        allowed = {}
+    offending = []
+    for e in entries:
+        src = Path(e.get("src", ""))
+        if not src.is_file() or src.suffix.lower() not in (".c", ".cp", ".cpp", ".cc"):
+            continue
+        text = src.read_text(errors="replace")
+        blocks = ASM_DEF.findall(text) + ASM_BLOCK.findall(text)
+        if not blocks:
+            continue
+        unit = e.get("unit", "")
+        stem = unit.rpartition(":")[2] or unit
+        perm = allowed.get(stem, [])
+        if "*" not in perm and not all(b in perm for b in blocks):
+            offending.append(f"{unit} ({', '.join(blocks[:2])})")
+    if offending:
+        raise SystemExit(
+            "submit: refusing asm-block bodies - a transcription reproduces the bytes but is "
+            "not a reconstruction (see tools/faithful.py and AGENTS.md).\n  offending: "
+            + ", ".join(offending[:8])
+            + (f" (+{len(offending) - 8} more)" if len(offending) > 8 else "")
+            + "\n  write C, or bring proof the original was hand-written assembly.")
     pinned = PENDING / "src"
     pinned.mkdir(parents=True, exist_ok=True)
     for e in entries:
