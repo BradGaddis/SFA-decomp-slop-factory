@@ -10862,6 +10862,15 @@
   "-opt",
   "nocse"
  ],
+ "m8:fn_11_41E04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation"
+ ],
  "m8:fn_11_41E4": [
   "-O4,p"
  ],
