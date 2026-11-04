@@ -12006,11 +12006,7 @@
  "m4:fn_8_20C": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
+  "off"
  ],
  "m4:fn_8_20C2C": [
   "-O4,p"
@@ -13575,11 +13571,7 @@
  "m4:fn_8_4ED14": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
+  "off"
  ],
  "m4:fn_8_4ED90": [
   "-O4,p",
@@ -14233,11 +14225,7 @@
  "m4:fn_8_D20": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
+  "off"
  ],
  "m4:fn_8_D94": [
   "-O4,p"
