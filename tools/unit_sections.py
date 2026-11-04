@@ -28,6 +28,19 @@ sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 import match as M  # noqa: E402
 
 
+def _defined_text(path: Path) -> list[str]:
+    """Global function symbols the object defines, sorted."""
+    nm = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-nm"
+    if not nm.is_file() or not Path(path).is_file():
+        return []
+    import subprocess  # noqa: PLC0415
+    out = subprocess.run([str(nm), "--defined-only", str(path)],
+                         capture_output=True, text=True).stdout
+    names = [line.split()[2] for line in out.splitlines()
+             if len(line.split()) >= 3 and line.split()[1] in ("T", "W")]
+    return sorted(names)
+
+
 def compare(module: str, stem: str, cand: Path, retail: Path) -> list[str]:
     a = M.section_bytes(cand)
     b = M.section_bytes(retail)
@@ -53,6 +66,15 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         module, stem = "main", unit
     retail = M.unit_paths(module, stem)["retail"]
     diff = compare(module, stem, Path(out["obj"]), retail)
+    # A candidate can be byte-exact in every section and still be unlinkable: in C++ a
+    # definition without `extern "C"` is mangled, so the object exports `fn_8_27240__FP1B`
+    # where the split expects `fn_8_27240`. Seven m4 destructor units passed this tool and
+    # then failed the link with "Failed to find symbol fn_8_27240 in any module". The defined
+    # text symbols are part of the contract, so check them here rather than at the link.
+    got = _defined_text(Path(out["obj"]))
+    want = _defined_text(retail)
+    if want and got != want:
+        diff.append(f"defined symbols {got} but retail has {want}")
     pct = score.get("pct")
     if not diff:
         print(f"{unit}: sections match ({pct:.2f}%)")
