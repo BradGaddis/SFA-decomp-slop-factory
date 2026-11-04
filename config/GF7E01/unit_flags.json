@@ -10278,10 +10278,6 @@
  ],
  "m8:fn_11_33C30": [
   "-O4,p",
-  "-opt",
-  "noloop",
-  "-Cpp_exceptions",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
@@ -10832,10 +10828,6 @@
  ],
  "m8:fn_11_8CDC": [
   "-O4,p",
-  "-opt",
-  "noloop",
-  "-Cpp_exceptions",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
@@ -10875,10 +10867,6 @@
  ],
  "m8:fn_11_B24C": [
   "-O4,p",
-  "-opt",
-  "noloop",
-  "-Cpp_exceptions",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
