@@ -23,26 +23,8 @@
  "InitMetroTRK_BBA": [
   "*"
  ],
- "OS": [
-  "*"
- ],
  "OSAlarm": [
   "DecrementerExceptionHandler"
- ],
- "OSContext": [
-  "__OSLoadFPUContext",
-  "__OSSaveFPUContext",
-  "OSLoadFPUContext",
-  "OSSaveFPUContext",
-  "OSSetCurrentContext",
-  "OSSaveContext",
-  "OSLoadContext",
-  "OSGetStackPointer",
-  "OSSwitchStack",
-  "OSSwitchFiber",
-  "OSInitContext",
-  "OSSwitchFPUContext",
-  "OSFillFPUContext"
  ],
  "OSDisableInterrupts": [
   "*"
@@ -60,9 +42,6 @@
   "Config24MB",
   "Config48MB",
   "RealMode"
- ],
- "OSReset": [
-  "Reset"
  ],
  "OSRestoreInterrupts": [
   "*"
@@ -118,9 +97,6 @@
  "__DBExceptionDestination": [
   "*"
  ],
- "__GXInitGX": [
-  "*"
- ],
  "auto_03_801EF7D0_text": [
   "*"
  ],
@@ -130,133 +106,7 @@
  "do_src2": [
   "do_src2"
  ],
- "fn_11_11AF0": [
-  "*"
- ],
- "fn_11_12628": [
-  "*"
- ],
- "fn_11_13240": [
-  "*"
- ],
- "fn_11_168E8": [
-  "*"
- ],
- "fn_11_17758": [
-  "*"
- ],
- "fn_11_190BC": [
-  "*"
- ],
- "fn_11_19988": [
-  "*"
- ],
- "fn_11_1D6D0": [
-  "*"
- ],
- "fn_11_1EA9C": [
-  "*"
- ],
- "fn_11_29D40": [
-  "*"
- ],
- "fn_11_2D48": [
-  "*"
- ],
- "fn_11_2FD6C": [
-  "*"
- ],
- "fn_11_30704": [
-  "*"
- ],
- "fn_11_32938": [
-  "*"
- ],
- "fn_11_3607C": [
-  "*"
- ],
- "fn_11_39544": [
-  "*"
- ],
- "fn_11_3CB28": [
-  "*"
- ],
- "fn_11_500": [
-  "*"
- ],
- "fn_11_6A50": [
-  "*"
- ],
- "fn_11_FB70": [
-  "*"
- ],
- "fn_12_156AC": [
-  "*"
- ],
- "fn_12_1BD54": [
-  "*"
- ],
- "fn_12_1E094": [
-  "*"
- ],
- "fn_12_2028C": [
-  "*"
- ],
- "fn_12_23C64": [
-  "*"
- ],
- "fn_12_24750": [
-  "*"
- ],
- "fn_12_25C74": [
-  "*"
- ],
- "fn_12_26A14": [
-  "*"
- ],
- "fn_12_330": [
-  "*"
- ],
- "fn_12_6018": [
-  "*"
- ],
- "fn_12_C5E0": [
-  "*"
- ],
- "fn_12_F560": [
-  "*"
- ],
- "fn_15_2D18": [
-  "*"
- ],
- "fn_16_433C": [
-  "*"
- ],
- "fn_18_1308": [
-  "*"
- ],
- "fn_18_3E58": [
-  "*"
- ],
- "fn_18_AD8": [
-  "*"
- ],
- "fn_4_A20": [
-  "*"
- ],
- "fn_5_230": [
-  "*"
- ],
- "fn_8000ECC8": [
-  "*"
- ],
  "fn_8013AD04": [
-  "*"
- ],
- "fn_801438E4": [
-  "*"
- ],
- "fn_80143B14": [
   "*"
  ],
  "fn_80143DA8": [
@@ -271,67 +121,13 @@
  "fn_8014A508": [
   "*"
  ],
- "fn_8016110C": [
-  "*"
- ],
- "fn_801626CC": [
-  "*"
- ],
- "fn_80162F4C": [
-  "*"
- ],
- "fn_80163878": [
-  "*"
- ],
- "fn_80164184": [
-  "*"
- ],
- "fn_801658B0": [
-  "*"
- ],
- "fn_80166950": [
-  "*"
- ],
- "fn_80169C44": [
-  "*"
- ],
  "fn_8016EE34": [
-  "*"
- ],
- "fn_80170198": [
-  "*"
- ],
- "fn_80178E98": [
-  "*"
- ],
- "fn_80179A94": [
-  "*"
- ],
- "fn_8018C08C": [
-  "*"
- ],
- "fn_8019C664": [
   "*"
  ],
  "fn_801B0760": [
   "*"
  ],
- "fn_801BE2FC": [
-  "*"
- ],
- "fn_801C2794": [
-  "*"
- ],
- "fn_801C69C4": [
-  "*"
- ],
  "fn_801CC744": [
-  "*"
- ],
- "fn_801D3580": [
-  "*"
- ],
- "fn_801DBDE8": [
   "*"
  ],
  "fn_801DF824": [
@@ -341,9 +137,6 @@
   "*"
  ],
  "fn_801DF934": [
-  "*"
- ],
- "fn_801E27F4": [
   "*"
  ],
  "fn_801EB860": [
@@ -361,32 +154,27 @@
  "fn_801ED408": [
   "fn_801ED408"
  ],
- "fn_801F9674": [
-  "*"
+ "tu_c01": [
+  "fn_8016EDD4",
+  "fn_8016C0A4",
+  "fn_8016C918",
+  "fn_8016CB8C"
  ],
- "fn_801FD478": [
-  "*"
+ "tu_c03": [
+  "fn_801BBC70",
+  "fn_801BC320",
+  "fn_801BC718",
+  "fn_801BCD74"
  ],
- "fn_801FE13C": [
-  "*"
+ "tu_c17_reverb_hi": [
+  "fn_8014963C",
+  "fn_801494AC"
  ],
- "fn_8_1778": [
-  "*"
+ "tu_c17_reverb_std": [
+  "fn_8014A508"
  ],
- "fn_8_3DE78": [
-  "*"
- ],
- "fn_8_4F650": [
-  "*"
- ],
- "fn_8_68C8": [
-  "*"
- ],
- "fn_9_19B0": [
-  "*"
- ],
- "fn_9_F18": [
-  "*"
+ "tu_d18": [
+  "__AICallbackStackSwitch"
  ],
  "gap_8012F0C4": [
   "DCEnable",
@@ -400,29 +188,22 @@
   "ICEnable",
   "LCDisable"
  ],
- "tu_c01": [
-  "fn_8016EDD4",
-  "fn_8016C0A4",
-  "fn_8016C918",
-  "fn_8016CB8C"
+ "OSReset": [
+  "Reset"
  ],
- "tu_c03": [
-  "fn_801BBC70",
-  "fn_801BC320",
-  "fn_801BC718",
-  "fn_801BCD74"
- ],
- "tu_c16": [
-  "*"
- ],
- "tu_c17_reverb_hi": [
-  "fn_8014963C",
-  "fn_801494AC"
- ],
- "tu_c17_reverb_std": [
-  "fn_8014A508"
- ],
- "tu_d18": [
-  "__AICallbackStackSwitch"
+ "OSContext": [
+  "__OSLoadFPUContext",
+  "__OSSaveFPUContext",
+  "OSLoadFPUContext",
+  "OSSaveFPUContext",
+  "OSSetCurrentContext",
+  "OSSaveContext",
+  "OSLoadContext",
+  "OSGetStackPointer",
+  "OSSwitchStack",
+  "OSSwitchFiber",
+  "OSInitContext",
+  "OSSwitchFPUContext",
+  "OSFillFPUContext"
  ]
 }
