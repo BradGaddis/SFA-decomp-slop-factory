@@ -1,20 +1,31 @@
-extern void fn_800D8FBC(unsigned char*, int, unsigned int);
+#pragma opt_common_subs off
+#include "types.h"
 
-void fn_800D5780(unsigned char* a, int n, unsigned int b, int mask)
-{
-    int i;
+void fn_800D5780(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+    s32 var_r31;
+    u32 var_r30;
 
-    if (*(unsigned short*)(*(unsigned char**)(*(unsigned char**)(a + 0x38))) != 0x2A5) {
-        return;
+    var_r30 = arg3;
+    if ((u16) **M2C_FIELD(arg0, u16 ***, 0x38) != 0x2A5) {
+        goto block_7;
     }
-    if (n < 4) {
-        return;
+    if ((s32) arg1 < 4) {
+        goto block_7;
     }
-    for (i = 0; i < *(unsigned char*)(a + 0x1D6); i++) {
-        if (mask & 1) {
-            fn_800D8FBC(*(unsigned char**)(a + 0x1D8)
-                        + *(unsigned short*)(a + 0x1D4) * i, n, b);
-        }
-        mask >>= 1;
+    var_r31 = 0;
+    goto loop_6;
+block_3:
+    if (!(var_r30 & 1)) {
+        goto block_5;
     }
+    fn_800D8FBC(M2C_FIELD(arg0, s32 *, 0x1D8) + (M2C_FIELD(arg0, u16 *, 0x1D4) * var_r31), (s32) arg1, (s32) arg2);
+block_5:
+    var_r30 = (u32) ((s32) var_r30 >> 1);
+    var_r31 += 1;
+loop_6:
+    if (var_r31 < (s32) M2C_FIELD(arg0, u8 *, 0x1D6)) {
+        goto block_3;
+    }
+block_7:
+    return;
 }

@@ -3379,7 +3379,7 @@
   "on"
  ],
  "auto_fn_800D5780_text": [
-  "-O4,p",
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
