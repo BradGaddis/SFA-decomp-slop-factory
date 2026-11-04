@@ -14380,6 +14380,8 @@
  ],
  "mbg1:fn_20_349C": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "off",
   "-sdata",
   "0",
   "-sdata2",
@@ -14879,6 +14881,8 @@
  ],
  "mbg2:fn_21_34B4": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "off",
   "-sdata",
   "0",
   "-sdata2",
