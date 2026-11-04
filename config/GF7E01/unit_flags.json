@@ -3379,7 +3379,9 @@
   "on"
  ],
  "auto_fn_800D5780_text": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_fn_800D5908_text": [
   "-O4,p",
@@ -11976,6 +11978,11 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800D5780_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
