@@ -1517,6 +1517,26 @@ def preserve_evidence(tag: str) -> Path | None:
     return dest
 
 
+def _persist_discovered_flags(units: list[dict]) -> None:
+    """Write back any recipe verify() had to change to make a unit compile the way retail did."""
+    try:
+        flags = load(CONF / "unit_flags.json")
+    except Exception:
+        return
+    changed = False
+    for u in units:
+        module, _, stem = u["unit"].rpartition(":")
+        want = u.get("flags")
+        if not want:
+            continue
+        key = f"{module}:{stem}" if module else stem
+        if flags.get(key) != want and flags.get(stem) != want:
+            flags[key] = want
+            changed = True
+    if changed:
+        save(CONF / "unit_flags.json", flags)
+
+
 def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     """Stage, verify and gate one batch; return (installed, ok).
 
@@ -1557,6 +1577,12 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         return [], False
     verified = verify(units)
     dropped = [u for u in units if u not in verified]
+    # verify() can discover a flag the recipe was missing - it retries with -Cpp_exceptions on
+    # when the retail object owns extab and the object does not - and then records it only on
+    # the unit dict. stage() persisted unit_flags.json *before* verify ran, so the build that
+    # followed used the stale recipe and the unit was dropped by the hash gate for a symbol
+    # shift that had nothing to do with its body. That cost 1,057 units / 1,024,936 B.
+    _persist_discovered_flags(units)
     print(f"  batch: {len(units)} staged, {len(verified)} verified, {len(dropped)} refused", flush=True)
     if dropped:
         unstage(dropped)
