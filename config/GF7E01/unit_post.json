@@ -10,6 +10,7 @@
  "OSAlloc": "$python tools/data_extern.py build/GF7E01/src/OSAlloc.o --section .sbss=HeapArray --sym HeapArray=HeapArray --sym NumHeaps=NumHeaps --sym ArenaStart=ArenaStart --sym ArenaEnd=ArenaEnd --section .sdata=__OSCurrHeap --sym __OSCurrHeap=__OSCurrHeap --section .data=@243 --sym @243=@243",
  "OSArena": "$python tools/data_extern.py build/GF7E01/src/OSArena.o --section .sbss=__OSArenaHi_803864D0 --sym __OSArenaHi_803864D0=__OSArenaHi_803864D0 --section .sdata=__OSArenaLo_80385798 --sym __OSArenaLo_80385798=__OSArenaLo_80385798",
  "OSAudioSystem": "$python tools/data_extern.py build/GF7E01/src/OSAudioSystem.o --section .data=DSPInitCode_80262A60 --sym DSPInitCode_80262A60=DSPInitCode_80262A60",
+ "OSContext": "$python tools/w_s10y_rename.py build/GF7E01/src/OSContext.o /var/tmp/w_s10y/gen/main/OSContext.renames.json",
  "OSMemory": "$python tools/data_extern.py build/GF7E01/src/OSMemory.o --section .data=ResetFunctionInfo_80263DA8 --sym ResetFunctionInfo_80263DA8=ResetFunctionInfo_80263DA8",
  "OSReboot": "$python tools/data_extern.py build/GF7E01/src/OSReboot.o --section .sbss=SaveStart --sym SaveStart=SaveStart --sym SaveEnd=SaveEnd",
  "OSReset": "$python tools/w_rename_post_alias.py build/GF7E01/src/OSReset.o build/GF7E01/obj/OSReset.o",
