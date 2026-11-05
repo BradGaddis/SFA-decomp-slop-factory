@@ -4098,6 +4098,9 @@
   "on"
  ],
  "auto_fn_80070990_text": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs",
   "-Cpp_exceptions",
   "on"
  ],
@@ -10823,6 +10826,9 @@
   "-O4,p",
   "-opt",
   "nopropagation"
+ ],
+ "fn_801BE2A8": [
+  "-O4,p"
  ],
  "fn_801BE2FC": [
   "-O4,p",

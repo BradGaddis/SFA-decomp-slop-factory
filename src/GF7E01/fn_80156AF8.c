@@ -1,19 +1,11 @@
-#include <dolphin/ai.h>
-#include <dolphin/gx.h>
-#include <dolphin/os.h>
-#include <dolphin/hw_regs.h>
-#include "__gx.h"
+#include "types.h"
 
+extern u32 lbl_803868CC;
 
-extern AIDCallback lbl_803868CC;
-
-AIDCallback fn_80156AF8(AIDCallback callback) {
-    AIDCallback old_callback;
-    BOOL old;
-
-    old_callback = lbl_803868CC;
-    old = OSDisableInterrupts();
-    lbl_803868CC = callback;
-    OSRestoreInterrupts(old);
-    return old_callback;
+u32 fn_80156AF8(u32 arg0) {
+    u32 old = lbl_803868CC;
+    u32 level = OSDisableInterrupts();
+    lbl_803868CC = arg0;
+    OSRestoreInterrupts(level);
+    return old;
 }
