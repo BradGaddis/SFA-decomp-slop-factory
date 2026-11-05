@@ -9220,6 +9220,11 @@
   "-opt",
   "nopeephole"
  ],
+ "fn_80149DA0": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "fn_8014A320": [
   "-O4,p",
   "-fp_contract",
@@ -17575,6 +17580,11 @@
  ],
  "main:fn_80146F7C": [
   "-O4,p"
+ ],
+ "main:fn_80149DA0": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
  ],
  "main:fn_8014EB30": [
   "-O4,p"
