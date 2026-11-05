@@ -127,8 +127,19 @@ def rebuild(before: dict, path: Path) -> list[bytes]:
     for sym in now:
         rec = (by_name.get((sym["name"], sym["sec"], sym["value"], sym["size"]))
                or by_place.get((sym["sec"], sym["value"], sym["size"])))
-        tail = rec[4:] if rec else b"\0" * (COMMENT_SYM_SIZE - 4)
-        out.append(kind(sym).to_bytes(4, "big") + tail)
+        if rec is not None:
+            # The first word is NOT purely derivable from the symbol: mwcc stores the
+            # symbol's alignment class there (0x08 for an 8-byte-aligned object such as a
+            # `.sdata2` double), and mwldeppc honours it when placing small data. objcopy
+            # renames and reorders but never changes a symbol's section/offset/size, so a
+            # record matched by name or place is already correct and must be carried
+            # whole. Re-deriving `kind()` (which only knows 0/1/4) drops the 0x08; the
+            # linker then 4-aligns the object, the 4-byte pad before a double disappears,
+            # and it plus every symbol after it moves down by four bytes - a byte-exact
+            # object that links to a different image.
+            out.append(rec)
+        else:
+            out.append(kind(sym).to_bytes(4, "big") + b"\0" * (COMMENT_SYM_SIZE - 4))
     return out, base
 
 
