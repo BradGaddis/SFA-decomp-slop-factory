@@ -43,7 +43,11 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DB = ROOT / "scratch" / "data" / "project.db"
+# The index lives in its own database. 1.4 M artefact rows in project.db is 1.4 M rows that
+# every authoritative query and every `integrity_check` also pays for, and project.db is the
+# record the whole project reads. project.db is ATTACHed as `p` for unit lookups only.
+DB = ROOT / "scratch" / "data" / "scratch_index.db"
+PROJECT_DB = ROOT / "scratch" / "data" / "project.db"
 WORK = ROOT / "scratch" / "work"
 LEGACY_GLOB = "/var/tmp/w_*"
 
@@ -68,7 +72,8 @@ MODULES = ("main", "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "
 
 
 def conn() -> sqlite3.Connection:
-    c = sqlite3.connect(DB)
+    c = sqlite3.connect(DB, timeout=60)
+    c.execute(f"attach database '{PROJECT_DB}' as p")
     c.execute("""create table if not exists scratch_artifact(
         id integer primary key, path text, wave text, kind text, unit text, module text,
         bytes integer, sha text, recipe text, score real, ts real, note text)""")
@@ -228,7 +233,7 @@ def main(argv: list[str]) -> int:
             select a.unit, u.module, u.text_size, u.status, count(*) n,
                    max(coalesce(a.score,-1)) best
             from scratch_artifact a
-            join unit u on u.module=a.module and u.name=a.unit
+            join p.unit u on u.module=a.module and u.name=a.unit
             where a.kind='source' and u.status!='matched'
             group by a.unit, u.module order by u.text_size desc limit ?""", (a.limit,)))
         print(f"{len(rows)} open unit(s) that already have a body on disk:")
@@ -239,7 +244,7 @@ def main(argv: list[str]) -> int:
         rows = list(c.execute("""
             select a.wave, a.unit, count(*), sum(a.bytes)
             from scratch_artifact a
-            left join unit u on u.module=a.module and u.name=a.unit
+            left join p.unit u on u.module=a.module and u.name=a.unit
             where a.kind='source' and u.name is null and a.unit!=''
             group by a.wave, a.unit order by 4 desc limit ?""", (a.limit,)))
         print("artefacts whose unit is not in `unit` (renamed, joined away, or misparsed):")
