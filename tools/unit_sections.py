@@ -108,6 +108,14 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
     # where the split expects `fn_8_27240`. Seven m4 destructor units passed this tool and
     # then failed the link with "Failed to find symbol fn_8_27240 in any module". The defined
     # text symbols are part of the contract, so check them here rather than at the link.
+    # Section *bytes* equality is not relocation equality: two objects can hold identical
+    # bytes in every section and still name different targets, and the installer refuses
+    # those. `m10:fn_13_16C8` reported `sections match` here and `reloc_equal=False` at the
+    # install, so a drain measured it as ready and the gate threw it away.
+    if score.get("reloc_equal") is False:
+        diff.append("relocations differ from retail")
+    if score.get("extra_sections"):
+        diff.append(f"extra section(s) {list(score['extra_sections'])}")
     got = _defined_text(Path(out["obj"]))
     want = _defined_text(retail)
     if want and got != want:

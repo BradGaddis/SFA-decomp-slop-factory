@@ -91,7 +91,16 @@ def measure(entry: dict, use_post: bool) -> tuple[bool, str]:
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT),
                        env=dict(os.environ, SFA_NO_RECORD="1"), timeout=900)
     out = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
-    return ("sections match" in (out[-1] if out else "")), (out[-1] if out else f"rc={r.returncode}")
+    # The verdict is the exit status, not a phrase in the last line: a post or a concurrent
+    # build can print after the verdict, and a phrase match on one line also hid the asm
+    # allow-list refusal that unit_sections now reports as a failure.
+    verdict = r.returncode == 0 and any("sections match" in line for line in out[-3:])
+    why = out[-1] if out else ""
+    if verdict:
+        return True, why
+    # A refusal has to carry the reason the *tool* exited non-zero, not just its last line: a
+    # success line with a failing exit status means the two disagree and that is the defect.
+    return False, f"rc={r.returncode} {why}"
 
 
 def main(argv: list[str]) -> int:
