@@ -332,20 +332,25 @@ def dtk_manual(section: str = "") -> dict:
 
     Generated from build/tools/bin/dtk and cached against the binary's mtime, so it cannot
     drift from the tool in the tree. `section` filters to the blocks whose title contains
-    it (case-insensitive), e.g. "map", "demangle", "elf".
+    it (case-insensitive), e.g. "map", "demangle", "elf"; `sections` always reports the
+    titles of the whole manual so a caller can see what is available before filtering.
     """
     text = _manual()
+    titles = [line[4:-4].strip() for line in text.splitlines()
+              if line.startswith("=== ") and line.endswith(" ===")]
     if section:
         needle = section.strip().lower()
-        blocks = [b for b in text.split("\n=== ") if needle in b.split("\n", 1)[0].lower()]
-        if not blocks:
-            raise ValueError(f"no dtk manual section matches {section!r}")
-        text = "\n=== ".join(blocks)
+        matched = [b for b in text.split("\n=== ") if needle in b.split("\n", 1)[0].lower()]
+        if not matched:
+            raise ValueError(f"no dtk manual section matches {section!r}; "
+                             f"available: {', '.join(titles[:12])} ...")
+        text = "=== " + "\n=== ".join(matched)
     return {
         "text": text,
         "chars": len(text),
         "bytes": len(text.encode("utf-8")),
-        "sections": [line[4:-4].strip() for line in text.splitlines() if line.startswith("=== ") and line.endswith(" ===")],
+        "sections": titles,
+        "matched": [t for t in titles if not section or section.strip().lower() in t.lower()],
     }
 
 
