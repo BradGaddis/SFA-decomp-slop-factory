@@ -784,8 +784,13 @@ def verify(units: list[dict]) -> list[dict]:
         # installer dropped 135 of 117 units that were in fact exact. Both paths now read the
         # same two maps for the same reason the build does.
         mw_map, fl_map, _post_map = load(CONF / "unit_mw.json"), load(CONF / "unit_flags.json"), None
+        # The default must be the compiler the BUILD uses, or verify and the link disagree on
+        # units with no registered recipe. configure.py registers GC/2.6 for the whole game lib
+        # (every unit under src/GF7E01) and match.py defaults to it too, so GC/1.3 here was the
+        # odd one out: a unit could verify at one compiler and link at another, and 2,749
+        # unmatched units have no entry in unit_mw.json at all.
         comp = (u.get("compiler") or mw_map.get(f"{module}:{stem}") or mw_map.get(stem)
-                or "GC/1.3")
+                or "GC/2.6")
         flags = list(u.get("flags") or fl_map.get(f"{module}:{stem}") or fl_map.get(stem) or [])
         ok, _log = M.build(src, obj, comp, flags)
         if ok:
