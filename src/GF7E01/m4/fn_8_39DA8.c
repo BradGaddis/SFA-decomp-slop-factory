@@ -1,13 +1,12 @@
 #include "types.h"
 
-extern char lbl_8_rodata_AB1[];
+extern u8 lbl_8_rodata_AB1[];
 
-char* fn_8_39DA8(u8* self) {
-    char* text;
+u8 *fn_8_39DA8(u8 *p) {
+    u8 *v = *(u8 **) (p + 8);
 
-    text = *(char**)(self + 8);
-    if (text != 0) {
-        return text;
+    if (v == 0) {
+        return lbl_8_rodata_AB1;
     }
-    return lbl_8_rodata_AB1;
+    return v;
 }
