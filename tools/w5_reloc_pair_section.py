@@ -48,6 +48,8 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     cpath, rpath = Path(a.candidate), Path(a.retail)
     cand, retail = P.Elf(cpath), P.Elf(rpath)
+    import mwcomment
+    snap = mwcomment.snapshot(cpath)
     name = a.section
     csec = {s.name: s for s in cand.sections}
     rsec = {s.name: s for s in retail.sections}
@@ -143,6 +145,15 @@ def main(argv: list[str]) -> int:
                              cand.e_shstrndx)
     out[0:16] = cand.raw[0:16]
     cpath.write_bytes(bytes(out))
+    # The symbol table just grew; .comment is a positional array parallel to it, so each
+    # appended (undefined) slot needs its record at the same index.
+    try:
+        import mwcomment
+        mwcomment.realign(snap, cpath)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f"w5_reloc_pair_section: .comment realign skipped: {exc}", file=sys.stderr)
     print(f"w5_reloc_pair_section: {cpath.name}: {changed} reloc(s) repointed")
     return 0
 

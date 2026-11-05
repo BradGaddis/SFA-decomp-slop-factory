@@ -131,6 +131,12 @@ def main(argv: list[str]) -> int:
                                      "function" if kind == 2 else "")) if f)
         args += ["--add-symbol", f"{name}={sec}:{s['value']:#x},{flags}"]
     args.append(str(obj))
+    snap = None
+    try:
+        import mwcomment
+        snap = mwcomment.snapshot(obj)
+    except Exception:
+        snap = None
     proc = subprocess.run(args, capture_output=True, text=True)
     if proc.returncode:
         print(f"w_data_syms: {proc.stderr.strip()}", file=sys.stderr)
@@ -145,13 +151,20 @@ def main(argv: list[str]) -> int:
             struct.pack_into(">I", o.d, s["base"] + 8, want_size[s["name"]])
             patched += 1
     obj.write_bytes(bytes(o.d))
-    # objcopy --add-symbol grew .symtab; keep the parallel Metrowerks .comment array in step
-    # (see wfin_reloc_pair.py) or mwldeppc segfaults reading a record past the array end.
+    # objcopy --add-symbol grew and reordered .symtab; the parallel Metrowerks .comment
+    # array is positional, so it must be rebuilt by symbol identity, not appended to
+    # (see mwcomment.realign). An added symbol takes retail's own record: its kind word is
+    # the alignment class the linker honours, and a derived 4 on a two-byte object moves
+    # it (main:fn_8013FB18, lbl_80386686).
     try:
-        from mwcomment import ensure as _comment_ensure
-        _comment_ensure(obj)
-    except Exception:
-        pass
+        if snap is not None:
+            from mwcomment import realign as _comment_realign, record_map
+            if _comment_realign(snap, obj, hint=record_map(retail)):
+                pass
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f"w_data_syms: .comment realign skipped: {exc}", file=sys.stderr)
     left = [n for n in missing if n not in defined(obj)]
     if left:
         print(f"w_data_syms: {obj.name}: still missing {', '.join(left)}", file=sys.stderr)

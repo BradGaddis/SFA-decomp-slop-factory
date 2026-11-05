@@ -39,6 +39,7 @@ not survive `tools/pool_sym.py`, so a rebuilt record never needs it.
 from __future__ import annotations
 
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
@@ -194,18 +195,41 @@ def misaligned(path: Path) -> list[int]:
     return bad
 
 
-def realign(before: dict, path: Path) -> bool:
+def record_map(path: Path) -> dict[str, bytes]:
+    """name -> 8-byte `.comment` record, from an object that has a faithful array."""
+    got = records(path)
+    if got is None:
+        return {}
+    out = {}
+    for sym, rec in zip(symbols(path), got[1]):
+        if sym["name"] and sym["name"] not in out:
+            out[sym["name"]] = rec
+    return out
+
+
+def realign(before: dict, path: Path, hint: dict[str, bytes] | None = None) -> bool:
     """Rewrite `.comment` with exactly one record per symbol, carrying records across.
 
-    `before` is a `snapshot` taken *before* the step that removed symbols. A surviving
-    symbol is matched back to its old record by (name, section, value, size) and, failing
-    that (objcopy can drop a name to ""), by (section, value, size), so the 8-byte record
-    - kind word and flag word alike - is kept verbatim; only its *position* changes back
-    to the one the symbol table now demands. Deleted symbols simply lose their record.
+    `before` is a `snapshot` taken *before* the step that changed the symbol table.  Every
+    symbol now present is matched back to its old record by (name, section, value, size)
+    and, failing that (objcopy drops names, and renames change them), by (section, value,
+    size), so the 8-byte record - kind word and flag word alike - is kept verbatim; only
+    its *position* is restored to the one the new symbol table demands.  Removed symbols
+    lose their record, added ones (objcopy --add-symbol, wfin_reloc_pair's slot names) get
+    the derived kind, which is always 0 because those are undefined.
+
+    ORDER IS THE WHOLE POINT.  objcopy rewrites the symbol table in its own order - locals
+    first, then globals, and a newly added symbol lands in the graded middle - so "append
+    one record at the end" (what `ensure` does) leaves record[i] describing symbol[i-1]
+    from the insertion point on.  mwldeppc then mis-reads the array: a kind-8 record on a
+    `.text` function 8-aligns the object (main:GXSetChanAmbColor, 575,953-byte image diff),
+    and a shuffled array truncates a `.data` section at the last pool symbol
+    (main:fn_8013FB18, 211,323-byte diff, 340 bytes of VI debug strings dropped).
     """
     from elftools.elf.elffile import ELFFile as _ELF
     import subprocess
     import tempfile
+    from collections import defaultdict, deque
 
     got = records(path)
     if got is None or before.get("comment") is None:
@@ -213,35 +237,69 @@ def realign(before: dict, path: Path) -> bool:
     now = symbols(path)
     old_syms = before["symbols"]
     old_recs = before["comment"][1]
-    if len(old_syms) == len(now) and not misaligned(path):
+    old_ids = [(s["name"], s["sec"], s["value"], s["size"]) for s in old_syms]
+    now_ids = [(s["name"], s["sec"], s["value"], s["size"]) for s in now]
+    if old_ids == now_ids:
         return False
-    by_name = {(s["name"], s["sec"], s["value"], s["size"]): r
-               for s, r in zip(old_syms, old_recs)}
-    by_place = {(s["sec"], s["value"], s["size"]): r
-                for s, r in zip(old_syms, old_recs)}
-    header = b""
+    by_name = defaultdict(deque)
+    by_place = defaultdict(deque)
+    for i, (s, r) in enumerate(zip(old_syms, old_recs)):
+        by_name[(s["name"], s["sec"], s["value"], s["size"])].append((i, r))
+        by_place[(s["sec"], s["value"], s["size"])].append((i, r))
+    used: set[int] = set()
+    out: list[bytes | None] = [None] * len(now)
+    for pos, sym in enumerate(now):
+        q = by_name.get((sym["name"], sym["sec"], sym["value"], sym["size"]))
+        while q:
+            i, r = q.popleft()
+            if i not in used:
+                used.add(i)
+                out[pos] = r
+                break
+    for pos, sym in enumerate(now):
+        if out[pos] is not None:
+            continue
+        q = by_place.get((sym["sec"], sym["value"], sym["size"]))
+        rec = None
+        while q:
+            i, r = q.popleft()
+            if i not in used:
+                used.add(i)
+                rec = r
+                break
+        if rec is None:
+            # A symbol with no record in the pre-image is one the post chain added
+            # (objcopy --add-symbol, wfin_reloc_pair's slot names). Prefer the record the
+            # retail split object carries for the same name - the kind word is the
+            # alignment class the linker honours (`lbl_80386686` is a two-byte object whose
+            # record says 1, not 4, and a derived 4 moves it to 0x80386688). Fall back to
+            # kind 4 plus the 0x80000 flag word that nearly every defined retail symbol has.
+            rec = (hint or {}).get(sym["name"])
+        if rec is None:
+            k = kind(sym)
+            rec = (k.to_bytes(4, "big")
+                   + (0x00080000 if k == 4 else 0).to_bytes(4, "big"))
+        out[pos] = rec
     with open(path, "rb") as fh:
         sec = _ELF(fh).get_section_by_name(".comment")
+        if sec is None:
+            return False
         header = sec.data()[:COMMENT_HEADER_SIZE]
-    body = b""
-    for sym in now:
-        rec = (by_name.get((sym["name"], sym["sec"], sym["value"], sym["size"]))
-               or by_place.get((sym["sec"], sym["value"], sym["size"])))
-        if rec is None:
-            rec = kind(sym).to_bytes(4, "big") + b"\0" * (COMMENT_SYM_SIZE - 4)
-        body += rec
-    data = header + body
+    data = header + b"".join(out)
     objcopy = Path(__file__).resolve().parents[1] / "build/tools/binutils/powerpc-eabi-objcopy"
     with tempfile.TemporaryDirectory(dir=str(path.parent)) as td:
         blob = Path(td) / "comment.bin"
         blob.write_bytes(data)
-        out = Path(td) / "out.o"
+        dest = Path(td) / "out.o"
         proc = subprocess.run([str(objcopy), f"--update-section=.comment={blob}",
-                               str(path), str(out)], capture_output=True, text=True)
+                               str(path), str(dest)], capture_output=True, text=True)
         if proc.returncode:
             raise SystemExit(f"mwcomment: realign {path.name}: {proc.stderr.strip()}")
-        path.write_bytes(out.read_bytes())
+        path.write_bytes(dest.read_bytes())
     return True
+
+
+
 
 
 def audit(path: Path) -> list[int]:
