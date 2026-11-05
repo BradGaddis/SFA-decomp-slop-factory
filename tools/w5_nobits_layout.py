@@ -81,7 +81,13 @@ def main(argv: list[str]) -> int:
             continue
         mine = [i for i, s in enumerate(c_syms)
                 if s["shndx"] == cidx and (s["info"] & 0x0F) != 3]
-        theirs = sorted(((i, s) for i, s in enumerate(r_syms) if s["shndx"] == ridx),
+        # `.symtab[0]` is the null entry and every section also carries an STT_SECTION
+        # symbol whose name offset is 0. Retail's split objects have both; taking them as
+        # layout targets repurposed a real candidate symbol into a GLOBAL OBJECT with an
+        # EMPTY name, and mwldeppc then refused the link with
+        #   multiply-defined: ''  Previously defined in fn_8013FB18.o
+        theirs = sorted(((i, s) for i, s in enumerate(r_syms)
+                         if s["shndx"] == ridx and (s["info"] & 0x0F) != 3),
                         key=lambda p: p[1]["value"])
         if not theirs:
             continue
@@ -207,6 +213,13 @@ def main(argv: list[str]) -> int:
                              cand.e_shstrndx)
     out[0:16] = cand.raw[0:16]
     cpath.write_bytes(bytes(out))
+    # Appended symbols grew .symtab; the Metrowerks .comment array is a parallel table and
+    # must grow with it, or mwldeppc reads a record past the array end and segfaults (fn_8013FB18).
+    try:
+        from mwcomment import ensure as _comment_ensure
+        _comment_ensure(cpath)
+    except Exception:
+        pass
     print(f"w5_nobits_layout: {cpath.name}: {changed} symbol(s) rewritten")
     return 0
 
