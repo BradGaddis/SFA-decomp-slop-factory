@@ -26,6 +26,21 @@
  "OSAlarm": [
   "DecrementerExceptionHandler"
  ],
+ "OSContext": [
+  "__OSLoadFPUContext",
+  "__OSSaveFPUContext",
+  "OSLoadFPUContext",
+  "OSSaveFPUContext",
+  "OSSetCurrentContext",
+  "OSSaveContext",
+  "OSLoadContext",
+  "OSGetStackPointer",
+  "OSSwitchStack",
+  "OSSwitchFiber",
+  "OSInitContext",
+  "OSSwitchFPUContext",
+  "OSFillFPUContext"
+ ],
  "OSDisableInterrupts": [
   "*"
  ],
@@ -43,6 +58,9 @@
   "Config48MB",
   "RealMode"
  ],
+ "OSReset": [
+  "Reset"
+ ],
  "OSRestoreInterrupts": [
   "*"
  ],
@@ -55,11 +73,20 @@
  "PSMTXConcat": [
   "*"
  ],
+ "PSMTXIdentity": [
+  "<asm{} block>"
+ ],
  "PSMTXMultVec": [
   "PSMTXMultVec",
   "PSMTXMultVecSR",
   "PSMTXMultVecArray",
   "PSMTXMultVecArraySR"
+ ],
+ "PSMTXScale": [
+  "<asm{} block>"
+ ],
+ "PSMTXTrans": [
+  "<asm{} block>"
  ],
  "PSVECCrossProduct": [
   "*"
@@ -109,6 +136,9 @@
  "fn_8013AD04": [
   "*"
  ],
+ "fn_8013B2EC": [
+  "<asm{} block>"
+ ],
  "fn_80143DA8": [
   "*"
  ],
@@ -121,11 +151,29 @@
  "fn_8014A508": [
   "*"
  ],
+ "fn_801595F0": [
+  "<asm{} block>"
+ ],
+ "fn_8015BC60": [
+  "<asm{} block>"
+ ],
+ "fn_8015BD04": [
+  "<asm{} block>"
+ ],
+ "fn_8015BE64": [
+  "<asm{} block>"
+ ],
+ "fn_8015BF18": [
+  "<asm{} block>"
+ ],
  "fn_8016EE34": [
   "*"
  ],
  "fn_801B0760": [
   "*"
+ ],
+ "fn_801BCF9C": [
+  "<asm{} block>"
  ],
  "fn_801CC744": [
   "*"
@@ -142,6 +190,9 @@
  "fn_801EB860": [
   "fn_801EB860"
  ],
+ "fn_801EB868": [
+  "<asm{} block>"
+ ],
  "fn_801ED3F0": [
   "*"
  ],
@@ -153,6 +204,30 @@
  ],
  "fn_801ED408": [
   "fn_801ED408"
+ ],
+ "gap_8012F0C4": [
+  "DCEnable",
+  "DCInvalidateRange",
+  "DCFlushRange",
+  "DCStoreRange",
+  "DCFlushRangeNoSync",
+  "DCStoreRangeNoSync",
+  "ICInvalidateRange",
+  "ICFlashInvalidate",
+  "ICEnable",
+  "LCDisable"
+ ],
+ "main:fn_801438E4": [
+  "__AICallbackStackSwitch"
+ ],
+ "main:fn_801439D8": [
+  "__AICallbackStackSwitch"
+ ],
+ "main:fn_80143B14": [
+  "__AICallbackStackSwitch"
+ ],
+ "main:fn_80143E00": [
+  "__AICallbackStackSwitch"
  ],
  "tu_c01": [
   "fn_8016EDD4",
@@ -175,35 +250,5 @@
  ],
  "tu_d18": [
   "__AICallbackStackSwitch"
- ],
- "gap_8012F0C4": [
-  "DCEnable",
-  "DCInvalidateRange",
-  "DCFlushRange",
-  "DCStoreRange",
-  "DCFlushRangeNoSync",
-  "DCStoreRangeNoSync",
-  "ICInvalidateRange",
-  "ICFlashInvalidate",
-  "ICEnable",
-  "LCDisable"
- ],
- "OSReset": [
-  "Reset"
- ],
- "OSContext": [
-  "__OSLoadFPUContext",
-  "__OSSaveFPUContext",
-  "OSLoadFPUContext",
-  "OSSaveFPUContext",
-  "OSSetCurrentContext",
-  "OSSaveContext",
-  "OSLoadContext",
-  "OSGetStackPointer",
-  "OSSwitchStack",
-  "OSSwitchFiber",
-  "OSInitContext",
-  "OSSwitchFPUContext",
-  "OSFillFPUContext"
  ]
 }
