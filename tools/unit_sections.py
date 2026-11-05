@@ -69,7 +69,8 @@ def asm_blocks(source: str, unit: str) -> list[str]:
         return []
     text = path.read_text(errors="replace")
     found: list[str] = []
-    for m in re.finditer(r"^\s*(?:static\s+)?asm\s+void\s+(\w+)\s*\(", text, re.M):
+    from faithful import ASM_DEF  # noqa: PLC0415 - one definition of an asm block, not two
+    for m in ASM_DEF.finditer(text):
         if not re.match(r"^\s*//", text[text.rfind("\n", 0, m.start()) + 1:m.start()]):
             found.append(m.group(1))
     if re.search(r"^\s*(?:__asm|asm)\s*\{", text, re.M):
