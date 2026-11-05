@@ -79,6 +79,11 @@ def main(argv: list[str]) -> int:
             return 2
         # A plain refusal (rc 1: no .text, a public symbol already disagrees) means the
         # object is not that tool's business; the other steps still apply.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import mwcomment
+    n = mwcomment.sync_from_retail(obj, retail)
+    if n:
+        print(f"autopost: {obj.name}: {n} .comment record(s) taken from retail")
     return 0
 
 

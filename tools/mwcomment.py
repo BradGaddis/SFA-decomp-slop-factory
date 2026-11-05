@@ -195,6 +195,47 @@ def misaligned(path: Path) -> list[int]:
     return bad
 
 
+def sync_from_retail(path: Path, retail: Path) -> int:
+    """Copy retail's `.comment` record onto every symbol retail also defines.
+
+    A post step can reach the right name, offset and size and still leave the symbol with
+    the wrong *record*: `drop_blob --rename` re-labels `static u32 Type[4]` as dtk's
+    `lbl_802DE8F0` and the record it started with describes a different object (kind 1 and
+    a zero flag word instead of kind 4 / 0x80000). mwldeppc reads those words: with the
+    stale records the linker gave the unit's `.bss` 0x40 bytes instead of 0x50 and dropped
+    `lbl_802DE930` outright, moving every later .bss symbol 16 bytes early (main:fn_80141CEC,
+    1,634-byte diff). Retail's own array is the authority; match on
+    (name, value, size, section), which is exact for a shared symbol.
+
+    Returns the number of records rewritten.
+    """
+    got = records(path)
+    other = records(retail)
+    if got is None or other is None:
+        return 0
+    base, recs = got
+    by_key = {}
+    for sym, rec in zip(symbols(retail), other[1]):
+        if sym["name"]:
+            by_key.setdefault((sym["name"], sym["value"], sym["size"], sym["sec"]), rec)
+    changed = 0
+    out = list(recs)
+    for i, sym in enumerate(symbols(path)):
+        if i >= len(out) or not sym["name"] or sym["undef"]:
+            continue
+        rec = by_key.get((sym["name"], sym["value"], sym["size"], sym["sec"]))
+        if rec is not None and out[i] != rec:
+            out[i] = rec
+            changed += 1
+    if not changed:
+        return 0
+    data = bytearray(path.read_bytes())
+    for i, rec in enumerate(out):
+        data[base + i * COMMENT_SYM_SIZE:base + (i + 1) * COMMENT_SYM_SIZE] = rec
+    path.write_bytes(bytes(data))
+    return changed
+
+
 def record_map(path: Path) -> dict[str, bytes]:
     """name -> 8-byte `.comment` record, from an object that has a faithful array."""
     got = records(path)
