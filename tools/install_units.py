@@ -2135,6 +2135,23 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # what killed the gate with 'multiply-defined: __SIVersion in fn_8013A0B4.o / Previously
         # defined in SIInterruptHandler.o' while both chunks passed their own preflight.
         record_staged(verified)
+        # A joined unit's members are inside its object now: their own sources would
+        # define the same functions and are never built again (configure.py finds no
+        # unit for them). Leaving them is the "staged and never linked" failure the
+        # compile check exists to prevent, so remove them only after the gate proved
+        # the joined object correct.
+        #
+        # This MUST happen before the commit below. It used to happen after, and the commit
+        # only stages what exists at that instant: `e6e705e` recorded tu_800464D8 and
+        # tu_801D9CFC but left auto_fn_800464D8_text.c, fn_801D9CFC.c and fn_801D9D84.c
+        # deleted-but-uncommitted, so HEAD held both the joined TU and its member sources and
+        # would not build. The gate was green in the working tree and the recorded state was not.
+        replaced = superseded_sources(units)
+        for path in replaced:
+            path.unlink(missing_ok=True)
+        if replaced:
+            print(f"  replaced {len(replaced)} member source(s) with the joined object",
+                  flush=True)
         # Commit what the gate just proved. An install that only lives in the working tree is one
         # `git checkout` away from vanishing: killing a drain mid-pass and cleaning up afterwards
         # silently reverted three units earlier this session, and the scoreboard went DOWN. A green
@@ -2148,23 +2165,24 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
                             "commit", "-q", "-m",
                             f"install: {len(verified)} unit(s) gated green  {names}{more}"],
                            cwd=ROOT, capture_output=True, check=False)
+            # A green gate plus a stale commit is the same lie as a green gate plus a stale
+            # object: the next checkout rebuilds something else. Say it out loud rather than
+            # leaving a silently uncommitted deletion behind.
+            dirty = subprocess.run(
+                ["git", "status", "--porcelain", "--", f"src/{VERSION}", f"config/{VERSION}"],
+                cwd=ROOT, capture_output=True, text=True, check=False)
+            left = [line for line in (dirty.stdout or "").splitlines() if line.strip()]
+            if left:
+                print(f"  WARNING: {len(left)} install path(s) still uncommitted after a green "
+                      f"gate - HEAD does not reproduce this tree:", flush=True)
+                for line in left[:8]:
+                    print(f"    {line}", flush=True)
         except Exception as exc:  # noqa: BLE001 - a commit failure must not fail the gate
             print(f"  note: could not commit the gated patch set ({exc})", flush=True)
         # The image is green and every staged object is in it: snapshot both, so the next failure
         # can undo itself by copy instead of by rebuild.
         subprocess.run([sys.executable, "tools/artifact_cache.py", "--save"],
                        cwd=ROOT, capture_output=True, check=False)
-        # A joined unit's members are inside its object now: their own sources would
-        # define the same functions and are never built again (configure.py finds no
-        # unit for them). Leaving them is the "staged and never linked" failure the
-        # compile check exists to prevent, so remove them only after the gate proved
-        # the joined object correct.
-        replaced = superseded_sources(units)
-        for path in replaced:
-            path.unlink(missing_ok=True)
-        if replaced:
-            print(f"  replaced {len(replaced)} member source(s) with the joined object",
-                  flush=True)
         refresh_queue()
     return verified, rc == 0
 
