@@ -1,5 +1,4 @@
 {
- "GetTypeCallback": "revalidated 2026-11-05 16:52 against install_units.verify(): still rejected",
  "OSAlarm": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "SISetSamplingRate": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "__CARDMountCallback": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
@@ -9,7 +8,6 @@
  "__OSEnableBarnacle": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "__OSInterruptInit": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "__OSModuleInit": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
- "__init_cpp": "revalidated 2026-11-05 16:52 against install_units.verify(): still rejected",
  "__init_user": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "auto_fn_80070A88_text": "passes every object check and fails the 23-file hash gate alone (placement), so it cannot be installed per-unit",
  "auto_fn_80109FE0_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
@@ -19,7 +17,6 @@
  "auto_fn_80127E34_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
  "auto_fn_8012BAC4_text": "its object's extab/extabindex differs from retail, which moves the image; source backed up under /tmp/opencode/reverted_sources4 and reverted to asm",
  "cbForStateError": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
- "cbForStateMotorStopped": "revalidated 2026-11-05 16:52 against install_units.verify(): still rejected",
  "fn_801312AC": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "fn_801325F0": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "fn_801371C8": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
@@ -44,6 +41,5 @@
  "fn_80153394": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "fn_80156C64": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
  "fn_8015BD04": "its object's sections differ from retail (text/extab/sdata2/bss), which moved the linked image; source backed up under /tmp/opencode/reverted_sources*/ and reverted to asm so the 23-file hash gate is green again",
- "m8:fn_11_1720": "revalidated 2026-11-05 16:52 against install_units.verify(): still rejected",
- "stateReady": "revalidated 2026-11-05 16:52 against install_units.verify(): still rejected"
+ "m8:fn_11_1720": "revalidated 2026-11-05 16:52 against install_units.verify(): still rejected"
 }

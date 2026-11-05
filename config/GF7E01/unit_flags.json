@@ -16973,6 +16973,11 @@
   "-opt",
   "nocse"
  ],
+ "main:__init_cpp": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "main:__init_user": [
   "-O4,p"
  ],
@@ -17298,6 +17303,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:cbForStateMotorStopped": [
+  "-O4,p"
  ],
  "main:fn_8001D2E4": [
   "-O4,p"
@@ -18198,6 +18206,9 @@
   "-O4,p"
  ],
  "main:stateBusy": [
+  "-O4,p"
+ ],
+ "main:stateReady": [
   "-O4,p"
  ],
  "main:tu_800464D8": [
