@@ -154,6 +154,11 @@ auto_fn_80044E8C_text:
 	.text       start:0x80044E8C end:0x800456D8
 	.data       start:0x80227518 end:0x80227554
 
+tu_800464D8:
+	extab       start:0x80006450 end:0x80006460
+	extabindex  start:0x8000A1F8 end:0x8000A210
+	.text       start:0x800464D8 end:0x800466A4
+
 auto_fn_80049B98_text:
 	extab       start:0x800064E8 end:0x800064F0
 	extabindex  start:0x8000A2DC end:0x8000A2E8
@@ -321,6 +326,11 @@ auto_fn_800A4DCC_text:
 	extabindex  start:0x8000BA94 end:0x8000BAA0
 	.text       start:0x800A4DCC end:0x800A50C4
 	.data       start:0x80248C40 end:0x80248C60
+
+tu_800A6ED8:
+	extab       start:0x80007510 end:0x80007528
+	extabindex  start:0x8000BB18 end:0x8000BB3C
+	.text       start:0x800A6ED8 end:0x800A70E4
 
 auto_fn_800A92F4_text:
 	extab       start:0x800075A0 end:0x800075B0
@@ -7089,14 +7099,8 @@ fn_801D987C:
 fn_801D9AB4:
 	.text       start:0x801D9AB4 end:0x801D9CFC
 
-fn_801D9CFC:
-	.text       start:0x801D9CFC end:0x801D9D84
-
-fn_801D9D84:
-	.text       start:0x801D9D84 end:0x801D9DC4
-
-fn_801D9DC4:
-	.text       start:0x801D9DC4 end:0x801D9EB4
+tu_801D9CFC:
+	.text       start:0x801D9CFC end:0x801D9EB4
 
 fn_801D9EB4:
 	.text       start:0x801D9EB4 end:0x801D9F38

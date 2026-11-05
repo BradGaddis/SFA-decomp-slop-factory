@@ -18035,6 +18035,19 @@
  "main:stateBusy": [
   "-O4,p"
  ],
+ "main:tu_800464D8": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:tu_800A6ED8": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:tu_801D9CFC": [
+  "-O4,p"
+ ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -20771,11 +20784,21 @@
  "strncmp": [
   "-O4,p"
  ],
+ "tu_800464D8": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "tu_8008ABF4": [
   "-Cpp_exceptions",
   "on"
  ],
  "tu_800924A4": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "tu_800A6ED8": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -20820,6 +20843,9 @@
   "-Isrc",
   "-i",
   "src/sdk/gx"
+ ],
+ "tu_801D9CFC": [
+  "-O4,p"
  ],
  "tu_c01_data": [
   "-O4,p"

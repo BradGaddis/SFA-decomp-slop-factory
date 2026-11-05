@@ -207,15 +207,17 @@
  ],
  "gap_8012F0C4": [
   "DCEnable",
-  "DCInvalidateRange",
   "DCFlushRange",
-  "DCStoreRange",
   "DCFlushRangeNoSync",
+  "DCInvalidateRange",
+  "DCStoreRange",
   "DCStoreRangeNoSync",
-  "ICInvalidateRange",
-  "ICFlashInvalidate",
   "ICEnable",
-  "LCDisable"
+  "ICFlashInvalidate",
+  "ICInvalidateRange",
+  "LCDisable",
+  "fn_8012F134",
+  "fn_8012F190"
  ],
  "main:fn_801438E4": [
   "__AICallbackStackSwitch"
