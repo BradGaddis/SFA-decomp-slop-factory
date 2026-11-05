@@ -9818,6 +9818,11 @@
   "-O4,p"
  ],
  "fn_80159928": [
+  "-Iinclude",
+  "-Iinclude/libc",
+  "-Isrc",
+  "-i",
+  "src/sdk/gx",
   "-O4,p"
  ],
  "fn_80159A84": [
