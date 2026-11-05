@@ -48,7 +48,8 @@ CREATE TABLE IF NOT EXISTS w_tujoin_tu (
   text_bytes INTEGER NOT NULL, open_bytes INTEGER NOT NULL,
   pool_lo INTEGER, pool_hi INTEGER, pool_entries INTEGER NOT NULL,
   whole_pool INTEGER NOT NULL, score INTEGER NOT NULL, ts REAL,
-  pool_clean INTEGER NOT NULL DEFAULT 0, pool_note TEXT
+  pool_clean INTEGER NOT NULL DEFAULT 0, pool_note TEXT,
+  open_pool_refs INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS w_tujoin_tu_member (
   tu TEXT NOT NULL, member TEXT NOT NULL, status TEXT NOT NULL, bytes INTEGER NOT NULL,
@@ -180,6 +181,17 @@ def report(tu: dict, index: dict, state: dict, addr: dict) -> dict:
     mod0 = tu["module"]
     ents = sorted((addr[(mod0, k)][1], addr[(mod0, k)][2])
                   for k in tu["literals"] if (mod0, k) in addr)
+    # The only literals a joined source can *avoid* emitting are those it can name:
+    # every anonymous pool entry a member loads is a byte the object must own, and
+    # on this tree every pool blob is already emitted by a reconstructed data-unit
+    # source, so a take collides at link time. Members with no anonymous pool
+    # reference can therefore be written with named externs and joined safely.
+    open_refs = 0
+    for m in tu["members"]:
+        st = state.get(m, ("asm", 0))[0]
+        if st == "matched":
+            continue
+        open_refs += sum(1 for s in index[m]["refs"] if (mod0, s) in addr)
     pool = [a for a, _s in ents]
     # A join can only reproduce a pool the compiler would emit as one blob: the
     # referenced literals must tile their range with no gap. An alignment pad
@@ -236,6 +248,7 @@ def report(tu: dict, index: dict, state: dict, addr: dict) -> dict:
             "pool_lo": pool[0] if pool else None, "pool_hi": pool[-1] if pool else None,
             "pool_entries": len(tu["literals"]), "rows": rows,
             "pool_clean": clean, "pool_note": note, "foreign_whole": whole,
+            "open_pool_refs": open_refs,
             "foreign_whole": whole}
 
 
@@ -265,11 +278,12 @@ def build(limit_seeds: int = 0) -> int:
         # payoff per open byte, minus a penalty for every member that has to be
         # written or reconciled: a 20-member TU costs far more than its bytes.
         score = r["open_bytes"] // max(1, r["open_members"]) - 40 * r["members"]
-        con.execute("INSERT OR REPLACE INTO w_tujoin_tu VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        con.execute("INSERT OR REPLACE INTO w_tujoin_tu VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (name, tu["module"], r["members"], r["open_members"], tu["text"][0],
                      tu["text"][1], r["text_bytes"], r["open_bytes"], r["pool_lo"],
                      r["pool_hi"], r["pool_entries"], 1, score, time.time(),
-                     r["pool_clean"], r["pool_note"], r["foreign_whole"]))
+                     r["pool_clean"], r["pool_note"], r["foreign_whole"],
+                     r["open_pool_refs"]))
         for m, st, size in r["rows"]:
             con.execute("INSERT OR REPLACE INTO w_tujoin_tu_member VALUES (?,?,?,?)",
                         (name, f"{m[0]}:{m[1]}", st, size))
