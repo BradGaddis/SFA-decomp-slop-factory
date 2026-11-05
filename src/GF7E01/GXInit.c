@@ -10,7 +10,7 @@
 #if SDK_REVISION < 2
 #define BUILD_DATE  "Apr  5 2004"
 #define DBUILD_TIME "03:55:13"
-#define RBUILD_TIME "04:13:58"
+#define RBUILD_TIME "04:14:28"
 #else
 #define BUILD_DATE  "Nov 10 2004"
 #define DBUILD_TIME "06:08:50"
@@ -25,7 +25,9 @@ const char* __GXVersion = "<< Dolphin SDK - GX\trelease build: "BUILD_DATE" "RBU
 
 static GXFifoObj FifoObj;
 
-static GXData gxData;
+// file-scope so mwcc emits the named object: __GXData's initialiser must address
+// `lbl_802F9AE0`, not a `...bss.0` section alias plus addend
+GXData gxData;
 GXData* const __GXData = &gxData;
 
 // these are supposed to be in-function static, but it messed up sbss order
@@ -34,10 +36,10 @@ u32 calledOnce;
 OSTime time;
 u32 peCount;
 
-void* __memReg;
-void* __peReg;
-void* __cpReg;
-void* __piReg;
+extern void* __memReg;
+extern void* __peReg;
+extern void* __cpReg;
+extern void* __piReg;
 
 #if DEBUG
 GXBool __GXinBegin;
@@ -76,8 +78,10 @@ static u32 GXTexRegionAddrTable[] = {
 
 // prototypes
 static int __GXShutdown(int final);
+// the reset handler itself ships in its own translation unit
+extern int fn_801553C0(int final);
 
-static OSResetFunctionInfo GXResetFuncInfo = {__GXShutdown, 0x7F, NULL, NULL};
+static OSResetFunctionInfo GXResetFuncInfo = {fn_801553C0, 0x7F, NULL, NULL};
 
 asm BOOL IsWriteGatherBufferEmpty(void) {
     sync

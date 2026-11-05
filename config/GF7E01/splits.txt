@@ -2033,11 +2033,6 @@ fn_80155194:
 
 fn_801551DC:
 	.text       start:0x801551DC end:0x801552A0
-	.data       start:0x80269FC0 end:0x8026A1FC
-	.bss        start:0x802F9A60 end:0x802FA090
-	.sdata      start:0x803858A0 end:0x803858A4
-	.sbss       start:0x803868A0 end:0x803868B8
-	.sdata2     start:0x8038AA48 end:0x8038AA70
 
 fn_801552A0:
 	.text       start:0x801552A0 end:0x8015539C
@@ -2053,6 +2048,11 @@ __GXInitRevisionBits:
 
 GXInit:
 	.text       start:0x801556F4 end:0x80155CF4
+	.data       start:0x80269FC0 end:0x8026A1FC
+	.bss        start:0x802F9A60 end:0x802FA090
+	.sdata      start:0x803858A0 end:0x803858A4
+	.sbss       start:0x803868A0 end:0x803868B8
+	.sdata2     start:0x8038AA48 end:0x8038AA70
 
 __GXInitGX:
 	.text       start:0x80155CF4 end:0x8015662C
