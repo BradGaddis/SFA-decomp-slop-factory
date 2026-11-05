@@ -20998,11 +20998,6 @@
   "src/sdk/gx"
  ],
  "tu_80159928": [
-  "-Iinclude",
-  "-Iinclude/libc",
-  "-Isrc",
-  "-i",
-  "src/sdk/gx",
   "-O4,p"
  ],
  "tu_801D9CFC": [
