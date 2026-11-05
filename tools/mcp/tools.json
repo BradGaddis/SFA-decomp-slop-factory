@@ -704,6 +704,43 @@
    }
   },
   {
+   "name": "unit_class_row",
+   "impl": "handlers.census:unit_class_row",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "The unit_class census row for one unit from scratch/data/unit_class.db (tools/unit_classify.py): extab ownership, memory model, psq class, asm-only mnemonics, TU membership, registered compiler/flags and verdict. Returns classified=false with a reason instead of an error for an unknown unit, and flags stale=true with the age when the census is older than project.db. Distinct from unit_class, which screens a unit live.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "unit_class_summary",
+   "impl": "handlers.census:unit_class_summary",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Verdict counts and text bytes for the unmatched units in the unit_class census, optionally filtered by module. Flags stale=true with behind_s when the census is older than project.db.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "module": {
+      "type": "string",
+      "description": "Restrict to one module (e.g. 'main', 'm4'). Omit for the whole split."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "unit_score",
    "impl": "handlers.lanes:unit_score",
    "side_effect": "compute",
@@ -1008,6 +1045,43 @@
      "unit",
      "source"
     ]
+   }
+  },
+  {
+   "name": "tu_census",
+   "impl": "handlers.census:tu_census",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Multi-member translation-unit clusters in tu_cluster that still have open members: cluster, member count, open members, bytes, and whether the cluster owns an extab pair (which makes -Cpp_exceptions on part of the recipe). Read-only; joining stays CLI-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "module": {
+      "type": "string",
+      "description": "Restrict to one module (e.g. 'main', 'm4'). Omit for the whole split."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tu_members",
+   "impl": "handlers.census:tu_members",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "The member list of the translation-unit cluster containing a unit, from tu_cluster: each member's unit name, status and text size, plus the cluster's open count and extab ownership. Read-only; it never writes splits.txt.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
    }
   }
  ],

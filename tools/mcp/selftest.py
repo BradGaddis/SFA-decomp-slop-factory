@@ -20,6 +20,7 @@ import inspect
 import json
 import re
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -127,6 +128,47 @@ def fixture_unit() -> str:
     return rows[0][1] if rows[0][0] == "main" else f"{rows[0][0]}:{rows[0][1]}"
 
 
+def fixture_tu_unit() -> str:
+    """A unit in a multi-member cluster with an open member, so tu_members has work to do.
+
+    The cluster table lives in project.db (tools/tu_join.py --rebuild). Return the first
+    member label as tu_cluster stores it ('module:name', including main).
+    """
+    path = paths.SCRATCH / "project.db"
+    if not path.is_file():
+        raise RuntimeError("scratch/data/project.db is missing; run tools/db.py sync")
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        rows = conn.execute("SELECT cluster, units FROM tu_cluster WHERE unmatched>0").fetchall()
+    finally:
+        conn.close()
+    for _cluster, units_json in rows:
+        members = json.loads(units_json or "[]")
+        if len(members) > 1:
+            return members[0]
+    raise RuntimeError("no multi-member cluster with an open member in tu_cluster; "
+                       "run tools/tu_join.py --index --rebuild")
+
+
+def fixture_census_unit() -> str:
+    """A unit the unit_class census classified, so the check proves a row, not a path."""
+    path = paths.SCRATCH / "unit_class.db"
+    if not path.is_file():
+        raise RuntimeError("scratch/data/unit_class.db is missing; "
+                           "run tools/unit_classify.py")
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        row = conn.execute(
+            "SELECT module, name FROM unit_class "
+            "WHERE verdict IS NOT NULL AND verdict!='' AND text_size>0 "
+            "ORDER BY text_size DESC LIMIT 1").fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise RuntimeError("the unit_class census has no classified rows")
+    return row[1] if row[0] == "main" else f"{row[0]}:{row[1]}"
+
+
 def _alarm(_signum, _frame):
     raise TimeoutError("selftest exceeded its wall-clock budget")
 
@@ -206,6 +248,8 @@ def _suite(client: Client, loaded: dict) -> None:
 
     unit = fixture_unit()
     print(f"     fixture unit: {unit}")
+    census_unit = check("census fixture is a classified unit", fixture_census_unit)
+    tu_unit = check("TU fixture is in a multi-member cluster", fixture_tu_unit)
     calls = [
         ("project_status", {}),
         ("scoreboard", {"minutes": 60}),
@@ -222,8 +266,25 @@ def _suite(client: Client, loaded: dict) -> None:
         ("lane_census", {"modules": ["m7"]}),
         ("job_list", {"limit": 3}),
     ]
+    if census_unit:
+        calls.append(("unit_class_row", {"unit": census_unit}))
+        calls.append(("unit_class_summary", {}))
+    if tu_unit:
+        calls.append(("tu_census", {}))
+        calls.append(("tu_members", {"unit": tu_unit}))
     for name, arguments in calls:
         check(f"call {name}", lambda n=name, a=arguments: _expect_result(client, n, a))
+
+    if census_unit:
+        check("unit_class_row reports the census verdict",
+              lambda: _unit_class_census(client, census_unit))
+        check("unit_class_row answers an unknown unit as not classified",
+              lambda: _unit_class_unknown(client))
+        check("unit_class_summary reports positive bytes",
+              lambda: _unit_class_summary_bytes(client))
+    if tu_unit:
+        check("tu_members returns a multi-member cluster",
+              lambda: _tu_members_multi(client, tu_unit))
 
     check("artifact sections", lambda: _artifact_or_missing(client, unit))
 
@@ -538,6 +599,53 @@ def _data(client: Client, name: str, arguments: dict) -> dict:
     if reply.get("isError"):
         raise RuntimeError(f"{name}: {_text(reply)[:400]}")
     return reply["structuredContent"]
+
+
+def _unit_class_census(client: Client, unit: str) -> None:
+    """The census row must carry a verdict, and a stale snapshot must say so."""
+    data = _data(client, "unit_class_row", {"unit": unit})
+    if not data.get("classified"):
+        raise RuntimeError(f"{unit}: not classified ({data.get('reason')})")
+    row = data.get("row") or {}
+    if not row.get("verdict"):
+        raise RuntimeError(f"{unit}: the census row has an empty verdict")
+    if data.get("stale") and "older than project.db" not in (data.get("reason") or ""):
+        raise RuntimeError(f"{unit}: stale census answered without a reason")
+
+
+def _unit_class_unknown(client: Client) -> None:
+    """An unknown unit is an answer ('not classified'), not a tool error."""
+    data = _data(client, "unit_class_row", {"unit": "selftest_missing_unit"})
+    if data.get("classified") is not False or data.get("row") is not None:
+        raise RuntimeError(f"an unknown unit was answered as classified: {data}")
+    if "not classified" not in (data.get("reason") or ""):
+        raise RuntimeError(f"unhelpful unknown-unit answer: {data}")
+
+
+def _tu_members_multi(client: Client, unit: str) -> None:
+    data = _data(client, "tu_members", {"unit": unit})
+    members = data.get("members") or []
+    if len(members) <= 1:
+        raise RuntimeError(f"{unit}: {len(members)} member(s), "
+                           f"expected a multi-member cluster")
+    if data.get("member_count") != len(members):
+        raise RuntimeError(f"member_count {data.get('member_count')} != {len(members)} rows")
+    for member in members:
+        if not member.get("unit") or "status" not in member or "text_size" not in member:
+            raise RuntimeError(f"member row lacks unit/status/text_size: {member}")
+
+
+def _unit_class_summary_bytes(client: Client) -> None:
+    data = _data(client, "unit_class_summary", {})
+    total = data.get("bytes") or 0
+    if total <= 0:
+        raise RuntimeError(f"summary reports {total} bytes for the unmatched units")
+    by_verdict = data.get("by_verdict") or []
+    if by_verdict and sum(r.get("bytes", 0) for r in by_verdict) != total:
+        raise RuntimeError("verdict bytes do not sum to the reported total")
+    filtered = _data(client, "unit_class_summary", {"module": "main"})
+    if (filtered.get("bytes") or 0) > total:
+        raise RuntimeError("a module filter reports more bytes than the whole split")
 
 
 def _match_score_built(client: Client, matched: dict) -> None:
