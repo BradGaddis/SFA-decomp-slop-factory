@@ -229,6 +229,15 @@ def main(argv: list[str]) -> int:
         return 0
 
     if a.unmatched:
+        # The headline is the population, not the listing. `--limit` caps only the rows
+        # shown; the count printed must be the total, with the shown/total split stated, so
+        # a wave reading "30 open units" does not take 333 units that already have a body.
+        total = c.execute("""
+            select count(*) from (
+                select 1 from scratch_artifact a
+                join p.unit u on u.module=a.module and u.name=a.unit
+                where a.kind='source' and u.status!='matched'
+                group by a.unit, u.module)""").fetchone()[0]
         rows = list(c.execute("""
             select a.unit, u.module, u.text_size, u.status, count(*) n,
                    max(coalesce(a.score,-1)) best
@@ -236,7 +245,8 @@ def main(argv: list[str]) -> int:
             join p.unit u on u.module=a.module and u.name=a.unit
             where a.kind='source' and u.status!='matched'
             group by a.unit, u.module order by u.text_size desc limit ?""", (a.limit,)))
-        print(f"{len(rows)} open unit(s) that already have a body on disk:")
+        print(f"{total} open unit(s) that already have a body on disk "
+              f"(showing {len(rows)}):")
         show(c, rows)
         return 0
 

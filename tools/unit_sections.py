@@ -144,18 +144,44 @@ def parse_flags(raw: str) -> list[str] | None:
     return out or None
 
 
+_C_SOURCE_SUFFIXES = {".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"}
+
+
+def _ignored_extension(source: str) -> str | None:
+    """The suffix mwcc will not treat as a source, or None if it will.
+
+    mwcc decides a file is "ignored" by its extension before it reads the body, so a
+    `.draft` reports "All specified files were ignored" whatever is inside it. That is an
+    input-path defect, not a body defect: name the extension as the cause.
+    """
+    suff = Path(source).suffix.lower()
+    return None if suff in _C_SOURCE_SUFFIXES else (suff or None)
+
+
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
-        post: str) -> int:
+        post: str, built: list | None = None) -> int:
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     unlisted = asm_blocks(source, unit)
     if unlisted:
         print(f"{unit}: asm block(s) {unlisted} not allow-listed - not installable whatever "
               f"the sections say")
         return 1
+    bad_ext = _ignored_extension(source)
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
-        print(f"{unit}: does not compile\n{(out.get('error') or '')[-800:]}")
+        if bad_ext:
+            print(f"{unit}: does not compile - source {source!r} has extension {bad_ext!r}, "
+                  f"which mwcc does not treat as a source file (it reports 'All specified "
+                  f"files were ignored'); copy it to a .c file and retry.")
+        else:
+            print(f"{unit}: does not compile\n{(out.get('error') or '')[-800:]}")
         return 1
+    if built is not None:
+        # A caller that has to look at the *object* (data symbol boundaries, which section
+        # bytes cannot express) or at the *recipe* (a manifest must carry the compiler and
+        # flags the measurement used) needs what this verdict was computed from; compiling
+        # again would be a second compile and a second truth.
+        built.append(out)
     score = out.get("score") or {}
     module, _, stem = unit.rpartition(":")
     if not stem:
@@ -188,7 +214,8 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         diff.append(f"defined symbols {got} but retail has {want}")
     pct = score.get("pct")
     if not diff:
-        print(f"{unit}: sections match ({pct:.2f}%)")
+        print(f"{unit}: sections match ({pct:.2f}%); relocations equal; "
+              f"defined symbols equal")
         return 0
     print(f"{unit}: {pct:.2f}% text, but sections differ:")
     for line in diff:

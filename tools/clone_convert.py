@@ -13,7 +13,8 @@ the build's install path uses: `build_like_install` (with the `-Cpp_exceptions o
 pool literal therefore scores 100% here exactly as it would after install, and a score this tool
 reports is never better than the one `integrate.py` re-measures at drain.
 
-    python3 tools/clone_convert.py --all --manifest /var/tmp/w_clone/manifest.json
+    python3 tools/clone_convert.py --all
+    python3 tools/clone_convert.py --all --merge --manifest scratch/work/w_clone/manifest.json
     python3 tools/clone_convert.py --group <skel> --limit 4 --dry-run
 
 Every attempt is recorded in `clone_try`, so the census can say *why* a group did not convert
@@ -41,7 +42,9 @@ import match as M  # noqa: E402
 import twin_harvest as TH  # noqa: E402  (relocation pairing: one definition, unmodified)
 
 DB = ROOT / "scratch" / "data" / "project.db"
-OUT = Path("/var/tmp/w_clone/gen")
+OUT = ROOT / "scratch" / "work" / "w_clone" / "gen"
+MANIFEST = ROOT / "scratch" / "work" / "w_clone" / "manifest.json"
+TUNED = ROOT / "scratch" / "work" / "w_clone" / "tuned"
 
 # The compiler ladder is deliberately short: a clone carries the *same body*, so the recipe
 # that built the template is almost always the recipe that builds the target. Everything after
@@ -183,18 +186,52 @@ def try_pair(module: str, unit: str, tm: str, tu: str, out_dir: Path,
     return best
 
 
+def write_manifest(wins: list[dict], path: Path, merge_existing: bool = False) -> tuple[int, int]:
+    """Write this run's wins to `path`; only read a previous manifest when asked.
+
+    The default must not re-read a manifest another run (or another wave) wrote: an entry
+    there is a unit this run never measured, and shipping it is accidental. `--merge` is
+    the explicit opt-in, deduplicated by (module, unit).
+    """
+    man = Path(path)
+    kept: list[dict] = []
+    if merge_existing and man.is_file():
+        try:
+            kept = json.loads(man.read_text())
+        except json.JSONDecodeError:
+            kept = []
+    uniq: dict[tuple[str, str], dict] = {}
+    order: list[tuple[str, str]] = []
+    for e in kept:
+        key = (e.get("module", "main"), e.get("unit"))
+        if key not in uniq:
+            uniq[key] = e
+            order.append(key)
+    for w in wins:
+        key = (w["module"], w["unit"])
+        if key not in uniq:
+            uniq[key] = w
+            order.append(key)
+    merged = [uniq[k] for k in order]
+    man.parent.mkdir(parents=True, exist_ok=True)
+    man.write_text(json.dumps(merged, indent=1) + "\n")
+    return len(wins), len(merged)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--group", default="")
     ap.add_argument("--limit", type=int, default=0, help="max targets")
     ap.add_argument("--out", default=str(OUT))
-    ap.add_argument("--manifest", default="/var/tmp/w_clone/manifest.json")
+    ap.add_argument("--manifest", default=str(MANIFEST))
+    ap.add_argument("--merge", action="store_true",
+                    help="merge targets a previous manifest proved instead of overwriting")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--blame", action="store_true", help="print the instruction diff of misses")
     ap.add_argument("--level", default="", choices=("", "regs", "shape"),
                     help="clone level; empty means the trusted register-preserving level only")
-    ap.add_argument("--tuned", default="/var/tmp/w_clone/tuned",
+    ap.add_argument("--tuned", default=str(TUNED),
                     help="directory of hand-tuned <module>__<unit>.c that overrides the rename")
     a = ap.parse_args(argv)
     conn = sqlite3.connect(DB)
@@ -238,21 +275,8 @@ def main(argv: list[str]) -> int:
         if a.limit and tried >= a.limit:
             break
     if wins and not a.dry_run:
-        man = Path(a.manifest)
-        # Merge: a run that closes new targets must not drop the ones an earlier run proved.
-        kept = []
-        if man.is_file():
-            try:
-                kept = [(e.get("module", "main"), e) for e in json.loads(man.read_text())]
-            except json.JSONDecodeError:
-                kept = []
-        uniq: dict[tuple[str, str], dict] = {}
-        for w in wins:
-            uniq.setdefault((w["module"], w["unit"]), w)
-        merged = [e for k, e in kept if k not in uniq] + list(uniq.values())
-        man.parent.mkdir(parents=True, exist_ok=True)
-        man.write_text(json.dumps(merged, indent=1) + "\n")
-        print(f"{len(uniq)} exact clone(s) -> {man} ({len(merged)} in manifest)")
+        n_new, n_total = write_manifest(wins, Path(a.manifest), a.merge)
+        print(f"{n_new} exact clone(s) -> {a.manifest} ({n_total} in manifest)")
     else:
         print(f"{len(wins)} exact clone(s) of {tried} target(s)")
     conn.commit()

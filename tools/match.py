@@ -460,15 +460,34 @@ def restrict_source(text: str) -> str:
     return re.sub(r"void \*(\w+)", r"void *__restrict \1", text)
 
 
+def normalize_dtk_sym_labels(asm_text: str) -> str:
+    """Rewrite dtk's `.sym NAME, global` branch targets to plain `NAME:` labels.
+
+    m2c parses a colon label as a code label but `.sym` as a global symbol reference, so
+    a branch to a `.sym`-declared in-.text target fails with "Cannot find branch target".
+    dtk spells every size-0 in-.text label this way; the rewrite changes only the directive
+    line, so addresses and instruction stream are untouched.
+    """
+    out_lines: list[str] = []
+    for line in asm_text.splitlines():
+        m = re.match(r"^\s*\.sym\s+([A-Za-z0-9_.$]+)\s*,\s*(?:global|local)\s*$", line)
+        if m:
+            out_lines.append(f"{m.group(1)}:")
+        else:
+            out_lines.append(line)
+    return "\n".join(out_lines) + "\n"
+
+
 def lift(module: str, unit: str, out: Path | str | None = None) -> Path:
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
         sys.exit(f"missing asm {paths['asm']}")
     out = Path(out) if out is not None else paths["src"]
     out.parent.mkdir(parents=True, exist_ok=True)
-    asm_text = paths["asm"].read_text(errors="replace")
+    raw = paths["asm"].read_text(errors="replace")
+    asm_text = normalize_dtk_sym_labels(raw)
     augmented = augment_with_jump_tables(asm_text, module)
-    if augmented != asm_text:
+    if augmented != raw:
         tmp = WORK / f"{module}__{unit}.lift.s"
         tmp.parent.mkdir(parents=True, exist_ok=True)
         tmp.write_text(augmented)

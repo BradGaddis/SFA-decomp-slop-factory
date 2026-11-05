@@ -35,6 +35,18 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import unit_sections  # noqa: E402  (parse_flags: one flag parser, not a second one)
+
+
+def resolve_flags(raw: str) -> list[str]:
+    """One flag list from every spelling a caller may use.
+
+    `--flags` is a single string because argparse cannot take a value that begins with
+    `-` (every mwcc flag) as a space-separated token: `--flags -O4,p -sdata 0` died with
+    "unrecognized arguments". The comma/space tokenisation is `unit_sections.parse_flags`,
+    the exact helper the installer's own `--flags` already uses.
+    """
+    return unit_sections.parse_flags(raw) or ["-O4,p"]
 
 
 def load_axes(path: Path) -> list[tuple[str, list[dict]]]:
@@ -98,12 +110,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--axes", required=True, help="JSON object: axis -> [values]")
     ap.add_argument("--unit", required=True, help="module:unit the variants are for")
     ap.add_argument("--compiler", default="GC/1.3")
-    ap.add_argument("--flags", nargs="*", default=["-O4,p"])
+    ap.add_argument("--flags", default="-O4,p",
+                    help="mwcc flags, one string (e.g. '-O4,p -sdata 0')")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0, help="cap the grid (0 = all)")
     ap.add_argument("--out", default="", help="directory for the generated sources")
     ap.add_argument("--keep", action="store_true", help="keep every variant, not only hits")
     a = ap.parse_args(argv)
+    flags = resolve_flags(a.flags)
 
     base = Path(a.base).read_text()
     axes = load_axes(Path(a.axes))
@@ -113,7 +127,7 @@ def main(argv: list[str]) -> int:
     workdir = a.out or tempfile.mkdtemp(prefix="varlab-")
     Path(workdir).mkdir(parents=True, exist_ok=True)
     print(f"variant_lab: {len(grid)} variants x {a.unit} at {a.compiler} "
-          f"{' '.join(a.flags)}", flush=True)
+          f"{' '.join(flags)}", flush=True)
 
     jobs = []
     for n, choice in enumerate(grid):
@@ -124,7 +138,7 @@ def main(argv: list[str]) -> int:
         except ValueError as exc:
             print(f"  skip {label}: {exc}")
             continue
-        jobs.append((a.unit, text, a.compiler, a.flags, workdir, label))
+        jobs.append((a.unit, text, a.compiler, flags, workdir, label))
 
     best, hits = [], []
     with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:

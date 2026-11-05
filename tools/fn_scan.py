@@ -40,6 +40,13 @@ SHT_NOBITS = 8
 STT_FUNC = 2
 
 
+def retail_obj(module: str, name: str) -> Path:
+    """Retail split object for one unit. main's objects live at build/GF7E01/obj, not
+    build/GF7E01/main/obj - using the latter silently skips every main unit."""
+    base = BUILD if module == "main" else BUILD / module
+    return base / "obj" / f"{name}.o"
+
+
 def elf_sections(data: bytes) -> list[dict]:
     if data[:4] != b"\x7fELF":
         raise ValueError("not an ELF")
@@ -105,7 +112,7 @@ def main(argv: list[str]) -> int:
     by_hash: dict[str, list[dict]] = defaultdict(list)
     missing = 0
     for module, name, _size, _st in rows:
-        obj = BUILD / module / "obj" / f"{name}.o"
+        obj = retail_obj(module, name)
         if not obj.is_file():
             missing += 1
             continue
