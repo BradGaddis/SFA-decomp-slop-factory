@@ -750,7 +750,9 @@
   "-O4,p"
  ],
  "__GXInitGX": [
-  "-O4,p"
+  "-O4,p",
+  "-opt",
+  "off"
  ],
  "__GXInitRevisionBits": [
   "-O4,p",
@@ -17658,6 +17660,9 @@
   "-O4,p"
  ],
  "main:fn_801595E4": [
+  "-O4,p"
+ ],
+ "main:fn_8015966C": [
   "-O4,p"
  ],
  "main:fn_80159754": [
