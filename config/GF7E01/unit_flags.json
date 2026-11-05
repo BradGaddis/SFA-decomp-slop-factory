@@ -20975,7 +20975,8 @@
   "-Iinclude/libc",
   "-Isrc",
   "-i",
-  "src/sdk/gx"
+  "src/sdk/gx",
+  "-O4,p"
  ],
  "tu_801D9CFC": [
   "-O4,p"
@@ -21160,7 +21161,8 @@
   "-Iinclude/libc",
   "-Isrc",
   "-i",
-  "src/sdk/gx"
+  "src/sdk/gx",
+  "-O4,p"
  ],
  "tu_osint": [
   "-opt",

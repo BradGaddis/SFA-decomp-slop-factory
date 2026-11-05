@@ -2175,51 +2175,9 @@ fn_80158620:
 fn_80158654:
 	.text       start:0x80158654 end:0x80158678
 
-fn_80158678:
-	.text       start:0x80158678 end:0x801587BC
+tu_gxframebuf:
+	.text       start:0x80158678 end:0x80159358
 	.sdata2     start:0x8038AA70 end:0x8038AA80
-
-fn_801587BC:
-	.text       start:0x801587BC end:0x80158838
-
-fn_80158838:
-	.text       start:0x80158838 end:0x801588B4
-
-fn_801588B4:
-	.text       start:0x801588B4 end:0x801588E8
-
-fn_801588E8:
-	.text       start:0x801588E8 end:0x80158A18
-
-fn_80158A18:
-	.text       start:0x80158A18 end:0x80158A3C
-
-fn_80158A3C:
-	.text       start:0x80158A3C end:0x80158A94
-
-fn_80158A94:
-	.text       start:0x80158A94 end:0x80158CCC
-
-fn_80158CCC:
-	.text       start:0x80158CCC end:0x80158D98
-
-fn_80158D98:
-	.text       start:0x80158D98 end:0x80158E10
-
-fn_80158E10:
-	.text       start:0x80158E10 end:0x80159018
-
-fn_80159018:
-	.text       start:0x80159018 end:0x8015902C
-
-fn_8015902C:
-	.text       start:0x8015902C end:0x80159194
-
-fn_80159194:
-	.text       start:0x80159194 end:0x80159320
-
-fn_80159320:
-	.text       start:0x80159320 end:0x80159358
 
 fn_80159358:
 	.text       start:0x80159358 end:0x801594E8
@@ -2253,92 +2211,20 @@ fn_8015983C:
 fn_80159878:
 	.text       start:0x80159878 end:0x80159928
 
-fn_80159928:
-	.text       start:0x80159928 end:0x80159A84
+tu_80159928:
+	.text       start:0x80159928 end:0x8015A304
 	.data       start:0x8026A560 end:0x8026A784
 	.sdata2     start:0x8038AAB0 end:0x8038AAD8
 
-fn_80159A84:
-	.text       start:0x80159A84 end:0x80159B4C
+tu_gxtext:
+	.text       start:0x8015A304 end:0x8015A8D8
 
-fn_80159B4C:
-	.text       start:0x80159B4C end:0x80159D98
-
-fn_80159D98:
-	.text       start:0x80159D98 end:0x80159EFC
-
-fn_80159EFC:
-	.text       start:0x80159EFC end:0x80159F04
-
-fn_80159F04:
-	.text       start:0x80159F04 end:0x80159F1C
-
-fn_80159F1C:
-	.text       start:0x80159F1C end:0x8015A098
-
-fn_8015A098:
-	.text       start:0x8015A098 end:0x8015A0EC
-
-GXInitTexCacheRegion:
-	.text       start:0x8015A0EC end:0x8015A1E0
-
-GXInitTlutRegion:
-	.text       start:0x8015A1E0 end:0x8015A218
-
-fn_8015A218:
-	.text       start:0x8015A218 end:0x8015A260
-
-fn_8015A260:
-	.text       start:0x8015A260 end:0x8015A274
-
-fn_8015A274:
-	.text       start:0x8015A274 end:0x8015A288
-
-fn_8015A288:
-	.text       start:0x8015A288 end:0x8015A304
-
-fn_8015A304:
-	.text       start:0x8015A304 end:0x8015A368
-
-fn_8015A368:
-	.text       start:0x8015A368 end:0x8015A408
-
-fn_8015A408:
-	.text       start:0x8015A408 end:0x8015A584
-
-__GXSetTmemConfig:
-	.text       start:0x8015A584 end:0x8015A8D8
-
-fn_8015A8D8:
-	.text       start:0x8015A8D8 end:0x8015A944
+tu_gxbump:
+	.text       start:0x8015A8D8 end:0x8015ADB0
 	.sdata2     start:0x8038AAD8 end:0x8038AADC
 
 lbl_8038ACC0:
 	.sdata2     start:0x8038ACC0 end:0x8038AD10
-
-fn_8015A944:
-	.text       start:0x8015A944 end:0x8015AABC
-
-fn_8015AABC:
-	.text       start:0x8015AABC end:0x8015AC00
-
-fn_8015AC00:
-	.text       start:0x8015AC00 end:0x8015ACEC
-
-fn_8015ACEC:
-	.text       start:0x8015ACEC end:0x8015AD10
-
-fn_8015AD10:
-	.text       start:0x8015AD10 end:0x8015AD58
-
-fn_8015AD58:
-	.text       start:0x8015AD58 end:0x8015AD5C
-
-__GXSetIndirectMask:
-	.text       start:0x8015AD5C end:0x8015AD8C
-
-__GXFlushTextureState:
-	.text       start:0x8015AD8C end:0x8015ADB0
 
 fn_8015ADB0:
 	.text       start:0x8015ADB0 end:0x8015AE3C
