@@ -390,7 +390,37 @@ def _stop_group(proc: subprocess.Popen, grace: float = 30.0) -> None:
             continue
 
 
-def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> dict:
+def canonical_unit_key(unit: str, module: str | None = None) -> str:
+    """`module:stem` from either spelling. A bare stem is qualified by its module (main)."""
+    if ":" in unit:
+        m, _, n = unit.rpartition(":")
+        return f"{m or 'main'}:{n}"
+    return f"{module or 'main'}:{unit}"
+
+
+def file_units(provenance: dict[str, list[str]],
+               ok_units: set[str] | None = None) -> dict[str, list[str]]:
+    """manifest file name -> qualified unit keys.
+
+    The installer reports `  installed m4:fn_4_1FC0`; a manifest entry is usually the bare
+    stem. Comparing them directly meant `hit` was always empty, so every wave's
+    `integration.installed` was 0 even when the units landed.
+    """
+    ok = set(ok_units or ())
+    out: dict[str, list[str]] = {}
+    for unit, tags in provenance.items():
+        key = unit if ":" in unit else canonical_unit_key(unit)
+        if ":" not in unit:
+            hits = [k for k in ok if k.rpartition(":")[2] == unit]
+            if len(hits) == 1:
+                key = hits[0]
+        for tag in tags:
+            out.setdefault(tag.split(":")[0], []).append(key)
+    return out
+
+
+def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
+                   wave: str = "") -> dict:
     """Run the installer on one batch and return a verdict, not just a log tail.
 
     A batch that stages nothing has failed even when the installer exits 0: the process
@@ -417,7 +447,7 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900) -> 
     # after which every build on this tree is a full 4,209-object rebuild.
     proc = subprocess.Popen(
         [sys.executable, "tools/install_units.py", "--manifest", str(BATCH),
-         "--apply", "--token", token],
+         "--apply", "--token", token, "--wave", wave or "drain"],
         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         bufsize=1, env=env, start_new_session=True)
     lines: _queue.Queue = _queue.Queue()
@@ -572,7 +602,8 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
         # nothing. --gate-each builds per chunk so installed work is monotonic even while a
         # link-breaking class is still being found.
         last = gate and (gate_each or (i + chunk >= total))
-        res = _install_batch(clean[i:i + chunk], gate=last)
+        res = _install_batch(clean[i:i + chunk], gate=last,
+                             wave=f"drain-{i // chunk + 1}")
         installed += res["installed"]
         failed += 1 if res["rc"] != 0 else 0
         line = (f"--- chunk {i // chunk + 1}/{chunks}: queued={res['queued']} "
@@ -613,12 +644,6 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
     if not verdict:
         verdict = "installed" if failed == 0 else ("partial" if installed else "failed")
     conn = _conn()
-    per_file = {p.name: [] for p in files}
-    for unit, tags in provenance.items():
-        for tag in tags:
-            name = tag.split(":")[0]
-            if name in per_file:
-                per_file[name].append(unit)
     # Units the installer said it installed, taken from every chunk's streamed output.
     ok_units: set[str] = set()
     for line in logs:
@@ -628,6 +653,7 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
         stripped = line.strip()
         if stripped.startswith("installed ") and "unit(s)" not in stripped:
             ok_units.add(stripped.split()[-1])
+    per_file = file_units(provenance, ok_units)
     for path in files:
         units = per_file.get(path.name, [])
         hit = [u for u in units if u in ok_units]
@@ -644,8 +670,7 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
             # retries the remainder instead of the whole submission, and keep the original in
             # `partial/` as the record of what the wave actually submitted.
             remain = [e for e in json.loads(path.read_text())
-                      if (f"{e.get('module')}:{e['unit']}" if e.get('module') not in (None, "", "main")
-                          else e["unit"]) not in hit]
+                      if canonical_unit_key(e["unit"], e.get("module")) not in hit]
             (QUEUE / "partial").mkdir(parents=True, exist_ok=True)
             path.rename(QUEUE / "partial" / path.name)
             if remain:

@@ -53,8 +53,26 @@ def instructions(obj: Path) -> list[str]:
     return _capstone(code) if Cs is not None else _objdump(obj)
 
 
+def measure_source(unit: str, source: str, compiler: str | None, flags: list[str] | None,
+                   post: str = "") -> dict:
+    """Compile a candidate the way an install would: registered recipe, post chain, score.
+
+    `insn_diff` used to call `M.build` directly with its own flags. On
+    `main:auto_fn_800A51E0_text` that reported 100.00 % while `unit_sections.py` reported
+    86.96 % and relocations differed, because the two tools were measuring two different
+    objects: no exceptions retry, no module flags, no build post chain.
+    """
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    return prepare_candidate(unit, source, compiler, flags, post)
+
+
 def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
-    """Word-aligned comparison; returns every diverging index with both sides."""
+    """Word-aligned comparison; returns every diverging index with both sides.
+
+    `text_pct` is a diagnostic, never a verdict. `installable` is the verdict: identical
+    `.text`, same size, equal relocations and an identical section map (NOBITS size and
+    layout included). A tool whose 100 % does not mean that is a tool that lies to a drain.
+    """
     a, b = _text(candidate), _text(retail)
     ia, ib = instructions(candidate), instructions(retail)
     words = min(len(a), len(b)) // 4
@@ -71,13 +89,21 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
     rel_a = M.relocations(candidate).get(".text", [])
     rel_b = M.relocations(retail).get(".text", [])
     rel_delta = [f"want {x} got {y}" for x, y in zip(sorted(rel_b), sorted(rel_a)) if x != y]
+    try:
+        sections_equal = M.section_map(candidate) == M.section_map(retail)
+    except Exception:  # noqa: BLE001 - an unreadable object is not a match
+        sections_equal = False
+    size_match = len(a) == len(b)
+    reloc_equal = rel_a == rel_b
     return {
         "retail_bytes": len(b),
         "candidate_bytes": len(a),
-        "size_match": len(a) == len(b),
+        "size_match": size_match,
         "difference_count": len(bad),
         "text_pct": round(100.0 * (words - len(bad)) / words, 2) if words else 0.0,
-        "relocations_equal": rel_a == rel_b,
+        "relocations_equal": reloc_equal,
+        "sections_equal": sections_equal,
+        "installable": bool(size_match and not bad and reloc_equal and sections_equal),
         "first_differences": rows,
         "relocation_deltas": rel_delta[:limit],
         "notes": [] if Cs is not None else ["capstone is not installed; operands come from objdump"],
@@ -136,30 +162,32 @@ def main(argv: list[str]) -> int:
     if retail is None:
         raise SystemExit("need --retail or --unit")
     candidate = Path(args.candidate) if args.candidate else None
+    score = None
     if args.source:
-        conf = ROOT / "config" / "GF7E01"
-        try:
-            mw = json.loads((conf / "unit_mw.json").read_text())
-            fl = json.loads((conf / "unit_flags.json").read_text())
-        except Exception:
-            mw, fl = {}, {}
-        key = args.unit or ""
-        compiler = args.compiler or mw.get(key) or mw.get(key.rpartition(":")[2]) or "GC/1.3"
-        flags = args.flags or fl.get(key) or fl.get(key.rpartition(":")[2]) or ["-O4,p"]
-        out = ROOT / "build" / "scratch" / "insndiff" / (Path(args.source).stem + ".o")
-        ok, log = M.build(Path(args.source), out, compiler, fl and flags or ["-O4,p"])
-        if not ok:
-            print(log[-1200:], file=sys.stderr)
+        if not args.unit:
+            raise SystemExit("--source needs --unit: the installer recipe is per unit")
+        out = measure_source(args.unit, args.source, args.compiler, args.flags)
+        if not out.get("built"):
+            print((out.get("error") or "candidate did not compile")[-1200:], file=sys.stderr)
             return 1
-        candidate = out
+        candidate = Path(out["obj"])
+        score = out.get("score") or {}
     if candidate is None:
         raise SystemExit("need --source or --candidate")
     if args.align:
         print(align(candidate, retail))
         return 0
     result = diff(candidate, retail, args.limit)
+    if score is not None:
+        # The installer's own verdict outranks this tool's text comparison: a source that
+        # measures 100 % of the words but is refused on relocations or sections is not a match.
+        result["installer_score_ok"] = bool(score.get("ok"))
+        result["installer_sections"] = score.get("sections")
+        result["installable"] = bool(result["installable"] and score.get("ok")
+                                     and score.get("reloc_equal") is not False
+                                     and not score.get("extra_sections"))
     print(json.dumps(result, indent=1))
-    return 0 if result["difference_count"] == 0 else 2
+    return 0 if result["installable"] else 2
 
 
 if __name__ == "__main__":

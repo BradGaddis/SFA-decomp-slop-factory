@@ -26,8 +26,33 @@ SRC = ROOT / "src" / "GF7E01"
 ALLOWED = ROOT / "config" / "GF7E01" / "asm_allowed.json"
 ASM_DEF = re.compile(r"^\s*(?:static\s+|extern\s+)?asm\s+(?:static\s+|extern\s+)?void\s+(\w+)\s*\(", re.M)
 # An `__asm { ... }` / `asm { ... }` statement block is the same evasion with a different
-# spelling, and it was invisible to this check.
-ASM_BLOCK = re.compile(r"^\s*(?:__asm|asm)\s*\{", re.M)
+# spelling. It is NOT anchored at `^`: MWCC accepts `void f(void) { __asm { nop } }` with the
+# block mid-line, and the anchor made that spelling invisible to every scanner.
+ASM_BLOCK = re.compile(r"(?<![A-Za-z0-9_])(?:__asm|asm)\s*\{")
+
+
+def _in_comment(text: str, pos: int) -> bool:
+    line_start = text.rfind("\n", 0, pos) + 1
+    return re.match(r"\s*(?://|/\*|\*)", text[line_start:pos]) is not None
+
+
+def find_asm_positions(text: str) -> list[tuple[str, int]]:
+    """(name, offset) for every asm block, so a report can name the line."""
+    found = [(m.group(1), m.start()) for m in ASM_DEF.finditer(text)
+             if not _in_comment(text, m.start())]
+    found += [("<asm{} block>", m.start()) for m in ASM_BLOCK.finditer(text)
+              if not _in_comment(text, m.start())]
+    return sorted(found, key=lambda x: x[1])
+
+
+def find_asm(text: str) -> list[str]:
+    """Every asm block in a source, one spelling for every reader.
+
+    Named definitions are reported by name; a brace block by `<asm{} block>`. The installer
+    (`reject_asm`), the measurement (`unit_sections.asm_blocks`) and this gate all call this,
+    so a block cannot be visible to one and invisible to another.
+    """
+    return [name for name, _pos in find_asm_positions(text)]
 
 
 def allow_list() -> dict[str, list[str]]:
@@ -60,12 +85,8 @@ def scan() -> list[tuple[str, str, int]]:
             module = rel[0]
         text = path.read_text(errors="replace")
         key = f"{module}:{path.stem}" if module else path.stem
-        for m in ASM_DEF.finditer(text):
-            line = text.count("\n", 0, m.start()) + 1
-            out.append((key, m.group(1), line))
-        for m in ASM_BLOCK.finditer(text):
-            line = text.count("\n", 0, m.start()) + 1
-            out.append((key, "<asm{} block>", line))
+        for func, pos in find_asm_positions(text):
+            out.append((key, func, text.count("\n", 0, pos) + 1))
     return out
 
 

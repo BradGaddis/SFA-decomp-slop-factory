@@ -246,6 +246,71 @@ def parse_asm_units() -> dict[tuple[str, str], tuple[str, list[str]]]:
     return out
 
 
+def unit_key(module: str | None, name: str) -> str:
+    """The canonical `module:name` key for a unit.
+
+    `unit` is `(module, name)`; about sixty verdict tables store the string form and
+    `reloclass`, `asm_triage` and `jt_class` mix `m0:fn_4_1FC0` and the bare `fn_14_33E4`
+    in the same column. A bare stem is qualified with the row's own module (default main),
+    never guessed from the name: two modules can share a stem.
+    """
+    module = module or "main"
+    if ":" in name:
+        m, _, n = name.rpartition(":")
+        return f"{m or 'main'}:{n}"
+    return f"{module}:{name}"
+
+
+def split_unit_key(key: str) -> tuple[str, str]:
+    """`module:name` -> (module, name); a bare stem is main's."""
+    module, _, name = key.rpartition(":")
+    if not name:
+        return "main", key
+    return module or "main", name
+
+
+def normalise_unit_key(value: str, module: str | None = None) -> str:
+    """One spelling for a key read from a column: prefixed stays, bare is qualified."""
+    return unit_key(module, value)
+
+
+# A view, not a rewrite: the tables are written by many tools and a destructive backfill
+# would have to be repeated for every writer. `v_<table>.unit_key` is the joinable column.
+UNIT_KEY_VIEWS = ("reloclass", "asm_triage", "jt_class")
+
+
+def install_unit_key_views(conn: sqlite3.Connection) -> None:
+    """Create the normalising views; idempotent and non-destructive."""
+    for table in UNIT_KEY_VIEWS:
+        exists = conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?",
+                              (table,)).fetchone()[0]
+        if not exists:
+            continue
+        conn.execute(
+            f'CREATE VIEW IF NOT EXISTS v_{table} AS SELECT *, '
+            f"CASE WHEN instr(unit, ':') > 0 THEN unit "
+            f"ELSE COALESCE(NULLIF(module, ''), 'main') || ':' || unit END AS unit_key "
+            f"FROM {table}")
+    conn.commit()
+
+
+UNIT_UPSERT = (
+    "INSERT INTO unit(name, module, kind, text_size, data_size, functions, "
+    "status, match_pct, c_path) VALUES (?,?,?,?,?,?,?,?,?) "
+    "ON CONFLICT(module, name) DO UPDATE SET "
+    "kind=excluded.kind, text_size=excluded.text_size, "
+    "data_size=excluded.data_size, functions=excluded.functions, "
+    "status=CASE WHEN excluded.status='matched' THEN 'matched' "
+    "WHEN unit.status='needs-tu' THEN 'needs-tu' ELSE 'asm' END, "
+    "match_pct=CASE WHEN excluded.status='matched' THEN 100 "
+    "WHEN unit.status='needs-tu' THEN unit.match_pct ELSE 0 END, "
+    # A unit that loses its source must lose its path. `COALESCE(excluded.c_path,
+    # unit.c_path)` kept the old one, and 155 rows with status != 'matched' pointed at
+    # files that do not exist - a consumer could not trust the column at all.
+    "c_path=excluded.c_path"
+)
+
+
 def sync(conn: sqlite3.Connection) -> None:
     if not BUILD_CONFIG.is_file():
         sys.exit(f"missing {BUILD_CONFIG}; run dtk dol split first")
@@ -291,16 +356,7 @@ def sync(conn: sqlite3.Connection) -> None:
                     break
             matched = 1 if src else 0
             conn.execute(
-                "INSERT INTO unit(name, module, kind, text_size, data_size, functions, "
-                "status, match_pct, c_path) VALUES (?,?,?,?,?,?,?,?,?) "
-                "ON CONFLICT(module, name) DO UPDATE SET "
-                "kind=excluded.kind, text_size=excluded.text_size, "
-                "data_size=excluded.data_size, functions=excluded.functions, "
-                "status=CASE WHEN excluded.status='matched' THEN 'matched' "
-                "WHEN unit.status='needs-tu' THEN 'needs-tu' ELSE 'asm' END, "
-                "match_pct=CASE WHEN excluded.status='matched' THEN 100 "
-                "WHEN unit.status='needs-tu' THEN unit.match_pct ELSE 0 END, "
-                "c_path=COALESCE(excluded.c_path, unit.c_path)",
+                UNIT_UPSERT,
                 (unit["name"], module_name, "code" if unit["code_size"] else "data",
                  text_size, unit["data_size"], len(funcs),
                  "matched" if matched else "asm", 100.0 if matched else 0.0,
@@ -310,6 +366,7 @@ def sync(conn: sqlite3.Connection) -> None:
     for module, name in stale:
         if (module, name) not in seen:
             conn.execute("DELETE FROM unit WHERE module=? AND name=?", (module, name))
+    install_unit_key_views(conn)
     conn.commit()
     units = conn.execute("SELECT COUNT(*) FROM unit").fetchone()[0]
     funcs = conn.execute("SELECT COUNT(*) FROM function").fetchone()[0]

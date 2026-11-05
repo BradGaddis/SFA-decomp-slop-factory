@@ -29,6 +29,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from install_lock import wait_for_install  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "build" / "scratch" / "queue" / "pending"
 PROJ = ROOT / "scratch" / "data" / "project.db"
@@ -88,8 +91,9 @@ def measure(entry: dict, use_post: bool) -> tuple[bool, str]:
     post = entry.get("post")
     if use_post and post:
         cmd += ["--post", post]
-    r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT),
-                       env=dict(os.environ, SFA_NO_RECORD="1"), timeout=900)
+    with wait_for_install():
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT),
+                           env=dict(os.environ, SFA_NO_RECORD="1"), timeout=900)
     out = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
     # The verdict is the exit status, not a phrase in the last line: a post or a concurrent
     # build can print after the verdict, and a phrase match on one line also hid the asm
@@ -160,7 +164,8 @@ def main(argv: list[str]) -> int:
     tok = os.urandom(12).hex()
     (ROOT / "build" / "scratch" / "queue" / "token").write_text(tok)
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "install_units.py"),
-                        "--manifest", str(man), "--apply", "--token", tok], cwd=str(ROOT))
+                        "--manifest", str(man), "--apply", "--token", tok,
+                        "--wave", "drain_pending"], cwd=str(ROOT))
     return r.returncode
 
 

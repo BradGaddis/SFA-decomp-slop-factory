@@ -1356,7 +1356,18 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
     comp, fl = best_recipe
     report.update({"score": score, "compiler": comp, "flags": fl,
                    "recipes_tried": [f"{c} {' '.join(f)}" for c, f in cands]})
-    if search and score.get("compiled") and not score.get("all_exact"):
+    # The verdict covers the cluster or it names what it could not measure. `score` was
+    # computed over `present` only, so its `all_exact` means "exact among the members that
+    # had a source" - nine clusters / 8,152 B were reported as wins on 100 B of a 1,816 B
+    # cluster that way. Keep the measured fact and the cluster fact apart.
+    missing = list(info["missing"])
+    scored_bytes = sum(int(r.get("bytes") or 0) for r in score.get("members") or [])
+    report["unmeasured"] = _unmeasured_bytes(units, missing)
+    report["scored_bytes"] = scored_bytes
+    report["cluster_bytes"] = report["scored_bytes"] + sum(
+        u["bytes"] for u in report["unmeasured"])
+    report["all_exact"] = bool(score.get("all_exact")) and not missing
+    if search and score.get("compiled") and not report["all_exact"]:
         # Every equal-rank conflict is a coin the byte verdict can flip, and the
         # definition-return alignment is a coin too: try them independently,
         # then in combination, and keep the first variant that is byte-exact for
@@ -1417,6 +1428,13 @@ def write_cluster(cluster: str, units: list[str], out_dir: Path, do_score: bool,
                                           "tried": tried}})
                 break
         report.setdefault("search", {"won": None, "tried": tried})
+    # A search variant is a different source; the cluster verdict follows the score that
+    # actually won, never the one before the search.
+    report["all_exact"] = bool((report.get("score") or {}).get("all_exact")) and not missing
+    report["scored_bytes"] = sum(int(r.get("bytes") or 0)
+                                 for r in (report.get("score") or {}).get("members") or [])
+    report["cluster_bytes"] = report["scored_bytes"] + sum(
+        u["bytes"] for u in report["unmeasured"])
     if write_splits:
         import tu_join as TJ
         name = f"tu_{stem}"
@@ -1447,7 +1465,8 @@ def record(report: dict) -> None:
                 (report["cluster"], report["units"][0].rpartition(":")[0] or "main",
                  len(report["units"]), len(report["conflicts"]),
                  0 if report["fatal"] else 1, s.get("exact", 0),
-                 1 if s.get("all_exact") else 0, 1 if report["fatal"] else 0,
+                 1 if report.get("all_exact", s.get("all_exact")) else 0,
+                 1 if report["fatal"] else 0,
                  len(report.get("missing") or []),
                  json.dumps(report["classes"]), report["source"], now))
     con.execute("DELETE FROM tu_decl_conflict WHERE cluster=?", (report["cluster"],))
@@ -1457,6 +1476,55 @@ def record(report: dict) -> None:
                      json.dumps(c["members"]), json.dumps(c["seen"]),
                      c["winner"], c["resolution"], c["sev"], now))
     con.commit()
+
+
+def _unmeasured_bytes(units: list[str], missing: list[str]) -> list[dict]:
+    """Price the members a run could not measure, from the split's own sizes."""
+    out: list[dict] = []
+    try:
+        con = sqlite3.connect(DB)
+        try:
+            for unit in missing:
+                module, _, stem = unit.rpartition(":")
+                if not stem:
+                    module, stem = "main", unit
+                row = con.execute("select text_size from unit where module=? and name=?",
+                                  (module, stem)).fetchone()
+                out.append({"unit": unit, "bytes": int(row[0]) if row else 0})
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - a missing database must not crash a verdict
+        out = [{"unit": u, "bytes": 0} for u in missing]
+    return out
+
+
+def verdict(report: dict) -> str:
+    """The one-line verdict, over the whole cluster.
+
+    `score` is computed on the members that had a source. Printing `EXACT` from it said
+    "all of this cluster is exact" when it meant "the 100 B sibling I could compile is
+    exact"; main:fn_80170E7C (1,816 B) and m2:fn_6_65FC (12,348 B) were reported closed
+    this way. A verdict names every member it could not measure, and EXACT requires none.
+    """
+    s = report.get("score")
+    unmeasured = report.get("unmeasured") or []
+    if s is None:
+        skipped = report.get("skipped")
+        return f"NOT MEASURED ({skipped})" if skipped else "NOT MEASURED"
+    if not s.get("compiled"):
+        return "COMPILE FAIL"
+    if report.get("all_exact", s.get("all_exact")) and not unmeasured:
+        return "EXACT"
+    base = (f"{s.get('exact', 0)}/{s.get('total', 0)} exact "
+            f"({s.get('text_len', 0)}B vs {s.get('want_len', 0)}B)")
+    if unmeasured:
+        named = ", ".join(f"{u['unit']} {u['bytes']} B" for u in unmeasured)
+        scored = report.get("scored_bytes")
+        total = report.get("cluster_bytes")
+        coverage = f"scored {scored} B of {total} B; " if scored is not None else ""
+        return (f"INCOMPLETE - {len(unmeasured)} member(s) not measured: {named} "
+                f"[{coverage}{base}]")
+    return base
 
 
 def show(report: dict) -> None:
@@ -1486,9 +1554,7 @@ def show(report: dict) -> None:
         w = report["search"]
         print(f"  search: prefs={w.get('won')} align={w.get('align')} "
               f"drop={w.get('drop')} after {len(w.get('tried') or [])} variant(s)")
-    print("  joined TU: " + ("EXACT" if s["all_exact"] else
-                            f"{s['exact']}/{s['total']} exact "
-                            f"({s['text_len']}B vs {s['want_len']}B)"))
+    print("  joined TU: " + verdict(report))
 
 
 def selftest() -> int:

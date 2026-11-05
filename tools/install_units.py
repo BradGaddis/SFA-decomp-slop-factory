@@ -160,6 +160,13 @@ def stage(units: list[dict], check: bool) -> list[str]:
                                               u["flags"])
             for key in keys:
                 flags[key] = staged_flags
+            # ...and back into the manifest entry. `verify()` builds from `u["flags"]`, and a
+            # manifest that spells flags as a string ("-O4,p") was normalised only for the
+            # config: verify then did list("-O4,p") = ['-','O','4',',','p'] and MWCC rejected
+            # it with `Unexpected additional argument 'p'`, reported as `does not compile`. That
+            # is why every w_inl unit measured `sections match (100.00%)` and still failed the
+            # install. One normalisation, applied to both consumers.
+            u["flags"] = staged_flags
         if u.get("post"):
             fixed = _post_paths(u["post"], module if module not in ("", "main") else "", stem)
             for key in keys:
@@ -291,6 +298,18 @@ def remember_extab(stem: str, pairs: list[str]) -> None:
 ASM_RE = __import__("re").compile(r"\basm\s+(?:static\s+)?(?:void|u32|s32)\s+(\w+)\s*\(")
 
 
+def asm_names(text: str) -> list[str]:
+    """Every asm block in a source, with the fidelity gate's definition of one.
+
+    The installer used its own pattern, which matched only a *named* `asm void f(`; a
+    `__asm { ... }` brace block (the same evasion with another spelling) passed through,
+    verify then scored the transcription byte-exact, and `faithful --strict` could not fail.
+    One reader, one definition: `faithful.find_asm`.
+    """
+    from faithful import find_asm  # noqa: PLC0415 - one directory, one rule
+    return find_asm(text)
+
+
 def reject_asm(units: list[dict]) -> list[dict]:
     """Refuse transposed disassembly before anything is staged.
 
@@ -309,7 +328,7 @@ def reject_asm(units: list[dict]) -> list[dict]:
             text = Path(u["src"]).read_text(errors="replace")
         except OSError:
             continue
-        names = ASM_RE.findall(text)
+        names = asm_names(text)
         # The allow-list is keyed by *unit*, not by function (see tools/faithful.py, which is
         # the gate that actually runs at the end): `{"UnitName": ["fn", ...]}` or
         # `{"UnitName": ["*"]}`. Reading it as a flat set of function names made every
@@ -2218,7 +2237,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     return verified, rc == 0
 
 
-def install_recursive(units: list[dict]) -> tuple[int, int]:
+def install_recursive(units: list[dict], names: list[str] | None = None) -> tuple[int, int]:
     if not units:
         return 0, 0
     installed, ok = install_batch(units)
@@ -2229,14 +2248,58 @@ def install_recursive(units: list[dict]) -> tuple[int, int]:
         # submissions had actually gone in.
         for u in installed:
             print(f"  installed {u['unit']}", flush=True)
+        if names is not None:
+            names.extend(u["unit"] for u in installed)
         return len(installed), 0
     if len(units) == 1:
         print(f"  skipped {units[0]['unit']}: breaks the build", flush=True)
         return 0, 1
     mid = len(units) // 2
-    a, bad_a = install_recursive(units[:mid])
-    b, bad_b = install_recursive(units[mid:])
+    a, bad_a = install_recursive(units[:mid], names)
+    b, bad_b = install_recursive(units[mid:], names)
     return a + b, bad_a + bad_b
+
+
+OUTCOME_SCHEMA = """create table if not exists integration_outcome(
+    ts real, wave text, manifest text, units int, installed int, rejected int,
+    rc int, verdict text, head_commit text, primary key(wave, manifest))"""
+
+
+def record_outcome(wave: str, manifest: str, units: list[str], installed: list[str],
+                   rejected: list[str], rc: int, path=None) -> dict:
+    """Record one install's outcome, per wave.
+
+    `integration.installed` was written as a literal 0 at submit time and never updated, so
+    2,303 of 2,303 rows said nothing landed and `drain_pending.py` wrote no row at all. An
+    install is the event that knows the answer, so it writes it here, with the commit the
+    tree landed on.
+    """
+    import sqlite3 as _sqlite3
+    target = Path(path) if path else ROOT / "scratch" / "data" / "project.db"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    n_units, n_ok, n_bad = len(units), len(installed), len(rejected)
+    verdict = "installed" if n_ok and not n_bad else ("partial" if n_ok else "refused")
+    if rc:
+        verdict = "failed"
+    commit = ""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                                text=True, check=False).stdout.strip()
+    except Exception:  # noqa: BLE001 - provenance is desirable, never load-bearing
+        commit = ""
+    row = {"ts": time.time(), "wave": wave or "unlabelled", "manifest": str(manifest),
+           "units": n_units, "installed": n_ok, "rejected": n_bad, "rc": rc,
+           "verdict": verdict, "commit": commit}
+    conn = _sqlite3.connect(target)
+    try:
+        conn.execute(OUTCOME_SCHEMA)
+        conn.execute("insert or replace into integration_outcome values "
+                     "(:ts,:wave,:manifest,:units,:installed,:rejected,:rc,:verdict,:commit)",
+                     row)
+        conn.commit()
+    finally:
+        conn.close()
+    return row
 
 
 def main(argv: list[str]) -> int:
@@ -2247,6 +2310,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--token", default="",
                     help="the per-drain token tools/integrate.py writes; proves the caller is "
                          "the integrator, which cannot be forged by exporting a variable")
+    ap.add_argument("--wave", default="",
+                    help="name of the wave this install is on behalf of; recorded in "
+                         "integration_outcome so a drain's result is attributable")
     ap.add_argument("--prove", action="store_true",
                     help="join, split and score a cluster without installing it: the tree is "
                          "put back exactly as found, so a wave can price a joined TU cheaply")
@@ -2316,7 +2382,12 @@ def main(argv: list[str]) -> int:
                   + (f"  ({n} member unit(s) in one object)" if n else ""))
         return 0 if verified else 1
     if not check:
-        installed, bad = install_recursive(units)
+        names: list[str] = []
+        installed, bad = install_recursive(units, names)
+        record_outcome(args.wave or "unlabelled", args.manifest,
+                       [u["unit"] for u in units], names,
+                       [u["unit"] for u in units if u["unit"] not in set(names)],
+                       bad, path=None)
         print(f"\ninstalled {installed} unit(s), {bad} rejected by the gate")
         return 0 if bad == 0 else 0
     units = expand_clusters(units)
