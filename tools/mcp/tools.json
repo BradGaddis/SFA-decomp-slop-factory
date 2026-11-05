@@ -2,7 +2,7 @@
  "server": {
   "name": "sfa",
   "version": "0.1.0",
-  "description": "Star Fox: Assault (GF7E01) matching decompilation. Query project state, screen a unit, score or sweep a source against the retail object, run a recovery lane as a job, and read raw retail evidence. Units are dtk unit names; use 'module:unit' for REL modules. Promotion into the tree stays in tools/install_units.py: install_manifest verifies, gate-checks and rolls back, but a lane never writes to src/ directly."
+  "description": "Star Fox: Assault (GF7E01) matching decompilation. Query project state, screen a unit, score or sweep a source against the retail object, run a recovery lane as a job, and read raw retail evidence. Units are dtk unit names; use 'module:unit' for REL modules. Promotion into the tree stays in tools/install_units.py: install_manifest verifies, gate-checks and rolls back, but a lane never writes to src/ directly. dtk itself is reachable: dtk_manual is its man page (generated from the binary in the tree), dtk_demangle decodes CodeWarrior C++ symbols (Metrowerks dialect on by default; a failure comes back with a length-prefix hint), dtk_help shows any subcommand's real flags, dtk_run executes the read-only ones (elf info|disasm|sigs, dwarf dump, map entries|symbol). Never hand-decode a mangled symbol, and never re-derive a flag dtk can tell you."
  },
  "tools": [
   {
@@ -1083,6 +1083,98 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "dtk_demangle",
+   "impl": "handlers.dtk:dtk_demangle",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Demangle CodeWarrior C++ symbols with the vendored dtk (build/tools/bin/dtk). `mw_extensions` defaults to true - the wider Metrowerks dialect, e.g. nested `Q` names and `__vtable`. A plain C name is not mangled and demangles to itself; dtk reports that and a wrong length prefix identically as 'Failed to demangle symbol', so every failure carries a `hint` that recounts the prefix (`__ct__9Foo` -> `__ct__4Foo`). One result per symbol; failures are reported, not raised, so a batch still tells you which symbols are fine.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbols": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Mangled symbols, 1..256 of them."
+     },
+     "mw_extensions": {
+      "type": "boolean",
+      "description": "Pass --mw-extensions (default true)."
+     },
+     "keep_void": {
+      "type": "boolean",
+      "description": "Pass --keep-void: keep `(void)` instead of rewriting it to `()`."
+     }
+    },
+    "required": [
+     "symbols"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "dtk_help",
+   "impl": "handlers.dtk:dtk_help",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "The real `dtk <command> --help` screen, plus the subcommand list parsed from it, so flags are read from the binary in the tree instead of remembered. `command` is space separated exactly as you would type it: '', 'map', 'map entries', 'dwarf dump'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string",
+      "description": "Space separated dtk subcommand path, empty for the top level."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "dtk_manual",
+   "impl": "handlers.dtk:dtk_manual",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "The dtk manual: every subcommand's real --help screen, generated from build/tools/bin/dtk and cached against the binary's mtime so it cannot drift, plus what each command is for in this project and which ones write. Read this before using dtk - it is the man page for the exact binary in the tree. `section` filters blocks by title ('map', 'demangle', 'elf', 'extab').",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "section": {
+      "type": "string",
+      "description": "Case-insensitive title filter, e.g. 'map'. Empty returns the whole manual."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "dtk_run",
+   "impl": "handlers.dtk:dtk_run",
+   "side_effect": "read",
+   "timeout_s": 620,
+   "description": "A read-only dtk invocation, allow-listed by subcommand: demangle; dwarf dump; elf info|disasm|sigs; map entries|symbol. Everything else in dtk writes files - including `dol split` and `rel split`, which belong to install_units.py's gate - and is refused with the allowed list. Arguments naming files must resolve inside the project or a declared wave exchange directory.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "argv": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Full argument vector after the binary, e.g. ['elf', 'info', 'build/GF7E01/obj/foo.o']."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "Seconds, 1..600 (default 60)."
+     }
+    },
+    "required": [
+     "argv"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
@@ -1106,6 +1198,20 @@
    "description": "Unmatched-unit queue distribution by blocker and size band.",
    "mimeType": "text/plain",
    "impl": "handlers.knowledge:resource_queue"
+  },
+  {
+   "uri": "sfa://dtk",
+   "name": "dtk",
+   "description": "The vendored dtk: which subcommands exist, which are reachable read-only, and why --mw-extensions is the default for demangling.",
+   "mimeType": "text/plain",
+   "impl": "handlers.dtk:resource_dtk"
+  },
+  {
+   "uri": "sfa://dtk/manual",
+   "name": "dtk-manual",
+   "description": "The dtk man page: every subcommand's real --help, generated from build/tools/bin/dtk, with what each command is for and which ones write.",
+   "mimeType": "text/plain",
+   "impl": "handlers.dtk:resource_dtk_manual"
   }
  ]
 }

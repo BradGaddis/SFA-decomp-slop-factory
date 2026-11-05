@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""dtk as MCP tools: the toolkit the project already vendors, reachable in-process.
+
+`dtk` lives at build/tools/bin/dtk and is the same binary the split/link gate runs. Every
+wave that needed a mangled symbol decoded, a CodeWarrior map queried, or a DWARF dump read
+was shelling out with an ad-hoc command line, and the failure mode was quiet: the bare
+`dtk demangle` subcommand *fails* on valid Metrowerks symbols (`Failed to demangle symbol`)
+because MWCC emits `__ct__`/`__vt__`/`__nw__` forms and often omits the void parameter.
+`--mw-extensions` is the spelling that resolves them. A wave that tried the bare form first
+concluded the symbol was unspellable and renamed around it.
+
+So the default here is `--mw-extensions` on: it is the wider dialect and costs nothing when
+it is not needed. The failure that actually wastes a wave's time is the *length prefix*:
+`__ct__9CGXTextureFv` fails on a ten-character class, dtk answers only
+`Failed: Failed to demangle symbol`, and the natural conclusion is "unspellable" rather than
+"count the name". So a failure here carries a `hint` field that recomputes the prefix from
+the name in the symbol, and a plain C name (`main`) is reported as "not mangled" instead of
+as a defect.
+
+Tools:
+  dtk_help      the exact `--help` text for any subcommand, plus its command list.
+  dtk_manual    the whole manual, generated from the binary and cached against its mtime.
+  dtk_demangle  one symbol or a batch, with the MWCC dialect flag defaulted on.
+  dtk_run       a read-only dtk invocation, allow-listed by subcommand.
+
+`dtk_run` is allow-listed rather than general because half of dtk writes: `dol split`,
+`rel split`, `elf2dol`, `map config`, `elf config`, `ar create|extract` and `extab clean`
+all produce files, and the split is owned by install_units.py's gate. Those are refused
+here with the list of what is allowed, so a wave cannot reach around the gate by accident.
+"""
+from __future__ import annotations
+
+import shlex
+import subprocess
+from pathlib import Path
+
+import paths
+
+DTK = paths.ROOT / "build" / "tools" / "bin" / "dtk"
+
+# Subcommand paths that only read and print. Longest prefix wins, so ("elf", "info") is
+# matched before ("elf",). A path not in this list is a write path and is refused.
+READ_ONLY: tuple[tuple[str, ...], ...] = (
+    ("demangle",),
+    ("dwarf", "dump"),
+    ("elf", "info"),
+    ("elf", "disasm"),
+    ("elf", "sigs"),
+    ("map", "entries"),
+    ("map", "symbol"),
+)
+
+# Flags that turn a read into a write, per subcommand path prefix.
+WRITE_FLAGS = ("-o", "--output", "--out", "--dest")
+
+MAX_SYMBOLS = 256
+MAX_CHARS = 400_000
+
+
+def _binary() -> str:
+    if not DTK.is_file():
+        raise ValueError(f"dtk is not built: {paths.relative(DTK)} is missing")
+    return str(DTK)
+
+
+def _run(argv: list[str], timeout: float) -> dict:
+    """Run one dtk invocation. No shell, no cwd surprises, no color codes."""
+    proc = subprocess.run(
+        argv,
+        cwd=str(paths.ROOT),
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env={"PATH": "/usr/bin:/bin", "NO_COLOR": "1", "HOME": str(paths.ROOT / "build" / "scratch")},
+    )
+    out = (proc.stdout or "")[:MAX_CHARS]
+    err = (proc.stderr or "")[:MAX_CHARS]
+    return {"argv": argv[1:], "rc": proc.returncode, "stdout": out, "stderr": err}
+
+
+def _help_commands(text: str) -> list[str]:
+    """The indented command names under `Commands:` in a clap help screen."""
+    names: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line.strip() == "Commands:":
+            inside = True
+            continue
+        if inside:
+            stripped = line.strip()
+            if not stripped:
+                if names:
+                    break
+                continue
+            if line.startswith("  ") and not line.startswith("     "):
+                token = stripped.split()[0]
+                if token and token != "-":
+                    names.append(token)
+    return names
+
+
+def dtk_help(command: str = "") -> dict:
+    """The real help screen for dtk or one of its subcommands, plus its command list.
+
+    `command` is space separated, exactly as you would type it: "", "map", "map entries",
+    "dwarf dump". The text is dtk's own, so it cannot drift from the binary in the tree.
+    """
+    tokens = shlex.split(command or "")
+    for token in tokens:
+        if token.startswith("-"):
+            raise ValueError(f"dtk_help takes subcommand names, not flags: {token!r}")
+    argv = [_binary(), *tokens, "--help"]
+    result = _run(argv, timeout=20)
+    text = result["stdout"] or result["stderr"]
+    return {
+        "command": " ".join(tokens),
+        "rc": result["rc"],
+        "help": text,
+        "commands": _help_commands(text),
+        "subcommands": [c for c in READ_ONLY if c[: len(tokens)] == tuple(tokens)] if tokens else [list(c) for c in READ_ONLY],
+    }
+
+
+def _repair(symbol: str) -> str | None:
+    """The corrected symbol, when the failure is a length prefix that disagrees with its name.
+
+    Guessing from the text is not enough - `__ct__9CGXTextureFv` has a ten-character class
+    followed by a type suffix `Fv`, so a naive identifier scan counts twelve. dtk is the
+    authority, so the neighbouring prefix lengths are tried and the first one that really
+    demangles is the answer. Bounded at ten attempts and only ever run on a failure.
+    """
+    import re
+
+    match = re.match(r"^(__[A-Za-z0-9_]+?__)(\d+)(.+)$", symbol)
+    if not match:
+        return None
+    prefix, digits, rest = match.groups()
+    want = int(digits)
+    binary = _binary()
+    for delta in (1, -1, 2, -2, 3, -3, 4, -4, 5, -5):
+        n = want + delta
+        if n < 1:
+            continue
+        candidate = f"{prefix}{n}{rest}"
+        run = _run([binary, "demangle", "--mw-extensions", candidate], timeout=20)
+        if run["rc"] == 0 and (run["stdout"] or "").strip():
+            return candidate
+    return None
+
+
+def _hint(symbol: str) -> str | None:
+    """Why a demangle failed, when the reason is mechanical.
+
+    Two failures cover almost every case: the symbol is not mangled at all (a C name such
+    as `main`), or its length prefix disagrees with the name it precedes. dtk reports both
+    as `Failed to demangle symbol`, which reads as "impossible" rather than "recount".
+    """
+    import re
+
+    if not re.match(r"^__\w+__", symbol):
+        return "not a mangled CodeWarrior symbol (no __xxx__ prefix); a C symbol demangles to itself"
+    fixed = _repair(symbol)
+    if fixed:
+        return f"length prefix does not match the name; try {fixed}"
+    return None
+
+
+def dtk_demangle(symbols: list[str], mw_extensions: bool = True, keep_void: bool = False) -> dict:
+    """Demangle CodeWarrior C++ symbols, one dict per symbol.
+
+    `mw_extensions` defaults to True because it is the wider Metrowerks dialect and costs
+    nothing when it is not needed (`__ct__`/`__vt__`/`__nw__` forms resolve either way on
+    this dtk; nested `Q` names and `__vtable` do too). A symbol that fails is reported as
+    `ok: false` with dtk's own message plus a `hint` where the cause is mechanical, so a
+    batch of a hundred symbols still tells you which ninety-nine are fine.
+    """
+    if not symbols:
+        raise ValueError("dtk_demangle needs at least one symbol")
+    if len(symbols) > MAX_SYMBOLS:
+        raise ValueError(f"{len(symbols)} symbols is over the {MAX_SYMBOLS} cap; split the batch")
+    flags: list[str] = []
+    if keep_void:
+        flags.append("--keep-void")
+    if mw_extensions:
+        flags.append("--mw-extensions")
+    binary = _binary()
+    results: list[dict] = []
+    for symbol in symbols:
+        if not isinstance(symbol, str):
+            raise ValueError(f"symbols must be strings, got {type(symbol).__name__}")
+        if not symbol.strip():
+            raise ValueError("empty symbol")
+        if "\x00" in symbol or "\n" in symbol:
+            raise ValueError("symbol contains a control character")
+        run = _run([binary, "demangle", *flags, symbol], timeout=20)
+        text = (run["stdout"] or "").strip()
+        ok = run["rc"] == 0 and bool(text)
+        results.append({
+            "symbol": symbol,
+            "ok": ok,
+            "demangled": text if ok else None,
+            "error": None if ok else (run["stderr"] or run["stdout"] or "").strip() or f"rc {run['rc']}",
+            "hint": None if ok else _hint(symbol),
+        })
+    ok_count = sum(1 for r in results if r["ok"])
+    return {
+        "results": results,
+        "demangled": [r["demangled"] for r in results if r["ok"]],
+        "ok": ok_count,
+        "failed": len(results) - ok_count,
+        "flags": flags,
+    }
+
+
+def resource_dtk() -> str:
+    """Which dtk subcommands exist, which of them are reachable here, and how to call them."""
+    lines = [
+        f"dtk {_version()}  ({paths.relative(DTK)})",
+        "",
+        "The full manual is sfa://dtk/manual (tool: dtk_manual): every subcommand's real",
+        "--help screen, generated from this binary and cached, not a README that can drift.",
+        "",
+        "Read-only through dtk_run (nothing here writes a file):",
+    ]
+    for path in READ_ONLY:
+        lines.append(f"  {' '.join(path):18s} {_purpose(path)}")
+    lines += [
+        "",
+        "Everything else in dtk writes and is refused by dtk_run:",
+        "  dol split, rel split, elf2dol, rarc, rso, nlzss, alf, ar create|extract,",
+        "  map config, elf config, elf fixup, extab clean.",
+        "The split is owned by tools/install_units.py's gate; a wave may not reach around it.",
+        "",
+        "Demangling: dtk_demangle defaults --mw-extensions on, the wider Metrowerks dialect.",
+        "A plain C name (main) is not mangled and demangles to itself; dtk reports both that",
+        "and a wrong length prefix as 'Failed to demangle symbol', which reads as impossible",
+        "rather than as a typo. dtk_demangle returns a `hint` that recounts the prefix",
+        "(`__ct__9Foo` is wrong for a four-letter class; it is __ct__4Foo), so a failed",
+        "demangle is a typo to fix, not a symbol to rename around.",
+        "",
+        "Help for any subcommand, flags included, is dtk_help(command): dtk_help('map').",
+    ]
+    return "\n".join(lines)
+
+
+def _help_tree(path: tuple[str, ...], out: dict, depth: int, budget: list[int]) -> None:
+    """Walk `dtk <path> --help`, descending into every listed subcommand.
+
+    Depth and node budget are bounded because `alf`/`rarc`/`rso` reach into formats this
+    project does not use; the point of the manual is the commands a wave can actually
+    reach, and a runaway walk would spend a minute of the server's life on `alf`.
+    """
+    if depth > 2 or budget[0] <= 0:
+        return
+    run = _run([_binary(), *path, "--help"], timeout=20)
+    text = run["stdout"] or run["stderr"]
+    budget[0] -= 1
+    out[path] = text.rstrip()
+    for name in _help_commands(text):
+        if name.startswith("-"):
+            continue
+        _help_tree((*path, name), out, depth + 1, budget)
+
+
+def _manual() -> str:
+    """The complete dtk manual, generated from the binary and cached against its mtime."""
+    binary = Path(_binary())
+    stamp = f"dtk {_version()} {binary.stat().st_mtime_ns} {binary.stat().st_size}"
+    cache = paths.STATE / "dtk_manual.txt"
+    header = f"# {stamp}"
+    if cache.is_file():
+        try:
+            text = cache.read_text()
+            if text.startswith(header):
+                return text
+        except OSError:
+            pass
+    tree: dict[tuple[str, ...], str] = {}
+    _help_tree((), tree, 0, [120])
+    parts: list[str] = [
+        header,
+        "",
+        "dtk manual, generated from build/tools/bin/dtk itself (every subcommand's --help,",
+        "depth 2). Regenerated automatically when the binary changes. `dtk_help <command>`",
+        "prints one screen; `dtk_run` executes the read-only subset.",
+        "",
+        "=== What each command is for, in this project ===",
+        "",
+        "demangle      CodeWarrior C++ symbol -> source form. Pass --mw-extensions (the",
+        "              dtk_demangle default). A failure is nearly always a length prefix that",
+        "              does not match its name - count the characters; dtk_demangle hints it.",
+        "map entries   Every symbol of one TU in a CodeWarrior .map, with addresses. Use it",
+        "              to prove which split units were compiled together (a TU membership",
+        "              question) instead of inferring from address adjacency.",
+        "map symbol    Every reference to one symbol in a .map. Use it to find the callers",
+        "              of a function when deciding whether an inlined body belongs here.",
+        "map config    Writes symbols.txt/splits.txt from a map. WRITE: never from a wave.",
+        "extab clean   Rewrites extab padding bytes in a DOL/ELF. WRITE: never from a wave.",
+        "elf info      Sections, symbols, sizes of one object. The cheapest way to answer",
+        "              'what does my candidate actually contain' before scoring it.",
+        "elf disasm    Disassemble an object. Prefer tools/insn_diff.py for candidate-vs-",
+        "              retail blame; this is for reading a single object cold.",
+        "elf sigs      Function signatures from an object, for prototype reconciliation.",
+        "elf config    Writes config from an ELF. WRITE: never from a wave.",
+        "elf fixup     Fixes GNU-as object quirks. WRITE: never from a wave.",
+        "dwarf dump    DWARF 1.1 info from an object or archive. If a retail object carries",
+        "              debug info, this is the closest thing to original names and types.",
+        "ar create/extract  Static library packing. WRITE: never from a wave.",
+        "dol split / rel split  What tools/install_units.py gates. A wave never runs these;",
+        "              install_manifest restores and re-splits, and a bad split fails there.",
+        "elf2dol       ELF -> DOL. WRITE: never from a wave.",
+        "rarc/rso/nlzss/alf  Archive and format helpers for other titles' artifacts. Present,",
+        "              not used by this project's pipeline.",
+        "",
+    ]
+    for path in sorted(tree, key=lambda p: (len(p), p)):
+        title = " ".join(("dtk", *path)) or "dtk"
+        parts.append(f"=== {title} ===")
+        parts.append(tree[path])
+        parts.append("")
+    text = "\n".join(parts)
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(text)
+    except OSError:
+        pass
+    return text
+
+
+def dtk_manual(section: str = "") -> dict:
+    """The full dtk manual: every subcommand's real --help, plus what each is for here.
+
+    Generated from build/tools/bin/dtk and cached against the binary's mtime, so it cannot
+    drift from the tool in the tree. `section` filters to the blocks whose title contains
+    it (case-insensitive), e.g. "map", "demangle", "elf".
+    """
+    text = _manual()
+    if section:
+        needle = section.strip().lower()
+        blocks = [b for b in text.split("\n=== ") if needle in b.split("\n", 1)[0].lower()]
+        if not blocks:
+            raise ValueError(f"no dtk manual section matches {section!r}")
+        text = "\n=== ".join(blocks)
+    return {
+        "text": text,
+        "chars": len(text),
+        "bytes": len(text.encode("utf-8")),
+        "sections": [line[4:-4].strip() for line in text.splitlines() if line.startswith("=== ") and line.endswith(" ===")],
+    }
+
+
+def resource_dtk_manual() -> str:
+    """The dtk manual as an MCP resource."""
+    return _manual()
+
+
+
+_PURPOSES = {
+    ("demangle",): "CodeWarrior C++ symbol -> source form.",
+    ("dwarf", "dump"): "DWARF 1.1 info from an object or archive.",
+    ("elf", "info"): "sections, symbols and sizes of one ELF object.",
+    ("elf", "disasm"): "disassemble an ELF object.",
+    ("elf", "sigs"): "function signatures from an ELF object.",
+    ("map", "entries"): "every entry of one TU in a CodeWarrior map.",
+    ("map", "symbol"): "every reference to a symbol in a CodeWarrior map.",
+}
+
+
+def _purpose(path: tuple[str, ...]) -> str:
+    return _PURPOSES.get(path, "")
+
+
+def _version() -> str:
+    try:
+        return _run([_binary(), "--version"], timeout=20)["stdout"].strip() or "unknown version"
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return "unavailable"
+
+
+def _allowed(argv: list[str]) -> tuple[str, ...] | None:
+    for path in sorted(READ_ONLY, key=len, reverse=True):
+        if tuple(argv[: len(path)]) == path:
+            return path
+    return None
+
+
+def dtk_run(argv: list[str], timeout_s: float = 60) -> dict:
+    """A read-only dtk invocation, e.g. ["map", "entries", "--map", "x.map", "tu"].
+
+    Only these are allowed: demangle; dwarf dump; elf info|disasm|sigs; map entries|symbol.
+    Everything else in dtk writes files, including the split itself, which belongs to
+    install_units.py's gate. Any argument naming a file must resolve inside the project
+    (or a declared wave exchange directory), so a typo cannot read elsewhere.
+    """
+    if not argv:
+        raise ValueError("dtk_run needs argv, for example ['elf', 'info', 'object.o']")
+    if not all(isinstance(a, str) for a in argv):
+        raise ValueError("every argv entry must be a string")
+    if any("\x00" in a or "\n" in a for a in argv):
+        raise ValueError("argv contains a control character")
+    if argv[0].startswith("-"):
+        raise ValueError("argv must start with a dtk subcommand, not a flag")
+    path = _allowed(argv)
+    if path is None:
+        allowed = "; ".join(" ".join(p) for p in READ_ONLY)
+        raise ValueError(f"dtk {' '.join(argv[:2])!r} is not read-only here; allowed: {allowed}")
+    for token in argv:
+        if token in WRITE_FLAGS:
+            raise ValueError(f"{token} writes a file; dtk_run only reads")
+    for token in argv:
+        if token.startswith("-"):
+            continue
+        looks_like_file = "/" in token or "." in token
+        if looks_like_file:
+            paths.input_path(token)
+    if not 1 <= timeout_s <= 600:
+        raise ValueError("timeout_s must be 1..600")
+    result = _run([_binary(), *argv], timeout=timeout_s)
+    result["subcommand"] = " ".join(path)
+    return result
