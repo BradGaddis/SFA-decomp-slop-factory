@@ -12167,7 +12167,15 @@
   "-Cpp_exceptions",
   "off"
  ],
- "m4:fn_8_21CD4": "-O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off",
+ "m4:fn_8_21CD4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_242C8": [
   "-O4,p",
   "-sdata",
