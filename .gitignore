@@ -86,6 +86,21 @@ build.ninja
 scratch/cand/
 scratch/e1/out/
 scratch/analysis/out_e4/
+
+# Per-wave working trees. These are derived and must never be committed, but they
+# must also never live in /var/tmp: a wave's body, its 300 measured variants and the
+# one that was 5 words from exact are the most valuable artefacts in the project, and
+# /var/tmp is outside the tree, outside git, and gone on reboot. Convention:
+#
+#     scratch/work/<wave>/src/    candidate sources, one file per unit
+#     scratch/work/<wave>/man/    manifests submitted with integrate.py --submit
+#     scratch/work/<wave>/log/    run output
+#
+# `tools/scratch_index.py` indexes every source under scratch/work/ into the
+# `scratch_artifact` table so a later wave can start from the best existing body for
+# a unit instead of re-deriving it. That index is the point of the directory.
+scratch/work/
+scratch/work_legacy/
 .ninja_lock
 
 # Ghidra (installed tool, not source) and Java build output
