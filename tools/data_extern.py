@@ -118,11 +118,26 @@ def main(argv: list[str]) -> int:
                     help="SECTION=RETAIL_SYMBOL naming the symbol the block starts at")
     ap.add_argument("--sym", action="append", default=[],
                     help="LOCAL_NAME=RETAIL_SYMBOL for one object")
+    ap.add_argument("--all", action="store_true",
+                    help="undefine EVERY symbol defined in the named sections, each keeping "
+                         "its own name (a pool or block retail names exactly as mwcc did)")
     ap.add_argument("--check", action="store_true",
                     help="only run the structural self-check; change nothing")
     a = ap.parse_args(argv)
     path = Path(a.obj)
-    sections = dict(s.split("=", 1) for s in a.section)
+    # `--section NAME` (no `=SYMBOL`) is only meaningful with --all: every symbol in the
+    # section keeps its own name, so there is no block-start symbol to name.
+    sections = {}
+    for spec in a.section:
+        if "=" in spec:
+            k, v = spec.split("=", 1)
+        else:
+            if not a.all:
+                print(f"data_extern: --section {spec} needs =RETAIL_SYMBOL (or --all)",
+                      file=sys.stderr)
+                return 2
+            k, v = spec, ""
+        sections[k] = v
     symmap = dict(s.split("=", 1) for s in a.sym)
     o = Obj(path.read_bytes())
     secs = {o.name_of(s): s for s in o.sections()}
@@ -172,6 +187,18 @@ def main(argv: list[str]) -> int:
             # Every requested target was obsolete; this is a real (if uninteresting) answer,
             # not a failure. It is printed, so the caller can act on it.
             return 0
+    if a.all:
+        # A block of constants the carve already named correctly (`lbl_8038A9C8`, the
+        # `fake_tgmath` sqrt pools `_half$localstatic0$sqrtf__Ff`) needs no rename - only to
+        # stop being a definition. Naming each one in --sym by hand is the same operation with
+        # a maintenance cost: the pool names are compiler-mangled and change with the body.
+        for s in o.symbols():
+            if not s["name"] or s["shndx"] in (SHN_UNDEF, 0xFFF1, 0xFFF2) or s["shndx"] >= o.shnum:
+                continue
+            if s["name"].startswith("..."):
+                continue  # the block-start rename below owns this one
+            if o.name_of(o.sh(s["shndx"])) in sections:
+                symmap.setdefault(s["name"], s["name"])
     targets = {n: sections[n] for n in sections}
     if not targets:
         print(f"{path.name}: no --section given", file=sys.stderr)
@@ -184,10 +211,12 @@ def main(argv: list[str]) -> int:
         sec = o.name_of(o.sh(s["shndx"]))
         if sec not in targets:
             continue
-        if s["name"] in symmap:
-            assign[(s["i"], s["name"])] = symmap[s["name"]]
-        elif s["name"].startswith("..."):
+        # The compiler's section pseudo-symbol (`...sdata2.0`) is the base every offset
+        # folds into, so it takes the block-start name even when --all put it in symmap.
+        if s["name"].startswith("...") and targets[sec]:
             assign[(s["i"], s["name"])] = targets[sec]
+        elif s["name"] in symmap:
+            assign[(s["i"], s["name"])] = symmap[s["name"]]
     unused = sorted(set(symmap) - {name for _i, name in assign})
     if unused:
         defined = {s["name"] for s in o.symbols()
