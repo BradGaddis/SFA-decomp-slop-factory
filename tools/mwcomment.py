@@ -163,6 +163,87 @@ def resync(before: dict, path: Path) -> bool:
     return changed
 
 
+def misaligned(path: Path) -> list[int]:
+    """Record indices whose kind word contradicts the symbol now sitting on it.
+
+    The array is positional - record[i] belongs to symbol[i] - so a step that *deletes*
+    symbols (`objcopy --remove-section`, `--strip-symbol`) leaves it one record short of
+    describing itself: every record after the first deletion now sits on the wrong symbol.
+    The kind word is the tell. MWCC writes 0 for an undefined symbol, 1 for STT_FILE and
+    4 or 8 for a defined one, so an undefined symbol carrying 4/8, or a defined one
+    carrying 0/1, proves the array has slid.
+
+    mwldeppc believes the kind word. A private-pool record (kind 8, `.sdata2` double) that
+    has slid onto the unit's `.text` function makes the linker 8-align that object's
+    contribution: it inserts a four-byte pad before the function, moves every later
+    address, and rewrites the whole image (measured: main:fn_8015966C, whose `.text` was
+    byte-identical and whose `.text` sh_addralign was 4 in both objects).
+    """
+    got = records(path)
+    if got is None:
+        return []
+    _base, recs = got
+    bad = []
+    for i, sym in enumerate(symbols(path)):
+        if i >= len(recs):
+            break
+        want_defined = not (sym["undef"] or sym["type"] == "STT_FILE")
+        has_defined = recs[i][:4] not in (b"\0\0\0\0", b"\0\0\0\x01")
+        if want_defined != has_defined:
+            bad.append(i)
+    return bad
+
+
+def realign(before: dict, path: Path) -> bool:
+    """Rewrite `.comment` with exactly one record per symbol, carrying records across.
+
+    `before` is a `snapshot` taken *before* the step that removed symbols. A surviving
+    symbol is matched back to its old record by (name, section, value, size) and, failing
+    that (objcopy can drop a name to ""), by (section, value, size), so the 8-byte record
+    - kind word and flag word alike - is kept verbatim; only its *position* changes back
+    to the one the symbol table now demands. Deleted symbols simply lose their record.
+    """
+    from elftools.elf.elffile import ELFFile as _ELF
+    import subprocess
+    import tempfile
+
+    got = records(path)
+    if got is None or before.get("comment") is None:
+        return False
+    now = symbols(path)
+    old_syms = before["symbols"]
+    old_recs = before["comment"][1]
+    if len(old_syms) == len(now) and not misaligned(path):
+        return False
+    by_name = {(s["name"], s["sec"], s["value"], s["size"]): r
+               for s, r in zip(old_syms, old_recs)}
+    by_place = {(s["sec"], s["value"], s["size"]): r
+                for s, r in zip(old_syms, old_recs)}
+    header = b""
+    with open(path, "rb") as fh:
+        sec = _ELF(fh).get_section_by_name(".comment")
+        header = sec.data()[:COMMENT_HEADER_SIZE]
+    body = b""
+    for sym in now:
+        rec = (by_name.get((sym["name"], sym["sec"], sym["value"], sym["size"]))
+               or by_place.get((sym["sec"], sym["value"], sym["size"])))
+        if rec is None:
+            rec = kind(sym).to_bytes(4, "big") + b"\0" * (COMMENT_SYM_SIZE - 4)
+        body += rec
+    data = header + body
+    objcopy = Path(__file__).resolve().parents[1] / "build/tools/binutils/powerpc-eabi-objcopy"
+    with tempfile.TemporaryDirectory(dir=str(path.parent)) as td:
+        blob = Path(td) / "comment.bin"
+        blob.write_bytes(data)
+        out = Path(td) / "out.o"
+        proc = subprocess.run([str(objcopy), f"--update-section=.comment={blob}",
+                               str(path), str(out)], capture_output=True, text=True)
+        if proc.returncode:
+            raise SystemExit(f"mwcomment: realign {path.name}: {proc.stderr.strip()}")
+        path.write_bytes(out.read_bytes())
+    return True
+
+
 def audit(path: Path) -> list[int]:
     """Symbols defined in extab/extabindex whose record still carries the pool marker.
 

@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OBJCOPY = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-objcopy"
 READELF = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-readelf"
 
+sys.path.insert(0, str(ROOT / "tools"))
+import mwcomment  # noqa: E402
+
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
@@ -43,6 +46,7 @@ def main(argv: list[str]) -> int:
         return 0
     with tempfile.NamedTemporaryFile(delete=False, dir=str(obj.parent)) as tmp:
         out = tmp.name
+    snap = mwcomment.snapshot(obj)
     args = [str(OBJCOPY)]
     for n in drop:
         args += ["--remove-section", n]
@@ -52,6 +56,9 @@ def main(argv: list[str]) -> int:
         print(f"w_repair2_drop_sections: {proc.stderr.strip()}", file=sys.stderr)
         return 1
     Path(out).replace(obj)
+    if mwcomment.realign(snap, obj):
+        print(f"w_repair2_drop_sections: {obj.name}: .comment realigned to the "
+              f"{len(mwcomment.symbols(obj))}-symbol table")
     print(f"w_repair2_drop_sections: {obj.name}: removed {', '.join(drop)}")
     return 0
 
