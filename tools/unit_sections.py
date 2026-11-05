@@ -53,9 +53,46 @@ def compare(module: str, stem: str, cand: Path, retail: Path) -> list[str]:
     return diff
 
 
+def asm_blocks(source: str, unit: str) -> list[str]:
+    """asm blocks in the candidate that the allow-list does not name.
+
+    The installer refuses these (`asm block(s) [...] not allow-listed`) but this tool used to
+    report `sections match`, so a drain measured units as installable and the install then
+    rejected them for a reason the measurement never saw. `tu_c16` (8,860 B) and `OSContext`
+    (2,076 B) both looked installable and both carry hand-written asm. Report it here, first,
+    because it is a property of the source and outranks any section difference.
+    """
+    import json  # noqa: PLC0415
+    import re  # noqa: PLC0415
+    path = Path(source)
+    if not path.is_file():
+        return []
+    text = path.read_text(errors="replace")
+    found: list[str] = []
+    for m in re.finditer(r"^\s*(?:static\s+)?asm\s+void\s+(\w+)\s*\(", text, re.M):
+        if not re.match(r"^\s*//", text[text.rfind("\n", 0, m.start()) + 1:m.start()]):
+            found.append(m.group(1))
+    if re.search(r"^\s*(?:__asm|asm)\s*\{", text, re.M):
+        found.append("<asm{} block>")
+    if not found:
+        return []
+    allowed_cfg = ROOT / "config" / "GF7E01" / "asm_allowed.json"
+    try:
+        allowed = json.loads(allowed_cfg.read_text())
+    except (OSError, ValueError):
+        allowed = {}
+    names = set(allowed.get(unit, []) or allowed.get(unit.rpartition(":")[2], []))
+    return [name for name in found if name not in names]
+
+
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         post: str) -> int:
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    unlisted = asm_blocks(source, unit)
+    if unlisted:
+        print(f"{unit}: asm block(s) {unlisted} not allow-listed - not installable whatever "
+              f"the sections say")
+        return 1
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         print(f"{unit}: does not compile\n{(out.get('error') or '')[-800:]}")
