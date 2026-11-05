@@ -83,6 +83,12 @@ def asm_blocks(source: str, unit: str) -> list[str]:
     except (OSError, ValueError):
         allowed = {}
     names = set(allowed.get(unit, []) or allowed.get(unit.rpartition(":")[2], []))
+    # A "*" entry allow-lists every block in that unit. `faithful.py` has honoured this since it
+    # was written (`if "*" in names`); this function did not, so it refused units the installer
+    # and the tree report both accept. 34 units carry "*"; 23 of them have a source with an asm
+    # block, and every one of those measured "not installable" here while being installed work.
+    if "*" in names:
+        return []
     return [name for name in found if name not in names]
 
 

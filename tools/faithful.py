@@ -116,6 +116,12 @@ def main(argv: list[str]) -> int:
     if len(violations) != len(fresh):
         print(f"  ({len(violations) - len(fresh)} pre-existing blocks in matched units are reported, "
               f"not failed; triage them into config/GF7E01/asm_allowed.json)")
+    # This returned None, so `sys.exit(main(...))` exited 0 and `--strict` could not fail. The
+    # installer runs it as its faithfulness gate with check=True against that exit status, so the
+    # gate was decorative: a violation in an unmatched unit printed a line and the install went
+    # ahead. Only `fresh` (unmatched-unit) violations fail; pre-existing matched blocks are the
+    # documented ratchet and stay a report.
+    return 1 if fresh else 0
 
 
 if __name__ == "__main__":

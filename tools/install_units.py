@@ -80,13 +80,33 @@ def save(path: Path, data: dict) -> None:
     write_if_changed(path, json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
-def _with_module_flags(module: str, flags: list[str]) -> list[str]:
-    """Add the module's addressing model when the manifest did not choose one."""
+def _with_module_flags(module: str, flags) -> list[str]:
+    """Add the module's addressing model when the manifest did not choose one.
+
+    `flags` must be a LIST OF TOKENS. Manifests are written by every wave and two spellings
+    arrive: `["-O4,p"]` and `"-O4,p"`. `list("-O4,p")` is `['-','O','4',',','p']`, which is not
+    five flags - it is five single-character arguments, and MWCC rejects every one of them. Five
+    w_inl units were registered that way by a rejected install and could never compile:
+
+        auto_fn_8001D968_text, auto_fn_800ACDE8_text, fn_80194D08, fn_801952E4, fn_801A1B3C
+        -> ['-', 'O', '4', ',', 'p']
+
+    The whole batch then failed with `does not compile`, which reads like a body defect and was
+    actually a manifest serialisation difference. Split a string into whitespace-separated
+    tokens here, once, so no caller has to know which spelling a wave chose.
+    """
     import match as _M  # noqa: PLC0415
-    out = list(flags)
+    if isinstance(flags, str):
+        flags = flags.split()
+    out = []
+    for f in (flags or []):
+        if not isinstance(f, str):
+            raise TypeError(f"flag {f!r} is not a string")
+        out.extend(f.split())
     if any(f.startswith("-sdata") for f in out):
         return out
     return out + _M.default_flags(module)
+
 
 
 def stage(units: list[dict], check: bool) -> list[str]:
@@ -1539,9 +1559,20 @@ def gate(force_configure: bool = False) -> int:
     except SystemExit as exc:
         print(f"  report: skipped ({exc})", flush=True)
     p = timed("hash gate", [str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], 120)
-    if "FAILED" in p.stdout + p.stderr:
-        bad = [l for l in (p.stdout + p.stderr).splitlines() if "FAILED" in l]
-        raise SystemExit("FAILED: hash gate\n" + "\n".join(bad[:8]))
+    # The exit status is the gate. Grepping the text for "FAILED" is not: dtk reports a file it
+    # cannot open as `Failed: Failed to open file 'build/GF7E01/nope.dol'` followed by
+    # `WARNING: 1 computed checksum(s) did NOT match` and exits 1 - with no "FAILED" token
+    # anywhere. Measured: that output printed green through this check. A hash gate that cannot
+    # fail on a missing file is not a hash gate.
+    gate_out = (p.stdout or "") + (p.stderr or "")
+    gate_bad = (p.returncode != 0
+                or "FAILED" in gate_out
+                or "did NOT match" in gate_out
+                or "Failed:" in gate_out)
+    if gate_bad:
+        bad = [l for l in gate_out.splitlines()
+               if "FAILED" in l or "did NOT match" in l or "Failed:" in l]
+        raise SystemExit(f"FAILED: hash gate (rc={p.returncode})\n" + "\n".join(bad[:8]))
     timed("faithfulness", [sys.executable, "tools/faithful.py", "--strict"], 600, check=True)
     sync = timed("db sync", [sys.executable, "tools/db.py", "sync"], 180)
     if sync.returncode != 0:
