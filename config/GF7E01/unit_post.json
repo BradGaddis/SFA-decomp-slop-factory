@@ -218,7 +218,6 @@
  "mbg0:fn_19_61E0": "$python tools/pool_sym.py build/GF7E01/mbg0/src/fn_19_61E0.o",
  "mbg1:fn_20_61E0": "$python tools/pool_sym.py build/GF7E01/mbg1/src/fn_20_61E0.o",
  "mbg2:fn_21_6200": "$python tools/pool_sym.py build/GF7E01/mbg2/src/fn_21_6200.o",
- "tu_80159928": "$python tools/extab_rename.py build/GF7E01/src/tu_80159928.o @103=jumptable_8026A560 @144=jumptable_8026A654 @223=jumptable_8026A748 @219=lbl_8038AAB0 @221=lbl_8038AAB8 @286=lbl_8038AAC0 @287=lbl_8038AAC4 @288=lbl_8038AAC8 @289=lbl_8038AACC @290=lbl_8038AAD0 @291=lbl_8038AAD4",
  "tu_c16": "$python tools/w_autolink_extab.py build/GF7E01/src/tu_c16.o build/GF7E01/obj/tu_c16.o",
  "tu_c17_reverb_hi": "$python tools/extab_rename.py build/GF7E01/src/tu_c17_reverb_hi.o __AXFXAlloc=lbl_80385878 __AXFXFree=lbl_8038587C powf=fn_801FFF84",
  "tu_c17_reverb_std": "$python tools/extab_rename.py build/GF7E01/src/tu_c17_reverb_std.o __AXFXAlloc=lbl_80385878 __AXFXFree=lbl_8038587C powf=fn_801FFF84",
