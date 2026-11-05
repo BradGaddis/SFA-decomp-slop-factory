@@ -13493,7 +13493,15 @@
   "-Cpp_exceptions",
   "off"
  ],
- "m4:fn_8_44770": "-O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off",
+ "m4:fn_8_44770": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_44A20": [
   "-O4,p"
  ],
@@ -16963,7 +16971,11 @@
   "-opt",
   "nopropagation"
  ],
- "main:auto_fn_8001D968_text": "-O4,p",
+ "main:auto_fn_8001D968_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_8002B5B0_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -17062,7 +17074,11 @@
   "-Cpp_exceptions",
   "on"
  ],
- "main:auto_fn_800ACDE8_text": "-O4,p",
+ "main:auto_fn_800ACDE8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_800C972C_text": [
   "-O4,p",
   "-opt",
