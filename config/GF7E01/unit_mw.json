@@ -80,7 +80,7 @@
  "OSAlloc": "GC/1.2.5n",
  "OSArena": "GC/1.2.5n",
  "OSAudioSystem": "GC/1.2.5n",
- "OSContext": "GC/1.3",
+ "OSContext": "GC/1.2.5n",
  "OSDisableInterrupts": "GC/1.2.5n",
  "OSEnableInterrupts": "GC/1.0",
  "OSGetTick": "GC/1.3",

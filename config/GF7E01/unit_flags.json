@@ -330,9 +330,7 @@
   "-O4,p"
  ],
  "OSContext": [
-  "-O4,p",
-  "-opt",
-  "off"
+  "-O4,p"
  ],
  "OSMemory": [
   "-nodefaults",
@@ -20840,9 +20838,7 @@
   "on"
  ],
  "tu_c16": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "tu_c17_reverb_hi": [
   "-Iinclude",
