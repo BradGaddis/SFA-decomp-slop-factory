@@ -12073,13 +12073,29 @@
   "-sdata2",
   "0"
  ],
- "m4:fn_8_1946C": "-O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off",
+ "m4:fn_8_1946C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_1AC": [
   "-O4,p",
   "-Cpp_exceptions",
   "off"
  ],
- "m4:fn_8_1BE60": "-O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off",
+ "m4:fn_8_1BE60": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_1D68C": [
   "-O4,p",
   "-sdata",
