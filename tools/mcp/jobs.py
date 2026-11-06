@@ -145,19 +145,25 @@ def _result(directory: Path) -> dict | None:
 
 
 def _summary(result: dict | None) -> dict:
+    """The handler's own answer, not a fixed field list.
+
+    A whitelist of `best`/`ok`/`score.pct` is why a `lane_run` job reported `{}` while
+    result.json held the lane's whole output, and an `install_manifest` job reported `{}`
+    while result.json held its `rejected` list and return code. The caller could not learn
+    the answer of the tool it started. Lists are bounded by the handler itself; the job
+    record is the tool's answer and is returned as-is.
+    """
     if not result:
         return {}
     if not result.get("ok"):
         return {"error": result.get("error", "failed")}
-    data = result.get("result") or {}
-    best = data.get("best") if isinstance(data, dict) else None
-    out = {}
-    if isinstance(best, dict):
-        out["best"] = {k: best.get(k) for k in ("pct", "compiler", "opt") if k in best}
-    if isinstance(data, dict) and "ok" in data:
-        out["ok"] = data["ok"]
-    if isinstance(data, dict) and "score" in data and isinstance(data["score"], dict):
-        out["pct"] = data["score"].get("pct")
+    data = result.get("result")
+    out = dict(data) if isinstance(data, dict) else {"value": data}
+    # The captured stdout is the only place a lane's progress lines and tables live: the
+    # `log` file holds the supervisor's two lines, not the handler's output.
+    captured = result.get("stdout") or ""
+    if captured.strip():
+        out.setdefault("stdout", captured[-8000:])
     return out
 
 

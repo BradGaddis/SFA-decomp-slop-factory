@@ -30,12 +30,18 @@ def unit_brief(unit: str) -> dict:
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     screened = knowledge.screen(name, module)
+    row = resolved["row"] or {}
+    # A unit the split already counts as matched is not a candidate for a rebuild: the
+    # screening only asks whether a blocker rules it out, so an installed unit came back
+    # `candidate: true` next to a hint from a 9 % attempt, and a wave would redo it.
+    open_unit = row.get("status") != "matched"
     return {
         "unit": name,
         "module": module,
         "blocked": [{"kind": k, "why": w} for k, w in screened["blocked"]],
         "notes": [{"kind": k, "why": w} for k, w in screened["notes"]],
-        "candidate": not screened["blocked"],
+        "candidate": bool(open_unit and not screened["blocked"]),
+        "open": open_unit,
         "hint": knowledge.hint_get(name),
         "row": resolved["row"],
     }
@@ -245,6 +251,14 @@ def unit_build_flags(unit: str) -> dict:
         else:
             current = None
     cflags = " ".join(x for x in variables.get("cflags", []) if x)
+    bare, qualified = mw.get(name), mw.get(f"{module}:{name}")
+    # Two spellings are legal, and a unit can carry both with different values (48 do).
+    # The qualified key is the more specific fact, and configure.py reads the bare stem for
+    # a main unit - so a conflict is reported instead of silently preferring one.
+    registered = qualified or bare
+    conflict = None
+    if bare is not None and qualified is not None and bare != qualified:
+        conflict = {"bare": bare, "qualified": qualified}
     return {
         "unit": name,
         "module": module,
@@ -254,7 +268,8 @@ def unit_build_flags(unit: str) -> dict:
         # The per-unit recipe as registered, not a token-prefix guess over the build line:
         # the old filter emitted `-inline` and `-fp_contract` without their values and
         # `-O4,p` twice, so a wave that re-used it compiled a different command.
-        "registered_compiler": mw.get(name) or mw.get(f"{module}:{name}"),
+        "registered_compiler": registered,
+        "registration_conflict": conflict,
         "registered_flags": (uf.get(name) or uf.get(f"{module}:{name}") or None),
         "extra_flags_from_config": list(uf.get(name) or uf.get(f"{module}:{name}") or []),
         "postprocess": " ".join(variables.get("postprocess", [])),
@@ -291,10 +306,14 @@ def joined_score(units: list[str], source: str, compiler: str = "",
             import json as _json
             wj = _json.loads((conf / "unit_mw.json").read_text())
             fj = _json.loads((conf / "unit_flags.json").read_text())
-            comp = comp or wj.get(resolved[0]["unit"]) or "GC/1.3"
-            fl = fl or list(fj.get(resolved[0]["unit"]) or ["-O4,p"])
+            key = f"{module}:{resolved[0]['unit']}"
+            # The build's default is GC/2.6 (configure.py), and install_units' verify uses
+            # the same default. GC/1.3 here measured a joined run at a compiler the link
+            # would not use.
+            comp = comp or wj.get(key) or wj.get(resolved[0]["unit"]) or "GC/2.6"
+            fl = fl or list(fj.get(key) or fj.get(resolved[0]["unit"]) or ["-O4,p"])
         except Exception:
-            comp = comp or "GC/1.3"
+            comp = comp or "GC/2.6"
             fl = fl or ["-O4,p"]
     obj = _Path(tempfile.mkdtemp(prefix="joined-")) / "joined.o"
     ok, log = M.build(src, obj, comp, fl)
@@ -321,17 +340,23 @@ def joined_score(units: list[str], source: str, compiler: str = "",
                if ref_text[i * 4:i * 4 + 4] == cand_text[i * 4:i * 4 + 4])
     cand_rels = M.relocations(obj).get(".text", [])
     bad_rels = [f"want {a} got {b}" for a, b in zip(sorted(ref_rels), sorted(cand_rels)) if a != b]
+    reloc_equal = not bad_rels and len(ref_rels) == len(cand_rels)
+    size_match = len(ref_text) == len(cand_text)
+    # `ok` is the joined run's acceptance bar. It used to be the literal True for any source
+    # that compiled, so a 12-byte stub scored `ok: true` at text_pct 0 against a 2272-byte
+    # run - the one field a join wave checks before submitting.
+    ok = bool(size_match and words and same == words and reloc_equal)
     return {
-        "ok": True,
+        "ok": ok,
         "module": module,
         "run": per_unit,
         "reference_bytes": len(ref_text),
         "candidate_bytes": len(cand_text),
-        "size_match": len(ref_text) == len(cand_text),
+        "size_match": size_match,
         "words_equal": same,
         "words": words,
         "text_pct": round(100.0 * same / words, 2) if words else 0.0,
-        "relocations_equal": not bad_rels and len(ref_rels) == len(cand_rels),
+        "relocations_equal": reloc_equal,
         "relocation_deltas": bad_rels[:limit],
         "candidate": paths.relative(obj) if str(obj).startswith(str(paths.ROOT)) else str(obj),
     }
@@ -362,8 +387,15 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     result["compiler"] = out["compiler"]
     result["flags"] = out["flags"]
     result["post"] = out["post"]
+    result["post_ok"] = out.get("post_ok")
     result["pct"] = out["score"].get("pct")
     result["reloc_equal"] = out["score"].get("reloc_equal")
+    # `installable` is the verdict, so it has to include the chain that was supposed to make
+    # the object exact. A failed manifest post left `installable: true` beside a body the
+    # post was meant to repair, which is a green light for the wrong object.
+    if not out.get("post_ok", True):
+        result["installable"] = False
+        result["post_log"] = out.get("post_log", "")
     return result
 
 
@@ -420,8 +452,16 @@ def unit_sections(unit: str, source: str, compiler: str | None = None,
         elif av[2] != bv[2]:
             diff.append(f"{key} contents differ")
     score = out.get("score") or {}
+    post_ok = bool(out.get("post_ok", True))
+    # `ok` is the acceptance bar, so a failed manifest post cannot leave it green: the post
+    # is the step that makes some units exact, and scoring the object without it measured a
+    # different object than an install would build (match_score already folded post_ok in).
+    verdict = "sections match" if not diff else "; ".join(diff[:4])
+    if not post_ok:
+        verdict = "post chain failed: " + (out.get("post_log") or "").strip()[-300:]
     return {"unit": name, "module": module, "built": True,
-            "pct": score.get("pct"), "ok": score.get("ok"),
+            "pct": score.get("pct"), "ok": bool(score.get("ok")) and post_ok,
+            "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,
-            "verdict": "sections match" if not diff else "; ".join(diff[:4])}
+            "verdict": verdict}

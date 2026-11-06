@@ -197,6 +197,11 @@ def tu_census(module: str = "") -> dict:
             "SELECT cluster, module, units, unmatched, unmatched_bytes, text_bytes, "
             "extab_edges, pool_edges, jt_edges FROM tu_cluster"
         ))
+        # tu_cluster is a snapshot (`tu_join.py --rebuild`). Returning its `unmatched`
+        # answered with work that had already installed, so the same cluster could appear
+        # here as open and in tu_members as matched. Recompute from the live unit table.
+        live = {f"{r['module']}:{r['name']}": (r["status"], r["text_size"])
+                for r in conn.execute("SELECT module, name, status, text_size FROM unit")}
     finally:
         conn.close()
     clusters = []
@@ -204,14 +209,18 @@ def tu_census(module: str = "") -> dict:
         if module and row["module"] != module:
             continue
         members = _cluster_members(row["units"])
-        if len(members) < 2 or row["unmatched"] <= 0:
+        if len(members) < 2:
+            continue
+        open_members = [m for m in members
+                        if m in live and live[m][0] != "matched"]
+        if not open_members:
             continue
         clusters.append({
             "cluster": row["cluster"],
             "module": row["module"],
             "members": len(members),
-            "open_members": row["unmatched"],
-            "bytes": row["unmatched_bytes"],
+            "open_members": len(open_members),
+            "bytes": sum(live[m][1] or 0 for m in open_members),
             "text_bytes": row["text_bytes"],
             "extab": row["extab_edges"] > 0,
             "extab_edges": row["extab_edges"],
@@ -227,7 +236,8 @@ def tu_census(module: str = "") -> dict:
         "with_extab": sum(1 for c in clusters if c["extab"]),
         "rows": clusters,
         "note": "clusters with more than one member and at least one unmatched member; "
-                "bytes are the open members' text_size",
+                "open counts and bytes are recomputed from the live unit table, not the "
+                "tu_cluster snapshot",
     }
 
 
@@ -261,22 +271,30 @@ def tu_members(unit: str) -> dict:
     out_members = []
     for member in members:
         mem_module, _, mem_name = member.rpartition(":")
-        info = status.get(member) or {}
+        info = status.get(member)
+        known = info is not None
         out_members.append({
             "unit": member,
             "module": mem_module or "main",
             "name": mem_name,
-            "status": info.get("status"),
-            "text_size": info.get("text_size"),
-            "open": (info.get("status") or "asm") != "matched",
+            "status": info.get("status") if info else None,
+            "text_size": info.get("text_size") if info else None,
+            "known": known,
+            # A cluster lists address ranges, so a member need not be a split unit at all.
+            # Treating an unknown member as open (`status or 'asm'`) invented work: one
+            # cluster reported open_members 2 while its only unit was matched and the other
+            # member was not a unit. Unknown is not open.
+            "open": bool(known and info.get("status") != "matched"),
         })
+    live_open = sum(1 for m in out_members if m["open"])
     return {
         "unit": label,
         "module": module,
         "found": True,
         "cluster": row["cluster"],
         "member_count": len(members),
-        "open_members": row["unmatched"],
+        "open_members": live_open,
+        "snapshot_open_members": row["unmatched"],
         "text_bytes": row["text_bytes"],
         "extab": row["extab_edges"] > 0,
         "members": out_members,

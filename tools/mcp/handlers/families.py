@@ -34,7 +34,13 @@ def _shape(obj) -> str:
 
 def family_scan(module: str = "", min_size: int = 0, max_size: int = 1 << 20,
                 min_members: int = 2, limit: int = 40) -> dict:
-    """Unmatched units grouped by identical size and instruction skeleton."""
+    """Unmatched units grouped by identical size and instruction skeleton.
+
+    The key is (size, opcode sequence) WITHOUT the module: the same library body is often
+    duplicated into every REL, and one source spelling closes those copies together. Each
+    family carries its `modules` list so a caller can gate a cross-module family before
+    trusting that one spelling reproduces all of it.
+    """
     conn = db.connect()
     db.init(conn)
     rows = conn.execute(
@@ -48,7 +54,8 @@ def family_scan(module: str = "", min_size: int = 0, max_size: int = 1 << 20,
             continue
         groups[(size, _shape(retail))].append(
             {"unit": unit, "module": mod, "bytes": size, "blocker": blocker})
-    families = [{"members": v, "bytes": k[0], "size_each": k[0], "count": len(v)}
+    families = [{"members": v, "bytes": k[0], "size_each": k[0], "count": len(v),
+                 "modules": sorted({m["module"] for m in v})}
                 for k, v in groups.items() if len(v) >= min_members]
     families.sort(key=lambda f: (f["count"] * f["size_each"], f["count"]), reverse=True)
     for fam in families:

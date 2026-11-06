@@ -43,6 +43,10 @@ def knowledge_screen(unit: str) -> dict:
 
 
 def _queue_rows(conn, blocker, band, module, limit, band_min=None):
+    if limit < 1:
+        # SQLite reads LIMIT -1 as unlimited: a wave that computed a negative limit got the
+        # whole 2,757-row queue in one answer instead of the 40 (or zero) it asked for.
+        raise ValueError(f"limit must be at least 1, got {limit} (the default is 40)")
     conn.execute(workqueue.SCHEMA)
     query = "SELECT * FROM queue WHERE 1=1"
     params: list = []
@@ -147,10 +151,18 @@ def workqueue_summary() -> dict:
     elif covered < total:
         note += (f" The measured census covers {covered} of {total} open units; the rest are "
                  f"unmeasured, not blocked.")
+    # The rollup is a snapshot: it still holds rows for units that installed since it ran.
+    # Reporting that raw count as `measured_units` next to class totals that join the live
+    # queue is an unexplained gap (2,804 vs 2,757), so the covered count is `measured_units`
+    # and the raw snapshot size is named for what it is.
+    if by_measured and measured_rows > covered:
+        note += (f" The snapshot holds {measured_rows} rows; {measured_rows - covered} of them "
+                 f"belong to units that are no longer open and are not counted here.")
     return {"by_blocker": by_blocker, "by_band": by_band,
             "by_measured_class": by_measured,
             "total": total,
-            "measured_units": measured_rows,
+            "measured_units": covered,
+            "measured_snapshot_rows": measured_rows,
             "measured_ts": measured_ts,
             "note": note}
 

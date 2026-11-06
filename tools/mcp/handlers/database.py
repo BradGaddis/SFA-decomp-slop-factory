@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 
 import db
 
@@ -55,14 +56,26 @@ def db_query(sql: str, limit: int = 200) -> dict:
     statement = sql.strip().rstrip(";")
     if not READ_ONLY.match(statement):
         raise ValueError("read-only tool: the statement must start with SELECT or WITH")
-    if FORBIDDEN.search(_without_literals(statement)):
+    # The scalar function replace(x, a, b) is a read. The statement has already been required
+    # to start with SELECT/WITH, so a `replace` followed by `(` cannot be a write statement;
+    # blanking it before the keyword scan is what lets a normal analysis query through.
+    scanned = re.sub(r"\breplace\s*\(", " ", _without_literals(statement), flags=re.IGNORECASE)
+    if FORBIDDEN.search(scanned):
         raise ValueError("read-only tool: write/DDL keywords are not allowed")
     if limit < 1 or limit > 5000:
         raise ValueError("limit must be between 1 and 5000")
     conn = db.connect()
     db.init(conn)
     conn.execute("PRAGMA query_only=1")
-    cur = conn.execute(statement)
+    try:
+        cur = conn.execute(statement)
+    except sqlite3.Error as exc:
+        # A wrong column or table is a normal query mistake, not a server fault: raising it
+        # as a bare sqlite3.OperationalError sent the whole Python traceback (with absolute
+        # paths) back as the tool error, while every other bad argument is one clean line.
+        tables = ", ".join(sorted(t[0] for t in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")))
+        raise ValueError(f"{exc}; available tables: {tables}") from None
     if cur.description is None:
         raise ValueError("statement returned no columns")
     columns = [d[0] for d in cur.description]

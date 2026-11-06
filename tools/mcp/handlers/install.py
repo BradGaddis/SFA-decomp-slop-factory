@@ -64,14 +64,36 @@ def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
     if limit:
         cmd += ["--limit", str(limit)]
     rc, out = _run(cmd)
-    installed = [line for line in out.splitlines() if "installed" in line]
-    dropped = [line.strip() for line in out.splitlines() if line.strip().startswith("drop ")]
+    lines = out.splitlines()
+    installed = [line for line in lines if "installed" in line]
+    # A refusal is either a per-unit `drop ...` line or one indented reason under the
+    # pre-flight's `cannot install:` header. Matching only `drop ` reported `rejected: []`
+    # beside `returncode: 1` and left the reason (a missing source, a symbol it does not
+    # define) in log_tail, so a wave saw "nothing rejected" for a manifest nothing installed.
+    rejected = [line.strip() for line in lines
+                if line.strip().startswith(("drop ", "reject "))]
+    in_preflight = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped == "cannot install:":
+            in_preflight = True
+            continue
+        if in_preflight:
+            if line.startswith(("  ", "\t")) and stripped:
+                rejected.append(stripped)
+            else:
+                in_preflight = False
+    summary = installed[-1].strip() if installed else ""
+    if not summary:
+        ready = [line for line in lines if "unit(s) ready" in line]
+        summary = ready[-1].strip() if ready else ""
     return {
         "manifest": paths.relative(path),
         "entries": len(entries),
         "returncode": rc,
-        "summary": installed[-1].strip() if installed else "",
-        "rejected": dropped,
+        "ok": rc == 0 and not rejected,
+        "summary": summary,
+        "rejected": rejected,
         "log_tail": out.splitlines()[-40:],
     }
 
