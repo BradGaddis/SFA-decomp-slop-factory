@@ -64,7 +64,47 @@ SP_DECL = re.compile(r"^[ \t]*extern[ \t]+u32[ \t]+sp;[ \t]*\n", re.M)
 # `u32 name;` / `s32 name;` / `s16 name;` ... inside a function body (not a prototype).
 INT_DECL = re.compile(
     r"^([ \t]*)(u8|u16|u32|s8|s16|s32|int|u64|s64)[ \t]+(\w+)[ \t]*;[ \t]*$", re.M)
+# `void *p;` that is then *dereferenced* is not C: `*p` has type `void`, so `*p = x` is
+# "illegal implicit conversion from 'A' to 'void'".  m2c types a pointer it could not resolve
+# as `void *`; a byte pointer reproduces every access it made with it.
+VOIDP_DECL = re.compile(r"^([ \t]*)void[ \t]*\*[ \t]*(\w+)[ \t]*;[ \t]*$", re.M)
 IDENT = r"[A-Za-z_]\w*"
+
+# Characters that, immediately before a `*` (ignoring spaces), put it in unary position:
+# after an operator, an opening bracket, a separator, or the start of a statement.
+_UNARY_BEFORE = set("=(,;!&|+-<>?:{}[*/%~^")
+_KEYWORDS = ("return", "case", "sizeof")
+
+
+def _is_deref(body: str, pos: int) -> bool:
+    """Is the `*` at `pos` a unary dereference rather than multiplication?
+
+    Deciding by the nearest preceding *token* is the only correct rule: `(a + 3) * p` and
+    `f(*p)` differ by one character, and a regular expression that only looks one character
+    behind the `*` sees the space in both.
+    """
+    j = pos - 1
+    while j >= 0 and body[j] in " \t":
+        j -= 1
+    if j < 0 or body[j] in _UNARY_BEFORE:
+        return True
+    if body[j].isalnum() or body[j] in '_)]"\'':
+        # `return *p` ends in a word character but is a unary context.
+        k = j
+        while k >= 0 and (body[k].isalnum() or body[k] == "_"):
+            k -= 1
+        return body[k + 1:j + 1] in _KEYWORDS
+    return True
+
+
+def _deref_uses(body: str, name: str) -> bool:
+    """Does the body read `*name` or `name[` as a dereference of `name`?"""
+    for m in re.finditer(rf"\*[ \t]*{re.escape(name)}\b", body):
+        if _is_deref(body, m.start()):
+            return True
+    for m in re.finditer(rf"(?<![\w.>]){re.escape(name)}[ \t]*\[", body):
+        return True
+    return False
 
 
 def _retype_dereferenced_ints(text: str) -> tuple[str, int]:
@@ -83,14 +123,25 @@ def _retype_dereferenced_ints(text: str) -> tuple[str, int]:
         nonlocal changed
         indent, _typ, name = m.group(1), m.group(2), m.group(3)
         body = text[m.end():]
-        used = re.search(rf"(?<![\w.>])\*[ \t]*{re.escape(name)}\b"
-                         rf"|(?<![\w.>]){re.escape(name)}[ \t]*\[", body)
-        if not used:
+        if not _deref_uses(body, name):
             return m.group(0)
         changed += 1
         return f"{indent}u8 *{name};"
 
-    return INT_DECL.sub(decl, text), changed
+    text, int_changed = INT_DECL.sub(decl, text), changed
+    void_changed = 0
+
+    def vdecl(m: re.Match) -> str:
+        nonlocal void_changed
+        indent, name = m.group(1), m.group(2)
+        body = text[m.end():]
+        if not _deref_uses(body, name):
+            return m.group(0)
+        void_changed += 1
+        return f"{indent}u8 *{name};"
+
+    text = VOIDP_DECL.sub(vdecl, text)
+    return text, int_changed + void_changed
 
 
 def clean(text: str) -> tuple[str, dict[str, int]]:

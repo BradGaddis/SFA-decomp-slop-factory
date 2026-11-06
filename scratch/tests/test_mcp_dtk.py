@@ -186,12 +186,15 @@ CHECKS = (
     _resource_lists_the_boundary,
 )
 
-for fn in CHECKS:
-    check(fn.__name__.lstrip("_"), fn)
+def _wrap(fn):
+    def check():
+        fn()
+    check.__name__ = "check_" + fn.__name__.lstrip("_")
+    return check
 
-if failures:
-    print(f"\n{len(failures)} failed")
-    for line in failures:
-        print(f"  {line}")
-    raise SystemExit(1)
-print("\nall dtk checks passed")
+
+# `scratch/tests/run.py` discovers `check_*` callables; the cases below were written as a
+# standalone script that ran at import time and raised SystemExit, so the runner counted the
+# whole file as "no check_* case" and the dtk contract had no regression gate at all.
+for _fn in CHECKS:
+    globals()["check_" + _fn.__name__.lstrip("_")] = _wrap(_fn)

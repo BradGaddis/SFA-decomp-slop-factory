@@ -88,10 +88,11 @@ def main(argv: list[str]) -> int:
             failed_compile += 1
             M.record({"unit": unit, "module": module, "pct": 0.0, "ok": False,
                       "why": "compile: " + log.strip().splitlines()[-1][:120]
-                      if log.strip() else "compile failed"}, "sweep", args.compiler)
+                      if log.strip() else "compile failed"}, "sweep", args.compiler,
+                     source=cpath, compiler=args.compiler)
             continue
         r = M.score(module, unit, obj)
-        M.record(r, "sweep", args.compiler)
+        M.record(r, "sweep", args.compiler, source=cpath, compiler=args.compiler)
         used_compiler = args.compiler
         if not r["ok"] and args.compiler_sweep:
             # The source compiled; the remaining difference may be a toolchain
@@ -111,7 +112,8 @@ def main(argv: list[str]) -> int:
                     used_compiler = ver
                 if r2["ok"]:
                     break
-            M.record(r, "sweep-compiler", used_compiler)
+            M.record(r, "sweep-compiler", used_compiler, source=cpath,
+                     compiler=used_compiler)
         if r["ok"]:
             matched += 1
             matched_bytes += row["text_size"]

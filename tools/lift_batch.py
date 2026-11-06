@@ -11,7 +11,17 @@ cheaper way to find out which ones than to try. This runs the whole loop unatten
 
 Everything that passes is written to a manifest in the form tools/install_units.py expects.
 Every attempt is recorded, so the yield per band and per blocker is a number rather than a
-guess.
+guess. Every body that is not exact is stored in `w_cand_src` with its recipe and score, so
+the next wave starts from the draft instead of re-lifting it.
+
+Two mechanical rules are load-bearing and live here, not in a wave's notes:
+
+* a worker compiles in its own `MWCC_TMP`; without it all workers serialise on
+  `tools/.wibo.lock` and a 300-unit band costs hours;
+* an extab unit is written as `.cp` with `extern "C"` linkage, because a plain C compile
+  cannot create `.extab`/`.extabindex` for every compiler version, while C++ mangles the
+  symbol unless the definition is `extern "C"`. A `.c` fallback is measured too: C mode plus
+  `-Cpp_exceptions on` emits the same tables on 6 of the 7 compilers in the matrix.
 
     python3 tools/lift_batch.py --band 256 --limit 200
     python3 tools/lift_batch.py --module m8 --limit 100 --jobs 8
@@ -20,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -49,66 +60,112 @@ FLAGSETS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"], ["-O3,s"],
              "-func_align", "8"]]
 
 
+def _init(tmp_root: str) -> None:
+    """Per-worker compiler scratch directory.
+
+    `match.build` documents `MWCC_TMP` as the switch that removes the shared
+    `tools/.wibo.lock`: wibo's temp-name collision is why the default is serialised. The
+    ProcessPool workers never set it, so eight workers took the lock one at a time.
+    """
+    os.makedirs(tmp_root, exist_ok=True)
+    os.environ["MWCC_TMP"] = tmp_root
+
+
+def _retarget(obj: Path, retail: Path) -> None:
+    for tool in ("jumptable_sym.py", "pool_sym.py"):
+        t = ROOT / "tools" / tool
+        if t.is_file():
+            import subprocess  # noqa: PLC0415
+            subprocess.run([sys.executable, str(t), str(obj), str(retail)],
+                           capture_output=True, check=False)
+
+
+def _variants(module: str, unit: str, out: Path, stem: str,
+              text: str) -> list[Path]:
+    """The source spellings to measure: `.cp` (extern "C") first for extab units, then `.c`.
+
+    The `.c` body is not just a fallback for a compiler that refuses C++: C mode with
+    `-Cpp_exceptions on` produces the same extab tables on 6 of the 7 compilers here, and it
+    cannot mangle the symbol.
+    """
+    cpath = out / f"{stem}.c"
+    cpath.write_text(text)
+    if M.source_suffix(module, unit) != ".cp":
+        return [cpath]
+    cpp = out / f"{stem}.cp"
+    cpp.write_text(M.wrap_cpp_linkage(text))
+    return [cpp, cpath]
+
+
 def one(job: tuple[str, str]) -> dict | None:
     module, unit = job
     OUT.mkdir(parents=True, exist_ok=True)
     stem = f"{module}__{unit}"
-    src = OUT / f"{stem}.c"
+    raw = OUT / f"{stem}.raw.c"
     try:
-        lifted = M.lift(module, unit, src)
+        M.lift(module, unit, raw)
     except Exception:
         return None
-    if not Path(lifted).is_file():
+    if not raw.is_file():
         return None
-    text = Path(lifted).read_text()
-    variants = [text]
-    if not M.build(src, OUT / f"{stem}.o", "GC/1.3", ["-O4,p"])[0]:
+    text = raw.read_text()
+    obj = OUT / f"{stem}.o"
+    paths = M.unit_paths(module, unit)
+    retail = paths["retail"]
+    sources = _variants(module, unit, OUT, stem, text)
+    compiled = any(M.build_like_install(src, obj, "GC/1.3", ["-O4,p"], retail)[0]
+                   for src in sources)
+    if not compiled:
         try:
             fixed = M.autofix_compile(text)
         except Exception:
             fixed = None
-        if fixed:
-            src.write_text(fixed)
-            variants.append(fixed)
-        else:
+        if not fixed:
             return None
-    obj = OUT / f"{stem}.o"
+        sources = _variants(module, unit, OUT, stem, fixed)
+    best: dict | None = None
+    best_src: Path | None = None
     # Not every lift can be exact, but the best-scoring compiler/flag pair is still worth
     # keeping: it is the draft the next wave starts from, and it tells that wave where the
     # body already agrees instead of re-deriving it.
-    best: dict | None = None
-    for comp in COMPILERS:
-        for flags in FLAGSETS:
-            ok, _log = M.build(src, obj, comp, flags)
-            if not ok:
-                continue
-            for tool in ("jumptable_sym.py", "pool_sym.py"):
-                t = ROOT / "tools" / tool
-                if t.is_file():
-                    import subprocess
-                    subprocess.run([sys.executable, str(t), str(obj),
-                                    str(M.unit_paths(module, unit)["retail"])],
-                                   capture_output=True, check=False)
-            r = M.score(module, unit, obj)
-            pct = r.get("pct") or 0.0
-            if best is None or pct > best["pct"]:
-                best = {"unit": f"{module}:{unit}" if module != "main" else unit,
-                        "pct": pct, "compiler": comp, "flags": flags,
-                        "first_diff": r.get("first_diff"),
-                        "extra_sections": r.get("extra_sections") or [],
-                        "reloc_equal": bool(r.get("reloc_equal")),
-                        "src": str(src)}
-            if pct == 100.0 and r.get("reloc_equal") and not r.get("extra_sections"):
-                keep = OUT / f"{stem}__{comp.replace('/', '_')}_{'_'.join(flags)}.c"
-                keep.write_text(src.read_text())
-                return {"unit": f"{module}:{unit}" if module != "main" else unit,
-                        "src": str(keep), "compiler": comp, "flags": flags,
-                        "exact": True, "pct": 100.0}
-    if best is not None:
-        keep = OUT / f"{stem}__best.c"
-        keep.write_text(src.read_text())
+    for src in sources:
+        for comp in COMPILERS:
+            for flags in FLAGSETS:
+                ok, _log, used = M.build_like_install(src, obj, comp, flags, retail)
+                if not ok:
+                    continue
+                _retarget(obj, retail)
+                r = M.score(module, unit, obj, retail)
+                pct = r.get("pct") or 0.0
+                if best is None or pct > best["pct"]:
+                    best = {"unit": f"{module}:{unit}" if module != "main" else unit,
+                            "pct": pct, "compiler": comp, "flags": used,
+                            "first_diff": r.get("first_diff"),
+                            "extra_sections": r.get("extra_sections") or [],
+                            "reloc_equal": bool(r.get("reloc_equal")),
+                            "src": str(src), "suffix": src.suffix}
+                    best_src = src
+                if pct == 100.0 and r.get("reloc_equal") and not r.get("extra_sections"):
+                    keep = OUT / f"{stem}__{comp.replace('/', '_')}_{'_'.join(flags)}{src.suffix}"
+                    keep.write_text(src.read_text())
+                    _store(module, unit, keep, comp, used, 100.0)
+                    return {"unit": f"{module}:{unit}" if module != "main" else unit,
+                            "src": str(keep), "compiler": comp, "flags": used,
+                            "exact": True, "pct": 100.0}
+    if best is not None and best_src is not None:
+        keep = OUT / f"{stem}__best{best_src.suffix}"
+        keep.write_text(best_src.read_text())
         best["src"] = str(keep)
+        _store(module, unit, keep, best["compiler"], best["flags"], best["pct"])
     return best
+
+
+def _store(module: str, unit: str, src: Path, compiler: str, flags, pct: float) -> None:
+    try:
+        import cand_store  # noqa: PLC0415
+        cand_store.save(unit, src, compiler, flags, pct, module=module)
+    except Exception as exc:  # noqa: BLE001 - persistence must not lose an exact unit
+        print(f"lift_batch: {unit}: candidate not stored ({exc})", file=sys.stderr)
 
 
 def main(argv: list[str]) -> int:
@@ -120,25 +177,35 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--module")
     ap.add_argument("--limit", type=int, default=50)
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--tmp", default=str(OUT / "tmp"),
+                    help="per-worker MWCC_TMP root (default: alongside the objects)")
     ap.add_argument("--manifest", default=str(OUT / "manifest.json"))
     ap.add_argument("--best", default=str(OUT / "best.json"),
                     help="best non-exact drafts, ranked, for the next wave to hand-finish")
     args = ap.parse_args(argv)
     conn = sqlite3.connect(DB)
-    q = "SELECT module, unit FROM queue WHERE blocker = ? AND band <= ? AND bytes >= ?"
+    # A queue row survives an install (the installer owns status), so a read that trusts it
+    # spends the wave's budget on units that are already done. Exclude them at the source.
+    q = ("SELECT q.module, q.unit FROM queue q"
+         " WHERE q.blocker = ? AND q.band <= ? AND q.bytes >= ?"
+         "   AND NOT EXISTS (SELECT 1 FROM unit u"
+         "                    WHERE u.module = q.module AND u.name = q.unit"
+         "                      AND u.status = 'matched')")
     params: list = [args.blocker, args.band, args.band_min]
     if args.module:
-        q += " AND module = ?"
+        q += " AND q.module = ?"
         params.append(args.module)
-    q += " ORDER BY bytes ASC LIMIT ?"
+    q += " ORDER BY q.bytes ASC LIMIT ?"
     params.append(args.limit)
     jobs = conn.execute(q, params).fetchall()
     if not jobs:
         print("empty work list")
         return 0
+    Path(args.tmp).mkdir(parents=True, exist_ok=True)
     hits: list[dict] = []
     near: list[dict] = []
-    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+    with ProcessPoolExecutor(max_workers=args.jobs, initializer=_init,
+                             initargs=(args.tmp,)) as pool:
         for res in pool.map(one, jobs, chunksize=1):
             if not res:
                 continue

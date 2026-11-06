@@ -57,7 +57,17 @@ def score_one(entry: dict, compilers: list[str], flaglines: list[str], limit: in
     for comp in comps:
         for flags in flagsets:
             obj = M.WORK / f"tinybench__{module}__{stem}.o"
-            ok, log = M.build(src, obj, comp, flags)
+            # A flag the compiler does not know makes `M.build` raise (match.check_flags
+            # rejects it before mwcc runs, and an mwcc usage error raises too). Letting that
+            # escape aborted the whole batch — one bad cell in one manifest entry discarded
+            # every other unit's measurement. A bad cell is a per-cell FAIL, not a crash.
+            try:
+                ok, log = M.build(src, obj, comp, flags)
+            except Exception as exc:  # noqa: BLE001 - any build refusal is a cell failure
+                tried += 1
+                best = best or {"unit": key, "error": str(exc).strip().splitlines()[:1] or ["build refused"],
+                                "compiler": comp, "flags": flags}
+                continue
             tried += 1
             if not ok:
                 best = best or {"unit": key, "error": log.strip().splitlines()[-1:] or ["compile failed"],
@@ -76,8 +86,11 @@ def score_one(entry: dict, compilers: list[str], flaglines: list[str], limit: in
                     best.get("error") and cand.get("pct", -1) >= 0):
                 if best is not None and not best.get("error") and best.get("diff"):
                     pass
-                cand["diff"] = insn_diff.diff(obj, M.unit_paths(module, stem)["retail"], limit).get(
-                    "first_differences", [])
+                try:
+                    cand["diff"] = insn_diff.diff(obj, M.unit_paths(module, stem)["retail"],
+                                                  limit).get("first_differences", [])
+                except Exception:  # noqa: BLE001 - the diagnosis is optional, the score is not
+                    cand["diff"] = []
                 best = cand
     best = best or {"unit": key, "error": "no configuration"}
     best.setdefault("tried", tried)

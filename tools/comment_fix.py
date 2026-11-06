@@ -16,7 +16,11 @@ bytes where retail has 12), so dropping them trades a hang for a wrong image. Th
 rebuilds the array to exactly one record per symbol, deriving the kind from the
 symbol's own binding and section, and leaves a correct array untouched.
 
-    python3 tools/comment_fix.py --check build/GF7E01/obj/x.o
+    python3 tools/comment_fix.py --check build/GF7E01/obj/x.o            # main
+    python3 tools/comment_fix.py --check build/GF7E01/mbg0/obj/fn_19_8580.o
+
+Retail split objects live at `build/GF7E01/[<module>/]obj/<unit>.o`: the `--glob` default
+below covers main only, so a REL module needs its directory named.
     python3 tools/comment_fix.py --apply            # every split object
 """
 from __future__ import annotations

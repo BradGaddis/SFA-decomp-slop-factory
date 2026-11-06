@@ -360,8 +360,54 @@ def census() -> int:
     return 0
 
 
+def refresh_status(db: sqlite3.Connection) -> dict:
+    """Recompute every matched/open column from the current `unit.status`.
+
+    `sib_clone`/`sib_template` are snapshots; the installer changes status after they are
+    written. A wave that reads the snapshot is told `fn_801BE2A8` (44 B) and `fn_801E5EC0`
+    (160 B) are open when both are installed, and spends its budget on them. Recomputing is
+    two indexed reads and a handful of updates, so every read path does it instead of
+    trusting the last rebuild.
+    """
+    status = {(m, n): s for m, n, s in db.execute("SELECT module, name, status FROM unit")}
+    size = {(m, n): s for m, n, s in db.execute("SELECT module, name, text_size FROM unit")}
+    stats = {"sib_clone": 0, "sib_template": 0, "templates_dropped": 0}
+    for cluster_id, module, skel, members in list(db.execute(
+            "SELECT cluster, module, skel, members FROM sib_clone")):
+        mem = json.loads(members)
+        matched = [u for u in mem if status.get((module, u)) == "matched"]
+        openm = [u for u in mem if status.get((module, u)) != "matched"]
+        bytes_all = sum(size.get((module, u), 0) for u in mem)
+        bytes_m = sum(size.get((module, u), 0) for u in matched)
+        db.execute(
+            "UPDATE sib_clone SET n_matched=?, matched=?, n_open=?, open_members=?,"
+            " bytes=?, bytes_matched=?, bytes_open=?, template=? WHERE cluster=? AND skel=?",
+            (len(matched), json.dumps(matched), len(openm), json.dumps(openm),
+             bytes_all, bytes_m, bytes_all - bytes_m,
+             matched[0] if matched else None, cluster_id, skel))
+        stats["sib_clone"] += 1
+    for skel, matched_json, open_json in list(db.execute(
+            "SELECT skel, matched, open_members FROM sib_template")):
+        matched = json.loads(matched_json)
+        openm = [u for u in json.loads(open_json) if status.get(tuple(u.split(":", 1))) != "matched"]
+        matched = [u for u in matched if status.get(tuple(u.split(":", 1))) == "matched"]
+        if not openm or not matched:
+            db.execute("DELETE FROM sib_template WHERE skel=?", (skel,))
+            stats["templates_dropped"] += 1
+            continue
+        db.execute(
+            "UPDATE sib_template SET matched=?, open_members=?, n_matched=?, n_open=?,"
+            " bytes_open=? WHERE skel=?",
+            (json.dumps(matched), json.dumps(openm), len(matched), len(openm),
+             sum(size.get(tuple(u.split(":", 1)), 0) for u in openm), skel))
+        stats["sib_template"] += 1
+    db.commit()
+    return stats
+
+
 def report(min_members: int, min_bytes: int, limit: int) -> int:
     db = sqlite3.connect(DB)
+    refresh_status(db)
     q = db.execute(
         "SELECT COUNT(*), SUM(n_members), SUM(n_open), SUM(bytes_open) FROM sib_clone "
         "WHERE n_members >= ? AND bytes >= ?", (min_members, min_bytes)).fetchone()
@@ -382,6 +428,7 @@ def report(min_members: int, min_bytes: int, limit: int) -> int:
 
 def cluster(name: str) -> int:
     db = sqlite3.connect(DB)
+    refresh_status(db)
     rows = db.execute(
         "SELECT skel, n_members, n_matched, n_open, bytes, bytes_open, matched, open_members "
         "FROM sib_clone WHERE cluster=? ORDER BY n_open DESC, bytes DESC", (name,)).fetchall()
@@ -395,6 +442,7 @@ def cluster(name: str) -> int:
 def templates(min_bytes: int, limit: int) -> int:
     """Groups where a matched unit anywhere shares an open unit's skeleton."""
     db = sqlite3.connect(DB)
+    refresh_status(db)
     q = db.execute("SELECT COUNT(*), SUM(n_open), SUM(bytes_open) FROM sib_template").fetchone()
     print(f"{q[0]} cross-TU template groups, {q[1] or 0} open members, {q[2] or 0} open bytes")
     rows = db.execute(
@@ -412,11 +460,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--templates", action="store_true")
     ap.add_argument("--bodies", action="store_true")
+    ap.add_argument("--refresh-status", action="store_true",
+                    help="recompute matched/open columns from unit.status without a rescan")
     ap.add_argument("--cluster")
     ap.add_argument("--min-members", type=int, default=2)
     ap.add_argument("--min-bytes", type=int, default=0)
     ap.add_argument("--limit", type=int, default=40)
     a = ap.parse_args(argv)
+    if a.refresh_status:
+        db = sqlite3.connect(DB)
+        print(json.dumps(refresh_status(db), indent=1))
+        return 0
     if a.cluster:
         return cluster(a.cluster)
     if a.rebuild:

@@ -84,16 +84,55 @@ def masked_text(path: Path) -> tuple[bytes, int] | None:
     return bytes(buf), nrel
 
 
+def refresh_status(db, status) -> int:
+    """Recompute `open_units`/`open_bytes` from the current `unit.status`.
+
+    The cluster table is a snapshot; the installer changes status after it is written, so a
+    wave that trusts it works on `fn_801BE2A8`/`fn_801E5EC0` (both installed). Cheap enough
+    to run on every read, so it runs before every scan and can be asked for alone.
+    """
+    if not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='cluster'"
+                      ).fetchone():
+        return 0
+    size = {}
+    for module, name, text_size in status_db().execute(
+            "SELECT module, name, text_size FROM unit"):
+        size[(module, name)] = text_size
+    changed = 0
+    for h, members in list(db.execute("SELECT hash, members FROM cluster")):
+        mem = json.loads(members)
+        openm = [u for u in mem if status.get(tuple(u.split(":", 1))) != "matched"]
+        openb = sum(size.get(tuple(u.split(":", 1)), 0) for u in openm)
+        db.execute("UPDATE cluster SET open_units=?, open_bytes=? WHERE hash=?",
+                   (len(openm), openb, h))
+        changed += 1
+    db.commit()
+    return changed
+
+
+def status_db():
+    return sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=30)
     ap.add_argument("--min-open-bytes", type=int, default=0)
+    ap.add_argument("--refresh-only", action="store_true",
+                    help="recompute open counts from unit.status and exit (no rescan)")
     args = ap.parse_args(argv)
 
-    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    con = status_db()
     rows = list(con.execute(
         "select module, name, text_size, status from unit where text_size > 0"))
     status = {(m, n): s for m, n, _, s in rows}
+    if OUT.is_file():
+        outdb = sqlite3.connect(OUT)
+        n = refresh_status(outdb, status)
+        outdb.close()
+        if args.refresh_only:
+            print(f"refreshed {n} cluster row(s) from unit.status")
+            return 0
 
     buckets: dict[str, dict] = defaultdict(
         lambda: {"bytes": 0, "nrel": 0, "members": [], "open": [], "modules": set()})

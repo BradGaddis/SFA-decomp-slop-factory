@@ -14,7 +14,10 @@ The map is built positionally and only accepted when it is unambiguous:
   * our name must not be a definition in the retail object.
 
     python3 tools/reloc_alias.py --unit main:fn_80147134 --source /var/tmp/x.c
-    python3 tools/reloc_alias.py --candidate build/scratch/x.o --retail build/GF7E01/obj/x.o
+    python3 tools/reloc_alias.py --candidate build/scratch/x.o --retail build/GF7E01/mbg0/obj/fn_19_8580.o
+
+Retail split objects live at `build/GF7E01/[<module>/]obj/<unit>.o`; `build/GF7E01/obj/`
+is main's layout only (match.RETAIL_OBJ_DOC).
 """
 from __future__ import annotations
 

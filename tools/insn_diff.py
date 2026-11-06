@@ -23,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 
 import match as M  # noqa: E402
 import args as _args  # noqa: E402
@@ -158,6 +159,12 @@ def main(argv: list[str]) -> int:
                     help="print a sequence alignment of the two instruction streams "
                          "instead of the word-index diff")
     args = ap.parse_args(_args.join_option_values(argv, _args.FLAG_OPTIONS))
+    # `--flags "-O4,p -sdata 0"` arrives as ONE string after join_option_values, and passing
+    # it through unchanged hands mwcc the single argument "-O4,p -sdata 0", which it reads as
+    # `-O4` followed by junk and aborts. Split every element: the flagset is a list of argv
+    # tokens, and a wave that writes it naturally should get the recipe it wrote.
+    if args.flags:
+        args.flags = [tok for f in args.flags for tok in f.split()]
 
     retail = Path(args.retail) if args.retail else None
     if args.unit:

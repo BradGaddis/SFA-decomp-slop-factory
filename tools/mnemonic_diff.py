@@ -7,7 +7,10 @@ right. A hand reconstruction is judged in two steps: first the shape (does my st
 order produce the same opcodes?), then the registers. This prints step one.
 
     python3 tools/mnemonic_diff.py --unit main:fn_801D2324 --source /var/tmp/x.c
-    python3 tools/mnemonic_diff.py --retail build/GF7E01/obj/fn_X.o --candidate /tmp/x.o
+    python3 tools/mnemonic_diff.py --retail build/GF7E01/mbg0/obj/fn_19_8580.o --candidate x.o
+
+The retail split object is `build/GF7E01/[<module>/]obj/<unit>.o`; the bare
+`build/GF7E01/obj/<unit>.o` spelling only exists for main.
 """
 from __future__ import annotations
 

@@ -70,8 +70,11 @@ def one(job: dict) -> dict:
     if syms_path.is_file() and json.loads(syms_path.read_text()):
         steps.append(f"$python tools/w_s10y_addsym.py build/GF7E01/src/{name}.o {syms_path}")
     # restore EMB_SDA21 kinds the inline assembler cannot spell; a no-op when retail has none
-    steps.append(f"$python tools/w_s10y_sda.py build/GF7E01/src/{name}.o "
-                 f"build/GF7E01/obj/{name}.o")
+    # main keeps its split objects at build/GF7E01/obj/, a REL module at
+    # build/GF7E01/<module>/obj/ (match.RETAIL_OBJ_DOC).
+    sub = "" if module in ("", "main") else f"{module}/"
+    steps.append(f"$python tools/w_s10y_sda.py build/GF7E01/{sub}src/{name}.o "
+                 f"build/GF7E01/{sub}obj/{name}.o")
     if post:
         steps.append(post)
     post = " && ".join(steps)

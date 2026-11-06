@@ -192,6 +192,12 @@ def classify(msg: str) -> str:
         return "undef-ident"
     if msg.startswith("illegal implicit conversion"):
         return "cast-conv"
+    # mwcc spells the same diagnostic two ways: "illegal implicit conversion from 'A' to
+    # 'B'" and "cannot convert 'A' to 'B'".  Only the first was classified, so every
+    # instance of the second was `other` and no rule answered it - seven of `w_relift`'s
+    # 231 units sat uncompilable on a diagnostic the engine already had a rule for.
+    if msg.startswith("cannot convert"):
+        return "cast-conv"
     if msg.startswith("illegal explicit conversion"):
         return "cast-conv"
     if msg.startswith("pointer/array required"):
@@ -221,7 +227,7 @@ def classify(msg: str) -> str:
     return "other"
 
 
-CONV_TYPES = re.compile(r"conversion from '([^']*)' to '([^']*)'")
+CONV_TYPES = re.compile(r"(?:conversion from|cannot convert)\s+'([^']*)'\s*to\s*'([^']*)'")
 MISMATCH_TYPES = re.compile(r"type mismatch\s+'([^']*)' and\s+'([^']*)'")
 
 # types that may be freely cast to each other without changing codegen: every
@@ -1240,7 +1246,14 @@ def rule_illegal_operand(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
     """
     changed = False
     for e in errors:
-        if classify(e["msg"]) != "illegal-operand":
+        # `type mismatch 'A *' and 'unsigned int'` is the same defect in a different
+        # diagnostic: a pointer and an integer meeting in one expression.  `rule_cast`
+        # already claims that message, but its repair works on an assignment's right-hand
+        # side and a comparison (`if (arg0 >= -0x10U)`) has none, so the line was never
+        # edited and the unit stayed uncompilable.  Both rules may fire; the fresh-key
+        # guard keeps them from undoing each other.
+        if classify(e["msg"]) != "illegal-operand" \
+                and not e["msg"].startswith("type mismatch"):
             continue
         idx = (e["line"] or 0) - 1
         if not (0 <= idx < len(lines)):

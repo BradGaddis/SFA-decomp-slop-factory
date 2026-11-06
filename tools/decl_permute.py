@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import unit_sections  # noqa: E402  (the one `--flags` tokeniser, not a second one)
 
 DECL = re.compile(r"^(?P<indent>\s+)(?P<body>(?:const\s+|static\s+|volatile\s+)*"
                   r"(?:u8|u16|u32|u64|s8|s16|s32|s64|f32|f64|int|unsigned|float|double|void|char|"
@@ -61,20 +62,23 @@ def variants(text: str, decls: list[str], base_start: int, base_end: int) -> lis
 
 def score_one(unit: str, module: str, lines: list[str], index: int, compiler: str,
               flags: list[str], suffix: str = ".c") -> dict:
-    out_dir = ROOT / "build" / "scratch" / "decl_permute"
+    # A fixed `perm_NNNNN.c` lane is shared by every concurrent run, so decl_permute and
+    # stmt_permute measuring the same unit overwrite each other's source and object and the
+    # second run scores the first's body. One directory per unit removes the collision.
+    out_dir = ROOT / "build" / "scratch" / "decl_permute" / re.sub(r"[^\w.-]", "_", unit)
     out_dir.mkdir(parents=True, exist_ok=True)
     src = out_dir / f"perm_{index:05d}{suffix}"
     src.write_text("\n".join(lines) + "\n")
     obj = out_dir / f"perm_{index:05d}.o"
-    ok, _log = M.build(src, obj, compiler, flags)
+    retail = M.unit_paths(module, unit)["retail"]
+    ok, _log, _used = M.build_like_install(src, obj, compiler, flags, retail)
     if not ok:
         return {"index": index, "pct": 0.0, "src": str(src)}
-    retail = M.unit_paths(module, unit)["retail"]
     for tool in ("jumptable_sym.py", "pool_sym.py"):
         t = ROOT / "tools" / tool
         if t.is_file():
             M.run([sys.executable, str(t), str(obj), str(retail)])
-    r = M.score(module, unit, obj)
+    r = M.score(module, unit, obj, retail)
     return {"index": index, "pct": r["pct"], "ok": r.get("ok"), "sections": r.get("sections"),
             "src": str(src)}
 
@@ -84,19 +88,18 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True, help="module:unit")
     ap.add_argument("--source", required=True)
     ap.add_argument("--compiler")
-    # `nargs="*"` makes argparse treat `-O4,p` as an option, so every mwcc flag had to be
-    # spelled `--flags=-O4,p` and a second one was impossible. Accept both: values are collected
-    # as-is and any token starting with `-` is kept as a flag rather than parsed as an option.
-    ap.add_argument("--flags", nargs="*")
+    # `--flags` is one string (`-O4,p -sdata 0 -sdata2 0 -use_lmw_stmw off`). A space-separated
+    # token list is also accepted: argparse hands every token starting with "-" back as
+    # unknown, and they are joined and tokenised by `unit_sections.parse_flags` - the same
+    # parser the installer uses. The old `nargs="*"` refused the whole group, the tool fell
+    # back to `-O4,p`, and 120 statement orders scored 0.0 against a REL unit for a reason
+    # that had nothing to do with the body.
+    ap.add_argument("--flags", help="mwcc flags, one string (e.g. '-O4,p -sdata 0')")
     ap.add_argument("--max", type=int, default=720, help="attempt cap (6! default; 7! = 5040)")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--out")
-    # `-O4,p` is a flag, not an option: with plain parse_args argparse rejects it, so every
-    # mwcc flag had to be spelled `--flags=-O4,p` and a second flag was impossible. Collect the
-    # tokens argparse did not recognise and treat them as flags.
     args, unknown = ap.parse_known_args(argv)
-    if unknown:
-        args.flags = list(args.flags or []) + unknown
+    raw_flags = " ".join([args.flags or ""] + unknown).strip()
 
     module, _, unit = args.unit.rpartition(":")
     if not unit:
@@ -118,7 +121,11 @@ def main(argv: list[str]) -> int:
     except Exception:
         mw, fl = {}, {}
     compiler = args.compiler or mw.get(unit) or "GC/1.3"
-    flags = list(args.flags or fl.get(unit) or ["-O4,p"])
+    flags = (unit_sections.parse_flags(raw_flags)
+             or fl.get(unit) or fl.get(f"{module}:{unit}") or ["-O4,p"])
+    # A REL unit measured with main's memory model cannot match however right the body is;
+    # this is the same rule every other measurement path applies.
+    flags = M.with_module_flags(module, flags)
 
     texts = variants(text, decls, start, end)
     total = len(texts)
@@ -137,9 +144,18 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     if best:
         out.write_text(Path(best["src"]).read_text())
+        _store(module, unit, out, compiler, flags, best["pct"])
     print(json.dumps({"attempts": len(results), "best": best, "best_written": str(out),
                       "top": results[:5]}, indent=1))
     return 0 if best and best.get("ok") else 2
+
+
+def _store(module: str, unit: str, src: Path, compiler: str, flags, pct: float) -> None:
+    try:
+        import cand_store  # noqa: PLC0415
+        cand_store.save(unit, src, compiler, flags, pct, module=module)
+    except Exception as exc:  # noqa: BLE001 - persistence must not lose the best body
+        print(f"decl_permute: {unit}: candidate not stored ({exc})", file=sys.stderr)
 
 
 if __name__ == "__main__":

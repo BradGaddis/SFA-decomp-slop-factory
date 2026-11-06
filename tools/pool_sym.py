@@ -37,6 +37,15 @@ would be a wrong link, so it fails locally and loudly instead.
 
 USAGE
     python3 tools/pool_sym.py <candidate.o> <retail.o>
+    python3 tools/pool_sym.py --report <candidate.o> <retail.o>
+
+`--report` is the intermediate signal for a pool unit that is not text-exact yet: it prints
+how many `.text` words already match retail, whether the relocation lists pair by
+offset/type, which private pool symbols would be retargeted, and whether their bytes match
+the module block - and writes nothing.  `pool_sym` must refuse such an object (retargeting a
+pool entry cannot fix codegen), but "27/29 words and the pool shape is right" and "0/29 words
+and every pool entry is addressed individually" are different states and used to look the
+same.
 
 The retail object is REQUIRED. It is what proves the pool bytes being pointed at are
 retail's bytes (step 2a) and what says which symbols are module-level. A one-argument
@@ -64,7 +73,9 @@ Source rules that go with the flag:
     bias at the retail offset; where retail gives the bias its own base, leave
     it to the intrinsic.
 
-`<retail.o>` defaults to the split object next to the candidate:
+`<retail.o>` defaults to the split object next to the candidate (`match.RETAIL_OBJ_DOC`,
+build/GF7E01/[<module>/]obj/<unit>.o): `build/GF7E01/obj/` is main's layout only, every REL
+module keeps its own directory.
 build/GF7E01/m10/src/<unit>.o -> build/GF7E01/m10/obj/<unit>.o
 build/GF7E01/src/<unit>.o     -> build/GF7E01/obj/<unit>.o
 """
@@ -200,7 +211,151 @@ def augment_command(cmd: str) -> str:
     return pat.sub(repl, cmd)
 
 
+def module_def(retail_path: Path, name: str):
+    """(bytes, symbol value, symbol size) for `name` in a split object beside `retail_path`."""
+    for obj in retail_path.parent.glob("*.o"):
+        if obj == retail_path:
+            continue
+        try:
+            elf = Elf(obj)
+            syms = elf.symbols()
+            strtab = elf.sections[elf.sections[elf.symtab_index()].link].data
+        except ElfError:
+            continue
+        for sym in syms:
+            if sym["shndx"] in (0, 0xFFF1, 0xFFF2):
+                continue
+            if elf.sym_name(sym, strtab) != name:
+                continue
+            sec = elf.sections[sym["shndx"]]
+            if sec.type not in (SHT_PROGBITS, SHT_NOBITS):
+                continue
+            return sec.data, sym["value"], sym["size"]
+    return None
+
+
+def diagnose(cand_path: Path, retail_path: Path) -> dict:
+    """What `pool_sym` *would* do, without writing anything and without refusing.
+
+    `pool_sym` cannot retarget an object whose `.text` is not retail's bytes, and that
+    refusal is right - but it left the pool lane with no intermediate signal at all: a body
+    at 27/29 words and a body at 0/29 words both produced `exit 1: .text byte 0x0 differs`.
+    This reports the two facts the refusal throws away: how many words are already retail's,
+    and whether the object's pool symbols are of the retargetable shape (one section base,
+    displacement in the instruction) or the un-retargetable one (`@N` per entry, value = the
+    entry offset).  It never edits the object, so the install bar is untouched.
+    """
+    out = {"candidate": str(cand_path), "retail": str(retail_path),
+           "text_equal": False, "text_words": 0, "text_words_equal": 0,
+           "relocations_candidate": 0, "relocations_retail": 0,
+           "relocations_paired": 0, "private_symbols": [],
+           "pool_shape": "none", "retargetable": False, "reason": ""}
+    try:
+        cand = Elf(cand_path)
+        retail = Elf(retail_path)
+    except (ElfError, OSError) as exc:
+        out["reason"] = str(exc)
+        return out
+    c_text = next((s for s in cand.sections if s.name == ".text"), None)
+    r_text = next((s for s in retail.sections if s.name == ".text"), None)
+    if c_text is None or r_text is None:
+        out["reason"] = "no .text section"
+        return out
+    words = min(len(c_text.data), len(r_text.data)) // 4
+    equal = sum(1 for i in range(words)
+                if c_text.data[i * 4:i * 4 + 4] == r_text.data[i * 4:i * 4 + 4])
+    out.update(text_words=words, text_words_equal=equal,
+               text_equal=bytes(c_text.data) == bytes(r_text.data))
+    if not out["text_equal"]:
+        first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
+                      if c_text.data[i] != r_text.data[i]), 0)
+        out["first_diff"] = first
+    c_rel = [(o & ~3, t, s) for o, t, s in cand.relocs(".text")]
+    r_rel = [(o & ~3, t, s) for o, t, s in retail.relocs(".text")]
+    out.update(relocations_candidate=len(c_rel), relocations_retail=len(r_rel))
+    paired = sum(1 for (co, ct_, _), (ro, rt_, _) in zip(c_rel, r_rel)
+                 if (co, ct_) == (ro, rt_))
+    out["relocations_paired"] = paired
+    c_syms = cand.symbols()
+    c_strtab = cand.sections[cand.sections[cand.symtab_index()].link].data
+    retail_sections = {s.name for s in retail.sections}
+    private = {i for i, s in enumerate(cand.sections)
+               if s.name and s.name not in retail_sections
+               and s.type in (SHT_PROGBITS, SHT_NOBITS)
+               and s.flags & SHF_ALLOC and s.name != ".text"}
+    r_syms = retail.symbols()
+    r_strtab = retail.sections[retail.sections[retail.symtab_index()].link].data
+    seen: set[int] = set()
+    for (co, _ct, c_sym), (ro, _rt, r_sym) in zip(c_rel, r_rel):
+        csym = c_syms[c_sym]
+        if csym["shndx"] not in private or c_sym in seen:
+            continue
+        seen.add(c_sym)
+        rname = retail.sym_name(r_syms[r_sym], r_strtab)
+        entry = {"symbol": cand.sym_name(csym, c_strtab), "value": csym["value"],
+                 "size": csym["size"], "section": cand.sections[csym["shndx"]].name,
+                 "retail_target": rname, "bytes_match": None}
+        found = module_def(retail_path, rname)
+        if found is not None:
+            rdata, rvalue, _rsize = found
+            size = csym["size"] or 8
+            mine = bytes(cand.sections[csym["shndx"]].data[csym["value"]:
+                                                          csym["value"] + size])
+            entry["bytes_match"] = mine == bytes(rdata[rvalue:rvalue + size])
+        out["private_symbols"].append(entry)
+    if not out["private_symbols"]:
+        out["pool_shape"] = "no private pool entries"
+        out["retargetable"] = out["text_equal"]
+        return out
+    section_syms = [e for e in out["private_symbols"]
+                    if e["symbol"].endswith(("rodata.0", "rodata.1"))
+                    or e["symbol"].startswith("...")]
+    if section_syms and all(e["value"] == 0 for e in out["private_symbols"]):
+        # one section base + the displacement inside the instruction: the shape retail's
+        # `.text` has, and the only one pool_sym can retarget without touching code.
+        out["pool_shape"] = "section base (retargetable)"
+        out["retargetable"] = True
+    else:
+        out["pool_shape"] = (f"{len(out['private_symbols'])} entry symbol(s) at "
+                             f"{', '.join(hex(e['value']) for e in out['private_symbols'][:4])}"
+                             f" - each relocation addresses the entry itself, so renaming it "
+                             f"to the block base would leave the displacement in the "
+                             f"instruction wrong")
+        out["retargetable"] = False
+        out["reason"] = ("the object was compiled without the pool ladder; seed the body with "
+                         "tools/mbg_pool_ladder.py so MWCC emits one section base")
+    return out
+
+
+def _print_diagnosis(d: dict) -> None:
+    tag = "pool_sym[report]"
+    print(f"{tag}: {Path(d['candidate']).name}: .text "
+          f"{d['text_words_equal']}/{d['text_words']} words equal"
+          + ("" if d["text_equal"] else f" (first difference at 0x{d.get('first_diff', 0):X})"))
+    print(f"{tag}: relocations pair by offset/type {d['relocations_paired']}/"
+          f"{d['relocations_candidate']} (retail {d['relocations_retail']})")
+    if not d["private_symbols"]:
+        print(f"{tag}: no private pool entries in the candidate object")
+    for e in d["private_symbols"][:6]:
+        state = ("bytes match retail" if e["bytes_match"] else
+                 "bytes DIFFER from retail" if e["bytes_match"] is False else
+                 "retail bytes not found")
+        print(f"{tag}: pool {e['symbol']} at +{e['value']:#x} in {e['section']} -> "
+              f"{e['retail_target']}: {state}")
+    print(f"{tag}: pool shape: {d['pool_shape']}")
+    if d.get("reason"):
+        print(f"{tag}: {d['reason']}")
+
+
 def main(argv: list[str]) -> int:
+    report = "--report" in argv
+    argv = [a for a in argv if a != "--report"]
+    if report:
+        if len(argv) < 2:
+            print("usage: pool_sym.py --report <candidate.o> <retail.o>", file=sys.stderr)
+            return 2
+        _print_diagnosis(diagnose(Path(argv[0]), Path(argv[1])))
+        return 0
     if len(argv) < 2 and "--derive-retail" not in argv:
         print("usage: pool_sym.py <candidate.o> <retail.o>\n"
               "pool_sym: the retail split object is required - it is the proof that the "
@@ -287,33 +442,12 @@ def main(argv: list[str]) -> int:
     # 2a. the bytes we are about to point at must already be the bytes retail
     #     has there. A pool entry that differs in value would link silently and
     #     only surface as an ISO hash difference.
-    def module_def(name: str):
-        for obj in retail_path.parent.glob("*.o"):
-            if obj == retail_path:
-                continue
-            try:
-                elf = Elf(obj)
-                syms = elf.symbols()
-                strtab = elf.sections[elf.sections[elf.symtab_index()].link].data
-            except ElfError:
-                continue
-            for sym in syms:
-                if sym["shndx"] in (0, 0xFFF1, 0xFFF2):
-                    continue
-                if elf.sym_name(sym, strtab) != name:
-                    continue
-                sec = elf.sections[sym["shndx"]]
-                if sec.type not in (SHT_PROGBITS, SHT_NOBITS):
-                    continue
-                return sec.data, sym["value"], sym["size"]
-        return None
-
     for sym_index, rname in sorted(rename.items()):
         sym = c_syms[sym_index]
         psec = cand.sections[sym["shndx"]]
         size = sym["size"] or 8
         mine = bytes(psec.data[sym["value"]:sym["value"] + size])
-        found = module_def(rname)
+        found = module_def(retail_path, rname)
         if found is None:
             sys.exit(f"pool_sym: {cand_path.name}: cannot find {rname} in "
                      f"{retail_path.parent.name}/*.o to verify its bytes")

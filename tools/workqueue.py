@@ -182,6 +182,7 @@ def build(conn: sqlite3.Connection) -> Counter:
 
 def summary(conn: sqlite3.Connection) -> None:
     conn.execute(SCHEMA)
+    refresh(conn)
     print(f"{'blocker':<11} {'units':>6} {'bytes':>10}")
     for blocker, n, b in conn.execute(
             "SELECT blocker, COUNT(*), SUM(bytes) FROM queue GROUP BY blocker"
@@ -196,8 +197,30 @@ def summary(conn: sqlite3.Connection) -> None:
         print(f"{label:>6} {n:6d} {b:10,d}  {bl}")
 
 
+def refresh(conn: sqlite3.Connection) -> dict:
+    """Drop queue rows whose unit is installed or no longer in the split.
+
+    `queue` is populated from `unit.status != 'matched'` once, and the installer changes
+    `status` without touching the queue. Three rows in band <= 256 (`fn_801438E4`,
+    `fn_801439D8`, `fn_801551DC`) were installed while still on the list, so every "N left"
+    count was three high and a wave could spend a session on done units. Two deletes are
+    cheaper than rebuilding the whole classification, and they run on every read path.
+    """
+    matched = conn.execute(
+        "DELETE FROM queue WHERE EXISTS ("
+        "  SELECT 1 FROM unit u WHERE u.module = queue.module AND u.name = queue.unit"
+        "    AND u.status = 'matched')").rowcount
+    gone = conn.execute(
+        "DELETE FROM queue WHERE NOT EXISTS ("
+        "  SELECT 1 FROM unit u WHERE u.module = queue.module AND u.name = queue.unit)"
+    ).rowcount
+    conn.commit()
+    return {"matched_removed": matched, "unit_gone_removed": gone}
+
+
 def pull(conn: sqlite3.Connection, args) -> None:
     conn.execute(SCHEMA)
+    refresh(conn)
     q = ("SELECT module, unit, bytes, functions, blocker, detail FROM queue"
          " WHERE 1=1")
     params: list = []
@@ -233,8 +256,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--blocker")
     ap.add_argument("--module")
     ap.add_argument("--limit", type=int, default=40)
+    ap.add_argument("--refresh", action="store_true",
+                    help="drop queue rows for installed/vanished units and exit")
     args = ap.parse_args(argv)
     conn = sqlite3.connect(DB)
+    if args.refresh:
+        print(json.dumps(refresh(conn), indent=1))
+        return 0
     if args.build:
         counts = build(conn)
         print(f"queue built: {sum(counts.values())} unmatched units")

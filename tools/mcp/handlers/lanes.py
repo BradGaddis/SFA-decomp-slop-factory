@@ -209,9 +209,15 @@ def _apply_post(obj: Path, retail: Path, name: str,
         cmd = _retarget_post(registered, module, name, obj, retail)
         proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
                               check=False, cwd=paths.ROOT)
-        if proc.returncode != 0:
-            return [f"unit_post_failed({proc.returncode})"], cmd
-        ran.append("unit_post")
+        # The installer does NOT stop the chain when a registered post fails: it runs it with
+        # check=False and then always runs link_alias/reloc_offset_alias/autopost. Returning
+        # here made the measurement abort where the install carries on, so `m2:fn_6_17F1C`
+        # (a registered jumptable_sym that fails before pool_sym has retargeted its pool)
+        # measured `unit_post_failed(1)` and "not installable" while the install accepts the
+        # same body. Mirror the installer: name the failure, keep going, and let the score say
+        # whether the object is right.
+        ran.append("unit_post" if proc.returncode == 0
+                   else f"unit_post_failed({proc.returncode})")
         # and then the build's own chain, which install_units runs after a registered post for
         # every unit. Returning here made 13 units measure as failures that install at 100%
         # (found by the w_repair wave): link_alias/reloc_offset_alias/autopost are not optional.
@@ -264,16 +270,19 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
     mw, fl, _ = _conf()
-    # unit_mw / unit_flags are keyed by the bare stem: a `main:` prefix would silently
-    # rebuild at the default compiler (measured, recorded as a finding). The build's
-    # registered recipe wins because that is what an install compiles; the cached hint is
-    # the fallback for a unit with no registered recipe yet. Without the hint fallback the
-    # same source scored under a different compiler in match_score (hint-first) and
-    # unit_score (config-first), so the two tools could disagree about one candidate.
+    # The recipe is registered under two spellings, and the reader must accept both:
+    # `install_units.stage()`/`configure.py` write a REL unit's compiler and flags as
+    # `m4:fn_8_44770` (that is the key the build reads), while a main unit uses the bare stem.
+    # Reading only the bare stem left every REL unit at this path without its memory model AND
+    # without `-Cpp_exceptions off`: `m4:fn_8_44770` compiled with exceptions on (an extra
+    # extab/extabindex the retail object does not own) and measured "not installable" for a
+    # unit that is installed and green. `verify()` already reads both keys; this did not.
     hint = knowledge.hint_get(name)
-    comp = compiler or mw.get(name) or (hint or {}).get("compiler") or "GC/1.3"
+    comp = (compiler or mw.get(f"{module}:{name}") or mw.get(name)
+            or (hint or {}).get("compiler") or "GC/1.3")
     opts = list(flags) if flags else list(
-        fl.get(name) or (hint or {}).get("flags") or ["-O4,p"])
+        fl.get(f"{module}:{name}") or fl.get(name)
+        or (hint or {}).get("flags") or ["-O4,p"])
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
@@ -288,6 +297,13 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
     ok, log, used = M.build_like_install(src, obj, comp, opts, retail)
     if not ok:
+        # A body that does not compile is still the next wave's starting point, and a lane's
+        # temp directory is deleted with /tmp. Persist it before returning.
+        try:
+            import cand_store  # noqa: PLC0415
+            cand_store.save(name, src, comp, used, 0.0, module=module)
+        except Exception:  # noqa: BLE001 - persistence must not mask the build failure
+            pass
         return {"built": False, "unit": name, "module": module, "compiler": comp,
                 "flags": used, "error": log[-1500:]}
     # A manifest may carry its own post command (a unit that needs `data_extern` or an
@@ -315,6 +331,13 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         ran, post_command = _apply_post(obj, retail, name, module)
     score = M.score(module, name, obj)
     M.record(score, "mcp lane", "mcp")
+    # The score tables keep the residual; this keeps the body that produced it. A lane
+    # object lives in a `lane-*` temp directory that is pruned on the next call.
+    try:
+        import cand_store  # noqa: PLC0415
+        cand_store.save(name, src, comp, used, score.get("pct") or 0.0, module=module)
+    except Exception as exc:  # noqa: BLE001 - a measurement is not lost because storage failed
+        print(f"prepare_candidate: {name}: candidate not stored ({exc})", file=sys.stderr)
     return {"built": True, "unit": name, "module": module, "compiler": comp,
             "flags": used, "post": ran, "post_ok": post_ok, "post_log": post_log,
             "post_command": post_command, "obj": str(obj), "retail": str(retail),

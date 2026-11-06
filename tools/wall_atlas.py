@@ -305,7 +305,14 @@ def is_compiler(c) -> bool:
 # ------------------------------------------------------------------ evidence load
 def load_queue(con):
     out = {}
-    for r in con.execute("select unit,module,bytes,blocker,band,functions,detail from queue"):
+    # The queue is a snapshot; an installed unit can still be on it. Filter at read time so
+    # a stale row cannot mint an atlas entry for a unit that is already done.
+    for r in con.execute(
+            "select q.unit, q.module, q.bytes, q.blocker, q.band, q.functions, q.detail"
+            " from queue q"
+            " where not exists (select 1 from unit u"
+            "                    where u.module=q.module and u.name=q.unit"
+            "                      and u.status='matched')"):
         out[(r["module"], r["unit"])] = dict(r)
     return out
 

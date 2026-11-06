@@ -233,6 +233,24 @@ def asm_blocks(source: str, unit: str) -> list[str]:
     return [name for name in found if name not in names]
 
 
+_NAMED_SYMBOL = None
+
+
+def _externs_named_in(source: str) -> set[str]:
+    """Symbol-like identifiers the SOURCE names, whether or not the object still mentions them.
+
+    A lane post step can rename an undefined reference to a similarly spelled symbol
+    (`lbl_15_rodata_EC_arr` -> `lbl_15_rodata_EC`), so the prepared object looks linkable and
+    the source names something that does not exist. The object cannot show that; the text can.
+    Only the project's symbol spellings are collected, so locals are not swept in.
+    """
+    global _NAMED_SYMBOL
+    import re as _re
+    if _NAMED_SYMBOL is None:
+        _NAMED_SYMBOL = _re.compile(r"\b(?:lbl_|fn_|sub_|gap_|@)\w+\b|\b\w+_arr\b")
+    return set(_NAMED_SYMBOL.findall(source or ""))
+
+
 def parse_flags(raw: str) -> list[str] | None:
     """One flag list from every spelling a caller may use.
 
@@ -342,6 +360,22 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
     # drain dropped it for `defines lbl_6_rodata_570, which auto_03_00000000_rodata owns`.
     cross = cross_unit_diff(unit, Path(out["obj"]))
     diff.extend(cross)
+    # The object can hide a source defect: the build post chain renames an undefined
+    # reference onto a real symbol, so `extern u8 lbl_X_arr[]` scores here and links, while
+    # the source names a symbol the tree does not define. The text is the evidence, so check
+    # the names it carries rather than only the ones that survived into the object.
+    try:
+        named = _externs_named_in(Path(source).read_text(errors="replace"))
+        ctx = _cross_ctx(module)
+        defined_here = M.defined_symbols(Path(out["obj"]))
+        unknown = sorted(n for n in named
+                         if n not in ctx["declared"] and n not in ctx["split"]
+                         and n not in defined_here and n != stem)
+        if unknown:
+            diff.append("the source names " + ", ".join(unknown[:4])
+                        + ", which nothing in the tree defines")
+    except OSError:
+        pass
     pct = score.get("pct")
     # Opt-in diagnostic, never a verdict. `pct` is position-matched words, so one inserted
     # instruction zeroes a whole body and a body with one swapped independent load is

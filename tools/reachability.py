@@ -8,7 +8,10 @@ below 100% no matter how right the live path is. Knowing the dead range, and how
 what decides whether a unit is worth pursuing.
 
     python3 tools/reachability.py --unit m4:fn_8_40EC8
-    python3 tools/reachability.py --object build/GF7E01/obj/fn_X.o --json
+    python3 tools/reachability.py --object build/GF7E01/mbg0/obj/fn_19_8580.o --json
+
+Retail split objects live at `build/GF7E01/[<module>/]obj/<unit>.o`; the bare
+`build/GF7E01/obj/<unit>.o` spelling only exists for main.
 """
 from __future__ import annotations
 

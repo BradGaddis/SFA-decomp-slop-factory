@@ -60,8 +60,14 @@ from pathlib import Path
 ROOT = Path('/var/home/brad/Projects/starfox-decomp-v5')
 OD = ROOT/'build/tools/binutils/powerpc-eabi-objdump'
 
+def _retail_obj(unit):
+    """`build/GF7E01/[<module>/]obj/<unit>.o` - `build/GF7E01/obj/` is main's layout only."""
+    sys.path.insert(0,str(ROOT/'tools'))
+    import match as M
+    return M.retail_obj(unit)
+
 def listing(unit):
-    return listing_obj(ROOT/f'build/GF7E01/obj/{unit}.o')
+    return listing_obj(_retail_obj(unit))
 
 def listing_obj(obj):
     out = subprocess.run([str(OD),'-d','-r',str(obj)],
@@ -90,7 +96,7 @@ def table(unit, base):
     sys.path.insert(0,str(ROOT/'tools'))
     import jumptable as J
     syms=J.symbols(ROOT/'config/GF7E01/symbols.txt')
-    out=subprocess.run([str(OD),'-r',str(ROOT/f'build/GF7E01/obj/{unit}.o')],capture_output=True,text=True).stdout
+    out=subprocess.run([str(OD),'-r',str(_retail_obj(unit))],capture_output=True,text=True).stdout
     jt=re.search(r'jumptable_\w+',out).group(0)
     sec,addr,size=syms[jt]
     words=J.Dol().words(addr,256)

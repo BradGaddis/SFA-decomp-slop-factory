@@ -59,8 +59,11 @@ def finish(row: dict, out: Path) -> dict:
                     dest.write_text(text0)
     entry_post = ""
     if not sc.get("ok"):
-        real = f"build/GF7E01/obj/{stem}.o"
-        cand = f"build/GF7E01/src/{stem}.o"
+        # `build/GF7E01/obj/<unit>.o` is main's layout only; a REL unit's split object
+        # lives at build/GF7E01/<module>/obj/<unit>.o (match.RETAIL_OBJ_DOC).
+        sub = "" if module == "main" else f"{module}/"
+        real = f"build/GF7E01/{sub}obj/{stem}.o"
+        cand = f"build/GF7E01/{sub}src/{stem}.o"
         for cmd in (f"$python tools/retarget_sym.py {cand} {real}",
                     f"$python tools/reloc_offset_alias.py {cand} {real}",
                     f"$python tools/retarget_sym.py {cand} {real} && "

@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import decl_permute  # noqa: E402  (reuses the build/score loop)
 import match as M  # noqa: E402
+import unit_sections  # noqa: E402  (the one `--flags` tokeniser, not a second one)
 
 SIMPLE = re.compile(r"^(\s+)([^#;{}]*;)$")
 HAZARD = re.compile(r"(\+\+|--|\*\s*\w+\s*=|->\s*\w+\s*=|\b(if|for|while|do|switch|return|goto|break|continue)\b)")
@@ -57,14 +58,18 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True)
     ap.add_argument("--source", required=True)
     ap.add_argument("--compiler")
-    ap.add_argument("--flags", nargs="*")
+    # One flag string (or a bare token list, collected as unknown and tokenised by
+    # `unit_sections.parse_flags`). `nargs="*"` refused `-sdata 0 -sdata2 0 -use_lmw_stmw off`
+    # outright, and the tool then scored every order under flags the module never used.
+    ap.add_argument("--flags", help="mwcc flags, one string (e.g. '-O4,p -sdata 0')")
     ap.add_argument("--block", type=int, default=-1,
                     help="which run to permute (default: the longest)")
     ap.add_argument("--max", type=int, default=120)
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--out")
-    args = ap.parse_args(argv)
+    args, unknown = ap.parse_known_args(argv)
+    raw_flags = " ".join([args.flags or ""] + unknown).strip()
 
     module, _, unit = args.unit.rpartition(":")
     if not unit:
@@ -94,7 +99,9 @@ def main(argv: list[str]) -> int:
     except Exception:
         mw, fl = {}, {}
     compiler = args.compiler or mw.get(unit) or "GC/1.3"
-    flags = list(args.flags or fl.get(unit) or ["-O4,p"])
+    flags = (unit_sections.parse_flags(raw_flags)
+             or fl.get(unit) or fl.get(f"{module}:{unit}") or ["-O4,p"])
+    flags = M.with_module_flags(module, flags)
 
     variants = []
     for order in itertools.permutations(block):
@@ -117,9 +124,18 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     if best:
         out.write_text(Path(best["src"]).read_text())
+        _store(module, unit, out, compiler, flags, best["pct"])
     print(json.dumps({"attempts": len(results), "best": best, "best_written": str(out),
                       "top": results[:5]}, indent=1))
     return 0 if best and best.get("ok") else 2
+
+
+def _store(module: str, unit: str, src: Path, compiler: str, flags, pct: float) -> None:
+    try:
+        import cand_store  # noqa: PLC0415
+        cand_store.save(unit, src, compiler, flags, pct, module=module)
+    except Exception as exc:  # noqa: BLE001 - persistence must not lose the best body
+        print(f"stmt_permute: {unit}: candidate not stored ({exc})", file=sys.stderr)
 
 
 if __name__ == "__main__":
