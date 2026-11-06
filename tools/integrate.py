@@ -398,6 +398,63 @@ def canonical_unit_key(unit: str, module: str | None = None) -> str:
     return f"{module or 'main'}:{unit}"
 
 
+def matched_keys() -> set[str]:
+    """`module:name` for every unit already installed.
+
+    A manifest is rewritten after a drain to keep only the units that did not install, but the
+    filter was `key not in hit` - and `hit` only holds units installed *by that drain*. An entry
+    whose unit had already landed was therefore kept forever: 115 pending manifests held 469
+    entries over 217 distinct units, of which 210 were already matched, so every drain dropped
+    almost all of them in preflight (a compile, a link and a gate to change nothing) and the
+    queue looked one hundred entries deep while only seven units were actually open.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+
+    try:
+        c = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+        try:
+            return {f"{m}:{n}" for m, n in c.execute(
+                "SELECT module, name FROM unit WHERE status='matched'")}
+        finally:
+            c.close()
+    except Exception:  # noqa: BLE001 - no database means nothing known to be matched
+        return set()
+
+
+def prune_pending() -> dict:
+    """Drop entries whose unit is already matched, and retire manifests that become empty.
+
+    Runs on its own (`--prune`) and as part of every drain, so the pending set is the set of
+    units that still need work rather than an archive of every submission ever made.
+    """
+    matched = matched_keys()
+    files = pending()
+    removed = kept = 0
+    retired: list[str] = []
+    rewritten: list[str] = []
+    for path in files:
+        try:
+            entries = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(entries, list):
+            continue
+        keep = [e for e in entries
+                if canonical_unit_key(e.get("unit", ""), e.get("module")) not in matched]
+        removed += len(entries) - len(keep)
+        kept += len(keep)
+        if not keep:
+            DONE.mkdir(parents=True, exist_ok=True)
+            path.rename(DONE / path.name)
+            retired.append(path.name)
+        elif len(keep) != len(entries):
+            path.write_text(json.dumps(keep, indent=1) + "\n")
+            rewritten.append(path.name)
+    return {"pending_files": len(files), "entries_removed": removed,
+            "entries_kept": kept, "retired": len(retired), "rewritten": len(rewritten),
+            "retired_examples": retired[:5]}
+
+
 def file_units(provenance: dict[str, list[str]],
                ok_units: set[str] | None = None) -> dict[str, list[str]]:
     """manifest file name -> qualified unit keys.
@@ -654,6 +711,7 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
         if stripped.startswith("installed ") and "unit(s)" not in stripped:
             ok_units.add(stripped.split()[-1])
     per_file = file_units(provenance, ok_units)
+    matched = matched_keys()
     for path in files:
         units = per_file.get(path.name, [])
         hit = [u for u in units if u in ok_units]
@@ -670,7 +728,8 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
             # retries the remainder instead of the whole submission, and keep the original in
             # `partial/` as the record of what the wave actually submitted.
             remain = [e for e in json.loads(path.read_text())
-                      if canonical_unit_key(e["unit"], e.get("module")) not in hit]
+                      if canonical_unit_key(e["unit"], e.get("module")) not in hit
+                      and canonical_unit_key(e["unit"], e.get("module")) not in matched]
             (QUEUE / "partial").mkdir(parents=True, exist_ok=True)
             path.rename(QUEUE / "partial" / path.name)
             if remain:
@@ -693,6 +752,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--submit", default="")
     ap.add_argument("--wave", default="")
     ap.add_argument("--drain", action="store_true")
+    ap.add_argument("--prune", action="store_true",
+                    help="drop pending entries whose unit is already matched and retire the "
+                         "manifests that become empty")
     ap.add_argument("--watch", type=int, default=0,
                     help="drain every N seconds until the queue is empty")
     ap.add_argument("--status", action="store_true")
@@ -709,6 +771,9 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     if a.submit:
         print(json.dumps(submit(Path(a.submit), a.wave), indent=1))
+        return 0
+    if a.prune:
+        print(json.dumps(prune_pending(), indent=1))
         return 0
     if a.dry:
         batch, conflicts, _prov = merge()
