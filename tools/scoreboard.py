@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the project against the expressed target of 1% of code per session.
+"""Measure the project against a wall-clock rate, with no notion of a session.
 
 A rate is only meaningful against a defined measure, so this fixes three:
 
@@ -7,9 +7,15 @@ A rate is only meaningful against a defined measure, so this fixes three:
     data%    matched .data+.rodata+.sdata bytes / total  (the secondary)
     units    matched units / total units                 (the count, for sanity)
 
-Every reading is stored in `progress` so the rate is measured over real elapsed
-wall-clock time rather than over "sessions". `--sample` takes a reading; the
-default prints the dashboard. Nothing here trusts a remembered number.
+Every reading is stored in `progress`; the rate is computed over trailing
+wall-clock windows (15 min, 1 h, 6 h, 24 h, all) and reported in both bytes and
+percentage points per hour.
+
+There is deliberately no "session" concept. A session was derived from gaps
+between samples, so it could not be measured, only inferred - two people working
+an hour apart were "one session", and a single long day was "one session" too.
+The target is now the same intent in measurable units: TARGET_PCT of the
+remaining unmatched text per TARGET_HOURS of wall clock.
 
     python3 tools/scoreboard.py --sample "installed CARD DoMount"
     python3 tools/scoreboard.py                 # dashboard + rate vs target
@@ -29,12 +35,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import db  # noqa: E402
 
 DB = ROOT / "scratch" / "data" / "project.db"
-# The expressed target is 1% of .text per *session*. A session is not something anyone
-# writes down, so it is derived: consecutive `progress` samples closer together than
-# SESSION_GAP are the same session. That makes the target measurable from history instead
-# of from memory, and it cannot be inflated by taking samples more often.
-TARGET = 1.0           # percent of code per session
-SESSION_GAP = 4 * 3600  # seconds of silence that end a session
+# The target, in wall-clock units: TARGET_PCT percent of the text that was still unmatched
+# at the start of the period, per TARGET_HOURS hours. It is a *rate*, so it can be compared
+# against any trailing window and cannot be gamed by taking samples more often.
+TARGET_PCT = 1.0        # percent of the remaining unmatched text
+TARGET_HOURS = 8.0      # per this many hours of wall clock
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS progress (
@@ -99,36 +104,41 @@ def sample(conn: sqlite3.Connection, note: str) -> dict:
     return m
 
 
-def rate(conn: sqlite3.Connection, minutes: float) -> tuple[float, float] | None:
-    """(percent gained, percent per minute) over the trailing window."""
+def rate(conn: sqlite3.Connection, minutes: float) -> dict | None:
+    """Rate over the trailing window, in bytes and percentage points per hour."""
     now = time.time()
     rows = conn.execute(
-        "SELECT ts, code_pct FROM progress WHERE ts >= ? ORDER BY ts",
+        "SELECT ts, code_pct, code_bytes FROM progress WHERE ts >= ? ORDER BY ts",
         (now - minutes * 60,)).fetchall()
     if len(rows) < 2:
         return None
     first, last = rows[0], rows[-1]
-    span = (last[0] - first[0]) / 60.0
-    if span <= 0:
+    span_h = (last[0] - first[0]) / 3600.0
+    if span_h <= 0:
         return None
-    return last[1] - first[1], (last[1] - first[1]) / span
+    gained_pct = last[1] - first[1]
+    gained_bytes = last[2] - first[2]
+    return {
+        "hours": span_h,
+        "gained_pct": gained_pct,
+        "gained_bytes": gained_bytes,
+        "pct_per_hour": gained_pct / span_h,
+        "bytes_per_hour": gained_bytes / span_h,
+        "samples": len(rows),
+    }
 
 
-def session_list(conn: sqlite3.Connection) -> list[dict]:
-    """Group `progress` samples into sessions by the gap between them."""
-    rows = conn.execute(
-        "SELECT ts, code_pct, code_bytes FROM progress ORDER BY ts").fetchall()
-    out: list[dict] = []
-    for ts, pct, nbytes in rows:
-        if out and ts - out[-1]["end_ts"] <= SESSION_GAP:
-            out[-1].update(end_ts=ts, end_pct=pct, end_bytes=nbytes,
-                           samples=out[-1]["samples"] + 1)
-        else:
-            out.append({"start_ts": ts, "end_ts": ts, "start_pct": pct, "end_pct": pct,
-                        "start_bytes": nbytes, "end_bytes": nbytes, "samples": 1})
-    for x in out:
-        x["minutes"] = (x["end_ts"] - x["start_ts"]) / 60.0
-    return out
+def target_rate(conn: sqlite3.Connection) -> dict:
+    """The target as a rate, from the text that is still unmatched right now."""
+    m = measure(conn)
+    remaining_bytes = m["total_code"] - m["code_bytes"]
+    remaining_pct = 100.0 - m["code_pct"]
+    return {
+        "bytes_per_hour": (TARGET_PCT / 100.0) * remaining_bytes / TARGET_HOURS,
+        "pct_per_hour": (TARGET_PCT / 100.0) * remaining_pct / TARGET_HOURS,
+        "remaining_bytes": remaining_bytes,
+        "label": f"{TARGET_PCT:.1f}% of remaining per {TARGET_HOURS:.0f} h",
+    }
 
 
 def bar(pct: float, width: int = 40) -> str:
@@ -166,52 +176,34 @@ def dashboard(conn: sqlite3.Connection) -> int:
         print("(one reading so far - take another with --sample to start measuring)")
         return 0
 
-    # Sessions, derived from the gap between samples.
-    sessions = session_list(conn)
-    cur = sessions[-1]
-    # The current session's end is *right now*, not its last sample: a sample is a deliberate
-    # reading, and waiting for one to see today's progress is how a dashboard lies by staleness.
-    cur["end_bytes"] = m["code_bytes"]
-    cur["end_pct"] = m["code_pct"]
-    gained = cur["end_pct"] - cur["start_pct"]
-    # 1% of what is LEFT, not 1% of the whole ROM. The target is a share of the remaining
-    # unmatched text at the START of the session, so it shrinks as the project is decompiled
-    # (the flat reading - 1% of 3.30 MB - over-stated the bar by 18% at 15% complete).
-    need_bytes = TARGET / 100.0 * (m["total_code"] - cur["start_bytes"])
-    print(f"\nsession (gap > {SESSION_GAP // 3600}h starts a new one): "
-          f"{cur['samples']} samples over {cur['minutes']:.0f} min")
-    got = cur["end_bytes"] - cur["start_bytes"]
-    print(f"  gained {got:+,} B of .text  (target {need_bytes:,.0f} B = 1% of the "
-          f"{m['total_code'] - cur['start_bytes']:,} B that were still unmatched)")
-    print(f"  vs target: {got / need_bytes if need_bytes else 0:6.0%}  "
-          f"{'MET' if got >= need_bytes else 'short by %d B' % (need_bytes - got)}")
-    met = [x for x in sessions if x["end_pct"] - x["start_pct"] >= TARGET]
-    print(f"  sessions on record: {len(sessions)}, met {TARGET:.1f}%: {len(met)}")
-    print(f"{'session':>8} {'samples':>7} {'minutes':>8} {'gain':>7} {'bytes':>10}")
-    for i, x in enumerate(sessions, 1):
-        mark = " *" if x is cur else ""
-        print(f"{i:>8} {x['samples']:>7} {x['minutes']:>8.0f} "
-              f"{x['end_pct'] - x['start_pct']:6.2f}% {x['end_bytes'] - x['start_bytes']:+10,}{mark}")
-
+    # Rate over trailing wall-clock windows. No session grouping: a window is measured,
+    # not inferred, and every reader sees the same definition.
+    tgt = target_rate(conn)
+    print(f"\ntarget: {tgt['label']} = {tgt['bytes_per_hour']:,.0f} B/h "
+          f"({tgt['pct_per_hour']:.3f} pts/h)")
+    print(f"{'window':>8} {'samples':>7} {'hours':>7} {'gained':>10} {'B/h':>9} {'pts/h':>8}  vs target")
     best = 0.0
-    print()
-    for label, mins in (("15 min", 15), ("60 min", 60), ("6 h", 360), ("24 h", 1440), ("all", 1e9)):
+    for label, mins in (("15 min", 15), ("1 h", 60), ("6 h", 360), ("24 h", 1440), ("all", 1e9)):
         r = rate(conn, mins)
         if r is None:
+            print(f"{label:>8} {'-':>7} {'-':>7} {'-':>10} {'-':>9} {'-':>8}  (needs 2 readings)")
             continue
-        gain, per_min = r
-        best = max(best, per_min)
-        # `gain` is how many percentage points were ADDED in the window, not how complete the
-        # project is. Printing it as "all 13.51%" read exactly like a completion figure and was
-        # mistaken for one; the label now says what it is.
-        print(f"  {label:>7} gained {gain:6.2f} pts  ({per_min:6.3f} pts/min)")
+        best = max(best, r["bytes_per_hour"])
+        ratio = (r["bytes_per_hour"] / tgt["bytes_per_hour"]
+                 if tgt["bytes_per_hour"] else 0.0)
+        verdict = "at target" if ratio >= 1.0 else f"{ratio:.0%} of target"
+        # `gained` is how many bytes were ADDED in the window, not how much of the project is
+        # complete; the header says so because the old "all 13.51%" read like a completion figure.
+        print(f"{label:>8} {r['samples']:>7} {r['hours']:>7.1f} "
+              f"{r['gained_bytes']:+10,} {r['bytes_per_hour']:>9,.0f} "
+              f"{r['pct_per_hour']:>8.3f}  {verdict}")
     print(f"\nCOMPLETE: {m['code_pct']:.2f}% of .text "
           f"({m['code_bytes']:,} / {m['total_code']:,} B), "
           f"{m['unit_pct']:.2f}% of units ({m['matched_units']} / {m['total_units']})")
-    remaining = 100.0 - m["code_pct"]
+    remaining = tgt["remaining_bytes"]
     if best > 0:
-        print(f"remaining {remaining:.2f}% - at the best sustained rate "
-              f"({best:.3f}%/min) that is {remaining / best:,.0f} min of work")
+        print(f"remaining {remaining:,} B - at the best sustained rate "
+              f"({best:,.0f} B/h) that is {remaining / best:,.1f} h of work")
 
     # Where the next point of progress actually is: the largest unmatched units.
     print("\nlargest unmatched units (next point of progress):")

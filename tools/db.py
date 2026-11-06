@@ -115,6 +115,20 @@ CREATE TABLE IF NOT EXISTS hint (
     source TEXT,
     ts REAL NOT NULL
 );
+-- Every scored candidate body, content-addressed. The score tables keep the residual,
+-- this keeps the source that produced it: a 97 % draft must survive a /tmp clean.
+CREATE TABLE IF NOT EXISTS w_cand_src (
+    unit     TEXT NOT NULL,
+    src      TEXT NOT NULL,
+    compiler TEXT NOT NULL DEFAULT '',
+    flags    TEXT NOT NULL DEFAULT '',
+    pct      REAL NOT NULL DEFAULT 0,
+    ts       REAL NOT NULL,
+    sha1     TEXT NOT NULL,
+    suffix   TEXT NOT NULL DEFAULT '.c',
+    PRIMARY KEY (unit, sha1)
+);
+CREATE INDEX IF NOT EXISTS w_cand_src_unit ON w_cand_src(unit, pct DESC);
 CREATE INDEX IF NOT EXISTS unit_module ON unit(module);
 CREATE INDEX IF NOT EXISTS unit_status ON unit(status);
 CREATE INDEX IF NOT EXISTS function_unit ON function(unit);
@@ -534,6 +548,15 @@ def main(argv: list[str]) -> int:
         print(f"{DB_PATH} ready")
     elif args.command == "sync":
         sync(conn)
+        # A sync is the one moment the record is known fresh, and it runs after every drain.
+        # Record a progress reading here or the `progress` table stays empty and the scoreboard
+        # can only report "fewer than two progress samples in the window" - which is what
+        # happened: 4,489 matched units with no measurable rate.
+        try:
+            import scoreboard as _SB  # noqa: PLC0415
+            _SB.sample(conn, "db sync")
+        except Exception as _exc:  # noqa: BLE001 - sync must not fail on a sample
+            print(f"progress sample skipped: {_exc}")
     elif args.command == "status":
         status(conn)
     elif args.command == "units":
