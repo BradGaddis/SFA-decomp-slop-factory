@@ -48,8 +48,20 @@ def _conn(with_rollup: bool) -> sqlite3.Connection:
 
 
 def _patch(conn):
-    knowledge.db.connect = lambda *a, **k: conn
-    knowledge.db.init = lambda *a, **k: None
+    # Replace the handler's module-level reference, NOT the shared `db` module. Assigning
+    # `knowledge.db.connect = ...` mutates the one module object every other test imports, so
+    # the in-memory connection leaked into later tests ("no such table: unit"). A stub keeps
+    # the patch inside this handler.
+    class _Stub:
+        @staticmethod
+        def connect(*a, **k):
+            return conn
+
+        @staticmethod
+        def init(*a, **k):
+            return None
+
+    knowledge.db = _Stub
 
 
 def check_summary_reports_the_measured_taxonomy():
