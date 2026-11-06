@@ -7,7 +7,12 @@ two `.text` sections word by word and print the first N places they diverge, wit
 instructions and the byte offset.
 
     python3 tools/insn_diff.py --unit main:fn_8015B408 --source src/GF7E01/fn_8015B408.c
-    python3 tools/insn_diff.py --candidate build/scratch/verify/main__fn_X.o --retail build/GF7E01/obj/fn_X.o
+    python3 tools/insn_diff.py --unit main:fn_8015B408 --source src/GF7E01/fn_8015B408.c
+    python3 tools/insn_diff.py --candidate build/scratch/x.o --unit mbg0:fn_19_8580
+
+Retail split objects live at `build/GF7E01/[<module>/]obj/<unit>.o` (match.RETAIL_OBJ_DOC):
+`build/GF7E01/obj/` is main's layout only, so a REL unit needs its module in the path or
+`--unit` (which resolves it through match.unit_paths).
 """
 from __future__ import annotations
 
@@ -20,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import args as _args  # noqa: E402
 
 try:  # capstone gives readable operands; objdump is the fallback
     from capstone import CS_ARCH_PPC, CS_MODE_32, CS_MODE_BIG_ENDIAN, Cs
@@ -151,7 +157,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--align", action="store_true",
                     help="print a sequence alignment of the two instruction streams "
                          "instead of the word-index diff")
-    args = ap.parse_args(argv)
+    args = ap.parse_args(_args.join_option_values(argv, _args.FLAG_OPTIONS))
 
     retail = Path(args.retail) if args.retail else None
     if args.unit:

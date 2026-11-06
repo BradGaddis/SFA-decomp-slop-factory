@@ -8,17 +8,18 @@ differing from their retail object in `.text` length, extab/extabindex, .sdata2 
 
 A unit is only installable if its object's section *set, sizes and contents* equal the
 split object's - NOBITS sections (.bss/.sbss) included, where the symbol layout is the
-content - and its relocations and defined symbols match. This is the *measurement* bar.
-The installer additionally runs the four cross-unit preflights (duplicate definition,
-undefined reference, lost definition, in-batch conflict), which no single-object tool can
-see; `sections match` here means the object is a candidate for those preflights, not that
-the link is guaranteed.
+content - its relocations and defined symbols match, AND the four divided-ownership
+preflights pass: no symbol another object in the link already defines, no OBJECT the split
+gives to another installed unit, no reference nothing in the tree defines, and no
+compiler-local symbol retail's object provided that this object dropped. This is the
+*measurement* bar, and it is now the installer's bar too: a verdict from this tool that the
+drain would reverse is a defect in this tool, not a difference of opinion.
 
     python3 tools/unit_sections.py main:fn_801595B8 /path/to/candidate.c [--compiler GC/1.3]
                                 [--flags -O4,p,-Cpp_exceptions,off] [--post "..."]
     python3 tools/unit_sections.py --staged [--module m4]   # re-check every staged source
 
-Exit 0 when every section matches, 1 when any differs (and it prints which).
+Exit 0 when the unit is installable, 1 when any check fails (and it prints which).
 """
 from __future__ import annotations
 
@@ -86,6 +87,116 @@ def section_diff(cand: Path, retail: Path) -> list[str]:
 def compare(module: str, stem: str, cand: Path, retail: Path) -> list[str]:
     """Kept as the name every caller already uses; one implementation, one bar."""
     return section_diff(cand, retail)
+
+
+# The compiler-local shapes a unit's retail object can define and a C source cannot spell:
+# a pool constant with its address suffix, a TU-local static retail exports under a decorated
+# name, and the dtk fn_/sub_ and name_<8 hex> forms. Copied from install_units.install_batch,
+# where it is the "replaces its split object but does not define" preflight; a unit that loses
+# one of these scores 100% and the link dies with `undefined: ... Referenced from ...`.
+_PARTIAL_DEF = __import__("re").compile(
+    r"^(?:@\d+(?:_[0-9A-Fa-f]{8})?"
+    r"|(?:(?:fn|sub)_[0-9A-Fa-f]+|[A-Za-z_]\w*(?:\$\w+)?_[0-9A-Fa-f]{8}))$")
+
+_CROSS: dict[str, dict] = {}
+
+
+def _cross_ctx(module: str) -> dict:
+    """Per-module install context, built once per process: the install preflight, cheaply."""
+    if module not in _CROSS:
+        import install_units as IU  # noqa: PLC0415 - the installer owns these definitions
+        owners, unit_syms = IU.split_symbol_owners()
+        _CROSS[module] = {
+            "installed": IU.installed_units(),
+            "split": IU.split_owners(module or "main"),
+            "declared": IU.declared_symbols(),
+            "index": IU.linked_object_index(),
+            "staged": IU.staged_symbols(),
+            "unit_syms": unit_syms,
+            "linked": None,
+        }
+    return _CROSS[module]
+
+
+def cross_unit_diff(unit: str, obj: Path) -> list[str]:
+    """The four divided-ownership preflights the installer runs AFTER verify().
+
+    `verify()` judges one object against its own retail object; a batch then refuses units for
+    reasons no single object can show, and each refusal is a wave's worth of work thrown away
+    at the last step:
+
+      * a symbol another object already in the link defines   ("multiply-defined: X in Y.o")
+      * an OBJECT the split assigns to a different, installed unit
+        (`drop m2:fn_6_3D84: defines lbl_6_rodata_570, which auto_03_00000000_rodata owns`)
+      * a reference nothing in the tree defines                ("undefined: X Referenced from Y")
+      * a unit that replaces its split object but no longer defines a compiler-local symbol it
+        owned                                                  ("undefined: resetFuncRegistered$145_...")
+
+    Every question is answered from install_units' own helpers - the split's symbol owners, the
+    linked-object index, the staged ledger, the declared-symbol set - so this cannot drift from
+    the drain that decides. Wording matches the drain's drop lines on purpose: `own_extern_fix.py`
+    and the wave triage parse those strings.
+    """
+    obj = Path(obj)
+    if not obj.is_file():
+        return []
+    module, _, stem = unit.rpartition(":")
+    if not stem:
+        module, stem = "main", unit
+    elif not module:
+        module = "main"
+    ctx = _cross_ctx(module)
+    retail = M.unit_paths(module, stem)["retail"]
+    own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
+    defined = M.defined_symbols(obj)
+    out: list[str] = []
+
+    # 1. duplicate definition against every object already in the link, plus the drain's own
+    #    staged ledger (units staged by an earlier chunk that has not been built yet).
+    owners_external: dict[str, str] = {}
+    for sym, pairs in ctx["index"].items():
+        for o_mod, o_stem in pairs:
+            if o_stem == stem or o_mod != module:
+                continue
+            owners_external[sym] = o_stem
+            break
+    for prev_unit, syms in (ctx["staged"] or {}).items():
+        prev_stem = prev_unit.rpartition(":")[2] or prev_unit
+        if prev_stem == stem:
+            continue
+        for sym in syms:
+            owners_external.setdefault(sym, prev_stem)
+    for sym in sorted(defined - own):
+        owner = owners_external.get(sym)
+        if owner and owner != stem:
+            out.append(f"defines {sym}, which {owner} owns")
+            break
+
+    # 2. an OBJECT the split gives to another unit that is already installed. This is the check
+    #    that dropped fn_6_3D84 while `unit_sections` called it exact.
+    if not out:
+        for name in sorted(M.defined_global_objects(obj)):
+            if name in own:
+                continue
+            twin = ctx["split"].get(name)
+            if twin and twin != stem and (module, twin) in ctx["installed"]:
+                out.append(f"defines {name}, which {twin} owns")
+                break
+
+    # 3. a reference nothing in the tree can resolve.
+    missing = sorted(
+        ref for ref in M.referenced_symbols(obj)
+        if ref not in defined and ref not in ctx["declared"]
+        and ref not in ctx["split"] and not ref.startswith("_"))
+    if missing:
+        out.append(f"needs {', '.join(missing[:4])}, which nothing in the tree defines")
+
+    # 4. a compiler-local definition retail's object provided that this object no longer does.
+    want = {sym for sym in M.defined_symbols(retail) if _PARTIAL_DEF.match(sym)}
+    lost = sorted(want - defined)
+    if lost:
+        out.append(f"replaces its split object but does not define {', '.join(lost[:4])}")
+    return out
 
 
 def asm_blocks(source: str, unit: str) -> list[str]:
@@ -159,7 +270,7 @@ def _ignored_extension(source: str) -> str | None:
 
 
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
-        post: str, built: list | None = None) -> int:
+        post: str, built: list | None = None, seq: bool = False) -> int:
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     unlisted = asm_blocks(source, unit)
     if unlisted:
@@ -210,14 +321,57 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
                 diff.append(f"{name}: differs from retail")
     got = _defined_text(Path(out["obj"]))
     want = _defined_text(retail)
-    if want and got != want:
-        diff.append(f"defined symbols {got} but retail has {want}")
+    # A retail object can define a label the split gives to a DIFFERENT unit: `fn_19_61E0.o`
+    # also defines `gap_00_00006250_text`, which is its own split unit, so no C body for
+    # fn_19_61E0 can ever define it. Comparing the two lists for equality reported 19 of
+    # mbg0's 71 installed sources as "not installable" - a measurement that no install agrees
+    # with. What this unit must define is the intersection of retail's symbols and the split's
+    # assignment for THIS unit; ownership of everything else is cross_unit_diff's business.
+    if want:
+        ctx = _cross_ctx(module)
+        own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
+        missing = [name for name in want if name in own and name not in got]
+        if missing:
+            diff.append(f"does not define {missing}, which the split gives this unit "
+                        f"(retail: {want})")
+    # Every check above compares this object with its OWN retail object. Four failures are
+    # invisible from one object - another unit already owns a symbol it defines, a symbol it
+    # references has no definition anywhere in the tree, a compiler-local definition retail
+    # provided is gone - and the installer refuses exactly those after a GPU-minute of link.
+    # `m2:fn_6_3D84` reached this tool as "sections match ... defined symbols equal" and the
+    # drain dropped it for `defines lbl_6_rodata_570, which auto_03_00000000_rodata owns`.
+    cross = cross_unit_diff(unit, Path(out["obj"]))
+    diff.extend(cross)
     pct = score.get("pct")
+    # Opt-in diagnostic, never a verdict. `pct` is position-matched words, so one inserted
+    # instruction zeroes a whole body and a body with one swapped independent load is
+    # indistinguishable from a body that does not compile; `insn_seq` aligns the streams and
+    # names the residual in one line.  The exit code below is untouched on purpose: the
+    # install bar is the four facts, and a similarity ratio is not one of them.
+    if seq:
+        import insn_seq  # noqa: PLC0415
+        info = insn_seq.report(unit, Path(out["obj"]), retail, pct)
+        print(f"  sequence: pos {info['pos_words']} ({info['pos_pct']:.2f}%)  "
+              f"seq {info['seq_ratio']:.2f}%  shape {info['shape_ratio']:.2f}%  "
+              f"mnem-bag {info['mnemonic_bag_ratio']:.2f}%")
+        print(f"  residual: {info['residual']}")
+        # A pool unit that is not text-exact yet has no other intermediate signal: pool_sym
+        # refuses (correctly), and the extra .rodata then reads as "extra section", which is
+        # the same line a genuinely wrong object produces. Report the pool state here so one
+        # call answers both "how far is the body" and "is the pool even retargetable".
+        try:
+            import pool_sym  # noqa: PLC0415
+            diag = pool_sym.diagnose(Path(out["obj"]), retail)
+            if diag.get("private_symbols"):
+                print(f"  pool: {diag['pool_shape']}"
+                      + (f" - {diag['reason']}" if diag.get("reason") else ""))
+        except Exception as exc:  # noqa: BLE001 - a diagnostic must not mask the verdict
+            print(f"  pool: report unavailable ({exc})")
     if not diff:
         print(f"{unit}: sections match ({pct:.2f}%); relocations equal; "
-              f"defined symbols equal")
+              f"defined symbols equal; ownership preflights pass")
         return 0
-    print(f"{unit}: {pct:.2f}% text, but sections differ:")
+    print(f"{unit}: {pct:.2f}% text, but not installable:")
     for line in diff:
         print(f"  {line}")
     return 1
@@ -291,12 +445,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--compiler", default=None)
     ap.add_argument("--flags", default="")
     ap.add_argument("--post", default="")
-    a = ap.parse_args(argv)
+    ap.add_argument("--seq", action="store_true",
+                    help="print the instruction-sequence diagnostic (tools/insn_seq.py). "
+                         "It never changes the verdict: the install bar stays the four facts")
+    # `--flags -O4,p` is the natural spelling and argparse parses `-O4,p` as an option.
+    # Normalise it here so the tool accepts the obvious form as well as `--flags=-O4,p`.
+    import args as _args  # noqa: PLC0415
+
+    a = ap.parse_args(_args.join_option_values(argv, _args.FLAG_OPTIONS))
     if a.staged:
         return staged(module_filter=a.module)
     if not a.unit or not a.source:
         ap.error("need <unit> <source>, or --staged")
-    return one(a.unit, a.source, a.compiler, parse_flags(a.flags), a.post)
+    return one(a.unit, a.source, a.compiler, parse_flags(a.flags), a.post, seq=a.seq)
 
 
 if __name__ == "__main__":
