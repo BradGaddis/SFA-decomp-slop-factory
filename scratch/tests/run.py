@@ -15,6 +15,7 @@ when a test that failed before the edit passes after it.
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 import tempfile
 import traceback
@@ -40,7 +41,46 @@ def _load(path: Path):
     return mod
 
 
+def _suite_lock():
+    """One suite at a time.
+
+    Every reproducer uses fixed fixture paths under scratch/tmp/tests, so two concurrent runs
+    clobber each other's objects. That happened: a commit-time run overlapped a background run
+    and reported two failures in the .bss/.sbss reproducers that were fixture collisions, not
+    regressions. A stale lock (dead owner) is reclaimed so a killed run cannot wedge the suite.
+    """
+    path = _TMP / ".suite.lock"
+    for _ in range(2):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            try:
+                owner = int(path.read_text().strip() or 0)
+            except (OSError, ValueError):
+                owner = 0
+            if owner > 0 and Path(f"/proc/{owner}").exists() and owner != os.getpid():
+                print(f"refused: another test suite is running (pid {owner}); "
+                      f"fixtures are shared. Wait for it.", file=sys.stderr)
+                return None
+            path.unlink(missing_ok=True)
+            continue
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        return path
+    return None
+
+
 def main(argv: list[str]) -> int:
+    lock = _suite_lock()
+    if lock is None:
+        return 2
+    try:
+        return _run(argv)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _run(argv: list[str]) -> int:
     filters = [a for a in argv if not a.startswith("-")]
     files = sorted(HERE.glob("test_*.py"))
     if filters:
