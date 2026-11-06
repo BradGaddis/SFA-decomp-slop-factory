@@ -21042,9 +21042,7 @@
   "on"
  ],
  "tu_800A6ED8": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "tu_8013AFB8": [
   "-O4,p",
