@@ -1,1 +1,4 @@
-{}
+{
+ "auto_fn_80028700_text": "$python tools/extab_fpstate.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o && $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o",
+ "main:auto_fn_80028700_text": "$python tools/extab_fpstate.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o && $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o"
+}
