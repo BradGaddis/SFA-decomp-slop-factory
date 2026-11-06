@@ -157,6 +157,7 @@
  "lbl_80217310": "$python tools/data_fix.py build/GF7E01/src/lbl_80217310.o lbl_80217310 && $python tools/data_reloc.py build/GF7E01/src/lbl_80217310.o && $python tools/data_sym.py build/GF7E01/src/lbl_80217310.o build/GF7E01/obj/lbl_80217310.o",
  "lbl_8038ACC0": "$python tools/data_fix.py build/GF7E01/src/lbl_8038ACC0.o lbl_8038ACC0 && $python tools/data_reloc.py build/GF7E01/src/lbl_8038ACC0.o && $python tools/data_sym.py build/GF7E01/src/lbl_8038ACC0.o build/GF7E01/obj/lbl_8038ACC0.o",
  "m10:auto_04_00000000_data": "$python tools/data_fix.py build/GF7E01/m10/src/auto_04_00000000_data.o auto_04_00000000_data --force && $python tools/data_reloc.py build/GF7E01/m10/src/auto_04_00000000_data.o && $python tools/data_sym.py build/GF7E01/m10/src/auto_04_00000000_data.o build/GF7E01/m10/obj/auto_04_00000000_data.o && $python tools/data_label.py build/GF7E01/m10/src/auto_04_00000000_data.o build/GF7E01/m10/obj/auto_04_00000000_data.o",
+ "m10:fn_13_16C8": "build/tools/binutils/powerpc-eabi-objcopy --redefine-sym lbl_80230734_34=lbl_80230734 build/GF7E01/m10/src/fn_13_16C8.o && $python tools/reloc_addend.py build/GF7E01/m10/src/fn_13_16C8.o build/GF7E01/m10/obj/fn_13_16C8.o",
  "m10:fn_13_31C8": "$python tools/pool_sym.py build/GF7E01/m10/src/fn_13_31C8.o",
  "m10:fn_13_3A2C": "$python tools/pool_sym.py build/GF7E01/m10/src/fn_13_3A2C.o",
  "m10:fn_13_3AB4": "$python tools/pool_sym.py build/GF7E01/m10/src/fn_13_3AB4.o",
