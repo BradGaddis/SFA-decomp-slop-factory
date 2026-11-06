@@ -600,8 +600,51 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
             "queued": len(entries), "tail": "\n".join(out[-200:])}
 
 
+def _drain_lock():
+    """Refuse a second concurrent drain.
+
+    Two drains share one build tree, one pending queue and one gate image. They were started
+    together by the orchestrator once and the second one's build raced the first one's: the
+    gate reported four failed images and one run installed 4 units while the other rolled back,
+    so the record and the tree disagreed for the length of both runs. The lock is an O_EXCL
+    file holding the owner pid; a stale owner (dead process) is reclaimed rather than blocking
+    forever.
+    """
+    QUEUE.mkdir(parents=True, exist_ok=True)
+    path = QUEUE / "drain.lock"
+    for _ in range(2):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            try:
+                owner = int(path.read_text().strip() or 0)
+            except (OSError, ValueError):
+                owner = 0
+            alive = owner > 0 and Path(f"/proc/{owner}").exists()
+            if alive and owner != os.getpid():
+                raise SystemExit(
+                    f"refused: a drain is already running (pid {owner}); "
+                    f"the queue is single-writer. Wait for it to finish.")
+            path.unlink(missing_ok=True)  # stale lock from a dead process
+            continue
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        return path
+    raise SystemExit("refused: could not take the drain lock")
+
+
 def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
           gate_each: bool = False) -> dict:
+    """Install everything pending as one batch, then file each submission."""
+    lock = _drain_lock()
+    try:
+        return _drain_locked(keep=keep, chunk=chunk, gate=gate, gate_each=gate_each)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
+                  gate_each: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
     # A stopped process keeps its sqlite connection open and its write lock with it, and sqlite
     # answers "database is locked" without naming the owner. That is how a SIGSTOPped sweep2.py
