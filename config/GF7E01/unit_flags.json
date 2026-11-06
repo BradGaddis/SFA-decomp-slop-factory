@@ -6216,6 +6216,9 @@
   "on"
  ],
  "auto_fn_800D3988_text": [
+  "-O4,p",
+  "-func_align",
+  "8",
   "-Cpp_exceptions",
   "on"
  ],
@@ -10345,6 +10348,9 @@
  "fn_80180BF4": [
   "-O4,p"
  ],
+ "fn_8018125C": [
+  "-O4,p"
+ ],
  "fn_80181658": [
   "-O4,p"
  ],
@@ -10710,6 +10716,19 @@
   "-O4,p",
   "-opt",
   "nopropagation"
+ ],
+ "fn_80196A5C": [
+  "-O4,p",
+  "-opt",
+  "speed",
+  "-opt",
+  "level=4",
+  "-opt",
+  "peephole",
+  "-opt",
+  "schedule",
+  "-opt",
+  "nocommonsubs"
  ],
  "fn_80196AC8": [
   "-O1,p"
@@ -17313,6 +17332,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800D3988_text": [
+  "-O4,p",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_800D5780_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -18128,6 +18154,9 @@
  "main:fn_80180BF4": [
   "-O4,p"
  ],
+ "main:fn_8018125C": [
+  "-O4,p"
+ ],
  "main:fn_80182178": [
   "-O4,p"
  ],
@@ -18166,6 +18195,19 @@
   "-O4,p",
   "-opt",
   "nopropagation"
+ ],
+ "main:fn_80196A5C": [
+  "-O4,p",
+  "-opt",
+  "speed",
+  "-opt",
+  "level=4",
+  "-opt",
+  "peephole",
+  "-opt",
+  "schedule",
+  "-opt",
+  "nocommonsubs"
  ],
  "main:fn_80197BE4": [
   "-O4,p"
