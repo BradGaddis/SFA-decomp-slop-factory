@@ -311,9 +311,26 @@ def _suite(client: Client, loaded: dict) -> None:
               lambda: _recipe_agrees(client, matched))
         check("unit_score applies a manifest post",
               lambda: _manifest_post(client, matched))
+        check("a failed manifest post cannot pass acceptance",
+              lambda: _post_failure_blocks(client, matched))
+        check("the scoring recipe is the build's recipe",
+              lambda: _recipe_is_build_recipe())
+        check("lane_census scopes every block to the modules asked for",
+              lambda: _lane_census_scoped(client, matched["module"]))
 
     check("db_query reads a keyword inside a literal",
           lambda: _db_query_literal(client))
+    check("db_query allows the replace() scalar function",
+          lambda: _db_query_replace(client))
+    check("db_query reports a bad column as a clean error",
+          lambda: _db_query_clean_error(client))
+    check("workqueue_pull refuses a negative limit",
+          lambda: _pull_refuses_negative(client))
+    check("joined_score ok means the run matches",
+          lambda: _joined_score_ok(client, tu_unit))
+    if tu_unit:
+        check("tu_members agrees with its own member list",
+              lambda: _tu_members_agree(client, tu_unit))
 
     started = check("job start returns a handle", lambda: _start_failing_job(client))
     if started:
@@ -324,6 +341,11 @@ def _suite(client: Client, loaded: dict) -> None:
         # The fixture job is evidence for this run, not for the next one: 20 selftest runs
         # had left 20 records in front of every real job a wave asked job_list for.
         check("job fixture is cleaned up", lambda: _cleanup_job(job_id))
+
+    check("a finished job reports the handler's answer",
+          lambda: _job_result_payload(client))
+    check("install_manifest reports a pre-flight refusal",
+          lambda: _install_refusal(client))
 
     refused = [
         ("unknown argument", lambda: client.call("project_status", {"bogus": 1})),
@@ -756,6 +778,222 @@ def _db_query_literal(client: Client) -> None:
     data = _data(client, "db_query", {"sql": "SELECT 'delete' AS word, 'update' AS w2"})
     if data.get("rows") != [{"word": "delete", "w2": "update"}]:
         raise RuntimeError(f"literal SELECT returned {data.get('rows')!r}")
+
+
+def _post_failure_blocks(client: Client, matched: dict) -> None:
+    """A post that fails cannot leave the acceptance fields green.
+
+    unit_sections/unit_diff scored the un-post-processed object and ignored post_ok, so a
+    unit whose exactness lived in its post step reported `ok`/`installable` true anyway.
+    """
+    arguments = {"unit": matched["unit"], "source": matched["source"], "post": "false"}
+    sections = _data(client, "unit_sections", arguments)
+    if sections.get("post_ok") is not False:
+        raise RuntimeError(f"unit_sections post_ok {sections.get('post_ok')!r}")
+    if sections.get("ok") or sections.get("verdict") == "sections match":
+        raise RuntimeError(f"unit_sections still green: ok={sections.get('ok')!r} "
+                           f"verdict={sections.get('verdict')!r}")
+    diff = _data(client, "unit_diff", dict(arguments, limit=1))
+    if diff.get("post_ok") is not False or diff.get("installable"):
+        raise RuntimeError(f"unit_diff installable={diff.get('installable')!r} "
+                           f"post_ok={diff.get('post_ok')!r}")
+    score = _data(client, "unit_score", arguments)
+    if score.get("ok"):
+        raise RuntimeError("unit_score ok on a failed post")
+
+
+def _recipe_is_build_recipe() -> None:
+    """Every installed unit must resolve to a compiler it is actually built/registered with.
+
+    This is the check that would have caught the GC/1.3 default: 1,740 installed units had
+    no unit_mw.json entry, so the MCP scored them at GC/1.3 while the link used GC/2.6. A
+    unit that carries a registration is allowed to resolve to that registration (it is what
+    install_units verifies), but a unit with none must resolve to its build.ninja entry.
+    """
+    from handlers import lanes  # noqa: PLC0415
+
+    conn = db.connect()
+    db.init(conn)
+    rows = list(conn.execute(
+        "SELECT module, name FROM unit WHERE status='matched' AND kind='code'"))
+    mw, _flags, _post = lanes._conf()
+    checked = broken = 0
+    examples = []
+    for module, name in rows:
+        built = lanes._ninja_mw(module, name)
+        if not built:
+            continue
+        registered = mw.get(f"{module}:{name}") or mw.get(name)
+        expected = registered or built
+        comp, _opts = lanes.resolve_recipe(module, name)
+        checked += 1
+        if comp != expected:
+            broken += 1
+            if len(examples) < 5:
+                examples.append(f"{module}:{name} scores at {comp}, "
+                                f"expected {expected} ({'registered' if registered else 'build'})")
+    if checked == 0:
+        raise RuntimeError("no installed unit resolved; build.ninja parse found nothing")
+    if broken:
+        raise RuntimeError(f"{broken}/{checked} units score at the wrong compiler: "
+                           + "; ".join(examples))
+
+
+def _lane_census_scoped(client: Client, module: str) -> None:
+    """Every block in a scoped census must be scoped, not just the magic-double one."""
+    data = _data(client, "lane_census", {"modules": [module]})
+    if data.get("scope") != f"modules: {module}":
+        raise RuntimeError(f"scope is {data.get('scope')!r} for modules=[{module!r}]")
+    conn = db.connect()
+    db.init(conn)
+    want = conn.execute("SELECT COUNT(*) FROM unit WHERE module=?", (module,)).fetchone()[0]
+    got = sum((data.get("status") or {}).values())
+    if got != want:
+        raise RuntimeError(f"status totals {got} units, module {module} has {want}")
+    tu = (data.get("tu_clusters") or {}).get("total")
+    if tu is not None:
+        want_tu = conn.execute("SELECT COUNT(*) FROM tu_cluster WHERE module=?",
+                               (module,)).fetchone()[0]
+        if tu != want_tu:
+            raise RuntimeError(f"tu_clusters total {tu}, module {module} has {want_tu}")
+
+
+def _db_query_replace(client: Client) -> None:
+    data = _data(client, "db_query",
+                 {"sql": "SELECT replace('fn_8000DE20', 'fn_', 'x') AS n"})
+    if (data.get("rows") or [{}])[0].get("n") != "x8000DE20":
+        raise RuntimeError(f"replace() returned {data.get('rows')!r}")
+
+
+def _db_query_clean_error(client: Client) -> None:
+    reply = client.call("db_query", {"sql": "SELECT name FROM queue"})
+    text = _text(reply)
+    if "Traceback" in text:
+        raise RuntimeError("a bad column returns a Python traceback, not a tool error")
+    if "no such column" not in text:
+        raise RuntimeError(f"unexpected error text: {text[:200]}")
+
+
+def _pull_refuses_negative(client: Client) -> None:
+    reply = client.call("workqueue_pull", {"limit": -5})
+    if not reply.get("isError"):
+        raise RuntimeError("a negative limit returned the whole queue "
+                           f"({len(reply.get('structuredContent', {}).get('items') or [])} items)")
+
+
+def _joined_score_ok(client: Client, tu_unit: str | None) -> None:
+    """`ok` must mean the joined run matches, not that the source compiled."""
+    if not tu_unit:
+        return
+    import tempfile  # noqa: PLC0415
+
+    data = _data(client, "tu_members", {"unit": tu_unit})
+    members = [m["unit"] for m in data.get("members") or [] if m.get("known")]
+    if len(members) < 2:
+        return
+    with tempfile.TemporaryDirectory(prefix="selftest-", dir="/tmp/opencode") as tmp:
+        src = Path(tmp) / "stub.c"
+        src.write_text("int selftest_stub(int a) { return a * 7 + 13; }\n")
+        result = _data(client, "joined_score", {"units": members[:2], "source": str(src)})
+    if result.get("ok") and not (result.get("size_match")
+                                 and result.get("words_equal") == result.get("words")
+                                 and result.get("relocations_equal")):
+        raise RuntimeError(f"ok={result.get('ok')!r} beside size_match={result.get('size_match')!r} "
+                           f"text_pct={result.get('text_pct')!r}")
+
+
+def _tu_members_agree(client: Client, tu_unit: str) -> None:
+    data = _data(client, "tu_members", {"unit": tu_unit})
+    members = data.get("members") or []
+    live = sum(1 for m in members if m.get("open"))
+    if data.get("open_members") != live:
+        raise RuntimeError(f"open_members {data.get('open_members')!r} != {live} open member rows")
+    for member in members:
+        if "known" not in member:
+            raise RuntimeError(f"member has no `known` flag: {member}")
+        if member.get("open") and member.get("status") == "matched":
+            raise RuntimeError(f"{member.get('unit')} is matched and open at once")
+
+
+def _await_done(client: Client, job_id: str) -> dict:
+    terminal = ("done", "failed", "cancelled", "lost")
+    for _ in range(200):
+        data = client.call("job_status", {"id": job_id})["structuredContent"]
+        if data.get("state") in terminal:
+            return data
+        time.sleep(0.1)
+    raise RuntimeError("job did not reach a terminal state within 20s")
+
+
+def _job_result_payload(client: Client) -> None:
+    """A job's `result` must be the handler's answer, not a fixed field list."""
+    reply = client.call("lane_run", {"lane": "magic_double", "args": ["--help"]})
+    if reply.get("isError"):
+        raise RuntimeError(_text(reply)[:300])
+    job_id = reply["structuredContent"].get("job")
+    if not job_id:
+        raise RuntimeError("lane_run returned no job id")
+    try:
+        data = _await_done(client, job_id)
+        result = data.get("result") or {}
+        if data.get("state") != "done":
+            raise RuntimeError(f"lane_run job state {data.get('state')!r}")
+        if result.get("lane") != "magic_double" or "tail" not in result:
+            raise RuntimeError(f"job result dropped the lane's answer: {result}")
+        if not str(result.get("tail") or "").strip():
+            raise RuntimeError("job result has an empty tail")
+    finally:
+        _cleanup_job(job_id)
+
+
+def _install_refusal(client: Client) -> None:
+    """A pre-flight refusal must land in `rejected`, not only in log_tail."""
+    import tempfile  # noqa: PLC0415
+
+    # The manifest must live inside the project: `install_manifest` resolves it through
+    # `paths.input_path`, which refuses anything outside the tree, so a `/tmp` manifest made
+    # the job fail with an empty result and this check then reported "refusal not in
+    # rejected: []" - a test artefact, not a tool defect (called directly, the tool returns
+    # the refusal correctly).
+    scratch = paths.ROOT / "scratch" / "tmp" / "selftest"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="selftest-", dir=str(scratch)) as tmp:
+        manifest = Path(tmp) / "refuse.json"
+        manifest.write_text(json.dumps([{
+            "unit": "main:selftest_missing_unit",
+            "src": str(Path(tmp) / "missing.c"),
+            "compiler": "GC/1.3",
+            "flags": ["-O4,p"],
+        }]))
+        reply = client.call("install_manifest", {"manifest": str(manifest), "apply": False})
+        if reply.get("isError"):
+            raise RuntimeError(_text(reply)[:300])
+        job_id = reply["structuredContent"].get("job")
+        if not job_id:
+            raise RuntimeError("install_manifest returned no job id")
+        try:
+            data = _await_done(client, job_id)
+            result = data.get("result") or {}
+            # The drain runs continuously and install_manifest refuses to run beside it
+            # (`busy: true`), which is not a parsing result. Give the lock a moment, then
+            # skip rather than turn a green tree into a red selftest.
+            deadline = time.time() + 30
+            while result.get("busy") and time.time() < deadline:
+                time.sleep(1.0)
+                reply = client.call("install_manifest",
+                                    {"manifest": str(manifest), "apply": False})
+                job_id = reply["structuredContent"].get("job")
+                result = (_await_done(client, job_id).get("result") or {}) if job_id else {}
+            if result.get("busy"):
+                print("     (install lock held by the drain; refusal check skipped)")
+                return
+            if result.get("returncode") == 0:
+                raise RuntimeError(f"a missing source returned 0: {result}")
+            if not any("selftest_missing_unit" in r for r in result.get("rejected") or []):
+                raise RuntimeError(f"refusal not in rejected: {result.get('rejected')!r}")
+        finally:
+            _cleanup_job(job_id)
+
 
 
 if __name__ == "__main__":

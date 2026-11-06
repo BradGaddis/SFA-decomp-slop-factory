@@ -317,18 +317,17 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
     # without `-Cpp_exceptions off`: `m4:fn_8_44770` compiled with exceptions on (an extra
     # extab/extabindex the retail object does not own) and measured "not installable" for a
     # unit that is installed and green. `verify()` already reads both keys; this did not.
-    hint = knowledge.hint_get(name)
-    # The registration is what an install verifies against (install_units reads the manifest,
-    # then unit_mw.json), so it outranks the graph; build.ninja is the fallback because it is
-    # what a unit with no registration actually compiles with - 1,740 installed units have no
-    # entry, and defaulting them to GC/1.3 measured a different compiler than the link.
+    # `knowledge.hint_get` is deliberately NOT in this chain. A hint is written from a unit's
+    # own past attempt, so using it as the compiler turns a failed measurement into evidence
+    # about the toolchain: `m0:fn_4_34C8` was measured at the hint's GC/3.0a3 and scored 39.39%
+    # where the module's real compiler (GC/1.3) scores the same body 75.76% - eight register
+    # words from matching, abandoned because of the default. Registry first, then the build
+    # graph, then the module default; never the unit's own history.
     comp = (compiler or mw.get(f"{module}:{name}") or mw.get(name)
             or _ninja_mw(module, name)
-            or (hint or {}).get("compiler")
             or ("GC/2.6" if module == "main" else "GC/1.3.2"))
     opts = list(flags) if flags else list(
-        fl.get(f"{module}:{name}") or fl.get(name)
-        or (hint or {}).get("flags") or ["-O4,p"])
+        fl.get(f"{module}:{name}") or fl.get(name) or ["-O4,p"])
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
