@@ -1605,41 +1605,130 @@ def resplit() -> None:
     mark_split()
 
 
-def _stale_image() -> tuple[str, str, str, str] | None:
-    """The gate image and the newest input it should have been built from.
+def _object_has_source(obj: Path, out: Path, src_root: Path) -> bool:
+    """True when a compiled object still has the source that produces it.
 
-    Returns (image, image_time, newest_input, input_time) when the image is older than an
-    input, else None. Only real build inputs count: sources, registered recipes, the split
-    and the objects the link consumes. Generated bookkeeping (report.json, config.json) is
-    excluded so a report run cannot look like a stale image.
+    Only objects under a `src/` directory are filtered: those are compiled from C, so an
+    object whose source is gone is a leftover that nothing can rebuild and that cannot make
+    the image stale. `build/GF7E01/obj/*.o` are the *retail split objects* - genuine link
+    inputs that never had a C source - and objects outside either tree are kept, so the check
+    stays conservative where the source cannot be named.
+    """
+    try:
+        parts = obj.relative_to(out).parts
+    except ValueError:
+        return True
+    if len(parts) < 2 or parts[-2] != "src":
+        return True
+    module = parts[0] if len(parts) == 3 else None
+    base = src_root if module is None else src_root / module
+    return any((base / f"{obj.stem}{ext}").is_file()
+               for ext in (".c", ".cp", ".cpp"))
+
+
+def _input_module(path: Path, out: Path, src_root: Path, conf: Path) -> set[str] | None:
+    """Which image(s) this build input can invalidate.
+
+    `None` means every image (an input whose module cannot be named). A build input belongs to
+    one module: a REL's source cannot make `main.elf` stale, and `main.elf` cannot make `m4.rel`
+    stale. Comparing every input against the *oldest* image therefore reported staleness for a
+    recipe change that only affected one REL: the drain staged five m4/m8 units, rewrote
+    `unit_flags.json`, and the gate refused with `main.elf was written 23:39:03 but 01:05:21 is
+    newer` - an image that has no dependency on those units at all.
+    """
+    try:
+        rel = path.relative_to(ROOT)
+    except ValueError:
+        return None
+    parts = rel.parts
+    if parts[:2] == ("src", VERSION):
+        return {parts[2]} if len(parts) > 3 else {"main"}
+    if parts[:2] == ("config", VERSION):
+        if len(parts) > 3:  # config/GF7E01/<module>/...
+            return {parts[2]}
+        # A top-level recipe file names its units: `m4:fn_8_1FC0` or a bare stem (main).
+        if path.suffix == ".json":
+            try:
+                data = json.loads(path.read_text())
+            except (OSError, ValueError):
+                return None
+            mods: set[str] = set()
+            if isinstance(data, dict):
+                for key in data:
+                    if isinstance(key, str) and ":" in key:
+                        mods.add(key.split(":", 1)[0])
+                    else:
+                        mods.add("main")
+            return mods or {"main"}
+        return None
+    if path.suffix == ".o":
+        try:
+            op = path.relative_to(out).parts
+        except ValueError:
+            return None
+        # build/GF7E01/obj/x.o and build/GF7E01/src/x.o belong to main;
+        # build/GF7E01/<module>/{obj,src}/x.o belong to that module.
+        if len(op) == 2:
+            return {"main"}
+        if len(op) == 3:
+            return {op[0]}
+        return None
+    return None
+
+
+def _stale_image() -> tuple[str, str, str, str] | None:
+    """The gate image and the newest input that image depends on.
+
+    Returns (image, image_time, newest_input, input_time) for the image that is stale with
+    respect to its OWN inputs, else None. Only real build inputs count: sources, registered
+    recipes, the split and the objects the link consumes - and only the ones that belong to the
+    same module as the image. Generated bookkeeping (report.json, config.json) is excluded.
     """
     import datetime
 
     out = ROOT / "build" / VERSION
-    images = [out / "main.dol", out / "main.elf"]
-    images.extend(sorted(out.glob("*/[a-z0-9]*.rel")))
-    present = [p for p in images if p.is_file()]
-    if not present:
+    images = [(out / "main.dol", "main"), (out / "main.elf", "main")]
+    images.extend((p, p.stem) for p in sorted(out.glob("*/[a-z0-9]*.rel")))
+    images = [(p, m) for p, m in images if p.is_file()]
+    if not images:
         return None
-    image = min(present, key=lambda p: p.stat().st_mtime)
 
-    inputs: list[Path] = []
-    for pat in ("*.c", "*.cp", "*.cpp"):
-        inputs.extend((ROOT / "src" / VERSION).rglob(pat))
+    src_root = ROOT / "src" / VERSION
     conf = ROOT / "config" / VERSION
-    inputs.extend(conf.rglob("*.json"))
-    inputs.extend(conf.rglob("splits.txt"))
-    inputs.extend(out.rglob("*.o"))
-    inputs = [p for p in inputs if p.is_file()]
+    inputs: list[tuple[Path, set[str] | None]] = []
+    for pat in ("*.c", "*.cp", "*.cpp"):
+        inputs.extend((p, _input_module(p, out, src_root, conf))
+                      for p in src_root.rglob(pat) if p.is_file())
+    # Splits are per module and are path-attributable. The top-level recipe files are NOT
+    # inputs here: they are shared by every module, they are rewritten by `stage()` whenever a
+    # new unit is registered, and their mtime therefore says nothing about which image must be
+    # rebuilt. A recipe reaches an image only through the objects it compiles, and those are
+    # covered below - ninja rebuilds them when the command line changes, which makes them newer
+    # than the image this check is looking for.
+    for p in conf.rglob("splits.txt"):
+        if p.is_file():
+            inputs.append((p, _input_module(p, out, src_root, conf)))
+    for p in out.rglob("*.o"):
+        if p.is_file() and _object_has_source(p, out, src_root):
+            inputs.append((p, _input_module(p, out, src_root, conf)))
     if not inputs:
-        return None
-    newest = max(inputs, key=lambda p: p.stat().st_mtime)
-    if newest.stat().st_mtime <= image.stat().st_mtime + 1e-6:
         return None
 
     def ts(p: Path) -> str:
         return datetime.datetime.fromtimestamp(p.stat().st_mtime).strftime("%H:%M:%S")
 
+    worst: tuple[float, Path, Path] | None = None
+    for image, module in images:
+        relevant = [p for p, mods in inputs if mods is None or module in mods]
+        if not relevant:
+            continue
+        newest = max(relevant, key=lambda p: p.stat().st_mtime)
+        age = newest.stat().st_mtime - image.stat().st_mtime
+        if age > 1e-6 and (worst is None or age > worst[0]):
+            worst = (age, image, newest)
+    if worst is None:
+        return None
+    _, image, newest = worst
     return (str(image.relative_to(ROOT)), ts(image),
             str(newest.relative_to(ROOT)), ts(newest))
 
