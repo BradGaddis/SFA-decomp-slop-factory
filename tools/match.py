@@ -117,6 +117,81 @@ def unit_paths(module: str, unit: str) -> dict[str, Path]:
     }
 
 
+#: Canonical spelling of a retail split object path. `build/GF7E01/obj/<unit>.o` is *main's*
+#: layout only; a REL unit lives under its module. Tools that quote one path should quote this.
+RETAIL_OBJ_DOC = "build/GF7E01/[<module>/]obj/<unit>.o"
+
+
+def retail_obj(unit: str, module: str | None = None) -> Path:
+    """The retail split object for `module:unit` or for a bare unit name.
+
+    `build/GF7E01/obj/<unit>.o` exists only for main (5,160 objects); every REL module keeps
+    its own at `build/GF7E01/<module>/obj/<unit>.o`.  A caller that was handed a bare stem
+    (a manifest row, a ledger's `unit` column, a CLI argument) therefore cannot construct the
+    path at all, which is how the mbg lane's first `dtk_run elf disasm` call named a file that
+    does not exist.  A bare stem is resolved by searching the module directories, and an
+    ambiguous stem is an error rather than a guess.
+    """
+    if module:
+        return unit_paths(module, unit)["retail"]
+    name, _, stem = unit.rpartition(":")
+    if name and stem:
+        return unit_paths(name, stem)["retail"]
+    hits = sorted(BUILD.glob("*/obj/" + unit + ".o"))
+    main = BUILD / "obj" / f"{unit}.o"
+    if main.is_file():
+        hits.insert(0, main)
+    if len(hits) == 1:
+        return hits[0]
+    if not hits:
+        raise FileNotFoundError(f"no split object for {unit!r} under {BUILD} "
+                                f"({RETAIL_OBJ_DOC})")
+    raise FileNotFoundError(
+        f"{unit!r} is ambiguous: " + ", ".join(str(p.parent.parent.name) for p in hits)
+        + " all define it; pass module:unit")
+
+
+def source_suffix(module: str, unit: str, retail: Path | str | None = None) -> str:
+    """The extension a candidate must be written with: `.cp` when retail owns exception tables.
+
+    A unit that owns `.extab`/`.extabindex` cannot be measured from a plain C compile that
+    never turns exceptions on; the language mode is the lever, and the extension is how
+    `build` selects it. `w_small_lift` made this call inline and `lift_batch` did not, which
+    is why one path could install extab units and the other could not.
+    """
+    target = Path(retail) if retail is not None else unit_paths(module, unit)["retail"]
+    try:
+        secs = section_bytes(target)
+        owns = bool(secs.get("extab") or secs.get("extabindex"))
+    except Exception:  # noqa: BLE001 - a missing object is "no extab", not a crash
+        owns = False
+    return ".cp" if owns else ".c"
+
+
+def wrap_cpp_linkage(text: str) -> str:
+    """Wrap a C body in `extern "C"` so a `.cp` compile keeps the retail symbol names.
+
+    MWCC mangles every definition in a `.cp` file (`fn_80012900` becomes `fn_80012900__F...`),
+    so the naive "write .cp for extab units" trick produces the right sections and the wrong
+    symbol table, and `install_units` rejects it. `extern "C"` is the one-line fix; the
+    leading include block stays outside so C headers are not parsed as C++ declarations.
+    """
+    if not text.strip() or 'extern "C"' in text:
+        return text
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        s = lines[i].strip()
+        if not s or s.startswith("#include") or s.startswith("//"):
+            i += 1
+            continue
+        break
+    head, body = lines[:i], lines[i:]
+    if not any(line.strip() for line in body):
+        return text
+    return "\n".join(head + ['', 'extern "C" {'] + body + ["}"]) + "\n"
+
+
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
@@ -554,6 +629,7 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         # and extabindex, which only a C++ compile with exceptions emits.
         i = flags.index("-Cpp_exceptions")
         flags[i + 1] = "on"
+        flags += ["-lang=c++"]
     cmd = [str(WIBO), str(exe), *flags, *extra, "-c", "-o", str(obj), str(cpath)]
     # Measurement compiles are the background load, and they were starving the link:
     # a whole-image mwldeppc that takes ~40 s on an idle machine ran 45 minutes while ten
@@ -614,11 +690,44 @@ def default_flags(module: str = "main") -> list[str]:
 
 
 def with_module_flags(module: str, flags: list[str] | None) -> list[str]:
-    """Append the module's addressing mode when the caller did not choose one."""
+    """Append the module's build flags the caller did not choose.
+
+    The two facts are independent and used to be coupled: the old version returned the
+    caller's flags verbatim as soon as any of them started with `-sdata`, which also threw
+    away `-use_lmw_stmw off`. `seq_probe`'s default is `-O4,p -sdata 0 -sdata2 0`, so every
+    mbg0/1/2 measurement taken through it was compiled with `stmw` enabled while the shipped
+    objects use `bl _savegpr_N`. One lane briefly "improved" `3890` from 95.98 to 96.15 that
+    way - a phantom, gone under the real recipe.
+
+    Kept in lockstep with `default_flags()`, which remains the description of what a module
+    was built with; this only decides which of those facts the caller has already stated.
+    """
     out = list(flags or [])
-    if any(f.startswith("-sdata") for f in out):
-        return out
-    return out + default_flags(module)
+    chooses_model = any(f.startswith("-sdata") for f in out)
+    chooses_stmw = any(f.startswith("-use_lmw-stmw") or f.startswith("-use_lmw_stmw")
+                       for f in out)
+    if module and module != "main" and not chooses_model:
+        out += ["-sdata", "0", "-sdata2", "0"]
+    if module in ("mbg0", "mbg1", "mbg2") and not chooses_stmw:
+        out += ["-use_lmw_stmw", "off"]
+    return out
+
+
+def _exceptions_on(flags: list[str]) -> list[str]:
+    """`flags` with `-Cpp_exceptions` forced on, replacing an existing off/on value.
+
+    The old helper returned early when *any* `-Cpp_exceptions` appeared in the caller's
+    flags, so a registered recipe that says `off` could never be retried. 1,035 units have
+    `-Cpp_exceptions on` in `unit_flags.json` but the flag can also arrive as `off` (the
+    build's own default, and one unit's full recipe), and in that case the candidate kept
+    dropping its exception tables while the tool called the compile final.
+    """
+    out = list(flags)
+    for i, token in enumerate(out):
+        if token == "-Cpp_exceptions" and i + 1 < len(out):
+            out[i + 1] = "on"
+            return out
+    return out + ["-Cpp_exceptions", "on"]
 
 
 def build_like_install(cpath: Path, obj: Path, mw_version: str,
@@ -637,14 +746,17 @@ def build_like_install(cpath: Path, obj: Path, mw_version: str,
     """
     extra = list(extra or [])
     ok, log = build(cpath, obj, mw_version, extra)
-    if not ok or "-Cpp_exceptions" in extra:
+    if not ok:
         return ok, log, extra
     rb = section_bytes(retail)
-    if not rb.get("extab"):
+    if not (rb.get("extab") or rb.get("extabindex")):
         return ok, log, extra
-    if section_bytes(obj).get("extab"):
+    cb = section_bytes(obj)
+    if cb.get("extab") or cb.get("extabindex"):
         return ok, log, extra
-    retry = extra + ["-Cpp_exceptions", "on"]
+    retry = _exceptions_on(extra)
+    if retry == extra:
+        return ok, log, extra
     ok2, log2 = build(cpath, obj, mw_version, retry)
     if ok2:
         return True, log2, retry
@@ -741,6 +853,23 @@ def obj_symbol_table(obj: Path) -> set[tuple[str, str, str, int]]:
             name = "<local>"
         out.add((name, binding, parts[3], size))
     return out
+
+
+def defined_global_objects(obj: Path) -> set[str]:
+    """Names of the global symbols an object genuinely DEFINES in a data section.
+
+    `obj_symbol_table` cannot answer this: it records (name, binding, type, size) and not the
+    section index, so an *undefined* reference to `jumptable_80264320` - which the post chain
+    retargeted to the module symbol, keeping the OBJECT type it had as a table - reads exactly
+    like a definition. The install preflight then dropped `main:stateBusy` with
+    `defines jumptable_80264320, which auto_07_80263DA8_data owns` for a symbol the object does
+    not define at all: a byte-exact unit refused for a name that only appears on the reference
+    side. nm reports definedness, so nm is the authority here.
+    """
+    out = run([str(BIN / "powerpc-eabi-nm"), "--defined-only", "--extern-only",
+               str(obj)]).stdout
+    return {line.split()[2] for line in out.splitlines()
+            if len(line.split()) >= 3 and line.split()[1] in ("D", "B", "R", "S", "G")}
 
 
 def defined_global_text(obj: Path) -> list[str]:
@@ -1109,9 +1238,18 @@ def score(module: str, unit: str, obj: Path | None = None,
     # A unit can only replace its split object if it does not need data the
     # retail unit does not own: extra content sections change the link layout,
     # and local compiler-generated symbols (@9, @etb_...) are not in symbols.txt.
+    #
+    # A NOBITS section has no bytes, so `cb` cannot tell a 4-byte `.sbss` from a section
+    # that does not exist: `if data` was False for exactly the sections this check exists
+    # for. `stateBusy`'s candidate (a file-scope tentative definition of a pointer another
+    # unit owns, so MWCC put 4 bytes in `.sbss`) reported `ok=True, extra_sections=[],
+    # promotable=True` here and `drop ... .sbss not in retail (4 B)` at the install - the
+    # measure-vs-install gap in one line. Size, not bytes, is what a NOBITS section
+    # contributes to the link, so size is the test.
+    cmap = section_map(obj)
     extra_sections = sorted(
-        name for name, data in cb.items()
-        if data and name not in tb and name not in (".text",)
+        name for name in cmap
+        if cmap[name][1] and name not in tb and name not in (".text",)
     )
     result["extra_sections"] = extra_sections
     local_refs = sorted({
@@ -1124,7 +1262,12 @@ def score(module: str, unit: str, obj: Path | None = None,
     # relocation kinds match the retail unit.
     result["promotable"] = (not extra_sections and types_ok)
     result["pct"] = 100.0 * matched_words / words if words else (100.0 if all_equal else 0.0)
-    result["ok"] = all_equal
+    # `ok` is documented as the installer's verdict, and the installer refuses an object that
+    # owns a section retail does not (`hard` in install_units.verify). An extra section is
+    # therefore not "a different score", it is a drop: fold it into `ok` or every consumer of
+    # this field (unit_score, prepare_candidate, the wave sweeps, the queue triage) keeps
+    # submitting units the drain throws away.
+    result["ok"] = all_equal and not extra_sections
     if not all_equal:
         # First differing text offset is the most useful diagnosis.
         ttext = tb.get(".text", b"")
@@ -1136,7 +1279,8 @@ def score(module: str, unit: str, obj: Path | None = None,
     return result
 
 
-def record(result: dict, approach: str, tool: str) -> None:
+def record(result: dict, approach: str, tool: str, source: Path | str | None = None,
+           compiler: str = "", flags: list[str] | None = None) -> None:
     """Record a measurement. Never let the bookkeeping block the measurement.
 
     `connect()` asks sqlite to wait two minutes for a writer, and the preflight scores units on
@@ -1145,6 +1289,17 @@ def record(result: dict, approach: str, tool: str) -> None:
     `record()` after 25 s, with the whole drain idle). A measurement row is auxiliary: bound the
     wait, and if the row cannot be written say so in one line instead of stalling the installer.
     """
+    # The body outlives the score: `SFA_NO_RECORD` exists because one attempt row per compile
+    # costs ~1 s, but the source is what the next wave needs and it is written once per unit.
+    # Keep it independent of the attempt-log switch, or a bulk lane still loses its near misses.
+    if source is not None:
+        try:
+            import cand_store  # noqa: PLC0415
+            cand_store.save(result["unit"], source, compiler,
+                            flags, result.get("pct") or 0.0, module=result.get("module"))
+        except Exception as exc:  # noqa: BLE001 - persistence must not block a measurement
+            print(f"record: {result.get('unit')}: candidate not stored ({exc})",
+                  file=sys.stderr)
     # A sweep that scores thousands of variants does not need a row for each one, and the write
     # itself takes sqlite's write lock: measured 0.15 s per compile with recording off against ~1 s
     # with it on. SFA_NO_RECORD=1 is the documented switch for bulk measurement.
@@ -1242,7 +1397,8 @@ def main(argv: list[str]) -> int:
             print(f"compile failed for {args.unit}")
             return 1
         r = score(args.module, args.unit)
-        record(r, "lift+compile", args.compiler)
+        record(r, "lift+compile", args.compiler, source=paths["src"],
+               compiler=args.compiler)
         print(f"{r['unit']}: pct={r['pct']:.2f} ok={r['ok']} "
               f"first_diff={r.get('first_diff')} sections={r['sections']}")
         return 0 if r["ok"] else 1
@@ -1260,7 +1416,8 @@ def main(argv: list[str]) -> int:
                 best = (r, ver, obj)
         if best:
             shutil.copyfile(best[2], paths["obj"])
-            record(best[0], "best-compiler", best[1])
+            record(best[0], "best-compiler", best[1], source=paths["src"],
+                   compiler=best[1])
             print(f"best {best[1]}: {best[0]['pct']:.2f} ok={best[0]['ok']}")
             return 0 if best[0]["ok"] else 1
         return 1

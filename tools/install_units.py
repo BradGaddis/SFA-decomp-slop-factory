@@ -103,9 +103,11 @@ def _with_module_flags(module: str, flags) -> list[str]:
         if not isinstance(f, str):
             raise TypeError(f"flag {f!r} is not a string")
         out.extend(f.split())
-    if any(f.startswith("-sdata") for f in out):
-        return out
-    return out + _M.default_flags(module)
+    # One rule, one place: `match.with_module_flags` decides which of the module's build
+    # facts the caller already stated. The copy here used to return early on `-sdata` and
+    # therefore dropped `-use_lmw_stmw off` for mbg0/1/2 - the same trap that made a lane
+    # measure a phantom improvement on a body whose shipped form uses `bl _savegpr_N`.
+    return _M.with_module_flags(module, out)
 
 
 
