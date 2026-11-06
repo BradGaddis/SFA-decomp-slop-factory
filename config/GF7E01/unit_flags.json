@@ -10876,6 +10876,9 @@
   "-opt",
   "nopropagation"
  ],
+ "fn_801BBB6C": [
+  "-O1,p"
+ ],
  "fn_801BE2A8": [
   "-O4,p"
  ],
@@ -18220,6 +18223,9 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_801BBB6C": [
+  "-O1,p"
  ],
  "main:fn_801BE2FC": [
   "-O4,p",
