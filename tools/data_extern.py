@@ -123,6 +123,10 @@ def main(argv: list[str]) -> int:
                          "its own name (a pool or block retail names exactly as mwcc did)")
     ap.add_argument("--check", action="store_true",
                     help="only run the structural self-check; change nothing")
+    ap.add_argument("--dry-run", dest="dry_run", action="store_true",
+                    help="resolve every target and say what would change; write nothing. "
+                         "This is what tools/post_recipe_check.py runs a registered recipe "
+                         "through before the build depends on it.")
     a = ap.parse_args(argv)
     path = Path(a.obj)
     # `--section NAME` (no `=SYMBOL`) is only meaningful with --all: every symbol in the
@@ -146,6 +150,43 @@ def main(argv: list[str]) -> int:
         for p in problems:
             print(p)
         return 1 if problems else 0
+    # A `--sym LOCAL=RETAIL` with no `--section` is a single-symbol retarget: this object
+    # must stop defining LOCAL and reference RETAIL instead (the bytes live in a retail data
+    # unit). The section is whichever one holds the definition, so derive it here instead of
+    # refusing the shape. Refusing it (`no --section given`, since 4e2bb24) turned a recipe a
+    # wave had registered into a hard build failure: `auto_fn_8003BF68_text` and
+    # `auto_fn_80124E20_text` carry `--sym X=X` in unit_post.json, so every rebuild of those
+    # two main-DOL objects exited 2, every drain chunk's gate died on them, and the survivor
+    # of the install bisect was reported as "skipped <unit>: breaks the build".
+    already: list[str] = []
+    if not a.section and a.sym:
+        sym_by_name = {s["name"]: s for s in o.symbols()
+                       if s["name"] and s["shndx"] not in (SHN_UNDEF, 0xFFF1, 0xFFF2)
+                       and s["shndx"] < o.shnum}
+        for local, retail in list(symmap.items()):
+            sym = sym_by_name.get(local)
+            if sym is None:
+                # Not a definition in this object, so the postcondition ("this object does
+                # not define LOCAL; the linker takes it from retail") already holds. A recipe
+                # written against an older source revision looks exactly like this, and a
+                # satisfied postcondition is not a reason to fail a rebuild.
+                symmap.pop(local)
+                already.append(local)
+                continue
+            holder = o.name_of(o.sh(sym["shndx"]))
+            if holder not in secs:
+                print(f"{path.name}: {local} is defined in section {holder}, which is not in "
+                      f"the section table", file=sys.stderr)
+                return 2
+            sections[holder] = retail
+        if not sections:
+            # Every --sym was already satisfied. Say so; the object is left untouched.
+            print(f"{path.name}: nothing to redirect ({', '.join(sorted(already))} not "
+                  f"defined here)")
+            return 0
+        if already:
+            print(f"{path.name}: {', '.join(sorted(already))} not defined here, no retarget "
+                  f"needed for them")
     # A requested section that is not in the object is not "nothing to do": the caller
     # asked for a specific retarget and the object cannot provide it. Returning 0 here
     # is how a unit reached the install stage without the step the manifest promised.
@@ -232,7 +273,20 @@ def main(argv: list[str]) -> int:
                   f"wrong section", file=sys.stderr)
             return 2
     if not assign:
-        print(f"{path.name}: nothing to redirect in {sorted(targets)} (no global definition "
+        # A target section this tool already externed is left at size 0 with SHF_ALLOC
+        # cleared, so re-running a registered recipe on an already-post-processed object is
+        # a no-op, not an error. That matters twice over: ninja re-runs the whole post chain
+        # whenever it recompiles, and `tools/post_recipe_check.py --all` can only judge the
+        # objects on disk (which are post-processed) - without this, every recipe that ever
+        # worked would report "nothing to redirect" and the check would be 50 false alarms.
+        # A target that still holds allocated bytes and yields nothing to rename is the real
+        # defect the loud failure exists for (the recipe names the wrong section), and it
+        # still fails below.
+        pending = [n for n in sorted(targets) if secs[n]["flags"] & SHF_ALLOC]
+        if not pending:
+            print(f"{path.name}: {sorted(targets)} already retargeted; nothing to do")
+            return 0
+        print(f"{path.name}: nothing to redirect in {pending} (no global definition "
               f"and no compiler section pseudo-symbol there)", file=sys.stderr)
         return 2
     # one fresh string table at EOF holding everything the old one had plus
@@ -283,6 +337,10 @@ def main(argv: list[str]) -> int:
         sh = o.sh(i)
         if o.name_of(sh) in rela_names:
             struct.pack_into(">I", o.d, sh["base"] + 20, 0)
+    if a.dry_run:
+        print(f"{path.name}: would send {len(assign)} data symbol(s) -> retail, "
+              f"dropped {', '.join(sorted(targets))}")
+        return 0
     path.write_bytes(bytes(o.d))
     bad = selftest(path)
     if bad:

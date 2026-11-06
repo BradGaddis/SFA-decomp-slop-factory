@@ -65,7 +65,7 @@ static inline void stateCoverClosed(struct __wf_shim_0* __wf_p0) {
     }
 }
 
-static void stateReady_8013DA90() {
+void stateReady_8013DA90() {
     struct __wf_shim_0* __wf_p0 = &BB2_802DE680;
     if (__DVDCheckWaitingQueue() == 0) {
         executing_803865F8 = NULL;

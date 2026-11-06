@@ -210,7 +210,59 @@ def stage(units: list[dict], check: bool) -> list[str]:
     save(CONF / "unit_flags.json", flags)
     save(CONF / "unit_post.json", post)
     save(CONF / "unit_post_after.json", post_after)
+
+    # Fail fast on a staging/config mismatch, before the build can misattribute it.
+    # configure.py resolves every unit against the object list it builds by globbing src/;
+    # when the lookup misses it prints "Missing configuration for <name>" and silently skips
+    # the object. The install then fails much later as "skipped <unit>: breaks the build",
+    # which reads like a bad body and costs a full rebuild to diagnose - one drain carried
+    # 172 such units. Only configure knows the answer (a unit can be in splits.txt and in
+    # config.json and still miss config.objects()), so the check is its own output, parsed
+    # while the staged units are still in hand and reported against the exact unit.
+    problems.extend(_config_problems(units, _configure_missing()))
     return problems
+
+
+_MISSING_CONFIG = re.compile(r"^Missing configuration for (.+?)\s*$", re.M)
+
+
+_CONFIG_SKIPPED: set[str] | None = None
+
+
+def config_skipped(refresh: bool = False) -> set[str]:
+    """Memoised `_configure_missing()`; refresh after the staged set changes."""
+    global _CONFIG_SKIPPED
+    if refresh or _CONFIG_SKIPPED is None:
+        _CONFIG_SKIPPED = _configure_missing()
+    return _CONFIG_SKIPPED
+
+
+def _config_problems(units: list[dict], skipped: set[str]) -> list[str]:
+    """Turn a configure skip into a named, pre-build problem for the exact unit."""
+    out = []
+    for u in units:
+        stem = u["unit"].rpartition(":")[2] or u["unit"]
+        if stem in skipped:
+            out.append(
+                f"{u['unit']}: no build configuration - configure.py skips this unit, "
+                f"so no body can install it (not a body problem)")
+    return out
+
+
+def _configure_missing() -> set[str]:
+    """Unit names configure.py would skip, measured by running it."""
+    try:
+        proc = subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
+                              capture_output=True, text=True, timeout=900)
+    except (OSError, subprocess.SubprocessError) as exc:  # noqa: BLE001
+        print(f"  config gate: configure did not run: {exc}", flush=True)
+        return set()
+    merged = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if proc.returncode != 0 and "Missing configuration" not in merged:
+        print(f"  config gate: configure failed rc={proc.returncode}; "
+              f"staged units could not be checked", flush=True)
+        return set()
+    return set(_MISSING_CONFIG.findall(merged))
 
 
 LOCAL_SYM = __import__("re").compile(r"^@\d+$")
@@ -1368,16 +1420,14 @@ def all_defined_symbols(obj: Path) -> set[str]:
     return syms
 
 
-def linked_object_symbols(exclude: set[str]) -> dict[str, str]:
-    """symbol -> object that defines it, across every object the link uses.
+def _linked_objects() -> list[str]:
+    """Every object path that is actually IN the link, sorted.
 
-    One `nm` over all objects (it takes many files at once) is far cheaper than the gate, and it
-    is the authoritative answer to "does something else already define this symbol".
+    Scanning the whole obj/ directory counts retail objects for units the split still gives
+    to assembly but that nothing links, and a data symbol defined there then looks "already
+    owned" - which refused ~30 installable units whose only competitor was an unlinked tu_*
+    object. build.ninja is the authority for what is linked.
     """
-    # Only objects that are actually IN the link. Scanning the whole obj/ directory counts retail
-    # objects for units the split still gives to assembly but that nothing links, and a data symbol
-    # defined there then looks "already owned" - which refused ~30 installable units whose only
-    # competitor was an unlinked tu_* object. build.ninja is the authority for what is linked.
     import re as _re
     linked: set[str] = set()
     ninja = ROOT / "build.ninja"
@@ -1391,22 +1441,81 @@ def linked_object_symbols(exclude: set[str]) -> dict[str, str]:
         for d in [ROOT / "build" / VERSION / "obj", ROOT / "build" / VERSION / "src"]:
             if d.is_dir():
                 objs += [str(p.relative_to(ROOT)) for p in d.glob("*.o")]
-    objs = [o for o in objs if Path(o).stem not in exclude]
+    return objs
+
+
+_LINKED_INDEX: dict[str, list[tuple[str, str]]] | None = None
+
+
+def linked_object_index() -> dict[str, list[tuple[str, str]]]:
+    """symbol -> [(module, unit)] for every object in the link, in link order.
+
+    The measurement side needs the same answer the installer's duplicate preflight gets, and
+    it asks it once per candidate rather than once per batch: rebuilding this by running `nm`
+    over ~7,000 objects per unit made a staged re-check take minutes. One scan per process,
+    then every question is a dict lookup.
+    """
+    global _LINKED_INDEX
+    if _LINKED_INDEX is not None:
+        return _LINKED_INDEX
+    index: dict[str, list[tuple[str, str]]] = {}
+    objs = _linked_objects()
+    if objs:
+        out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
+                              "--defined-only", "--extern-only", *objs],
+                             capture_output=True, text=True).stdout
+        current = ""
+        for line in out.splitlines():
+            if line.endswith(":") and ".o" in line:
+                current = line[:-1]
+                continue
+            parts = line.split()
+            if len(parts) >= 3 and parts[1] in ("T", "D", "B", "R", "S", "G", "W"):
+                path = Path(current)
+                # build/GF7E01/src/x.o -> main;  build/GF7E01/m2/src/x.o -> m2
+                parts_of_path = path.parts
+                module = "main"
+                if "src" in parts_of_path:
+                    i = parts_of_path.index("src")
+                    if i >= 2 and parts_of_path[i - 1] != VERSION:
+                        module = parts_of_path[i - 1]
+                index.setdefault(parts[2], []).append((module, path.stem))
+    _LINKED_INDEX = index
+    return index
+
+
+def linked_object_symbols(exclude: set[str]) -> dict[str, str]:
+    """symbol -> object that defines it, across every object the link uses.
+
+    One `nm` over all objects (it takes many files at once) is far cheaper than the gate, and it
+    is the authoritative answer to "does something else already define this symbol".
+    """
     owners: dict[str, str] = {}
-    if not objs:
-        return owners
-    out = subprocess.run([str(ROOT / "build/tools/binutils/powerpc-eabi-nm"),
-                          "--defined-only", "--extern-only", *objs],
-                         capture_output=True, text=True).stdout
-    current = ""
-    for line in out.splitlines():
-        if line.endswith(":") and ".o" in line:
-            current = Path(line[:-1]).stem
-            continue
-        parts = line.split()
-        if len(parts) >= 3 and parts[1] in ("T", "D", "B", "R", "S", "G", "W"):
-            owners.setdefault(parts[2], current)
+    for sym, owners_list in linked_object_index().items():
+        for _module, stem in owners_list:
+            if stem in exclude:
+                continue
+            owners[sym] = stem
+            break
     return owners
+
+
+def declared_symbols() -> set[str]:
+    """Every symbol the split declares, from config/<ver>/symbols.txt and its modules.
+
+    A reference to one of these resolves at link time even when no retail object defines it
+    (absolute and linker-provided names), so the undefined-reference preflight must not report
+    it. One definition, used by the installer's preflight and by the measurement-side preflight
+    in unit_sections.py, so the two cannot disagree about what "declared" means.
+    """
+    declared: set[str] = set()
+    for sym_file in [CONF / "symbols.txt"] + sorted(CONF.glob("*/symbols.txt")):
+        if sym_file.is_file():
+            for line in sym_file.read_text(errors="replace").splitlines():
+                name = line.split("=")[0].strip()
+                if name and not name.startswith("//"):
+                    declared.add(name)
+    return declared
 
 
 def timed(label: str, cmd: list[str], expect_s: int, *, check: bool = False,
@@ -1496,6 +1605,45 @@ def resplit() -> None:
     mark_split()
 
 
+def _stale_image() -> tuple[str, str, str, str] | None:
+    """The gate image and the newest input it should have been built from.
+
+    Returns (image, image_time, newest_input, input_time) when the image is older than an
+    input, else None. Only real build inputs count: sources, registered recipes, the split
+    and the objects the link consumes. Generated bookkeeping (report.json, config.json) is
+    excluded so a report run cannot look like a stale image.
+    """
+    import datetime
+
+    out = ROOT / "build" / VERSION
+    images = [out / "main.dol", out / "main.elf"]
+    images.extend(sorted(out.glob("*/[a-z0-9]*.rel")))
+    present = [p for p in images if p.is_file()]
+    if not present:
+        return None
+    image = min(present, key=lambda p: p.stat().st_mtime)
+
+    inputs: list[Path] = []
+    for pat in ("*.c", "*.cp", "*.cpp"):
+        inputs.extend((ROOT / "src" / VERSION).rglob(pat))
+    conf = ROOT / "config" / VERSION
+    inputs.extend(conf.rglob("*.json"))
+    inputs.extend(conf.rglob("splits.txt"))
+    inputs.extend(out.rglob("*.o"))
+    inputs = [p for p in inputs if p.is_file()]
+    if not inputs:
+        return None
+    newest = max(inputs, key=lambda p: p.stat().st_mtime)
+    if newest.stat().st_mtime <= image.stat().st_mtime + 1e-6:
+        return None
+
+    def ts(p: Path) -> str:
+        return datetime.datetime.fromtimestamp(p.stat().st_mtime).strftime("%H:%M:%S")
+
+    return (str(image.relative_to(ROOT)), ts(image),
+            str(newest.relative_to(ROOT)), ts(newest))
+
+
 def gate(force_configure: bool = False) -> int:
     """Build and hash-check the image.
 
@@ -1577,6 +1725,19 @@ def gate(force_configure: bool = False) -> int:
                          f"build/{VERSION}/report.json"], 1800)
     except SystemExit as exc:
         print(f"  report: skipped ({exc})", flush=True)
+    # A stale image is the one failure mode that reads as green for ever: the link fails (or is
+    # never reached), the previous main.dol stays on disk, and all 23 hashes pass against bytes
+    # no build produced. That is exactly how two `static` definitions that broke the link went
+    # unnoticed through three "gated green" installs. Refuse to hash an image older than the
+    # inputs it is built from - the check is cheap and it cannot be reasoned around.
+    stale = _stale_image()
+    if stale:
+        path, when, newer, n_when = stale
+        raise SystemExit(
+            "FAILED: gate image is stale\n"
+            f"  {path} was written {when} but {n_when} is newer\n"
+            f"  ({newer}); the build did not rewrite the image, so the 23 hashes "
+            f"would prove bytes no build produced")
     p = timed("hash gate", [str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], 120)
     # The exit status is the gate. Grepping the text for "FAILED" is not: dtk reports a file it
     # cannot open as `Failed: Failed to open file 'build/GF7E01/nope.dol'` followed by
@@ -1719,6 +1880,27 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     # shift that had nothing to do with its body. That cost 1,057 units / 1,024,936 B.
     _persist_discovered_flags(units)
     print(f"  batch: {len(units)} staged, {len(verified)} verified, {len(dropped)} refused", flush=True)
+    # A registered post recipe is configuration, and a recipe that cannot run fails the link
+    # from an object no unit in the batch owns: the gate then names the edge, install_recursive
+    # bisects, and the survivor is reported as "skipped <unit>: breaks the build". Measured:
+    # main:fn_801A48D4 was blamed for a broken recipe on auto_fn_8003BF68_text. The object
+    # verify() just built is the exact input the recipe will see, so judge it here, before
+    # configure and before a single edge of the image is rebuilt.
+    try:
+        import post_recipe_check
+        recipe_problems = post_recipe_check.check_units(verified)
+    except Exception as exc:  # noqa: BLE001 - the check must never be the reason a batch dies
+        print(f"  post recipe check: could not run ({exc})", flush=True)
+        recipe_problems = []
+    if recipe_problems:
+        for p in recipe_problems:
+            print("  " + p, flush=True)
+        print("  refusing: a registered post recipe cannot run on the object it names",
+              flush=True)
+        restore(snap)
+        if any(u.get("join") for u in units):
+            resplit()
+        return [], False
     if dropped:
         unstage(dropped)
     if not verified:
@@ -1917,14 +2099,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
 
     # Fail-fast preflight: a symbol a verified unit references but nothing in the tree defines
     # turns into a link error minutes later, after a split and a full build. Say it now.
-    declared: set[str] = set()
-    for sym_file in [ROOT / "config" / "GF7E01" / "symbols.txt"] + sorted(
-            (ROOT / "config" / "GF7E01").glob("*/symbols.txt")):
-        if sym_file.is_file():
-            for line in sym_file.read_text(errors="replace").splitlines():
-                name = line.split("=")[0].strip()
-                if name and not name.startswith("//"):
-                    declared.add(name)
+    declared: set[str] = declared_symbols()
     batch_defs: set[str] = set()
     missing: list[str] = []
     for u in verified:
@@ -2065,9 +2240,10 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # already installed.
         # Data symbols only: a function symbol shared between split objects is the normal
         # auto_fn_*/gap_* arrangement and must not be refused here; a shared OBJECT is what
-        # produces `multiply-defined`.
-        extra = {name for name, binding, kind, _size in M.obj_symbol_table(obj)
-                 if kind == "OBJECT" and binding != "LOCAL"}
+        # produces `multiply-defined`. `defined_global_objects` is definedness-aware: an
+        # undefined reference to a module jumptable carries type OBJECT too, and treating it
+        # as a definition dropped byte-exact units (`main:stateBusy`).
+        extra = M.defined_global_objects(obj)
         # A unit never collides with its own symbol. This dropped mbg1:fn_20_3478 with the
         # message "defines fn_20_3478, which mbg1:fn_20_3478 owns", because the REL retail object
         # names the function differently and the ledger had the unit recorded under that name.
@@ -2252,7 +2428,17 @@ def install_recursive(units: list[dict], names: list[str] | None = None) -> tupl
             names.extend(u["unit"] for u in installed)
         return len(installed), 0
     if len(units) == 1:
-        print(f"  skipped {units[0]['unit']}: breaks the build", flush=True)
+        # Attribute the drop before blaming the body. A unit whose source was unstaged by the
+        # bisect stays listed in build/<ver>/config.json, so the next configure links an object
+        # that is not built and the chunk fails; that is a configuration defect and no body can
+        # fix it. Re-run configure here, at the moment of the drop, and say which one it is.
+        u = units[0]
+        stem = u["unit"].rpartition(":")[2] or u["unit"]
+        if stem in config_skipped(refresh=True):
+            print(f"  skipped {u['unit']}: no build configuration "
+                  f"(configure.py skips this unit; not a body problem)", flush=True)
+            return 0, 1
+        print(f"  skipped {u['unit']}: breaks the build", flush=True)
         return 0, 1
     mid = len(units) // 2
     a, bad_a = install_recursive(units[:mid], names)

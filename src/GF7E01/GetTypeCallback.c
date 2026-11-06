@@ -38,7 +38,7 @@ static void SITransferNext(s32 chan);
 static void SIInterruptHandler(__OSInterrupt interrupt, OSContext* context);
 static int __SITransfer(s32 chan, void* output, u32 outputBytes, void* input, u32 inputBytes, SICallback callback);
 static void AlarmHandler(OSAlarm* alarm, OSContext* context);
-static void GetTypeCallback(s32 chan, u32 error, OSContext* context);
+void GetTypeCallback(s32 chan, u32 error, OSContext* context);
 static int SIGetResponseRaw(s32 chan);
 
 #if 0
@@ -597,7 +597,7 @@ static void CallTypeAndStatusCallback(s32 chan, u32 type) {
     }
 }
 
-static void GetTypeCallback(s32 chan, u32 error, OSContext* context) {
+void GetTypeCallback(s32 chan, u32 error, OSContext* context) {
     u32 type;
     u32 chanBit;
     int fix;
