@@ -10342,6 +10342,9 @@
   "-DNDEBUG=1",
   "-lang=c"
  ],
+ "fn_80180BF4": [
+  "-O4,p"
+ ],
  "fn_80181658": [
   "-O4,p"
  ],
@@ -15601,6 +15604,13 @@
  "m8:fn_11_3E3F8": [
   "-O3,p"
  ],
+ "m8:fn_11_3E41C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m8:fn_11_3E4E8": [
   "-O4,p",
   "-opt",
@@ -17230,6 +17240,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8009FA68_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_800A3804_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -18107,6 +18121,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_80180BF4": [
+  "-O4,p"
  ],
  "main:fn_80182178": [
   "-O4,p"
