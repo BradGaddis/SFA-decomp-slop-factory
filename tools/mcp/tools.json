@@ -169,7 +169,7 @@
    "impl": "handlers.knowledge:workqueue_summary",
    "side_effect": "read",
    "timeout_s": 30,
-   "description": "Distribution of the unmatched-unit queue by blocker and by size band.",
+   "description": "Distribution of the unmatched-unit queue by blocker, size band and MEASURED class. `blocker` is a data-reference label (owns extab/pool/jumptable), not a work classification - measured over every open unit, each label spans lift-fails, shape 75-95, shape<75 and shape>=95. Prefer by_measured_class when present; it is produced by tools/queue_measure.py.",
    "inputSchema": {
     "type": "object",
     "properties": {},

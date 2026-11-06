@@ -86,7 +86,17 @@ def workqueue_pull(
 
 
 def workqueue_summary() -> dict:
-    """Distribution of the queue by blocker and by size band."""
+    """Distribution of the queue by data-reference label, size band, and measured class.
+
+    `blocker` is deliberately kept - waves still slice on it and the numbers are correct -
+    but it is not a work classification and the output says so. A measured sweep of all 2,804
+    open units found every label spread across every class: `extab` 1,033 broke down as 388
+    lift-fails / 310 shape 75-95 / 306 shape<75 / 28 shape>=95, and 1,026 of those units own
+    nothing but the automatic 8-byte `.extab` + 12-byte `.extabindex` pair mwcc emits for any
+    function containing a call. Choosing a lane off `blocker` therefore mixes four different
+    kinds of work, which is how two waves were dispatched at a block that could not be closed.
+    `by_measured_class` is the taxonomy a lane should be chosen from when it is present.
+    """
     conn = db.connect()
     db.init(conn)
     conn.execute(workqueue.SCHEMA)
@@ -103,8 +113,46 @@ def workqueue_summary() -> dict:
             "SELECT band, COUNT(*), SUM(bytes) FROM queue GROUP BY band ORDER BY band"
         )
     ]
+    total = sum(r["units"] for r in by_blocker)
+
+    # The measured taxonomy is produced by tools/queue_measure.py. It is optional: a fresh
+    # tree has no such table, and a summary must not fail because a lane has not run yet.
+    # The rollup is a snapshot, so the classes are computed by joining the census against the
+    # live queue: units that installed since the census ran are no longer open and must not
+    # inflate a class a lane is about to be pointed at.
+    by_measured: list[dict] = []
+    measured_rows = 0
+    measured_ts = None
+    try:
+        by_measured = [
+            {"cls": c, "units": n, "bytes": size}
+            for c, n, size in conn.execute(
+                "SELECT m.cls, COUNT(*), SUM(m.bytes)"
+                "  FROM queue_measured m"
+                "  JOIN queue q ON q.module = m.module AND q.unit = m.unit"
+                " GROUP BY m.cls ORDER BY SUM(m.bytes) DESC")
+        ]
+        measured_rows, measured_ts = conn.execute(
+            "SELECT COUNT(*), MAX(ts) FROM queue_measured").fetchone()
+    except Exception:  # noqa: BLE001 - no measured census is a state, not an error
+        pass
+
+    note = ("blocker is a data-reference label (owns extab / pool / jumptable), not a "
+            "work classification, and the two do not line up: measured over all open units, "
+            "each label spans lift-fails, shape 75-95, shape<75 and shape>=95. Choose a lane "
+            "from by_measured_class when it is present.")
+    covered = sum(r["units"] for r in by_measured)
+    if not by_measured:
+        note += " No measured census yet: run python3 tools/queue_measure.py."
+    elif covered < total:
+        note += (f" The measured census covers {covered} of {total} open units; the rest are "
+                 f"unmeasured, not blocked.")
     return {"by_blocker": by_blocker, "by_band": by_band,
-            "total": sum(r["units"] for r in by_blocker)}
+            "by_measured_class": by_measured,
+            "total": total,
+            "measured_units": measured_rows,
+            "measured_ts": measured_ts,
+            "note": note}
 
 
 def resource_playbook() -> str:
@@ -116,4 +164,9 @@ def resource_queue() -> str:
     lines = [f"queue {summary['total']} unmatched units"]
     for row in summary["by_blocker"]:
         lines.append(f"  {row['blocker']:12s} {row['units']:5d} units {row['bytes']:9d} bytes")
+    if summary["by_measured_class"]:
+        lines.append(f"measured class ({summary['measured_units']} units scored):")
+        for row in summary["by_measured_class"]:
+            lines.append(f"  {row['cls']:16s} {row['units']:5d} units {row['bytes']:9d} bytes")
+    lines.append(summary["note"])
     return "\n".join(lines)
