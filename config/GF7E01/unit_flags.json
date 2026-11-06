@@ -7308,6 +7308,7 @@
   "on"
  ],
  "auto_fn_80106A28_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
