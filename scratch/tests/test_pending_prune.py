@@ -37,6 +37,7 @@ def _fresh() -> Path:
 def check_prune_drops_matched_entries_and_keeps_open_ones():
     root = _fresh()
     integrate.matched_keys = lambda: {"main:done1", "main:done2"}
+    integrate.known_keys = lambda: {"main:done1", "main:done2", "main:open1"}
     (root / "pending" / "a.json").write_text(json.dumps(
         [{"unit": "main:done1"}, {"unit": "open1"}, {"unit": "done2", "module": "main"}]))
     out = integrate.prune_pending()
@@ -46,9 +47,25 @@ def check_prune_drops_matched_entries_and_keeps_open_ones():
     assert out["entries_kept"] == 1, out
 
 
+def check_prune_drops_a_unit_the_split_no_longer_has():
+    # `fn_80159928` was merged into `tu_80159928`; six manifests still named it. verify()
+    # refuses it as "no such unit in the current split", so it can never install - but it was
+    # never dropped and every drain retried it.
+    root = _fresh()
+    integrate.matched_keys = lambda: set()
+    integrate.known_keys = lambda: {"main:real"}
+    (root / "pending" / "d.json").write_text(json.dumps(
+        [{"unit": "main:fn_80159928"}, {"unit": "real", "module": "main"}]))
+    out = integrate.prune_pending()
+    left = json.loads((root / "pending" / "d.json").read_text())
+    assert left == [{"unit": "real", "module": "main"}], left
+    assert out["unknown_removed"] == 1, out
+
+
 def check_prune_retires_a_fully_installed_manifest():
     root = _fresh()
     integrate.matched_keys = lambda: {"main:done1"}
+    integrate.known_keys = lambda: {"main:done1"}
     (root / "pending" / "b.json").write_text(json.dumps([{"unit": "main:done1"}]))
     out = integrate.prune_pending()
     assert not (root / "pending" / "b.json").exists()
@@ -59,6 +76,7 @@ def check_prune_retires_a_fully_installed_manifest():
 def check_bare_stem_is_qualified_by_its_module():
     root = _fresh()
     integrate.matched_keys = lambda: {"m4:fn_8_1FC0"}
+    integrate.known_keys = lambda: {"m4:fn_8_1FC0", "main:fn_8_1FC0"}
     (root / "pending" / "c.json").write_text(json.dumps(
         [{"unit": "fn_8_1FC0", "module": "m4"}, {"unit": "fn_8_1FC0"}]))
     integrate.prune_pending()

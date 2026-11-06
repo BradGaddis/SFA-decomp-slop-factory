@@ -421,15 +421,36 @@ def matched_keys() -> set[str]:
         return set()
 
 
+def known_keys() -> set[str]:
+    """`module:name` for every unit the split currently defines.
+
+    The counterpart to matched_keys(): a manifest can name a unit the split no longer has
+    (`fn_80159928` was merged into `tu_80159928`, and six manifests still carried it). verify()
+    refuses such an entry with "no such unit in the current split", so it can never install -
+    but it was never dropped either, and every drain re-attempted it.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+
+    try:
+        c = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+        try:
+            return {f"{m}:{n}" for m, n in c.execute("SELECT module, name FROM unit")}
+        finally:
+            c.close()
+    except Exception:  # noqa: BLE001 - no database means nothing known to be defined
+        return set()
+
+
 def prune_pending() -> dict:
-    """Drop entries whose unit is already matched, and retire manifests that become empty.
+    """Drop entries whose unit is already matched or no longer exists in the split.
 
     Runs on its own (`--prune`) and as part of every drain, so the pending set is the set of
     units that still need work rather than an archive of every submission ever made.
     """
     matched = matched_keys()
+    known = known_keys()
     files = pending()
-    removed = kept = 0
+    removed = unknown = kept = 0
     retired: list[str] = []
     rewritten: list[str] = []
     for path in files:
@@ -439,9 +460,15 @@ def prune_pending() -> dict:
             continue
         if not isinstance(entries, list):
             continue
-        keep = [e for e in entries
-                if canonical_unit_key(e.get("unit", ""), e.get("module")) not in matched]
-        removed += len(entries) - len(keep)
+        keep = []
+        for e in entries:
+            key = canonical_unit_key(e.get("unit", ""), e.get("module"))
+            if key in matched:
+                removed += 1
+            elif known and key not in known:
+                unknown += 1
+            else:
+                keep.append(e)
         kept += len(keep)
         if not keep:
             DONE.mkdir(parents=True, exist_ok=True)
@@ -451,7 +478,8 @@ def prune_pending() -> dict:
             path.write_text(json.dumps(keep, indent=1) + "\n")
             rewritten.append(path.name)
     return {"pending_files": len(files), "entries_removed": removed,
-            "entries_kept": kept, "retired": len(retired), "rewritten": len(rewritten),
+            "unknown_removed": unknown, "entries_kept": kept,
+            "retired": len(retired), "rewritten": len(rewritten),
             "retired_examples": retired[:5]}
 
 
@@ -712,6 +740,7 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
             ok_units.add(stripped.split()[-1])
     per_file = file_units(provenance, ok_units)
     matched = matched_keys()
+    known = known_keys()
     for path in files:
         units = per_file.get(path.name, [])
         hit = [u for u in units if u in ok_units]
@@ -729,7 +758,8 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
             # `partial/` as the record of what the wave actually submitted.
             remain = [e for e in json.loads(path.read_text())
                       if canonical_unit_key(e["unit"], e.get("module")) not in hit
-                      and canonical_unit_key(e["unit"], e.get("module")) not in matched]
+                      and canonical_unit_key(e["unit"], e.get("module")) not in matched
+                      and (not known or canonical_unit_key(e["unit"], e.get("module")) in known)]
             (QUEUE / "partial").mkdir(parents=True, exist_ok=True)
             path.rename(QUEUE / "partial" / path.name)
             if remain:
