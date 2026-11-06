@@ -1749,6 +1749,7 @@
   "on"
  ],
  "auto_fn_80019344_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -10285,6 +10286,9 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_8017CA9C": [
+  "-O4,p"
+ ],
  "fn_8017D17C": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -18171,6 +18175,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8017CA9C": [
+  "-O4,p"
  ],
  "main:fn_8017D754": [
   "-O4,p"
