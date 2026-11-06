@@ -82,8 +82,19 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
     """
     a, b = _text(candidate), _text(retail)
     ia, ib = instructions(candidate), instructions(retail)
-    words = min(len(a), len(b)) // 4
-    bad = [i for i in range(words) if a[i * 4:i * 4 + 4] != b[i * 4:i * 4 + 4]]
+    # The denominator is the LONGER side, and a word with no counterpart on the other side
+    # counts as differing. Scoring over `min(len(a), len(b))` made a one-instruction stub
+    # (`blr`, 4 bytes) score 100.00 % against a 164-byte function, because the single shared
+    # word matched and the 40 retail words it never emitted were outside the comparison. A
+    # percentage that is 100 for a body which cannot install is worse than no percentage: it
+    # topped every "best body" ranking in the project for short units.
+    words = max(len(a), len(b)) // 4
+
+    def _missing(i: int) -> bool:
+        return i * 4 + 4 > len(a) or i * 4 + 4 > len(b)
+
+    bad = [i for i in range(words)
+           if _missing(i) or a[i * 4:i * 4 + 4] != b[i * 4:i * 4 + 4]]
     rows = []
     for i in bad[:limit]:
         rows.append({
