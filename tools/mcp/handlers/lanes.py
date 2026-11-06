@@ -164,6 +164,46 @@ def _conf() -> tuple[dict, dict, dict]:
             _json(CONF / "unit_post.json"))
 
 
+# build.ninja is the only file that says what the link will actually compile a unit with:
+# unit_mw.json holds the registered overrides, and a unit with no entry inherits its
+# library's default (GC/2.6 for the game lib, GC/1.3.2 for a REL, GC/1.2.5n for the SDK).
+# Scoring from the registration alone therefore used a different compiler than the build
+# for 1,740 installed units. Parsed once per build.ninja mtime, not once per score.
+_NINJA_MW: dict = {"stamp": None, "map": {}}
+
+
+def _ninja_mw(module: str, name: str) -> str | None:
+    """The mw_version build.ninja carries for this unit, or None when it has no rule."""
+    path = paths.ROOT / "build.ninja"
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    stamp = (st.st_mtime_ns, st.st_size)
+    if _NINJA_MW["stamp"] != stamp:
+        import re  # noqa: PLC0415 - only needed when the graph is re-read
+
+        mapping: dict[tuple[str, str], str | None] = {}
+        current: tuple[str, str] | None = None
+        for line in path.read_text(errors="replace").splitlines():
+            if not line.strip():
+                current = None
+                continue
+            m = re.match(r"^build build/GF7E01/((?:[^/\s]+/)?src)/(\S+)\.o: mwcc\b", line)
+            if m:
+                current = (m.group(1), m.group(2))
+                mapping[current] = None
+                continue
+            if current is not None:
+                mm = re.match(r"^  mw_version = (\S+)", line)
+                if mm:
+                    mapping[current] = mm.group(1)
+        _NINJA_MW["stamp"] = stamp
+        _NINJA_MW["map"] = mapping
+    sub = "src" if module == "main" else f"{module}/src"
+    return _NINJA_MW["map"].get((sub, name))
+
+
 # Post tools whose only object argument is the candidate and that derive the retail object
 # from it. A lane stages the candidate in a temp directory, so the derivation finds nothing
 # and the retarget silently no-ops; they take the retail object as an optional second argv.
@@ -261,14 +301,14 @@ def _prune_stale_lane_dirs(max_age_s: int = 600) -> int:
     return removed
 
 
-def prepare_candidate(unit: str, source: str, compiler: str | None,
-                      flags: list[str] | None, post: str = "") -> dict:
-    """Compile one candidate the way an install would, then score it."""
-    resolved = paths.resolve_unit(unit)
-    module, name = resolved["module"], resolved["unit"]
-    src = paths.input_path(source)
-    if not src.is_file():
-        raise ValueError(f"source does not exist: {paths.relative(src)}")
+def resolve_recipe(module: str, name: str, compiler: str | None = None,
+                   flags: list[str] | None = None) -> tuple[str, list[str]]:
+    """The exact (compiler, flags) a scoring call will use, without compiling.
+
+    Exposed so the selftest can compare it with build.ninja for every installed unit:
+    the two agreed by accident while the resolution preferred a cached hint over the
+    graph, and 1,740 units were scored at GC/1.3 while the link uses GC/2.6.
+    """
     mw, fl, _ = _conf()
     # The recipe is registered under two spellings, and the reader must accept both:
     # `install_units.stage()`/`configure.py` write a REL unit's compiler and flags as
@@ -278,15 +318,32 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # extab/extabindex the retail object does not own) and measured "not installable" for a
     # unit that is installed and green. `verify()` already reads both keys; this did not.
     hint = knowledge.hint_get(name)
+    # The registration is what an install verifies against (install_units reads the manifest,
+    # then unit_mw.json), so it outranks the graph; build.ninja is the fallback because it is
+    # what a unit with no registration actually compiles with - 1,740 installed units have no
+    # entry, and defaulting them to GC/1.3 measured a different compiler than the link.
     comp = (compiler or mw.get(f"{module}:{name}") or mw.get(name)
-            or (hint or {}).get("compiler") or "GC/1.3")
+            or _ninja_mw(module, name)
+            or (hint or {}).get("compiler")
+            or ("GC/2.6" if module == "main" else "GC/1.3.2"))
     opts = list(flags) if flags else list(
         fl.get(f"{module}:{name}") or fl.get(name)
         or (hint or {}).get("flags") or ["-O4,p"])
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
-    opts = _module_flags(module, opts)
+    return comp, _module_flags(module, opts)
+
+
+def prepare_candidate(unit: str, source: str, compiler: str | None,
+                      flags: list[str] | None, post: str = "") -> dict:
+    """Compile one candidate the way an install would, then score it."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    src = paths.input_path(source)
+    if not src.is_file():
+        raise ValueError(f"source does not exist: {paths.relative(src)}")
+    comp, opts = resolve_recipe(module, name, compiler, flags)
     retail = M.unit_paths(module, name)["retail"]
     # Every measurement made a fresh lane-* directory and never removed it: one wave filled
     # the 16 GB /tmp tmpfs with 262,000 of them and every compile after that failed ENOSPC.
@@ -492,25 +549,45 @@ def lane_census(modules: list[str] | None = None) -> dict:
     """
     conn = db.connect()
     db.init(conn)
-    status = {r[0]: r[1] for r in conn.execute("SELECT status, COUNT(*) FROM unit GROUP BY status")}
+    # `modules` used to scope only the magic-double block: a caller asking for m7 got m7's
+    # reachability beside the whole split's status, queue, prior-body and tu_cluster totals,
+    # with nothing saying which numbers were scoped. Every block honours the filter now.
+    mods_filter = [m for m in (modules or []) if m]
+    scope = "split" if not mods_filter else "modules: " + ", ".join(sorted(mods_filter))
+
+    def where(column: str = "module") -> tuple[str, list]:
+        if not mods_filter:
+            return "", []
+        return (f" WHERE {column} IN ({','.join('?' * len(mods_filter))})",
+                list(mods_filter))
+
+    s_where, s_params = where()
+    status = {r[0]: r[1] for r in conn.execute(
+        f"SELECT status, COUNT(*) FROM unit{s_where} GROUP BY status", s_params)}
     blockers = [dict(r) for r in conn.execute(
-        "SELECT blocker, COUNT(*) units, SUM(bytes) bytes FROM queue "
-        "GROUP BY blocker ORDER BY SUM(bytes) DESC")]
+        f"SELECT blocker, COUNT(*) units, SUM(bytes) bytes FROM queue{s_where} "
+        "GROUP BY blocker ORDER BY SUM(bytes) DESC", s_params)]
     bands = [dict(r) for r in conn.execute(
-        "SELECT band, COUNT(*) units, SUM(bytes) bytes FROM queue GROUP BY band ORDER BY band")]
+        f"SELECT band, COUNT(*) units, SUM(bytes) bytes FROM queue{s_where} "
+        "GROUP BY band ORDER BY band", s_params)]
     prior = conn.execute(
-        "SELECT COUNT(*) FROM queue q WHERE EXISTS "
-        "(SELECT 1 FROM attempt a WHERE a.unit=q.unit AND a.match_pct >= 85)").fetchone()[0]
+        "SELECT COUNT(*) FROM queue q WHERE "
+        + ("q.module IN (" + ",".join("?" * len(mods_filter)) + ") AND " if mods_filter else "")
+        + "EXISTS (SELECT 1 FROM attempt a WHERE a.unit=q.unit AND a.match_pct >= 85)",
+        s_params).fetchone()[0]
     no_prior = conn.execute(
-        "SELECT COUNT(*) FROM queue q WHERE NOT EXISTS "
-        "(SELECT 1 FROM attempt a WHERE a.unit=q.unit)").fetchone()[0]
+        "SELECT COUNT(*) FROM queue q WHERE "
+        + ("q.module IN (" + ",".join("?" * len(mods_filter)) + ") AND " if mods_filter else "")
+        + "NOT EXISTS (SELECT 1 FROM attempt a WHERE a.unit=q.unit)",
+        s_params).fetchone()[0]
     reloc = [dict(r) for r in conn.execute(
-        "SELECT verdict, COUNT(*) n FROM reloclass GROUP BY verdict ORDER BY n DESC")] \
-        if _has(conn, "reloclass") else []
+        f"SELECT verdict, COUNT(*) n FROM reloclass{s_where} GROUP BY verdict ORDER BY n DESC",
+        s_params)] if _has(conn, "reloclass") else []
     lanes = [dict(r) for r in conn.execute(
         "SELECT topic, claim FROM finding WHERE topic LIKE '%lane%' "
         "ORDER BY ts DESC LIMIT 15")]
     out = {
+        "scope": scope,
         "status": status,
         "queue_by_blocker": blockers,
         "queue_by_band": bands,
@@ -523,22 +600,27 @@ def lane_census(modules: list[str] | None = None) -> dict:
     # context is not the unit but the original translation unit. A mixed cluster (some
     # members matched, some not) hands the unmatched members the real prelude.
     if _has(conn, "tu_cluster"):
+        t_where, t_params = where()
         out["tu_clusters"] = {
-            "total": conn.execute("SELECT COUNT(*) FROM tu_cluster").fetchone()[0],
+            "total": conn.execute(
+                f"SELECT COUNT(*) FROM tu_cluster{t_where}", t_params).fetchone()[0],
             "mixed": conn.execute(
-                "SELECT COUNT(*) FROM tu_cluster WHERE unmatched>0 AND units>unmatched"
-            ).fetchone()[0],
+                f"SELECT COUNT(*) FROM tu_cluster{t_where + (' AND' if t_where else ' WHERE')} "
+                "unmatched>0 AND units>unmatched", t_params).fetchone()[0],
             "mixed_unmatched_bytes": conn.execute(
-                "SELECT COALESCE(SUM(unmatched_bytes),0) FROM tu_cluster "
-                "WHERE unmatched>0 AND units>unmatched").fetchone()[0],
+                f"SELECT COALESCE(SUM(unmatched_bytes),0) FROM tu_cluster"
+                f"{t_where + (' AND' if t_where else ' WHERE')} "
+                "unmatched>0 AND units>unmatched", t_params).fetchone()[0],
             "biggest_mixed": [dict(r) for r in conn.execute(
-                "SELECT module, cluster, units, unmatched, unmatched_bytes FROM tu_cluster "
-                "WHERE unmatched>0 AND units>unmatched "
-                "ORDER BY unmatched_bytes DESC LIMIT 10")],
+                f"SELECT module, cluster, units, unmatched, unmatched_bytes FROM tu_cluster"
+                f"{t_where + (' AND' if t_where else ' WHERE')} "
+                "unmatched>0 AND units>unmatched "
+                "ORDER BY unmatched_bytes DESC LIMIT 10", t_params)],
+            "note": "tu_cluster is a snapshot; unmatched is not recomputed here",
         }
 
-    mods = modules or ["main", "m4", "m8", "m9", "m2", "m3", "m5", "m6", "m7", "m10",
-                       "mb01b", "mb02", "mb05", "mb10a", "mbg0", "mbg1", "mbg2"]
+    mods = mods_filter or ["main", "m4", "m8", "m9", "m2", "m3", "m5", "m6", "m7", "m10",
+                           "mb01b", "mb02", "mb05", "mb10a", "mbg0", "mbg1", "mbg2"]
     try:
         out["magic_double"] = _magic_census(mods)
     except Exception as exc:  # noqa: BLE001 - a census must not fail the whole answer
@@ -617,8 +699,27 @@ def drain_status() -> dict:
     """
     status_path = paths.ROOT / "build" / "scratch" / "queue" / "status.json"
     log_path = paths.ROOT / "build" / "scratch" / "queue" / "drain.log"
+    lock_path = paths.ROOT / "build" / "scratch" / "queue" / "drain.lock"
     pending = paths.ROOT / "build" / "scratch" / "queue" / "pending"
     out: dict = {"queue_pending": len(list(pending.glob("*.json"))) if pending.is_dir() else 0}
+
+    # Is a drain actually running? status.json is only written *during* a drain, so its contents
+    # are stale the moment the drain exits - and `silent_s` inside it is the value the last
+    # event wrote, which stays at 0 for ever. A tool that answers "phase: chunk, silent_s: 0"
+    # forty minutes after the run ended tells an agent it is fine to start a second install,
+    # which is exactly the overlap that corrupted the tree earlier. The lock file holds the
+    # owner pid: that is the liveness signal, not the status file.
+    running = False
+    owner = 0
+    if lock_path.is_file():
+        try:
+            owner = int(lock_path.read_text().strip() or 0)
+        except (OSError, ValueError):
+            owner = 0
+        running = owner > 0 and Path(f"/proc/{owner}").exists()
+    out["drain_running"] = running
+    out["drain_pid"] = owner if running else None
+
     if status_path.is_file():
         try:
             out["status"] = json.loads(status_path.read_text())
@@ -628,6 +729,47 @@ def drain_status() -> dict:
         out["status"] = None
         out["note"] = "no status.json yet: either no drain has run since the streaming change, or " \
                       "the drain is between chunks"
+
+    if out.get("status"):
+        if running:
+            # Real silence: seconds since the last event the drain wrote.
+            age = max(0.0, time.time() - status_path.stat().st_mtime)
+            out["status"]["silent_s"] = round(age, 1)
+        else:
+            out["status"]["phase"] = "idle"
+            out["status"]["silent_s"] = None
+            out["status"]["idle_s"] = round(max(0.0, time.time() - status_path.stat().st_mtime), 1)
+
+    # Count only manifests that still carry an unmatched unit. A manifest whose units all
+    # installed keeps sitting in pending/ until a drain files it, so the raw file count
+    # invented a ten-unit backlog that did not exist.
+    if pending.is_dir():
+        try:
+            import sqlite3  # noqa: PLC0415
+            conn = sqlite3.connect("file:scratch/data/project.db?mode=ro", uri=True)
+            matched = {(m, n) for m, n in conn.execute(
+                "SELECT module, name FROM unit WHERE status='matched'")}
+            conn.close()
+        except Exception:  # noqa: BLE001
+            matched = set()
+        live = 0
+        for path in pending.glob("*.json"):
+            try:
+                entries = json.loads(path.read_text())
+            except (OSError, ValueError):
+                continue
+            for e in entries:
+                unit = e.get("unit", "")
+                if ":" in unit:
+                    module, _, name = unit.partition(":")
+                    module = module or (e.get("module") or "main")
+                else:
+                    module, name = (e.get("module") or "main"), unit
+                if (module, name) not in matched:
+                    live += 1
+                    break
+        out["queue_pending_open"] = live
+
     if log_path.is_file():
         lines = log_path.read_text(errors="replace").splitlines()
         out["log_tail"] = lines[-12:]

@@ -160,6 +160,13 @@ def spark(conn: sqlite3.Connection, n: int = 48) -> str:
 
 
 def dashboard(conn: sqlite3.Connection) -> int:
+    # Record a reading before reporting. The MCP `scoreboard` tool samples on every call and
+    # the CLI did not, so on the same database the two disagreed outright: the MCP reported
+    # "+2,064 B, 93% of target" while this dashboard reported "+0 B, 0%" because its trailing
+    # window contained no fresh sample. One measure, one sampling rule - `sample()` is
+    # throttled internally (one row per real change, plus one per quarter hour) so this is
+    # cheap, and it keeps the CLI and the server from telling different stories.
+    sample(conn, "dashboard read")
     m = measure(conn)
     print(f"code  {bar(m['code_pct'])} {m['code_pct']:6.2f}%  "
           f"{m['code_bytes']:,}/{m['total_code']:,} B")

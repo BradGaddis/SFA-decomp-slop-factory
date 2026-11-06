@@ -81,3 +81,22 @@ def check_a_single_reading_reports_no_rate():
     conn = _db(100)
     SB.sample(conn, "only")
     assert SB.rate(conn, 60.0) is None
+
+
+def check_the_cli_dashboard_takes_a_reading():
+    # The MCP scoreboard sampled on every read and the CLI dashboard did not, so on the same
+    # database they disagreed outright: MCP "+2,064 B, 93% of target", CLI "+0 B, 0%".
+    conn = _db(100)
+    calls = []
+    real = SB.sample
+
+    def spy(c, note):
+        calls.append(note)
+        return real(c, note)
+
+    SB.sample = spy
+    try:
+        SB.dashboard(conn)
+    finally:
+        SB.sample = real
+    assert calls, "dashboard must take a reading like the MCP tool does"
