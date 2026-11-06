@@ -337,6 +337,17 @@ def sync(conn: sqlite3.Connection) -> None:
     for name, module in modules[1:]:
         symbols[name] = parse_symbols(name)
 
+    # `unit.text_size` is the denominator of the one measure the project steers by, so it is
+    # read from the retail split object - the exact bytes the build compares against - not
+    # summed from symbol-table sizes. The symbol sum is kept only as a fallback for a unit
+    # that has no object. Measured drift when it was the primary source: 152 units at
+    # text_size 0 (including twelve just-installed ones) and 61 more off by up to 616 B,
+    # which put the scoreboard 0.09 pts below the build for the identical unit set.
+    import unit_size  # noqa: PLC0415 - keeps db.py's import surface stdlib-only at load
+
+    obj_sizes = unit_size.sizes(
+        conn, [(name, unit["name"]) for name, module in modules for unit in module["units"]])
+
     unit_funcs = parse_asm_units()
     for module_name, module in modules:
         for unit in module["units"]:
@@ -354,6 +365,7 @@ def sync(conn: sqlite3.Connection) -> None:
                      info["kind"] if info else "Function"),
                 )
             seen.add((module_name, unit["name"]))
+            text_size = obj_sizes.get((module_name, unit["name"]), text_size)
             # A REL module keeps its sources in its own directory
             # (src/GF7E01/m4/fn_8_16C.c); the executable's live in src/GF7E01.
             src_dirs = [ROOT / "src" / "GF7E01"]
