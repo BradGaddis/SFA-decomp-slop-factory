@@ -230,6 +230,7 @@
  "main:fn_801FD478": "$python tools/w_s10y_rename.py build/GF7E01/src/fn_801FD478.o /var/tmp/w_s10y/gen/main/fn_801FD478.renames.json && $python tools/w_s10y_sda.py build/GF7E01/src/fn_801FD478.o build/GF7E01/obj/fn_801FD478.o",
  "main:fn_801FE13C": "$python tools/w_s10y_rename.py build/GF7E01/src/fn_801FE13C.o /var/tmp/w_s10y/gen/main/fn_801FE13C.renames.json && $python tools/w_s10y_sda.py build/GF7E01/src/fn_801FE13C.o build/GF7E01/obj/fn_801FE13C.o",
  "main:gap_8012F0C4": "build/tools/binutils/powerpc-eabi-objcopy --add-symbol fn_8012F134=.text:0x70,global,function --add-symbol fn_8012F190=.text:0xcc,global,function build/GF7E01/src/gap_8012F0C4.o && $python tools/comment_fix.py --apply build/GF7E01/src/gap_8012F0C4.o && $python tools/w_rename_post_alias.py build/GF7E01/src/gap_8012F0C4.o build/GF7E01/obj/gap_8012F0C4.o",
+ "mb01a:fn_14_724": "$python tools/w_jt5_reg_alias.py build/GF7E01/mb01a/src/fn_14_724.o build/GF7E01/mb01a/obj/fn_14_724.o && $python tools/jumptable_sym.py build/GF7E01/mb01a/src/fn_14_724.o build/GF7E01/mb01a/obj/fn_14_724.o",
  "mb05:fn_17_91D8": "build/tools/binutils/powerpc-eabi-objcopy --redefine-sym lbl_80230734_D4=lbl_80230734 build/GF7E01/mb05/src/fn_17_91D8.o && $python tools/reloc_addend.py build/GF7E01/mb05/src/fn_17_91D8.o build/GF7E01/mb05/obj/fn_17_91D8.o",
  "mbg0:fn_19_61E0": "$python tools/pool_sym.py build/GF7E01/mbg0/src/fn_19_61E0.o",
  "mbg1:fn_20_61E0": "$python tools/pool_sym.py build/GF7E01/mbg1/src/fn_20_61E0.o",
