@@ -2081,6 +2081,7 @@
   "on"
  ],
  "auto_fn_8001FD28_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -5684,6 +5685,7 @@
   "on"
  ],
  "auto_fn_800B0424_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -11262,6 +11264,11 @@
   "-sdata",
   "0"
  ],
+ "fn_801E5FEC": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "fn_801EA08C": [
   "-O4,p"
  ],
@@ -12687,6 +12694,15 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m4:fn_8_2734": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation"
+ ],
  "m4:fn_8_28ACC": [
   "-O4,p",
   "-sdata",
@@ -12885,6 +12901,14 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m4:fn_8_3178": [
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-proc",
+  "604"
  ],
  "m4:fn_8_319CC": [
   "-O4,p",
@@ -13184,6 +13208,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m4:fn_8_35D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation"
  ],
  "m4:fn_8_35D88": [
   "-O4,p",
@@ -14876,6 +14909,13 @@
  "m4:fn_8_C2FC": [
   "-O4,p"
  ],
+ "m4:fn_8_C300": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m4:fn_8_C690": [
   "-O4,p",
   "-sdata",
@@ -15919,6 +15959,15 @@
  "m8:fn_11_392BC": [
   "-O2,p"
  ],
+ "m8:fn_11_392C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs"
+ ],
  "m8:fn_11_393E4": [
   "-O4,p",
   "-sdata",
@@ -16360,6 +16409,20 @@
  ],
  "m8:fn_11_458": [
   "-O4,p"
+ ],
+ "m8:fn_11_4730": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "m8:fn_11_48D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m8:fn_11_4A0": [
   "-O4,p"
@@ -17830,6 +17893,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8001FD28_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80028700_text": [
   "-O4,p",
   "-proc",
@@ -18021,6 +18089,11 @@
   "on"
  ],
  "main:auto_fn_800ACDE8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800B0424_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -19237,6 +19310,11 @@
   "-O4,p"
  ],
  "main:fn_801E5F60": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "main:fn_801E5FEC": [
   "-O4,p",
   "-sdata",
   "0"
