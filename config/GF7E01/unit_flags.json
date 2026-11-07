@@ -16124,6 +16124,13 @@
   "-schedule",
   "off"
  ],
+ "m8:fn_11_AFE8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m8:fn_11_B0D0": [
   "-O4,p",
   "-sdata2",
