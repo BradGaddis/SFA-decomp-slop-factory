@@ -11307,6 +11307,11 @@
   "-sdata",
   "0"
  ],
+ "fn_801E9334": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "fn_801E93CC": [
   "-O4,p",
   "-opt",
@@ -19450,6 +19455,11 @@
   "-O4,p",
   "-sdata",
   "0"
+ ],
+ "main:fn_801E9334": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ],
  "main:fn_801E93CC": [
   "-O4,p",
