@@ -10295,6 +10295,9 @@
  "fn_80175880": [
   "-O2,p"
  ],
+ "fn_801761A8": [
+  "-O4,p"
+ ],
  "fn_80176734": [
   "-O4,p"
  ],
@@ -11072,6 +11075,11 @@
  "fn_801CB9E8": [
   "-i",
   "include"
+ ],
+ "fn_801CC8D0": [
+  "-O2,p",
+  "-opt",
+  "nopropagation"
  ],
  "fn_801CD2D8": [
   "-O2,p"
@@ -12170,6 +12178,15 @@
   "-sdata",
   "0"
  ],
+ "m3:fn_7_971C": [
+  "-O2,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m4:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -12488,6 +12505,15 @@
   "off"
  ],
  "m4:fn_8_1E274": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_1E710": [
   "-O4,p",
   "-sdata",
   "0",
@@ -13174,6 +13200,13 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m4:fn_8_354C": [
+  "-O2,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m4:fn_8_35898": [
   "-O4,p",
@@ -18992,6 +19025,9 @@
  "main:fn_8017530C": [
   "-O4,p"
  ],
+ "main:fn_801761A8": [
+  "-O4,p"
+ ],
  "main:fn_801773A8": [
   "-O4,p"
  ],
@@ -19228,6 +19264,11 @@
  ],
  "main:fn_801CABCC": [
   "-O4,p"
+ ],
+ "main:fn_801CC8D0": [
+  "-O2,p",
+  "-opt",
+  "nopropagation"
  ],
  "main:fn_801D0E50": [
   "-O4,p"
