@@ -17390,6 +17390,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80050DD8_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80055430_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -17438,6 +17442,10 @@
  ],
  "main:auto_fn_80090D38_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80093448_text": [
   "-Cpp_exceptions",
   "on"
  ],
@@ -17564,6 +17572,10 @@
  ],
  "main:auto_fn_800F156C_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800F61B8_text": [
   "-Cpp_exceptions",
   "on"
  ],
