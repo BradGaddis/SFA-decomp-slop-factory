@@ -20842,6 +20842,17 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg0:fn_19_6FA0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_71E0": [
   "-O4,p",
   "-sdata",

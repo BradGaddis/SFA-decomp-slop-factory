@@ -364,6 +364,7 @@
  "mb10a:fn_18_2C28": "$python tools/w_reg_split_alias.py build/GF7E01/mb10a/src/fn_18_2C28.o build/GF7E01/mb10a/obj/fn_18_2C28.o",
  "mbg0:fn_19_61E0": "$python tools/pool_sym.py build/GF7E01/mbg0/src/fn_19_61E0.o",
  "mbg0:fn_19_68C0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_68C0.o build/GF7E01/mbg0/obj/fn_19_68C0.o",
+ "mbg0:fn_19_6FA0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_6FA0.o build/GF7E01/mbg0/obj/fn_19_6FA0.o",
  "mbg0:fn_19_8580": "$python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_8580.o build/GF7E01/mbg0/obj/fn_19_8580.o",
  "mbg1:fn_20_61E0": "$python tools/pool_sym.py build/GF7E01/mbg1/src/fn_20_61E0.o",
  "mbg1:fn_20_8580": "$python tools/w_reg_split_alias.py build/GF7E01/mbg1/src/fn_20_8580.o build/GF7E01/mbg1/obj/fn_20_8580.o",
