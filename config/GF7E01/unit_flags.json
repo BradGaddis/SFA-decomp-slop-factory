@@ -17468,8 +17468,16 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8008FEF8_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80090D38_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800932F4_text": [
   "-Cpp_exceptions",
   "on"
  ],
