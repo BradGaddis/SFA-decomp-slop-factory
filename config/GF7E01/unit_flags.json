@@ -12204,6 +12204,15 @@
  "m4:fn_8_14B8": [
   "-O4,p"
  ],
+ "m4:fn_8_14BC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_1630": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -12249,6 +12258,15 @@
  ],
  "m4:fn_8_1AC": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_1B42C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ],
