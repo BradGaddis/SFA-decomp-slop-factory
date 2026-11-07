@@ -6458,8 +6458,7 @@
   "on"
  ],
  "auto_fn_800DED4C_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O2,p"
  ],
  "auto_fn_800DEEF0_text": [
   "-Cpp_exceptions",
@@ -17761,6 +17760,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_800DED4C_text": [
+  "-O2,p"
  ],
  "main:auto_fn_800E34B0_text": [
   "-O4,p",
