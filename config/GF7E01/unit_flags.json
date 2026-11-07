@@ -20716,6 +20716,17 @@
   "-sdata2",
   "0"
  ],
+ "mbg0:fn_19_68C0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_6B00": [
   "-O4,p",
   "-sdata",
