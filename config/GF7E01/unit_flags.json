@@ -3129,6 +3129,9 @@
   "on"
  ],
  "auto_fn_80042848_text": [
+  "-O4,p",
+  "-opt",
+  "speed,level=1",
   "-Cpp_exceptions",
   "on"
  ],
@@ -11331,6 +11334,11 @@
  "fn_801DA73C": [
   "-O2,p"
  ],
+ "fn_801DA7D4": [
+  "-O4,p",
+  "-opt",
+  "speed,level=1"
+ ],
  "fn_801DAC84": [
   "-opt",
   "nopeephole"
@@ -15396,6 +15404,13 @@
   "-sdata2",
   "0"
  ],
+ "m5:fn_9_2C5C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m5:fn_9_42C": [
   "-O4,p",
   "-sdata",
@@ -17044,6 +17059,13 @@
   "-sdata2",
   "0"
  ],
+ "m8:fn_11_EFDC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m8:fn_11_F974": [
   "-O4,p",
   "-sdata",
@@ -18417,6 +18439,13 @@
  ],
  "main:auto_fn_8003ED3C_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80042848_text": [
+  "-O4,p",
+  "-opt",
+  "speed,level=1",
   "-Cpp_exceptions",
   "on"
  ],
@@ -20018,6 +20047,11 @@
  ],
  "main:fn_801DA490": [
   "-O1,p"
+ ],
+ "main:fn_801DA7D4": [
+  "-O4,p",
+  "-opt",
+  "speed,level=1"
  ],
  "main:fn_801DB1EC": [
   "-O4,p"
