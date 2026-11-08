@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "GF7E01"
 AS = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-as"
+OBJCOPY = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-objcopy"
 
 
 def _paths(module: str, unit: str) -> tuple[Path, Path]:
@@ -65,6 +66,13 @@ def gen(module: str, unit: str, check: bool = False) -> int:
     proc = subprocess.run(
         [str(AS), "-mgekko", "-I", str(ROOT / "include"), "-o", str(obj), str(asm)],
         capture_output=True, text=True)
+    if proc.returncode == 0 and obj.is_file():
+        # A standalone assembly emits empty .data/.bss; the dtk-split objects carry only
+        # .text (+ .comment/.note.split). An empty .data still counted as a section
+        # difference in M.score ("sections: {'.text':'ok','.data':'diff'}"), so strip them
+        # to reproduce the real object layout.
+        subprocess.run([str(OBJCOPY), "--remove-section=.data", "--remove-section=.bss",
+                        str(obj)], capture_output=True, check=False)
     if proc.returncode != 0 or not obj.is_file():
         print(f"gen_retail_obj: {module}:{unit} assembly failed:\n"
               f"{(proc.stderr or proc.stdout).strip()[:800]}", file=sys.stderr)
