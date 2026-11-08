@@ -49,6 +49,8 @@ def _units(args) -> list[tuple[str, str]]:
         rows = con.execute("SELECT module, name FROM unit WHERE status='matched' "
                            "AND text_size > 0").fetchall()
         post = json.loads((ROOT / "config" / "GF7E01" / "unit_post.json").read_text())
+        seen = ({r[0] for r in con.execute("SELECT unit FROM repro_audit")}
+                if args.missing else set())
     finally:
         con.close()
     out = []
@@ -61,10 +63,8 @@ def _units(args) -> list[tuple[str, str]]:
         if args.posts_only and not (post.get(key) or post.get(name) or
                                     (module == "main" and post.get(name))):
             continue
-        if args.missing:
-            done = con.execute("SELECT 1 FROM repro_audit WHERE unit=?", (key,)).fetchone()
-            if done:
-                continue
+        if key in seen:
+            continue
         out.append((module, name))
     return out
 
