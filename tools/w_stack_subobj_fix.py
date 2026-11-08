@@ -299,9 +299,10 @@ def splice_insert(cand: Elf, ct, body: list[int], at: int) -> bytes:
             continue
         if s["offset"] >= ins_at:
             s["offset"] += 4
-    # .text body (rest of the words after the inserted one).
-    raw[ins_at + 4:ins_at + 4 + 4 * (len(body) - at - 1)] = struct.pack(
-        f">{len(body) - at - 1}I", *body[at + 1:])
+    # .text body (the inserted word and every other word, including any word
+    # before the insertion point that a fixer rewrote).
+    raw[ct["offset"]:ct["offset"] + 4 * len(body)] = struct.pack(
+        f">{len(body)}I", *body)
     e_shoff = struct.unpack(">I", raw[0x20:0x24])[0] + 4
     struct.pack_into(">I", raw, 0x20, e_shoff)
     entsize, shnum, _ = struct.unpack(">HHH", raw[0x2E:0x34])

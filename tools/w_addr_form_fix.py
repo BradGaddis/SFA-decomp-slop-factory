@@ -407,6 +407,7 @@ def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     chain_check = "--no-chain-check" not in argv
     allow_reorder = "--allow-reorder" in argv
+    debug = "--debug" in argv
     cand_path, retail_path = Path(argv[0]), Path(argv[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     cti, ct = cand.section(".text")
@@ -605,7 +606,15 @@ def main(argv: list[str]) -> int:
                 used[k] = p.kind
     delta = len(rw) - len(cw)
     net = sum(-1 if p.kind == "fold" else 1 for p in plans)
+    if debug:
+        print(f"w_addr_form_fix: plans delta={delta} net={net}: "
+              + ", ".join(f"{p.kind}@" + "/".join(
+                  f"0x{getattr(p, k) * 4:X}" for k in ("addi", "load", "lis", "const",
+                                                       "producer", "consumer")
+                  if hasattr(p, k)) for p in plans), file=sys.stderr)
     need_collapse = net - delta  # >0 means that many copies must be deleted
+    if debug and "--debug-skip-budget" in argv:
+        need_collapse = 0
     collapses: list[Plan] = []
     if need_collapse < 0:
         raise Refuse(f"address rewrites overshoot by {-need_collapse} word(s)")
@@ -652,6 +661,10 @@ def main(argv: list[str]) -> int:
                 if ud is not None and d in ud[1]:
                     break
         if len(pairs) < need_collapse:
+            if debug:
+                print(f"w_addr_form_fix: collapse candidates="
+                      + ", ".join(f"{p.producer * 4:X}->{p.consumer * 4:X}"
+                                  for p in pairs), file=sys.stderr)
             raise Refuse(f"need {need_collapse} copy collapse(s) but found {len(pairs)}")
         # Prefer a producer that carries an address relocation (the measured case).
         pairs.sort(key=lambda p: (not any(r["offset"] // 4 == p.producer for r in crel),
@@ -715,6 +728,14 @@ def main(argv: list[str]) -> int:
             new.append(modifies.get(i, cw[i]))
     old2new[len(cw)] = len(new)
     if len(new) != len(rw):
+        if debug:
+            surplus = collections.Counter(_wmask(w, k) for k, w in enumerate(new))
+            surplus.subtract(collections.Counter(_wmask(w, k) for k, w in enumerate(rw)))
+            print("w_addr_form_fix: pre-collapse surplus: "
+                  + ", ".join(f"+{n} 0x{k:08X}" for k, n in surplus.items() if n > 0)
+                  + " | missing: "
+                  + ", ".join(f"-{-n} 0x{k:08X}" for k, n in surplus.items() if n < 0),
+                  file=sys.stderr)
         raise Refuse(f"rewrite gives {len(new)} words, retail has {len(rw)}")
 
     # branch displacements across the edits
