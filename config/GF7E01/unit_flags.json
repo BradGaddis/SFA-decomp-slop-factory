@@ -11682,6 +11682,13 @@
   "-opt",
   "nocse"
  ],
+ "fn_8_4E5C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_8_4EC98": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -23963,12 +23970,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "fn_8_4E5C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
