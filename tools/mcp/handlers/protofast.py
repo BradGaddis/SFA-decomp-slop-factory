@@ -639,7 +639,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
-    "stack_subobj": ("w_stack_subobj_fix.py", "cr"),
+    "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
     "addr_form_pre": ("w_addr_form_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
