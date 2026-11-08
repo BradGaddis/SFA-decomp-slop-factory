@@ -20,7 +20,9 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import shutil
+import sys
 import sqlite3
 import tempfile
 import time
@@ -708,7 +710,12 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
                     "before_ok": (before_pct == 100.0),
                     "after_ok": (after.get("score") or {}).get("ok"),
                     "post_ok": after.get("post_ok"),
-                    "post_log": (after.get("post_log") or "")[-400:]}
+                    "post_log": (after.get("post_log") or "")[-400:],
+                    "steps": []}
+    try:
+        result["steps"] = _post_steps(module, name, src, compiler, flags, command)
+    except Exception as exc:  # noqa: BLE001 - attribution must not break the chain result
+        result["steps_error"] = f"{type(exc).__name__}: {exc}"
     if after.get("built"):
         if diagnose > 0:
             result["word_guesses"] = _word_guesses(module, name, Path(after["obj"]),
@@ -867,6 +874,44 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
         "guesses_caveat": __import__("handlers.diagnose", fromlist=["GUESS_CAVEAT"]).GUESS_CAVEAT,
         **({"recipe_warning": recipe_note} if recipe_note else {}),
     }
+
+
+def _post_steps(module: str, name: str, src: str, compiler: str | None,
+                flags: list[str] | None, command: str) -> list[dict]:
+    """Run each `&&` step of a post chain on a temp copy and report rc + log line.
+
+    post_chain used to return only a 400-character tail of the whole chain, so a multi-step
+    chain hid its intermediates: a lane could see `post_ok: false` without learning that
+    addr_form_pre applied 5 sites, addr_fold_pre refused, and reg_split stopped at word
+    0x194. Attribution is the difference between "the chain failed" and "this step failed".
+    """
+    if not command.strip():
+        return []
+    comp, opts = L.resolve_recipe(module, name, compiler, flags)
+    paths_ = M.unit_paths(module, name)
+    scratch = Path(tempfile.mkdtemp(prefix="steps-", dir=paths.ROOT / "build" / "scratch"))
+    cand = scratch / f"{name}.o"
+    ok, log, _used = M.build_like_install(Path(paths.input_path(src)), cand, comp, opts,
+                                          paths_["retail"])
+    steps: list[dict] = []
+    if not ok:
+        return [{"step": 0, "cmd": "(compile)", "rc": 1,
+                 "log_tail": (log or "")[-300:]}]
+    base = f"build/GF7E01/{module}/src" if module != "main" else "build/GF7E01/src"
+    obj_base = f"build/GF7E01/{module}/obj" if module != "main" else "build/GF7E01/obj"
+    retail = paths_["retail"]
+    parts = [p.strip() for p in command.split(" && ") if p.strip()]
+    for i, part in enumerate(parts, 1):
+        cmd = (part.replace("$python", sys.executable)
+                   .replace(f"{base}/{name}.o", str(cand))
+                   .replace(f"{obj_base}/{name}.o", str(retail)))
+        proc = subprocess.run(cmd, shell=True, cwd=paths.ROOT, capture_output=True, text=True)
+        tail = ((proc.stdout or "") + (proc.stderr or "")).strip().splitlines()
+        steps.append({"step": i, "cmd": part[:120], "rc": proc.returncode,
+                      "log_tail": tail[-1][:300] if tail else ""})
+        if proc.returncode != 0:
+            break  # `&&` chain semantics: later steps never ran
+    return steps
 
 
 # ---------------------------------------------------------------- image_proof
