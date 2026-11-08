@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Write and COMMIT a unit's recipe before it is submitted.
+
+WHY THIS EXISTS
+---------------
+The drain restores config/GF7E01/unit_{mw,flags,post}.json from git at the start of every
+run (a killed drain once left another unit's compiler on a matched unit and broke the
+image). That is correct, but it means a lane's recipe registration is *reverted* unless it
+was committed - and the install then compiles with defaults and fails. It cost two drains
+on m4:fn_8_2B138 before the registration was committed by hand.
+
+This tool makes the registration atomic: validate the flags the way install_units will
+split them, write the three maps, and optionally commit them with a message naming the unit.
+
+    python3 tools/register_recipe.py m4:fn_8_2B138 \
+        --compiler GC/1.3 --flags "-O4,p -lang=c++" --post "cmd ..." --commit
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONF = ROOT / "config" / "GF7E01"
+FILES = ("unit_mw.json", "unit_flags.json", "unit_post.json")
+
+
+def _load(name: str) -> dict:
+    p = CONF / name
+    return json.loads(p.read_text()) if p.is_file() else {}
+
+
+def _save(name: str, data: dict) -> None:
+    (CONF / name).write_text(json.dumps(data, indent=1, sort_keys=False) + "\n")
+
+
+def _normalise(flags: list[str]) -> list[str]:
+    """Tokenise and re-glue pragma values the way install_units builds them.
+
+    `-pragma "cats off"` is TWO argv elements: `-pragma` and `cats off`. A manifest that
+    stored the pragma as one string ("cats off") or three tokens must end up in that shape,
+    or the build reads `off` as an input file.
+    """
+    out: list[str] = []
+    for f in flags:
+        out.extend(str(f).split())
+    glued: list[str] = []
+    k = 0
+    while k < len(out):
+        if out[k] == "-pragma" and k + 2 < len(out) and out[k + 2] in ("on", "off"):
+            glued += ["-pragma", f"{out[k + 1]} {out[k + 2]}"]
+            k += 3
+            continue
+        glued.append(out[k])
+        k += 1
+    return glued
+
+
+def register(unit: str, compiler: str | None = None, flags: list[str] | None = None,
+             post: str | None = None, commit: bool = False) -> dict:
+    if ":" not in unit:
+        unit = f"main:{unit}"
+    module, name = unit.split(":", 1)
+    changed = []
+    if compiler:
+        mw = _load("unit_mw.json")
+        mw[unit] = compiler
+        if module != "main":
+            mw.setdefault(name, compiler)
+        _save("unit_mw.json", mw)
+        changed.append(f"mw={compiler}")
+    if flags is not None:
+        fl = _load("unit_flags.json")
+        clean = _normalise([str(f) for f in flags])
+        fl[unit] = clean
+        if module != "main":
+            fl.setdefault(name, clean)
+        _save("unit_flags.json", fl)
+        changed.append(f"flags={len(clean)} tokens")
+    if post is not None:
+        po = _load("unit_post.json")
+        po[unit] = post
+        if module != "main":
+            po.setdefault(name, post)
+        _save("unit_post.json", po)
+        changed.append("post")
+    result = {"unit": unit, "changed": changed}
+    if commit and changed:
+        msg = f"register recipe {unit}: {', '.join(changed)}"
+        add = subprocess.run(["git", "add", *[f"config/GF7E01/{f}" for f in FILES]],
+                             cwd=ROOT, capture_output=True, text=True)
+        done = subprocess.run(["git", "-c", "user.name=decomp", "-c", "user.email=decomp@local",
+                               "commit", "-q", "-m", msg],
+                              cwd=ROOT, capture_output=True, text=True)
+        result["committed"] = done.returncode == 0
+        result["commit_msg"] = msg
+        if done.returncode != 0:
+            result["error"] = (done.stderr or done.stdout)[-400:]
+            result["add_error"] = (add.stderr or "")[-200:]
+    return result
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("unit")
+    ap.add_argument("--compiler")
+    ap.add_argument("--flags", default=None)
+    ap.add_argument("--post", default=None)
+    ap.add_argument("--commit", action="store_true")
+    a = ap.parse_args(argv)
+    flags = a.flags.split() if a.flags is not None else None
+    print(json.dumps(register(a.unit, a.compiler, flags, a.post, a.commit), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

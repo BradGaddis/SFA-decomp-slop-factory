@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""One fixed-schema progress report for a candidate body.
+
+WHY THIS EXISTS
+---------------
+`match_score`/`unit_diff` report a fixed-offset percentage: the share of words that sit
+at the same index in both streams. When a correction RELOCATES a block, every later word
+shifts, so the percentage FALLS while the body gets better. Three lanes this session
+re-diagnosed units for that reason:
+
+  m8:fn_11_13240   9.03% -> 4.17% while the body improved (near60)
+  m8:fn_11_1FCEC   "94.7% sequence" vs 43.25% positional
+  main:tu_c15      same shape
+
+The fix is not a better single number; it is to stop asking for one. This tool returns a
+TUPLE of independent measures and says which ones actually matter for closing a unit:
+
+  size        candidate .text words vs retail (a unit cannot close until these are equal)
+  seq         sequence-aligned exact matches (blocks may move)
+  folded      sequence matches with register names folded out (colouring removed)
+  opcode bag  multiset delta per mnemonic (0 = reg_split can run)
+  operand bag multiset delta per operand string
+  branch bag  multiset delta per branch mnemonic (target count check)
+  first_bad   first word where the (mnemonic, operands) pair differs structurally
+
+Rank progress by (size == retail, opcode bag == 0, seq up) - never by the fixed-offset pct.
+
+    python3 tools/body_report.py <unit> --src <path> [--compiler GC/1.3 --flags '-O4,p']
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import difflib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+
+import match as M  # noqa: E402
+
+try:  # capstone is optional: the report degrades to raw-word comparison without it
+    import wall_atlas as W  # noqa: E402
+except Exception:  # noqa: BLE001
+    W = None
+
+REG = re.compile(r"\b(?:r|f|cr)\d+\b")
+
+
+def _words(obj: Path) -> list[int]:
+    data = (M.section_bytes(obj) or {}).get(".text", b"")
+    n = len(data) // 4
+    return [int.from_bytes(data[i * 4:i * 4 + 4], "big") for i in range(n)]
+
+
+def _dis(w: int) -> tuple[str, str]:
+    if W is None:
+        return ("", "") if not w else (f"0x{w:08X}", "")
+    raw = w.to_bytes(4, "big")
+    return W.dis(raw)
+
+
+def _fold(op: str) -> str:
+    return REG.sub("#", op)
+
+
+def _bag(words: list[int], key) -> collections.Counter:
+    c = collections.Counter()
+    for w in words:
+        mn, op = _dis(w)
+        k = key(mn, op)
+        if k:
+            c[k] += 1
+    return c
+
+
+def _exact(a: list[str], b: list[str]) -> float:
+    """Fraction of words that sit in a sequence-aligned matching block.
+
+    This is the measure lanes quote as "sequence-exact" (1971/3024 on m8:13240): blocks may
+    move, so a relocated correction does not erase the words that did not change.
+    """
+    if not a and not b:
+        return 1.0
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    same = sum(blk.size for blk in sm.get_matching_blocks())
+    return same / max(len(a), len(b))
+
+
+def report(unit: str, src: str | None = None, compiler: str | None = None,
+           flags: list[str] | None = None, post: str | None = None) -> dict:
+    """Compile the body the way an install would, then measure it five ways."""
+    import handlers.lanes as L  # noqa: PLC0415
+
+    out = L.prepare_candidate(unit, src, compiler, flags, post or "")
+    if not out.get("built"):
+        return {"unit": unit, "built": False,
+                "error": (out.get("error") or "")[-800:]}
+    obj, retail = Path(out["obj"]), Path(out["retail"])
+    cw, rw = _words(obj), _words(retail)
+    cm = [_dis(w)[0] for w in cw]
+    rm = [_dis(w)[0] for w in rw]
+    cop = [_fold(_dis(w)[1]) for w in cw]
+    rop = [_fold(_dis(w)[1]) for w in rw]
+
+    # first structural difference: same index, not a register-only change
+    first_bad = None
+    for i in range(min(len(cw), len(rw))):
+        if cw[i] == rw[i]:
+            continue
+        if cm[i] == rm[i] and cop[i] == rop[i]:
+            continue  # colouring only
+        first_bad = i
+        break
+
+    opcode_bag = _bag(cw, lambda mn, op: mn) - _bag(rw, lambda mn, op: mn)
+    opcode_bag_r = _bag(rw, lambda mn, op: mn) - _bag(cw, lambda mn, op: mn)
+    operand_bag = _bag(cw, lambda mn, op: f"{mn} {_fold(op)}") - _bag(
+        rw, lambda mn, op: f"{mn} {_fold(op)}")
+    operand_bag_r = _bag(rw, lambda mn, op: f"{mn} {_fold(op)}") - _bag(
+        cw, lambda mn, op: f"{mn} {_fold(op)}")
+    branches = re.compile(r"^b")
+    branch_bag = (_bag(cw, lambda mn, op: mn if branches.match(mn) else "")
+                  - _bag(rw, lambda mn, op: mn if branches.match(mn) else ""))
+
+    score = out.get("score") or {}
+    exact = [f"{m} {o}" for m, o in zip(cm, [_dis(w)[1] for w in cw])]
+    exact_r = [f"{m} {o}" for m, o in zip(rm, [_dis(w)[1] for w in rw])]
+    folded = [f"{m} {o}" for m, o in zip(cm, cop)]
+    folded_r = [f"{m} {o}" for m, o in zip(rm, rop)]
+    seq_exact = _exact(exact, exact_r)
+    folded_exact = _exact(folded, folded_r)
+
+    def _fmt(bag: collections.Counter) -> dict:
+        return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
+
+    return {
+        "unit": unit,
+        "built": True,
+        "size": {"cand": len(cw), "retail": len(rw), "delta": len(cw) - len(rw)},
+        "size_equal": len(cw) == len(rw),
+        "positional_pct": score.get("pct"),
+        "seq_exact": round(seq_exact * 100, 2),
+        "folded_exact": round(folded_exact * 100, 2),
+        "opcode_bag": _fmt(opcode_bag),
+        "opcode_bag_retail_only": _fmt(opcode_bag_r),
+        "operand_bag": _fmt(operand_bag),
+        "operand_bag_retail_only": _fmt(operand_bag_r),
+        "branch_bag": _fmt(branch_bag),
+        "multiset_equal": not opcode_bag and not opcode_bag_r,
+        "first_structural": (None if first_bad is None else {
+            "off": hex(first_bad * 4),
+            "retail": "{mn} {op}".format(mn=rm[first_bad], op=rop[first_bad]),
+            "cand": "{mn} {op}".format(mn=cm[first_bad], op=cop[first_bad]),
+        }),
+        "reloc_equal": score.get("reloc_equal"),
+        "grading": (
+            "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset "
+            "equality and will FALL when a correction relocates a block - ignore it."),
+    }
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("unit")
+    ap.add_argument("--src", required=True)
+    ap.add_argument("--compiler")
+    ap.add_argument("--flags", default="")
+    ap.add_argument("--post", default="")
+    a = ap.parse_args(argv)
+    flags = a.flags.split() if a.flags else None
+    r = report(a.unit, a.src, a.compiler, flags, a.post)
+    print(json.dumps(r, indent=1))
+    return 0 if r.get("built") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

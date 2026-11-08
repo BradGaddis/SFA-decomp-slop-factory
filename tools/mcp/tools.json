@@ -2276,7 +2276,7 @@
    "impl": "handlers.protofast:spell_variants",
    "side_effect": "compute",
    "timeout_s": 120,
-   "description": "Generate candidate source texts from the project's spelling levers: hardcoded spelling sites, declaration-order permutations, semantic transforms, structural rewrites (declspec data section, align(16), nested duplicate null guard) AND the project's REGISTERED spellings (permute_strategy kind='spelling', global + module scope, ordered by measured payoff) - labelled strategy:<name>#<site>. Returns {label,text}; feed them to probe_body.variants. lis. No compiles, so a whole sweep is one cheap call. New reusable levers are registered with spelling_add or permute_add_strategy kind='spelling'.",
+   "description": "Generate candidate source texts from the project's spelling levers: hardcoded spelling sites, declaration-order permutations, semantic transforms, structural rewrites (declspec data section, align(16), nested duplicate null guard) AND the project's REGISTERED spellings (permute_strategy kind='spelling', global + module scope, ordered by measured payoff) - labelled strategy:<name>#<site>. Returns {label,text}; feed them to probe_body.variants. No compiles, so a whole sweep is one cheap call. New reusable levers are registered with spelling_add or permute_add_strategy kind='spelling'.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2571,6 +2571,115 @@
       "type": "string"
      }
     },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "body_report",
+   "impl": "handlers.protofast:body_report",
+   "side_effect": "compute",
+   "timeout_s": 180,
+   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "word_repair_propose",
+   "impl": "handlers.protofast:word_repair_propose",
+   "side_effect": "compute",
+   "timeout_s": 180,
+   "description": "For each differing word, name the fixer class it needs (mr_addi, zero_copy, mul2, sched_swap, del_word, lwz_addr, reg_split) or print 'new-class' with the exact transformation - the spec a toolsmith needs. Aligns on the register-folded stream first, so a relocated block does not read as thousands of new instructions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "frontier",
+   "impl": "handlers.protofast:frontier",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Rank open units by expected value: text_size^0.75 x P(close | best stored body, attempt count, wall/exhausted markers). Excludes live lane claims; excludes units marked potentially exhausted unless include_exhausted. Use it to pick the next unit instead of 'largest remaining'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     },
+     "module": {
+      "type": "string"
+     },
+     "include_exhausted": {
+      "type": "boolean"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wave_doctor",
+   "impl": "handlers.protofast:wave_doctor",
+   "side_effect": "compute",
+   "timeout_s": 180,
+   "description": "One preflight for the install pipeline: build_check (a matched unit whose source no longer reproduces its object), missing retail objects, the 23-file gate, uncommitted recipe maps (the drain reverts them), stale/broken pending manifests, expired lane claims. Run before a wave and before a submit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
     "required": [],
     "additionalProperties": false
    }

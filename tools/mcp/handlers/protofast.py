@@ -223,6 +223,48 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     return {"unit": unit, "count": len(results), "results": results}
 
 
+# ---------------------------------------------------------------- lab reports
+
+def _lab(name: str):
+    import importlib  # noqa: PLC0415
+    return importlib.import_module(name)
+
+
+def body_report(unit: str, src: str, compiler: str | None = None,
+                flags=None, post: str = "") -> dict:
+    """Five-way progress report: size, seq_exact, folded_exact, bag deltas, first structural.
+
+    Rank work by (size_equal, multiset_equal, seq_exact). `positional_pct` is fixed-offset
+    equality and falls when a correction relocates a block, so it is reported but not a
+    target.
+    """
+    fl = flags.split() if isinstance(flags, str) else flags
+    return _lab("body_report").report(unit, src, compiler, fl, post)
+
+
+def word_repair_propose(unit: str, src: str, compiler: str | None = None,
+                        flags=None, post: str = "", limit: int = 60) -> dict:
+    """Name the fixer class each differing word needs, or say 'new class' with the spec.
+
+    Aligns candidate and retail on the register-folded stream first, so a relocated block
+    does not read as thousands of new instructions.
+    """
+    fl = flags.split() if isinstance(flags, str) else flags
+    return _lab("word_repair_propose").propose(unit, src, compiler, fl, post,
+                                               limit=limit)
+
+
+def frontier(limit: int = 25, module: str | None = None,
+             include_exhausted: bool = False) -> dict:
+    """Rank open units by expected value: size^0.75 x P(close | stored body, attempts, walls)."""
+    return _lab("frontier").frontier(limit, module, include_exhausted)
+
+
+def wave_doctor() -> dict:
+    """Run every pipeline preflight (build, retail objects, gate, config drift, pending, claims)."""
+    return _lab("wave_doctor").run(False)
+
+
 # ---------------------------------------------------------------- spell_variants
 
 def spell_variants(unit: str, src: str | None = None, text: str | None = None,
