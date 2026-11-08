@@ -26,7 +26,12 @@ def project_status() -> dict:
 
 
 def scoreboard(minutes: float = 60.0) -> dict:
-    """Matched bytes plus the measured rate over the trailing window."""
+    """Matched state only: bytes, percent, units and the trend.
+
+    The rate/target projection was removed at the operator's request; keeping a call to the
+    deleted `SB.rate` made the whole tool raise AttributeError (caught by the MCP selftest).
+    `minutes` is accepted for schema compatibility and ignored.
+    """
     # Reload the module: this server is long-lived and imported `scoreboard` at startup, so a
     # definition added on disk (e.g. target_rate, or the rate dict that replaced the old tuple)
     # is invisible until restart - the handler then fails with AttributeError while the CLI
@@ -49,20 +54,8 @@ def scoreboard(minutes: float = 60.0) -> dict:
     except Exception as exc:  # noqa: BLE001 - a read must not fail because sampling did
         print(f"scoreboard sample skipped: {exc}", file=sys.stderr)
     measured = SB.measure(conn)
-    rate = SB.rate(conn, minutes)
-    target = SB.target_rate(conn)
-    return {
-        "measure": measured,
-        "window_minutes": minutes,
-        "gained_pct": rate["gained_pct"] if rate else None,
-        "gained_bytes": rate["gained_bytes"] if rate else None,
-        "pct_per_hour": rate["pct_per_hour"] if rate else None,
-        "bytes_per_hour": rate["bytes_per_hour"] if rate else None,
-        "target_bytes_per_hour": target["bytes_per_hour"],
-        "target_pct_per_hour": target["pct_per_hour"],
-        "target_label": target["label"],
-        "note": "" if rate else "fewer than two progress samples in the window",
-    }
+    return {"measure": measured,
+            "note": "matched state only; rate/target reporting was removed"}
 
 
 def verify(quick: bool = False) -> dict:

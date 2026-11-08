@@ -421,6 +421,8 @@ _FIXER_NOTES = {
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
+    "ins_word": "insert ONE OR TWO words retail has and the candidate lacks (plus the folded "
+                "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
     "sched_swap": "swap adjacent independent instructions into retail's order (refuses any pair "
                   "that does not reproduce retail exactly)",
     "fuse_split": "cancel a relocated `addi`/`mr` fuse against an `lha` split (size-neutral)",
@@ -450,6 +452,7 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
+    "missing-word": ["ins_word"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": [],
@@ -542,6 +545,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
+    "ins_word": ("w_ins_word_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
     "fuse_split": ("w_fuse_split_fix.py", "cr"),
@@ -556,7 +560,8 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr",
-                   "zero_copy", "del_word", "sched_swap", "mul2", "fuse_split", "data_split", "pool_sym",
+                   "zero_copy", "del_word", "ins_word", "sched_swap", "mul2", "fuse_split",
+                   "data_split", "pool_sym",
                    "jumptable_sym",
                    "local_sym_alias", "reg_split"]
 
@@ -834,7 +839,7 @@ def _row(con, unit: str):
 
 def lane_claim(units: list[str], lane: str, token: str | None = None,
                ttl_minutes: float = LEASE_MINUTES, force: bool = False,
-               steal: bool = False) -> dict:
+               steal: bool = False, ttl_hours: float | None = None) -> dict:
     """Claim units as a LEASE. Renews your own lease; reclaims an expired one you still hold.
 
     - same `token` and nobody stole it -> expiry is undone at the SAME fence (your work stays
@@ -843,6 +848,11 @@ def lane_claim(units: list[str], lane: str, token: str | None = None,
       fence and queues a notice to the previous holder.
     - expired + free -> granted at the same fence (a returning lane loses nothing).
     """
+    if ttl_hours is not None:
+        # The pre-lease schema advertised ttl_hours; keep the alias so an older caller (and
+        # the MCP selftest's schema/signature check) still works. Minutes wins when both are
+        # given, because it is what the tool description promises.
+        ttl_minutes = float(ttl_hours) * 60.0
     now = time.time()
     leash = max(1.0, float(ttl_minutes)) * 60.0
     expires = now + leash
