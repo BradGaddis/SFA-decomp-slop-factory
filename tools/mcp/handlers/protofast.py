@@ -135,81 +135,263 @@ def _materialise_text(unit: str, text: str) -> Path:
     return p
 
 
+def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
+               use_cache: bool) -> dict:
+    label = v.get("label") or "v"
+    comp = v.get("compiler", defaults.get("compiler"))
+    fl = v.get("flags", defaults.get("flags"))
+    po = v.get("post", defaults.get("post"))
+    body = v.get("text")
+    if body is None:
+        raw_src = v.get("src") or defaults.get("src")
+        if not raw_src:
+            return {"label": label, "built": False, "error": "need src or text"}
+        try:
+            path = paths.input_path(raw_src)
+            body = path.read_text(errors="replace")
+        except (OSError, ValueError) as exc:
+            return {"label": label, "built": False, "error": str(exc)}
+    else:
+        path = _materialise_text(unit, body)
+    key = hashlib.sha1(
+        f"{unit}|{body}|{comp}|{json.dumps(fl)}|{po}".encode()).hexdigest()
+    cached = _cache_get(unit, key) if use_cache else None
+    if cached is not None:
+        return {**cached, "label": label, "cached": True}
+    out = L.prepare_candidate(unit, str(path), comp, fl, po or "")
+    if not out.get("built"):
+        return {"label": label, "built": False, "error": (out.get("error") or "")[-600:]}
+    obj, retail = Path(out["obj"]), Path(out["retail"])
+    res = _residual(obj, retail)
+    # Symbol-table equality is a CODE-unit check. A data unit's split object carries dtk's
+    # synthesized gap_* labels for sub-ranges; a source cannot define them and the REL link
+    # does not need them, so comparing would mark every data unit bad.
+    is_code = bool((M.section_bytes(retail) or {}).get(".text"))
+    sym = L.symtab_diff(obj, retail) if is_code else {"equal": None}
+    cpp = out.get("cpp_mode") or {}
+    score = out.get("score") or {}
+    row = {
+        "label": label, "built": True, "pct": score.get("pct"),
+        "reloc_equal": score.get("reloc_equal"),
+        "sections_match": all(vv == "ok" for k2, vv in
+                              (score.get("sections") or {}).items()
+                              if k2 != "relocations"),
+        "symtab_equal": sym["equal"] if is_code else None,
+        "symtab_diff": ({k2: sym[k2] for k2 in ("extra", "missing", "changed")}
+                        if is_code else None),
+        "cpp_mode": {k2: cpp.get(k2) for k2 in
+                     ("language", "converted", "missing_exports", "staged_ext")},
+        "residual": res, "classes": res["classes"],
+        "suggested_levers": _suggest(res["classes"]),
+        "score_ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
+                    and not (cpp.get("missing_exports") or []),
+        "post_ok": out.get("post_ok"),
+    }
+    _cache_put(unit, key, {k2: row[k2] for k2 in row if k2 != "label"})
+    return row
+
+
 def probe_body(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                post: str | None = None, variants: list[dict] | None = None,
-               use_cache: bool = True) -> dict:
-    """Compile a body, score it, classify the residual and compare symbol tables.
+               use_cache: bool = True, jobs: int = 1) -> dict:
+    """Compile bodies, score them, classify residuals and compare symbol tables.
 
     `text` is prototyped without touching the tree; `src` measures a file. `variants` is a
-    list of {label, src|text, compiler?, flags?, post?} measured in one call. Results are
-    cached by sha1(text)+recipe, so re-probing the same body is instant.
+    list of {label, src|text, compiler?, flags?, post?} measured in one call (jobs>1 runs
+    them in parallel; MWCC serialises its own compile lock unless MWCC_TMP is set). Results
+    are cached by sha1(text)+recipe, so re-probing the same body is instant.
     """
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
     entries = variants or [{"label": "base", "src": src, "text": text,
                             "compiler": compiler, "flags": flags, "post": post}]
-    results = []
-    for v in entries:
-        label = v.get("label") or f"v{len(results)}"
-        comp = v.get("compiler", compiler)
-        fl = v.get("flags", flags)
-        po = v.get("post", post)
-        path = None
-        body = v.get("text")
-        if body is None:
-            path = paths.input_path(v["src"]) if v.get("src") else None
-            if path is None:
-                results.append({"label": label, "built": False, "error": "need src or text"})
-                continue
-            try:
-                body = path.read_text(errors="replace")
-            except OSError as exc:
-                results.append({"label": label, "built": False, "error": str(exc)})
-                continue
-        else:
-            path = _materialise_text(unit, body)
-        key = hashlib.sha1(
-            f"{unit}|{body}|{comp}|{json.dumps(fl)}|{po}".encode()).hexdigest()
-        cached = _cache_get(unit, key) if use_cache else None
-        if cached is not None:
-            results.append({**cached, "label": label, "cached": True})
-            continue
-        out = L.prepare_candidate(unit, str(path), comp, fl, po or "")
-        if not out.get("built"):
-            row = {"label": label, "built": False,
-                   "error": (out.get("error") or "")[-600:]}
-        else:
-            obj, retail = Path(out["obj"]), Path(out["retail"])
-            res = _residual(obj, retail)
-            # Symbol-table equality is a CODE-unit check. A data unit's split object carries
-            # dtk's synthesized gap_* labels for sub-ranges; a source cannot define them and
-            # the REL link does not need them, so comparing would mark every data unit bad.
-            is_code = bool((M.section_bytes(retail) or {}).get(".text"))
-            sym = L.symtab_diff(obj, retail) if is_code else {"equal": None}
-            cpp = out.get("cpp_mode") or {}
-            score = out.get("score") or {}
-            row = {
-                "label": label, "built": True, "pct": score.get("pct"),
-                "reloc_equal": score.get("reloc_equal"),
-                "sections_match": all(v == "ok" for k, v in
-                                      (score.get("sections") or {}).items()
-                                      if k != "relocations"),
-                "symtab_equal": sym["equal"] if is_code else None,
-                "symtab_diff": ({k: sym[k] for k in ("extra", "missing", "changed")}
-                                if is_code else None),
-                "cpp_mode": {k: cpp.get(k) for k in
-                             ("language", "converted", "missing_exports", "staged_ext")},
-                "residual": res, "classes": res["classes"],
-                "suggested_levers": _suggest(res["classes"]),
-                "score_ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
-                            and not (cpp.get("missing_exports") or []),
-                "post_ok": out.get("post_ok"),
-            }
-            _cache_put(unit, key, {k: row[k] for k in row if k != "label"})
-        results.append(row)
+    defaults = {"src": src, "compiler": compiler, "flags": flags, "post": post}
+    labled = []
+    for i, v in enumerate(entries):
+        v = dict(v)
+        v.setdefault("label", "base" if i == 0 else f"v{i}")
+        labled.append(v)
+    if jobs > 1 and len(labled) > 1:
+        import concurrent.futures  # noqa: PLC0415
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(jobs, 16)) as pool:
+            results = list(pool.map(
+                lambda v: _probe_one(unit, module, name, v, defaults, use_cache), labled))
+    else:
+        results = [_probe_one(unit, module, name, v, defaults, use_cache) for v in labled]
     return {"unit": unit, "count": len(results), "results": results}
+
+
+# ---------------------------------------------------------------- spell_variants
+
+def spell_variants(unit: str, src: str | None = None, text: str | None = None,
+                   budget: int = 64, knobs: list[str] | None = None) -> dict:
+    """Generate candidate source texts from the project's known spelling levers.
+
+    Returns {label, text} variants (not measured - pass them to probe_body.variants). This is
+    the generator behind the manual spelling sweeps: permute's spelling sites, declaration
+    order permutations, and the semantic transforms, plus a few structural rewrites measured
+    in closed units (nested duplicate guard, align(16), section declspec).
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    if text is None:
+        if not src:
+            raise ValueError("need src or text")
+        text = paths.input_path(src).read_text(errors="replace")
+    import handlers.permute as P  # noqa: PLC0415
+    enabled = set(knobs or ["spellings", "decl_order", "transforms", "structural"])
+    out: list[tuple[str, str]] = []
+    if "spellings" in enabled:
+        out += P._gen_spellings(text, budget, None)
+    if "decl_order" in enabled:
+        for lab, t in P._gen_decl_order(text, max(2, budget // 4), name):
+            out.append((f"decl:{lab}", t))
+    if "transforms" in enabled:
+        for tr in P.TRANSFORMS:
+            for lab, t in P._gen_transform(tr, text, max(2, budget // 8)):
+                out.append((f"transform:{lab}", t))
+    if "structural" in enabled:
+        # __declspec(section ".data") on a file-scope extern is the SDA21-folding lever.
+        for m in re.finditer(r"^extern\s+((?:const\s+)?(?:u8|s8|u16|s16|u32|s32|f32|f64))\s+(\w+)\s*\[",
+                             text, re.MULTILINE):
+            line_start = m.start()
+            t = (text[:line_start]
+                 + '__declspec(section ".data") ' + text[line_start:])
+            out.append((f"declspec_data:{m.group(2)}", t))
+        # align(16) local buffer: the clrlwi/subfic/stwux frame lever.
+        for m in re.finditer(r"^(\s*)((?:volatile\s+)?(?:u8|s8|u16|s16|u32|s32|f32|f64))\s+(\w+)\s*\[",
+                             text, re.MULTILINE):
+            t = text[:m.start()] + m.group(1) + '__declspec(align(16)) ' + text[m.start() + len(m.group(1)):]
+            out.append((f"align16:{m.group(3)}", t))
+        # nested duplicate null guard: retail's double beq is if (p) { if (p) { ... } }
+        m = re.search(r"if\s*\(\s*(\w+)\s*(?:==\s*NULL\s*)?\)\s*\{\s*\n", text)
+        if m:
+            v = m.group(1)
+            t = text[:m.start()] + f"if ({v}) {{\n    if ({v}) {{\n" + text[m.end():]
+            out.append(("guard:dup_null", t))
+    seen = set()
+    unique = []
+    for lab, t in out:
+        h = hashlib.sha1(t.encode()).hexdigest()
+        if t == text or h in seen:
+            continue
+        seen.add(h)
+        unique.append({"label": lab, "text": t})
+        if len(unique) >= budget:
+            break
+    return {"unit": f"{module}:{name}", "count": len(unique), "variants": unique}
+
+
+# ---------------------------------------------------------------- list_fixers
+
+_FIXER_NOTES = {
+    "link_alias": "undefined references renamed to the split's names (SDK -> retail name)",
+    "reloc_offset_alias": "rewrite `sym+off` relocations to the split label at that address",
+    "autopost": "structural retargets (pool, jumptable, local aliases) in one pass",
+    "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0`",
+    "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
+    "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
+    "stb_index": "`add; stb` -> retail `addi; stbx`",
+    "lwz_addr": "`lwz` base materialisation -> retail split address",
+    "del_word": "delete ONE redundant word when text+relocs then equal retail",
+    "data_split": "split MWCC's merged .data into retail's separate input sections",
+    "pool_sym": "point pool constants at retail's symbols (needs retail object)",
+    "jumptable_sym": "retarget a private jump table to retail's table symbol",
+    "local_sym_alias": "rename private locals (@N) to retail's local names",
+    "reg_split": "split-aware register bijection + reorder (requires identical multiset)",
+}
+
+
+def list_fixers() -> dict:
+    """The post-fixer catalogue in canonical order with what each rewrites."""
+    return {"order": CANONICAL_ORDER,
+            "fixers": [{"name": n, "script": FIXERS[n][0],
+                        "takes": "candidate+retail" if FIXERS[n][1] == "cr" else "candidate",
+                        "notes": _FIXER_NOTES.get(n, "")} for n in CANONICAL_ORDER],
+            "rules": ["reg_split (and reg-alias) must be LAST: they require an identical "
+                      "instruction multiset",
+                      "encoding fixes and data/pool/jumptable retargets run before it",
+                      "use post_chain so the order is enforced rather than hand-written"]}
+
+
+# ---------------------------------------------------------------- post_plan
+
+_CLASS_FIXERS = {
+    "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr"],
+    "register": ["reg_split"],
+    "branch": ["branch_canon", "reg_split"],
+    "fold": [],
+    "operand": ["reg_split"],
+    "schedule": ["reg_split"],
+    "body": [],
+}
+
+
+def post_plan(unit: str, src: str | None = None, text: str | None = None,
+              compiler: str | None = None, flags: list[str] | None = None) -> dict:
+    """Recommend a fixer chain from the raw residual and section diff.
+
+    Compiles the body with no post, then maps the residual classes to fixers and detects the
+    two packaging cases unit_sections reports separately (text exact but sections differ ->
+    data_split; symbol table differs -> local_sym_alias/reg_split).
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    probe = probe_body(unit, src=src, text=text, compiler=compiler, flags=flags,
+                       use_cache=False)["results"][0]
+    if not probe.get("built"):
+        return {"unit": unit, "built": False, "error": probe.get("error")}
+    classes = probe.get("classes") or {}
+    fixers: list[str] = []
+    reasons: list[str] = []
+    for cls, _n in sorted(classes.items(), key=lambda kv: -kv[1]):
+        for f in _CLASS_FIXERS.get(cls, []):
+            if f not in fixers:
+                fixers.append(f)
+                reasons.append(f"{cls} residual -> {f}")
+    if probe.get("pct") == 100.0 and not probe.get("sections_match"):
+        fixers.append("data_split")
+        reasons.append("text exact but sections differ -> data_split")
+    if probe.get("symtab_equal") is False:
+        fixers.append("local_sym_alias")
+        reasons.append("symbol table differs -> local_sym_alias")
+    # Canonical order: structural retargets first, reg_split last.
+    ordered = [f for f in CANONICAL_ORDER if f in fixers]
+    return {"unit": unit, "pct": probe.get("pct"), "classes": classes,
+            "sections_match": probe.get("sections_match"),
+            "symtab_equal": probe.get("symtab_equal"),
+            "planned_fixers": ordered, "reasons": reasons,
+            "command": (_post_command(module, name, ordered) if ordered else ""),
+            "next": ("post_chain {fixes: %s}" % ordered) if ordered
+                    else "no packaging fixer applies; change the body"}
+
+
+# ---------------------------------------------------------------- body_pair_diff
+
+def body_pair_diff(unit: str, a: str, b: str, compiler: str | None = None,
+                   flags: list[str] | None = None, post: str | None = None) -> dict:
+    """Compare two bodies of the same unit: pct and residual-class delta.
+
+    `a` and `b` are paths or inline texts. Same recipe and post for both, so the delta is the
+    edit's effect, not a recipe change.
+    """
+    def side(v: str) -> dict:
+        if "\n" in v or "{" in v:
+            return probe_body(unit, text=v, compiler=compiler, flags=flags, post=post,
+                              use_cache=False)["results"][0]
+        return probe_body(unit, src=v, compiler=compiler, flags=flags, post=post,
+                          use_cache=False)["results"][0]
+    ra, rb = side(a), side(b)
+    ca, cb = ra.get("classes") or {}, rb.get("classes") or {}
+    delta = {k: cb.get(k, 0) - ca.get(k, 0) for k in sorted(set(ca) | set(cb))}
+    return {"unit": unit, "a": {"pct": ra.get("pct"), "classes": ca},
+            "b": {"pct": rb.get("pct"), "classes": cb},
+            "pct_delta": (rb.get("pct") or 0) - (ra.get("pct") or 0),
+            "class_delta": {k: v for k, v in delta.items() if v},
+            "improved": (rb.get("pct") or 0) > (ra.get("pct") or 0)}
 
 
 # ---------------------------------------------------------------- post_chain
@@ -288,7 +470,7 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
                     "before_built": raw_ok,
                     "before_error": (raw_log[-300:] if not raw_ok else ""),
                     "after_pct": (after.get("score") or {}).get("pct"),
-                    "before_ok": (before.get("score") or {}).get("ok"),
+                    "before_ok": (before_pct == 100.0),
                     "after_ok": (after.get("score") or {}).get("ok"),
                     "post_ok": after.get("post_ok"),
                     "post_log": (after.get("post_log") or "")[-400:]}
@@ -339,3 +521,220 @@ def image_proof(manifest: str | None = None, units: list[dict] | None = None,
     return {"total": len(rows), "safe": sorted(safe_keys),
             "bad": sorted({key(e) for e in rows} - safe_keys),
             "clean_manifest": str(clean) if clean else None}
+
+
+# ---------------------------------------------------------------- lane claims
+
+_CLAIM_SQL = ("CREATE TABLE IF NOT EXISTS lane_claim ("
+              "unit TEXT PRIMARY KEY, lane TEXT, ts REAL, ttl REAL)")
+
+
+def _claims_conn():
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con.execute("PRAGMA busy_timeout=60000")
+    con.execute(_CLAIM_SQL)
+    return con
+
+
+def lane_claim(units: list[str], lane: str, ttl_hours: float = 24.0,
+               force: bool = False) -> dict:
+    """Claim units for a lane so two lanes cannot work the same body.
+
+    A claim is advisory but shared: `manifest_lint` reports units claimed by another lane, and
+    `lane_claim` refuses to hand them out while the claim is live (unless force). Expired
+    claims are reclaimed automatically.
+    """
+    now = time.time()
+    ttl = max(0.1, ttl_hours) * 3600.0
+    con = _claims_conn()
+    granted, denied = [], []
+    try:
+        for u in units:
+            row = con.execute("SELECT lane, ts, ttl FROM lane_claim WHERE unit=?", (u,)).fetchone()
+            live = bool(row) and (now - row[1]) < row[2]
+            if row and live and row[0] != lane and not force:
+                denied.append({"unit": u, "owner": row[0], "age_hours": round((now - row[1]) / 3600, 2)})
+                continue
+            con.execute("INSERT OR REPLACE INTO lane_claim(unit, lane, ts, ttl) VALUES (?,?,?,?)",
+                        (u, lane, now, ttl))
+            granted.append(u)
+        con.commit()
+    finally:
+        con.close()
+    return {"lane": lane, "granted": granted, "denied": denied,
+            "ttl_hours": ttl_hours}
+
+
+def lane_release(units: list[str] | None = None, lane: str | None = None) -> dict:
+    """Release claims by unit list or by lane."""
+    con = _claims_conn()
+    try:
+        if units:
+            marks = ",".join("?" * len(units))
+            cur = con.execute(f"DELETE FROM lane_claim WHERE unit IN ({marks})", units)
+        elif lane:
+            cur = con.execute("DELETE FROM lane_claim WHERE lane=?", (lane,))
+        else:
+            raise ValueError("need units or lane")
+        con.commit()
+        return {"released": cur.rowcount}
+    finally:
+        con.close()
+
+
+def lane_claims(lane: str | None = None) -> dict:
+    """Live claims (optionally for one lane)."""
+    now = time.time()
+    con = _claims_conn()
+    try:
+        sql = "SELECT unit, lane, ts, ttl FROM lane_claim"
+        args: list = []
+        if lane:
+            sql += " WHERE lane=?"
+            args.append(lane)
+        rows = con.execute(sql, args).fetchall()
+    finally:
+        con.close()
+    live = [{"unit": u, "lane": l, "age_hours": round((now - t) / 3600, 2)}
+            for u, l, t, ttl in rows if (now - t) < ttl]
+    return {"lane": lane, "count": len(live), "claims": sorted(live, key=lambda r: r["unit"])}
+
+
+# ---------------------------------------------------------------- manifest_lint
+
+KNOWN_BAD = {"main:fn_8019557C", "main:fn_801E4264", "main:auto_03_801ED3EC_text"}
+
+
+def manifest_lint(manifest: str, lane: str | None = None) -> dict:
+    """Check a manifest before it costs a screen: duplicates, stale rows, claims, bad units.
+
+    Every issue names the unit and the reason. `ok` is false when at least one row must be
+    removed; warnings (another lane's claim) are reported separately.
+    """
+    import link_screen as LS  # noqa: PLC0415
+    p = Path(manifest)
+    if not p.is_absolute():
+        p = paths.ROOT / p
+    rows = json.loads(p.read_text())
+    if not isinstance(rows, list):
+        raise ValueError("manifest must be a JSON list")
+    now = time.time()
+    con = _claims_conn()
+    try:
+        claims = {u: (l, ts, ttl) for u, l, ts, ttl in
+                  con.execute("SELECT unit, lane, ts, ttl FROM lane_claim")}
+    finally:
+        con.close()
+    matched = set()
+    try:
+        dbc = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        matched = {f"{m}:{n}" for m, n in dbc.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+        dbc.close()
+    except Exception:  # noqa: BLE001
+        pass
+    errors, warnings = [], []
+    seen = set()
+    clean = []
+    for e in rows:
+        raw = e.get("unit") or ""
+        unit = raw if ":" in raw else f"{e.get('module', 'main')}:{raw}"
+        module, _, name = unit.partition(":")
+        if unit in seen:
+            errors.append({"unit": unit, "reason": "duplicate row in the manifest"})
+            continue
+        seen.add(unit)
+        if unit in matched:
+            warnings.append({"unit": unit, "reason": "already matched (preflight will drop it)"})
+        if unit in KNOWN_BAD:
+            errors.append({"unit": unit, "reason": "known link-unfaithful / stale unit"})
+            continue
+        if not e.get("src") and not e.get("text"):
+            errors.append({"unit": unit, "reason": "no src"})
+            continue
+        src = Path(e.get("src") or "")
+        if not src.is_absolute():
+            src = paths.ROOT / src
+        if not src.is_file():
+            errors.append({"unit": unit, "reason": f"source missing: {e.get('src')}"})
+            continue
+        if not LS._in_splits(module, name):
+            errors.append({"unit": unit, "reason": "not in the current build config"})
+            continue
+        cl = claims.get(unit)
+        if cl and (now - cl[1]) < cl[2] and cl[0] not in (lane, None):
+            warnings.append({"unit": unit, "reason": f"claimed by lane {cl[0]}"})
+        clean.append(e)
+    return {"manifest": str(p), "rows": len(rows), "ok": not errors,
+            "errors": errors, "warnings": warnings,
+            "clean_rows": clean}
+
+
+# ---------------------------------------------------------------- auto_close
+
+def auto_close(unit: str, src: str | None = None, text: str | None = None,
+               compiler: str | None = None, flags: list[str] | None = None,
+               verify_image: bool = True) -> dict:
+    """One advisory pass: stored body -> probe -> planned fixers -> sections -> image proof.
+
+    Returns a manifest-ready entry when the chain verifies, or the exact residual and planned
+    fixers when it does not. Never installs and never writes a manifest; `entry.text` can be
+    handed to a lane manifest (write it out) when `verified` is true.
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    used = {"body_source": "given"}
+    if text is None and src is None:
+        import handlers.prototyping as PT  # noqa: PLC0415
+        stored = PT.candidate_body(unit, min_pct=0.0, limit=1)
+        cands = stored.get("candidates") or []
+        if not cands:
+            return {"unit": unit, "verified": False,
+                    "note": "no stored body and none given; use candidate_body/body_skeleton"}
+        best = cands[0]
+        text = best["src"]
+        compiler = compiler or best.get("compiler")
+        flags = flags or best.get("flags")
+        used = {"body_source": "cand_store", "stored_pct": best.get("pct"),
+                "stored_suffix": best.get("suffix")}
+    body_src = src
+    if text is not None:
+        body_src = str(_materialise_text(unit, text))
+    probe = probe_body(unit, src=body_src, compiler=compiler, flags=flags)["results"][0]
+    if not probe.get("built"):
+        return {"unit": unit, "verified": False, "probe": probe, **used}
+    plan = post_plan(unit, src=body_src, compiler=compiler, flags=flags)
+    post = plan.get("command") or ""
+    if post:
+        chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags)
+        post = chain.get("command") or post
+    sections = U_sections(unit, body_src, compiler, flags, post)
+    verified = bool(sections.get("ok"))
+    if verified and verify_image:
+        entry = {"unit": unit, "src": body_src, "compiler": compiler,
+                 "flags": flags or [], "post": post}
+        proof = image_proof(units=[entry])
+        verified = not proof.get("bad")
+    else:
+        proof = None
+    return {"unit": unit, "verified": verified, "body_source": used,
+            "probe": {"pct": probe.get("pct"), "classes": probe.get("classes"),
+                      "symtab_equal": probe.get("symtab_equal")},
+            "planned_fixers": plan.get("planned_fixers"),
+            "post": post,
+            "sections": {k: sections.get(k) for k in
+                         ("ok", "pct", "sections_match", "reloc_equal", "symtab_equal")},
+            "image": proof,
+            "entry": ({"unit": unit, "compiler": compiler, "flags": flags or [],
+                       "post": post,
+                       "text": (Path(body_src).read_text(errors="replace")
+                                if Path(body_src).is_file() else text)}
+                      if verified else None)}
+
+
+def U_sections(unit: str, src: str, compiler: str | None = None,
+               flags: list[str] | None = None, post: str = "") -> dict:
+    """Thin alias so auto_close does not import units at module load (cycle-free)."""
+    from handlers import units as _U  # noqa: PLC0415
+    return _U.unit_sections(unit, src, compiler, flags, post)

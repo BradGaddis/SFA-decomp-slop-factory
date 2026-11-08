@@ -2147,7 +2147,7 @@
    "impl": "handlers.protofast:probe_body",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "ONE-CALL prototype loop: compile a body (text or file) with a compiler/flags/post, score it, classify the residual (register/encoding/fold/operand/branch/schedule/body) with samples, compare the FULL symbol table to retail, and return suggested levers. Results are cached by sha1(text)+recipe, so re-probing the same body is instant. `variants` measures a list of {label,src|text,compiler?,flags?,post?} in one call - use it to compare spellings without hand-running compiles.",
+   "description": "ONE-CALL prototype loop: compile a body (text or file) with a compiler/flags/post, score it, classify the residual (register/encoding/fold/operand/branch/schedule/body) with samples, compare the FULL symbol table to retail, and return suggested levers. Results are cached by sha1(text)+recipe, so re-probing the same body is instant. `variants` measures a list of {label,src|text,compiler?,flags?,post?} in one call - use it to compare spellings without hand-running compiles. jobs>1 measures the variants in parallel.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2180,6 +2180,9 @@
      },
      "use_cache": {
       "type": "boolean"
+     },
+     "jobs": {
+      "type": "integer"
      }
     },
     "required": [
@@ -2252,6 +2255,254 @@
       "type": "boolean"
      }
     },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "spell_variants",
+   "impl": "handlers.protofast:spell_variants",
+   "side_effect": "compute",
+   "timeout_s": 120,
+   "description": "Generate candidate source texts from the project's spelling levers (spelling sites, declaration-order permutations, semantic transforms, structural rewrites: declspec data section, align(16), nested duplicate null guard). Returns {label,text}; feed them to probe_body.variants. No compiles, so a whole spelling sweep is one cheap call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "budget": {
+      "type": "integer"
+     },
+     "knobs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_fixers",
+   "impl": "handlers.protofast:list_fixers",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "The post-fixer catalogue in canonical order: each w_* step, whether it takes the retail object, and the ordering rules (reg_split must be last; encodings/data/pool before it).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "post_plan",
+   "impl": "handlers.protofast:post_plan",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Compile raw, map the residual classes and section/symbol diffs to a recommended fixer chain (post_chain-ready), with reasons. Tells you which packaging fix applies before you try them all.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "body_pair_diff",
+   "impl": "handlers.protofast:body_pair_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Compare two bodies of one unit under the same recipe/post: pct delta and residual-class delta, so an edit's effect is measured rather than re-diffed by hand.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "a": {
+      "type": "string"
+     },
+     "b": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit",
+     "a",
+     "b"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_claim",
+   "impl": "handlers.protofast:lane_claim",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Claim units for a lane (shared table, TTL): another lane's live claim denies it unless force=true. Prevents two lanes grinding the same body.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "lane": {
+      "type": "string"
+     },
+     "ttl_hours": {
+      "type": "number"
+     },
+     "force": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "units",
+     "lane"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_release",
+   "impl": "handlers.protofast:lane_release",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Release claims by unit list or by lane.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "lane": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_claims",
+   "impl": "handlers.protofast:lane_claims",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Live lane claims, optionally for one lane.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "manifest_lint",
+   "impl": "handlers.protofast:manifest_lint",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Lint a manifest before it costs a screen: duplicate rows, already-matched rows, missing sources, units absent from the build config, known link-unfaithful/stale units, and units claimed by another lane. Returns ok + errors + warnings + clean_rows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "type": "string"
+     },
+     "lane": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "manifest"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "auto_close",
+   "impl": "handlers.protofast:auto_close",
+   "side_effect": "compute",
+   "timeout_s": 3600,
+   "description": "Advisory one-shot: stored body (or given text) -> probe -> post_plan -> post_chain -> unit_sections -> image_proof. Returns a manifest-ready entry when it verifies, else the exact residual and planned fixers. Never installs or writes a manifest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "verify_image": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
     "additionalProperties": false
    }
   }
