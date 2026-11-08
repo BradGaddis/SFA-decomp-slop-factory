@@ -553,7 +553,24 @@ def normalize_dtk_sym_labels(asm_text: str) -> str:
     return "\n".join(out_lines) + "\n"
 
 
-def lift(module: str, unit: str, out: Path | str | None = None) -> Path:
+def lift(module: str, unit: str, out: Path | str | None = None,
+         switches: bool | None = None, frame: bool = True) -> Path:
+    """m2c -> a compilable per-unit body, with the measured defaults applied.
+
+    `switches=None` (the default) decides from the retail object: when it has
+    no `bctr`/`bcctr`/`mtctr`, any switch m2c detects was invented from an
+    if-tree and `--no-switches` is passed.  Measured on m8:fn_11_13240 m2c
+    invented a 19-case jump table for a straight if/else-if chain; the re-lift
+    reproduces retail's compare order exactly.  A unit that *does* dispatch
+    through the CTR keeps m2c's detection (main:tu_c15 went 11.48 -> 2.57 when
+    it was forced off).  `switches=True`/`False` forces either behaviour;
+    `M2C_SWITCHES=1` restores the old default.
+
+    `frame=True` (the default) applies the declaration repairs and rewrites a
+    dynamically-aligned m2c `sp<offset>` frame into one local array whose base
+    and size are calibrated against retail (see lift_frame.py).
+    `LIFT_NO_FRAME=1` restores the old body.
+    """
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
         sys.exit(f"missing asm {paths['asm']}")
@@ -569,8 +586,13 @@ def lift(module: str, unit: str, out: Path | str | None = None) -> Path:
         asm_path = tmp
     else:
         asm_path = paths["asm"]
+    if switches is None:
+        # A computed branch in retail is the only evidence a switch is real.
+        switches = bool(re.search(r"\b(?:bctr|bcctr|mtctr)\b", asm_text))
     ctx = ROOT / "build" / "GF7E01" / "ctx.h"
     m2c_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax"]
+    if not switches and not os.environ.get("M2C_SWITCHES"):
+        m2c_cmd.append("--no-switches")
     if ctx.is_file():
         m2c_cmd += ["--context", str(ctx)]
     m2c_cmd.append(str(asm_path))
@@ -594,10 +616,77 @@ def lift(module: str, unit: str, out: Path | str | None = None) -> Path:
         print(text[:2000], file=sys.stderr)
         return out
     text = sanitize_source(text, module)
+    if frame and not os.environ.get("LIFT_NO_FRAME"):
+        text = apply_lift_frame(module, unit, text, asm_text, out)
     if "#include" not in text:
         text = '#include "types.h"\n\n' + text
     out.write_text(text)
     return out
+
+
+def apply_lift_frame(module: str, unit: str, text: str, asm_text: str,
+                     out: Path, compiler: str = "GC/1.3") -> str:
+    """The default post-lift repairs, with the frame constants measured.
+
+    The declaration-side normalisations are unconditional (they are the
+    mechanical difference between an m2c print-out and a compilable body);
+    the frame rewrite only fires on the dynamic-alignment prologue
+    (`subfic rD,rS,-N; stwux`), which is the shape that forces m2c's fake `sp`
+    argument.
+    """
+    import lift_frame  # noqa: PLC0415
+    base_text = lift_frame.normalize_void_compare(
+        lift_frame.normalize_wide_compare(text, asm_text))
+    total = lift_frame.detect_frame_total(asm_text)
+    if not total:
+        body, _ = lift_frame.strip_protos(base_text)
+        if "#include" not in body:
+            body = '#include "types.h"\n\n' + body
+        return lift_frame.materialize_bitwise(body)
+    size = max(0x10, total - 0x60)
+    work = WORK / "frame" / f"{module}__{unit}"
+    work.mkdir(parents=True, exist_ok=True)
+    probe = work / "probe.c"
+    obj = work / "probe.o"
+    retail_offsets = lift_frame._retail_offsets(asm_text)
+    shift = -0x20
+    # Two passes: the first measures the array placement and the frame total
+    # mwcc produced from the guessed size; the second bakes both in.
+    for attempt in range(3):
+        body, _ = lift_frame.strip_protos(
+            lift_frame.frameify(base_text, asm_text, size, shift))
+        if "#include" not in body:
+            body = '#include "types.h"\n\n' + body
+        body = lift_frame.materialize_bitwise(body)
+        probe.write_text(body)
+        # `-opt nocse` is the recipe these dynamic frames want: without it mwcc
+        # CSEs the hoisted array address and saves an extra GPR (measured:
+        # m8:fn_11_13240 stmw r27 + f30 against retail's four stw + f31).  The
+        # save set decides the frame overhead, so calibrating under any other
+        # recipe measures the wrong total.
+        ok, _log = build(probe, obj, compiler,
+                         with_module_flags(module, ["-O4,p", "-opt", "nocse"]))
+        if not ok:
+            # The calibrated body may still be the right source; only the
+            # measurement failed. Fall back to the standard placement.
+            if shift != -0x20 or size != max(0x10, total - 0x60):
+                shift, size = -0x20, max(0x10, total - 0x60)
+                continue
+            return body
+        text = body
+        candidate_total = lift_frame.detect_frame_total(_objdump_text(obj))
+        new_size = lift_frame.calibrate_size(total, candidate_total, size)
+        new_shift = shift + lift_frame.calibrate_shift(
+            lift_frame.access_offsets(_objdump_text(obj)), retail_offsets)
+        if new_size == size and new_shift == shift:
+            break
+        size, shift = new_size, new_shift
+    return text
+
+
+def _objdump_text(obj: Path) -> str:
+    return run([str(BIN / "powerpc-eabi-objdump"), "-d", "--no-show-raw-insn",
+                "-j", ".text", str(obj)]).stdout
 
 
 _TMP_TLS = threading.local()
@@ -1365,12 +1454,21 @@ def main(argv: list[str]) -> int:
     ap.add_argument("unit")
     ap.add_argument("--compiler", default="GC/2.6")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--switches", action="store_true",
+                    help="force m2c's irregular-switch detection (old default)")
+    ap.add_argument("--no-switches", dest="force_no_switches", action="store_true",
+                    help="force --no-switches even when retail has a CTR branch")
+    ap.add_argument("--no-frame", action="store_true",
+                    help="keep m2c's sp pseudo-arguments (old default)")
+    ap.add_argument("--out", default=None, help="write the lift here, not src/")
     args = ap.parse_args(argv)
 
     paths = unit_paths(args.module, args.unit)
 
     if args.command == "lift":
-        p = lift(args.module, args.unit)
+        forced = True if args.switches else (False if args.force_no_switches else None)
+        p = lift(args.module, args.unit, out=args.out,
+                 switches=forced, frame=not args.no_frame)
         print(p)
         return 0
     if args.command == "build":

@@ -1229,6 +1229,13 @@ UNSUPPORTED = re.compile(r"M2C_ERROR\(/\*\s*Unsupported instruction([^*]*)\*/\)"
 def _m2c(asm: Path, ctx_paths: list[Path], gotos: bool = False) -> tuple[str, str]:
     cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax",
            "--globals", "none"]
+    # A switch is real only when retail dispatches through the CTR; m2c
+    # otherwise invents jump tables for straight if/else-if chains (measured:
+    # m8:fn_11_13240, no bctr/mtctr in retail, a 19-case switch from m2c).
+    if not os.environ.get("M2C_SWITCHES"):
+        asm_text = asm.read_text(errors="replace")
+        if not re.search(r"\b(?:bctr|bcctr|mtctr)\b", asm_text):
+            cmd.append("--no-switches")
     for c in ctx_paths:
         cmd += ["--context", str(c)]
     if gotos:

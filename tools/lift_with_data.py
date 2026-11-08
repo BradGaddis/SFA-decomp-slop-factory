@@ -46,6 +46,11 @@ def data_block(module: str, name: str) -> str | None:
 def run_m2c(asm_path: Path, extra: list[str]) -> str:
     ctx = ROOT / "build" / "GF7E01" / "ctx.h"
     cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax", *extra]
+    # Same default as match.lift: an invented switch on a function retail
+    # dispatches without the CTR is never the shipped statement.
+    asm = asm_path.read_text(errors="replace")
+    if not re.search(r"\b(?:bctr|bcctr|mtctr)\b", asm):
+        cmd.append("--no-switches")
     if ctx.is_file():
         cmd += ["--context", str(ctx)]
     cmd.append(str(asm_path))

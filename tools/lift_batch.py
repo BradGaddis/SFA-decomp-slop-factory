@@ -50,14 +50,23 @@ COMPILERS = ["GC/1.0", "GC/1.1p1", "GC/1.2.5n", "GC/1.3", "GC/1.3.2", "GC/2.6", 
 # the same instructions shifted one word earlier (measured: mbg0:fn_19_9720 68% ->
 # 100%). `-O4,s` + `-use_lmw_stmw off` is what makes a 4-register frame use
 # `bl _savegpr_N` instead of four `stw` (retail's shape in these modules).
+# `-opt nocse` is a first-class candidate, not an afterthought: it removes the
+# CSE-hoisted frame-array address that otherwise costs an extra saved GPR and
+# FPR (measured: m8:fn_11_13240 stmw r27 + f30 against retail's four stw +
+# f31, and the save set is what decides every register home in the body).
 FLAGSETS = [["-O4,p"], ["-O3,p"], ["-O2,p"], ["-O1,p"], ["-O4,s"], ["-O3,s"],
+            ["-O4,p", "-opt", "nocse"], ["-O3,p", "-opt", "nocse"],
             ["-O4,p", "-sdata", "0"], ["-O3,p", "-sdata", "0"],
             ["-O4,p", "-sdata", "0", "-sdata2", "0", "-func_align", "8"],
             ["-O4,s", "-sdata", "0", "-sdata2", "0", "-func_align", "8"],
             ["-O4,s", "-sdata", "0", "-sdata2", "0", "-use_lmw_stmw", "off",
              "-func_align", "8"],
             ["-O4,p", "-sdata", "0", "-sdata2", "0", "-use_lmw_stmw", "off",
-             "-func_align", "8"]]
+             "-func_align", "8"],
+            ["-O4,p", "-sdata", "0", "-sdata2", "0", "-opt", "nocse"],
+            ["-O4,p", "-sdata", "0", "-sdata2", "0", "-opt", "nocse,nopropagation"],
+            ["-O4,s", "-sdata", "0", "-sdata2", "0", "-opt", "nocse",
+             "-use_lmw_stmw", "off", "-func_align", "8"]]
 
 
 def _init(tmp_root: str) -> None:
