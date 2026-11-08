@@ -12703,6 +12703,16 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m4:fn_8_14BD0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_1630": [
   "-O4,p",
   "-Cpp_exceptions",
