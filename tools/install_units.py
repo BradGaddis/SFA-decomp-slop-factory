@@ -103,6 +103,25 @@ def _with_module_flags(module: str, flags) -> list[str]:
         if not isinstance(f, str):
             raise TypeError(f"flag {f!r} is not a string")
         out.extend(f.split())
+    # A pragma is a SINGLE quoted argument in the build (`-pragma "cats off"`). Splitting a
+    # manifest's flag string on whitespace turns it into `-pragma`, `cats`, `off`, and MWCC
+    # then reads the bare `off` as an input file:
+    #   Specified file 'off' not found  -> "does not compile"
+    # Measured on m4:fn_8_2B138, whose body measured 100% in the MCP path (which keeps the
+    # token intact) and could never install. Re-glue exactly one on/off value.
+    glued: list[str] = []
+    k = 0
+    while k < len(out):
+        if out[k] == "-pragma" and k + 2 < len(out) and out[k + 2] in ("on", "off"):
+            # The pragma VALUE is one argv element (`-pragma`, `cats off`), not three and not
+            # one merged "-pragma cats off" (MWCC: "Unknown option 'pragma cats off'").
+            glued.append("-pragma")
+            glued.append(f"{out[k + 1]} {out[k + 2]}")
+            k += 3
+            continue
+        glued.append(out[k])
+        k += 1
+    out = glued
     # One rule, one place: `match.with_module_flags` decides which of the module's build
     # facts the caller already stated. The copy here used to return early on `-sdata` and
     # therefore dropped `-use_lmw_stmw off` for mbg0/1/2 - the same trap that made a lane
