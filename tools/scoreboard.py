@@ -91,43 +91,6 @@ def sample(conn: sqlite3.Connection, note: str) -> dict:
     return m
 
 
-def rate(conn: sqlite3.Connection, minutes: float) -> dict | None:
-    """Rate over the trailing window, in bytes and percentage points per hour."""
-    now = time.time()
-    rows = conn.execute(
-        "SELECT ts, code_pct, code_bytes FROM progress WHERE ts >= ? ORDER BY ts",
-        (now - minutes * 60,)).fetchall()
-    if len(rows) < 2:
-        return None
-    first, last = rows[0], rows[-1]
-    span_h = (last[0] - first[0]) / 3600.0
-    if span_h <= 0:
-        return None
-    gained_pct = last[1] - first[1]
-    gained_bytes = last[2] - first[2]
-    return {
-        "hours": span_h,
-        "gained_pct": gained_pct,
-        "gained_bytes": gained_bytes,
-        "pct_per_hour": gained_pct / span_h,
-        "bytes_per_hour": gained_bytes / span_h,
-        "samples": len(rows),
-    }
-
-
-def target_rate(conn: sqlite3.Connection) -> dict:
-    """The target as a rate, from the text that is still unmatched right now."""
-    m = measure(conn)
-    remaining_bytes = m["total_code"] - m["code_bytes"]
-    remaining_pct = 100.0 - m["code_pct"]
-    return {
-        "bytes_per_hour": (TARGET_PCT / 100.0) * remaining_bytes / TARGET_HOURS,
-        "pct_per_hour": (TARGET_PCT / 100.0) * remaining_pct / TARGET_HOURS,
-        "remaining_bytes": remaining_bytes,
-        "label": f"{TARGET_PCT:.1f}% of remaining per {TARGET_HOURS:.0f} h",
-    }
-
-
 def bar(pct: float, width: int = 40) -> str:
     filled = int(round(pct / 100.0 * width))
     return "[" + "#" * filled + "-" * (width - filled) + "]"

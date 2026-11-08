@@ -296,6 +296,7 @@ _FIXER_NOTES = {
     "stb_index": "`add; stb` -> retail `addi; stbx`",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
+    "fuse_split": "cancel a relocated `addi`/`mr` fuse against an `lha` split (size-neutral)",
     "data_split": "split MWCC's merged .data into retail's separate input sections",
     "pool_sym": "point pool constants at retail's symbols (needs retail object)",
     "jumptable_sym": "retarget a private jump table to retail's table symbol",
@@ -408,6 +409,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "stb_index": ("w_stb_index_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
+    "fuse_split": ("w_fuse_split_fix.py", "cr"),
     "data_split": ("w_data_split.py", "cr"),
     "pool_sym": ("pool_sym.py", "cr"),
     "jumptable_sym": ("jumptable_sym.py", "cr"),
@@ -419,7 +421,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr",
-                   "del_word", "data_split", "pool_sym", "jumptable_sym",
+                   "del_word", "fuse_split", "data_split", "pool_sym", "jumptable_sym",
                    "local_sym_alias", "reg_split"]
 
 

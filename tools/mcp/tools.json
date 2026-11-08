@@ -2196,7 +2196,7 @@
    "impl": "handlers.protofast:post_chain",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "Apply named post fixers in the CANONICAL order and report before/after. Fixers: link_alias, reloc_offset_alias, autopost, mr_addi, cmp_zero, branch_canon, stb_index, lwz_addr, del_word, data_split, pool_sym, jumptable_sym, local_sym_alias, reg_split. reg_split is forced last because it requires an identical instruction multiset; a request in the wrong order is reordered and reported. verify_image=true runs the drain's image-hash proof on the result. order='explicit' preserves the caller's order (for sequences where a retarget must follow reg_split). renames={'@21':'lbl_x'} prefixes an objcopy --redefine-sym, which breaks the private-symbol deadlock before the fixer chain runs.",
+   "description": "Apply named post fixers in the CANONICAL order and report before/after. Fixers: link_alias, reloc_offset_alias, autopost, mr_addi, cmp_zero, branch_canon, stb_index, lwz_addr, del_word, fuse_split, data_split, pool_sym, jumptable_sym, local_sym_alias, reg_split. reg_split is forced last because it requires an identical instruction multiset; a request in the wrong order is reordered and reported. fuse_split cancels a 2->1 relocated addi/mr fuse against a 1->2 lha split (size-neutral) and then runs the reg_split reorder internally. verify_image=true runs the drain's image-hash proof on the result. order='explicit' preserves the caller's order (for sequences where a retarget must follow reg_split). renames={'@21':'lbl_x'} prefixes an objcopy --redefine-sym, which breaks the private-symbol deadlock before the fixer chain runs.",
    "inputSchema": {
     "type": "object",
     "properties": {
