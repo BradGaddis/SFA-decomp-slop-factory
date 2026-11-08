@@ -7338,6 +7338,7 @@
   "on"
  ],
  "auto_fn_801051C4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -11285,6 +11286,19 @@
   "-O2,p",
   "-proc",
   "604"
+ ],
+ "fn_801D8F1C": [
+  "-O4,p",
+  "-opt",
+  "speed",
+  "-opt",
+  "level=4",
+  "-opt",
+  "peephole",
+  "-opt",
+  "schedule",
+  "-opt",
+  "nocommonsubs"
  ],
  "fn_801D950C": [
   "-O4,p"
@@ -18781,6 +18795,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_801051C4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80105758_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -19903,6 +19922,19 @@
   "-O2,p",
   "-proc",
   "604"
+ ],
+ "main:fn_801D8F1C": [
+  "-O4,p",
+  "-opt",
+  "speed",
+  "-opt",
+  "level=4",
+  "-opt",
+  "peephole",
+  "-opt",
+  "schedule",
+  "-opt",
+  "nocommonsubs"
  ],
  "main:fn_801D950C": [
   "-O4,p"
