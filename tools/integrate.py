@@ -636,6 +636,13 @@ def _drain_lock():
                           flush=True)
                     time.sleep(5)
                     continue
+                # A lock whose owner is alive but is neither a drain nor a link_screen is
+                # stale: an MCP tool call took the lock and its worker thread died/was
+                # cancelled, so the server process (which lives for hours) inherits the pid.
+                # Measured: a server.py pid held drain.lock for 14 minutes.
+                if ("integrate.py" not in cmd) and ("link_screen" not in cmd):
+                    path.unlink(missing_ok=True)
+                    continue
                 raise SystemExit(
                     f"refused: a drain is already running (pid {owner}); "
                     f"the queue is single-writer. Wait for it to finish.")

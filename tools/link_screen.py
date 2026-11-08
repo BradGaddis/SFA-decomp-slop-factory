@@ -381,10 +381,18 @@ def _take_build_lock(timeout_s: int = 3600) -> Path:
                 owner = 0
             alive = owner > 0 and Path(f"/proc/{owner}").exists()
             if alive and owner != os.getpid():
-                if _time.time() > deadline:
-                    raise SystemExit("link_screen: a drain is running; wait for it to finish")
-                _time.sleep(5)
-                continue
+                try:
+                    own_cmd = (Path(f"/proc/{owner}/cmdline").read_bytes()
+                               .replace(b"\0", b" ").decode(errors="replace"))
+                except OSError:
+                    own_cmd = ""
+                # Honor a real drain or screen; reclaim a lock whose pid belongs to a
+                # long-lived server (a cancelled tool call leaves its thread's lock behind).
+                if "integrate.py" in own_cmd or "link_screen" in own_cmd:
+                    if _time.time() > deadline:
+                        raise SystemExit("link_screen: a drain is running; wait for it to finish")
+                    _time.sleep(5)
+                    continue
             path.unlink(missing_ok=True)
             continue
         os.write(fd, str(os.getpid()).encode())
