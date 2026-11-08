@@ -91,16 +91,14 @@ def _exact(a: list[str], b: list[str]) -> float:
     return same / max(len(a), len(b))
 
 
-def report(unit: str, src: str | None = None, compiler: str | None = None,
-           flags: list[str] | None = None, post: str | None = None) -> dict:
-    """Compile the body the way an install would, then measure it five ways."""
-    import handlers.lanes as L  # noqa: PLC0415
+def metrics(obj, retail) -> dict:
+    """The progress tuple for two objects, without compiling anything.
 
-    out = L.prepare_candidate(unit, src, compiler, flags, post or "")
-    if not out.get("built"):
-        return {"unit": unit, "built": False,
-                "error": (out.get("error") or "")[-800:]}
-    obj, retail = Path(out["obj"]), Path(out["retail"])
+    Split out of report() so every tool that already has an object (probe_body, diff_report,
+    post_chain, the memo) can record the SAME measures - size_equal, seq_exact, folded_exact -
+    instead of each inventing its own ranking number.
+    """
+    obj, retail = Path(obj), Path(retail)
     cw, rw = _words(obj), _words(retail)
     cm = [_dis(w)[0] for w in cw]
     rm = [_dis(w)[0] for w in rw]
@@ -127,7 +125,6 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
     branch_bag = (_bag(cw, lambda mn, op: mn if branches.match(mn) else "")
                   - _bag(rw, lambda mn, op: mn if branches.match(mn) else ""))
 
-    score = out.get("score") or {}
     exact = [f"{m} {o}" for m, o in zip(cm, [_dis(w)[1] for w in cw])]
     exact_r = [f"{m} {o}" for m, o in zip(rm, [_dis(w)[1] for w in rw])]
     folded = [f"{m} {o}" for m, o in zip(cm, cop)]
@@ -139,13 +136,8 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
         return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
 
     return {
-        "unit": unit,
-        "built": True,
-        "_obj": str(obj),
-        "_retail": str(retail),
         "size": {"cand": len(cw), "retail": len(rw), "delta": len(cw) - len(rw)},
         "size_equal": len(cw) == len(rw),
-        "positional_pct": score.get("pct"),
         "seq_exact": round(seq_exact * 100, 2),
         "folded_exact": round(folded_exact * 100, 2),
         "opcode_bag": _fmt(opcode_bag),
@@ -159,11 +151,28 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
             "retail": "{mn} {op}".format(mn=rm[first_bad], op=rop[first_bad]),
             "cand": "{mn} {op}".format(mn=cm[first_bad], op=cop[first_bad]),
         }),
-        "reloc_equal": score.get("reloc_equal"),
         "grading": (
             "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset "
             "equality and will FALL when a correction relocates a block - ignore it."),
     }
+
+
+def report(unit: str, src: str | None = None, compiler: str | None = None,
+           flags: list[str] | None = None, post: str | None = None) -> dict:
+    """Compile the body the way an install would, then measure it five ways."""
+    import handlers.lanes as L  # noqa: PLC0415
+
+    out = L.prepare_candidate(unit, src, compiler, flags, post or "")
+    if not out.get("built"):
+        return {"unit": unit, "built": False,
+                "error": (out.get("error") or "")[-800:]}
+    obj, retail = Path(out["obj"]), Path(out["retail"])
+    m = metrics(obj, retail)
+    score = out.get("score") or {}
+    return {"unit": unit, "built": True, "_obj": str(obj), "_retail": str(retail),
+            **m,
+            "positional_pct": score.get("pct"),
+            "reloc_equal": score.get("reloc_equal")}
 
 
 def main(argv: list[str]) -> int:

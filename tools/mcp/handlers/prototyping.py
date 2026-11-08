@@ -624,12 +624,32 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
         rows = cand_store.get(unit, min_pct=min_pct, limit=limit)
     except Exception as exc:  # noqa: BLE001 - a lookup failure must be visible, not fatal
         return {"unit": unit, "error": f"candidate lookup failed: {exc}"}
+    # Rank by the measure that predicts closing, not by the fixed-offset percentage:
+    # size_equal first, then sequence-exact, then folded, and only then raw pct. A recorded
+    # body_measure (tools/handlers/memo.py) carries those numbers; a body with no measurement
+    # keeps its pct position but is labelled unmeasured.
+    try:
+        import handlers.memo as MEMO  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        MEMO = None
+    ranked = []
+    for r in rows:
+        m = MEMO.best_for(r["unit"], r["sha1"]) if MEMO else None
+        ranked.append((r, m))
+    ranked.sort(key=lambda rm: (
+        0 if (rm[1] and rm[1].get("size_equal")) else 1,
+        -(rm[1].get("seq_exact") if rm[1] and rm[1].get("seq_exact") is not None else -1),
+        -(rm[1].get("folded_exact") if rm[1] and rm[1].get("folded_exact") is not None else -1),
+        -(rm[0].get("pct") or 0)))
     out = []
     written = []
-    for r in rows:
+    for r, measure in ranked:
         row = {"unit": r["unit"], "pct": r["pct"], "compiler": r["compiler"],
                "flags": r["flags"].split() if isinstance(r["flags"], str) else r["flags"],
-               "suffix": r.get("suffix") or ".c", "sha1": r["sha1"], "src": r["src"]}
+               "suffix": r.get("suffix") or ".c", "sha1": r["sha1"], "src": r["src"],
+               "measured": ({k: measure[k] for k in
+                             ("size_equal", "seq_exact", "folded_exact", "positional_pct")}
+                            if measure else None)}
         out.append(row)
         if save_to:
             d = Path(save_to)

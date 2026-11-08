@@ -156,6 +156,22 @@ def _recipe_warning(module: str, name: str, comp: str, fl) -> str:
         return ""
 
 
+def _memo_record(unit: str, body: str, compiler: str | None, flags, post: str,
+                 obj, retail) -> None:
+    """Record the progress tuple for this body, keyed by content (see handlers.memo)."""
+    try:
+        import handlers.memo as MEMO  # noqa: PLC0415
+        import importlib  # noqa: PLC0415
+        res = paths.resolve_unit(unit)
+        qualified = f"{res['module']}:{res['unit']}"
+        BR = importlib.import_module("body_report")
+        m = BR.metrics(obj, retail)
+        MEMO.record(qualified, hashlib.sha1(body.encode()).hexdigest(), compiler, flags,
+                    post, m)
+    except Exception:  # noqa: BLE001 - a memo write must never fail the measurement
+        pass
+
+
 def _word_guesses(module: str, name: str, obj: Path, retail: Path,
                   limit: int) -> list[dict]:
     """Per-word database recalls for the first `limit` STRUCTURAL differences.
@@ -248,6 +264,7 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                     and not (cpp.get("missing_exports") or []),
         "post_ok": out.get("post_ok"),
     }
+    _memo_record(unit, body, comp, fl, po or "", obj, retail)
     _cache_put(unit, key, {k2: row[k2] for k2 in row
                            if k2 not in ("label", "word_guesses")}
                | {"_obj": str(obj), "_retail": str(retail)})
@@ -322,6 +339,14 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     fl = flags.split() if isinstance(flags, str) else flags
     out = _lab("body_report").report(unit, src, compiler, fl, post)
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
+    if obj_p and ret_p:
+        try:
+            body_text = paths.input_path(src).read_text(errors="replace")
+        except Exception:  # noqa: BLE001
+            body_text = ""
+        if body_text:
+            _memo_record(unit, body_text, compiler, fl, post or "",
+                         Path(obj_p), Path(ret_p))
     if compiler is None and flags is None:
         res_u = paths.resolve_unit(unit)
         comp0, fl0 = L.resolve_recipe(res_u["module"], res_u["unit"], None, None)
@@ -472,6 +497,11 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "stack_subobj": "materialise a nested stack sub-object base the way retail does: insert "
+                    "retail's `addi rD,r1,K`, rewrite the candidate's folded "
+                    "`addi rE,r1,K+d0` to `addi rE,rD,d0` and its `(K+d0+d)(r1)` consumers "
+                    "to `d(rE)`, rebase the branches/relocs/symbol sizes the inserted word "
+                    "shifts, and gate on the remaining chain reproducing retail; idempotent",
     "addr_form_pre": "per-site mixed address-form aligner: each address cluster is rewritten "
                      "to retail's form independently (fold, unfold, or the missing `lis` "
                      "materialisation), the ADDR16_LO rides with it, a redundant staging copy "
@@ -509,12 +539,12 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
-    "missing-word": ["ins_word", "addr_unfold", "addr_form_pre"],
+    "missing-word": ["ins_word", "addr_unfold", "stack_subobj", "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "addr_fold_pre", "addr_form_pre",
                    "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
-    "fold": ["addr_form_pre"],
+    "fold": ["stack_subobj", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
     "body": [],
@@ -609,6 +639,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
+    "stack_subobj": ("w_stack_subobj_fix.py", "cr"),
     "addr_form_pre": ("w_addr_form_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
@@ -630,7 +661,8 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "local_sym_alias", "addr_form_pre", "addr_fold_pre",
+                   "slot_perm", "local_sym_alias", "stack_subobj", "addr_form_pre",
+                   "addr_fold_pre",
                    "del_dup_const_pre", "reg_split"]
 
 
@@ -717,6 +749,12 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     except Exception as exc:  # noqa: BLE001 - attribution must not break the chain result
         result["steps_error"] = f"{type(exc).__name__}: {exc}"
     if after.get("built"):
+        try:
+            body_text = Path(paths.input_path(src)).read_text(errors="replace")
+            _memo_record(unit, body_text, compiler, flags, command,
+                         Path(after["obj"]), Path(after["retail"]))
+        except Exception:  # noqa: BLE001
+            pass
         if diagnose > 0:
             result["word_guesses"] = _word_guesses(module, name, Path(after["obj"]),
                                                    Path(after["retail"]), diagnose)
@@ -730,6 +768,117 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
         safe = LS.screen_entries([entry], take_lock=True)
         result["image_safe"] = bool(safe)
     return result
+
+
+# ---------------------------------------------------------------- triage / family
+
+def unit_triage(unit: str, attempts: int = 8) -> dict:
+    """Everything already known about one unit, in one call, without compiling.
+
+    Every parked unit this session was re-diagnosed from scratch by a later lane:
+    fn_801DAABC (3 lanes), m8:fn_11_13240 (4), m8:fn_11_1FCEC (4), tu_c13 (3). The state
+    existed - spread over finding, attempt, wall_atlas_unit, body_measure and lane_claim.
+    This reads all of it back so a lane inherits instead of rediscovering.
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    out: dict = {"unit": full, "status": (resolved["row"] or {}).get("status"),
+                 "text_size": (resolved["row"] or {}).get("text_size")}
+    try:
+        import handlers.memo as MEMO  # noqa: PLC0415
+        MEMO.ensure()
+    except Exception:  # noqa: BLE001
+        pass
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con.row_factory = sqlite3.Row
+    try:
+        out["findings"] = [dict(r) for r in con.execute(
+            "SELECT ts, topic, claim, evidence, confidence FROM finding_unit "
+            "WHERE module=? AND unit=? ORDER BY ts DESC LIMIT ?", (module, name, attempts))]
+        out["attempts"] = [dict(r) for r in con.execute(
+            "SELECT ts, approach, tool, match_pct, bytes_equal, notes FROM attempt "
+            "WHERE unit=? ORDER BY ts DESC LIMIT ?", (full, attempts))]
+        row = con.execute(
+            "SELECT bytes, band, blocker, wall, best_pct, size_match, words_off, size_delta,"
+            " best_compiler, best_flags, note, mislabel FROM wall_atlas_unit "
+            "WHERE module=? AND unit=?", (module, name)).fetchone()
+        out["atlas"] = dict(row) if row else None
+        try:
+            out["bodies"] = [dict(r) for r in con.execute(
+                "SELECT sha1, compiler, flags, pct, size_equal, seq_exact, folded_exact, ts "
+                "FROM body_measure WHERE unit=? "
+                "ORDER BY size_equal DESC, seq_exact DESC LIMIT ?", (full, attempts))]
+        except sqlite3.Error:
+            out["bodies"] = []
+        claim = con.execute("SELECT lane, ts, ttl FROM lane_claim WHERE unit=?",
+                            (full,)).fetchone()
+        out["claim"] = dict(claim) if claim else None
+        rec = con.execute(
+            "SELECT compiler, flags, pct, source FROM hint WHERE unit=?", (name,)).fetchone()
+        out["hint"] = dict(rec) if rec else None
+    finally:
+        con.close()
+    walls = [f for f in out["findings"] if (f.get("claim") or "").lower().startswith(
+        ("wall", "not admissible"))]
+    out["verdict"] = ("parked: " + walls[0]["claim"][:160] if walls
+                      else ("measured-exhausted marker present" if out["atlas"] and
+                            (out["atlas"].get("wall") or "").lower().startswith("y")
+                            else "no wall marker"))
+    out["next"] = ("read findings[0] and bodies[0]; do not re-derive from the disassembly")
+    return out
+
+
+def family_lookup(unit: str, limit: int = 6) -> dict:
+    """Closed units that share this unit's shape, with the recipe and levers that closed them.
+
+    The m4 C++ family needed ten closes before its rules were all written down (u8 *self,
+    non-trivial copy ctor for the hidden-return ABI, void *base hoisting, slot_perm). Each
+    rule transferred. This looks the neighbours up instead of hoping the next lane reads the
+    right finding.
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con.row_factory = sqlite3.Row
+    peers: list[dict] = []
+    hashes: list = []
+    try:
+        hashes = [r["shape_hash"] for r in con.execute(
+            "SELECT shape_hash FROM unit_shape WHERE unit=? ORDER BY ts DESC LIMIT 3", (full,))]
+        if hashes:
+            marks = ",".join("?" * len(hashes))
+            peers = [dict(r) for r in con.execute(
+                f"SELECT us.unit, us.shape_hash, us.pct, us.recipe FROM unit_shape us "
+                f"JOIN unit u ON u.module || ':' || u.name = us.unit "
+                f"WHERE us.shape_hash IN ({marks}) AND u.status='matched' AND us.unit != ? "
+                f"ORDER BY us.pct DESC LIMIT ?",
+                (*hashes, full, limit))]
+        if not peers:
+            # fall back to the same module and a comparable size, largest first
+            size = (resolved["row"] or {}).get("text_size") or 0
+            peers = [dict(r) for r in con.execute(
+                "SELECT u.module || ':' || u.name AS unit, NULL AS shape_hash, NULL AS pct, "
+                "NULL AS recipe FROM unit u WHERE u.status='matched' AND u.module=? "
+                "AND u.text_size BETWEEN ? AND ? ORDER BY ABS(u.text_size - ?) LIMIT ?",
+                (module, max(0, int(size * 0.6)), int(size * 1.6 or 1), size, limit))]
+        mw, fl, po = L._conf()
+        for p in peers:
+            key = p["unit"]
+            stem = key.rpartition(":")[2]
+            p["compiler"] = mw.get(key) or mw.get(stem)
+            p["flags"] = fl.get(key) or fl.get(stem)
+            p["post"] = po.get(key) or po.get(stem)
+            notes = [r["claim"] for r in con.execute(
+                "SELECT claim FROM finding_unit WHERE unit=? ORDER BY ts DESC LIMIT 4", (stem,))]
+            p["levers"] = [n for n in notes if n]
+    finally:
+        con.close()
+    return {"unit": full, "shape_hashes": hashes, "peers": peers,
+            "note": "peers are CLOSED units with the same shape (or the same module+size if "
+                    "no shape matched); their recipe and levers are what closed them - check "
+                    "a lever against this unit rather than assuming it transfers"}
 
 
 # ---------------------------------------------------------------- recipes
@@ -856,6 +1005,11 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
     if compiler is None and flags is None:
         comp0, fl0 = L.resolve_recipe(module, name, None, None)
         recipe_note = _recipe_warning(module, name, comp0, fl0)
+    try:
+        _memo_record(unit, Path(paths.input_path(src)).read_text(errors="replace"),
+                     compiler, flags, post or "", obj, retail)
+    except Exception:  # noqa: BLE001
+        pass
     cw = (M.section_bytes(obj) or {}).get(".text", b"")
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
     return {

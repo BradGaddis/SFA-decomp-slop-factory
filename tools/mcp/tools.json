@@ -2131,7 +2131,7 @@
    "impl": "handlers.prototyping:candidate_body",
    "side_effect": "read",
    "timeout_s": 60,
-   "description": "Best STORED candidate body(s) for a unit (cand_store / w_cand_src), with score, compiler, flags and suffix. A near-miss body recorded by an earlier wave can be measured or submitted directly instead of being re-derived from the disassembly. save_to=<dir> also writes <module>_<unit>.<suffix>. When no body was stored, returns `recorded` rows (score/recipe from older tables that did not keep the source).",
+   "description": "Best STORED candidate bodies for a unit, RANKED BY THE PROGRESS TUPLE (size_equal, seq_exact, folded_exact) - not by the fixed-offset pct, which falls when a correction relocates a block and once sent a lane to a 7.29% body while a size-exact 86%-sequence body sat in the same table. Each row carries `measured` when a recorded measurement exists; unmeasured bodies sort after measured ones. save_to=<dir> also writes the files.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2904,6 +2904,50 @@
      },
      "commit": {
       "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "unit_triage",
+   "impl": "handlers.protofast:unit_triage",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Everything already known about one unit without compiling: findings (claim/evidence), attempts, wall-atlas row, recorded body measurements (size/seq/folded), lane claim and recipe hint, plus a verdict line (parked/stalled/none) and the next step. Use it BEFORE re-deriving a parked unit - four units this session were re-diagnosed by 3-4 lanes each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "family_lookup",
+   "impl": "handlers.protofast:family_lookup",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Closed units that share this unit's SHAPE (unit_shape/shape_store), with the compiler/flags/post that closed them and the levers recorded against them; falls back to same module + comparable size when no shape match exists. Use before a cold lift: the m4 C++ family needed ten closes before its rules were written down, and every rule transferred.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
      }
     },
     "required": [
