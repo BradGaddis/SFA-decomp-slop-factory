@@ -141,6 +141,7 @@ def main(argv: list[str]) -> int:
         out_path = ROOT / out_path
     body_dir = out_path.parent / "bodies"
     work, index = [], []
+    transcribed: list[str] = []
     for row in picked:
         unit = row["unit"]
         srcs = bodies_for(unit, a.bodies, body_dir)
@@ -167,6 +168,8 @@ def main(argv: list[str]) -> int:
     exact = []
     for unit, cands in by_unit.items():
         good = [c for c in cands if c.get("installable")]
+        if not good and any(c.get("asm_block") for c in cands):
+            transcribed.append(unit)
         if not good:
             continue
         best = sorted(good, key=lambda c: -(c.get("seq_exact") or 0))[0]
@@ -189,6 +192,7 @@ def main(argv: list[str]) -> int:
                                   if r.get("error") else ""} for r in failed[:5]],
               "manifest": str(out),
               "exact_units": [e["unit"] for e in exact],
+              "asm_transcriptions": transcribed,
               "needs_recipe_commit": uncommitted,
               "next": ("commit any uncommitted recipe for the exact units, then submit the "
                        "manifest with --lane, drain, and release")}

@@ -82,6 +82,17 @@ def one(job) -> dict:
         text = P(src).read_text(errors="replace")
     except OSError:
         text = ""
+    # A body can be "exact" because it TRANSCRIBES retail's assembly into an asm block. That
+    # reproduces the bytes and reconstructs nothing, so it is not installable and must never be
+    # counted as a close: eleven of the first nineteen "exact" rows a fleet sweep found were
+    # transcriptions, and only the submit guard caught them.
+    asm_block = False
+    if text:
+        try:
+            import faithful  # noqa: PLC0415
+            asm_block = bool(faithful.find_asm(text))
+        except Exception:  # noqa: BLE001
+            asm_block = False
     if text:
         try:
             import handlers.memo as MEMO  # noqa: PLC0415
@@ -99,9 +110,10 @@ def one(job) -> dict:
             "size": m["size"], "first_structural": m["first_structural"],
             "opcode_bag": m["opcode_bag"], "opcode_bag_retail_only": m["opcode_bag_retail_only"],
             "positional_pct": score.get("pct"), "reloc_equal": score.get("reloc_equal"),
+            "asm_block": asm_block,
             "installable": bool(m["size_equal"] and m["multiset_equal"]
                                 and m["seq_exact"] == 100.0
-                                and score.get("reloc_equal"))}
+                                and score.get("reloc_equal") and not asm_block)}
 
 
 def _rank(rows: list[dict]) -> list[dict]:
@@ -147,8 +159,14 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     scored = _rank([r for r in rows if r.get("built")
                     and (r.get("folded_exact") or 0) >= floor])
     exact = [r for r in scored if r.get("installable")]
+    transcribed = [r for r in scored
+                   if r.get("asm_block") and r.get("size_equal")
+                   and r.get("seq_exact") == 100.0]
     result = {"unit": unit, "recipe": recipe, "cells": len(work),
               "failed_cells": len(failed),
+              "transcriptions": [{"src": Path(r["src"]).name,
+                                  "note": "byte-exact asm transcription - not installable"}
+                                 for r in transcribed],
               "installable": exact, "ranked": scored[:top],
               "grading": ("rank by (size_equal, seq_exact, folded_exact); composed by "
                           "lanes.prepare_candidate so the cell is the install object")}
