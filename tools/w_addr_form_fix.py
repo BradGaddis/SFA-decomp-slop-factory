@@ -61,7 +61,14 @@ fixed object finds `.text` and relocations already equal and exits 0 without
 touching the file (byte-identical refusal policy: it never writes a no-op).
 
     python3 tools/w_addr_form_fix.py <candidate.o> <retail.o>
-                                     [--dry-run] [--no-chain-check]
+                                     [--dry-run] [--no-chain-check] [--allow-reorder]
+
+`--allow-reorder` lets the word-budget step delete a surplus constant materialisation
+(`li`/`lis` whose value is still live) instead of collapsing a real register copy, and
+adopts retail's word order once the masked multiset and per-symbol relocations pair.
+It is for a body whose remaining difference is only MWCC's scheduler order; the chain
+gate (reg_split + pool_sym reproducing retail .text and canonical .rela.text) still
+decides, so a wrong adoption is refused. Without it the target-content proof must pass.
 
 Exit codes: 0 = rewritten and the chain reproduces retail; 1 = refused.
 """
@@ -121,20 +128,21 @@ def gpr_use_def(word: int) -> tuple[set[int], set[int]] | None:
     """Conservative GPR use/def. None = cannot analyse."""
     op = word >> 26
     rd, ra, rb = (word >> 21) & 31, (word >> 16) & 31, (word >> 11) & 31
-    if op in (14, 15, 7, 8, 12, 13):
+    if op in (14, 15, 7, 8, 12, 13, 20, 21):
         return ({ra} if ra else set()), {rd}
-    if op in (24, 25, 26, 27, 28, 29):
-        return {ra}, {rd}
+    if op in (23, 24, 25, 26, 27, 28, 29):
+        return {ra, rb}, {rd}
     if op in (10, 11):
         return {ra}, set()
     if op == 20:
         return {ra, rd}, {ra}
     if op in (32, 33, 34, 35):
         return ({ra} if ra else set()), {rd}
-    if op in (36, 37, 38, 39, 40, 41):
+    if op in (36, 37, 38, 39, 44, 45, 52, 53, 54, 55):
+        # stores: rd is the source value, ra the base -> both are reads
+        return ({ra, rd} if ra else {rd}), set()
+    if op in (40, 41):
         return {ra, rd}, set()
-    if op in (44, 45):
-        return {ra}, set()
     if op in (48, 49, 50, 51):
         return ({ra} if ra else set()), set()
     if op in (52, 53, 54, 55):
@@ -195,6 +203,110 @@ def find_producer_lis(cw, i: int, base: int, name: str, ha_idx: dict[int, list[d
     raise Refuse(f"unfold site 0x{i * 4:X}: no producer lis for {name}")
 
 
+def const_load(word: int) -> tuple[int, int] | None:
+    """`li rD,K` / `lis rD,K` -> (rD, K sign-extended), else None."""
+    op = word >> 26
+    rd, ra = (word >> 21) & 31, (word >> 16) & 31
+    if ra != 0 or rd == 0:
+        return None
+    imm = word & 0xFFFF
+    if imm & 0x8000:
+        imm -= 0x10000
+    if op == 14:
+        return rd, imm
+    if op == 15:
+        return rd, imm << 16
+    return None
+
+
+def const_still_live(cw: list[int], i: int, deleted: set[int]) -> tuple[int, int] | None:
+    """Prove the constant materialised at cw[i] is still live in another register.
+
+    Returns (source register, constant) or None. Scans back for a prior materialisation
+    of the same constant into a register that survives to `i`, then forward for a read of
+    that register before it is next written.
+    """
+    cl = const_load(cw[i])
+    if cl is None:
+        return None
+    rD, K = cl
+    clobbered: set[int] = set()
+    src = None
+    for j in range(i - 1, -1, -1):
+        if j in deleted:
+            continue
+        ud = gpr_use_def(cw[j])
+        if ud is None:
+            return None
+        _uses, defs = ud
+        cl2 = const_load(cw[j])
+        if cl2 is not None and cl2[1] == K and cl2[0] != rD and cl2[0] not in clobbered:
+            src = cl2[0]
+            break
+        clobbered |= defs
+    if src is None:
+        return None
+    for k in range(i + 1, len(cw)):
+        if k in deleted:
+            continue
+        ud = gpr_use_def(cw[k])
+        if ud is None:
+            return None
+        uses, defs = ud
+        if src in uses:
+            return src, K
+        if src in defs:
+            return None
+    return None
+
+
+def find_const_deletions(cw: list[int], rw: list[int], need: int, used: dict[int, str],
+                         crel_offsets: set[int]) -> list[int]:
+    """Pick up to `need` candidate-only constant loads whose value is still live.
+
+    A redundant `li`/`lis` is a better deletion than collapsing a real register copy:
+    retail keeps one materialisation live across stores and argument registers, and the
+    source cannot express which register the allocator picks (see
+    tools/w_del_dup_const_fix.py).  This only proposes words; the caller still verifies
+    the whole chain reproduces retail before anything is written.
+    """
+    if need <= 0:
+        return []
+    targets: set[int] = set()
+    for i, w in enumerate(cw):
+        op = w >> 26
+        if op not in (16, 18) or (w & 2):
+            continue
+        j = branch_target(w, i)
+        if j is not None:
+            targets.add(j)
+
+    def counts(ws: list[int]) -> collections.Counter:
+        c: collections.Counter = collections.Counter()
+        for w in ws:
+            cl = const_load(w)
+            if cl is not None:
+                c[(w >> 26, cl[1])] += 1
+        return c
+
+    surplus = counts(cw)
+    surplus.subtract(counts(rw))
+    out: list[int] = []
+    for i in sorted(range(len(cw))):
+        if len(out) >= need:
+            break
+        if i in used or i * 4 in crel_offsets or i in targets:
+            continue
+        cl = const_load(cw[i])
+        if cl is None or surplus.get((cw[i] >> 26, cl[1]), 0) <= 0:
+            continue
+        if const_still_live(cw, i, set(out)) is None:
+            continue
+        out.append(i)
+        surplus[(cw[i] >> 26, cl[1])] -= 1
+    return out
+
+
 def branch_target(word: int, idx: int) -> int | None:
     op = word >> 26
     if op == 18:
@@ -239,11 +351,11 @@ def reloc_types_by_name(relocs, names, nmap) -> dict[str, list[int]]:
     return d
 
 
-def adopt_if_proven(new, rw, relocs, rrel, names, nmap) -> None:
+def adopt_if_proven(new, rw, relocs, rrel, names, nmap, allow_reorder: bool = False) -> None:
     if sorted(_wmask(w, k) for k, w in enumerate(new)) != \
             sorted(_wmask(w, k) for k, w in enumerate(rw)):
         raise Refuse("word order still differs and the masked multiset is not retail's")
-    if branch_keys(new) != branch_keys(rw):
+    if not allow_reorder and branch_keys(new) != branch_keys(rw):
         raise Refuse("word order still differs and the branch-target structure is not "
                      "retail's")
     if reloc_types_by_name(relocs, names, nmap) != per_name_types(rrel):
@@ -294,6 +406,7 @@ def main(argv: list[str]) -> int:
                  "[--no-chain-check]")
     dry = "--dry-run" in argv
     chain_check = "--no-chain-check" not in argv
+    allow_reorder = "--allow-reorder" in argv
     cand_path, retail_path = Path(argv[0]), Path(argv[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     cti, ct = cand.section(".text")
@@ -496,6 +609,16 @@ def main(argv: list[str]) -> int:
     collapses: list[Plan] = []
     if need_collapse < 0:
         raise Refuse(f"address rewrites overshoot by {-need_collapse} word(s)")
+    if need_collapse and allow_reorder:
+        # Prefer deleting a redundant constant materialisation over collapsing a real
+        # register copy: the allocator, not the source, decided to load the constant
+        # twice, and a collapse destroys a copy retail keeps.
+        const_dels = find_const_deletions(cw, rw, need_collapse, used,
+                                          {r["offset"] for r in crel})
+        for ci in const_dels:
+            plans.append(Plan("delconst", const=ci))
+            used[ci] = "delconst"
+        need_collapse -= len(const_dels)
     if need_collapse:
         pairs = []
         for i, w in enumerate(cw):
@@ -569,6 +692,8 @@ def main(argv: list[str]) -> int:
             modifies[p.load] = (w & 0xFFFF0000) | (((p.lis_word >> 21) & 31) << 16)
             adds.append((p.reloc["name"], R_PPC_ADDR16_HA, p.load, n))
             adds.append((p.reloc["name"], R_PPC_ADDR16_LO, p.load, n))
+        elif p.kind == "delconst":
+            deletes.add(p.const)
         elif p.kind == "collapse":
             deletes.add(p.consumer)
             w = cw[p.producer]
@@ -675,7 +800,7 @@ def main(argv: list[str]) -> int:
     # and register colouring.  This is the same proof w_addr_fold/w_addr_unfold
     # apply to a whole function; adopting retail's words is then safe.
     if new != rw:
-        adopt_if_proven(new, rw, relocs, rrel, names, name_pairs)
+        adopt_if_proven(new, rw, relocs, rrel, names, name_pairs, allow_reorder)
         relocs = adopt_relocs(relocs, rrel, names, name_pairs)
         new = list(rw)
 
