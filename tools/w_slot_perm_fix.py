@@ -51,7 +51,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from w_jt5_reg_alias import Elf  # noqa: E402
+from w_jt5_reg_alias import Elf, mask  # noqa: E402
 from w_reg_split_alias import _wmask  # noqa: E402
 
 # Primary opcode -> access width in bytes for D-form memory instructions.
@@ -136,7 +136,7 @@ def widths_at(ws: list[int], offset: int) -> collections.Counter:
     return out
 
 
-def derive_map(cw: list[int], rw: list[int]):
+def derive_map(cw: list[int], rw: list[int], fold_regs: bool = False):
     """candidate offset -> retail offset from same-shape words that differ only in displacement.
 
     Only a word whose opcode and every non-displacement field are identical in both objects
@@ -144,6 +144,12 @@ def derive_map(cw: list[int], rw: list[int]):
     to each local, so at least one same-position access per slot survives in practice. A
     conflict (one candidate offset claiming two retail offsets, or two claiming one) is an
     error rather than a guess.
+
+    `fold_regs` relaxes the field match to ignore register fields. It is opt-in because it is
+    only needed when a register residual (reg_split's job) blocks the offset map: without it,
+    a 1-byte member read whose destination register was coloured differently cannot name its
+    slot pair even though the displacement is unambiguous. The bijection, width and chain
+    checks still gate the result.
     """
     fwd: dict[int, int] = {}
     rev: dict[int, int] = {}
@@ -153,7 +159,10 @@ def derive_map(cw: list[int], rw: list[int]):
         ha, hb = dform_access(a), dform_access(b)
         if ha is None or hb is None:
             continue
-        if (a & ~0xFFFF) != (b & ~0xFFFF):
+        if fold_regs:
+            if (mask(a)[0] & ~0xFFFF) != (mask(b)[0] & ~0xFFFF):
+                continue
+        elif (a & ~0xFFFF) != (b & ~0xFFFF):
             continue
         ca, cb = ha[1], hb[1]
         if ca == cb:
@@ -207,12 +216,14 @@ def run_chain(obj_bytes: bytes, retail_path: Path, name: str) -> tuple[bool, str
 
 def main(argv: list[str]) -> int:
     args: list[str] = []
-    dry = no_chain = False
+    dry = no_chain = fold_regs = False
     for a in argv:
         if a == "--dry-run":
             dry = True
         elif a == "--no-chain-check":
             no_chain = True
+        elif a == "--fold-regs-map":
+            fold_regs = True
         elif a.startswith("--"):
             sys.exit(f"w_slot_perm_fix: unknown option {a}")
         else:
@@ -240,7 +251,7 @@ def main(argv: list[str]) -> int:
         print("w_slot_perm_fix: the frame (stwu r1,frame(r1)) differs", file=sys.stderr)
         return 1
 
-    fwd, err = derive_map(cw, rw)
+    fwd, err = derive_map(cw, rw, fold_regs)
     if err:
         print(f"w_slot_perm_fix: {err}", file=sys.stderr)
         return 1

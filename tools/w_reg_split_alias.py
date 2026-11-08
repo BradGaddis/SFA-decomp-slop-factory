@@ -71,6 +71,14 @@ def _wmask(word: int, idx: int) -> int:
         return word & ~0x03FFFFFC
     if op == 16:
         return word & ~0x0000FFFC
+    # `mr rD,rS` and `addi rD,rS,0` are the same register copy (see tools/w_mr_addi_fix.py).
+    # Canonicalise both to the addi form so a scheduling window that swaps one for the other
+    # still pairs; the window is written from retail, so the output keeps retail's spelling.
+    if op == 31 and not (word & 1) and (word & 0x7FE) == 0x378:
+        rb = (word >> 11) & 31
+        rs = (word >> 21) & 31
+        if rb == rs:
+            word = (14 << 26) | (((word >> 16) & 31) << 21) | (rs << 16)
     return mask(word)[0]
 
 
@@ -118,6 +126,14 @@ def main(argv: list[str]) -> int:
 
     moved_relocs: dict[int, int] = {}   # candidate word index -> retail word index
     folded: list[tuple[int, int]] = []
+    content_windows = 0
+
+    cnames = [s["name"] for s in cand.symbols()]
+    rnames = [s["name"] for s in retail.symbols()]
+
+    def _relkey(relocs, names, k):
+        return tuple(sorted((r["type"], names[r["sym"]] if r["sym"] < len(names) else "")
+                            for r in relocs if r["offset"] // 4 == k))
 
     i = 0
     while i < n:
@@ -127,10 +143,14 @@ def main(argv: list[str]) -> int:
         ca, ra = mask(cw[i]), mask(rw[i])
         if ca[0] == ra[0]:
             # Same opcode, same immediates/displacement, same set of register fields: only the
-            # physical registers differ. Take retail's encoding.
-            cw[i] = rw[i]
-            i += 1
-            continue
+            # physical registers differ. Take retail's encoding - unless the candidate word
+            # carries a relocation that retail's word at this position does not. `mask` folds
+            # rA, so `addi r3,r3,0` (with a LO16 reloc) and `li r5,0` mask identically; taking
+            # the direct path there would silently drop the relocation from its instruction.
+            if _relkey(crel, cnames, i) == _relkey(rrel, rnames, i):
+                cw[i] = rw[i]
+                i += 1
+                continue
         # Displacement fold: same opcode, displacement differs, base register is an ADDR16_LO
         # addi whose relocation addend accounts for the difference.
         opa, opb = cw[i] >> 26, rw[i] >> 26
@@ -161,35 +181,73 @@ def main(argv: list[str]) -> int:
         # any register split inside it). Take the smallest such window. Branch displacements are
         # normalised here because a branch that moves within the window must retarget; the
         # absolute targets are compared when pairing.
-        win = None
-        for hi in range(i, min(n, i + 96)):
-            cm = [_wmask(w, i + k) for k, w in enumerate(cw[i:hi + 1])]
-            rm = [_wmask(w, i + k) for k, w in enumerate(rw[i:hi + 1])]
-            if sorted(cm) == sorted(rm):
-                win = (i, hi, cm, rm)
-                break
+        # Pair candidate words to retail words by normalised masked value, branch target and
+        # relocation identity. Three `lis rX,0` words mask identically, so pairing them by order
+        # moved the wrong symbol onto a retail slot in m4:fn_8_49698 (lbl_8_data_1778 kept the
+        # 128C slot); the relocation symbol is the identity that distinguishes them. Identity can
+        # also push the true window one word past the first multiset match (the same unit's LO
+        # 1778 sits two words later in retail), so a mask-matching window is only accepted once
+        # every word pairs.
+        def _relkey(relocs, names, k):
+            return tuple(sorted((r["type"], names[r["sym"]] if r["sym"] < len(names) else "")
+                                for r in relocs if r["offset"] // 4 == k))
+        def _tkey(word, idx, ws, mode):
+            """Branch identity for window pairing.
+
+            `abs` uses the absolute target (correct for a pure reorder that keeps every
+            instruction's address). `content` uses the register-folded instruction AT the
+            target, which survives a one-word shift where the target moves by 4 but still
+            points at the same shape. The caller only falls back to `content` when the
+            exact-target scan finds no window, and the byte-equality gate still decides
+            whether the pairing was real.
+            """
+            t = _branch_target(word, idx)
+            if t is None or t % 4:
+                return None
+            j = t // 4
+            if j < 0 or j >= len(ws):
+                return None
+            return (mode, _wmask(ws[j], j))
+
+        def _scan(mode):
+            win, pairs = None, []
+            for hi in range(i, min(n, i + 96)):
+                cm = [_wmask(w, i + k) for k, w in enumerate(cw[i:hi + 1])]
+                rm = [_wmask(w, i + k) for k, w in enumerate(rw[i:hi + 1])]
+                if sorted(cm) != sorted(rm):
+                    continue
+                buckets: dict[tuple, list[int]] = {}
+                for j in range(i, hi + 1):
+                    key = (_wmask(rw[j], j), _tkey(rw[j], j, rw, mode),
+                           _relkey(rrel, rnames, j))
+                    buckets.setdefault(key, []).append(j)
+                trial = []
+                for k in range(i, hi + 1):
+                    key = (_wmask(cw[k], k), _tkey(cw[k], k, cw, mode),
+                           _relkey(crel, cnames, k))
+                    if not buckets.get(key):
+                        trial = None
+                        break
+                    trial.append((k, buckets[key].pop(0)))
+                if trial is not None:
+                    return (i, hi, cm, rm), trial
+            return None, []
+        win, pairs = _scan("abs")
+        content_used = False
+        if win is None:
+            win, pairs = _scan("content")
+            content_used = win is not None
         if win is None:
             print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a register, "
                   f"displacement or pure-reorder difference - the body still differs",
                   file=sys.stderr)
             return 1
         lo, hi, cm, rm = win
-        # Pair candidate words to retail words by normalised masked value *and* branch target.
-        # Duplicates are paired in order.
-        buckets: dict[tuple[int, int | None], list[int]] = {}
-        for j in range(lo, hi + 1):
-            key = (_wmask(rw[j], j), _branch_target(rw[j], j))
-            buckets.setdefault(key, []).append(j)
-        pairs = []
-        for k in range(lo, hi + 1):
-            key = (_wmask(cw[k], k), _branch_target(cw[k], k))
-            if not buckets.get(key):
-                print(f"w_reg_split_alias: window {lo}..{hi}: unmatchable word {k}",
-                      file=sys.stderr)
-                return 1
-            pairs.append((k, buckets[key].pop(0)))
+        if content_used:
+            content_windows += 1
         for k, j in pairs:
-            if k * 4 in by_off or any(r["offset"] // 4 == k for r in crel):
+            if not content_used and (k * 4 in by_off or
+                                     any(r["offset"] // 4 == k for r in crel)):
                 moved_relocs[k] = j
         cw[lo:hi + 1] = rw[lo:hi + 1]
         i = hi + 1
@@ -206,6 +264,27 @@ def main(argv: list[str]) -> int:
         if k in moved_relocs:
             struct.pack_into(">I", cand.raw, r["at"], moved_relocs[k] * 4 + (r["offset"] & 3))
             r["offset"] = moved_relocs[k] * 4 + (r["offset"] & 3)
+    if content_windows:
+        # The content-keyed fallback was needed because a one-word shift moved some
+        # instructions across positions; the per-word pairing can then be ambiguous among
+        # identical-shaped relocations. `.text` now equals retail's, so each relocation's
+        # symbol is fixed: pair candidate relocations to retail's by (type, symbol name,
+        # halfword) in table order instead of trusting the ambiguous word pairing.
+        crel = cand.relocs()
+        csyms_now = cand.symbols()
+        used: set[int] = set()
+        for r in crel:
+            csn = csyms_now[r["sym"]]["name"] if r["sym"] < len(csyms_now) else ""
+            for idx, rr in enumerate(rrel):
+                if idx in used:
+                    continue
+                rsn = rnames[rr["sym"]] if rr["sym"] < len(rnames) else ""
+                if rr["type"] == r["type"] and rsn == csn \
+                        and (rr["offset"] & 3) == (r["offset"] & 3):
+                    used.add(idx)
+                    struct.pack_into(">I", cand.raw, r["at"], rr["offset"])
+                    r["offset"] = rr["offset"]
+                    break
     if cmp_zero_any:
         # With an opcode-only pre-pass the window pairing can stop short of a
         # relocated instruction that moved with a later word. Text now equals
