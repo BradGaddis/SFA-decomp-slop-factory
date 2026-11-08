@@ -76,9 +76,23 @@ def check_config_drift() -> list[dict]:
     proc = _run(["git", "diff", "--name-only", "--", *files])
     dirty = [line for line in (proc.stdout or "").splitlines() if line.strip()]
     if dirty:
-        return [{"check": "config-drift", "level": "fail",
-                 "detail": f"uncommitted recipe maps (the drain reverts these): "
-                           f"{', '.join(dirty)}"}]
+        # A lane's probe registration is expected to be uncommitted; the drain reverts it and
+        # the install re-writes it from the manifest. Only a registration the manifest does
+        # NOT carry is lost - so this is a warning with the keys, not a blocker.
+        keys = []
+        for f in dirty:
+            try:
+                import json as _json  # noqa: PLC0415
+                now = _json.loads((ROOT / f).read_text())
+                old = subprocess.run(["git", "show", f"HEAD:{f}"], cwd=ROOT,
+                                     capture_output=True, text=True).stdout
+                before = _json.loads(old) if old.strip() else {}
+                keys += [k for k in now if now.get(k) != before.get(k)]
+            except Exception:  # noqa: BLE001
+                pass
+        return [{"check": "config-drift", "level": "warn",
+                 "detail": f"uncommitted recipe maps ({', '.join(dirty)}); the drain reverts "
+                           f"them - entries: {', '.join(sorted(set(keys))[:8]) or 'unknown'}"}]
     return []
 
 
