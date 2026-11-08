@@ -105,6 +105,10 @@ def writes_gpr(w: int) -> set[int] | None:
     return None
 
 
+def encode_mr(rd: int, rs: int) -> int:
+    return (31 << 26) | (rd << 21) | (rs << 16) | (rs << 11) | (444 << 1)
+
+
 def zero_source_ok(words: list[int], idx: int, rs: int) -> bool:
     for k in range(idx - 1, -1, -1):
         wr = writes_gpr(words[k])
@@ -134,6 +138,14 @@ def main(argv: list[str]) -> int:
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
     rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
 
+    # --any-zero: retail's mr may name registers the CANDIDATE still colours differently
+    # (the common case before reg_split bijects the homes). Then the destination cannot be
+    # compared and RETAIL's source cannot be proven zero; what can be proven is that SOME
+    # register the CANDIDATE just set to zero holds zero here. `li rD,0` -> `mr rD,rZ` is
+    # value-identical, and it turns the one word reg_split is unable to cross (li vs mr) into
+    # a colour difference it can. Measured on m4:fn_8_2B138: retail `li r28,0; mr r27,r28`
+    # vs candidate `li r25,0; li r24,0`.
+    any_zero = "--any-zero" in argv
     fixed: list[int] = []
     for i in range(n):
         if cw[i] == rw[i]:
@@ -142,12 +154,23 @@ def main(argv: list[str]) -> int:
         if rd is None:
             continue
         m = is_mr(rw[i])
-        if m is None or m[0] != rd:
+        if m is None:
             continue
-        if not zero_source_ok(rw, i, m[1]):
+        if m[0] == rd and zero_source_ok(rw, i, m[1]):
+            cw[i] = rw[i]
+            fixed.append(i)
             continue
-        cw[i] = rw[i]
-        fixed.append(i)
+        if not any_zero:
+            continue
+        # Prefer retail's source register when the candidate also holds zero there.
+        order = ([m[1]] if m[1] else []) + [r for r in range(1, 32) if r != m[1]]
+        for z in order:
+            if z == rd or z == 0:
+                continue
+            if zero_source_ok(cw, i, z):
+                cw[i] = encode_mr(rd, z)
+                fixed.append(i)
+                break
 
     if not fixed:
         print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite", file=sys.stderr)
