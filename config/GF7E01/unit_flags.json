@@ -5166,6 +5166,7 @@
   "on"
  ],
  "auto_fn_8009B434_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -18164,6 +18165,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80043BBC_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80044930_text": [
   "-Cpp_exceptions",
   "on"
@@ -18311,6 +18316,11 @@
   "-O4,p",
   "-proc",
   "604",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8009B434_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
