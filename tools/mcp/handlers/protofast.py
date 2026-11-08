@@ -459,6 +459,12 @@ _FIXER_NOTES = {
                          "branch displacements the deletion crosses, and gate on "
                          "`reg_split --cmp-zero-any-reg` reproducing retail exactly; runs "
                          "immediately before reg_split",
+    "addr_fold_pre": "delete `lis`/`addi sym@l`/`load 0(rD)` materialisations where retail folds "
+                     "the low half into the load (`load sym@l(rA)`), move the ADDR16_LO "
+                     "relocation onto the consuming load, remove the surplus constant/duplicate "
+                     "addi the fold leaves behind, rewrite the branch displacements the deletions "
+                     "cross, and gate on `reg_split --cmp-zero-any-reg` reproducing retail's .text "
+                     "and canonical .rela.text exactly; runs immediately before reg_split",
     "ins_word": "insert ONE OR TWO words retail has and the candidate lacks (plus the folded "
                 "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
@@ -497,7 +503,7 @@ _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
     "missing-word": ["ins_word", "addr_unfold"],
-    "extra-word": ["del_dup_const", "del_dup_const_pre", "reg_split"],
+    "extra-word": ["del_dup_const", "del_dup_const_pre", "addr_fold_pre", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": [],
@@ -592,6 +598,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "del_word": ("w_del_word_fix.py", "cr"),
     "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
     "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
+    "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
@@ -614,7 +621,8 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "local_sym_alias", "del_dup_const_pre", "reg_split"]
+                   "slot_perm", "local_sym_alias", "addr_fold_pre",
+                   "del_dup_const_pre", "reg_split"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:

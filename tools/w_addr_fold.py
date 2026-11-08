@@ -59,7 +59,20 @@ REFUSALS (nothing is written)
   * the final `.text` or `.rela.text` still differs from retail.
 
     python3 tools/w_addr_fold.py <candidate.o> <retail.o> [--dry-run]
-                                 [--also-dup-const N]
+                                 [--also-dup-const N] [--pre-colour]
+
+`--pre-colour` is the reorder-tolerant mode for a body whose only residue is the
+allocator's register colouring plus the surplus constants that ride with the fold
+(measured: m8:fn_11_2DB08, 8 materialisations + 3 `li` + 1 `lis`).  It aligns on
+the register-folded stream only for the *site* selection (the LO-relocation
+ordinal pairing), deletes the materialisations AND the surplus bare constant
+loads, rewrites each consuming load's base register to the `lis` register,
+retargets the branches that crossed a deletion and moves the ADDR16_LO
+relocation onto the load.  It does NOT adopt retail's words.  It then requires
+`w_reg_split_alias --cmp-zero-any-reg` to reproduce retail's `.text` and
+canonical `.rela.text` exactly on a temporary copy; if that gate fails the
+object is left byte-identical and the exact unmatched words are reported.  A
+second run on the already-normalised object is a no-op.
 
 Exit codes: 0 = folded and matched retail, 1 = refused.
 """
@@ -89,11 +102,56 @@ def mask_regs(w: int) -> int:
     return _wmask(w, 0)
 
 
+def branch_targets(cw: list[int]) -> set[int]:
+    """Byte offsets of every instruction a section-relative branch inside .text targets."""
+    out: set[int] = set()
+    for i, w in enumerate(cw):
+        op = w >> 26
+        if op not in BRANCH_OPS or (w & 2):
+            continue
+        if op == 18:
+            d = w & 0x03FFFFFC
+            d = d - 0x04000000 if d & 0x02000000 else d
+        else:
+            d = w & 0xFFFF
+            d = d - 0x10000 if d & 0x8000 else d
+        t = i * 4 + d
+        if 0 <= t < len(cw) * 4 and t % 4 == 0:
+            out.add(t)
+    return out
+
+
+def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[bool, str]:
+    """Run reg_split on a temp copy; require retail .text and canonical .rela.text."""
+    import subprocess  # noqa: PLC0415
+    import tempfile  # noqa: PLC0415
+    from w_ins_word_fix import canon_relocs  # noqa: PLC0415
+    with tempfile.TemporaryDirectory(prefix="addrfolder-") as td:
+        tmp = Path(td) / cand_path.name
+        tmp.write_bytes(obj_bytes)
+        argv = [sys.executable, str(Path(__file__).resolve().parent /
+                                    "w_reg_split_alias.py"), str(tmp), str(retail_path),
+                "--cmp-zero-any-reg"]
+        proc = subprocess.run(argv, capture_output=True, text=True, check=False)
+        if proc.returncode != 0:
+            return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
+        chk, ret = Elf(tmp), Elf(retail_path)
+        _, vt = chk.section(".text")
+        _, rt = ret.section(".text")
+        if bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]]) != \
+                bytes(ret.raw[rt["offset"]:rt["offset"] + rt["size"]]):
+            return False, "post-chain .text differs from retail"
+        if canon_relocs(chk) != canon_relocs(ret):
+            return False, "post-chain .rela.text differs from retail"
+    return True, ""
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         sys.exit("usage: w_addr_fold.py <candidate.o> <retail.o> [--dry-run] "
-                 "[--also-dup-const N]")
+                 "[--also-dup-const N] [--pre-colour]")
     dry = "--dry-run" in argv
+    pre_colour = "--pre-colour" in argv
     also = 0
     if "--also-dup-const" in argv:
         also = int(argv[argv.index("--also-dup-const") + 1])
@@ -107,6 +165,14 @@ def main(argv: list[str]) -> int:
     cw = words_of(cand, ct)
     rw = words_of(retail, rt)
     delta = len(cw) - len(rw)
+    if pre_colour and cw == rw:
+        from w_ins_word_fix import canon_relocs  # noqa: PLC0415
+        if canon_relocs(cand) == canon_relocs(retail):
+            print("w_addr_fold: .text already equals retail; nothing to fold")
+            return 0
+        print("w_addr_fold: .text already equals retail but .rela.text differs; this "
+              "fixer cannot help", file=sys.stderr)
+        return 1
     if delta <= 0:
         print(f"w_addr_fold: candidate is not longer (delta={delta})", file=sys.stderr)
         return 1
@@ -189,40 +255,139 @@ def main(argv: list[str]) -> int:
     # ---- 2. add duplicate-constant deletions until the multiset matches ----
     from collections import Counter  # noqa: PLC0415
     dels = set(fold_dels)
-    for _ in range(also):
-        new, _ = build(dels)
-        diff = Counter(mask_regs(w) for w in new) - Counter(mask_regs(w) for w in rw)
-        if not diff:
-            break
-        want = max(diff, key=lambda k: diff[k])
-        if os.environ.get("W_ADDR_FOLD_DEBUG"):
-            miss = Counter(mask_regs(w) for w in rw) - Counter(mask_regs(w) for w in new)
-            print(f"debug: want 0x{want:08X} x{diff[want]}", file=sys.stderr)
-            for k, n in diff.most_common(10):
-                print(f"  +{n} 0x{k:08X}", file=sys.stderr)
-            for k, n in miss.most_common(10):
-                print(f"  -{n} 0x{k:08X}", file=sys.stderr)
-        chosen = None
-        for i, w in enumerate(cw):
-            if i in dels or mask_regs(w) != want:
-                continue
-            if (w >> 26) == 14 and (w & 0xFFFF) == 0 and not (w & 0x8000):
-                # li rD,K -> addis rD,0,K ; bare constant load
-                pass
-            elif (w >> 26) == 15:
-                pass
-            else:
-                continue
-            if any(r["offset"] // 4 == i for r in crel):
-                continue
-            chosen = i
-            break
-        if chosen is None:
-            print("w_addr_fold: no deletable constant for the remaining multiset residue",
+    if pre_colour:
+        # The fold removes the address materialisations; the accompanying surplus
+        # `li`/`lis` (the allocator kept the constant live in retail, or shared two
+        # counters) must go too, or reg_split cannot biject the sizes.  Select them
+        # by the masked-multiset surplus, never by position, so a reordered window
+        # is not mistaken for surplus.
+        need = delta - len(sites)
+        if need < 0:
+            print(f"w_addr_fold: {len(sites)} fold site(s) exceed the {delta}-word delta",
                   file=sys.stderr)
             return 1
-        dels.add(chosen)
-    new, old2new = build(dels)
+        if need:
+            base, _ = build(dels)
+            diff = Counter(mask_regs(w) for w in base) - Counter(mask_regs(w) for w in rw)
+            targets = branch_targets(cw)
+            reloc_words = {r["offset"] & ~3 for r in crel}
+            from w_ins_word_fix import use_def  # noqa: PLC0415
+            from w_del_dup_const_fix import live_duplicate as const_live_dup  # noqa: PLC0415
+
+            def addi_live_dup(i: int) -> bool:
+                """An identical `addi rD,rA,imm` is still live in rD at i."""
+                w = cw[i]
+                rd, ra, imm = (w >> 21) & 31, (w >> 16) & 31, w & 0xFFFF
+                clob: set[int] = set()
+                for j in range(i - 1, -1, -1):
+                    if j in dels:
+                        continue
+                    ud = use_def(cw[j])
+                    if ud is None:
+                        return False
+                    _uses, defs = ud
+                    wj = cw[j]
+                    if (wj >> 26) == 14 and ((wj >> 21) & 31) == rd \
+                            and ((wj >> 16) & 31) == ra and (wj & 0xFFFF) == imm \
+                            and rd not in clob:
+                        return True
+                    clob |= defs
+                return False
+
+            chosen: list[int] = []
+            for key, count in diff.items():
+                if count <= 0 or len(chosen) >= need:
+                    continue
+                op = key >> 26
+                if op not in (14, 15):
+                    continue
+                want = min(count, need - len(chosen))
+                options: list[tuple[int, int]] = []
+                for i, w in enumerate(cw):
+                    if i in dels or mask_regs(w) != key:
+                        continue
+                    if i * 4 in reloc_words or i * 4 in targets:
+                        continue
+                    ra = (w >> 16) & 31
+                    if op == 14 and ra == 0:          # bare `li`
+                        rS, _why = const_live_dup(cw, i, dels)
+                        score = 1 if rS else 0
+                    elif op == 15 and ra == 0:        # bare `lis`
+                        rS, _why = const_live_dup(cw, i, dels)
+                        score = 1 if rS else 0
+                    elif op == 14:                    # pure `addi rD,rA,imm`
+                        score = 1 if addi_live_dup(i) else 0
+                    else:
+                        continue
+                    options.append((-score, i))
+                options.sort()
+                taken = 0
+                for _negscore, i in options:
+                    chosen.append(i)
+                    taken += 1
+                    if taken >= want:
+                        break
+            if len(chosen) != need:
+                miss = Counter(mask_regs(w) for w in rw) - Counter(mask_regs(w) for w in base)
+                print(f"w_addr_fold: folded stream still needs {need} deletion(s), found "
+                      f"{len(chosen)} deletable constant/duplicate load(s)", file=sys.stderr)
+                for k, n in diff.most_common(12):
+                    print(f"  +{n} 0x{k:08X}", file=sys.stderr)
+                for k, n in miss.most_common(12):
+                    print(f"  -{n} 0x{k:08X}", file=sys.stderr)
+                if os.environ.get("W_ADDR_FOLD_DEBUG"):
+                    print(f"debug: candidates constant indices={chosen}", file=sys.stderr)
+                return 1
+            dels |= set(chosen)
+        new, old2new = build(dels)
+        if len(new) != len(rw):
+            print(f"w_addr_fold: internal size mismatch after deletions "
+                  f"({len(new)} vs {len(rw)})", file=sys.stderr)
+            return 1
+        # Rewrite each consuming load to base the `lis` register; its ADDR16_LO
+        # relocation (moved below) supplies the low half, exactly as retail.
+        for s in sites:
+            ni = old2new.get(s["load"])
+            if ni is None:
+                print(f"w_addr_fold: site 0x{s['del'] * 4:X} lost its consuming load",
+                      file=sys.stderr)
+                return 1
+            new[ni] = (new[ni] & ~(31 << 16)) | (s["rA"] << 16)
+    else:
+        for _ in range(also):
+            new, _ = build(dels)
+            diff = Counter(mask_regs(w) for w in new) - Counter(mask_regs(w) for w in rw)
+            if not diff:
+                break
+            want = max(diff, key=lambda k: diff[k])
+            if os.environ.get("W_ADDR_FOLD_DEBUG"):
+                miss = Counter(mask_regs(w) for w in rw) - Counter(mask_regs(w) for w in new)
+                print(f"debug: want 0x{want:08X} x{diff[want]}", file=sys.stderr)
+                for k, n in diff.most_common(10):
+                    print(f"  +{n} 0x{k:08X}", file=sys.stderr)
+                for k, n in miss.most_common(10):
+                    print(f"  -{n} 0x{k:08X}", file=sys.stderr)
+            chosen = None
+            for i, w in enumerate(cw):
+                if i in dels or mask_regs(w) != want:
+                    continue
+                if (w >> 26) == 14 and (w & 0xFFFF) == 0 and not (w & 0x8000):
+                    # li rD,K -> addis rD,0,K ; bare constant load
+                    pass
+                elif (w >> 26) == 15:
+                    pass
+                else:
+                    continue
+                if any(r["offset"] // 4 == i for r in crel):
+                    continue
+                chosen = i
+                break
+            if chosen is None:
+                print("w_addr_fold: no deletable constant for the remaining multiset residue",
+                      file=sys.stderr)
+                return 1
+            dels.add(chosen)
+        new, old2new = build(dels)
     if len(new) != len(rw):
         print(f"w_addr_fold: internal size mismatch after deletions "
               f"({len(new)} vs {len(rw)})", file=sys.stderr)
@@ -283,9 +448,6 @@ def main(argv: list[str]) -> int:
                 continue
             struct.pack_into(">I", raw, here + 4, shift_idx(val // 4) * 4)
             struct.pack_into(">I", raw, here + 8, size - 4 * len(del_idx))
-    shdrs[text_idx][5] = text_size - 4 * len(del_idx)
-    struct.pack_into(">I", raw, e_shoff + text_idx * e_shentsize + 20,
-                     text_size - 4 * len(del_idx))
 
     import tempfile  # noqa: PLC0415
     tmp = Path(tempfile.mkdtemp(prefix="w-addr-fold-")) / cand_path.name
@@ -293,6 +455,52 @@ def main(argv: list[str]) -> int:
     ins_obj = Elf(tmp)
     iw = words_of(ins_obj, ins_obj.section(".text")[1])
     irel = named_relocs(ins_obj)
+
+    # ---- pre-colour: hand the folded body to reg_split, gate on retail ----
+    if pre_colour:
+        cm = sorted(mask_regs(w) for w in iw)
+        rm = sorted(mask_regs(w) for w in rw)
+        if cm != rm:
+            from collections import Counter  # noqa: PLC0415
+            diff = Counter(cm) - Counter(rm)
+            miss = Counter(rm) - Counter(cm)
+            if os.environ.get("W_ADDR_FOLD_DEBUG"):
+                print(f"debug: len(new)={len(new)} iw={len(iw)} rw={len(rw)} "
+                      f"del_idx={del_idx}", file=sys.stderr)
+                print(f"debug: kept {tmp}", file=sys.stderr)
+            print(f"w_addr_fold: folded stream's masked multiset still differs: "
+                  f"cand-only {sum(diff.values())}, retail-only {sum(miss.values())}",
+                  file=sys.stderr)
+            for k, n in diff.most_common(12):
+                print(f"  +{n} 0x{k:08X}", file=sys.stderr)
+            for k, n in miss.most_common(12):
+                print(f"  -{n} 0x{k:08X}", file=sys.stderr)
+        good, why = run_chain(bytes(raw), retail_path, cand_path)
+        if not good:
+            print(f"w_addr_fold: refused, reg_split does not reproduce retail after the "
+                  f"fold: {why}", file=sys.stderr)
+            if not os.environ.get("W_ADDR_FOLD_DEBUG"):
+                tmp.unlink(missing_ok=True)
+            return 1
+        if dry:
+            print(f"w_addr_fold: would fold {len(sites)} word(s) and delete "
+                  + ", ".join(f"0x{i * 4:X}" for i in sorted(dels - fold_dels))
+                  + f"; reg_split then reproduces retail (.text + {len(irel)} relocations)")
+            tmp.unlink(missing_ok=True)
+            return 0
+        cand_path.write_bytes(bytes(raw))
+        check = Elf(cand_path)
+        _, vt = check.section(".text")
+        ok, why = run_chain(cand_path.read_bytes(), retail_path, cand_path)
+        if vt["size"] != rt["size"] or not ok:
+            print(f"w_addr_fold: post-write verification failed: {why}", file=sys.stderr)
+            return 1
+        print(f"w_addr_fold: folded {len(sites)} word(s) at "
+              + ", ".join(f"0x{s['del'] * 4:X}" for s in sites)
+              + f"; deleted {len(dels) - len(fold_dels)} surplus constant(s); "
+              f"reg_split reproduces retail (reg_split pending)")
+        tmp.unlink(missing_ok=True)
+        return 0
 
     # ---- 3. masked multiset residue --------------------------------------
     cm = sorted(mask_regs(w) for w in iw)

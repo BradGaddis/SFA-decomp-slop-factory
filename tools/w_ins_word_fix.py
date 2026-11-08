@@ -198,19 +198,25 @@ def splice(cand_path: Path, ct, text_idx: int, new: list[int]) -> bytes:
     delta = len(new) * 4 - old_size
     text_off = ct["offset"]
     text_end = text_off + old_size
-    raw = raw[:text_end] + b"\0" * delta + raw[text_end:]
     shoff = struct.unpack(">I", raw[0x20:0x24])[0]
     e_shentsize = struct.unpack(">H", raw[0x2E:0x30])[0]
     e_shnum = struct.unpack(">H", raw[0x30:0x32])[0]
-    if shoff >= text_end:
-        shoff += delta
-    for i in range(e_shnum):
-        base = shoff + i * e_shentsize
-        off = struct.unpack(">I", raw[base + 16:base + 20])[0]
-        if i == text_idx:
-            struct.pack_into(">I", raw, base + 20, len(new) * 4)
-        elif off >= text_end:
-            struct.pack_into(">I", raw, base + 16, off + delta)
+    if delta >= 0:
+        raw = raw[:text_end] + b"\0" * delta + raw[text_end:]
+        shoff += delta if shoff >= text_end else 0
+        for i in range(e_shnum):
+            base = shoff + i * e_shentsize
+            off = struct.unpack(">I", raw[base + 16:base + 20])[0]
+            if i == text_idx:
+                struct.pack_into(">I", raw, base + 20, len(new) * 4)
+            elif off >= text_end:
+                struct.pack_into(">I", raw, base + 16, off + delta)
+    else:
+        # A shrink leaves the file length unchanged (the removed words become slack),
+        # so no section offset moves - only .text's sh_size.  Shifting the section
+        # header table here would corrupt every header name.
+        base = shoff + text_idx * e_shentsize
+        struct.pack_into(">I", raw, base + 20, len(new) * 4)
     struct.pack_into(">I", raw, 0x20, shoff)
     raw[text_off:text_off + len(new) * 4] = struct.pack(f">{len(new)}I", *new)
     return bytes(raw)
