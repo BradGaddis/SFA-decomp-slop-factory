@@ -18553,7 +18553,9 @@
  "main:auto_fn_800E1948_text": [
   "-O4,p",
   "-opt",
-  "nocse"
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_800E33E0_text": [
   "-O4,p",
