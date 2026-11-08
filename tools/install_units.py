@@ -2579,11 +2579,17 @@ def install_recursive(units: list[dict], names: list[str] | None = None) -> tupl
         # fix it. Re-run configure here, at the moment of the drop, and say which one it is.
         u = units[0]
         stem = u["unit"].rpartition(":")[2] or u["unit"]
-        if stem in config_skipped(refresh=True):
+        # Do NOT refresh here: install_batch has already unstaged the source, so configure
+        # would report every failed unit as "missing configuration" and misattribute a real
+        # broken build (measured: a red main.dol failed two verified units this way). Only a
+        # skip recorded BEFORE staging is trustworthy.
+        if stem in config_skipped(refresh=False):
             print(f"  skipped {u['unit']}: no build configuration "
                   f"(configure.py skips this unit; not a body problem)", flush=True)
             return 0, 1
-        print(f"  skipped {u['unit']}: breaks the build", flush=True)
+        print(f"  skipped {u['unit']}: breaks the build "
+              f"(check `python3 tools/build_check.py` for a matched unit that no longer "
+              f"reproduces its object)", flush=True)
         return 0, 1
     mid = len(units) // 2
     a, bad_a = install_recursive(units[:mid], names)

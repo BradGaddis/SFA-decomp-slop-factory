@@ -682,6 +682,19 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
                            cwd=ROOT, capture_output=True, text=True)
     for line in (guard.stdout or "").splitlines():
         print("  " + line, flush=True)
+    # Fail fast if a MATCHED unit's source no longer reproduces its object. The gate hashes the
+    # objects on disk, so a stale-but-correct object keeps it green while the next module build
+    # (every .rel is a makerel off main.elf) re-links a wrong image and rejects every unit in
+    # the chunk. Measured 2026-11-08: one such unit blocked all installs for an hour.
+    bc = subprocess.run([sys.executable, "tools/build_check.py", "--quiet"],
+                        cwd=ROOT, capture_output=True, text=True)
+    if bc.returncode != 0:
+        detail = subprocess.run([sys.executable, "tools/build_check.py"],
+                                cwd=ROOT, capture_output=True, text=True)
+        for line in (detail.stdout or "").splitlines():
+            print("  " + line, flush=True)
+        return {"refused": "a matched unit is dirty (build_check); fix it before draining",
+                "units": 0}
     # The staged-symbol ledger spans drains, not just chunks: the tree carries installed sources
     # from earlier drains and the next gate links all of them together. Prune entries whose source
     # was removed (a rolled-back batch) instead of clearing it.
