@@ -71,6 +71,7 @@ OPT_SUBOPTIONS = {
     "level", "cse", "nocse", "commonsubs", "nocommonsubs",
     "deadcode", "nodeadcode", "deadstore", "nodeadstore",
     "lifetimes", "nolifetimes", "loop", "noloop",
+    "loopinvariants", "noloopinvariants",
     "propagation", "nopropagation", "strength", "nostrength",
     "dead", "nodead", "peephole", "nopeephole", "schedule", "noschedule",
 }
