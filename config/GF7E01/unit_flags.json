@@ -18783,6 +18783,9 @@
  "main:auto_03_8011424C_text": [
   "-O4,p"
  ],
+ "main:auto_12_8038B680_sbss2": [
+  "-O4,p"
+ ],
  "main:auto_fn_80014A4C_text": [
   "-Cpp_exceptions",
   "on",
@@ -21652,6 +21655,13 @@
  "mb05:fn_17_820": [
   "-O4,p"
  ],
+ "mb05:fn_17_87C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "mb05:fn_17_8BC0": [
   "-O4,p"
  ],
@@ -24088,12 +24098,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "mb05:fn_17_87C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
