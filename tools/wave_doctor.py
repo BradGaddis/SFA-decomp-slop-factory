@@ -170,10 +170,44 @@ def check_claims(fix: bool = False) -> list[dict]:
     return out
 
 
+def _busy() -> bool:
+    """A drain or a link in flight rewrites main.dol and the recipe maps while we look.
+
+    Scan /proc rather than `pgrep -f`: pgrep matches the SHELL whose command line contains
+    the pattern, so running the doctor from a shell that mentions "integrate.py --drain"
+    reported a busy tree forever. Only a python process actually running it counts.
+    """
+    if (QUEUE / "drain.lock").is_file():
+        return True
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            argv = (entry / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        args = [a.decode(errors="replace") for a in argv if a]
+        if not args:
+            continue
+        head = args[0].rsplit("/", 1)[-1]
+        if not head.startswith("python"):
+            continue
+        if any("integrate.py" in a for a in args) and any("--drain" in a for a in args):
+            return True
+    return False
+
+
 def run(fix: bool = False) -> dict:
     checks = []
-    for fn in (check_build, check_retail_objects, check_gate, check_config_drift,
-               lambda: check_claims(fix), lambda: check_pending(fix)):
+    busy = _busy()
+    if busy:
+        checks.append({"check": "busy", "level": "warn",
+                       "detail": "a drain is running: build/gate checks skipped (they read a "
+                                 "tree that is mid-write and would report a false FAILED)"})
+    chain = ([check_build, check_gate] if not busy
+             else []) + [check_retail_objects, check_config_drift,
+                         lambda: check_claims(fix), lambda: check_pending(fix)]
+    for fn in chain:
         try:
             checks += fn()
         except Exception as exc:  # noqa: BLE001 - a broken check is a finding, not a crash
