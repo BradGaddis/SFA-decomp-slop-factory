@@ -24204,5 +24204,16 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "mbg1:fn_20_3890": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nostrength",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
