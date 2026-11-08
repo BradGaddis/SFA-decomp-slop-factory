@@ -59,6 +59,30 @@ def _normalise(flags: list[str]) -> list[str]:
     return glued
 
 
+def _write_scoped(name: str, unit: str, stem: str) -> list[str]:
+    """Rewrite one recipe map as HEAD + this unit's keys; return the OTHER keys displaced.
+
+    `git add` on the map stages every lane's in-flight registration, so committing after a
+    plain write once committed another lane's experimental flags. Rebuilding from HEAD keeps
+    the commit to this unit; the displaced keys are reported (the drain reverts uncommitted
+    registrations anyway).
+    """
+    head = subprocess.run(["git", "show", f"HEAD:config/GF7E01/{name}"],
+                          cwd=ROOT, capture_output=True, text=True).stdout
+    try:
+        base = json.loads(head) if head.strip() else {}
+    except ValueError:
+        base = {}
+    cur = _load(name)
+    others = [k for k, v in cur.items() if base.get(k) != v and k not in (unit, stem)]
+    merged = dict(base)
+    for key in (unit, stem):
+        if key in cur:
+            merged[key] = cur[key]
+    (CONF / name).write_text(json.dumps(merged, indent=1) + "\n")
+    return sorted(others)[:10]
+
+
 def register(unit: str, compiler: str | None = None, flags: list[str] | None = None,
              post: str | None = None, commit: bool = False) -> dict:
     if ":" not in unit:
@@ -89,12 +113,26 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
         changed.append("post")
     result = {"unit": unit, "changed": changed}
     if commit and changed:
+        # Commit ONLY this unit's entries. `git add` on the three maps stages every other
+        # lane's in-flight registration too, so a recipe_register for one unit once committed
+        # another lane's experimental flags. Rebuild each file from HEAD plus our keys, keep
+        # the displaced keys in the result so the caller knows what was dropped (the drain
+        # reverts uncommitted registrations anyway).
+        displaced: dict[str, list[str]] = {}
+        for name, mine in (("unit_mw.json", compiler), ("unit_flags.json", flags),
+                           ("unit_post.json", post)):
+            if mine is None:
+                continue
+            held = _write_scoped(name, unit, name)
+            if held:
+                displaced[name] = held
         msg = f"register recipe {unit}: {', '.join(changed)}"
         add = subprocess.run(["git", "add", *[f"config/GF7E01/{f}" for f in FILES]],
                              cwd=ROOT, capture_output=True, text=True)
         done = subprocess.run(["git", "-c", "user.name=decomp", "-c", "user.email=decomp@local",
                                "commit", "-q", "-m", msg],
                               cwd=ROOT, capture_output=True, text=True)
+        result["displaced_other_entries"] = displaced
         result["committed"] = done.returncode == 0
         result["commit_msg"] = msg
         if done.returncode != 0:
