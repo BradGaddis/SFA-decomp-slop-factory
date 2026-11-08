@@ -1829,9 +1829,8 @@
   "on"
  ],
  "auto_fn_8001A938_text": [
-  "-O3,p",
-  "-fp_contract",
-  "off"
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_fn_8001AB7C_text": [
   "-Cpp_exceptions",
@@ -2417,8 +2416,6 @@
  ],
  "auto_fn_80028700_text": [
   "-O4,p",
-  "-proc",
-  "750",
   "-Cpp_exceptions",
   "on"
  ],
@@ -3224,6 +3221,7 @@
   "on"
  ],
  "auto_fn_80044930_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -3912,8 +3910,6 @@
  ],
  "auto_fn_80068774_text": [
   "-O4,p",
-  "-opt",
-  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -4846,6 +4842,7 @@
   "on"
  ],
  "auto_fn_8008FEF8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -6660,7 +6657,6 @@
   "on"
  ],
  "auto_fn_800E878C_text": [
-  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -14133,6 +14129,13 @@
  "m4:fn_8_42660": [
   "-O4,p"
  ],
+ "m4:fn_8_426AC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m4:fn_8_42A3C": [
   "-O4,p",
   "-sdata",
@@ -18092,9 +18095,8 @@
   "on"
  ],
  "main:auto_fn_8001A938_text": [
-  "-O3,p",
-  "-fp_contract",
-  "off"
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_8001CA04_text": [
   "-O4,p",
@@ -18123,8 +18125,6 @@
  ],
  "main:auto_fn_80028700_text": [
   "-O4,p",
-  "-proc",
-  "750",
   "-Cpp_exceptions",
   "on"
  ],
@@ -18172,6 +18172,7 @@
   "on"
  ],
  "main:auto_fn_80044930_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -18214,8 +18215,6 @@
  ],
  "main:auto_fn_80068774_text": [
   "-O4,p",
-  "-opt",
-  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -18288,6 +18287,7 @@
   "on"
  ],
  "main:auto_fn_8008FEF8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -18484,7 +18484,6 @@
   "on"
  ],
  "main:auto_fn_800E878C_text": [
-  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -21053,6 +21052,17 @@
   "-sdata2",
   "0"
  ],
+ "mbg0:fn_19_4DE0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_51A4": [
   "-O4,p",
   "-sdata",
@@ -21161,6 +21171,19 @@
   "-sdata2",
   "0"
  ],
+ "mbg0:fn_19_7E60": [
+  "-O4,p",
+  "-opt",
+  "nopeephole",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_8000": [
   "-O4,p"
  ],
@@ -21258,6 +21281,15 @@
  ],
  "mbg0:fn_19_97E0": [
   "-O3,p"
+ ],
+ "mbg0:fn_19_98A0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ],
  "mbg0:fn_19_9940": [
   "-O2,p",
@@ -21605,6 +21637,17 @@
   "-sdata2",
   "0"
  ],
+ "mbg1:fn_20_4DE0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg1:fn_20_51A4": [
   "-O4,p",
   "-sdata",
@@ -21810,6 +21853,15 @@
  ],
  "mbg1:fn_20_97E0": [
   "-O3,p"
+ ],
+ "mbg1:fn_20_98A0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ],
  "mbg1:fn_20_9940": [
   "-O2,p",
@@ -22159,6 +22211,17 @@
   "-sdata2",
   "0"
  ],
+ "mbg2:fn_21_4DF8": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg2:fn_21_51BC": [
   "-O4,p",
   "-sdata",
@@ -22364,6 +22427,15 @@
  ],
  "mbg2:fn_21_9800": [
   "-O3,p"
+ ],
+ "mbg2:fn_21_98C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ],
  "mbg2:fn_21_9960": [
   "-O2,p",
