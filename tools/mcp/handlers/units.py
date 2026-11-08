@@ -375,7 +375,7 @@ def joined_score(units: list[str], source: str, compiler: str = "",
 
 def unit_diff(unit: str, source: str, compiler: str | None = None,
               flags: list[str] | None = None, limit: int = 25,
-              post: str = "") -> dict:
+              post: str = "", diagnose: int = -1) -> dict:
     """Where the candidate and retail instructions diverge, with both sides side by side.
 
     A percentage says how much is wrong; this says which instruction. The unit's registered
@@ -421,17 +421,14 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     # argument audits, saved-register pops, past attempts, findings) - guesses, never proof.
     try:
         from handlers import prototyping as _P  # noqa: PLC0415
-        for row in result.get("first_differences") or []:
-            try:
-                off = int(row["offset"], 16)
-            except (KeyError, TypeError, ValueError):
-                off = 0
+        import handlers.diagnose as _DG  # noqa: PLC0415
+        rows = result.get("first_differences") or []
+        for row in rows:
             row["class"] = _P._classify_pair(row.get("candidate", ""),
                                              row.get("retail", "")) or "semantic"
-            row["guesses"] = _P._diagnose(out.get("module") or "", out.get("unit") or "",
-                                          row["class"], off, row.get("retail", ""),
-                                          row.get("candidate", ""), limit=2)
-        result["guesses_caveat"] = _P.GUESS_CAVEAT
+        _DG.annotate(rows, out.get("module") or "", out.get("unit") or "",
+                     budget=diagnose, off_key="offset")
+        result["guesses_caveat"] = _DG.GUESS_CAVEAT
     except Exception:  # noqa: BLE001 - diagnostics must never break a diff
         pass
     return result

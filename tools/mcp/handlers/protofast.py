@@ -652,6 +652,62 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     return result
 
 
+# ---------------------------------------------------------------- diff_report
+
+def diff_report(unit: str, src: str, compiler: str | None = None,
+                flags: list[str] | None = None, post: str = "",
+                diagnose: int = 6, limit: int = 20) -> dict:
+    """One call for the three questions a residual raises: what class, what fixer, what history.
+
+    Lanes otherwise chain probe -> residual_class -> word_repair_propose -> region_diff on the
+    same body, compiling it up to three times and paying the diagnostic queries three times.
+    This compiles ONCE and returns:
+      classes    residual counts (sequence-aligned, cascades folded)
+      verdict    the "fix this or move on" line residual_class produces
+      residues   per-word retail/candidate with class and `guesses` (budget = diagnose)
+      proposals  per-word fixer class from word_repair_propose (mr_addi/zero_copy/mul2/...)
+      size       .text words candidate vs retail
+    `diagnose` follows the project convention: -1 every displayed residue, 0 off, N first N
+    structural residues (register-only skipped).
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    out = L.prepare_candidate(unit, src, compiler, flags, post or "")
+    if not out.get("built"):
+        return {"unit": unit, "built": False,
+                "error": (out.get("error") or "")[-1000:]}
+    obj, retail = Path(out["obj"]), Path(out["retail"])
+    import handlers.prototyping as PT  # noqa: PLC0415
+    res = PT._resid(obj, retail, max(8, limit), module=module, unit=name,
+                    diagnose=diagnose)
+    res.pop("words", None)
+    proposals = {}
+    try:
+        proposals = _lab("word_repair_propose").propose(
+            unit, None, compiler, flags, post or "", cand=str(obj), retail=str(retail),
+            limit=limit, diagnose=diagnose)
+    except Exception as exc:  # noqa: BLE001 - the classification is the primary answer
+        proposals = {"error": f"{type(exc).__name__}: {exc}"}
+    cw = (M.section_bytes(obj) or {}).get(".text", b"")
+    rw = (M.section_bytes(retail) or {}).get(".text", b"")
+    return {
+        "unit": unit, "built": True,
+        "pct": (out.get("score") or {}).get("pct"),
+        "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
+                 "equal": len(cw) == len(rw)},
+        "classes": res.get("classes"),
+        "verdict": res.get("verdict"),
+        "cascade_shifted_words": res.get("cascade_shifted_words"),
+        "installable": res.get("installable"),
+        "residues": (res.get("residues") or [])[:limit],
+        "proposal_classes": proposals.get("classes"),
+        "proposal_fixers": proposals.get("fixers"),
+        "proposals": (proposals.get("proposals") or [])[:limit],
+        "guesses_caveat": __import__("handlers.diagnose", fromlist=["GUESS_CAVEAT"]).GUESS_CAVEAT,
+    }
+
+
 # ---------------------------------------------------------------- image_proof
 
 def image_proof(manifest: str | None = None, units: list[dict] | None = None,

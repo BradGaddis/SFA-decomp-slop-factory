@@ -1,0 +1,1039 @@
+#!/usr/bin/env python3
+"""Rapid prototyping tools: classify, batch-try, scaffold, peek - so a unit's inner
+loop runs in MCP calls instead of hand-rolled shell scripts.
+
+Built on the machinery that already exists (`prepare_candidate`, `insn_diff`, the
+`unit_frame` slot parser, the lane thread pool). Nothing here redefines the bar:
+`unit_sections` remains the claim test; these tools tell you WHY a body differs and
+let you try many bodies per call.
+"""
+from __future__ import annotations
+
+import concurrent.futures
+import difflib
+import hashlib
+import json
+import re
+import struct
+from pathlib import Path
+
+import match as M
+import paths
+
+# ---------------------------------------------------------------- reg/name helpers
+
+_REG = re.compile(r"\b(?:r\d+|f\d+|fr\d+)\b")
+_BRANCHY = re.compile(r"^b[a-z]*\s")
+
+
+def _norm(ins: str) -> str:
+    """instruction with every register token replaced: equal norms => register-only diff."""
+    return _REG.sub("@", ins)
+
+
+def _regs(ins: str) -> list[str]:
+    return _REG.findall(ins)
+
+
+def _classify_pair(cand: str, retail: str) -> str:
+    """Classify one aligned (candidate, retail) instruction pair that differs."""
+    if cand == retail:
+        return None
+    if _norm(cand) == _norm(retail):
+        ra, rb = _regs(cand), _regs(retail)
+        mapping: dict[str, str] = {}
+        ok = len(ra) == len(rb)
+        for x, y in zip(ra, rb):
+            if mapping.setdefault(x, y) != y:
+                ok = False
+        inj = len(set(mapping.values())) == len(mapping)
+        if not ok:
+            return "color-conflict"
+        if inj and any(x != y for x, y in mapping.items()):
+            return "register-home"
+        return "register-home"
+    ma = cand.split()[0] if cand.split() else ""
+    mb = retail.split()[0] if retail.split() else ""
+    if ma == mb and _BRANCHY.match(ma or "b") and _norm(cand) == _norm(retail):
+        return "displacement"
+    if ma == mb and ma.startswith("b"):
+        return "displacement"
+    return "semantic"
+
+
+def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
+           module: str | None = None, unit: str | None = None,
+           diagnose: int = -1) -> dict:
+    """Core classifier: sequence-align the streams, name every residual, fold cascades."""
+    import insn_diff as ID  # noqa: PLC0415
+    ia, ib = ID.instructions(cand_obj), ID.instructions(retail_obj)
+    sm = difflib.SequenceMatcher(a=ia, b=ib, autojunk=False)
+    classes: dict[str, int] = {}
+    residues: list[dict] = []
+    words: dict[int, tuple] = {}  # full per-offset map, independent of the display limit
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        if tag in ("insert", "delete"):
+            extra = ia[i1:i2] if tag == "insert" else ib[j1:j2]
+            cls = "extra-word" if tag == "insert" else "missing-word"
+            classes[cls] = classes.get(cls, 0) + len(extra)
+            if j1 < len(ib) or i1 < len(ia):
+                words[(j1 if j1 < len(ib) else i1) * 4] = (
+                    ib[j1] if j1 < len(ib) else "",
+                    ia[i1] if i1 < len(ia) else "", cls)
+            if len(residues) < limit:
+                residues.append({
+                    "retail_off": f"0x{j1 * 4:03X}", "class": cls,
+                    "retail": ib[j1] if j1 < len(ib) else "",
+                    "candidate": ia[i1] if i1 < len(ia) else "",
+                    "words": extra[:6],
+                    "note": ("candidate emits this word; retail does not"
+                             if tag == "insert" else "retail emits this word; candidate does not"),
+                })
+            continue
+        # replace: pair what lines up, classify each pair
+        n = min(i2 - i1, j2 - j1)
+        sub = {}
+        for k in range(n):
+            c = _classify_pair(ia[i1 + k], ib[j1 + k]) or "semantic"
+            sub[c] = sub.get(c, 0) + 1
+            words[(j1 + k) * 4] = (ib[j1 + k], ia[i1 + k], c)
+            if len(residues) < limit:
+                residues.append({
+                    "retail_off": f"0x{(j1 + k) * 4:03X}", "class": c,
+                    "retail": ib[j1 + k], "candidate": ia[i1 + k],
+                })
+        if i2 - i1 > n:
+            sub["extra-word"] = sub.get("extra-word", 0) + (i2 - i1 - n)
+        if j2 - j1 > n:
+            sub["missing-word"] = sub.get("missing-word", 0) + (j2 - j1 - n)
+        for c, k2 in sub.items():
+            classes[c] = classes.get(c, 0) + k2
+    raw = ID.diff(cand_obj, retail_obj, limit=1)
+    raw_diffs = raw["difference_count"]
+    aligned = sum(classes.values())
+    # A cascade: positional word diffs the alignment explains away (shifted-equal tails).
+    cascade = max(raw_diffs - aligned, 0)
+    verdict = _verdict(classes, cascade, raw_diffs)
+    # attach database diagnostics per bad word (a guess, explicitly labelled as one)
+    if module and unit:
+        import handlers.diagnose as DG  # noqa: PLC0415
+        DG.annotate(residues, module, unit, budget=diagnose,
+                    off_key="retail_off", class_key="class")
+    return {"difference_count": raw_diffs, "aligned_diffs": aligned,
+            "cascade_shifted_words": cascade, "classes": classes,
+            "residues": residues, "words": words, "verdict": verdict,
+            "guesses_caveat": GUESS_CAVEAT,
+            "installable": raw["installable"], "text_pct": raw["text_pct"],
+            "size_match": raw["size_match"], "relocations_equal": raw["relocations_equal"],
+            "relocation_deltas": raw.get("relocation_deltas", [])[:6]}
+
+
+def _verdict(classes: dict, cascade: int, raw: int) -> str:
+    if not classes:
+        return "instruction streams align; any remaining word diffs are pure displacement"
+    parts = []
+    if classes.get("extra-word") == 1 and cascade > 4:
+        parts.append("SINGLE EXTRA WORD: removing it re-aligns the tail "
+                     f"({cascade} of {raw} positional diffs are cascade, not content)")
+    if classes.get("missing-word") == 1 and cascade > 4:
+        parts.append(f"SINGLE MISSING WORD: the tail shifts ({cascade} cascade diffs)")
+    if all(c in ("register-home", "color-tie") for c in classes):
+        parts.append("REGISTER-ONLY: try declaration permutation (slot->order lever) before "
+                     "calling it a color wall")
+    if classes.get("color-conflict"):
+        parts.append("color-conflict: same slot wants inconsistent register maps "
+                     "(allocator tiebreak territory)")
+    if classes.get("semantic"):
+        parts.append("semantic diffs present: fix the expression shapes first")
+    return "; ".join(parts) or "mixed residuals"
+
+
+# ---------------------------------------------------------------- DB diagnostics
+#
+# Every guess below is a RECALL from project.db, not proof. The database is a history of
+# measurements made by lanes that may have used a different recipe, an older source, or a
+# different compiler than the call that is reading it. The tools surface it labelled as a
+# guess so an agent starts from what the project already learned instead of re-deriving it
+# - and still verifies with unit_sections before claiming anything.
+
+GUESS_CAVEAT = ("These diagnostics are database recalls (wall atlas, phantom-arg audits, "
+                "saved-register pops, past attempts, findings). They are guesses, not proof: "
+                "the unit may have moved on since they were recorded. Verify with unit_sections.")
+
+
+def _asm_report(path, unit_name: str | None = None) -> dict:
+    """Inline asm blocks in a candidate, with the fidelity gate's own definition.
+
+    An `asm void f(...) { /* retail words copy-pasted */ }` or a bare `__asm { }` block is
+    transposed disassembly, not a reconstruction: it matches bytes but is what this project
+    forbids. The installer and the faithfulness gate judge it with tools/faithful.find_asm;
+    the MCP surfaces use the SAME reader so a lane cannot be told it passed here and be
+    rejected there.
+    """
+    try:
+        from faithful import allow_list, find_asm  # noqa: PLC0415
+        text = Path(path).read_text(errors="replace")
+        names = find_asm(text)
+    except Exception:  # noqa: BLE001 - never fail a measurement over this check
+        names = []
+    if not names:
+        return {"asm_blocks": [], "asm_allowed": True}
+    try:
+        # the allow-list is keyed by UNIT, not by the scratch file's stem
+        unit_perm = allow_list().get(unit_name or Path(path).stem, [])
+    except Exception:  # noqa: BLE001
+        unit_perm = []
+    allowed = "*" in unit_perm or all(n in unit_perm for n in names)
+    return {"asm_blocks": names, "asm_allowed": allowed}
+
+
+def _diag_connect():
+    import sqlite3  # noqa: PLC0415
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+    con.execute("PRAGMA busy_timeout=30000")
+    con.row_factory = sqlite3.Row
+    # the structured findings sidecar is created by the wave_findings tool; make the read
+    # side tolerant of a database that has never had a wave report yet.
+    con.execute(
+        "CREATE TABLE IF NOT EXISTS finding_unit ("
+        "ts REAL, module TEXT, unit TEXT, klass TEXT, off INTEGER, topic TEXT, claim TEXT, "
+        "evidence TEXT, confidence TEXT, recipe TEXT, source TEXT, wave TEXT, author TEXT)")
+    return con
+
+
+def _guess(source: str, note: str, confidence: str = "low") -> dict:
+    return {"source": source, "note": note, "confidence": confidence}
+
+
+def _diagnose(module: str, unit: str, klass: str, off: int,
+              retail: str, cand: str, limit: int = 4) -> list[dict]:
+    """Database-backed guesses for ONE bad word. Never raises; empty list on any failure."""
+    import sys  # noqa: PLC0415
+    try:
+        con = _diag_connect()
+    except Exception:  # noqa: BLE001 - diagnostics are best-effort
+        return []
+    out: list[dict] = []
+
+    def block(fn):
+        """Run one evidence query; a malformed/stale row must not discard the other blocks."""
+        try:
+            fn()
+        except Exception as exc:  # noqa: BLE001
+            print(f"diagnose {unit} {klass}: {exc}", file=sys.stderr)
+
+    def atlas():
+        row = con.execute(
+            "SELECT best_pct, best_src, best_compiler, best_flags, first_diff_off, "
+            "retail_insn, cand_insn, note, mislabel FROM wall_atlas_unit "
+            "WHERE module=? AND unit=?", (module, unit)).fetchone()
+        if not row:
+            return
+        if row["best_src"] and row["best_pct"] is not None:
+            flags = row["best_flags"] or ""
+            out.append(_guess(
+                "wall_atlas_unit",
+                f"best recorded body scores {row['best_pct']}% with {row['best_compiler']} "
+                f"{flags} at {row['best_src']}"))
+        if row["note"]:
+            out.append(_guess("wall_atlas_unit.note", row["note"][:300]))
+        if row["mislabel"]:
+            out.append(_guess("wall_atlas_unit.mislabel", row["mislabel"][:300], "medium"))
+        if row["first_diff_off"] is not None:
+            try:
+                near = abs(int(row["first_diff_off"]) - off) <= 8
+            except (TypeError, ValueError):
+                near = False
+            if near and row["retail_insn"]:
+                out.append(_guess(
+                    "wall_atlas_unit.diff",
+                    f"atlas recorded this spot: {row['retail_insn']} vs {row['cand_insn']}"))
+
+    def phantom():
+        callee = retail.split()[1] if retail.startswith("bl ") else None
+        if callee:
+            pa = con.execute(
+                "SELECT callee, arity, positions, regs, evidence FROM phantom_arg "
+                "WHERE unit=? AND callee=? LIMIT 2", (unit, callee)).fetchall()
+        else:
+            pa = con.execute(
+                "SELECT callee, arity, positions, regs, evidence FROM phantom_arg "
+                "WHERE unit=? LIMIT 2", (unit,)).fetchall()
+        for r in pa:
+            out.append(_guess(
+                "phantom_arg",
+                f"{r['callee']} arity {r['arity']}: retail sets {r['regs']} "
+                f"(positions {r['positions']}); audit says '{r['evidence']}' - a dropped "
+                f"argument reads as a register-colour tie", "medium"))
+
+    def saved():
+        if klass not in ("register-home", "color-conflict", "color-tie"):
+            return
+        sr = con.execute(
+            "SELECT delta, retail_saves, cand_saves, prologue_eq FROM savereg_pop "
+            "WHERE unit=? ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
+        if sr:
+            out.append(_guess(
+                "savereg_pop",
+                f"last saved-register measurement: retail saves {sr['retail_saves']}, "
+                f"candidate {sr['cand_saves']}, delta {sr['delta']}, "
+                f"prologue_equal={sr['prologue_eq']}"))
+
+    def sigs():
+        ds = con.execute(
+            "SELECT words, diff_words, first_off, retail_insn, cand_insn, sig FROM diff_sig "
+            "WHERE unit=? ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
+        if ds:
+            out.append(_guess(
+                "diff_sig",
+                f"last recorded signature: {ds['diff_words']}/{ds['words']} words differ, "
+                f"sig={ds['sig']} (first: {ds['retail_insn']} vs {ds['cand_insn']})"))
+
+    def tries():
+        at = con.execute("SELECT COUNT(*) AS n, MAX(match_pct) AS best FROM attempt "
+                         "WHERE unit=?", (unit,)).fetchone()
+        if at and at["n"]:
+            last = con.execute("SELECT approach, match_pct FROM attempt WHERE unit=? "
+                               "ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
+            out.append(_guess(
+                "attempt",
+                f"{at['n']} past attempts for this unit, best {at['best']}%; last approach "
+                f"'{last['approach']}' at {last['match_pct']}%"))
+
+    def wave_rows():
+        # Exact structured recall first: same unit, same residual class (or a general claim),
+        # nearest byte offset first. This is the wave-to-wave loop: the previous wave's
+        # end-of-run report shows up on the exact bad word the next wave hits.
+        rows = con.execute(
+            "SELECT klass, off, claim, evidence, confidence, recipe, wave FROM finding_unit "
+            "WHERE (unit=? OR unit='') AND module=? "
+            "ORDER BY (unit=''), (klass = ?) DESC, (klass='general') DESC, "
+            "(off IS NULL), ABS(COALESCE(off, -1) - ?), ts DESC LIMIT 3",
+            (unit, module, klass, off)).fetchall()
+        for r in rows:
+            where = f"word {r['off']:#x}" if r["off"] is not None else "unit-level"
+            extra = f" | recipe: {r['recipe']}" if r["recipe"] else ""
+            out.append(_guess(
+                f"wave_finding/{r['klass']}",
+                f"{where}: {r['claim'][:240]}{extra} "
+                f"(confidence {r['confidence']}, wave {r['wave'] or '?'})", r["confidence"]))
+
+    def findings():
+        key = {"register-home": "register", "color-conflict": "register",
+               "extra-word": "extra", "missing-word": "missing",
+               "displacement": "cascade", "semantic": "semantic"}.get(klass, "")
+        fnd = con.execute(
+            "SELECT topic, claim FROM finding WHERE claim LIKE ? OR evidence LIKE ? "
+            "ORDER BY ts DESC LIMIT 2", (f"%{unit}%", f"%{unit}%")).fetchall()
+        for r in fnd:
+            out.append(_guess(f"finding/{r['topic']}", r["claim"][:260]))
+        if key:
+            fnd2 = con.execute(
+                "SELECT topic, claim FROM finding WHERE (claim LIKE ? OR claim LIKE ?) "
+                "ORDER BY ts DESC LIMIT 1", (f"%{key}%", f"%{key.capitalize()}%")).fetchall()
+            for r in fnd2:
+                out.append(_guess(f"finding/{r['topic']}", r["claim"][:220]))
+
+    def lease():
+        cl = con.execute("SELECT agent, status, why FROM claim WHERE unit=? ORDER BY ts DESC "
+                         "LIMIT 1", (unit,)).fetchone()
+        if cl and cl["status"] not in (None, "released", "done"):
+            out.append(_guess("claim", f"unit is claimed by {cl['agent']} "
+                                       f"(status {cl['status']}): {cl['why']}"))
+
+    try:
+        # Blocks close over `out`; rebinding it per block gives each evidence source its
+        # own bag so the merge below can quota them (wave knowledge first, never truncated
+        # out by a verbose atlas row).
+        bags: dict[str, list] = {}
+        for bname, fn in (("wave", wave_rows), ("atlas", atlas), ("phantom", phantom),
+                          ("saved", saved), ("sigs", sigs), ("tries", tries),
+                          ("findings", findings), ("lease", lease)):
+            out = bags.setdefault(bname, [])
+            block(fn)
+    finally:
+        con.close()
+    quota = {"wave": 2, "atlas": 2, "phantom": 1, "saved": 1, "sigs": 1,
+             "tries": 1, "findings": 1, "lease": 1}
+    merged: list[dict] = []
+    for bname, q in quota.items():
+        for g in bags.get(bname, [])[:q]:
+            if g not in merged:
+                merged.append(g)
+    return merged[:limit]
+
+
+
+def residual_class(unit: str, source: str, compiler: str | None = None,
+                   flags: list[str] | None = None, post: str = "",
+                   limit: int = 12, diagnose: int = -1) -> dict:
+    """Classify a candidate's residual against retail: rename / insertion-cascade / color /
+    semantic, with the counts and the fix each class implies.
+
+    The question a wave actually asks after a low pct is WHICH LINE OF C to change and
+    whether the body is one edit away or a known allocator wall. Word diffs (unit_diff)
+    answer neither; this aligns the streams, names every residual, and folds the cascade
+    a single inserted/missing word causes (one 428-byte unit measured 31 word diffs but
+    had 2 real residuals - one extra `li` shifted the whole tail).
+    """
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    out = prepare_candidate(unit, source, compiler, flags, post)
+    if not out.get("built"):
+        return {"built": False, "error": (out.get("error") or "")[-1200:]}
+    res = _resid(Path(out["obj"]), Path(out["retail"]), limit,
+                 module=out["module"], unit=out["unit"], diagnose=diagnose)
+    asm = _asm_report(source, out["unit"])
+    res.update(built=True, unit=out["unit"], module=out["module"],
+               compiler=out["compiler"], flags=out["flags"], **asm)
+    if asm["asm_blocks"] and not asm["asm_allowed"]:
+        res["verdict"] = ("NOT ADMISSIBLE: source contains asm block(s) "
+                          f"{asm['asm_blocks']} - inline asm is transposed disassembly, not a "
+                          "reconstruction (the install faithfulness gate rejects it). Rewrite "
+                          "as real C. | " + (res.get("verdict") or ""))
+    return res
+
+
+def try_body(unit: str, variants: list, compilers: list[str] | None = None,
+             flags_sets: list[list[str]] | None = None, jobs: int = 8,
+             limit: int = 4, diagnose: int = -1) -> dict:
+    """Compile and classify MANY bodies in one call, sorted by pct.
+
+    Each variant: {"label": str, "src": path} or {"label": str, "text": inline C,
+    "suffix": "c"|"cp"}. Recipes default to the registered one; `compilers` /
+    `flags_sets` expand a grid. Returns per-(variant,recipe) pct, difference_count,
+    residual classes + verdict, and the first diverging words - so an agent explores
+    spelling space without writing files or looping unit_diff by hand.
+    """
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    retail = Path(M.unit_paths(module, name)["retail"])
+    store = M.WORK / "prototyping"
+    store.mkdir(parents=True, exist_ok=True)
+
+    # normalize variants -> (label, path)
+    vp = []
+    for i, v in enumerate(variants):
+        label = (v.get("label") if isinstance(v, dict) else None) or f"v{i}"
+        if isinstance(v, dict) and v.get("text"):
+            suffix = v.get("suffix", "c")
+            clean = re.sub(r"\W", "", label)
+            p = store / f"{name}-{clean}.{suffix}"
+            p.write_text(v["text"])
+            vp.append((label, str(p)))
+        else:
+            src = v.get("src") if isinstance(v, dict) else v
+            p = paths.input_path(src)
+            if not p.is_file():
+                vp.append((label, None))
+            else:
+                vp.append((label, str(p)))
+
+    comps = list(compilers) if compilers else [None]
+    fsets = [list(f) for f in flags_sets] if flags_sets else [None]
+
+    # The base for fixed/broke semantics is variant[0]: measure it explicitly so the full
+    # per-word map always exists, then ledger every other variant against it.
+    import handlers.permute as _P  # noqa: PLC0415
+    base_label, base_path = vp[0]
+    base_text = paths.input_path(base_path).read_text(errors="replace") if base_path else ""
+    base_hash = _P._hash(f"{module}:{name}", base_text)
+    base_res = _P._measure(f"{module}:{name}", base_path, comps[0], fsets[0]) if base_path else None
+    base_words = (base_res or {}).get("words", {})
+    texts = {}
+    for label, path in vp:
+        if path:
+            try:
+                texts[label] = paths.input_path(path).read_text(errors="replace")
+            except OSError:
+                pass
+    # shared cache: a body already measured by any permute_* call is never recompiled
+    cached = {}
+    try:
+        con = _P._connect()
+        for row in con.execute("SELECT * FROM permute_try WHERE unit=? AND base_hash=?",
+                               (f"{module}:{name}", base_hash)):
+            cached[(row["payload"], row["compiler"], row["flags"])] = dict(row)
+        con.close()
+    except Exception:  # noqa: BLE001
+        cached = {}
+
+    def run(item):
+        label, path = item
+        if path is None:
+            return {"label": label, "built": False, "error": "source missing"}
+        asm = _asm_report(path, name)
+        bad_asm = bool(asm["asm_blocks"]) and not asm["asm_allowed"]
+        rows = []
+        for comp in comps:
+            for fl in fsets:
+                key = (label, comp or "", " ".join(fl or []))
+                if key in cached:
+                    c = cached[key]
+                    rows.append({"label": label, "compiler": c["compiler"],
+                                 "flags": c["flags"], "built": True,
+                                 "pct": c["pct"], "difference_count": c["diff_count"],
+                                 "classes": {}, "verdict": c["verdict"],
+                                 "installable": bool(c["ok"]), "cached": True,
+                                 "fixed": json.loads(c["fixed_json"] or "[]"),
+                                 "broke": json.loads(c["broke_json"] or "[]"),
+                                 "asm_blocks": asm["asm_blocks"]})
+                    continue
+                out = prepare_candidate(f"{module}:{name}", path, comp, fl, "")
+                if not out.get("built"):
+                    rows.append({"label": label, "compiler": out.get("compiler"),
+                                 "flags": out.get("flags"), "built": False,
+                                 "error": (out.get("error") or "")[-500:], **asm})
+                    continue
+                # Diagnostics cost words x queries per TRIAL. `diagnose` caps the total:
+                # -1 keeps the legacy per-trial annotation, 0 strips it, N keeps it only for
+                # the N best trials (applied after the grid below).
+                r = _resid(Path(out["obj"]), retail, limit, module=module, unit=name,
+                           diagnose=(diagnose if diagnose != 0 else 0))
+                verdict = r["verdict"]
+                cpp = out.get("cpp_mode") or {}
+                missing = cpp.get("missing_exports") or []
+                if missing:
+                    verdict = ("does not define retail symbol(s) " + ", ".join(missing[:4])
+                               + " (mangled .cp definition: needs extern \"C\")"
+                               + (f" | {verdict}" if verdict else ""))
+                if bad_asm:
+                    verdict = ("NOT ADMISSIBLE: source contains asm block(s) "
+                               f"{asm['asm_blocks']} (transposed disassembly) | " + verdict)
+                rows.append({"label": label, "compiler": out["compiler"],
+                             "flags": out["flags"], "built": True,
+                             "pct": r["text_pct"], "difference_count": r["difference_count"],
+                             "classes": r["classes"], "verdict": verdict,
+                             "installable": r["installable"] and not bad_asm and not missing,
+                             "cpp_mode": cpp,
+                             "residues": r["residues"][:limit],
+                             "reloc_equal": r["relocations_equal"],
+                             "asm_blocks": asm["asm_blocks"],
+                             "_words": r["words"], "_ok": r["installable"],
+                             "_pct": r["text_pct"], "_dc": r["difference_count"]})
+        return rows
+
+    flat: list[dict] = []
+    # the base row (measured once) is the ledger baseline for fixed/broke
+    if base_res and base_res.get("built"):
+        flat.append({"label": base_label,
+                     "compiler": base_res["compiler"], "flags": base_res["flags"],
+                     "built": True, "pct": base_res["pct"],
+                     "difference_count": base_res["diff_count"],
+                     "classes": {}, "verdict": base_res["verdict"],
+                     "installable": base_res["ok"], "base": True,
+                     "cpp_mode": base_res.get("cpp_mode") or {},
+                     "_words": base_res["words"], "_ok": base_res["ok"],
+                     "_pct": base_res["pct"], "_dc": base_res["diff_count"]})
+    grid = vp[1:] if base_res and base_res.get("built") else vp
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 16))) as pool:
+        for res in pool.map(run, grid):
+            flat.extend(res if isinstance(res, list) else [res])
+
+    if diagnose == 0:
+        for row in flat:
+            for res in row.get("residues") or []:
+                res.pop("guesses", None)
+    elif diagnose > 0:
+        ranked = sorted((r for r in flat if r.get("built")),
+                        key=lambda r: -(r.get("pct") or 0))
+        keep = {id(r) for r in ranked[:diagnose]}
+        for row in flat:
+            if id(row) in keep:
+                continue
+            for res in row.get("residues") or []:
+                res.pop("guesses", None)
+
+    # every measured trial goes to the shared permutation ledger (permute_try/word/effect),
+    # so an idea tested here teaches permute_plan/for the next unit.
+    for row in flat:
+        words = row.pop("_words", None)
+        if words is None:
+            continue
+        try:
+            delta = _P.record_trial(
+                f"{module}:{name}", module, "body", base_hash, row["label"],
+                row.get("compiler"), row.get("flags"),
+                {"pct": row.get("pct"), "diff_count": row.get("difference_count"),
+                 "ok": bool(row.get("installable")), "verdict": row.get("verdict", ""),
+                 "words": words},
+                base_words, strategy=(row["label"].split(":", 1)[0]
+                                      if ":" in row["label"] else "body"),
+                scope=module, author="mcp:try_body",
+                base_text=base_text, winner_text=texts.get(row["label"]))
+            row.update({k: delta.get(k) for k in ("fixed", "broke", "promoted")})
+        except Exception as exc:  # noqa: BLE001 - a ledger write must not fail the trial
+            row["ledger_error"] = str(exc)[:200]
+    flat.sort(key=lambda r: (not r.get("installable"), -(r.get("pct") or 0)))
+    return {"unit": f"{module}:{name}", "variants": len(vp), "trials": len(flat),
+            "base_label": base_label,
+            "results": flat}
+
+
+def _parse_asm_lines(module: str, name: str) -> list[tuple[int, str]]:
+    """(vaddr, instruction-text) pairs from the retail split asm."""
+    import handlers.units as U  # noqa: PLC0415
+    path = M.unit_paths(module, name)["asm"]
+    rows = []
+    for line in path.read_text(errors="ignore").splitlines():
+        m = re.match(r"/\* ([0-9A-Fa-f]{8}) [0-9A-Fa-f]{8}\s+([0-9A-F ]+)\*/\s+(.*)", line)
+        if m:
+            rows.append((int(m.group(1), 16), m.group(3).strip()))
+    return rows
+
+
+def _callsites(rows: list[tuple[int, str]]) -> list[dict]:
+    """Every bl: target plus the register-assignments observed before it (arg patterns)."""
+    out = []
+    for idx, (va, ins) in enumerate(rows):
+        m = re.match(r"bl\s+(\S+)", ins)
+        if not m:
+            continue
+        args = {}
+        for k in range(max(0, idx - 14), idx):
+            va2, ins2 = rows[k]
+            mm = re.match(r"(mr|li|lis|addi|lfs|lfd|stw|lbz|lwz)\s+(f?r\d+)", ins2)
+            if not mm:
+                continue
+            reg = mm.group(2)
+            num = int(re.sub(r"\D", "", reg))
+            if reg.startswith("f"):
+                if 1 <= num <= 13:
+                    args[reg] = ins2  # keep the last text that writes each FP arg reg
+            elif 3 <= num <= 10 and not reg.startswith("f"):
+                args[reg] = ins2
+        out.append({"address": f"0x{va:08X}", "target": m.group(1), "arg_writes": args})
+    return out
+
+
+def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
+                   save_to: str = "") -> dict:
+    """The best stored candidate BODY(S) for a unit - finish a near miss instead of re-lifting.
+
+    `cand_store` saves every scored body under `w_cand_src` (content-addressed), but the only
+    access was a CLI. A lane that inherited "shape 95.8, one word" had to re-derive the body
+    from the disassembly. This returns the stored text with its recipe and score; pointing
+    `save_to` at a directory also writes `<unit>.<suffix>` there so it can be measured or
+    submitted directly.
+    """
+    import cand_store  # noqa: PLC0415
+    import sqlite3  # noqa: PLC0415
+    try:
+        rows = cand_store.get(unit, min_pct=min_pct, limit=limit)
+    except Exception as exc:  # noqa: BLE001 - a lookup failure must be visible, not fatal
+        return {"unit": unit, "error": f"candidate lookup failed: {exc}"}
+    out = []
+    written = []
+    for r in rows:
+        row = {"unit": r["unit"], "pct": r["pct"], "compiler": r["compiler"],
+               "flags": r["flags"].split() if isinstance(r["flags"], str) else r["flags"],
+               "suffix": r.get("suffix") or ".c", "sha1": r["sha1"], "src": r["src"]}
+        out.append(row)
+        if save_to:
+            d = Path(save_to)
+            if not d.is_absolute():
+                d = paths.ROOT / d
+            d.mkdir(parents=True, exist_ok=True)
+            name = r["unit"].replace(":", "_") + (r.get("suffix") or ".c")
+            (d / name).write_text(r["src"])
+            written.append(str(d / name))
+    result = {"unit": unit, "count": len(out), "candidates": out}
+    if written:
+        result["written"] = written
+    if not out:
+        # Say where the number came from when no body was stored: an old `attempt` row is
+        # still evidence of how close the unit got, even though it cannot give the text back.
+        try:
+            con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db")
+            con.row_factory = sqlite3.Row
+            try:
+                rec = cand_store.recorded(unit, conn=con, min_pct=min_pct)
+            finally:
+                con.close()
+            result["recorded"] = [dict(r) for r in rec[:limit]]
+        except Exception:  # noqa: BLE001
+            pass
+        result["note"] = ("no stored body for this unit; `recorded` shows scores/recipes from "
+                          "older tables that did not keep the source")
+    return result
+
+
+def body_skeleton(unit: str, include_asm: bool = False) -> dict:
+    """Turn one retail unit's asm into a fill-in-the-blanks C scaffolder.
+
+    Returns: the frame/slot map rendered as an ORDERED local-declaration list with
+    width-derived type suggestions (1=>s8/u8, 2=>s16/u16, 4=>s32/f32, 8=>f64, psq=>16-aligned),
+    the prologue arg-homes (`mr` chain), the call sites with the argument registers the
+    retail body actually writes, and the `@ha/@l` symbol externs. The transcription that
+    used to take a lane's first ten minutes becomes the fill-in step.
+    """
+    import handlers.units as U  # noqa: PLC0415
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    fmap = U.unit_frame(f"{module}:{name}")["retail"]
+    rows = _parse_asm_lines(module, name)
+    text = "\n".join(i for _, i in rows)
+
+    symbols = sorted(set(re.findall(r"\b(?:lbl|fn|jtbl)_[0-9A-Za-z_]+(?=@)", text)))
+    calls = _callsites(rows)
+
+    frame = fmap.get("frame_size") or 0
+    kind_notes = []
+    for s in fmap.get("slots", []):
+        off = int(s["off"], 16)
+        fp = any(r.startswith("f") for r in s["stores"] + s["loads"])
+        typ = {1: "u8/s8", 2: "u16/s16", 4: ("f32 or s32/u32" if not fp else "f32"),
+               8: "f64/pair"}.get(s["width"], "?")
+        where = ("LR save" if off == frame + 4 else
+                 "param spill (above frame)" if off >= frame else
+                 "callee-save window" if off in _savewin(fmap) else "local")
+        kind_notes.append({"off": s["off"], "type": typ, "kind": where,
+                           "stores": s["stores"], "loads": s["loads"]})
+
+    labels = [(va, i) for va, i in rows if i.endswith(":")]
+    back = [{"from": f"0x{va:08X}", "to": m.group(1)}
+            for va, i in rows if (m := re.match(r"(?:b|blt|bne|beq|bge|bgt|bdnz|bdz[^\s]*)\s+(\.L_[0-9A-Fa-f]+)", i))
+            and int(m.group(1)[3:], 16) < va]
+
+    skel = {
+        "unit": f"{module}:{name}", "frame_size": f"0x{frame:02X}" if frame else "0 (leaf)",
+        "slot_map": kind_notes,
+        "prologue_moves": fmap.get("reg_moves", [])[:12],
+        "save_windows": fmap.get("save_windows", []),
+        "calls": calls,
+        "symbol_externs": symbols,
+        "loops_backedges": back[:10],
+        "suggested_decl_order": [s["off"] for s in kind_notes
+                                 if s["kind"] in ("local", "callee-save window")],
+    }
+    if include_asm:
+        skel["asm"] = [{"address": f"0x{va:08X}", "instruction": ins} for va, ins in rows]
+    return skel
+
+
+def _savewin(fmap: dict) -> set[int]:
+    offs = set()
+    for w in fmap.get("save_windows", []):
+        base = int(w["base_off"], 16) if isinstance(w["base_off"], str) else w["base_off"]
+        for k in range(1, w["count"] + 1):
+            offs.add(base + 4 * k)
+    return offs
+
+
+def _owner_index() -> dict:
+    """symbol -> (module, unit, section): scan retail objects' nm tables once, persist."""
+    cache = paths.ROOT / "scratch" / "data" / "symbol_owner.json"
+    objs = sorted((paths.ROOT / "build" / "GF7E01" / "obj").glob("*.o"))
+    for mod_dir in (paths.ROOT / "build" / "GF7E01").glob("*/obj"):
+        objs += sorted(mod_dir.glob("*.o"))
+    stamp = len(objs)
+    if cache.is_file():
+        try:
+            data = json.loads(cache.read_text())
+            if data.get("stamp") == stamp:
+                return data["map"]
+        except Exception:
+            pass
+    nm = str(M.BIN / "powerpc-eabi-nm")
+
+    def scan(o: Path):
+        module = "main" if o.parent.parent.name == "GF7E01" else o.parent.parent.name
+        rows = []
+        out = M.run([nm, "--defined-only", "--format=posix", str(o)]).stdout
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[1] in ("D", "B", "R", "T", "W", "d", "b", "r"):
+                rows.append((parts[0], module, o.stem, parts[1]))
+        return rows
+
+    idx = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+        for rows in pool.map(scan, objs):
+            for sym, module, unit, t in rows:
+                idx.setdefault(sym, [module, unit, t])
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"stamp": stamp, "map": idx}))
+    return idx
+
+
+_FORMATS = {"u8": (">B", 1), "s8": (">b", 1), "u16": (">H", 2), "s16": (">h", 2),
+            "u32": (">I", 4), "s32": (">i", 4), "f32": (">f", 4), "f64": (">d", 8)}
+
+
+def data_peek(unit: str | None = None, symbol: str | None = None,
+              section: str | None = None, offset: int | None = None,
+              fmt: str = "u32", count: int = 8) -> dict:
+    """Read retail data bytes: literals and pool constants without opening objects by hand.
+
+    Either name a symbol (owner found via the retail nm index, address from
+    config/GF7E01/symbols.txt) or give unit+section+offset. Decodes fmt per count
+    (u8/s8/u16/s16/u32/s32/f32/f64). Also lists which installed sources already name
+    the symbol - free type/usage evidence.
+    """
+    out: dict = {}
+    if symbol:
+        syms = {}
+        txt = (paths.ROOT / "config" / "GF7E01" / "symbols.txt").read_text(errors="ignore")
+        for line in txt.splitlines():
+            m = re.match(r"(\S+) = (\.?\w+):0x([0-9A-Fa-f]+);\s*//[^;]*size:0x([0-9A-Fa-f]+)", line)
+            if m:
+                syms[m.group(1)] = (m.group(2), int(m.group(3), 16), int(m.group(4), 16))
+        if symbol not in syms:
+            # REL-module symbols live per-module in the single symbols.txt as `.rel`
+            # objects (module prefix in the name) or under m<n>/subfolders. Search the
+            # whole config tree before declaring the symbol unknown.
+            for extra in sorted((paths.ROOT / "config" / "GF7E01").rglob("symbols*.txt")):
+                if extra.name == "symbols.txt":
+                    continue
+                for line in extra.read_text(errors="ignore").splitlines():
+                    m = re.match(r"(\S+) = (\.?\w+):0x([0-9A-Fa-f]+);\s*//[^;]*size:0x([0-9A-Fa-f]+)", line)
+                    if m and m.group(1) == symbol:
+                        syms[symbol] = (m.group(2), int(m.group(3), 16), int(m.group(4), 16))
+                        break
+                if symbol in syms:
+                    break
+        if symbol not in syms:
+            return {"error": f"symbol {symbol} not found under config/GF7E01/*/symbols.txt"}
+        sec, addr, size = syms[symbol]
+        out["symbol"], out["section"], out["address"] = symbol, sec, f"0x{addr:08X}"
+        out["size"] = f"0x{size:X}"
+        owner = _owner_index().get(symbol)
+        if owner:
+            out["owner_unit"] = f"{owner[0]}:{owner[1]}"
+            unit = unit or out["owner_unit"]
+    if not unit:
+        return {**out, "error": "need unit (or a symbol whose owner resolves)"}
+    resolved = paths.resolve_unit(unit)
+    obj = M.unit_paths(resolved["module"], resolved["unit"])["retail"]
+    secs = M.section_bytes(obj)
+    if section is None and symbol:
+        sec_norm = sec if sec.startswith(".") else "." + sec
+        section = sec_norm if sec_norm in secs else (sec if sec in secs else None)
+    if not section or section not in secs:
+        return {**out, "unit": unit, "sections": sorted(secs),
+                "error": f"section {section} not in {unit}'s object"}
+    data = secs[section]
+    if offset is not None:
+        base = offset
+    elif symbol and addr <= len(data):
+        base = addr            # REL symbol addresses are section-relative
+    else:
+        return {**out, "unit": unit, "section": section,
+                "error": "address is absolute or beyond this section; pass offset= "
+                         "(section-relative offset) to read it"}
+    vals = []
+    code, w = _FORMATS[fmt]
+    for i in range(count):
+        o = base + i * w
+        if o + w <= len(data):
+            vals.append(struct.unpack(code, data[o:o + w])[0])
+    out.update({"unit": unit, "section": section, "offset": hex(base), "fmt": fmt,
+                "values": vals})
+    if symbol:
+        refs = []
+        for src in (paths.ROOT / "src" / "GF7E01").rglob("*"):
+            if src.suffix in (".c", ".cp", ".cpp", ".h") and src.is_file():
+                try:
+                    for n, line in enumerate(src.read_text(errors="ignore").splitlines()):
+                        if symbol in line and ("extern" in line or "=" in line or "(" in line):
+                            refs.append(f"{paths.relative(src)}:{n + 1}: {line.strip()[:120]}")
+                            if len(refs) >= 5:
+                                break
+                except OSError:
+                    continue
+            if len(refs) >= 5:
+                break
+        out["referenced_by"] = refs
+    return out
+
+
+def callee_signature(unit: str, target: str | None = None, max_each: int = 4) -> dict:
+    """How retail CALLS something - the m8:fn_11_AFE8 lever, made mechanical.
+
+    A 'register-color tie' is often a dropped call argument: the retail callee reads a
+    register the candidate never sets. This lists each bl target's argument-register
+    writes at every call site, plus how installed sibling sources DECLARE that target
+    (their extern lines, verbatim, with file:line) - the exact two facts needed to fix
+    a callee signature without hand-grepping.
+    """
+    import handlers.units as U  # noqa: PLC0415
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    rows = _parse_asm_lines(module, name)
+    calls = _callsites(rows)
+    if target:
+        calls = [c for c in calls if c["target"] == target]
+    seen: dict[str, list] = {}
+    for c in calls:
+        seen.setdefault(c["target"], []).append(c)
+    out_targets = []
+    for tgt, cs in seen.items():
+        decls = _find_decls(tgt)
+        out_targets.append({"target": tgt, "callsites": cs[:max_each],
+                            "declarations": decls})
+    return {"unit": f"{module}:{name}", "targets": out_targets}
+
+
+def _find_decls(symbol: str) -> list[str]:
+    hits = []
+    pat = re.compile(r"\b" + re.escape(symbol) + r"\b")
+    for src in (paths.ROOT / "src" / "GF7E01").rglob("*"):
+        if src.suffix not in (".c", ".cp", ".h") or not src.is_file():
+            continue
+        try:
+            for n, line in enumerate(src.read_text(errors="ignore").splitlines()):
+                if pat.search(line) and "extern" in line:
+                    hits.append(f"{paths.relative(src)}:{n + 1}: {line.strip()[:160]}")
+                    if len(hits) >= 4:
+                        return hits
+        except OSError:
+            continue
+    return hits
+
+
+def region_diff(unit: str, source: str, offset: int, compiler: str | None = None,
+                flags: list[str] | None = None, post: str = "", window: int = 8,
+                diagnose: int = -1) -> dict:
+    """Side-by-side listings around one offset - zoom into a residual without re-reading files."""
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    import insn_diff as ID  # noqa: PLC0415
+    out = prepare_candidate(unit, source, compiler, flags, post)
+    if not out.get("built"):
+        return {"built": False, "error": (out.get("error") or "")[-1200:]}
+    ia = ID.instructions(Path(out["obj"]))
+    ib = ID.instructions(Path(out["retail"]))
+    idx0 = int(offset) // 4
+    lo, hi = max(0, idx0 - window), min(max(len(ia), len(ib)), idx0 + window + 1)
+    rows = [{"off": f"0x{k * 4:03X}", "retail": ib[k] if k < len(ib) else "",
+             "candidate": ia[k] if k < len(ia) else "",
+             "same": (k < len(ia) and k < len(ib) and ia[k] == ib[k])}
+            for k in range(lo, hi)]
+    import handlers.diagnose as DG  # noqa: PLC0415
+    for row in rows:
+        if not row["same"]:
+            row["class"] = _classify_pair(row["candidate"], row["retail"]) or "semantic"
+    DG.annotate([r for r in rows if not r["same"]], out["module"], out["unit"],
+                budget=diagnose, skip=())
+    return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
+            "window": window, "rows": rows, "cpp_mode": out.get("cpp_mode") or {},
+            "guesses_caveat": GUESS_CAVEAT}
+
+
+def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
+                   rewrite: bool = True) -> dict:
+    """Harvest a wave dir after a crash: score every source, write the passing manifest.
+
+    A lane that dies mid-grind leaves .c/.cp files on disk and no manifest - the harvest
+    cost was a full agent session. This makes it one call: for each source whose file
+    stem names a real unit, run THE BAR (`unit_sections`, registered recipe + post chain +
+    live status), and (re)write `manifest.json` with the verified rows only.
+    """
+    import handlers.units as U  # noqa: PLC0415
+    import handlers.lanes as L  # noqa: PLC0415
+    from handlers.lanes import resolve_recipe  # noqa: PLC0415
+    import sqlite3  # noqa: PLC0415
+    p = Path(directory)
+    if not p.is_absolute():
+        p = paths.ROOT / p
+    files = sorted({p for p in p.rglob("*.c")} | {p for p in p.rglob("*.cp")}
+                   | {p for p in p.rglob("*.cpp")})
+    db = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db")
+    # sqlite connections are thread-bound; a shared connection across the pool raises
+    # ProgrammingError from every worker except the creator. Read the unit rows once.
+    unit_rows: dict[str, list[tuple]] = {}
+    for mod, name, status in db.execute("SELECT module, name, status FROM unit"):
+        unit_rows.setdefault(name, []).append((mod, name, status))
+    db.close()
+
+    def check(src: Path):
+        stem = src.stem
+        # a crashed lane names variants fn_8_37AC_b.cp / fn_8_93B4_v3.c: strip the trailing
+        # variant tag and retry, so harvest covers the winning spellings too.
+        cands = [stem, re.sub(r"_(?:v?\d+|[a-z]+)$", "", stem)]
+        rows = []
+        for c in cands:
+            rows = unit_rows.get(c, [])
+            if rows:
+                break
+        if module:
+            rows = [r for r in rows if r[0] == module]
+        if not rows:
+            return {"src": str(src), "skipped": "stem matches no unit"}
+        if len(rows) > 1:
+            return {"src": str(src), "skipped": f"ambiguous {rows[:3]}"}
+        mod, name, status = rows[0]
+        if status == "matched":
+            return {"src": str(src), "unit": f"{mod}:{name}", "skipped": "already matched"}
+        # A .c body that only C++ can parse fails a C compile with a message that says nothing
+        # about the real problem. The harvest rewrites such a body to the .cp spelling the unit
+        # must ship as, and points the manifest at that file - otherwise it would "fail" here
+        # for a parse reason and never be measured at all.
+        src_used = src
+        converted = None
+        try:
+            need, _why = L.cpp_required(mod, name, src)
+            if need:
+                cp = src.with_suffix(".cp")
+                text = src.read_text(errors="replace")
+                if not cp.is_file() or cp.read_text(errors="replace") != text:
+                    cp.write_text(text)
+                src_used, converted = cp, paths.relative(cp)
+        except Exception:  # noqa: BLE001 - conversion must not hide the measurement
+            pass
+        # Fail fast on inline asm: a byte-exact body that is a transpiled disassembly is not a
+        # reconstruction. The installer + faithful gate use the same reader (faithful.find_asm),
+        # so a source rejected here would also be rejected there - just later.
+        asm = _asm_report(src_used, name)
+        if asm["asm_blocks"] and not asm["asm_allowed"]:
+            return {"src": str(src_used), "unit": f"{mod}:{name}", "pass": False,
+                    "verdict": f"inline asm block(s) {asm['asm_blocks']}: transposed "
+                               f"disassembly, not a reconstruction",
+                    "asm_blocks": asm["asm_blocks"], "converted": converted}
+        r = U.unit_sections(f"{mod}:{name}", str(src_used))
+        comp, flags = resolve_recipe(mod, name, None, None)
+        cpp = r.get("cpp_mode") or {}
+        return {"src": str(src_used), "unit": f"{mod}:{name}", "pass": bool(r.get("ok")),
+                "pct": r.get("pct"), "verdict": r.get("verdict"),
+                "compiler": comp, "flags": flags, "built": r.get("built", True),
+                "converted": converted, "cpp_mode": cpp,
+                "error": (r.get("error") or "")[-300:]}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 12))) as pool:
+        results = list(pool.map(check, files))
+    passed = [r for r in results if r.get("pass")]
+    # one row per unit, keeping the best pct (variant files like <unit>_v2.cp are common
+    # after a permuter run; two rows for one unit would install the same unit twice).
+    best: dict[str, dict] = {}
+    for r in passed:
+        u = r["unit"]
+        if u not in best or (r.get("pct") or 0) > (best[u].get("pct") or 0):
+            best[u] = r
+    passed = list(best.values())
+    if rewrite:
+        existing = (p / "manifest.json").is_file()
+        existing_rows = 0
+        if existing:
+            try:
+                existing_rows = len(json.loads((p / "manifest.json").read_text()))
+            except (OSError, ValueError):
+                existing_rows = 0
+        # Never clobber a populated manifest with an empty harvest: a lane's manifest is its
+        # only durable claim list, and a recursive/partial scan that finds nothing is not
+        # evidence that the earlier claims were wrong.
+        if not passed and existing_rows:
+            return {"directory": str(p), "sources": len(files), "passed": 0,
+                    "manifest": None,
+                    "note": (f"kept the existing manifest ({existing_rows} rows): this scan "
+                             f"passed nothing, which is not evidence the claims are false"),
+                    "results": results}
+        manifest = [{"unit": r["unit"], "src": paths.relative(Path(r["src"])),
+                     "compiler": r["compiler"], "flags": list(r["flags"]),
+                     "notes": "manifest_check harvest: unit_sections ok"} for r in passed]
+        (p / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    return {"directory": str(p), "sources": len(files), "passed": len(passed),
+            "manifest": (paths.relative(p / "manifest.json") if rewrite and passed else None),
+            "results": [{k: r.get(k) for k in
+                         ("unit", "src", "pass", "pct", "verdict", "skipped", "error")
+                         if r.get(k) is not None} for r in results]}

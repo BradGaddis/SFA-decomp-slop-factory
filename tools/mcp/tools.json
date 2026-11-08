@@ -649,7 +649,7 @@
    "impl": "handlers.units:unit_diff",
    "side_effect": "compute",
    "timeout_s": 300,
-   "description": "Instruction-level blame for one source against its retail object: builds with the unit's registered compiler/flags, applies the unit's post steps, then prints the first N diverging words with both sides' instructions, the text percentage and the relocation deltas. Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections.",
+   "description": "Instruction-level blame for one source against its retail object: builds with the unit's registered compiler/flags, applies the unit's post steps, then prints the first N diverging words with both sides' instructions, the text percentage and the relocation deltas. Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections. Optional `diagnose` budget for per-word database recalls: -1 = every displayed residue (legacy), 0 = off, N = the first N structural residues (register-only skipped). Recalls are wall-atlas notes, phantom-argument audits, saved-register pops, past attempts, findings and live claims - guesses, not proof.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -673,6 +673,9 @@
       "description": "A manifest's post command to run instead of the registered chain."
      },
      "limit": {
+      "type": "integer"
+     },
+     "diagnose": {
       "type": "integer"
      }
     },
@@ -1235,7 +1238,7 @@
    "impl": "handlers.prototyping:residual_class",
    "side_effect": "compute",
    "timeout_s": 300,
-   "description": "Classify a candidate body's residual against retail: sequence-align the two streams and name every difference - register-home (permute declarations), color-conflict (allocator tiebreak), extra-word/missing-word (and how many positional diffs are just the cascade from that ONE word), displacement, semantic. Returns counts, per-residue rows with both instructions, and a verdict line saying which fix class to pursue. The question after a low pct is WHICH LINE OF C to change and whether you are one edit from green or at a known wall - word diffs answer neither. residual_class {unit, source, compiler?, flags?, post?, limit?} Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections.",
+   "description": "Classify a candidate body's residual against retail: sequence-align the two streams and name every difference - register-home (permute declarations), color-conflict (allocator tiebreak), extra-word/missing-word (and how many positional diffs are just the cascade from that ONE word), displacement, semantic. Returns counts, per-residue rows with both instructions, and a verdict line saying which fix class to pursue. The question after a low pct is WHICH LINE OF C to change and whether you are one edit from green or at a known wall - word diffs answer neither. residual_class {unit, source, compiler?, flags?, post?, limit?} Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections. Optional `diagnose` budget for per-word database recalls: -1 = every displayed residue (legacy), 0 = off, N = the first N structural residues (register-only skipped). Recalls are wall-atlas notes, phantom-argument audits, saved-register pops, past attempts, findings and live claims - guesses, not proof.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1259,6 +1262,9 @@
      },
      "limit": {
       "type": "integer"
+     },
+     "diagnose": {
+      "type": "integer"
      }
     },
     "required": [
@@ -1273,7 +1279,7 @@
    "impl": "handlers.prototyping:try_body",
    "side_effect": "compute",
    "timeout_s": 900,
-   "description": "Compile and classify MANY candidate bodies for one unit in a single call, parallel over the lane pool, sorted by pct. variants: [{label, src: path} or {label, text: inline C/C++, suffix: 'c' or 'cp'}]; optional compilers and flags_sets expand a recipe grid (default: the registered recipe). Each trial returns pct, difference_count, residual classes + verdict, first diverging words. Use it as the inner loop: explore 10 spelling variants of a prologue in one call instead of ten file+unit_diff round trips. try_body {unit, variants, compilers?, flags_sets?, jobs?, limit?} Each trial's residues carry the same per-word database guesses as residual_class (recalled from project.db history; guesses, not proof - verify with unit_sections). EVERY trial is written to the shared permutation ledger (permute_try/permute_word/permute_effect) with kind=body and strategy=your label, so an idea tested here teaches permute_plan's must_try for the next unit; payloads already measured by any permute_* call are served from cache instead of recompiled, and a passing single-line variant is auto-promoted into the strategy pool. variant[0] is the fixed/broke baseline. Each row carries cpp_mode; a candidate that does not define retail's symbol (mangled .cp definition) is installable=false with the linkage fix in the verdict.",
+   "description": "Compile and classify MANY candidate bodies for one unit in a single call, parallel over the lane pool, sorted by pct. variants: [{label, src: path} or {label, text: inline C/C++, suffix: 'c' or 'cp'}]; optional compilers and flags_sets expand a recipe grid (default: the registered recipe). Each trial returns pct, difference_count, residual classes + verdict, first diverging words. Use it as the inner loop: explore 10 spelling variants of a prologue in one call instead of ten file+unit_diff round trips. try_body {unit, variants, compilers?, flags_sets?, jobs?, limit?} Each trial's residues carry the same per-word database guesses as residual_class (recalled from project.db history; guesses, not proof - verify with unit_sections). EVERY trial is written to the shared permutation ledger (permute_try/permute_word/permute_effect) with kind=body and strategy=your label, so an idea tested here teaches permute_plan's must_try for the next unit; payloads already measured by any permute_* call are served from cache instead of recompiled, and a passing single-line variant is auto-promoted into the strategy pool. variant[0] is the fixed/broke baseline. Each row carries cpp_mode; a candidate that does not define retail's symbol (mangled .cp definition) is installable=false with the linkage fix in the verdict. Optional `diagnose` budget for per-word database recalls: -1 = every displayed residue (legacy), 0 = off, N = the first N structural residues (register-only skipped). Recalls are wall-atlas notes, phantom-argument audits, saved-register pops, past attempts, findings and live claims - guesses, not proof. For try_body the budget is TOTAL: -1 annotates every trial (legacy), 0 strips, N keeps recalls only on the N best trials.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1321,6 +1327,9 @@
       "type": "integer"
      },
      "limit": {
+      "type": "integer"
+     },
+     "diagnose": {
       "type": "integer"
      }
     },
@@ -1424,7 +1433,7 @@
    "impl": "handlers.prototyping:region_diff",
    "side_effect": "compute",
    "timeout_s": 300,
-   "description": "Zoom into one residual: compiles the candidate and shows retail and candidate instruction streams side-by-side for +/- window words around a byte offset, each row marked same/differ. Faster than re-reading the whole .s when iterating on a known residual address. Differing rows include their class and per-word database guesses. Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections. Returns cpp_mode so a residual measured from a .c body with C++ syntax (auto-converted to .cp) is not misread.",
+   "description": "Zoom into one residual: compiles the candidate and shows retail and candidate instruction streams side-by-side for +/- window words around a byte offset, each row marked same/differ. Faster than re-reading the whole .s when iterating on a known residual address. Differing rows include their class and per-word database guesses. Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections. Returns cpp_mode so a residual measured from a .c body with C++ syntax (auto-converted to .cp) is not misread. Optional `diagnose` budget for per-word database recalls: -1 = every displayed residue (legacy), 0 = off, N = the first N structural residues (register-only skipped). Recalls are wall-atlas notes, phantom-argument audits, saved-register pops, past attempts, findings and live claims - guesses, not proof.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1450,6 +1459,9 @@
       "type": "string"
      },
      "window": {
+      "type": "integer"
+     },
+     "diagnose": {
       "type": "integer"
      }
     },
@@ -2803,6 +2815,47 @@
      }
     },
     "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "diff_report",
+   "impl": "handlers.protofast:diff_report",
+   "side_effect": "compute",
+   "timeout_s": 180,
+   "description": "One call for the three questions a residual raises - class, fixer, history. Compiles ONCE and returns classes (sequence-aligned, cascades folded), the verdict, per-word residues with `guesses`, and per-word fixer proposals (mr_addi/zero_copy/mul2/sched_swap/del_word/stw_addr/...) plus .text size. Replaces the probe -> residual_class -> word_repair_propose -> region_diff chain. `diagnose` is a budget: -1 all displayed, 0 off, N first N structural residues.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "diagnose": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
     "additionalProperties": false
    }
   }
