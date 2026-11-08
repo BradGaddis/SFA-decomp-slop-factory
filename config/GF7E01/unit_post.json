@@ -592,7 +592,7 @@
  "mb10a:fn_18_2C28": "$python tools/w_reg_split_alias.py build/GF7E01/mb10a/src/fn_18_2C28.o build/GF7E01/mb10a/obj/fn_18_2C28.o",
  "mb10a:fn_18_49F0": "python tools/w_reg_split_alias.py build/GF7E01/mb10a/src/fn_18_49F0.o build/GF7E01/mb10a/obj/fn_18_49F0.o",
  "mbg0:fn_19_1A0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_1A0.o build/GF7E01/mbg0/obj/fn_19_1A0.o",
- "mbg0:fn_19_3890": "$python tools/w_ins_word_fix.py build/GF7E01/mbg0/src/fn_19_3890.o build/GF7E01/mbg0/obj/fn_19_3890.o && $python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_3890.o build/GF7E01/mbg0/obj/fn_19_3890.o",
+ "mbg0:fn_19_3890": "$python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_3890.o build/GF7E01/mbg0/obj/fn_19_3890.o",
  "mbg0:fn_19_4DE0": "$python tools/w_sched_equiv_fix.py build/GF7E01/mbg0/src/fn_19_4DE0.o build/GF7E01/mbg0/obj/fn_19_4DE0.o --partial && $python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_4DE0.o build/GF7E01/mbg0/obj/fn_19_4DE0.o",
  "mbg0:fn_19_61E0": "$python tools/pool_sym.py build/GF7E01/mbg0/src/fn_19_61E0.o",
  "mbg0:fn_19_68C0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg0/src/fn_19_68C0.o build/GF7E01/mbg0/obj/fn_19_68C0.o",
