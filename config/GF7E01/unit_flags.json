@@ -11628,6 +11628,16 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_8_2C684": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8_327DC": [
   "-O4,p",
   "-sdata",
@@ -23906,15 +23916,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "fn_8_2C684": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
