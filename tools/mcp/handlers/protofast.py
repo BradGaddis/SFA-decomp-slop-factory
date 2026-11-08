@@ -629,7 +629,7 @@ def lane_claims(lane: str | None = None) -> dict:
 
 # ---------------------------------------------------------------- manifest_lint
 
-KNOWN_BAD = {"main:fn_8019557C", "main:auto_03_801ED3EC_text"}
+KNOWN_BAD = {"main:auto_03_801ED3EC_text"}
 
 
 def manifest_lint(manifest: str, lane: str | None = None) -> dict:
