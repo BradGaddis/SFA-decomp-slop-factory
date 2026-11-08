@@ -88,7 +88,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--all", action="store_true",
                     help="also list dirty units that are not matched")
+    ap.add_argument("--ignore", default="",
+                    help="comma-separated units that the caller is about to replace; a dirty "
+                         "edge for one of them is not a blocker (the pending batch rewrites it)")
     a = ap.parse_args(argv)
+    ignore = {u.strip() for u in a.ignore.split(",") if u.strip()}
 
     try:
         planned = _planned()
@@ -97,6 +101,8 @@ def main(argv: list[str]) -> int:
         return 2
     matched = _matched()
     dirty_matched = sorted({f"{m}:{n}" for m, n in planned} & matched)
+    excused = sorted(set(dirty_matched) & ignore)
+    dirty_matched = [u for u in dirty_matched if u not in ignore]
     dirty_other = sorted({f"{m}:{n}" for m, n in planned} - matched)
 
     if not a.quiet:
@@ -104,6 +110,8 @@ def main(argv: list[str]) -> int:
               f"({len(matched)} units matched)")
         for u in dirty_matched:
             print(f"  DIRTY MATCHED {u} - its source no longer reproduces its object")
+        for u in excused:
+            print(f"  dirty but queued for replacement (not a blocker): {u}")
         if a.all:
             for u in dirty_other:
                 print(f"  dirty (unmatched) {u}")

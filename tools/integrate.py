@@ -748,10 +748,26 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
                   f"{', '.join(reaped['released'][:6])}", flush=True)
     except Exception as exc:  # noqa: BLE001 - reaping must never block a drain
         print(f"  lane_reap skipped: {type(exc).__name__}: {exc}", flush=True)
-    bc = subprocess.run([sys.executable, "tools/build_check.py", "--quiet"],
+    # A dirty MATCHED unit blocks the drain - except when the pending queue is about to
+    # replace that very unit: its source is the broken one the batch fixes. Without this,
+    # a unit whose source was corrupted by an earlier experiment cannot be repaired by
+    # installing the correct body, because the check that exists to protect it refuses first.
+    pending_units: set[str] = set()
+    for entry in pending():
+        try:
+            data = json.loads(entry.read_text())
+        except (OSError, ValueError):
+            continue
+        rows = data if isinstance(data, list) else (data.get("units") or [])
+        for row in rows:
+            if isinstance(row, dict) and row.get("unit"):
+                pending_units.add(row["unit"])
+    bc = subprocess.run([sys.executable, "tools/build_check.py", "--quiet",
+                         "--ignore", ",".join(sorted(u for u in pending_units if u))],
                         cwd=ROOT, capture_output=True, text=True)
     if bc.returncode != 0:
-        detail = subprocess.run([sys.executable, "tools/build_check.py"],
+        detail = subprocess.run([sys.executable, "tools/build_check.py",
+                                 "--ignore", ",".join(sorted(u for u in pending_units if u))],
                                 cwd=ROOT, capture_output=True, text=True)
         for line in (detail.stdout or "").splitlines():
             print("  " + line, flush=True)
