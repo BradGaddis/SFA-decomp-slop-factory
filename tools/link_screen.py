@@ -111,9 +111,28 @@ def screen_entries(rows: list[dict], clean_path: Path | None = None,
     without an image-hash proof.
     """
     lock = _take_build_lock() if take_lock else None
+    # A killed screen used to leave staged sources and registered recipes behind: db sync then
+    # saw a green build that included them and marked units matched that never went through a
+    # drain. Convert the fatal signals into exceptions so the cleanup in _screen_entries runs.
+    import signal
+
+    def _stop(signum, frame):  # noqa: ARG001
+        raise SystemExit(128 + signum)
+
+    previous = {}
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        try:
+            previous[sig] = signal.signal(sig, _stop)
+        except (ValueError, OSError):
+            pass
     try:
         return _screen_entries(rows, clean_path, together)
     finally:
+        for sig, handler in previous.items():
+            try:
+                signal.signal(sig, handler)
+            except (ValueError, OSError):
+                pass
         if lock is not None:
             lock.unlink(missing_ok=True)
 
@@ -171,6 +190,32 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         if src.is_file():
             shutil.copy2(src, conf_backup / name)
             conf_stamps[name] = src.stat().st_mtime_ns
+
+    # A killed screen must not leave staged sources and registered recipes behind: db sync
+    # then sees a green build that includes them and marks units matched that never went
+    # through a drain. atexit runs on SystemExit/SIGTERM-as-SystemExit as well as normal exit.
+    import atexit
+    _state = {"cleaned": False}
+
+    def _emergency_cleanup() -> None:
+        if _state["cleaned"]:
+            return
+        for e in rows:
+            module, name = _unit_from(e)
+            try:
+                for stale in (in_tree(module, name, ".c"), in_tree(module, name, ".cp")):
+                    stale.unlink(missing_ok=True)
+            except OSError:
+                pass
+        for name in conf_files:
+            bak = conf_backup / name
+            if bak.is_file():
+                try:
+                    shutil.copy2(bak, conf / name)
+                except OSError:
+                    pass
+
+    atexit.register(_emergency_cleanup)
 
     # An installed unit is already in the tree and already link-proven; removing its source
     # to "screen" it deletes committed work (12 matched units lost their sources this way).
@@ -293,6 +338,7 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
             continue
         shutil.copy2(bak, dst)
 
+    _state["cleaned"] = True
     print(f"link_screen: {len(safe)}/{len(rows)} link-safe")
     for r in results:
         if not r.get("safe"):
