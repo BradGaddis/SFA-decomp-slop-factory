@@ -203,7 +203,14 @@ def merge() -> tuple[list[dict], list[dict], dict[str, list[str]]]:
     # fresh submission can lose to a stale entry measured with the wrong flags. The manifest name
     # carries a second-resolution timestamp, so it is a reliable tie-break.
     for path in sorted(pending(), key=lambda p: (p.stat().st_mtime, p.name)):
-        for e in _valid(json.loads(path.read_text())):
+        try:
+            entries = _valid(json.loads(path.read_text()))
+        except (OSError, ValueError):
+            # A second drain (or the operator) can file/rename a pending file between the glob
+            # and the read; a vanished manifest is not a broken one. Measured: two drains
+            # started seconds apart, one crashed with FileNotFoundError on the other's file.
+            continue
+        for e in entries:
             key = (e.get("module", "main"), e["unit"])
             tag = f"{path.name}:{e.get('src')}"
             provenance.setdefault(e["unit"], []).append(tag)
@@ -843,7 +850,11 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
             # Keep a manifest for exactly the units that did not install, so the next drain
             # retries the remainder instead of the whole submission, and keep the original in
             # `partial/` as the record of what the wave actually submitted.
-            remain = [e for e in json.loads(path.read_text())
+            try:
+                rows_here = json.loads(path.read_text())
+            except (OSError, ValueError):
+                continue
+            remain = [e for e in rows_here
                       if canonical_unit_key(e["unit"], e.get("module")) not in hit
                       and canonical_unit_key(e["unit"], e.get("module")) not in matched
                       and (not known or canonical_unit_key(e["unit"], e.get("module")) in known)]
