@@ -135,12 +135,45 @@ def _materialise_text(unit: str, text: str) -> Path:
     return p
 
 
+def _word_guesses(module: str, name: str, obj: Path, retail: Path,
+                  limit: int) -> list[dict]:
+    """Per-word database recalls for the first `limit` STRUCTURAL differences.
+
+    This is the same `_diagnose` the per-word tools use (wall atlas, phantom arguments,
+    saved-register pops, past attempts, findings, live claims). It is attached AFTER the probe
+    cache lookup and never cached: the DB changes while the body does not.
+    """
+    import insn_diff as ID  # noqa: PLC0415
+    try:
+        import handlers.prototyping as PT  # noqa: PLC0415
+    except Exception:  # noqa: BLE001 - diagnostics are optional, the probe is not
+        return []
+    try:
+        d = ID.diff(Path(obj), Path(retail), limit=100000)
+    except Exception:  # noqa: BLE001
+        return []
+    out: list[dict] = []
+    for row in d.get("first_differences") or []:
+        if len(out) >= limit:
+            break
+        r = (row.get("retail") or "").strip()
+        c = (row.get("candidate") or "").strip()
+        cls = _classify_pair(c, r)
+        if cls == "register":
+            continue  # colouring: reg_split's job, no history worth recalling per word
+        off = int(str(row.get("offset") or "0x0"), 16)
+        out.append({"off": row.get("offset"), "retail": r, "candidate": c, "class": cls,
+                    "guesses": PT._diagnose(module, name, cls, off, r, c, limit=2)})
+    return out
+
+
 def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                use_cache: bool) -> dict:
     label = v.get("label") or "v"
     comp = v.get("compiler", defaults.get("compiler"))
     fl = v.get("flags", defaults.get("flags"))
     po = v.get("post", defaults.get("post"))
+    diagnose = int(v.get("diagnose", defaults.get("diagnose") or 0) or 0)
     body = v.get("text")
     if body is None:
         raw_src = v.get("src") or defaults.get("src")
@@ -157,7 +190,14 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         f"{unit}|{body}|{comp}|{json.dumps(fl)}|{po}".encode()).hexdigest()
     cached = _cache_get(unit, key) if use_cache else None
     if cached is not None:
-        return {**cached, "label": label, "cached": True}
+        hit = {k2: v2 for k2, v2 in cached.items() if not k2.startswith("_")}
+        hit.update(label=label, cached=True)
+        if diagnose > 0 and hit.get("built"):
+            obj_p, ret_p = cached.get("_obj"), cached.get("_retail")
+            if obj_p and ret_p:
+                hit["word_guesses"] = _word_guesses(module, name, Path(obj_p),
+                                                    Path(ret_p), diagnose)
+        return hit
     out = L.prepare_candidate(unit, str(path), comp, fl, po or "")
     if not out.get("built"):
         return {"label": label, "built": False, "error": (out.get("error") or "")[-600:]}
@@ -187,7 +227,11 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                     and not (cpp.get("missing_exports") or []),
         "post_ok": out.get("post_ok"),
     }
-    _cache_put(unit, key, {k2: row[k2] for k2 in row if k2 != "label"})
+    _cache_put(unit, key, {k2: row[k2] for k2 in row
+                           if k2 not in ("label", "word_guesses")}
+               | {"_obj": str(obj), "_retail": str(retail)})
+    if diagnose > 0:
+        row["word_guesses"] = _word_guesses(module, name, obj, retail, diagnose)
     return row
 
 
@@ -195,8 +239,14 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                post: str | None = None, variants: list[dict] | None = None,
                use_cache: bool = True, jobs: int = 1,
-               lane: str | None = None) -> dict:
+               lane: str | None = None, diagnose: int = 0) -> dict:
     """Compile bodies, score them, classify residuals and compare symbol tables.
+
+    `diagnose` (0 = off, cap 8) attaches per-word database recalls - wall-atlas note, phantom
+    arguments, saved-register pops, past attempts, findings, live claim - for the first N
+    STRUCTURAL differences, the same evidence `try_body`/`residual_class` return. It is not
+    cached (the DB changes, the body does not), so it costs N small queries per call; use it
+    when a word is stubborn, not on a 12-variant sweep.
 
     `text` is prototyped without touching the tree; `src` measures a file. `variants` is a
     list of {label, src|text, compiler?, flags?, post?} measured in one call (jobs>1 runs
@@ -208,7 +258,8 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     unit = f"{module}:{name}"
     entries = variants or [{"label": "base", "src": src, "text": text,
                             "compiler": compiler, "flags": flags, "post": post}]
-    defaults = {"src": src, "compiler": compiler, "flags": flags, "post": post}
+    defaults = {"src": src, "compiler": compiler, "flags": flags, "post": post,
+                "diagnose": diagnose}
     labled = []
     for i, v in enumerate(entries):
         v = dict(v)
@@ -235,7 +286,8 @@ def _lab(name: str):
 
 
 def body_report(unit: str, src: str, compiler: str | None = None,
-                flags=None, post: str = "", lane: str | None = None) -> dict:
+                flags=None, post: str = "", lane: str | None = None,
+                diagnose: int = 0) -> dict:
     """Five-way progress report: size, seq_exact, folded_exact, bag deltas, first structural.
 
     Rank work by (size_equal, multiset_equal, seq_exact). `positional_pct` is fixed-offset
@@ -244,6 +296,11 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     """
     fl = flags.split() if isinstance(flags, str) else flags
     out = _lab("body_report").report(unit, src, compiler, fl, post)
+    obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
+    if diagnose > 0 and out.get("built") and obj_p and ret_p:
+        res = paths.resolve_unit(unit)
+        out["word_guesses"] = _word_guesses(res["module"], res["unit"],
+                                            Path(obj_p), Path(ret_p), diagnose)
     if lane:
         out["notices"] = _lane_touch(lane)
     return out
@@ -251,7 +308,7 @@ def body_report(unit: str, src: str, compiler: str | None = None,
 
 def word_repair_propose(unit: str, src: str, compiler: str | None = None,
                         flags=None, post: str = "", limit: int = 60,
-                        lane: str | None = None) -> dict:
+                        lane: str | None = None, diagnose: int = 0) -> dict:
     """Name the fixer class each differing word needs, or say 'new class' with the spec.
 
     Aligns candidate and retail on the register-folded stream first, so a relocated block
@@ -259,7 +316,7 @@ def word_repair_propose(unit: str, src: str, compiler: str | None = None,
     """
     fl = flags.split() if isinstance(flags, str) else flags
     out = _lab("word_repair_propose").propose(unit, src, compiler, fl, post,
-                                              limit=limit)
+                                              limit=limit, diagnose=diagnose)
     if lane:
         out["notices"] = _lane_touch(lane)
     return out
@@ -403,7 +460,8 @@ _CLASS_FIXERS = {
 
 
 def post_plan(unit: str, src: str | None = None, text: str | None = None,
-              compiler: str | None = None, flags: list[str] | None = None) -> dict:
+              compiler: str | None = None, flags: list[str] | None = None,
+              diagnose: int = 0) -> dict:
     """Recommend a fixer chain from the raw residual and section diff.
 
     Compiles the body with no post, then maps the residual classes to fixers and detects the
@@ -414,7 +472,7 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
     probe = probe_body(unit, src=src, text=text, compiler=compiler, flags=flags,
-                       use_cache=False)["results"][0]
+                       use_cache=False, diagnose=diagnose)["results"][0]
     if not probe.get("built"):
         return {"unit": unit, "built": False, "error": probe.get("error")}
     classes = probe.get("classes") or {}
@@ -445,7 +503,8 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
 # ---------------------------------------------------------------- body_pair_diff
 
 def body_pair_diff(unit: str, a: str, b: str, compiler: str | None = None,
-                   flags: list[str] | None = None, post: str | None = None) -> dict:
+                   flags: list[str] | None = None, post: str | None = None,
+                   diagnose: int = 0) -> dict:
     """Compare two bodies of the same unit: pct and residual-class delta.
 
     `a` and `b` are paths or inline texts. Same recipe and post for both, so the delta is the
@@ -454,14 +513,15 @@ def body_pair_diff(unit: str, a: str, b: str, compiler: str | None = None,
     def side(v: str) -> dict:
         if "\n" in v or "{" in v:
             return probe_body(unit, text=v, compiler=compiler, flags=flags, post=post,
-                              use_cache=False)["results"][0]
+                              use_cache=False, diagnose=diagnose)["results"][0]
         return probe_body(unit, src=v, compiler=compiler, flags=flags, post=post,
-                          use_cache=False)["results"][0]
+                          use_cache=False, diagnose=diagnose)["results"][0]
     ra, rb = side(a), side(b)
     ca, cb = ra.get("classes") or {}, rb.get("classes") or {}
     delta = {k: cb.get(k, 0) - ca.get(k, 0) for k in sorted(set(ca) | set(cb))}
     return {"unit": unit, "a": {"pct": ra.get("pct"), "classes": ca},
-            "b": {"pct": rb.get("pct"), "classes": cb},
+            "b": {"pct": rb.get("pct"), "classes": cb,
+                  **({"word_guesses": rb["word_guesses"]} if rb.get("word_guesses") else {})},
             "pct_delta": (rb.get("pct") or 0) - (ra.get("pct") or 0),
             "class_delta": {k: v for k, v in delta.items() if v},
             "improved": (rb.get("pct") or 0) > (ra.get("pct") or 0)}
@@ -518,7 +578,8 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
 
 def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
-               order: str = "canonical", renames: dict[str, str] | None = None) -> dict:
+               order: str = "canonical", renames: dict[str, str] | None = None,
+               diagnose: int = 0) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -576,6 +637,9 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
                     "post_ok": after.get("post_ok"),
                     "post_log": (after.get("post_log") or "")[-400:]}
     if after.get("built"):
+        if diagnose > 0:
+            result["word_guesses"] = _word_guesses(module, name, Path(after["obj"]),
+                                                   Path(after["retail"]), diagnose)
         sym = L.symtab_diff(Path(after["obj"]), Path(after["retail"]))
         result["symtab_equal"] = sym["equal"]
         result["symtab_diff"] = {k: sym[k] for k in ("extra", "missing", "changed")}
@@ -1055,7 +1119,7 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
 
 def auto_close(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
-               verify_image: bool = True) -> dict:
+               verify_image: bool = True, diagnose: int = 0) -> dict:
     """One advisory pass: stored body -> probe -> planned fixers -> sections -> image proof.
 
     Returns a manifest-ready entry when the chain verifies, or the exact residual and planned
@@ -1082,13 +1146,16 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     body_src = src
     if text is not None:
         body_src = str(_materialise_text(unit, text))
-    probe = probe_body(unit, src=body_src, compiler=compiler, flags=flags)["results"][0]
+    probe = probe_body(unit, src=body_src, compiler=compiler, flags=flags,
+                       diagnose=diagnose)["results"][0]
     if not probe.get("built"):
         return {"unit": unit, "verified": False, "probe": probe, **used}
-    plan = post_plan(unit, src=body_src, compiler=compiler, flags=flags)
+    plan = post_plan(unit, src=body_src, compiler=compiler, flags=flags,
+                     diagnose=diagnose)
     post = plan.get("command") or ""
     if post:
-        chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags)
+        chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags,
+                           diagnose=diagnose)
         post = chain.get("command") or post
     sections = U_sections(unit, body_src, compiler, flags, post)
     verified = bool(sections.get("ok"))
@@ -1101,7 +1168,9 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
         proof = None
     return {"unit": unit, "verified": verified, "body_source": used,
             "probe": {"pct": probe.get("pct"), "classes": probe.get("classes"),
-                      "symtab_equal": probe.get("symtab_equal")},
+                      "symtab_equal": probe.get("symtab_equal"),
+                      **({"word_guesses": probe["word_guesses"]}
+                         if probe.get("word_guesses") else {})},
             "planned_fixers": plan.get("planned_fixers"),
             "post": post,
             "sections": {k: sections.get(k) for k in

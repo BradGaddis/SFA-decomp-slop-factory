@@ -141,6 +141,8 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
     return {
         "unit": unit,
         "built": True,
+        "_obj": str(obj),
+        "_retail": str(retail),
         "size": {"cand": len(cw), "retail": len(rw), "delta": len(cw) - len(rw)},
         "size_equal": len(cw) == len(rw),
         "positional_pct": score.get("pct"),

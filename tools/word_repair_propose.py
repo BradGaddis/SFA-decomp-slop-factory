@@ -155,7 +155,8 @@ def _classify(i: int, cw: list[int], rw: list[int], ci: int | None = None,
 
 def propose(unit: str | None = None, src: str | None = None, compiler: str | None = None,
             flags: list[str] | None = None, post: str | None = None,
-            cand: str | None = None, retail: str | None = None, limit: int = 60) -> dict:
+            cand: str | None = None, retail: str | None = None, limit: int = 60,
+            diagnose: int = 0) -> dict:
     if cand and retail:
         cpath, rpath = Path(cand), Path(retail)
     else:
@@ -199,6 +200,20 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
             bad.append(row)
     counts = collections.Counter(r["class"] for r in bad)
     fixable = collections.Counter(r["fixer"] for r in bad if r.get("fixer"))
+    if diagnose > 0 and unit:
+        # The same per-word DB recalls probe_body can attach: wall-atlas note, phantom
+        # arguments, saved-register pops, past attempts, findings, live claims.
+        try:
+            import handlers.prototyping as PT  # noqa: PAC0415
+            import paths as _paths  # noqa: PLC0415
+            res = _paths.resolve_unit(unit)
+            for row in bad[:diagnose]:
+                row["guesses"] = PT._diagnose(res["module"], res["unit"],
+                                              row.get("class") or "", int(row["off"], 16),
+                                              row.get("retail") or "",
+                                              row.get("cand") or "", limit=2)
+        except Exception:  # noqa: BLE001 - diagnostics must never break the proposal
+            pass
     return {"built": True, "unit": unit, "size": {"cand": len(cw), "retail": len(rw)},
             "diff_words": len(bad), "classes": dict(counts), "fixers": dict(fixable),
             "proposals": bad[:limit]}
@@ -214,9 +229,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--cand")
     ap.add_argument("--retail")
     ap.add_argument("--limit", type=int, default=60)
+    ap.add_argument("--diagnose", type=int, default=0)
     a = ap.parse_args(argv)
     r = propose(a.unit, a.src, a.compiler, a.flags.split() if a.flags else None,
-                a.post, a.cand, a.retail, a.limit)
+                a.post, a.cand, a.retail, a.limit, a.diagnose)
     print(json.dumps(r, indent=1))
     return 0 if r.get("built") else 1
 
