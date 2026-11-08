@@ -295,6 +295,7 @@ _FIXER_NOTES = {
     "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
     "stb_index": "`add; stb` -> retail `addi; stbx`",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
+    "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
     "fuse_split": "cancel a relocated `addi`/`mr` fuse against an `lha` split (size-neutral)",
     "data_split": "split MWCC's merged .data into retail's separate input sections",
@@ -321,7 +322,7 @@ def list_fixers() -> dict:
 # ---------------------------------------------------------------- post_plan
 
 _CLASS_FIXERS = {
-    "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr"],
+    "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr", "zero_copy"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": [],
@@ -408,6 +409,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "branch_canon": ("w_branch_canon.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
+    "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
     "fuse_split": ("w_fuse_split_fix.py", "cr"),
     "data_split": ("w_data_split.py", "cr"),
@@ -421,7 +423,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr",
-                   "del_word", "fuse_split", "data_split", "pool_sym", "jumptable_sym",
+                   "zero_copy", "del_word", "fuse_split", "data_split", "pool_sym", "jumptable_sym",
                    "local_sym_alias", "reg_split"]
 
 

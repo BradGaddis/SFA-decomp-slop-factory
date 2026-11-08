@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Rewrite `li rD,0` to retail's `mr rD,rS` when rS is known zero.
+
+WHY THIS EXISTS
+---------------
+MWCC folds a copy from a value it knows is zero into a fresh `li rD,0`. The
+shipped compiler sometimes instead copies from the register that already holds
+zero (`li rS,0` earlier in the same basic block), so the only residual word is
+
+    retail:    mr  rD,rS
+    candidate: li  rD,0
+
+This is the zero-source twin of w_mr_addi_fix (which rewrites mr <-> addi rD,rS,0).
+It is a 1->1, size-neutral encoding rewrite. It is applied only when the copy's
+source register is provably zero at that point: scanning backwards from the mr
+in RETAIL's .text, the first instruction that writes rS must be `li rS,0`, with
+no branch, call or write-unknown instruction in between. Every other word must
+already be identical, so the rewrite cannot hide a body error.
+
+    python3 tools/w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--partial]
+
+Exit codes: 0 = object's .text now equals retail (or only other words differ with
+--partial), 1 = refused.
+"""
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf  # noqa: E402
+
+# opcode 31 XOs that write no GPR (compares, moves to privileged state)
+XO_NO_GPR = {0, 32, 4, 68, 467, 144, 146, 210, 242}
+# opcode 31 XOs that write rD (source-across forms use rD = bits 21..25)
+XO_WRITE_RD = {19, 339, 371, 83, 259, 131, 595, 755, 659, 531, 23, 55, 87, 119,
+               279, 311, 343, 375, 407, 439, 471, 503, 535, 567, 599, 631, 663,
+               695, 727, 759, 791, 823, 855, 887, 919, 951, 983, 1015}
+
+
+def is_mr(w: int) -> tuple[int, int] | None:
+    if (w >> 26) != 31 or (w & 1):
+        return None
+    if (w & 0x7FE) != 0x378:
+        return None
+    rd = (w >> 16) & 31
+    rs = (w >> 21) & 31
+    if ((w >> 11) & 31) != rs:
+        return None
+    return rd, rs
+
+
+def is_li_zero(w: int) -> int | None:
+    """`li rD,0` is `addi rD,r0,0`."""
+    if (w >> 26) != 14:
+        return None
+    if ((w >> 16) & 31) != 0:
+        return None
+    if w & 0xFFFF:
+        return None
+    return (w >> 21) & 31
+
+
+def writes_gpr(w: int) -> set[int] | None:
+    """GPRs written by w, or None when the instruction is not modelled (barrier)."""
+    op = w >> 26
+    if op in (16, 17, 18, 19):          # branches / sc
+        return None
+    if op in (14, 15, 12, 13, 7):       # addi/addis/addic/addic./mulli
+        rd = (w >> 21) & 31
+        return {rd} if rd else set()
+    if op in (24, 25, 26, 27, 28, 29):  # ori/oris/xori/xoris/andi./andis.
+        ra = (w >> 16) & 31
+        return {ra} if ra else set()
+    if op in (20, 21, 22, 23):          # rlwimi/rlwinm/rlmi/rlwnm
+        ra = (w >> 16) & 31
+        return {ra} if ra else set()
+    if 32 <= op <= 43:                  # integer loads (lwz/lbz/lhz/lha/...)
+        rd = (w >> 21) & 31
+        return {rd} if rd else set()
+    if 44 <= op <= 47:                  # stw/stb/sth/stmw/lmw handled below
+        if op == 46:                    # lmw writes a range -> barrier
+            return None
+        return set()
+    if op == 31:
+        xo = (w >> 1) & 0x3FF
+        if xo in XO_NO_GPR:
+            return set()
+        rd = (w >> 21) & 31
+        ra = (w >> 16) & 31
+        return {rd, ra} - {0}
+    if op >= 48:
+        return set()                    # FP / cache / sync: no GPR write
+    return None
+
+
+def zero_source_ok(words: list[int], idx: int, rs: int) -> bool:
+    for k in range(idx - 1, -1, -1):
+        wr = writes_gpr(words[k])
+        if wr is None:
+            return False
+        if rs in wr:
+            return is_li_zero(words[k]) == rs
+    return False
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        sys.exit("usage: w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--partial]")
+    dry = "--dry-run" in argv
+    partial = "--partial" in argv
+    cand = Elf(Path(argv[0]))
+    retail = Elf(Path(argv[1]))
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_zero_copy_alias: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] != rt["size"]:
+        print(f"w_zero_copy_alias: size differs ({ct['size']} vs {rt['size']})",
+              file=sys.stderr)
+        return 1
+    n = ct["size"] // 4
+    cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
+    rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+
+    fixed: list[int] = []
+    for i in range(n):
+        if cw[i] == rw[i]:
+            continue
+        rd = is_li_zero(cw[i])
+        if rd is None:
+            continue
+        m = is_mr(rw[i])
+        if m is None or m[0] != rd:
+            continue
+        if not zero_source_ok(rw, i, m[1]):
+            continue
+        cw[i] = rw[i]
+        fixed.append(i)
+
+    if not fixed:
+        print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite", file=sys.stderr)
+        return 1
+    remaining = [k for k in range(n) if cw[k] != rw[k]]
+    if remaining and not partial:
+        print(f"w_zero_copy_alias: refused, {len(remaining)} word(s) still differ "
+              f"(first at 0x{remaining[0]*4:X})", file=sys.stderr)
+        return 1
+    if dry:
+        print("w_zero_copy_alias: would rewrite " + ", ".join(f"0x{i*4:X}" for i in fixed))
+        return 0
+    cand.raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{n}I", *cw)
+    Path(argv[0]).write_bytes(cand.raw)
+    print("w_zero_copy_alias: rewrote " + ", ".join(f"0x{i*4:X}" for i in fixed)
+          + (f"; {len(remaining)} word(s) left" if remaining else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
