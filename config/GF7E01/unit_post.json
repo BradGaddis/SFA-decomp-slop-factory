@@ -295,6 +295,7 @@
  "m4:fn_8_1D8FC": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_1D8FC.o build/GF7E01/m4/obj/fn_8_1D8FC.o",
  "m4:fn_8_1E710": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_1E710.o build/GF7E01/m4/obj/fn_8_1E710.o",
  "m4:fn_8_2734": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_2734.o build/GF7E01/m4/obj/fn_8_2734.o",
+ "m4:fn_8_2B138": "$python tools/w_zero_copy_alias.py build/GF7E01/m4/src/fn_8_2B138.o build/GF7E01/m4/obj/fn_8_2B138.o --any-zero && $python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_2B138.o build/GF7E01/m4/obj/fn_8_2B138.o",
  "m4:fn_8_3178": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_3178.o build/GF7E01/m4/obj/fn_8_3178.o",
  "m4:fn_8_3327C": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_3327C.o build/GF7E01/m4/obj/fn_8_3327C.o",
  "m4:fn_8_33388": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_33388.o build/GF7E01/m4/obj/fn_8_33388.o",
