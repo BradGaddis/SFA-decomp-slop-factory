@@ -17525,6 +17525,14 @@
   "-sdata2",
   "0"
  ],
+ "m9:fn_12_11BC": [
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
+ ],
  "m9:fn_12_11CC8": [
   "-O4,p"
  ],
@@ -23970,5 +23978,13 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "fn_12_11BC": [
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
  ]
 }
