@@ -46,6 +46,19 @@ WHAT THIS DOES
      (`reg_split --cmp-zero-any-reg` plus any `--then` fixers) reproduces
      retail's `.text` AND canonical `.rela.text` exactly.
 
+SECOND SHAPE - RECOMPUTED BASE
+------------------------------
+m4:fn_8_4EE70/4EFB0/4F0F0/4F23C already materialise and split the table base
+exactly like retail, so there is no folded consumer to rewrite.  What they lack
+is a SECOND `addi rD,rA,K` at the dispatch site: retail recomputes `data+K` there
+while MWCC reuses the live base.  When `find_cluster` finds nothing and the
+candidate is exactly retail-1 word, `find_recompute_insert` scans retail for an
+`addi rD,rA,K` (K!=0) whose following instruction occurs uniquely in the
+candidate, inserts retail's word there, rebases the branches/relocs/symbol sizes
+`splice_insert` already handles, and lets `reg_split` move and recolour the
+prologue materialisation.  Every insertion candidate is gated on the same chain
+reproduction.
+
 Idempotent: on an object that already has retail's materialisation there is no
 folded cluster to rewrite and the tool is a no-op.
 
@@ -145,6 +158,36 @@ def find_cluster(cw: list[int], rw: list[int], crel_offs: set[int], rrel_offs: s
     return cands
 
 
+def find_recompute_insert(cw: list[int], rw: list[int],
+                          crel_offs: set[int], rrel_offs: set[int]):
+    """Retail's one extra word may be a *recomputed* base, not a folded one.
+
+    In the 4EE70/4EFB0/4F0F0/4F23C shape the candidate already materialises the
+    sub-object base and splits its stores exactly like retail, but retail also
+    recomputes `data + K` once more at the dispatch site while MWCC reuses the
+    live base register.  There is then no folded consumer to rewrite; the only
+    difference is one missing `addi rD,rA,K` in front of an instruction the
+    candidate already has.  Insert retail's word there and let `reg_split`
+    reproduce retail's colouring (it reorders the prologue materialisation).
+
+    Yields `(retail_index, candidate_index, word)` candidates.  The caller must
+    gate each on the post chain: the branch displacements after the insertion
+    legitimately differ and are rebased by `splice_insert`.
+    """
+    for k, w in enumerate(rw):
+        if not is_addi(w) or k * 4 in rrel_offs:
+            continue
+        rd, ra, K = addi_fields(w)
+        if ra in (0, 1) or K == 0 or k + 1 >= len(rw):
+            continue
+        nxt = rw[k + 1]
+        nop, nd = nxt >> 26, s16(nxt & 0xFFFF)
+        for at, ww in enumerate(cw):
+            if (ww >> 26) != nop or s16(ww & 0xFFFF) != nd:
+                continue
+            yield k, at, w
+
+
 def main(argv: list[str]) -> int:
     args: list[str] = []
     dry = no_chain = False
@@ -195,9 +238,50 @@ def main(argv: list[str]) -> int:
     rrel_offs = {r["offset"] & ~3 for r in retail.relocs()}
     clusters = find_cluster(cw, rw, crel_offs, rrel_offs)
     if not clusters:
-        print("w_reg_subobj_fix: no folded register sub-object base to materialise",
-              file=sys.stderr)
-        return 1
+        # Second shape: the base is *recomputed* at the dispatch site rather
+        # than folded into the stores.  Insert retail's missing addi and let
+        # reg_split move/recolour the already-materialised prologue base.
+        chosen = None
+        last_why = ""
+        for k, at, w in find_recompute_insert(cw, rw, crel_offs, rrel_offs):
+            body = insert_word(cw, at, w)
+            obj_bytes = splice_insert(cand, ct, body, at)
+            if no_chain:
+                chosen = (k, at, w, body, obj_bytes)
+                break
+            good, why = run_chain(obj_bytes, retail_path, cand_path, then)
+            if good:
+                chosen = (k, at, w, body, obj_bytes)
+                break
+            last_why = why
+        if chosen is None:
+            if last_why:
+                print(f"w_reg_subobj_fix: recomputed-base insertion does not "
+                      f"reproduce retail: {last_why}", file=sys.stderr)
+            else:
+                print("w_reg_subobj_fix: no folded register sub-object base to "
+                      "materialise", file=sys.stderr)
+            return 1
+        k, at, w, body, obj_bytes = chosen
+        plan = (f"insert 0x{at * 4:X} recomputed base {w:08X}; "
+                f"reg_split recolours")
+        if dry:
+            print(f"w_reg_subobj_fix: would {plan}; .text "
+                  f"{ct['size']} -> {ct['size'] + 4}")
+            return 0
+        cand_path.write_bytes(obj_bytes)
+        check = Elf(cand_path)
+        _, vt = check.section(".text")
+        if vt["size"] != ct["size"] + 4:
+            print("w_reg_subobj_fix: post-write section size is wrong", file=sys.stderr)
+            return 1
+        if not no_chain and not run_chain(cand_path.read_bytes(), retail_path,
+                                          cand_path, then)[0]:
+            print("w_reg_subobj_fix: post-write verification failed", file=sys.stderr)
+            return 1
+        print(f"w_reg_subobj_fix: {plan}; .text {ct['size']} -> "
+              f"{ct['size'] + 4} (reg_split pending)")
+        return 0
     if len(clusters) > 1:
         print(f"w_reg_subobj_fix: {len(clusters)} clusters found; this fixer "
               f"handles one per run", file=sys.stderr)

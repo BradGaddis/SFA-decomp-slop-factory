@@ -87,7 +87,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from w_jt5_reg_alias import Elf  # noqa: E402
+from w_jt5_reg_alias import Elf, s16  # noqa: E402
 from w_addr_unfold import (  # noqa: E402
     BRANCH_OPS,
     LOAD_OPS,
@@ -488,6 +488,47 @@ def main(argv: list[str]) -> int:
         paired_r_ids.add(id(rr))
         pairs_seen.append((cr, rr))
         fc, fr = form_of(cw, cr["offset"]), form_of(rw, rr["offset"])
+        if fc == "MAT" and fr == "MAT":
+            # MAT -> MAT addend fold.  The allocator can materialise a symbol base
+            # (`addi rD,rA,S@l+0`) and add a small displacement in a second `addi`,
+            # while retail carries the same displacement in the *relocation addend*
+            # of the single materialising `addi` (`addi rZ,rA,S@l+disp`).  Delete the
+            # base word, retarget the consumer's base to rA and move the LO onto it
+            # with addend=disp; the paired HA addend follows.
+            ci = cr["offset"] // 4
+            rD, rA = (cw[ci] >> 21) & 31, (cw[ci] >> 16) & 31
+            if (cw[ci] & 0xFFFF) == 0 and rA and cr["addend"] == 0:
+                hits = []
+                for j in range(ci + 1, min(len(cw), ci + 12)):
+                    wj = cw[j]
+                    if (wj >> 26) != 14 or ((wj >> 16) & 31) != rD:
+                        ud = gpr_use_def(wj)
+                        if ud is None or rD in ud[1] or rD in ud[0]:
+                            break
+                        continue
+                    if c_by_idx.get(j):
+                        break
+                    if (wj & 0xFFFF):
+                        hits.append(j)
+                    break
+                if len(hits) == 1:
+                    cj = hits[0]
+                    disp = s16(cw[cj] & 0xFFFF)
+                    rj = rr["offset"] // 4
+                    if ((rw[rj] >> 26) == 14 and (rw[rj] & 0xFFFF) == 0
+                            and ((rw[rj] >> 16) & 31) == rA
+                            and rr["addend"] == disp):
+                        hrel = None
+                        for p in range(ci - 1, max(-1, ci - 24), -1):
+                            if (cw[p] >> 26) == 15 and ((cw[p] >> 21) & 31) == rA:
+                                hrel = next((r for r in ha_idx.get(p, [])
+                                             if r["name"] == cr["name"]), None)
+                                break
+                        if hrel is not None and hrel["addend"] == 0:
+                            plans.append(Plan("addend_fold", addi=ci, consumer=cj,
+                                              reloc=cr, ha_reloc=hrel, rA=rA,
+                                              disp=disp))
+                            return
         if fc == fr or fc is None or fr is None:
             return
         if fc == "MAT" and fr == "FOLD":
@@ -649,7 +690,7 @@ def main(argv: list[str]) -> int:
     # the other consumes the folded addi; anything else is a discovery bug.
     used: dict[int, str] = {}
     for p in plans:
-        for key in ("addi", "load", "lis"):
+        for key in ("addi", "load", "lis", "consumer"):
             if hasattr(p, key):
                 k = getattr(p, key)
                 if k in used:
@@ -657,7 +698,7 @@ def main(argv: list[str]) -> int:
                                  f"{p.kind}")
                 used[k] = p.kind
     delta = len(rw) - len(cw)
-    net = sum(-1 if p.kind == "fold" else (2 if p.kind == "missing_mat" else 1)
+    net = sum(-1 if p.kind in ("fold", "addend_fold") else (2 if p.kind == "missing_mat" else 1)
               for p in plans)
     if debug:
         print(f"w_addr_form_fix: plans delta={delta} net={net}: "
@@ -682,7 +723,7 @@ def main(argv: list[str]) -> int:
     if need_collapse:
         pairs = []
         for i, w in enumerate(cw):
-            if i in {p.addi for p in plans if p.kind == "fold"}:
+            if i in {p.addi for p in plans if p.kind in ("fold", "addend_fold")}:
                 continue
             pc = copy_fields(w)
             if pc is None:
@@ -690,7 +731,7 @@ def main(argv: list[str]) -> int:
             d, s = pc
             for j in range(i + 1, min(len(cw), i + 32)):
                 wj = cw[j]
-                if j in {p.addi for p in plans if p.kind == "fold"} or j in used:
+                if j in {p.addi for p in plans if p.kind in ("fold", "addend_fold")} or j in used:
                     continue
                 cc = copy_fields(wj)
                 if cc is not None and cc[1] == d:
@@ -749,6 +790,13 @@ def main(argv: list[str]) -> int:
                 w = cw[p.load]
                 modifies[p.load] = (w & 0xFFFF0000) | (p.rA << 16)
             move_of[id(p.reloc)] = (n, "load")
+        elif p.kind == "addend_fold":
+            deletes.add(p.addi)
+            w = cw[p.consumer]
+            modifies[p.consumer] = (w & ~0xFFFF & ~(31 << 16)) | (p.rA << 16)
+            p.reloc["addend"] = p.disp
+            p.ha_reloc["addend"] = p.disp
+            move_of[id(p.reloc)] = (n, "consumer")
         elif p.kind == "unfold":
             aw = p.addi_word
             aw = (aw & ~(31 << 16)) | (((cw[p.lis] >> 21) & 31) << 16)
@@ -839,7 +887,7 @@ def main(argv: list[str]) -> int:
         raise Refuse(f"masked instruction multiset still differs after rewrites ({msg})")
 
     # ---- 6. rebuilt relocation table --------------------------------------
-    deleted_carriers = {p.addi for p in plans if p.kind == "fold"} | \
+    deleted_carriers = {p.addi for p in plans if p.kind in ("fold", "addend_fold")} | \
                        {p.consumer for p in plans if p.kind == "collapse"}
     moved_off: dict[int, int] = {}
     for r in crel:
@@ -848,6 +896,8 @@ def main(argv: list[str]) -> int:
         n, role = move_of[id(r)]
         if role == "load":
             moved_off[id(r)] = old2new[plans[n].load] * 4 + 2
+        elif role == "consumer":
+            moved_off[id(r)] = old2new[plans[n].consumer] * 4 + 2
         else:
             moved_off[id(r)] = ins_new[(n, "ins")] * 4 + 2
     names = [s["name"] for s in cand.symbols()]

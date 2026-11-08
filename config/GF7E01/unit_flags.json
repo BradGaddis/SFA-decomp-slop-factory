@@ -595,6 +595,9 @@
  "TRKPostInterruptEvent": [
   "-O4,p"
  ],
+ "TRKTargetInterrupt": [
+  "-O4,p"
+ ],
  "TRKTargetSupportRequest": [
   "-O4,p"
  ],
@@ -10248,6 +10251,9 @@
  "fn_80162620": [
   "-O4,p"
  ],
+ "fn_8016265C": [
+  "-O4,p"
+ ],
  "fn_801626CC": [
   "-O4,p",
   "-opt",
@@ -11016,6 +11022,9 @@
   "-O4,p"
  ],
  "fn_8019870C": [
+  "-O4,p"
+ ],
+ "fn_80198A24": [
   "-O4,p"
  ],
  "fn_80199264": [
@@ -12358,6 +12367,13 @@
   "0"
  ],
  "m2:fn_6_17F1C": [
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "m2:fn_6_3C38": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
@@ -18713,6 +18729,9 @@
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
+ "main:TRKTargetInterrupt": [
+  "-O4,p"
+ ],
  "main:TRK_main": [
   "-O4,p"
  ],
@@ -19505,6 +19524,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80117B90_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_8011BEB4_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -20183,6 +20206,9 @@
  "main:fn_80162468": [
   "-O4,p"
  ],
+ "main:fn_8016265C": [
+  "-O4,p"
+ ],
  "main:fn_801626CC": [
   "-O4,p",
   "-opt",
@@ -20450,6 +20476,9 @@
   "-O4,p"
  ],
  "main:fn_8019870C": [
+  "-O4,p"
+ ],
+ "main:fn_80198A24": [
   "-O4,p"
  ],
  "main:fn_80199D4C": [
