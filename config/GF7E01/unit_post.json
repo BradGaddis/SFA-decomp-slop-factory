@@ -407,6 +407,8 @@
  "mbg1:fn_20_6FA0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg1/src/fn_20_6FA0.o build/GF7E01/mbg1/obj/fn_20_6FA0.o",
  "mbg1:fn_20_8580": "$python tools/w_reg_split_alias.py build/GF7E01/mbg1/src/fn_20_8580.o build/GF7E01/mbg1/obj/fn_20_8580.o",
  "mbg2:fn_21_6200": "$python tools/pool_sym.py build/GF7E01/mbg2/src/fn_21_6200.o",
+ "mbg2:fn_21_68E0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg2/src/fn_21_68E0.o build/GF7E01/mbg2/obj/fn_21_68E0.o",
+ "mbg2:fn_21_6FC0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg2/src/fn_21_6FC0.o build/GF7E01/mbg2/obj/fn_21_6FC0.o",
  "mbg2:fn_21_85A0": "$python tools/w_reg_split_alias.py build/GF7E01/mbg2/src/fn_21_85A0.o build/GF7E01/mbg2/obj/fn_21_85A0.o",
  "tu_80159928": "$python tools/extab_rename.py build/GF7E01/src/tu_80159928.o @103=jumptable_8026A560 @144=jumptable_8026A654 @223=jumptable_8026A748 @219=lbl_8038AAB0 @221=lbl_8038AAB8 @286=lbl_8038AAC0 @287=lbl_8038AAC4 @288=lbl_8038AAC8 @289=lbl_8038AACC @290=lbl_8038AAD0 @291=lbl_8038AAD4",
  "tu_c16": "$python tools/w_autolink_extab.py build/GF7E01/src/tu_c16.o build/GF7E01/obj/tu_c16.o",

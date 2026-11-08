@@ -22090,8 +22090,30 @@
   "-sdata2",
   "0"
  ],
+ "mbg2:fn_21_68E0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg2:fn_21_6B20": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg2:fn_21_6FC0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
