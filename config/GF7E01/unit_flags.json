@@ -12331,6 +12331,13 @@
   "-sdata2",
   "0"
  ],
+ "m2:fn_6_FA40": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-opt",
+  "nocse"
+ ],
  "m3:__destroy_global_chain": [
   "-O4,p",
   "-sdata",

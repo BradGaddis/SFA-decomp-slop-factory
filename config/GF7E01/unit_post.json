@@ -285,6 +285,7 @@
  "m2:fn_6_3D84": "$python tools/pool_sym.py build/GF7E01/m2/src/fn_6_3D84.o",
  "m2:fn_6_880": "$python tools/pool_sym.py build/GF7E01/m2/src/fn_6_880.o",
  "m2:fn_6_C3CC": "$python tools/w_reg_split_alias.py build/GF7E01/m2/src/fn_6_C3CC.o build/GF7E01/m2/obj/fn_6_C3CC.o",
+ "m2:fn_6_FA40": "$python tools/w_reg_split_alias.py build/GF7E01/m2/src/fn_6_FA40.o build/GF7E01/m2/obj/fn_6_FA40.o",
  "m3:fn_7_81F8": "$python tools/pool_sym.py build/GF7E01/m3/src/fn_7_81F8.o",
  "m3:fn_7_971C": "$python tools/w_reg_split_alias.py build/GF7E01/m3/src/fn_7_971C.o build/GF7E01/m3/obj/fn_7_971C.o",
  "m4:auto_03_00000028_rodata": "$python tools/data_fix.py build/GF7E01/m4/src/auto_03_00000028_rodata.o auto_03_00000028_rodata --force && $python tools/data_reloc.py build/GF7E01/m4/src/auto_03_00000028_rodata.o && $python tools/data_sym.py build/GF7E01/m4/src/auto_03_00000028_rodata.o build/GF7E01/m4/obj/auto_03_00000028_rodata.o && $python tools/data_label.py build/GF7E01/m4/src/auto_03_00000028_rodata.o build/GF7E01/m4/obj/auto_03_00000028_rodata.o",
