@@ -115,7 +115,7 @@
  "auto_fn_800F24CC_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800F24CC_text.o build/GF7E01/obj/auto_fn_800F24CC_text.o",
  "auto_fn_800F5FB0_text": "$python tools/w_data_split.py build/GF7E01/src/auto_fn_800F5FB0_text.o build/GF7E01/obj/auto_fn_800F5FB0_text.o && build/tools/binutils/powerpc-eabi-objcopy --redefine-sym @47=jumptable_8025B7B8 --redefine-sym @48=jumptable_8025B790 build/GF7E01/src/auto_fn_800F5FB0_text.o && $python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800F5FB0_text.o build/GF7E01/obj/auto_fn_800F5FB0_text.o && $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_800F5FB0_text.o build/GF7E01/obj/auto_fn_800F5FB0_text.o",
  "auto_fn_800F675C_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800F675C_text.o build/GF7E01/obj/auto_fn_800F675C_text.o",
- "auto_fn_800F8840_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800F8840_text.o build/GF7E01/obj/auto_fn_800F8840_text.o",
+ "auto_fn_800F8840_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800F8840_text.o build/GF7E01/obj/auto_fn_800F8840_text.o --allow-symbol-swap",
  "auto_fn_800FCC9C_text": "$python tools/pool_sym.py build/GF7E01/src/auto_fn_800FCC9C_text.o",
  "auto_fn_801051C4_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_801051C4_text.o build/GF7E01/obj/auto_fn_801051C4_text.o",
  "auto_fn_80108F88_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80108F88_text.o build/GF7E01/obj/auto_fn_80108F88_text.o",
