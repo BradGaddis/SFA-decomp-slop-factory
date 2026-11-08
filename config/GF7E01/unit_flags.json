@@ -24251,5 +24251,19 @@
  "main:auto_fn_800D18C8_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "m4:fn_8_41A4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_8_41A4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }

@@ -642,5 +642,7 @@
  "m9:fn_12_23468": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_23468.o build/GF7E01/m9/obj/fn_12_23468.o",
  "fn_12_23468": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_23468.o build/GF7E01/m9/obj/fn_12_23468.o",
  "main:auto_fn_800D18C8_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800D18C8_text.o build/GF7E01/obj/auto_fn_800D18C8_text.o",
- "auto_fn_800D18C8_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800D18C8_text.o build/GF7E01/obj/auto_fn_800D18C8_text.o"
+ "auto_fn_800D18C8_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_800D18C8_text.o build/GF7E01/obj/auto_fn_800D18C8_text.o",
+ "m4:fn_8_41A4": "$python tools/w_insdel_word_fix.py build/GF7E01/m4/src/fn_8_41A4.o build/GF7E01/m4/obj/fn_8_41A4.o && $python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_41A4.o build/GF7E01/m4/obj/fn_8_41A4.o",
+ "fn_8_41A4": "$python tools/w_insdel_word_fix.py build/GF7E01/m4/src/fn_8_41A4.o build/GF7E01/m4/obj/fn_8_41A4.o && $python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_41A4.o build/GF7E01/m4/obj/fn_8_41A4.o"
 }
