@@ -360,6 +360,7 @@ _FIXER_NOTES = {
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
     "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
     "stb_index": "`add; stb` -> retail `addi; stbx`",
+    "stw_addr": "`addi; stwx` -> retail `add; stw` (word form of stb_index, plus the index shift it owned)",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
@@ -390,7 +391,7 @@ def list_fixers() -> dict:
 # ---------------------------------------------------------------- post_plan
 
 _CLASS_FIXERS = {
-    "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr", "zero_copy",
+    "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
@@ -477,6 +478,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
+    "stw_addr": ("w_stw_addr_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
@@ -493,7 +495,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "mr_addi", "cmp_zero", "branch_canon", "stb_index", "lwz_addr",
+                   "mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "sched_swap", "mul2", "fuse_split", "data_split", "pool_sym",
                    "jumptable_sym",
                    "local_sym_alias", "reg_split"]
