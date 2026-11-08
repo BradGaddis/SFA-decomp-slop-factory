@@ -24428,5 +24428,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "mbg0:fn_19_6360": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_19_6360": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
