@@ -612,7 +612,8 @@ def _drain_lock():
     """
     QUEUE.mkdir(parents=True, exist_ok=True)
     path = QUEUE / "drain.lock"
-    for _ in range(2):
+    deadline = time.time() + 1800
+    while True:
         try:
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
         except FileExistsError:
@@ -622,6 +623,19 @@ def _drain_lock():
                 owner = 0
             alive = owner > 0 and Path(f"/proc/{owner}").exists()
             if alive and owner != os.getpid():
+                # A `link_screen` holds this lock while it rebuilds the image; that is a
+                # short, read-mostly operation and a drain should WAIT for it rather than
+                # refuse and leave submitted work stranded. A second drain still refuses.
+                try:
+                    cmd = (Path(f"/proc/{owner}/cmdline").read_bytes()
+                           .replace(b"\0", b" ").decode(errors="replace"))
+                except OSError:
+                    cmd = ""
+                if "link_screen" in cmd and time.time() < deadline:
+                    print(f"  drain waiting for link_screen (pid {owner}) to finish",
+                          flush=True)
+                    time.sleep(5)
+                    continue
                 raise SystemExit(
                     f"refused: a drain is already running (pid {owner}); "
                     f"the queue is single-writer. Wait for it to finish.")
@@ -630,7 +644,6 @@ def _drain_lock():
         os.write(fd, str(os.getpid()).encode())
         os.close(fd)
         return path
-    raise SystemExit("refused: could not take the drain lock")
 
 
 def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
