@@ -636,9 +636,13 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
                 installed = int(line.split()[1])
             except (IndexError, ValueError):
                 pass
-        elif stripped.startswith("installed ") and line.startswith("    "):
-            # the per-unit line install_recursive prints; it is the only record of WHICH unit
-            installed_units.append(stripped.split(None, 1)[1])
+        elif stripped.startswith("installed "):
+            # Two shapes share the prefix: the batch count ("installed 3 unit(s), 0 rejected")
+            # and the per-unit line install_recursive prints ("installed m4:fn_8_X"). The unit
+            # line is the only record of WHICH unit, and its second token is not a number.
+            parts = stripped.split()
+            if len(parts) >= 2 and not parts[1].isdigit():
+                installed_units.append(parts[1])
         elif stripped.startswith("drop ") or stripped.startswith("skipped "):
             drops.append(stripped)
     return {"installed": installed, "installed_units": installed_units, "rc": rc,
