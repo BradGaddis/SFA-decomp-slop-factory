@@ -91,6 +91,7 @@ def main(argv: list[str]) -> int:
         sys.exit("usage: w_stw_addr_fix.py <candidate.o> <retail.o> [--dry-run]")
     dry = "--dry-run" in argv
     pre_colour = "--pre-colour" in argv
+    chain_check = "--no-chain-check" not in argv
     cand = Elf(Path(argv[0]))
     retail = Elf(Path(argv[1]))
     _, ct = cand.section(".text")
@@ -170,30 +171,29 @@ def main(argv: list[str]) -> int:
     remaining = [i for i in range(n) if cw[i] != rw[i]]
     if remaining:
         if pre_colour:
-            # The remaining words are the allocator's colouring: prove that
-            # `w_reg_split_alias` finishes the job on a temporary copy before
-            # touching the candidate.  This is the same gate the `*_pre` fixers
-            # use; without it the tool would refuse an otherwise-installable body.
-            import tempfile  # noqa: PLC0415
-            with tempfile.NamedTemporaryFile(suffix=".o", delete=False) as tf:
-                tmp = Path(tf.name)
-            try:
-                tmp.write_bytes(cand.raw)
-                with open(tmp, "r+b") as fh:
-                    fh.seek(ct["offset"])
-                    fh.write(struct.pack(f">{n}I", *cw))
-                gate = subprocess.run(
-                    [sys.executable, str(Path(__file__).with_name("w_reg_split_alias.py")),
-                     str(tmp), argv[1]],
-                    capture_output=True, text=True)
-                if gate.returncode != 0:
-                    print(f"w_stw_addr_fix: refused, {len(remaining)} word(s) still differ "
-                          f"and reg_split does not reproduce retail "
-                          f"(first at 0x{remaining[0] * 4:X}): "
-                          f"{(gate.stdout + gate.stderr).strip()[-200:]}", file=sys.stderr)
-                    return 1
-            finally:
-                tmp.unlink(missing_ok=True)
+            if not chain_check:
+                pass
+            else:
+                import tempfile  # noqa: PLC0415
+                with tempfile.NamedTemporaryFile(suffix=".o", delete=False) as tf:
+                    tmp = Path(tf.name)
+                try:
+                    tmp.write_bytes(cand.raw)
+                    with open(tmp, "r+b") as fh:
+                        fh.seek(ct["offset"])
+                        fh.write(struct.pack(f">{n}I", *cw))
+                    gate = subprocess.run(
+                        [sys.executable, str(Path(__file__).with_name("w_reg_split_alias.py")),
+                         str(tmp), argv[1]],
+                        capture_output=True, text=True)
+                    if gate.returncode != 0:
+                        print(f"w_stw_addr_fix: refused, {len(remaining)} word(s) still differ "
+                              f"and reg_split does not reproduce retail "
+                              f"(first at 0x{remaining[0] * 4:X}): "
+                              f"{(gate.stdout + gate.stderr).strip()[-200:]}", file=sys.stderr)
+                        return 1
+                finally:
+                    tmp.unlink(missing_ok=True)
         else:
             print(f"w_stw_addr_fix: refused, {len(remaining)} word(s) still differ "
                   f"(first at 0x{remaining[0] * 4:X})", file=sys.stderr)

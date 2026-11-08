@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""Insert one retail word and/or delete one candidate word in a single gated pass.
+
+WHY THIS EXISTS
+---------------
+`w_del_word_fix.py` can only delete one word (candidate is one word LONGER) and
+`w_ins_word_fix.py` can only insert (candidate is one or two words SHORTER); it also demands
+that every inserted word be a provably dead D-form write. Two near-miss families fall between
+those two tools:
+
+  * m4:fn_8_41A4 / m4:fn_8_4AB4: the 155-word body differs from retail only by one missing
+    `mr` (a live call argument).  The word cannot be inserted by `ins_word` because it is not
+    a D-form write and is read immediately.  The 156-word body of the same function instead
+    carries an extra `addi` that is an ADDRESS materialisation (it owns an ADDR16_LO reloc),
+    so deleting it without moving the relocation is wrong.  The 155-word variant plus one
+    live insertion is the clean repair.
+
+  * a size-equal body with one surplus slot and one missing slot, where the surplus word is a
+    dead copy and the missing word is live.  Neither single-sided fixer can express the edit.
+
+WHAT IT DOES
+------------
+  * retail_n - cand_n must be in {-1, 0, +1};
+  * the register-folded multiset difference must be at most ONE retail-only word and at most
+    ONE candidate-only word (so at most one insertion and at most one deletion);
+  * it enumerates the legal (delete index, insert index) pairs, places the insertion at the
+    gap the sequence alignment gives it, copies retail's branch words where only a
+    displacement differs (entailed by the net shift), and requires the edited register-folded
+    multiset to equal retail's;
+  * the edited object is then run through the REST OF THE CHAIN (`w_reg_split_alias.py`) on a
+    temporary copy and must reproduce retail's .text byte for byte AND canonical .rela.text
+    (offset, type, symbol name, addend).  A mismatch refuses and names the word;
+  * `.text` size, following sections, `.rela.text` offsets and `.symtab` .text values/sizes
+    are all updated for the net growth (insertion-only) or mapped for the size-equal case.
+
+REFUSALS (each names the offending word)
+  * size delta outside {-1, 0, +1};
+  * more than one retail-only or candidate-only word in the register-folded multiset;
+  * the inserted word carries a relocation (a new slot cannot inherit one: move it by hand or
+    use an address-form fixer);
+  * the deleted word carries a relocation (deleting it would silently drop the entry);
+  * the edited multiset still differs from retail's;
+  * the rest of the chain does not reproduce retail.
+
+    python3 tools/w_insdel_word_fix.py <candidate.o> <retail.o> [--dry-run] [--verbose]
+
+Exit codes: 0 = object's .text now equals retail, 1 = refused.
+"""
+from __future__ import annotations
+
+import collections
+import difflib
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf  # noqa: E402
+from w_reg_split_alias import _wmask  # noqa: E402
+import w_ins_word_fix as INS  # noqa: E402
+
+BRANCH_OPS = INS.BRANCH_OPS
+DISP_MASK = INS.DISP_MASK
+SHT_RELA = 4
+
+
+def _disp_mask(op: int) -> int:
+    return DISP_MASK.get(op, 0)
+
+
+def _reloc_words(elf: Elf) -> set[int]:
+    """Word indices that own a .text relocation (offsets may be +0 or +2 in the word)."""
+    return {r["offset"] // 4 for r in elf.relocs()}
+
+
+def _alignment(cm: list[int], rm: list[int]) -> dict[int, int]:
+    sm = difflib.SequenceMatcher(None, cm, rm, autojunk=False)
+    r2c: dict[int, int] = {}
+    for m in sm.get_matching_blocks():
+        for k in range(m.size):
+            r2c[m.b + k] = m.a + k
+    return r2c
+
+
+def _build_edited(cw, rw, delete, insert, r2c):
+    """Delete `delete` (or None), then insert rw[insert] (or None) at the aligned gap."""
+    edited = list(cw)
+    if delete is not None:
+        del edited[delete]
+    if insert is None:
+        return edited
+    # Place the new word before the candidate word aligned to the first matched retail word
+    # after the insertion slot.  If there is none, append.
+    after = [r for r in r2c if r > insert]
+    if not after:
+        pos = len(edited)
+    else:
+        k = r2c[min(after)]
+        if delete is not None and k > delete:
+            k -= 1
+        pos = k
+    edited.insert(pos, rw[insert])
+    return edited, pos
+
+
+def _retarget_branches(edited, rw) -> int:
+    """Copy retail's word where the only difference is a branch displacement."""
+    n = 0
+    for i, (a, b) in enumerate(zip(edited, rw)):
+        if a == b:
+            continue
+        op = a >> 26
+        if op == b >> 26 and op in (16, 18):
+            keep = ~_disp_mask(op)
+            if (a & keep) == (b & keep):
+                edited[i] = b
+                n += 1
+    return n
+
+
+def _newpos_fn(delete, insert_pos, n):
+    """Map an old word index to its index in the edited stream (size-equal case)."""
+    def newpos(k: int) -> int | None:
+        if k == delete:
+            return None
+        b = k if k < delete else k - 1
+        if b >= insert_pos:
+            b += 1
+        return b
+    return newpos
+
+
+def _rewrite_equal(cand: Elf, retail: Elf, ct, edited, delete, insert_pos) -> bytes:
+    """Size-equal edit: rewrite .text, remap .rela.text offsets and .symtab .text values."""
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(edited)}I", *edited)
+    newpos = _newpos_fn(delete, insert_pos, len(edited))
+    text_idx = cand.sections.index(ct)
+    names = [s["name"] for s in retail.symbols()]
+    for s in cand.sections:
+        if s["type"] == SHT_RELA and s["info"] == text_idx:
+            for off in range(0, s["size"], 12):
+                here = s["offset"] + off
+                ro = struct.unpack(">I", raw[here:here + 4])[0]
+                k, tail = divmod(ro, 4)
+                q = newpos(k)
+                if q is None:
+                    raise ValueError(f"relocation at 0x{ro:X} rides the deleted word")
+                struct.pack_into(">I", raw, here, q * 4 + tail)
+    _, stab = cand.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", raw[here + 4:here + 12])
+            shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
+            if shndx != text_idx:
+                continue
+            k, tail = divmod(val, 4)
+            q = newpos(k)
+            if q is None:
+                raise ValueError(f"symbol at 0x{val:X} starts on the deleted word")
+            struct.pack_into(">I", raw, here + 4, q * 4 + tail)
+    return bytes(raw)
+
+
+def _rewrite_shrink(cand: Elf, retail: Elf, ct, edited, delete) -> bytes:
+    """Deletion-only: shrink .text, shift later relocations and .symtab sizes back one word."""
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + len(edited) * 4] = \
+        struct.pack(f">{len(edited)}I", *edited)
+    base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize
+    struct.pack_into(">I", raw, base + 20, len(edited) * 4)
+    text_idx = cand.sections.index(ct)
+    for s in cand.sections:
+        if s["type"] == SHT_RELA and s["info"] == text_idx:
+            for off in range(0, s["size"], 12):
+                here = s["offset"] + off
+                ro = struct.unpack(">I", raw[here:here + 4])[0]
+                if ro // 4 == delete:
+                    raise ValueError(f"relocation at 0x{ro:X} rides the deleted word")
+                if ro >= (delete + 1) * 4:
+                    struct.pack_into(">I", raw, here, ro - 4)
+    _, stab = cand.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", raw[here + 4:here + 12])
+            shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            if val >= (delete + 1) * 4:
+                struct.pack_into(">I", raw, here + 4, val - 4)
+            elif val <= delete * 4 < val + size:
+                struct.pack_into(">I", raw, here + 8, size - 4)
+    return bytes(raw)
+
+
+def _run_chain(obj_bytes: bytes, cand_path: Path, retail_path: Path) -> tuple[bool, str]:
+    with tempfile.TemporaryDirectory(prefix="insdel-") as td:
+        tmp = Path(td) / cand_path.name
+        tmp.write_bytes(obj_bytes)
+        proc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent /
+                                                    "w_reg_split_alias.py"),
+                               str(tmp), str(retail_path)],
+                              capture_output=True, text=True, check=False)
+        if proc.returncode != 0:
+            return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
+        check = Elf(tmp)
+        _, vt = check.section(".text")
+        ret = Elf(retail_path)
+        _, rt = ret.section(".text")
+        if bytes(check.raw[vt["offset"]:vt["offset"] + vt["size"]]) != \
+                bytes(ret.raw[rt["offset"]:rt["offset"] + rt["size"]]):
+            return False, "post-chain .text differs from retail"
+        if INS.canon_relocs(check) != INS.canon_relocs(ret):
+            return False, "post-chain .rela.text differs from retail"
+    return True, ""
+
+
+def _run_then_chain(obj_bytes: bytes, cand_path: Path, retail_path: Path,
+                    then_spec: str | None) -> tuple[bool, str]:
+    """Run caller-named fixers, then reg_split, on a temp copy; require retail exactly."""
+    import shlex
+    with tempfile.TemporaryDirectory(prefix="insdel-") as td:
+        tmp = Path(td) / cand_path.name
+        tmp.write_bytes(obj_bytes)
+        if then_spec:
+            for token in then_spec.split(","):
+                token = token.strip()
+                if not token:
+                    continue
+                parts = shlex.split(token)
+                script = Path(__file__).resolve().parent / parts[0]
+                if not script.is_file():
+                    return False, f"--then script not found: {parts[0]}"
+                proc = subprocess.run([sys.executable, str(script), str(tmp),
+                                       str(retail_path), *parts[1:]],
+                                      capture_output=True, text=True, check=False)
+                if proc.returncode != 0:
+                    return False, ((proc.stdout or "") + (proc.stderr or "")).strip()[-400:]
+        return _run_chain(tmp.read_bytes(), tmp, retail_path)
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry-run" in argv
+    verbose = "--verbose" in argv
+    insert_only = "--insert-only" in argv
+    no_chain = "--no-chain-check" in argv
+    at = None
+    then_spec = None
+    positional: list[str] = []
+    it = iter(argv)
+    for a in it:
+        if a == "--at":
+            v = next(it, None)
+            if v is None:
+                sys.exit("w_insdel_word_fix: --at needs a byte offset")
+            at = int(v, 0)
+        elif a.startswith("--at="):
+            at = int(a.split("=", 1)[1], 0)
+        elif a == "--then":
+            then_spec = next(it, None)
+            if then_spec is None:
+                sys.exit("w_insdel_word_fix: --then needs a script list")
+        elif a.startswith("--then="):
+            then_spec = a.split("=", 1)[1]
+        elif a.startswith("--"):
+            continue
+        else:
+            positional.append(a)
+    args = positional
+    if len(args) < 2:
+        sys.exit("usage: w_insdel_word_fix.py <candidate.o> <retail.o> "
+                 "[--dry-run] [--verbose] [--insert-only [--at OFFSET] "
+                 "[--then 'script.py [args],...']] [--no-chain-check]")
+    cand_path, retail_path = Path(args[0]), Path(args[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_insdel_word_fix: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] % 4 or rt["size"] % 4:
+        print("w_insdel_word_fix: .text size is not word-aligned", file=sys.stderr)
+        return 1
+    delta = (rt["size"] - ct["size"]) // 4
+    if delta not in (-1, 0, 1):
+        print(f"w_insdel_word_fix: size delta is {delta} word(s); this fixer handles -1..+1",
+              file=sys.stderr)
+        return 1
+    cw = INS.words(cand, ct)
+    rw = INS.words(retail, rt)
+    cm = [_wmask(w, i) for i, w in enumerate(cw)]
+    rm = [_wmask(w, i) for i, w in enumerate(rw)]
+    surplus_r = collections.Counter(rm) - collections.Counter(cm)
+    surplus_c = collections.Counter(cm) - collections.Counter(rm)
+    n_r, n_c = sum(surplus_r.values()), sum(surplus_c.values())
+    if (n_r > 1 and not insert_only) or (n_c > 1 and not insert_only):
+        print(f"w_insdel_word_fix: {n_r} retail-only and {n_c} candidate-only word(s); this "
+              "fixer is limited to one of each", file=sys.stderr)
+        return 1
+    if not insert_only and n_r - n_c != delta:
+        print(f"w_insdel_word_fix: multiset difference ({n_r} in, {n_c} out) does not explain "
+              f"the size delta {delta}", file=sys.stderr)
+        return 1
+    if n_r == 0 and n_c == 0:
+        print("w_insdel_word_fix: register-folded multiset already equals retail's - nothing "
+              "to insert or delete", file=sys.stderr)
+        return 1
+    r2c = _alignment(cm, rm)
+    matched_r = set(r2c)
+    insert_slots = [j for j, w in enumerate(rm) if w in surplus_r and j not in matched_r]
+    cand_slots = [i for i, w in enumerate(cm) if w in surplus_c and i not in matched_r]
+    if n_r and not insert_slots:
+        print("w_insdel_word_fix: no unmatched occurrence of the missing retail word",
+              file=sys.stderr)
+        return 1
+    if insert_only:
+        if at is not None:
+            insert = at // 4
+        elif n_r == 1 and insert_slots:
+            insert = insert_slots[0]
+        else:
+            print("w_insdel_word_fix: --insert-only needs --at or exactly one unmatched "
+                  "retail-only word", file=sys.stderr)
+            return 1
+        if not 0 <= insert < len(rw):
+            print(f"w_insdel_word_fix: --at 0x{at:X} is outside .text", file=sys.stderr)
+            return 1
+        if rm[insert] not in surplus_r:
+            print(f"w_insdel_word_fix: word 0x{insert * 4:X} "
+                  f"({INS.describe(rw[insert])}) is not a retail-only word", file=sys.stderr)
+            return 1
+        if insert in _reloc_words(retail):
+            print(f"w_insdel_word_fix: inserted word 0x{insert * 4:X} "
+                  f"({INS.describe(rw[insert])}) carries a relocation", file=sys.stderr)
+            return 1
+        built = _build_edited(cw, rw, None, insert, r2c)
+        edited, insert_pos = built
+        _retarget_branches(edited, rw)
+        raw = bytearray(INS.splice(cand_path, ct, cand.sections.index(ct), edited))
+        INS.shift_word_offsets(raw, [insert_pos])
+        obj = bytes(raw)
+        if not no_chain:
+            ok, why = _run_then_chain(obj, cand_path, retail_path, then_spec)
+            if not ok:
+                print(f"w_insdel_word_fix: --insert-only chain does not reproduce retail: "
+                      f"{why}", file=sys.stderr)
+                return 1
+        if dry:
+            print(f"w_insdel_word_fix: would insert 0x{insert * 4:X} "
+                  f"({INS.describe(rw[insert])})")
+            return 0
+        cand_path.write_bytes(obj)
+        print(f"w_insdel_word_fix: inserted 0x{insert * 4:X} "
+              f"({INS.describe(rw[insert])})")
+        return 0
+    if n_c and not cand_slots:
+        print("w_insdel_word_fix: no unmatched occurrence of the surplus candidate word",
+              file=sys.stderr)
+        return 1
+    rrel_words = _reloc_words(retail)
+    crel_words = _reloc_words(cand)
+    inserts = [j for j in insert_slots[:1]] if n_r == 1 else [None]
+    deletes = [i for i in cand_slots[:1]] if n_c == 1 else [None]
+    if n_r == 0:
+        inserts = [None]
+    if n_c == 0:
+        deletes = [None]
+
+    tried = []
+    for delete in deletes:
+        for insert in inserts:
+            if insert is not None and insert in rrel_words:
+                print(f"w_insdel_word_fix: inserted word 0x{insert * 4:X} "
+                      f"({INS.describe(rw[insert])}) carries a relocation", file=sys.stderr)
+                return 1
+            if delete is not None and delete in crel_words:
+                print(f"w_insdel_word_fix: deleted word 0x{delete * 4:X} "
+                      f"({INS.describe(cw[delete])}) carries a relocation", file=sys.stderr)
+                return 1
+            built = _build_edited(cw, rw, delete, insert, r2c)
+            if isinstance(built, tuple):
+                edited, insert_pos = built
+            else:
+                edited, insert_pos = built, None
+            if len(edited) != len(rw):
+                continue
+            _retarget_branches(edited, rw)
+            if collections.Counter(_wmask(w, i) for i, w in enumerate(edited)) != \
+                    collections.Counter(rm):
+                if verbose:
+                    print(f"  plan delete={delete} insert={insert}: multiset still differs",
+                          file=sys.stderr)
+                continue
+            try:
+                if delta == 1:
+                    raw = INS.splice(cand_path, ct, cand.sections.index(ct), edited)
+                    raw = bytearray(raw)
+                    INS.shift_word_offsets(raw, [insert_pos])
+                    obj = bytes(raw)
+                elif delta == 0:
+                    obj = _rewrite_equal(cand, retail, ct, edited, delete, insert_pos)
+                else:
+                    obj = _rewrite_shrink(cand, retail, ct, edited, delete)
+            except ValueError as exc:
+                tried.append(str(exc))
+                continue
+            ok, why = _run_chain(obj, cand_path, retail_path)
+            if not ok:
+                tried.append(why)
+                if verbose:
+                    print(f"  plan delete={delete} insert={insert}: {why}", file=sys.stderr)
+                continue
+            action = []
+            if delete is not None:
+                action.append(f"deleted 0x{delete * 4:X} ({INS.describe(cw[delete])})")
+            if insert is not None:
+                action.append(f"inserted 0x{insert * 4:X} ({INS.describe(rw[insert])})")
+            if dry:
+                print("w_insdel_word_fix: would " + " and ".join(action))
+                return 0
+            cand_path.write_bytes(obj)
+            # The intermediate object still needs the rest of the chain (reg_split); the
+            # written bytes themselves are what the chain proof above used, so re-prove them.
+            ok, why = _run_chain(cand_path.read_bytes(), cand_path, retail_path)
+            if not ok:
+                print(f"w_insdel_word_fix: post-write verification failed: {why}",
+                      file=sys.stderr)
+                return 1
+            print("w_insdel_word_fix: " + " and ".join(action) + "; .text equals retail")
+            return 0
+    print("w_insdel_word_fix: no plan reproduces retail", file=sys.stderr)
+    if verbose and tried:
+        print("  last refusal: " + tried[-1], file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

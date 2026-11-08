@@ -494,6 +494,11 @@ _FIXER_NOTES = {
                      "and canonical .rela.text exactly; runs immediately before reg_split",
     "ins_word": "insert ONE OR TWO words retail has and the candidate lacks (plus the folded "
                 "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
+    "insdel_word": "insert one retail word and/or delete one candidate word in one pass, "
+                   "including LIVE inserted words and size-equal bodies; places the insertion "
+                   "at the alignment gap, retargets entailed branch displacements, remaps "
+                   "relocations/symbol sizes, and refuses unless the rest of the chain "
+                   "reproduces retail .text and canonical .rela.text",
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
@@ -540,9 +545,9 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
-    "missing-word": ["ins_word", "addr_unfold", "stack_subobj", "addr_form_pre"],
-    "extra-word": ["del_dup_const", "del_dup_const_pre", "addr_fold_pre", "addr_form_pre",
-                   "reg_split"],
+    "missing-word": ["ins_word", "insdel_word", "addr_unfold", "stack_subobj", "addr_form_pre"],
+    "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "addr_fold_pre",
+                   "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": ["stack_subobj", "addr_form_pre"],
@@ -639,6 +644,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
+    "insdel_word": ("w_insdel_word_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
     "addr_form_pre": ("w_addr_form_fix.py", "cr"),
@@ -657,7 +663,8 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr",
-                   "zero_copy", "del_word", "del_dup_const", "ins_word", "addr_unfold",
+                   "zero_copy", "del_word", "del_dup_const", "ins_word", "insdel_word",
+                   "addr_unfold",
                    "sched_swap", "mul2",
                    "fuse_split",
                    "data_split", "pool_sym",
