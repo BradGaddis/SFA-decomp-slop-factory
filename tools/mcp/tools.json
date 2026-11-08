@@ -2955,6 +2955,70 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "body_sweep",
+   "impl": "handlers.body_sweep:sweep",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Body files (.c/.cp)."
+     },
+     "directory": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Directories of *.c/*.cp bodies."
+     },
+     "compilers": {
+      "type": "string",
+      "description": "Comma-separated compiler list (default GC/1.3)."
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Each element is one flag set, e.g. \"-O4,p -sdata 0\"."
+     },
+     "post": {
+      "type": "string",
+      "description": "Post chain applied to every cell, as an install manifest would."
+     },
+     "floor": {
+      "type": "number",
+      "description": "Drop cells below this folded_exact (default 0)."
+     },
+     "top": {
+      "type": "integer",
+      "description": "Ranked rows to return (default 10)."
+     },
+     "jobs": {
+      "type": "integer",
+      "description": "Parallel compiles (default 6)."
+     },
+     "record": {
+      "type": "boolean",
+      "description": "Write the memo (default true)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

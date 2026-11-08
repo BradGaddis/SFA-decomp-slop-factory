@@ -1,117 +1,201 @@
 #!/usr/bin/env python3
-"""Sweep the MWCC recipe matrix for one authored body and report the best cells.
+"""Score a SET of candidate bodies against many recipes, install-identically, ranked.
 
-The per-unit recipe is the dominant variable in this project, and the recipes the
-71 matched mbg units actually use are not one value: 24 use
-`-O4,s -use_lmw_stmw off -sdata 0 -sdata2 0`, 11 `-O4,p -sdata 0`, 9 `-O4,p`,
-8 `-O4,p -sdata 0 -sdata2 0`, 4 `-O2,p ... -use_lmw_stmw off`, and so on.  A body
-that measures 416/416 under one cell can be exact under another, so a wave must
-search the matrix rather than guess a cell.
+WHY THIS EXISTS
+---------------
+Ten separate lane directories contained their own `sweep.py`, five more a `hunks.py` or
+`gapdiff.py`, each a near-copy of the last.  Every copy re-derived the same three things and
+none of them agreed on how to rank a body: most printed the fixed-offset `pct`, which FALLS
+when a correction relocates a block, so a sweep could report a body as worse after it was
+fixed.  That cost lanes real time (a size-exact 86%-sequence body lost to a 7.29% one).
 
-This tool compiles one source under every (compiler x optimisation x sub-flag)
-cell and prints, per cell, the instruction count, the positional word match, and
-the first diff op.  Cells whose `.text` is byte-identical are reported first and
-in full, because that is the only result that installs.
+This is the single implementation:
 
-    python3 tools/body_sweep.py mbg0:fn_19_8D00 scratch/work/w_mbg/v8D00/a1.c
-    python3 tools/body_sweep.py mbg0:fn_19_1A0 src.c --compilers GC/1.3 GC/1.3.2
-    python3 tools/body_sweep.py mbg0:fn_19_1A0 src.c --exact-only
+  * it compiles through `lanes.prepare_candidate` - the SAME path an install takes, so the
+    C++-body conversion, the manifest post chain and the registered fixer chain all apply; a
+    sweep that builds differently from the install measures an object nobody will ship;
+  * it ranks by the progress tuple `(size_equal, seq_exact, folded_exact)`;
+  * it writes every measurement to `handlers.memo` keyed by body content, so `candidate_body`
+    and `unit_triage` see it afterwards without recompiling.
+
+USAGE
+    python3 tools/body_sweep.py --unit m4:fn_8_4E168 --dir scratch/work/w_near100
+    python3 tools/body_sweep.py --unit m9:fn_12_2153C --src a.c --src b.c \
+        --compilers GC/1.3,GC/1.3.2 --flags "-O4,p" --top 5
+    python3 tools/body_sweep.py --unit X --dir d --post "addr_form_pre" --hunks 3
+
+Exit code is 0 when at least one cell is installable (size, sections and relocations equal),
+1 otherwise - so a lane can gate on it.
 """
 from __future__ import annotations
 
 import argparse
-import concurrent.futures as cf
-import itertools
+import hashlib
+import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(ROOT / "tools" / "mcp"))
-
-import match as M  # noqa: E402
-import unit_sections  # noqa: E402
-from handlers.lanes import prepare_candidate  # noqa: E402
-
-DEFAULT_COMPILERS = ["GC/1.3", "GC/1.3.2", "GC/1.2.5n", "GC/2.0", "GC/2.6", "GC/1.0"]
-DEFAULT_FLOATS = ["-O4,p", "-O4,s", "-O3,p", "-O2,p"]
-DEFAULT_STMW = ["-use_lmw_stmw off", ""]
-DEFAULT_DATA = ["-sdata 0 -sdata2 0", "-sdata 0", ""]
+for p in (ROOT / "tools", ROOT / "tools" / "mcp"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
 
-def cells(compilers, floats, stmw, data):
-    seen = set()
-    for c, f, s, d in itertools.product(compilers, floats, stmw, data):
-        flags = " ".join(x for x in (f, s, d) if x)
-        if (c, flags) in seen:
-            continue
-        seen.add((c, flags))
-        yield c, flags
+def _sources(args) -> list[str]:
+    out: list[str] = []
+    for s in args.src or []:
+        out.append(str(Path(s)))
+    for d in args.dir or []:
+        base = Path(d)
+        if not base.is_dir():
+            raise SystemExit(f"--dir is not a directory: {d}")
+        out.extend(str(p) for p in sorted(base.glob("*.c")) + sorted(base.glob("*.cp")))
+    if not out:
+        raise SystemExit("nothing to sweep: pass --src and/or --dir")
+    seen, uniq = set(), []
+    for s in out:
+        if s not in seen:
+            seen.add(s)
+            uniq.append(s)
+    return uniq
 
 
-def measure(job):
+def one(job) -> dict:
+    """One (source, compiler, flags) cell. Runs in a worker process."""
     unit, src, compiler, flags, post = job
-    parsed = unit_sections.parse_flags(flags)
+    import body_report as BR  # noqa: PLC0415
+    from pathlib import Path as P  # noqa: PLC0415
+    import handlers.lanes as L  # noqa: PLC0415
+
     try:
-        out = prepare_candidate(unit, src, compiler, parsed, post)
-        if not out.get("built"):
-            err = (out.get("error") or "no compile").strip().splitlines()
-            return (unit, compiler, flags, None, None, f"FAIL {err[-1][:80] if err else ''}")
-        retail = M.unit_paths(*_split(unit))["retail"]
-        cand = Path(out["obj"])
-        ct = M.section_bytes(cand).get(".text", b"")
-        rt = M.section_bytes(retail).get(".text", b"")
-        exact = ct == rt
-        words = len(rt) // 4
-        same = sum(1 for i in range(0, min(len(ct), len(rt)), 4) if ct[i:i + 4] == rt[i:i + 4])
-        pct = 100.0 * same / words if words else 0.0
-        return (unit, compiler, flags, len(ct) // 4, pct, "EXACT" if exact else "")
-    except Exception as exc:  # a compiler abort is a measurement, not a score
-        return (unit, compiler, flags, None, None, f"ERR {type(exc).__name__}: {exc}"[:90])
+        out = L.prepare_candidate(unit, src, compiler, flags, post or "")
+    except Exception as exc:  # noqa: BLE001 - a bad cell is data, not a crash
+        return {"unit": unit, "src": src, "compiler": compiler, "flags": flags,
+                "built": False, "error": f"{type(exc).__name__}: {exc}"[-600:]}
+    if not out.get("built"):
+        return {"unit": unit, "src": src, "compiler": compiler, "flags": flags,
+                "built": False, "error": (out.get("error") or "")[-600:]}
+    m = BR.metrics(P(out["obj"]), P(out["retail"]))
+    try:
+        text = P(src).read_text(errors="replace")
+    except OSError:
+        text = ""
+    if text:
+        try:
+            import handlers.memo as MEMO  # noqa: PLC0415
+            res = L.paths.resolve_unit(unit)
+            MEMO.record(f"{res['module']}:{res['unit']}",
+                        hashlib.sha1(text.encode()).hexdigest(),
+                        out.get("compiler"), out.get("flags"), post or "", m)
+        except Exception:  # noqa: BLE001 - the memo is a cache
+            pass
+    score = out.get("score") or {}
+    return {"unit": unit, "src": src, "compiler": out.get("compiler") or compiler,
+            "flags": out.get("flags") or flags, "built": True,
+            "size_equal": m["size_equal"], "seq_exact": m["seq_exact"],
+            "folded_exact": m["folded_exact"], "multiset_equal": m["multiset_equal"],
+            "size": m["size"], "first_structural": m["first_structural"],
+            "opcode_bag": m["opcode_bag"], "opcode_bag_retail_only": m["opcode_bag_retail_only"],
+            "positional_pct": score.get("pct"), "reloc_equal": score.get("reloc_equal"),
+            "installable": bool(m["size_equal"] and m["multiset_equal"]
+                                and m["seq_exact"] == 100.0
+                                and score.get("reloc_equal"))}
 
 
-def _split(unit):
-    module, _, stem = unit.rpartition(":")
-    return (module or "main"), stem
+def _rank(rows: list[dict]) -> list[dict]:
+    def key(r):
+        return (0 if r.get("size_equal") else 1,
+                -(r.get("seq_exact") or -1),
+                -(r.get("folded_exact") or -1),
+                -(r.get("positional_pct") or 0))
+    return sorted(rows, key=key)
 
 
-def main(argv):
+def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None = None,
+          compilers: str | None = None, flags: list[str] | None = None, post: str = "",
+          floor: float = 0.0, top: int = 10, jobs: int = 6, record: bool = True) -> dict:
+    """Sweep bodies x recipes for ONE unit. Returns ranked rows and the installable subset.
+
+    With no `compilers`/`flags` the unit's REGISTERED recipe is used - the one the link will
+    use. Overriding only half of it (e.g. `-O4,p` without `-lang=c++ -Cpp_exceptions off`)
+    compiles a different object: a fully matched C++ unit measured 503/503 with relocations
+    unequal that way, i.e. a false miss. Pass both or neither.
+    """
+    ap = argparse.Namespace(src=src, dir=directory)
+    sources = _sources(ap)
+    if compilers and flags:
+        comps, flagsets = [c for c in compilers.split(",") if c], [f.split() for f in flags]
+    elif not compilers and not flags:
+        comps, flagsets = [None], [None]
+    else:
+        raise SystemExit("pass both --compilers and --flags, or neither (registered recipe)")
+    recipe = ("registered" if comps == [None]
+              else f"{compilers} / {flags}")
+    work = [(unit, s, c, f, post) for c in comps for f in flagsets for s in sources]
+    os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "body_sweep" / "tmp"))
+    if jobs <= 1 or len(work) == 1:
+        rows = [one(w) for w in work]
+    else:
+        with ProcessPoolExecutor(max_workers=min(jobs, len(work))) as ex:
+            rows = list(ex.map(one, work))
+    failed = [r for r in rows if not r.get("built")]
+    scored = _rank([r for r in rows if r.get("built")
+                    and (r.get("folded_exact") or 0) >= floor])
+    exact = [r for r in scored if r.get("installable")]
+    result = {"unit": unit, "recipe": recipe, "cells": len(work),
+              "failed_cells": len(failed),
+              "installable": exact, "ranked": scored[:top],
+              "grading": ("rank by (size_equal, seq_exact, folded_exact); composed by "
+                          "lanes.prepare_candidate so the cell is the install object")}
+    if failed:
+        result["failures"] = [{"src": Path(r["src"]).name, "compiler": r["compiler"],
+                               "flags": r["flags"], "error": r["error"]}
+                              for r in failed[:5]]
+    if record and not scored and failed:
+        result["next"] = ("every cell failed to compile; the error is a declaration/linkage "
+                          "problem before it is a codegen one")
+    return result
+
+
+def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("unit")
-    ap.add_argument("source")
-    ap.add_argument("--compilers", nargs="*", default=DEFAULT_COMPILERS)
-    ap.add_argument("--floats", nargs="*", default=DEFAULT_FLOATS)
-    ap.add_argument("--stmw", nargs="*", default=DEFAULT_STMW)
-    ap.add_argument("--data", nargs="*", default=DEFAULT_DATA)
+    ap.add_argument("--unit", required=True)
+    ap.add_argument("--src", action="append")
+    ap.add_argument("--dir", action="append")
+    ap.add_argument("--compilers", default="",
+                    help="comma list; omit BOTH --compilers and --flags to use the "
+                         "registered recipe")
+    ap.add_argument("--flags", action="append")
     ap.add_argument("--post", default="")
-    ap.add_argument("--jobs", type=int, default=8)
-    ap.add_argument("--exact-only", action="store_true")
-    args = ap.parse_args(argv)
-
-    jobs = [(args.unit, args.source, c, f, args.post)
-            for c, f in cells(args.compilers, args.floats, args.stmw, args.data)]
-    rows = []
-    with cf.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for row in pool.map(measure, jobs):
-            rows.append(row)
-
-    exact = [r for r in rows if r[5] == "EXACT"]
-    scored = [r for r in rows if r[4] is not None]
-    scored.sort(key=lambda r: (-(r[4] or 0), abs((r[3] or 0) - (scored[0][3] or 0)) if scored else 0))
-    print(f"{args.unit}: {len(rows)} cells, {len(exact)} exact, {len(scored)} compiled")
-    if exact:
-        for r in exact:
-            print(f"  EXACT  {r[1]:10s} {r[2]}")
-        return 0
-    if args.exact_only:
-        return 1
-    best = scored[:12]
-    for r in best:
-        print(f"  {r[4]:6.2f}% {r[3]:5d} insn  {r[1]:10s} {r[2]}  {r[5]}")
-    fails = [r for r in rows if r[4] is None]
-    if fails:
-        print(f"  ({len(fails)} cells failed to compile)")
-    return 1
+    ap.add_argument("--floor", type=float, default=0.0)
+    ap.add_argument("--top", type=int, default=10)
+    ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    r = sweep(a.unit, a.src, a.dir, a.compilers or None, a.flags, a.post,
+              a.floor, a.top, a.jobs)
+    if a.json:
+        print(json.dumps(r, indent=1))
+    else:
+        for row in r["ranked"]:
+            tag = "EXACT" if row.get("installable") else (
+                "SIZE " if row.get("size_equal") else "     ")
+            fs = row.get("first_structural")
+            first = f"{fs['off']} R {fs['retail'][:26]} C {fs['cand'][:26]}" if fs else ""
+            print(f"{tag} {Path(row['src']).name:26s} {row['compiler']:10s} "
+                  f"{' '.join(row['flags']) if isinstance(row['flags'], list) else row['flags']:18s} "
+                  f"size={row['size']['cand']}/{row['size']['retail']} "
+                  f"seq={row['seq_exact']:6.2f} fold={row['folded_exact']:6.2f} {first}")
+        if r.get("failures"):
+            print(f"-- {r['failed_cells']} cell(s) failed to compile:")
+            for f in r["failures"]:
+                print(f"   {f['src']} {f['compiler']} {' '.join(f['flags'])}: "
+                      f"{f['error'].splitlines()[-1] if f['error'] else ''}")
+        print(f"cells={r['cells']} scored={len(r['ranked'])} exact={len(r['installable'])} "
+              f"recipe={r['recipe']}")
+    return 0 if r["installable"] else 1
 
 
 if __name__ == "__main__":
