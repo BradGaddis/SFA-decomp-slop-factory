@@ -18201,6 +18201,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80060A38_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80068774_text": [
   "-O4,p",
   "-opt",
