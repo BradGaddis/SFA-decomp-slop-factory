@@ -3019,6 +3019,36 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "lane_notify",
+   "impl": "handlers.protofast:lane_notify",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Queue a message for a RUNNING lane. There is no push channel, so it rides on the lane's next tool response that carries lane= (probe_body/body_report/diff_report/post_chain/lane_beat/lane_claim) as `notices`. Use it to hand a lane a measured result, new tooling, or a duplicate-work warning without waiting for it to finish. Returns the units that lane currently holds and how many notices are pending.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "description": "info (default), warn, expired, theft"
+     }
+    },
+    "required": [
+     "lane",
+     "message"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

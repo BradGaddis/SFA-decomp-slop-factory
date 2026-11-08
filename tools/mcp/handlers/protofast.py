@@ -1303,6 +1303,31 @@ def lane_beat(lane: str, units: list[str] | None = None,
         con.close()
 
 
+def lane_notify(lane: str, message: str, unit: str = "", kind: str = "info") -> dict:
+    """Queue a message that rides on the lane's NEXT tool response.
+
+    There is no push channel into a running lane: notices are drained by whichever call
+    carries `lane` (probe_body, body_report, diff_report, post_chain, lane_beat, lane_claim).
+    Until now only the lease machinery could enqueue one, so new tooling and duplicate-work
+    warnings could not reach a lane that was already running - the orchestrator had to wait
+    for it to finish and hope the next prompt covered it. This makes that channel explicit.
+    """
+    con = _claims_conn()
+    try:
+        held = [r[0] for r in con.execute(
+            "SELECT unit FROM lane_claim WHERE lane=?", (lane,)).fetchall()]
+        _notice(con, lane, kind, unit, message)
+        con.commit()
+        pending = con.execute(
+            "SELECT COUNT(*) FROM lane_notice WHERE lane=? AND delivered IS NULL",
+            (lane,)).fetchone()[0]
+    finally:
+        con.close()
+    return {"lane": lane, "queued": True, "kind": kind, "unit": unit,
+            "pending": pending, "lane_holds": held,
+            "delivered_on": "the next tool call that passes lane= for this lane"}
+
+
 def lane_status(lane: str) -> dict:
     """Do I still hold my units? Expired ones can be reclaimed with the same token/fence."""
     now = time.time()
