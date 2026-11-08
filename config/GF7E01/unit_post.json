@@ -401,7 +401,7 @@
  "m8:fn_11_98AC": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_98AC.o build/GF7E01/m8/obj/fn_11_98AC.o",
  "m8:fn_11_DA14": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_DA14.o build/GF7E01/m8/obj/fn_11_DA14.o",
  "m8:fn_11_E778": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_E778.o build/GF7E01/m8/obj/fn_11_E778.o",
- "m8:fn_11_EFDC": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_EFDC.o build/GF7E01/m8/obj/fn_11_EFDC.o",
+ "m8:fn_11_EFDC": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_EFDC.o build/GF7E01/m8/obj/fn_11_EFDC.o --allow-symbol-swap",
  "m9:fn_12_103F0": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_103F0.o build/GF7E01/m9/obj/fn_12_103F0.o",
  "m9:fn_12_11BC": "$python tools/w_addr_form_fix.py build/GF7E01/m9/src/fn_12_11BC.o build/GF7E01/m9/obj/fn_12_11BC.o && $python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_11BC.o build/GF7E01/m9/obj/fn_12_11BC.o --cmp-zero-any-reg && $python tools/pool_sym.py build/GF7E01/m9/src/fn_12_11BC.o build/GF7E01/m9/obj/fn_12_11BC.o",
  "m9:fn_12_16554": "build/tools/binutils/powerpc-eabi-objcopy --redefine-sym lbl_80230734_80=lbl_80230734 --redefine-sym lbl_80232E38_9FC=lbl_80232E38 build/GF7E01/m9/src/fn_12_16554.o && $python tools/reloc_addend.py build/GF7E01/m9/src/fn_12_16554.o build/GF7E01/m9/obj/fn_12_16554.o",
