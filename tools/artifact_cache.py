@@ -53,6 +53,14 @@ def artifacts() -> list[Path]:
     for pattern in GLOBS:
         out += [p for p in BUILD.rglob(pattern) if p.is_file() and p.stat().st_size]
     out += [p for p in EXTRA if p.is_file() and p.stat().st_size]
+    # NEVER cache a post-processed source object (`build/GF7E01/**/src/*.o`).
+    # The build's compile edge is `compile && post`, and the post tools rewrite the object
+    # in place. Restoring such an object makes ninja consider the compile up to date and
+    # then run the post AGAIN on an already-patched object; the result is a tree that
+    # links differently from run to run (measured: the same 6-unit set produced the retail
+    # hash on one rebuild and a different DOL on the next). Let the cache keep the link
+    # products; the source objects must be recompiled and posted exactly once.
+    out = [p for p in out if not (p.parent.name == "src" and p.suffix == ".o")]
     return sorted(p for p in out if CACHE not in p.parents)
 
 

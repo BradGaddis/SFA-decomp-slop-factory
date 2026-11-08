@@ -300,6 +300,24 @@ def _post_paths(cmd: str, module: str, stem: str) -> str:
     return cmd
 
 
+def _needs_cpp(src: Path) -> bool:
+    """Does this body contain syntax only a C++ compile accepts?
+
+    Measured failure: `m4:fn_8_1D8FC` verified 100% through the MCP measurement path (which
+    compiles a `.cp` copy when it sees C++-only syntax) but could never install - the staged
+    file kept its `.c` name, the build compiled it as C, and `extern "C"` is a syntax error
+    there. The drain reported "does not compile" on a body that was byte-exact. The language
+    decision has to be made once, here, for both stage() and verify().
+    """
+    try:
+        text = src.read_text(errors="replace")[:400_000]
+    except OSError:
+        return False
+    return bool(re.search(r'extern\s*"C"|\bclass\s+\w+\s*[:{]|\btemplate\s*<|'
+                          r'^\s*(?:public|private|protected)\s*:|\bnew\s+[A-Za-z_]\w*\s*[({]',
+                          text, re.MULTILINE))
+
+
 def unit_ext(src: Path) -> str:
     """The extension a unit's source has to carry once it is in the tree.
 
@@ -308,9 +326,15 @@ def unit_ext(src: Path) -> str:
     never compiled: the split's assembly unit stays in the link, every section still matches
     retail, the hash gate stays green, and the wave believes the unit landed.  Normalise on
     the way in instead, so an install that cannot be built is impossible.
+
+    The suffix is not enough: a `.c` file can hold C++-only syntax (the MCP measurement path
+    auto-converts such bodies to `.cp`), and staging it as `.c` makes the build fail on a
+    body that measured byte-exact. Ask the content when the name says C.
     """
     suffix = src.suffix.lower()
     if suffix in (".cp", ".cpp", ".cc", ".cxx", ".c++"):
+        return ".cp"
+    if src.is_file() and _needs_cpp(src):
         return ".cp"
     return src.suffix or ".c"
 
@@ -437,7 +461,7 @@ def _keep_pre_existing(path: Path, module: str, stem: str) -> bool:
         return True
     db = ROOT / "scratch" / "data" / "project.db"
     if db.is_file():
-        conn = sqlite3.connect(db)
+        conn = sqlite3.connect(db, timeout=120)
         try:
             row = conn.execute("SELECT status FROM unit WHERE module=? AND name=?",
                                (module or "main", stem)).fetchone()
@@ -692,7 +716,7 @@ def resolve_unit_names(units: list[dict]) -> list[dict]:
     object defines the symbol the link expects.
     """
     import sqlite3
-    conn = sqlite3.connect(ROOT / "scratch" / "data" / "project.db")
+    conn = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=120)
     names = {r[0] for r in conn.execute("SELECT name FROM unit WHERE module='main'")}
     at = {}
     for name, addr in conn.execute(
@@ -770,7 +794,7 @@ def sweep_stale_sources(units: list[dict]) -> int:
     db = ROOT / "scratch" / "data" / "project.db"
     matched: set[tuple[str, str]] = set()
     if db.is_file():
-        conn = sqlite3.connect(db)
+        conn = sqlite3.connect(db, timeout=120)
         try:
             matched = {(m, n) for m, n in conn.execute(
                 "SELECT module, name FROM unit WHERE status='matched'")}
@@ -783,42 +807,72 @@ def sweep_stale_sources(units: list[dict]) -> int:
             module, stem = "main", u["unit"]
         keep.add((module or "main", stem))
     src_root = ROOT / "src" / VERSION
+    # COMMITTED SOURCES ARE NOT STALE. A failed drain rolls the tree back to a snapshot,
+    # and a later sweep then sees the missing sources of units the DB no longer calls
+    # matched and deletes them - measured: the 10-unit install committed as 0cf389e (gate
+    # green) lost five of its sources after a later failed drain, the next build omitted
+    # them, and the hash gate went red for reasons no unit could explain. A tracked file is
+    # the tree's own record of an install; only untracked leftovers are swept.
+    tracked: set[str] = set()
+    try:
+        out = subprocess.run(["git", "ls-files", "src"], cwd=ROOT, capture_output=True,
+                             text=True, timeout=120).stdout
+        tracked = {line.strip() for line in out.splitlines() if line.strip()}
+    except (OSError, subprocess.SubprocessError):
+        tracked = set()
     removed = 0
+    kept_tracked = 0
+
+    def _sweep(p):
+        nonlocal removed, kept_tracked
+        if p.relative_to(ROOT).as_posix() in tracked:
+            kept_tracked += 1
+            return
+        p.unlink()
+        removed += 1
+
     for p in list(src_root.glob("*.c")) + list(src_root.glob("*.cp")):
         if ("main", p.stem) in keep or ("main", p.stem) in matched:
             continue
-        p.unlink()
-        removed += 1
+        _sweep(p)
     for sub in (d for d in src_root.iterdir() if d.is_dir()):
         if sub.name in ("sdk", "include", "__pycache__"):
             continue
         for p in list(sub.glob("*.c")) + list(sub.glob("*.cp")):
             if (sub.name, p.stem) in keep or (sub.name, p.stem) in matched:
                 continue
-            p.unlink()
-            removed += 1
+            _sweep(p)
     if removed:
         print(f"  swept {removed} stale source(s) this run does not claim", flush=True)
+    if kept_tracked:
+        print(f"  kept {kept_tracked} committed source(s) the DB did not call matched",
+              flush=True)
     return removed
 
 
 def _retail_post_args(cmd: str, retail: Path) -> str:
-    """Make sure a pool_sym step in a post command names the retail object.
+    """Make sure a step that derives its retail object names it explicitly.
 
-    pool_sym requires it (it is the proof the pool bytes are retail's). A manifest or a
-    registered `unit_post.json` entry written before that rule carries one path only; the
-    build expands it in configure.py and verify expands it here, against the same retail
-    object verify scores with.
+    `pool_sym` and `autopost` both derive the retail object from the candidate's location
+    when no second path is given. That works in the build (`build/<ver>/<mod>/src/x.o` ->
+    `.../obj/x.o`) and fails in verify, whose object lives in `build/scratch/verify/`. A
+    manifest post ending in `autopost.py <obj>` therefore measured WITHOUT its structural
+    retarget: m4:fn_8_44578 scored 86.11% in the drain and 100% through the measurement path,
+    which passes retail explicitly. Append the retail path per segment, exactly like
+    handlers.lanes._retarget_post does.
     """
     import re as _re
-    pat = _re.compile(r"(tools/pool_sym\.py[ \t]+(\S+))(?=[ \t]*(?:&&|$))")
+    pats = [_re.compile(r"(tools/pool_sym\.py[ \t]+(\S+))(?=[ \t]*(?:&&|$))"),
+            _re.compile(r"(tools/autopost\.py[ \t]+(\S+))(?=[ \t]*(?:&&|$))")]
 
     def repl(m: _re.Match) -> str:
         if str(retail) in m.group(0):
             return m.group(1)
         return f"{m.group(1)} {retail}"
 
-    return pat.sub(repl, cmd)
+    for pat in pats:
+        cmd = pat.sub(repl, cmd)
+    return cmd
 
 
 def post_stage_order(u: dict, module: str, stem: str, registered: dict,
@@ -2567,8 +2621,11 @@ def record_outcome(wave: str, manifest: str, units: list[str], installed: list[s
     row = {"ts": time.time(), "wave": wave or "unlabelled", "manifest": str(manifest),
            "units": n_units, "installed": n_ok, "rejected": n_bad, "rc": rc,
            "verdict": verdict, "commit": commit}
-    conn = _sqlite3.connect(target)
+    conn = _sqlite3.connect(target, timeout=120)
     try:
+        # The drain's final bookkeeping raced lane writers (wave_findings/permute) and lost:
+        # an install that had already landed was reported as a failed batch. Wait, don't fail.
+        conn.execute("PRAGMA busy_timeout=120000")
         conn.execute(OUTCOME_SCHEMA)
         conn.execute("insert or replace into integration_outcome values "
                      "(:ts,:wave,:manifest,:units,:installed,:rejected,:rc,:verdict,:commit)",

@@ -634,17 +634,18 @@ def _drain_lock():
 
 
 def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
-          gate_each: bool = False) -> dict:
+          gate_each: bool = False, no_screen: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
     lock = _drain_lock()
     try:
-        return _drain_locked(keep=keep, chunk=chunk, gate=gate, gate_each=gate_each)
+        return _drain_locked(keep=keep, chunk=chunk, gate=gate, gate_each=gate_each,
+                             no_screen=no_screen)
     finally:
         lock.unlink(missing_ok=True)
 
 
 def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
-                  gate_each: bool = False) -> dict:
+                  gate_each: bool = False, no_screen: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
     # A stopped process keeps its sqlite connection open and its write lock with it, and sqlite
     # answers "database is locked" without naming the owner. That is how a SIGSTOPped sweep2.py
@@ -698,6 +699,29 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
         return {"drained": False, "reason": "nothing pending", **status()}
     batch, conflicts, provenance = merge()
     clean, dropped = preflight(batch)
+    # Image-hash proof for every candidate, before it can reach the installer. unit_sections
+    # compares a unit's own sections and relocations; it cannot see a unit whose post rewrites
+    # relocation symbol indices or introduces a global, which shifts main.elf and every REL's
+    # imports (measured: fn_801E4264 alone turned the whole image red while scoring 100%).
+    # This is the same screen as `tools/link_screen.py`, run under the drain's own lock.
+    if clean and not no_screen:
+        try:
+            import link_screen as _LS  # noqa: PLC0415
+            safe = _LS.screen_entries(clean, take_lock=False)
+            safe_keys = {e["unit"] if ":" in e["unit"] else
+                         f"{e.get('module', 'main')}:{e['unit']}" for e in safe}
+            link_bad = []
+            for e in clean:
+                key = e["unit"] if ":" in e["unit"] else f"{e.get('module', 'main')}:{e['unit']}"
+                if key not in safe_keys:
+                    link_bad.append({**e, "reason": "link_screen: image hash differs"})
+            if link_bad:
+                dropped.extend(link_bad)
+                print(f"  link_screen: {len(link_bad)} candidate(s) change the image hash; "
+                      f"dropped before install", flush=True)
+            clean = safe
+        except Exception as exc:  # noqa: BLE001 - never let the screen mask the drain
+            print(f"  link_screen: skipped ({type(exc).__name__}: {exc})", flush=True)
     # The gate builds whatever configure.py finds in src/, so a source left behind by a killed
     # drain or a rejected unit would be compiled and linked even though no manifest claims it -
     # and the hash/fidelity gate would then fail on a unit nobody was installing. Sweep once,
@@ -812,6 +836,25 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
                       len(hit), verdict if verdict == "installed" else "batch-failed",
                       ""))
     conn.commit()
+    # Shapes learned from the bodies this drain just installed. Every other path registers a
+    # shape only when a body passes through the permuter, so without this a drain leaves the
+    # new bodies invisible to shape_match / must_try_shapes. Incremental: units that already
+    # have a unit_shape row are skipped, so a drain with nothing new costs one query.
+    if installed:
+        try:
+            out = subprocess.run([sys.executable, "tools/shape_backfill.py", "--incremental"],
+                                 cwd=ROOT, capture_output=True, text=True, timeout=900)
+            if out.returncode == 0:
+                stats = json.loads(out.stdout)
+                print(f"  shapes: +{stats.get('scanned', 0)} registered, "
+                      f"{stats.get('unit_shapes', 0)} unit shapes / "
+                      f"{stats.get('shapes', 0)} distinct", flush=True)
+                logs.append(f"shapes: +{stats.get('scanned', 0)} registered")
+            else:
+                print("  shapes: backfill failed: "
+                      + (out.stderr or out.stdout).strip()[-160:], flush=True)
+        except (subprocess.SubprocessError, ValueError) as exc:  # noqa: BLE001
+            print(f"  shapes: backfill skipped: {exc}", flush=True)
     return {"drained": True, "units": len(clean), "dropped_in_preflight": len(dropped),
             "installed": installed,
             "returncode": 0 if verdict == "installed" else 1, "verdict": verdict,
@@ -834,6 +877,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--chunk", type=int, default=15,
                     help="units per install batch; a failed batch bisects, and every bisect "
                          "step is a full rebuild, so a small chunk bounds the recovery cost")
+    ap.add_argument("--no-screen", action="store_true",
+                    help="skip the per-unit image-hash screen (fast, unsafe: a unit can pass "
+                         "unit_sections and still change main.elf / REL imports)")
     ap.add_argument("--gate-each", action="store_true",
                     help="build+gate every chunk instead of only the last: installed work is "
                          "monotonic while a link-breaking class is still being found")
@@ -858,12 +904,13 @@ def main(argv: list[str]) -> int:
         return 0
     if a.drain:
         out = drain(chunk=max(1, a.chunk), gate=not a.no_gate,
-                    gate_each=bool(getattr(a, 'gate_each', False)))
+                    gate_each=bool(getattr(a, 'gate_each', False)),
+                    no_screen=bool(getattr(a, 'no_screen', False)))
         print(json.dumps(out, indent=1, default=str))
         return 0
     if a.watch:
         while True:
-            out = drain()
+            out = drain(no_screen=bool(getattr(a, 'no_screen', False)))
             if out.get("drained"):
                 print(json.dumps({k: out[k] for k in ("units", "installed", "verdict")}),
                       flush=True)
