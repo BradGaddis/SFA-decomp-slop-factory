@@ -67,7 +67,8 @@ def _valid(entries) -> list[dict]:
     return out
 
 
-def submit(path: Path, wave: str) -> dict:
+def submit(path: Path, wave: str, lane: str | None = None,
+           force: bool = False) -> dict:
     """Copy a manifest into the queue, pinning each source's bytes. Duplicates are kept.
 
     A manifest stores a *path*, and the wave's scratch directory is writable: one wave overwrote
@@ -125,6 +126,39 @@ def submit(path: Path, wave: str) -> dict:
             + ", ".join(offending[:8])
             + (f" (+{len(offending) - 8} more)" if len(offending) > 8 else "")
             + "\n  write C, or bring proof the original was hand-written assembly.")
+    # The claim is the unit of submission too, not just of dispatch: a body that another lane
+    # holds a live lease on cannot be filed without saying who is submitting it (or forcing).
+    # Expired leases never block - a lane that outlived its lease may still submit.
+    try:
+        sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        import handlers.protofast as PF  # noqa: PLC0415
+        conflicts = []
+        for e in entries:
+            unit = e.get("unit") or ""
+            if ":" not in unit:
+                unit = f"{e.get('module', 'main')}:{unit}"
+            got = PF.lane_claim([], lane or "", ttl_minutes=0) if False else None
+            held = PF.lane_claims()
+            row = next((r for r in held["claims"] if r["unit"] == unit), None)
+            if not row:
+                continue
+            if row["verdict"] != "expired" and row["lane"] != lane:
+                conflicts.append(f"{unit} held by {row['lane']} ({row['verdict']}, "
+                                 f"fence {row['fence']})")
+            elif row["lane"] == lane:
+                e["fence"] = row["fence"]
+        if conflicts and not force:
+            raise SystemExit(
+                "submit: refusing units another lane holds a live lease on - pass "
+                "--lane <your lane> (and claim them) or --force if the lease is stale.\n  "
+                + "\n  ".join(conflicts[:8])
+                + (f"\n  (+{len(conflicts) - 8} more)" if len(conflicts) > 8 else ""))
+        for line in conflicts:
+            print(f"  lane: {line} (forced)", flush=True)
+    except SystemExit:
+        raise
+    except Exception as exc:  # noqa: BLE001 - the guard must not break submitting
+        print(f"  lane guard skipped: {type(exc).__name__}: {exc}", flush=True)
     pinned = PENDING / "src"
     pinned.mkdir(parents=True, exist_ok=True)
     for e in entries:
@@ -593,6 +627,7 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
         out.append(message)
         rc = -9
     installed = 0
+    installed_units: list[str] = []
     drops: list[str] = []
     for line in out:
         stripped = line.strip()
@@ -601,10 +636,14 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
                 installed = int(line.split()[1])
             except (IndexError, ValueError):
                 pass
+        elif stripped.startswith("installed ") and line.startswith("    "):
+            # the per-unit line install_recursive prints; it is the only record of WHICH unit
+            installed_units.append(stripped.split(None, 1)[1])
         elif stripped.startswith("drop ") or stripped.startswith("skipped "):
             drops.append(stripped)
-    return {"installed": installed, "rc": rc, "drops": drops, "hung": hung,
-            "queued": len(entries), "tail": "\n".join(out[-200:])}
+    return {"installed": installed, "installed_units": installed_units, "rc": rc,
+            "drops": drops, "hung": hung, "queued": len(entries),
+            "tail": "\n".join(out[-200:])}
 
 
 def _drain_lock():
@@ -686,6 +725,17 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
     # objects on disk, so a stale-but-correct object keeps it green while the next module build
     # (every .rel is a makerel off main.elf) re-links a wrong image and rejects every unit in
     # the chunk. Measured 2026-11-08: one such unit blocked all installs for an hour.
+    # A dead lane must not keep a unit for its whole lease: free expired leases before the
+    # drain does anything, and say so. The holder is told by lane_notice on its next call.
+    try:
+        sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        import handlers.protofast as _PF  # noqa: PLC0415
+        reaped = _PF.lane_reap()
+        if reaped["count"]:
+            print(f"  lane_reap: released {reaped['count']} expired lease(s): "
+                  f"{', '.join(reaped['released'][:6])}", flush=True)
+    except Exception as exc:  # noqa: BLE001 - reaping must never block a drain
+        print(f"  lane_reap skipped: {type(exc).__name__}: {exc}", flush=True)
     bc = subprocess.run([sys.executable, "tools/build_check.py", "--quiet"],
                         cwd=ROOT, capture_output=True, text=True)
     if bc.returncode != 0:
@@ -797,6 +847,11 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
         res = _install_batch(clean[i:i + chunk], gate=last,
                              wave=f"drain-{i // chunk + 1}")
         installed += res["installed"]
+        if res.get("installed_units"):
+            try:
+                _PF.lane_release(units=res["installed_units"])
+            except Exception as exc:  # noqa: BLE001
+                print(f"  lane_release skipped: {exc}", flush=True)
         failed += 1 if res["rc"] != 0 else 0
         line = (f"--- chunk {i // chunk + 1}/{chunks}: queued={res['queued']} "
                 f"installed={res['installed']} dropped={len(res['drops'])} rc={res['rc']}"
@@ -910,6 +965,10 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--submit", default="")
+    ap.add_argument("--lane", default=None,
+                    help="submitting lane; a live lease held by another lane refuses the submit")
+    ap.add_argument("--force", action="store_true",
+                    help="submit even if another lane holds a live lease")
     ap.add_argument("--wave", default="")
     ap.add_argument("--drain", action="store_true")
     ap.add_argument("--prune", action="store_true",
@@ -933,7 +992,7 @@ def main(argv: list[str]) -> int:
                     help="merge and preflight the queue but install nothing")
     a = ap.parse_args(argv)
     if a.submit:
-        print(json.dumps(submit(Path(a.submit), a.wave), indent=1))
+        print(json.dumps(submit(Path(a.submit), a.wave, a.lane, a.force), indent=1))
         return 0
     if a.prune:
         print(json.dumps(prune_pending(), indent=1))

@@ -2147,7 +2147,7 @@
    "impl": "handlers.protofast:probe_body",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "ONE-CALL prototype loop: compile a body (text or file) with a compiler/flags/post, score it, classify the residual (register/encoding/fold/operand/branch/schedule/body) with samples, compare the FULL symbol table to retail, and return suggested levers. Results are cached by sha1(text)+recipe, so re-probing the same body is instant. `variants` measures a list of {label,src|text,compiler?,flags?,post?} in one call - use it to compare spellings without hand-running compiles. jobs>1 measures the variants in parallel.",
+   "description": "ONE-CALL prototype loop: compile a body (text or file) with a compiler/flags/post, score it, classify the residual (register/encoding/fold/operand/branch/schedule/body) with samples, compare the FULL symbol table to retail, and return suggested levers. Results are cached by sha1(text)+recipe, so re-probing the same body is instant. `variants` measures a list of {label,src|text,compiler?,flags?,post?} in one call - use it to compare spellings without hand-running compiles. jobs>1 measures the variants in parallel. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2183,6 +2183,9 @@
      },
      "jobs": {
       "type": "integer"
+     },
+     "lane": {
+      "type": "string"
      }
     },
     "required": [
@@ -2395,7 +2398,7 @@
    "impl": "handlers.protofast:lane_claim",
    "side_effect": "mutate",
    "timeout_s": 60,
-   "description": "Claim units for a lane (shared table, TTL): another lane's live claim denies it unless force=true. Prevents two lanes grinding the same body.",
+   "description": "Claim units as a renewable LEASE (default 90 min). Same token + nobody stole it -> renewal at the SAME fence, including after expiry (a slow lane loses nothing). Another lane's LIVE lease -> denied unless force/steal; steal increments the fence and queues a notice to the previous holder. Expired leases are free to take but never silently stolen. Pass lane to probe_body/body_report/word_repair_propose to beat for free.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2413,6 +2416,15 @@
      },
      "force": {
       "type": "boolean"
+     },
+     "token": {
+      "type": "string"
+     },
+     "ttl_minutes": {
+      "type": "number"
+     },
+     "steal": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -2427,7 +2439,7 @@
    "impl": "handlers.protofast:lane_release",
    "side_effect": "mutate",
    "timeout_s": 60,
-   "description": "Release claims by unit list or by lane.",
+   "description": "Release claims by unit list or by lane (records a released event). The drain also releases every unit it installs.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2580,7 +2592,7 @@
    "impl": "handlers.protofast:body_report",
    "side_effect": "compute",
    "timeout_s": 180,
-   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target.",
+   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2601,6 +2613,9 @@
      },
      "post": {
       "type": "string"
+     },
+     "lane": {
+      "type": "string"
      }
     },
     "required": [
@@ -2615,7 +2630,7 @@
    "impl": "handlers.protofast:word_repair_propose",
    "side_effect": "compute",
    "timeout_s": 180,
-   "description": "For each differing word, name the fixer class it needs (mr_addi, zero_copy, mul2, sched_swap, del_word, lwz_addr, reg_split) or print 'new-class' with the exact transformation - the spec a toolsmith needs. Aligns on the register-folded stream first, so a relocated block does not read as thousands of new instructions.",
+   "description": "For each differing word, name the fixer class it needs (mr_addi, zero_copy, mul2, sched_swap, del_word, lwz_addr, reg_split) or print 'new-class' with the exact transformation - the spec a toolsmith needs. Aligns on the register-folded stream first, so a relocated block does not read as thousands of new instructions. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2639,6 +2654,9 @@
      },
      "limit": {
       "type": "integer"
+     },
+     "lane": {
+      "type": "string"
      }
     },
     "required": [
@@ -2680,6 +2698,89 @@
    "inputSchema": {
     "type": "object",
     "properties": {},
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_beat",
+   "impl": "handlers.protofast:lane_beat",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Extend this lane's leases (default 90 min) and return any notices: expired lease, stolen unit, superseded fence. Call after each unit; passing `lane` to probe_body/body_report/word_repair_propose beats for you on that call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string"
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "ttl_minutes": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "lane"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_status",
+   "impl": "handlers.protofast:lane_status",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Do I still hold my units? Per-claim verdict (live/idle/expired), expires_in_minutes, beat age, fence - plus undelivered notices. Use it between units and before a submit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "lane"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_reap",
+   "impl": "handlers.protofast:lane_reap",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Release expired leases whose holder has been silent longer than the stale-beat window, and queue an `expired` notice to each holder (claiming again with the same token restores the same fence if nobody stole it). Runs automatically at drain start.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_dispatch",
+   "impl": "handlers.protofast:lane_dispatch",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Hand out the next units atomically: frontier rank minus live leases, claimed for `lane` in one call. Returns granted/denied with owner, verdict and fence.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     },
+     "module": {
+      "type": "string"
+     },
+     "lane": {
+      "type": "string"
+     }
+    },
     "required": [],
     "additionalProperties": false
    }

@@ -138,8 +138,8 @@ def check_pending(fix: bool = False) -> list[dict]:
     return out
 
 
-def check_claims() -> list[dict]:
-    """A lane claim older than its TTL is dead weight the dispatcher still honours."""
+def check_claims(fix: bool = False) -> list[dict]:
+    """Lease verdicts: expired leases are free, idle ones are about to be."""
     db = ROOT / "scratch" / "data" / "project.db"
     if not db.is_file():
         return []
@@ -147,22 +147,33 @@ def check_claims() -> list[dict]:
     con = sqlite3.connect(db, timeout=60)
     try:
         rows = con.execute(
-            "SELECT unit, lane, ts, ttl FROM lane_claim").fetchall()
+            "SELECT unit, lane, expires_at, beat, fence FROM lane_claim").fetchall()
     finally:
         con.close()
     now = time.time()
-    dead = [(u, l) for u, l, ts, ttl in rows if (now - ts) > (ttl or 86400)]
-    if dead:
-        return [{"check": "claims", "level": "warn",
-                 "detail": f"{len(dead)} expired claim(s): "
-                           + ", ".join(f"{u} ({l})" for u, l in dead[:5])}]
-    return []
+    expired = [r for r in rows if now >= (r[2] or 0)]
+    idle = [r for r in rows if now < (r[2] or 0) and now - (r[3] or 0) > 15 * 60]
+    out = []
+    if expired or idle:
+        if fix and expired:
+            sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+            import handlers.protofast as PF  # noqa: PLC0415
+            reaped = PF.lane_reap()
+            out.append({"check": "claims", "level": "warn",
+                        "detail": f"reaped {reaped['count']} expired lease(s): "
+                                  + ", ".join(reaped["released"][:5])})
+        else:
+            out.append({"check": "claims", "level": "warn",
+                        "detail": f"{len(expired)} expired / {len(idle)} idle lease(s): "
+                                  + ", ".join(f"{u} ({l})" for u, l, _e, _b, _f in
+                                              (expired + idle)[:5])})
+    return out
 
 
 def run(fix: bool = False) -> dict:
     checks = []
     for fn in (check_build, check_retail_objects, check_gate, check_config_drift,
-               check_claims, lambda: check_pending(fix)):
+               lambda: check_claims(fix), lambda: check_pending(fix)):
         try:
             checks += fn()
         except Exception as exc:  # noqa: BLE001 - a broken check is a finding, not a crash

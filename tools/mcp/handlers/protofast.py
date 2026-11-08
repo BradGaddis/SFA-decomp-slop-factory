@@ -194,7 +194,8 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
 def probe_body(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                post: str | None = None, variants: list[dict] | None = None,
-               use_cache: bool = True, jobs: int = 1) -> dict:
+               use_cache: bool = True, jobs: int = 1,
+               lane: str | None = None) -> dict:
     """Compile bodies, score them, classify residuals and compare symbol tables.
 
     `text` is prototyped without touching the tree; `src` measures a file. `variants` is a
@@ -220,7 +221,10 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                 lambda v: _probe_one(unit, module, name, v, defaults, use_cache), labled))
     else:
         results = [_probe_one(unit, module, name, v, defaults, use_cache) for v in labled]
-    return {"unit": unit, "count": len(results), "results": results}
+    out = {"unit": unit, "count": len(results), "results": results}
+    if lane:
+        out["notices"] = _lane_touch(lane)
+    return out
 
 
 # ---------------------------------------------------------------- lab reports
@@ -231,7 +235,7 @@ def _lab(name: str):
 
 
 def body_report(unit: str, src: str, compiler: str | None = None,
-                flags=None, post: str = "") -> dict:
+                flags=None, post: str = "", lane: str | None = None) -> dict:
     """Five-way progress report: size, seq_exact, folded_exact, bag deltas, first structural.
 
     Rank work by (size_equal, multiset_equal, seq_exact). `positional_pct` is fixed-offset
@@ -239,19 +243,26 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     target.
     """
     fl = flags.split() if isinstance(flags, str) else flags
-    return _lab("body_report").report(unit, src, compiler, fl, post)
+    out = _lab("body_report").report(unit, src, compiler, fl, post)
+    if lane:
+        out["notices"] = _lane_touch(lane)
+    return out
 
 
 def word_repair_propose(unit: str, src: str, compiler: str | None = None,
-                        flags=None, post: str = "", limit: int = 60) -> dict:
+                        flags=None, post: str = "", limit: int = 60,
+                        lane: str | None = None) -> dict:
     """Name the fixer class each differing word needs, or say 'new class' with the spec.
 
     Aligns candidate and retail on the register-folded stream first, so a relocated block
     does not read as thousands of new instructions.
     """
     fl = flags.split() if isinstance(flags, str) else flags
-    return _lab("word_repair_propose").propose(unit, src, compiler, fl, post,
-                                               limit=limit)
+    out = _lab("word_repair_propose").propose(unit, src, compiler, fl, post,
+                                              limit=limit)
+    if lane:
+        out["notices"] = _lane_touch(lane)
+    return out
 
 
 def frontier(limit: int = 25, module: str | None = None,
@@ -612,70 +623,310 @@ def image_proof(manifest: str | None = None, units: list[dict] | None = None,
 
 
 # ---------------------------------------------------------------- lane claims
+#
+# A claim is a LEASE, not a flag. The old table stored (unit, lane, ts, ttl) and nothing ever
+# refreshed ts, so a lane that died kept its units for the full TTL - mod4 held four units at
+# 8.5h with a 24h TTL while producing nothing all session, and near69 still held three units
+# that were already installed. Three separate problems, three mechanisms:
+#
+#   1. dead lane            -> short renewable lease + heartbeat + reaper
+#   2. work finished        -> release on install (the drain does it; wave_doctor --fix too)
+#   3. two lanes on one unit -> the claim is the unit of DISPATCH and of SUBMIT, and a
+#                              generation fence makes a second commit impossible
+#
+# Expiry does NOT silently take a unit from a live lane. An expired lease is only "free to
+# take"; the holder's next tool call returns a NOTICE, and calling lane_claim with its token
+# restores the SAME fence if nobody stole it. A steal increments the fence and queues a
+# notice to the previous holder, and the submit guard refuses the superseded lane.
+#
+# MCP has no push channel, so notices ride on tool responses (the `notices` field) and on the
+# explicit lane_beat / lane_status pollers.
 
-_CLAIM_SQL = ("CREATE TABLE IF NOT EXISTS lane_claim ("
-              "unit TEXT PRIMARY KEY, lane TEXT, ts REAL, ttl REAL)")
+LEASE_MINUTES = 90.0
+BEAT_STALE_MINUTES = 15.0
+
+_CLAIM_SQL = [
+    ("lane_claim",
+     "CREATE TABLE IF NOT EXISTS lane_claim ("
+     "unit TEXT PRIMARY KEY, lane TEXT, ts REAL, ttl REAL, "
+     "expires_at REAL, beat REAL, token TEXT, fence INTEGER DEFAULT 1)"),
+    ("lane_claim_event",
+     "CREATE TABLE IF NOT EXISTS lane_claim_event ("
+     "ts REAL, unit TEXT, lane TEXT, kind TEXT, detail TEXT, fence INTEGER)"),
+    ("lane_notice",
+     "CREATE TABLE IF NOT EXISTS lane_notice ("
+     "id INTEGER PRIMARY KEY AUTOINCREMENT, lane TEXT, ts REAL, kind TEXT, "
+     "unit TEXT, message TEXT, delivered REAL)"),
+]
 
 
 def _claims_conn():
     con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
     con.execute("PRAGMA busy_timeout=60000")
-    con.execute(_CLAIM_SQL)
+    for _name, ddl in _CLAIM_SQL:
+        con.execute(ddl)
+    # additive migration: the pre-lease table has only (unit, lane, ts, ttl)
+    have = {r[1] for r in con.execute("PRAGMA table_info(lane_claim)")}
+    for col, decl in (("expires_at", "REAL"), ("beat", "REAL"), ("token", "TEXT"),
+                      ("fence", "INTEGER DEFAULT 1")):
+        if col not in have:
+            con.execute(f"ALTER TABLE lane_claim ADD COLUMN {col} {decl}")
+    # ONE-TIME: claims written before leases existed get a FRESH timer, not an instant
+    # expiry - their holder may well still be working (near68/near70 were).
+    now = time.time()
+    con.execute(
+        "UPDATE lane_claim SET expires_at=COALESCE(expires_at, ?), "
+        "beat=COALESCE(beat, ?), fence=COALESCE(fence, 1), "
+        "token=COALESCE(token, 'legacy:' || lane) WHERE expires_at IS NULL",
+        (now + LEASE_MINUTES * 60, now))
+    con.commit()
     return con
 
 
-def lane_claim(units: list[str], lane: str, ttl_hours: float = 24.0,
-               force: bool = False) -> dict:
-    """Claim units for a lane so two lanes cannot work the same body.
+def _event(con, unit: str, lane: str, kind: str, detail: str = "", fence: int | None = None):
+    con.execute("INSERT INTO lane_claim_event(ts, unit, lane, kind, detail, fence) "
+                "VALUES (?,?,?,?,?,?)", (time.time(), unit, lane, kind, detail, fence))
 
-    A claim is advisory but shared: `manifest_lint` reports units claimed by another lane, and
-    `lane_claim` refuses to hand them out while the claim is live (unless force). Expired
-    claims are reclaimed automatically.
+
+def _notice(con, lane: str, kind: str, unit: str, message: str):
+    con.execute("INSERT INTO lane_notice(lane, ts, kind, unit, message) VALUES (?,?,?,?,?)",
+                (lane, time.time(), kind, unit, message))
+
+
+def _verdict(row, now: float) -> str:
+    _unit, _lane, _ts, _ttl, expires, beat, _tok, _fence = row
+    expires = expires or 0
+    beat = beat or 0
+    if now >= expires:
+        return "expired"
+    if now - beat > BEAT_STALE_MINUTES * 60:
+        return "idle"
+    return "live"
+
+
+def _row(con, unit: str):
+    return con.execute(
+        "SELECT unit, lane, ts, ttl, expires_at, beat, token, fence "
+        "FROM lane_claim WHERE unit=?", (unit,)).fetchone()
+
+
+def lane_claim(units: list[str], lane: str, token: str | None = None,
+               ttl_minutes: float = LEASE_MINUTES, force: bool = False,
+               steal: bool = False) -> dict:
+    """Claim units as a LEASE. Renews your own lease; reclaims an expired one you still hold.
+
+    - same `token` and nobody stole it -> expiry is undone at the SAME fence (your work stays
+      valid), and an `expired` notice is cleared by the renewal.
+    - another lane holds a LIVE lease -> denied unless `force`/`steal`; a steal increments the
+      fence and queues a notice to the previous holder.
+    - expired + free -> granted at the same fence (a returning lane loses nothing).
     """
     now = time.time()
-    ttl = max(0.1, ttl_hours) * 3600.0
+    leash = max(1.0, float(ttl_minutes)) * 60.0
+    expires = now + leash
     con = _claims_conn()
-    granted, denied = [], []
+    granted, denied, renewed, reclaimed, stolen = [], [], [], [], []
     try:
         for u in units:
-            row = con.execute("SELECT lane, ts, ttl FROM lane_claim WHERE unit=?", (u,)).fetchone()
-            live = bool(row) and (now - row[1]) < row[2]
-            if row and live and row[0] != lane and not force:
-                denied.append({"unit": u, "owner": row[0], "age_hours": round((now - row[1]) / 3600, 2)})
+            row = _row(con, u)
+            if row is None:
+                # fence is monotonic PER UNIT, not per row: after a reap + re-claim a stale
+                # manifest from the previous generation must still be recognisable as stale.
+                prev = con.execute(
+                    "SELECT COALESCE(MAX(fence), 0) FROM lane_claim_event WHERE unit=?",
+                    (u,)).fetchone()[0] or 0
+                fence = prev + 1
+                con.execute(
+                    "INSERT OR REPLACE INTO lane_claim"
+                    "(unit, lane, ts, ttl, expires_at, beat, token, fence) "
+                    "VALUES (?,?,?,?,?,?,?,?)",
+                    (u, lane, now, leash, expires, now, token or f"{lane}", fence))
+                _event(con, u, lane, "claimed", fence=fence)
+                granted.append(u)
                 continue
-            con.execute("INSERT OR REPLACE INTO lane_claim(unit, lane, ts, ttl) VALUES (?,?,?,?)",
-                        (u, lane, now, ttl))
-            granted.append(u)
+            (_u, owner, _ts, _ttl, exp, beat, old_tok, fence) = row
+            verdict = _verdict(row, now)
+            mine = owner == lane and (token is None or old_tok == token)
+            if mine:
+                # renew, or undo an expiry at the same fence
+                kind = "renewed" if verdict != "expired" else "reclaimed"
+                con.execute(
+                    "UPDATE lane_claim SET ts=?, ttl=?, expires_at=?, beat=?, token=?, lane=? "
+                    "WHERE unit=?", (now, leash, expires, now, token or old_tok, lane, u))
+                _event(con, u, lane, kind, f"was {verdict}", fence)
+                if verdict == "expired":
+                    con.execute("DELETE FROM lane_notice WHERE lane=? AND unit=? AND kind='expired'",
+                                (lane, u))
+                    reclaimed.append(u)
+                else:
+                    renewed.append(u)
+                continue
+            if verdict != "expired" and not (force or steal):
+                denied.append({"unit": u, "owner": owner, "verdict": verdict,
+                               "age_minutes": round((now - beat) / 60, 1),
+                               "fence": fence})
+                continue
+            # take it: a steal increments the generation and tells the previous holder
+            prev = con.execute(
+                "SELECT COALESCE(MAX(fence), 0) FROM lane_claim_event WHERE unit=?",
+                (u,)).fetchone()[0] or 0
+            new_fence = max((fence or 1) + 1, prev + 1)
+            con.execute(
+                "INSERT OR REPLACE INTO lane_claim"
+                "(unit, lane, ts, ttl, expires_at, beat, token, fence) VALUES (?,?,?,?,?,?,?,?)",
+                (u, lane, now, leash, expires, now, token or f"{lane}", new_fence))
+            kind = "stolen" if verdict != "expired" else "reclaimed"
+            _event(con, u, lane, kind, f"from {owner} ({verdict})", new_fence)
+            if owner and owner != lane:
+                _notice(con, owner, "stolen" if kind == "stolen" else "expired",
+                        u, f"{lane} took {u} from you at fence {new_fence} "
+                           f"(your lease was {verdict}); stop work on it and report partials")
+            (stolen if kind == "stolen" else reclaimed).append(u)
         con.commit()
     finally:
         con.close()
-    return {"lane": lane, "granted": granted, "denied": denied,
-            "ttl_hours": ttl_hours}
+    return {"lane": lane, "granted": granted, "renewed": renewed,
+            "reclaimed": reclaimed, "stolen": stolen, "denied": denied,
+            "ttl_minutes": ttl_minutes}
+
+
+def lane_beat(lane: str, units: list[str] | None = None,
+              ttl_minutes: float = LEASE_MINUTES) -> dict:
+    """Extend this lane's leases and return any notices (expiry, theft).
+
+    Call it after each unit; passing `lane` to the other tools beats for you on their call.
+    """
+    now = time.time()
+    leash = max(1.0, float(ttl_minutes)) * 60.0
+    con = _claims_conn()
+    try:
+        if units:
+            marks = ",".join("?" * len(units))
+            cur = con.execute(
+                f"UPDATE lane_claim SET beat=?, expires_at=? WHERE lane=? AND unit IN ({marks})",
+                (now, now + leash, lane, *units))
+        else:
+            cur = con.execute(
+                "UPDATE lane_claim SET beat=?, expires_at=? WHERE lane=?",
+                (now, now + leash, lane))
+        con.commit()
+        notices = _drain_notices(con, lane)
+        return {"lane": lane, "extended": cur.rowcount, "notices": notices}
+    finally:
+        con.close()
+
+
+def lane_status(lane: str) -> dict:
+    """Do I still hold my units? Expired ones can be reclaimed with the same token/fence."""
+    now = time.time()
+    con = _claims_conn()
+    try:
+        rows = con.execute(
+            "SELECT unit, lane, ts, ttl, expires_at, beat, token, fence "
+            "FROM lane_claim WHERE lane=?", (lane,)).fetchall()
+        units = []
+        for r in rows:
+            units.append({"unit": r[0], "verdict": _verdict(r, now),
+                          "expires_in_minutes": round(((r[4] or 0) - now) / 60, 1),
+                          "beat_age_minutes": round((now - (r[5] or 0)) / 60, 1),
+                          "fence": r[7]})
+        notices = _drain_notices(con, lane)
+    finally:
+        con.close()
+    return {"lane": lane, "units": units, "notices": notices}
+
+
+def _drain_notices(con, lane: str) -> list[dict]:
+    rows = con.execute(
+        "SELECT id, ts, kind, unit, message FROM lane_notice "
+        "WHERE lane=? AND delivered IS NULL ORDER BY id", (lane,)).fetchall()
+    if rows:
+        con.execute(
+            "UPDATE lane_notice SET delivered=? WHERE lane=? AND delivered IS NULL",
+            (time.time(), lane))
+        con.commit()
+    return [{"ts": r[1], "kind": r[2], "unit": r[3], "message": r[4]} for r in rows]
+
+
+def _lane_touch(lane: str) -> list[dict]:
+    """Free renewal: any tool call that carries `lane` beats its leases and returns notices."""
+    now = time.time()
+    lease = LEASE_MINUTES * 60
+    con = _claims_conn()
+    try:
+        con.execute("UPDATE lane_claim SET beat=?, expires_at=? WHERE lane=?",
+                    (now, now + lease, lane))
+        con.commit()
+        return _drain_notices(con, lane)
+    finally:
+        con.close()
 
 
 def lane_release(units: list[str] | None = None, lane: str | None = None) -> dict:
     """Release claims by unit list or by lane."""
     con = _claims_conn()
     try:
+        rows = []
         if units:
             marks = ",".join("?" * len(units))
+            rows = con.execute(
+                f"SELECT unit, lane, fence FROM lane_claim WHERE unit IN ({marks})",
+                units).fetchall()
             cur = con.execute(f"DELETE FROM lane_claim WHERE unit IN ({marks})", units)
         elif lane:
+            rows = con.execute(
+                "SELECT unit, lane, fence FROM lane_claim WHERE lane=?", (lane,)).fetchall()
             cur = con.execute("DELETE FROM lane_claim WHERE lane=?", (lane,))
         else:
             raise ValueError("need units or lane")
+        for u, l, f in rows:
+            _event(con, u, l or (lane or "?"), "released", fence=f)
         con.commit()
         return {"released": cur.rowcount}
     finally:
         con.close()
 
 
+def lane_reap() -> dict:
+    """Free expired leases and tell the holders and the new owners nothing was lost silently.
+
+    A lease is expired when `expires_at` passed AND the beat is older than the lease: a
+    heartbeat that arrives just after expiry has already renewed it (lane_claim with the same
+    token), so this only removes genuinely silent claims.
+    """
+    now = time.time()
+    con = _claims_conn()
+    released = []
+    try:
+        rows = con.execute(
+            "SELECT unit, lane, ts, ttl, expires_at, beat, token, fence FROM lane_claim"
+        ).fetchall()
+        for r in rows:
+            unit, lane, _ts, _ttl, exp, beat, _tok, fence = r
+            if now < (exp or 0):
+                continue
+            if now - (beat or 0) < BEAT_STALE_MINUTES * 60:
+                continue  # beat is recent: alive, just slow to renew
+            con.execute("DELETE FROM lane_claim WHERE unit=? AND fence=?", (unit, fence))
+            _event(con, unit, lane or "?", "expired", "reaped", fence)
+            if lane:
+                _notice(con, lane, "expired", unit,
+                        f"your lease on {unit} expired and was released; nobody has taken it - "
+                        f"lane_claim with your token restores the same fence if you are still "
+                        f"working")
+            released.append(unit)
+        con.commit()
+    finally:
+        con.close()
+    return {"released": released, "count": len(released)}
+
+
 def lane_claims(lane: str | None = None) -> dict:
-    """Live claims (optionally for one lane)."""
+    """Every claim with its verdict (live / idle / expired), fence and beat age."""
     now = time.time()
     con = _claims_conn()
     try:
-        sql = "SELECT unit, lane, ts, ttl FROM lane_claim"
+        sql = ("SELECT unit, lane, ts, ttl, expires_at, beat, token, fence FROM lane_claim")
         args: list = []
         if lane:
             sql += " WHERE lane=?"
@@ -683,9 +934,33 @@ def lane_claims(lane: str | None = None) -> dict:
         rows = con.execute(sql, args).fetchall()
     finally:
         con.close()
-    live = [{"unit": u, "lane": l, "age_hours": round((now - t) / 3600, 2)}
-            for u, l, t, ttl in rows if (now - t) < ttl]
-    return {"lane": lane, "count": len(live), "claims": sorted(live, key=lambda r: r["unit"])}
+    out = []
+    for r in rows:
+        out.append({"unit": r[0], "lane": r[1], "verdict": _verdict(r, now),
+                    "age_hours": round((now - (r[2] or now)) / 3600, 2),
+                    "beat_age_minutes": round((now - (r[5] or 0)) / 60, 1),
+                    "expires_in_minutes": round(((r[4] or 0) - now) / 60, 1),
+                    "fence": r[7]})
+    order = {"expired": 0, "idle": 1, "live": 2}
+    out.sort(key=lambda r: (order.get(r["verdict"], 3), r["unit"]))
+    return {"lane": lane, "count": len(out),
+            "expired": sum(1 for r in out if r["verdict"] == "expired"),
+            "claims": out}
+
+
+def lane_dispatch(limit: int = 5, module: str | None = None,
+                  lane: str | None = None) -> dict:
+    """Hand out the next units: frontier rank, minus live leases, claimed atomically."""
+    import importlib  # noqa: PLC0415
+    fr = importlib.import_module("frontier").frontier(max(limit * 4, 12), module, False)
+    units = [u["unit"] for u in fr.get("units", [])]
+    if not units:
+        return {"granted": [], "denied": [], "reason": "frontier is empty"}
+    if not lane:
+        return {"candidates": units[:limit], "note": "pass lane to claim them atomically"}
+    got = lane_claim(units[:limit], lane)
+    return {"lane": lane, "granted": got["granted"], "denied": got["denied"],
+            "ranked": units[:limit]}
 
 
 # ---------------------------------------------------------------- manifest_lint
@@ -709,8 +984,8 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
     now = time.time()
     con = _claims_conn()
     try:
-        claims = {u: (l, ts, ttl) for u, l, ts, ttl in
-                  con.execute("SELECT unit, lane, ts, ttl FROM lane_claim")}
+        claims = {r[0]: r for r in con.execute(
+            "SELECT unit, lane, ts, ttl, expires_at, beat, token, fence FROM lane_claim")}
     finally:
         con.close()
     matched = set()
@@ -750,8 +1025,24 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
             errors.append({"unit": unit, "reason": "not in the current build config"})
             continue
         cl = claims.get(unit)
-        if cl and (now - cl[1]) < cl[2] and cl[0] not in (lane, None):
-            warnings.append({"unit": unit, "reason": f"claimed by lane {cl[0]}"})
+        if cl:
+            verdict = _verdict(cl, now)
+            if cl[1] not in (lane, None):
+                if verdict == "expired":
+                    warnings.append({"unit": unit,
+                                     "reason": f"lease held by {cl[1]} EXPIRED - claim it "
+                                               f"before working; its holder loses nothing if "
+                                               f"it reclaims first"})
+                else:
+                    warnings.append({"unit": unit,
+                                     "reason": f"claimed by lane {cl[1]} ({verdict}, "
+                                               f"beat {round((now - (cl[5] or 0)) / 60)}m ago)"})
+            row_fence = e.get("fence")
+            if row_fence is not None and cl[7] is not None and int(row_fence) != int(cl[7]):
+                errors.append({"unit": unit,
+                               "reason": f"stale fence {row_fence} (current {cl[7]}): this "
+                                         f"body was superseded by a later claim"})
+                continue
         clean.append(e)
     return {"manifest": str(p), "rows": len(rows), "ok": not errors,
             "errors": errors, "warnings": warnings,
