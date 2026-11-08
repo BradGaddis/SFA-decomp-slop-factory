@@ -8063,7 +8063,9 @@
  ],
  "auto_fn_80121B1C_text": [
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nopropagation"
  ],
  "auto_fn_80121C0C_text": [
   "-Cpp_exceptions",
@@ -18589,6 +18591,12 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80121B1C_text": [
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nopropagation"
  ],
  "main:auto_fn_80123B4C_text": [
   "-O4,p",
