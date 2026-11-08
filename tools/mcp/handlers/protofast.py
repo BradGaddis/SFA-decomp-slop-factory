@@ -241,7 +241,8 @@ def spell_variants(unit: str, src: str | None = None, text: str | None = None,
             raise ValueError("need src or text")
         text = paths.input_path(src).read_text(errors="replace")
     import handlers.permute as P  # noqa: PLC0415
-    enabled = set(knobs or ["spellings", "decl_order", "transforms", "structural"])
+    enabled = set(knobs or ["spellings", "decl_order", "transforms", "structural",
+                            "library"])
     out: list[tuple[str, str]] = []
     if "spellings" in enabled:
         out += P._gen_spellings(text, budget, None)
@@ -271,6 +272,18 @@ def spell_variants(unit: str, src: str | None = None, text: str | None = None,
             v = m.group(1)
             t = text[:m.start()] + f"if ({v}) {{\n    if ({v}) {{\n" + text[m.end():]
             out.append(("guard:dup_null", t))
+    if "library" in enabled:
+        # Spellings registered by earlier lanes (permute_strategy kind='spelling'): reusable
+        # regex+template rewrites that would otherwise need a code edit to reach this tool.
+        # Ordered by measured payoff, so dead levers fall behind the ones that fixed words.
+        try:
+            con = P._connect()
+            try:
+                out += P._library_spellings(con, text, module, max(4, budget // 2))
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - a bad row must not break generation
+            pass
     seen = set()
     unique = []
     for lab, t in out:

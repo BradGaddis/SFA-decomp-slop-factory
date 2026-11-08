@@ -1868,7 +1868,7 @@
    "impl": "handlers.permute:permute_add_strategy",
    "side_effect": "mutate",
    "timeout_s": 30,
-   "description": "Contribute a search strategy as a DATABASE ROW - no code edit, no server restart. kind: decl_order | decl_insert {decl,pos} | array_size {delta} | edit {find,replace} | spellings {only?} | vtable_order {class?} | member_order {class?} | ctor_init | class_name {old,new}. scope ties it to where it was learned (module like 'm4', or '' global) and evidence names the unit/word; permute_plan ranks strategies by cross-unit yield and returns must_try for a unit. New kind: transform {name} - semantic transforms (const_param, u32_counter, chained_assign, branch_polarity, volatile_index) that transfer across units; they are seeded automatically and also auto-classified from passing trials.",
+   "description": "Contribute a search strategy as a DATABASE ROW - no code edit, no server restart. kind: decl_order | decl_insert {decl,pos} | array_size {delta} | edit {find,replace} | spellings {only?} | vtable_order {class?} | member_order {class?} | ctor_init | class_name {old,new}. scope ties it to where it was learned (module like 'm4', or '' global) and evidence names the unit/word; permute_plan ranks strategies by cross-unit yield and returns must_try for a unit. New kinds: spelling {pattern,replacement,flags?} (a reusable regex+template rewrite offered by spell_variants to every later body, global scope by default; the pattern must use NAMED groups) and transform {name} - semantic transforms (const_param, u32_counter, chained_assign, branch_polarity, volatile_index) that transfer across units; they are seeded automatically and also auto-classified from passing trials.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2276,7 +2276,7 @@
    "impl": "handlers.protofast:spell_variants",
    "side_effect": "compute",
    "timeout_s": 120,
-   "description": "Generate candidate source texts from the project's spelling levers (spelling sites, declaration-order permutations, semantic transforms, structural rewrites: declspec data section, align(16), nested duplicate null guard). Returns {label,text}; feed them to probe_body.variants. No compiles, so a whole spelling sweep is one cheap call.",
+   "description": "Generate candidate source texts from the project's spelling levers: hardcoded spelling sites, declaration-order permutations, semantic transforms, structural rewrites (declspec data section, align(16), nested duplicate null guard) AND the project's REGISTERED spellings (permute_strategy kind='spelling', global + module scope, ordered by measured payoff) - labelled strategy:<name>#<site>. Returns {label,text}; feed them to probe_body.variants. lis. No compiles, so a whole sweep is one cheap call. New reusable levers are registered with spelling_add or permute_add_strategy kind='spelling'.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2516,6 +2516,62 @@
     "required": [
      "unit"
     ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "spelling_add",
+   "impl": "handlers.permute:spelling_add",
+   "side_effect": "mutate",
+   "timeout_s": 30,
+   "description": "Register a REUSABLE spelling (a regex with named groups + a replacement template) so every later body gets it from spell_variants, with no code edit. Global by default; 'sample' body text measures the hit count at registration so a lever that matches nothing is rejected immediately. The replacement replaces the WHOLE match (include any trailing ';' yourself). Shown with its measured payoff by spelling_list; demoted to scope='dormant' when broke outnumbers fixed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "pattern": {
+      "type": "string"
+     },
+     "replacement": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "sample": {
+      "type": "string"
+     },
+     "evidence": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "pattern",
+     "replacement"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "spelling_list",
+   "impl": "handlers.permute:spelling_list",
+   "side_effect": "compute",
+   "timeout_s": 30,
+   "description": "Every registered spelling (kind='spelling') with its pattern, template, provenance and measured payoff (tries/fixed/broke/best_pass), best first. Use before a sweep to see which learned levers exist for the module.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "module": {
+      "type": "string"
+     }
+    },
+    "required": [],
     "additionalProperties": false
    }
   }

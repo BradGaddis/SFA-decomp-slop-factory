@@ -1,0 +1,1578 @@
+#!/usr/bin/env python3
+"""The permuter: a shared trial lab for function bodies, edits and generated permutation
+spaces, with a per-word causal ledger so every try pays for the next.
+
+Three input modes (all measured through the install chain, all cached):
+  * bodies  - full replacement bodies for one unit (fast idea testing)
+  * edits   - find/replace patches on a base body, singly or pairwise (combinations)
+  * run     - named strategies from the DB: decl_order, decl_insert, array_size, edit,
+              plus any agent-contributed kind
+
+The ledger is the point: every trial records which instruction offsets it FIXED, which it
+BROKE, and which are still bad - relative to the base body - so later plans can rank the
+axes that historically fixed the words still standing, and so co-fixed word pairs are
+known. Rows land in permute_try / permute_word / permute_pair; a passing trial also writes
+finding_unit rows so the diff tools surface it on the exact word.
+
+Nothing here installs. A trial that passes returns the winning source path under
+scratch/permute/ plus a ready manifest row; the caller gates and submits.
+"""
+from __future__ import annotations
+
+import concurrent.futures
+import hashlib
+import itertools
+import json
+import re
+import sqlite3
+import time
+from pathlib import Path
+
+import match as M
+import paths
+
+
+# ---------------------------------------------------------------- storage
+
+def _connect():
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con.execute("PRAGMA busy_timeout=120000")
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("PRAGMA journal_mode=WAL")
+    except Exception:  # noqa: BLE001 - already WAL, or a lock holder; busy_timeout covers it
+        pass
+    con.execute("CREATE TABLE IF NOT EXISTS permute_strategy ("
+                "name TEXT PRIMARY KEY, kind TEXT, params TEXT, notes TEXT, "
+                "author TEXT, ts REAL, scope TEXT DEFAULT '', evidence TEXT DEFAULT '')")
+    con.execute("CREATE TABLE IF NOT EXISTS permute_try ("
+                "try_hash TEXT PRIMARY KEY, unit TEXT, module TEXT, kind TEXT, "
+                "base_hash TEXT, payload TEXT, compiler TEXT, flags TEXT, pct REAL, "
+                "diff_count INTEGER, ok INTEGER, verdict TEXT, fixed_json TEXT, "
+                "broke_json TEXT, still_json TEXT, author TEXT, ts REAL, "
+                "strategy TEXT DEFAULT '', scope TEXT DEFAULT '')")
+    con.execute("CREATE TABLE IF NOT EXISTS permute_word ("
+                "try_hash TEXT, unit TEXT, off INTEGER, retail TEXT, cand TEXT, "
+                "klass TEXT, state TEXT, axes TEXT, ts REAL, strategy TEXT DEFAULT '')")
+    con.execute("CREATE TABLE IF NOT EXISTS permute_effect ("
+                "strategy TEXT, scope TEXT, tries INTEGER DEFAULT 0, "
+                "fixed INTEGER DEFAULT 0, broke INTEGER DEFAULT 0, "
+                "best_pass REAL DEFAULT 0, last_ts REAL, PRIMARY KEY (strategy, scope))")
+    con.execute("CREATE TABLE IF NOT EXISTS permute_pair ("
+                "unit TEXT, off_a INTEGER, off_b INTEGER, kind TEXT, n INTEGER, "
+                "last_ts REAL, PRIMARY KEY (unit, off_a, off_b, kind))")
+    con.execute("CREATE TABLE IF NOT EXISTS shape_store ("
+                "shape_hash TEXT PRIMARY KEY, kind TEXT, skeleton TEXT, n_units INTEGER, "
+                "normalizer_version INTEGER, ts REAL)")
+    con.execute("CREATE TABLE IF NOT EXISTS unit_shape ("
+                "unit TEXT, source_hash TEXT, shape_hash TEXT, kind TEXT, pct REAL, "
+                "recipe TEXT, ts REAL, PRIMARY KEY (unit, source_hash, shape_hash))")
+    con.execute("CREATE TABLE IF NOT EXISTS shape_fix ("
+                "shape_hash TEXT, transform TEXT, evidence_unit TEXT, fixed_json TEXT, "
+                "recipe TEXT, confidence TEXT, ts REAL, PRIMARY KEY (shape_hash, transform))")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_pw_unit ON permute_word(unit, off)")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_pe_scope ON permute_effect(scope)")
+    # additive migration for databases created before the strategy/scope columns existed
+    for table, cols in (("permute_strategy", ("scope", "evidence")),
+                        ("permute_try", ("strategy", "scope")),
+                        ("permute_word", ("strategy",))):
+        have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        for c in cols:
+            if c not in have:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {c} TEXT DEFAULT ''")
+    return con
+
+
+def _hash(*parts) -> str:
+    h = hashlib.sha1()
+    for p in parts:
+        h.update(str(p).encode())
+        h.update(b"\x1f")
+    return h.hexdigest()[:20]
+
+
+SEED_STRATEGIES = [
+    ("decl_order", "decl_order", {}, "enumerate the declaration order of the function's "
+                                     "locals (first-declared gets the lowest r1 offset)"),
+    ("decl_insert_u32_last", "decl_insert", {"decl": "u32 b0;", "pos": "last"},
+     "append an unused u32 local declared last (moves a consuming temp's home upward)"),
+    ("array_grow4", "array_size", {"delta": 4}, "grow every local array by 4 bytes"),
+    ("array_shrink4", "array_size", {"delta": -4}, "shrink every local array by 4 bytes"),
+    ("spellings", "spellings", {},
+     "semantics-preserving spelling rewrites at each expression site (!x vs x==0, masks vs "
+     "~k, &a[0] vs a, *p vs p[0], casts, -> vs (*)., comparison operand swap, addition "
+     "order), singly and in pairs"),
+    ("vtable_order", "vtable_order", {},
+     "permute the order of a class's `virtual` declarations (slot order = declaration order)"),
+    ("member_order", "member_order", {},
+     "permute the order of a class's data members (offsets = declaration order)"),
+    ("ctor_init_order", "ctor_init", {},
+     "permute a constructor's member-initializer list order"),
+    ("class_rename", "class_name", {"old": "CBase", "new": "CBase2"},
+     "rename a class token (changes every mangled symbol; prove with cpp_mangling)"),
+]
+
+
+def _run_tx(con, fn):
+    """Run a write batch, retrying on SQLITE_BUSY with a FRESH connection.
+
+    Under three lanes writing ledgers + installs, `busy_timeout` alone can still surface
+    SQLITE_BUSY immediately (a same-process open transaction is a common cause). A retry loop
+    that rolls back, reconnects and replays the batch is the only version that never loses a
+    measured result.
+    """
+    try:
+        fn(con)
+        con.commit()
+        return
+    except sqlite3.OperationalError as exc:
+        if "locked" not in str(exc):
+            raise
+        try:
+            con.rollback()
+        except Exception:  # noqa: BLE001
+            pass
+    last = None
+    for attempt in range(12):
+        time.sleep(2 + attempt)
+        con2 = _connect()
+        try:
+            fn(con2)
+            con2.commit()
+            return
+        except sqlite3.OperationalError as exc:
+            last = exc
+            try:
+                con2.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            if "locked" not in str(exc):
+                raise
+        finally:
+            con2.close()
+    raise last
+
+
+def _seed(con):
+    # seeding is a WRITE; a read tool must not contend with lane writers just to check it.
+    # INSERT OR IGNORE per row: a pool that predates a new transform must still receive it.
+    n = con.execute("SELECT COUNT(*) FROM permute_strategy").fetchone()[0]
+    if n:
+        def add_missing(c):
+            for name in TRANSFORMS:
+                c.execute("INSERT OR IGNORE INTO permute_strategy"
+                          "(name, kind, params, notes, author, ts, scope, evidence) "
+                          "VALUES (?,?,?,?,?,?,?,?)",
+                          (f"transform:{name}", "transform", json.dumps({"name": name}),
+                           f"semantic transform '{name}' (transfers across units)", "seed",
+                           time.time(), "", ""))
+        _run_tx(con, add_missing)
+        return
+
+    def ins(c):
+        for name, kind, params, notes in SEED_STRATEGIES:
+            c.execute("INSERT OR IGNORE INTO permute_strategy"
+                      "(name, kind, params, notes, author, ts, scope, evidence) "
+                      "VALUES (?,?,?,?,?,?,?,?)",
+                      (name, kind, json.dumps(params), notes, "seed", time.time(), "", ""))
+        for name in TRANSFORMS:
+            c.execute("INSERT OR IGNORE INTO permute_strategy"
+                      "(name, kind, params, notes, author, ts, scope, evidence) "
+                      "VALUES (?,?,?,?,?,?,?,?)",
+                      (f"transform:{name}", "transform", json.dumps({"name": name}),
+                       f"semantic transform '{name}' (transfers across units)", "seed",
+                       time.time(), "", ""))
+    _run_tx(con, ins)
+
+
+# ---------------------------------------------------------------- classification helpers
+
+def _word_map(rows) -> dict[int, tuple[str, str, str]]:
+    from handlers.prototyping import _classify_pair  # noqa: PLC0415
+    out = {}
+    for r in rows:
+        try:
+            off = int(r["offset"], 16)
+        except (KeyError, ValueError):
+            continue
+        out[off] = (r.get("retail", ""), r.get("candidate", ""),
+                    _classify_pair(r.get("candidate", ""), r.get("retail", "")) or "semantic")
+    return out
+
+
+def _measure(unit: str, src: str, compiler: str | None, flags: list[str] | None):
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    import insn_diff as ID  # noqa: PLC0415
+    out = prepare_candidate(unit, src, compiler, flags, "")
+    if not out.get("built"):
+        return {"built": False, "error": (out.get("error") or "")[-800:],
+                "cpp_mode": out.get("cpp_mode") or {}}
+    d = ID.diff(Path(out["obj"]), Path(out["retail"]), limit=100000)
+    words = _word_map(d.get("first_differences") or [])
+    cpp = out.get("cpp_mode") or {}
+    missing = cpp.get("missing_exports") or []
+    return {"built": True, "obj": out["obj"], "retail": out["retail"],
+            "score": out["score"], "compiler": out["compiler"], "flags": out["flags"],
+            "pct": d["text_pct"], "diff_count": d["difference_count"],
+            "words": words, "cpp_mode": cpp,
+            "ok": bool(out["score"].get("ok")) and bool(out.get("post_ok", True))
+                  and not missing,
+            "verdict": ((f"does not define retail symbol(s) {missing[:3]} (needs extern \"C\")"
+                         if missing else "")
+                        or ("press" if not words else
+                            f"{len(words)} bad word(s): " +
+                            ", ".join(", ".join(w[:2]) for _, w in list(enumerate(
+                                words.values()))[:3])))}
+
+
+def record_trial(unit: str, module: str, kind: str, base_hash: str, label: str,
+                 comp: str | None, flags: list[str] | None, res: dict,
+                 base_words: dict, strategy: str = "", scope: str = "",
+                 author: str = "mcp", base_text: str | None = None,
+                 winner_text: str | None = None) -> dict:
+    """Public ledger writer, shared by every tool that measures a variant.
+
+    try_body and the permute_* modes all call this, so an idea tested anywhere lands in
+    permute_try / permute_word / permute_effect and teaches the next unit. A passing
+    single-line edit is auto-promoted into the strategy pool.
+    """
+    con = _connect()
+    try:
+        delta = _ledger(con, unit, module, kind, base_hash, label, comp, flags, res,
+                        base_words, author, strategy=strategy, scope=scope)
+        promo = None
+        if res.get("ok") and base_text is not None and winner_text is not None:
+            promo = _auto_promote(con, unit, module, label, base_text, winner_text)
+        return {**delta, "promoted": promo}
+    finally:
+        con.close()
+
+
+def _ledger(con, unit, module, kind, base_hash, payload, comp, flags, res, base_words,
+            author, strategy="", scope=""):
+    """Write one trial and its per-word rows; return the delta sets.
+
+    The write batch goes through _run_tx: a lost ledger row is a measurement nobody can reuse.
+    """
+    fixed = sorted(set(base_words) - set(res["words"]))
+    broke = sorted(set(res["words"]) - set(base_words))
+    still = sorted(set(res["words"]))
+    try_hash = _hash(unit, base_hash, payload, comp, flags)
+    now = time.time()
+
+    def write(c):
+        c.execute(
+            "INSERT OR REPLACE INTO permute_try VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (try_hash, unit, module, kind, base_hash, payload, comp or "",
+             " ".join(flags or []), res.get("pct"), res.get("diff_count"),
+             1 if res.get("ok") else 0, res.get("verdict", ""), json.dumps(fixed),
+             json.dumps(broke), json.dumps(still), author, now, strategy, scope))
+        for off in still:
+            retail, cand, klass = res["words"][off]
+            state = "broke" if off not in base_words else "bad"
+            c.execute("INSERT INTO permute_word VALUES (?,?,?,?,?,?,?,?,?,?)",
+                      (try_hash, unit, off, retail, cand, klass, state, payload, now,
+                       strategy))
+        for off in fixed:
+            retail, _cand, klass = base_words[off]
+            c.execute("INSERT INTO permute_word VALUES (?,?,?,?,?,?,?,?,?,?)",
+                      (try_hash, unit, off, retail, "", klass, "fixed", payload, now,
+                       strategy))
+        # cross-unit yield: the strategy's running record per scope. This is what lets the
+        # next unit start from what worked elsewhere instead of a fresh enumeration.
+        if strategy:
+            c.execute(
+                "INSERT INTO permute_effect(strategy, scope, tries, fixed, broke, best_pass, "
+                "last_ts) VALUES (?,?,1,?,?,?,?) ON CONFLICT(strategy, scope) DO UPDATE SET "
+                "tries=tries+1, fixed=fixed+excluded.fixed, broke=broke+excluded.broke, "
+                "best_pass=MAX(best_pass, excluded.best_pass), last_ts=excluded.last_ts",
+                (strategy, scope, len(fixed), len(broke),
+                 100.0 if res.get("ok") else (res.get("pct") or 0.0), now))
+        for a, b in itertools.combinations(fixed, 2):
+            c.execute("INSERT INTO permute_pair VALUES (?,?,?,?,1,?) "
+                      "ON CONFLICT(unit,off_a,off_b,kind) DO UPDATE SET n=n+1, last_ts=?",
+                      (unit, a, b, "cofix", now, now))
+        for a in fixed:
+            for b in broke:
+                lo, hi = sorted((a, b))
+                c.execute("INSERT INTO permute_pair VALUES (?,?,?,?,1,?) "
+                          "ON CONFLICT(unit,off_a,off_b,kind) DO UPDATE SET n=n+1, "
+                          "last_ts=?", (unit, lo, hi, "conflict", now, now))
+        if res.get("ok"):
+            for off in fixed:
+                retail, _cand, klass = base_words[off]
+                c.execute(
+                    "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, "
+                    "evidence, confidence, recipe, source, wave, author) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (now, module, unit, klass or "general", off, "wave:permuter",
+                     f"permuter fixed word {off:#x} (retail: {retail})",
+                     f"kind={kind} payload={payload}", "high",
+                     f"{comp} {' '.join(flags or [])}", source_hint(payload), "permuter",
+                     author))
+
+    _run_tx(con, write)
+    return {"try_hash": try_hash, "fixed": fixed, "broke": broke, "still": still}
+
+
+def source_hint(payload: str) -> str:
+    return payload[:120]
+
+
+# ---------------------------------------------------------------- variant generation
+
+_DECL = re.compile(r"^\s+(?:(?:const|volatile|static)\s+)*"
+                   r"(?:unsigned\s+|signed\s+)?(?:char|short|int|long|float|double|"
+                   r"u8|s8|u16|s16|u32|s32|f32|f64|void|struct\s+\w+|[A-Z]\w*)"
+                   r"[\w\s\*\[\]]+;\s*$")
+
+
+def _decl_block(text: str, name: str | None = None) -> tuple[int, int, list[str]] | None:
+    """(start, end, decl lines) for the named function's leading declaration block.
+
+    The first `{` in a file is usually a struct or a helper function, so the target is
+    located by the unit's own name: find `<name>(`, then the next `{`, then the run of
+    declaration lines after it.
+    """
+    pos = 0
+    if name:
+        m = re.search(r"\b" + re.escape(name) + r"\s*\(", text)
+        if m:
+            pos = m.end()
+    brace = text.find("{", pos)
+    if brace < 0:
+        return None
+    start = text.find("\n", brace)
+    if start < 0:
+        return None
+    start += 1
+    lines = []
+    end = start
+    for line in text[start:].splitlines(keepends=True):
+        if _DECL.match(line):
+            lines.append(line)
+            end += len(line)
+        else:
+            break
+    return (start, end, lines) if lines else None
+
+
+def _gen_decl_order(text: str, budget: int, name: str | None = None):
+    blk = _decl_block(text, name)
+    if not blk:
+        return []
+    start, end, lines = blk
+    out = []
+    for i, perm in enumerate(itertools.permutations(lines)):
+        if i >= budget:
+            break
+        out.append((f"decl{i}", text[:start] + "".join(perm) + text[end:]))
+    return out
+
+
+def _gen_decl_insert(text: str, params: dict, budget: int, name: str | None = None):
+    blk = _decl_block(text, name)
+    if not blk:
+        return []
+    start, end, lines = blk
+    decl = params.get("decl", "u32 b0;")
+    if not decl.strip().endswith(";"):
+        decl = decl.rstrip() + ";"
+    pos = params.get("pos", "last")
+    body = "".join(lines)
+    if pos == "last":
+        new = body + ("" if body.endswith("\n") else "\n") + "    " + decl + "\n"
+    else:
+        k = max(0, min(int(pos), len(lines)))
+        new = "".join(lines[:k]) + "    " + decl + "\n" + "".join(lines[k:])
+    return [("insert", text[:start] + new + text[end:])]
+
+
+def _gen_array(text: str, params: dict, budget: int):
+    delta = int(params.get("delta", 4))
+    out = []
+    for i, m in enumerate(re.finditer(r"\b(\w+)\s*\[\s*(\d+)\s*\]", text)):
+        if i >= budget:
+            break
+        n = int(m.group(2)) + delta
+        if n < 1 or n > 0x4000:
+            continue
+        rep = f"{m.group(1)}[{n}]"
+        out.append((f"arr{i}_{delta:+d}", text[:m.start()] + rep + text[m.end():]))
+    return out
+
+
+# ---------------------------------------------------------------- semantic transforms
+#
+# Transforms are named source rewrites that TRANSFER between units, unlike a textual
+# find/replace (which only works where the exact text exists). Each is measured knowledge
+# from a closed unit: const pointer params, u32 counters, chained assignment, branch
+# polarity, volatile index locals. They are applied structurally and compile-verified.
+
+_T_PTR_PARAM = re.compile(r"(\b(?:const\s+)?(?:u8|s8|u16|s16|u32|s32|f32|f64|void|char|int)\s*)\*(\s*)(\w+)")
+
+
+def _t_const_param(text: str, budget: int):
+    out = []
+    sig = re.search(r"^[^\n]*\(([^)]*)\)\s*\{", text, re.MULTILINE)
+    if not sig:
+        return out
+    args = sig.group(1)
+    for m in _T_PTR_PARAM.finditer(args):
+        if "const" in m.group(1):
+            continue
+        new_args = args[:m.start()] + m.group(1) + "const *" + m.group(2) + m.group(3) + args[m.end():]
+        if new_args == args:
+            continue
+        out.append((f"const:{m.group(3)}", text[:sig.start(1)] + new_args + text[sig.end(1):]))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_u32_counter(text: str, budget: int):
+    loops = re.findall(r"for\s*\(\s*(\w+)\s*=", text)
+    out = []
+    for var in dict.fromkeys(loops):
+        pat = re.compile(r"\b(?:s32|int|s16)\s+(" + re.escape(var) + r")\b")
+        m = pat.search(text)
+        if not m:
+            continue
+        new = text[:m.start()] + "u32 " + m.group(1) + text[m.end():]
+        out.append((f"u32:{var}", new))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_chained_assign(text: str, budget: int):
+    out = []
+    rx = re.compile(r"(\b\w+)\s*=\s*(0|-1|1);\s*\n(\s*)(\w+(?:\[[^\]]*\])?(?:->\w+)?)\s*=\s*\1\s*;")
+    for m in rx.finditer(text):
+        rep = f"{m.group(4)} = {m.group(1)} = {m.group(2)};"
+        new = text[:m.start()] + rep + text[m.end():]
+        out.append((f"chain:{m.group(1)}", new))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_branch_polarity(text: str, budget: int):
+    out = []
+    rx = re.compile(r"if\s*\(([^()]+)\)\s*\{\n(.*?)\n(\s*)\}\s*\n\s*return\s+(\w+);", re.S)
+    for m in rx.finditer(text):
+        cond, body, ret = m.group(1).strip(), m.group(2), m.group(4)
+        ind = m.group(3) + "    "
+        new_body = "\n".join(ind + ln.strip() for ln in body.splitlines() if ln.strip())
+        rep = f"if (!({cond})) {{\n{ind}return {ret};\n{m.group(3)}}}\n{new_body}"
+        new = text[:m.start()] + rep + text[m.end():]
+        out.append(("polarity", new))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_volatile_index(text: str, budget: int):
+    out = []
+    idx_vars = set(re.findall(r"\[(\w+)\]", text))
+    for var in sorted(idx_vars):
+        m = re.search(r"\bu8\s+(" + re.escape(var) + r")\b", text)
+        if not m:
+            continue
+        new = text[:m.start()] + "volatile u8 " + m.group(1) + text[m.end():]
+        out.append((f"volatile:{var}", new))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_restrict_alias(text: str, budget: int):
+    """Add __restrict to every pointer param and alias param0 into a local.
+
+    Measured lever (m8 fn_11_2B1DC/1E9B0/1FC00, one fix for all three): retail homes
+    r31=param0, r30=param2, r29=param1 and plain sources emit the reverse. Neither half
+    works alone (alias-only 62.71%, restrict-only 71.19%, both 100%). The alias is
+    load-bearing for the home assignment, so both edits are one transform.
+    """
+    sig = re.search(r"^([A-Za-z_][\w\s]*?)\s+(\w+)\s*\(([^)]*)\)\s*\{", text, re.MULTILINE)
+    if not sig:
+        return []
+    params = [p.strip() for p in sig.group(3).split(",")]
+    ptr = [(i, p) for i, p in enumerate(params) if "*" in p]
+    if not ptr or budget < 1:
+        return []
+    new_params = []
+    for i, p in enumerate(params):
+        if "*" in p and "__restrict" not in p:
+            p = p.replace("*", "* __restrict ", 1).replace("* __restrict  ", "* __restrict ")
+        new_params.append(p)
+    first_i, first = ptr[0]
+    m = re.search(r"([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*)\s*\*+\s*([A-Za-z_]\w*)\s*$", first)
+    if not m:
+        return []
+    base_type, p0 = m.group(1), m.group(2)
+    body = text[sig.end():]
+    alias = "self"
+    while re.search(r"\b" + alias + r"\b", body) or alias in new_params[0]:
+        alias += "_"
+    body = re.sub(r"\b" + re.escape(p0) + r"\b", alias, body)
+    head = (text[:sig.start()] + sig.group(1) + " " + sig.group(2) + "("
+            + ", ".join(new_params) + ") {")
+    out = [(f"restrict_alias:{p0}",
+            head + "\n    " + base_type + " *" + alias + " = " + p0 + ";" + body)]
+    return out[:budget]
+
+
+TRANSFORMS = {
+    "const_param": _t_const_param,
+    "u32_counter": _t_u32_counter,
+    "chained_assign": _t_chained_assign,
+    "branch_polarity": _t_branch_polarity,
+    "volatile_index": _t_volatile_index,
+    "restrict_alias": _t_restrict_alias,
+}
+
+
+def _gen_transform(name: str, text: str, budget: int):
+    fn = TRANSFORMS.get(name)
+    return fn(text, budget) if fn else []
+
+
+def _classify_transform(base: str, winner: str):
+    """Which named transform reproduces the winner from the base? (transfer, not text)"""
+    for name in TRANSFORMS:
+        for _label, t in _gen_transform(name, base, 16):
+            if t == winner:
+                return name
+    return None
+
+
+# ---------------------------------------------------------------- shapes
+
+def _shape_of(text: str) -> dict:
+    """Normalized structural fingerprint: params, ordered decl types, call sequence, ctrl mix."""
+    sig = re.search(r"\w+\s*\(([^)]*)\)\s*\{", text)
+    params = []
+    if sig:
+        for a in sig.group(1).split(","):
+            a = a.strip()
+            if a:
+                params.append("ptr" if "*" in a else ("f" if re.search(r"\b(?:f32|f64|float|double)\b", a) else "int"))
+    decls = []
+    blk = _decl_block(text, None)
+    for line in (blk[2] if blk else []):
+        t = re.match(r"\s*((?:const\s+|volatile\s+)*(?:u8|s8|u16|s16|u32|s32|f32|f64|void|char|int|signed|unsigned|\w+))",
+                     line)
+        if t:
+            arr = "arr" if "[" in line else "scalar"
+            decls.append(t.group(1).replace(" ", "") + ":" + arr)
+    calls = re.findall(r"\b([A-Za-z_]\w*)\s*\(", text)
+    calls = [c for c in calls if c not in ("if", "for", "while", "switch", "return", "sizeof")][:24]
+    ctrl = {k: len(re.findall(r"\b" + k + r"\b", text))
+            for k in ("if", "for", "while", "switch", "return")}
+    return {"params": params, "decls": decls, "calls": calls, "ctrl": ctrl}
+
+
+def _shape_hash(shape: dict) -> str:
+    return _hash("shape", json.dumps(shape, sort_keys=True))[:16]
+
+
+def _register_shape(con, unit, module, text, pct, recipe, source_hash, kind="body"):
+    shape = _shape_of(text)
+    h = _shape_hash(shape)
+    now = time.time()
+
+    def ins(c):
+        c.execute("INSERT OR IGNORE INTO shape_store(shape_hash, kind, skeleton, n_units, "
+                  "normalizer_version, ts) VALUES (?,?,?,0,1,?)",
+                  (h, kind, json.dumps(shape), now))
+        c.execute("INSERT OR REPLACE INTO unit_shape(unit, source_hash, shape_hash, kind, pct, "
+                  "recipe, ts) VALUES (?,?,?,?,?,?,?)",
+                  (unit, source_hash, h, kind, pct, recipe or "", now))
+        # counts are recomputed, never incremented: re-registration must be idempotent.
+        c.execute("UPDATE shape_store SET n_units=(SELECT COUNT(*) FROM unit_shape "
+                  "WHERE shape_hash=?) WHERE shape_hash=?", (h, h))
+    _run_tx(con, ins)
+    return h, shape
+
+
+def _record_fix(con, shape_hash, transform, unit, base_words, winner_words, recipe, conf="high"):
+    fixed = sorted(set(base_words) - set(winner_words))
+
+    def ins(c):
+        c.execute("INSERT INTO shape_fix(shape_hash, transform, evidence_unit, fixed_json, "
+                  "recipe, confidence, ts) VALUES (?,?,?,?,?,?,?) "
+                  "ON CONFLICT(shape_hash, transform) DO UPDATE SET "
+                  "fixed_json=excluded.fixed_json, evidence_unit=excluded.evidence_unit, "
+                  "recipe=excluded.recipe, ts=excluded.ts",
+                  (shape_hash, transform, unit, json.dumps(fixed), recipe or "", conf,
+                   time.time()))
+    _run_tx(con, ins)
+
+
+def _source_text(unit: str | None, src: str | None) -> str | None:
+    if src:
+        return paths.input_path(src).read_text(errors="replace")
+    if not unit:
+        return None
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    con = _connect()
+    try:
+        row = con.execute("SELECT c_path FROM unit WHERE module=? AND name=?",
+                          (module, name)).fetchone()
+    finally:
+        con.close()
+    if row and row["c_path"]:
+        p = paths.ROOT / row["c_path"]
+        if p.is_file():
+            return p.read_text(errors="replace")
+    p = M.unit_paths(module, name)["src"]
+    return p.read_text(errors="replace") if p.is_file() else None
+
+
+def shape_extract(unit: str | None = None, src: str | None = None) -> dict:
+    """The normalized shape of a body: hash + skeleton (params, decls, call sequence, ctrl mix)."""
+    text = _source_text(unit, src)
+    if text is None:
+        return {"error": "need src (or an installed unit with a source)"}
+    shape = _shape_of(text)
+    con = _connect()
+    try:
+        row = con.execute("SELECT n_units FROM shape_store WHERE shape_hash=?",
+                          (_shape_hash(shape),)).fetchone()
+        fixes = [dict(r) for r in con.execute(
+            "SELECT transform, evidence_unit, fixed_json, confidence FROM shape_fix "
+            "WHERE shape_hash=?", (_shape_hash(shape),))]
+    finally:
+        con.close()
+    return {"shape_hash": _shape_hash(shape), "skeleton": shape,
+            "known_units": row["n_units"] if row else 0, "fixes": fixes}
+
+
+def shape_match(unit: str | None = None, src: str | None = None) -> dict:
+    """Sibling units with the same shape and the transforms that closed them."""
+    text = _source_text(unit, src)
+    if text is None:
+        return {"error": "need src (or an installed unit with a source)"}
+    h = _shape_hash(_shape_of(text))
+    con = _connect()
+    try:
+        fixes = [dict(r) for r in con.execute(
+            "SELECT transform, evidence_unit, fixed_json, confidence FROM shape_fix "
+            "WHERE shape_hash=? ORDER BY confidence DESC", (h,))]
+        units = [dict(r) for r in con.execute(
+            "SELECT us.unit, us.pct, us.recipe, us.kind, u.c_path, u.status "
+            "FROM unit_shape us LEFT JOIN unit u "
+            "ON (u.module || ':' || u.name) = us.unit "
+            "WHERE us.shape_hash=? ORDER BY (u.status='matched') DESC, us.pct DESC LIMIT 20",
+            (h,))]
+    finally:
+        con.close()
+    return {"shape_hash": h, "siblings": units, "fixes": fixes}
+
+
+
+_CLASS_OPEN = re.compile(r"^\s*(?:class|struct)\s+(\w+)\s*(?::[^;{]*)?\{", re.MULTILINE)
+_MEMBER_LINE = re.compile(r"^\s+[\w\s\*&]+?\b\w+(?:\[[^\]]*\])?\s*;\s*$")
+_VIRT_LINE = re.compile(r"^\s*virtual\b[^;]*;\s*$")
+
+
+def _class_block(text: str, cls: str | None = None):
+    for m in _CLASS_OPEN.finditer(text):
+        if cls and m.group(1) != cls:
+            continue
+        start = m.end()
+        end = text.find("};", start)
+        if end < 0:
+            continue
+        return m.group(1), start, end
+    return None
+
+
+def _gen_member_order(text: str, budget: int, name: str | None = None,
+                      cls: str | None = None):
+    blk = _class_block(text, cls)
+    if not blk:
+        return []
+    _cname, start, end = blk
+    body = text[start:end]
+    lines = body.splitlines(keepends=True)
+    idx = [i for i, ln in enumerate(lines)
+           if _MEMBER_LINE.match(ln) and "virtual" not in ln and "static" not in ln
+           and "typedef" not in ln and "using" not in ln]
+    if len(idx) < 2:
+        return []
+    out = []
+    for n, perm in enumerate(itertools.permutations(idx)):
+        if n >= budget:
+            break
+        new = list(lines)
+        for slot, src_i in zip(idx, perm):
+            new[slot] = lines[src_i]
+        out.append((f"member{n}", text[:start] + "".join(new) + text[end:]))
+    return out
+
+
+def _gen_vtable_order(text: str, budget: int, name: str | None = None,
+                      cls: str | None = None):
+    blk = _class_block(text, cls)
+    if not blk:
+        return []
+    _cname, start, end = blk
+    lines = text[start:end].splitlines(keepends=True)
+    idx = [i for i, ln in enumerate(lines) if _VIRT_LINE.match(ln)]
+    if len(idx) < 2:
+        return []
+    out = []
+    for n, perm in enumerate(itertools.permutations(idx)):
+        if n >= budget:
+            break
+        new = list(lines)
+        for slot, src_i in zip(idx, perm):
+            new[slot] = lines[src_i]
+        out.append((f"vtbl{n}", text[:start] + "".join(new) + text[end:]))
+    return out
+
+
+def _gen_class_name(text: str, params: dict, budget: int, *a, **k):
+    old, new = params.get("old"), params.get("new")
+    if not old or not new or old not in text:
+        return []
+    return [(f"rename_{new}", re.sub(r"\b" + re.escape(old) + r"\b", new, text))]
+
+
+def _gen_ctor_init(text: str, budget: int, *a, **k):
+    out = []
+    for i, m in enumerate(re.finditer(r"\b(\w+)::\1\s*\([^)]*\)\s*:\s*([^{]+)\{", text)):
+        items = [it.strip() for it in m.group(2).split(",") if it.strip()]
+        if len(items) < 2:
+            continue
+        head = text[m.start():m.start(2)]
+        tail = text[m.end(2):]
+        for n, perm in enumerate(itertools.permutations(items)):
+            if n >= budget:
+                break
+            out.append((f"ctor{i}_{n}", text[:m.start()] + head +
+                        ", ".join(perm) + tail))
+        break
+    return out[:budget]
+
+
+def _source_fn_name(text: str, name: str | None) -> str | None:
+    """The function name a strategy generator should target for THIS source.
+
+    The unit name is a dtk split name (`auto_fn_800D6B68_text`), not necessarily the symbol the
+    source defines (`fn_800D6B68`). Passing the split name to `_decl_block` made it find no
+    signature, fall back to the first `{` (the `extern "C"` header block) and generate zero
+    variants - `permute_run` reported trials=0 for every wave-local source even for decl_order.
+    """
+    if not name:
+        return None
+    cands = [name]
+    stripped = name
+    for pref in ("auto_fn_", "auto_"):
+        if stripped.startswith(pref):
+            stripped = stripped[len(pref):]
+            break
+    cands.append(stripped)
+    for suffix in ("_text", "_data", "_bss", "_sbss", "_sdata", "_sdata2"):
+        if stripped.endswith(suffix):
+            cands.append(stripped[:-len(suffix)])
+    m = re.search(r"\b(?:fn|func)_[0-9A-Fa-f]+", name)
+    if m:
+        cands.append(m.group(0))
+    for c in cands:
+        if c and re.search(r"\b" + re.escape(c) + r"\s*\(", text):
+            return c
+    m = re.search(r"^[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{", text, re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def _gen_strategy(con, text: str, strategy: str, budget: int, name: str | None = None):
+    row = con.execute("SELECT kind, params FROM permute_strategy WHERE name=?",
+                      (strategy,)).fetchone()
+    if not row:
+        raise ValueError(f"unknown strategy {strategy!r}")
+    kind, params = row["kind"], json.loads(row["params"] or "{}")
+    if kind == "decl_order":
+        return _gen_decl_order(text, budget, name)
+    if kind == "decl_insert":
+        return _gen_decl_insert(text, params, budget, name)
+    if kind == "array_size":
+        return _gen_array(text, params, budget)
+    if kind == "edit":
+        return _gen_edit(text, [params], budget)
+    if kind == "spellings":
+        return _gen_spellings(text, budget, params)
+    if kind == "member_order":
+        return _gen_member_order(text, budget, name, params.get("class"))
+    if kind == "vtable_order":
+        return _gen_vtable_order(text, budget, name, params.get("class"))
+    if kind == "class_name":
+        return _gen_class_name(text, params, budget)
+    if kind == "ctor_init":
+        return _gen_ctor_init(text, budget)
+    if kind == "transform":
+        return _gen_transform(params.get("name", strategy), text, budget)
+    if kind == "spelling":
+        return _gen_registered_spelling(text, params, budget)
+    raise ValueError(f"strategy {strategy!r} has unsupported kind {kind!r}")
+
+
+# ---------------------------------------------------------------- spelling variants
+#
+# Semantics-preserving rewrites of ONE site, the other half of the allocator's input: the
+# spelling of an expression decides which operand lives in which register, whether mwcc
+# folds a mask, and which of two equivalent branch shapes it emits. Each entry is a
+# (name, regex, replacement) triple applied at a single match; the variant label names the
+# site so the ledger learns which spelling fixed which word.
+
+_SIMPLE = r"(?:[A-Za-z_]\w*(?:\[[^\[\]]*\])?(?:->\w+)?)"
+
+
+def _mask_to_tilde(m):
+    x, hexv = m.group("x"), int(m.group("v"), 16)
+    inv = (~hexv) & 0xFFFFFFFF
+    rep = f"~{inv}" if inv < 0x100 else f"~0x{inv:X}"
+    return f"{x} & {rep}"
+
+
+def _tilde_to_mask(m):
+    x, k = m.group("x"), int(m.group("k"))
+    return f"{x} & 0x{((~k) & 0xFFFFFFFF):X}"
+
+
+_SWAP = {"<=": ">=", ">=": "<=", "<": ">", ">": "<"}
+
+_SPELLINGS = [
+    ("not_to_eq0", re.compile(r"!(?P<x>" + _SIMPLE + r")"),
+     lambda m: f"({m.group('x')} == 0)"),
+    ("eq0_to_not", re.compile(r"(?P<x>" + _SIMPLE + r") == 0"),
+     lambda m: f"!{m.group('x')}"),
+    ("addr_of_arr0", re.compile(r"&(?P<x>[A-Za-z_]\w*)\[0\]"),
+     lambda m: m.group("x")),
+    ("mask_to_tilde", re.compile(r"(?P<x>" + _SIMPLE + r")\s*&\s*0x(?P<v>[0-9A-Fa-f]{1,8})\b"),
+     _mask_to_tilde),
+    ("tilde_to_mask", re.compile(r"(?P<x>" + _SIMPLE + r")\s*&\s*~(?P<k>\d+)\b"),
+     _tilde_to_mask),
+    ("deref_to_index", re.compile(r"\*(?P<x>[A-Za-z_]\w*)\b(?!\s*[=;)])"),
+     lambda m: f"{m.group('x')}[0]"),
+    ("index0_to_deref", re.compile(r"(?P<x>[A-Za-z_]\w*)\[0\]"),
+     lambda m: f"*{m.group('x')}"),
+    ("u8cast_to_mask", re.compile(r"\(u8\)\s*(?P<x>" + _SIMPLE + r")"),
+     lambda m: f"({m.group('x')} & 0xFF)"),
+    ("arrow_to_dot", re.compile(r"(?P<x>[A-Za-z_]\w*)->(?P<f>\w+)"),
+     lambda m: f"(*{m.group('x')}).{m.group('f')}"),
+    ("cmp_swap", re.compile(r"if\s*\(\s*(?P<a>[^()]+?)\s*(?P<op><=|>=|<|>)\s*(?P<b>[^()]+?)\s*\)"),
+     lambda m: f"if ({m.group('b')} {_SWAP[m.group('op')]} {m.group('a')})"),
+    ("eq_null_to_not", re.compile(r"(?P<x>[A-Za-z_]\w*(?:->\w+)?)\s*==\s*(?:NULL|0)\b"),
+     lambda m: f"!{m.group('x')}"),
+    ("not_null_to_eq", re.compile(r"!(?P<x>[A-Za-z_]\w*(?:->\w+)?)\b"),
+     lambda m: f"{m.group('x')} == NULL"),
+    ("neq_zero_plain", re.compile(r"(?P<x>[A-Za-z_]\w*(?:->\w+)?)\s*!=\s*0\b"),
+     lambda m: m.group("x")),
+    ("add_swap", re.compile(r"\b(?P<a>[A-Za-z_]\w*)\s*\+\s*(?P<b>[A-Za-z_]\w*)\b"),
+     lambda m: f"{m.group('b')} + {m.group('a')}"),
+]
+
+
+def _gen_spellings(text: str, budget: int, params: dict | None = None) -> list:
+    """One variant per spelling site, then pairwise combinations of two different sites."""
+    only = (params or {}).get("only")
+    variants = []
+    sites = []  # (label, kind_name, regex, replacement, matched_text)
+    for name, rx, rep in _SPELLINGS:
+        if only and name not in only:
+            continue
+        for i, m in enumerate(rx.finditer(text)):
+            try:
+                new = text[:m.start()] + rep(m) + text[m.end():]
+            except (KeyError, IndexError, ValueError):
+                continue
+            if new == text:
+                continue
+            label = f"spell:{name}#{i}"
+            variants.append((label, new))
+            sites.append((label, name, rx, rep))
+            if len(variants) >= budget:
+                return variants[:budget]
+    # pairwise: apply a second, different site's rewrite to the first variant's text
+    for i in range(len(sites)):
+        t = variants[i][1]
+        for j in range(i + 1, len(sites)):
+            if sites[i][1] == sites[j][1]:
+                continue  # same spelling kind: usually the same site twice
+            rx_j, rep_j = sites[j][2], sites[j][3]
+            m2 = rx_j.search(t)
+            if not m2:
+                continue
+            try:
+                t2 = t[:m2.start()] + rep_j(m2) + t[m2.end():]
+            except (KeyError, IndexError, ValueError):
+                continue
+            variants.append((f"{sites[i][0]}+{sites[j][0]}", t2))
+            if len(variants) >= budget:
+                return variants[:budget]
+    return variants[:budget]
+
+
+# ---------------------------------------------------------------- registered spellings
+#
+# A hardcoded spelling lives in _SPELLINGS and needs a code edit. A REGISTERED spelling is a
+# row (kind='spelling', params={pattern, replacement, flags?}) so a lane that discovers a
+# reusable rewrite can add it through spelling_add and every later body gets it. Global by
+# default: ``scope`` is kept for provenance and for demotion, not for filtering.
+#
+# The replacement may use ``{name}`` or ``\\g<name>`` placeholders. Only named groups are
+# expanded, so a malformed template loses that site instead of corrupting the body.
+
+SPELLING_MAX_SITES = 32
+SPELLING_NAME = re.compile(r"^[a-z0-9_]{3,48}$")
+
+
+def _spelling_flags(flags: str) -> int:
+    out = 0
+    for f in flags or "":
+        out |= {"i": re.IGNORECASE, "m": re.MULTILINE, "s": re.DOTALL}.get(f, 0)
+    return out
+
+
+def _spelling_template(rep: str) -> str:
+    return re.sub(r"\{(\w+)\}", r"\\g<\1>", rep)
+
+
+def _spelling_compile(params: dict):
+    pattern = (params or {}).get("pattern") or ""
+    replacement = (params or {}).get("replacement")
+    if not pattern or replacement is None:
+        raise ValueError("a spelling needs 'pattern' and 'replacement'")
+    return re.compile(pattern, _spelling_flags((params or {}).get("flags") or "")), replacement
+
+
+def _gen_registered_spelling(text: str, params: dict, budget: int):
+    rx, rep = _spelling_compile(params)
+    tmpl = _spelling_template(rep)
+    out = []
+    for i, m in enumerate(rx.finditer(text)):
+        if i >= SPELLING_MAX_SITES or len(out) >= budget:
+            break
+        try:
+            new = text[:m.start()] + m.expand(tmpl) + text[m.end():]
+        except (re.error, IndexError, KeyError):
+            continue
+        if new != text:
+            out.append((f"site{i}", new))
+    return out
+
+
+def _library_spellings(con, text: str, module: str, budget: int):
+    """Registered spellings, best historical payoff first (global + this module)."""
+    rows = con.execute(
+        "SELECT s.name, s.params, s.scope, COALESCE(e.fixed,0) AS fixed, "
+        "COALESCE(e.broke,0) AS broke FROM permute_strategy s "
+        "LEFT JOIN permute_effect e ON e.strategy = s.name "
+        "WHERE s.kind='spelling' AND s.scope IN ('', ?) "
+        "ORDER BY (COALESCE(e.fixed,0) - COALESCE(e.broke,0)) DESC, s.ts DESC",
+        (module,)).fetchall()
+    out = []
+    for r in rows:
+        if len(out) >= budget:
+            break
+        try:
+            rx, rep = _spelling_compile(json.loads(r["params"] or "{}"))
+        except (ValueError, re.error):
+            continue
+        tmpl = _spelling_template(rep)
+        for i, m in enumerate(rx.finditer(text)):
+            if i >= SPELLING_MAX_SITES or len(out) >= budget:
+                break
+            try:
+                new = text[:m.start()] + m.expand(tmpl) + text[m.end():]
+            except (re.error, IndexError, KeyError):
+                continue
+            if new != text:
+                out.append((f"strategy:{r['name']}#{i}", new))
+    return out
+
+
+def spelling_add(name: str, pattern: str, replacement: str, flags: str = "",
+                 notes: str = "", sample: str = "", evidence: str = "") -> dict:
+    """Register a reusable spelling (regex + template) for every later body.
+
+    ``sample`` is optional body text: when given, the pattern is measured against it and the
+    hit count is returned, so a lever that matches nothing is caught at registration time
+    instead of quietly wasting every sweep's budget.
+    """
+    if not SPELLING_NAME.match(name or ""):
+        raise ValueError("name must be 3-48 chars of [a-z0-9_]")
+    rx, _rep = _spelling_compile({"pattern": pattern, "replacement": replacement,
+                                  "flags": flags})
+    if not rx.groupindex:
+        raise ValueError("pattern must define at least one NAMED group for the template")
+    hits = None
+    if sample:
+        hits = sum(1 for _ in rx.finditer(sample))
+        if hits == 0:
+            raise ValueError("pattern matched nothing in the supplied sample")
+        if hits > SPELLING_MAX_SITES:
+            raise ValueError(f"pattern matched {hits} sites (cap {SPELLING_MAX_SITES})")
+    con = _connect()
+    try:
+        _seed(con)
+        con.execute(
+            "INSERT OR REPLACE INTO permute_strategy"
+            "(name, kind, params, notes, author, ts, scope, evidence) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (name, "spelling",
+             json.dumps({"pattern": pattern, "replacement": replacement, "flags": flags}),
+             notes or f"registered spelling: {pattern} -> {replacement}",
+             "mcp:agent", time.time(), "", evidence or ""))
+        con.commit()
+        total = con.execute(
+            "SELECT COUNT(*) FROM permute_strategy WHERE kind='spelling'").fetchone()[0]
+    finally:
+        con.close()
+    return {"recorded": True, "name": name, "hits": hits, "total_spellings": total}
+
+
+def spelling_list(module: str = "") -> dict:
+    """Every registered spelling with its measured payoff, best first."""
+    con = _connect()
+    try:
+        rows = con.execute(
+            "SELECT s.name, s.params, s.notes, s.scope, s.evidence, "
+            "COALESCE(e.tries,0) AS tries, COALESCE(e.fixed,0) AS fixed, "
+            "COALESCE(e.broke,0) AS broke, COALESCE(e.best_pass,0) AS best_pass "
+            "FROM permute_strategy s LEFT JOIN permute_effect e ON e.strategy = s.name "
+            "WHERE s.kind='spelling' "
+            "ORDER BY (COALESCE(e.fixed,0) - COALESCE(e.broke,0)) DESC, s.name").fetchall()
+    finally:
+        con.close()
+    out = []
+    for r in rows:
+        params = json.loads(r["params"] or "{}")
+        out.append({"name": r["name"], "pattern": params.get("pattern"),
+                    "replacement": params.get("replacement"),
+                    "flags": params.get("flags") or "", "scope": r["scope"],
+                    "evidence": r["evidence"], "notes": r["notes"],
+                    "tries": r["tries"], "fixed": r["fixed"], "broke": r["broke"],
+                    "best_pass": r["best_pass"]})
+    return {"module": module, "count": len(out), "spellings": out}
+
+
+def _gen_edit(text: str, edits: list[dict], budget: int):
+    out = []
+    labels = []
+    for e in edits:
+        find, rep = e.get("find"), e.get("replace")
+        if not find or find not in text:
+            continue
+        out.append((e.get("label") or find[:12], text.replace(find, rep)))
+        labels.append((e.get("label") or find[:12], find, rep))
+    # pairwise combinations of independent edits (the "two ideas together" space)
+    if len(labels) > 1:
+        for i in range(len(labels)):
+            for j in range(i + 1, len(labels)):
+                la, fa, ra = labels[i]
+                lb, fb, rb = labels[j]
+                t = text.replace(fa, ra)
+                if fb in t:
+                    out.append((f"{la}+{lb}", t.replace(fb, rb)))
+                if len(out) >= budget:
+                    break
+            if len(out) >= budget:
+                break
+    return out[:budget]
+
+
+# ---------------------------------------------------------------- priors from the ledger
+
+def _priors(con, unit: str, still: list[int]) -> list[str]:
+    """Strategy names ordered by how often they fixed a word that is still bad here."""
+    if not still:
+        return []
+    marks = ",".join("?" for _ in still)
+    rows = con.execute(
+        f"SELECT axes, COUNT(*) AS n FROM permute_word WHERE unit=? AND state='fixed' "
+        f"AND off IN ({marks}) GROUP BY axes ORDER BY n DESC LIMIT 10",
+        (unit, *still)).fetchall()
+    return [r["axes"] for r in rows if r["axes"]]
+
+
+# ---------------------------------------------------------------- public operations
+
+def _materialise(unit: str, text: str, suffix: str, label: str) -> str:
+    safe = re.sub(r"\W", "_", label)[:40]
+    d = paths.ROOT / "scratch" / "permute" / unit.replace(":", "_")
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{safe}.{suffix}"
+    p.write_text(text)
+    return paths.relative(p)
+
+
+def _line_hunks(base: str, winner: str) -> list[dict]:
+    """Line-level diff hunks: source edits are whole lines, not single characters."""
+    import difflib  # noqa: PLC0415
+    a = base.splitlines(keepends=True)
+    b = winner.splitlines(keepends=True)
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    hunks = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        find = "".join(a[i1:i2])
+        rep = "".join(b[j1:j2])
+        if not find:
+            continue
+        hunks.append({"find": find, "replace": rep, "tag": tag})
+    return hunks
+
+
+def _promote_single(base: str, winner: str):
+    """If two sources differ by exactly one unique LINE edit, return it as find/replace."""
+    hunks = _line_hunks(base, winner)
+    if len(hunks) != 1:
+        return None
+    find, rep = hunks[0]["find"], hunks[0]["replace"]
+    if not find or len(find) > 800 or base.count(find) != 1:
+        return None
+    return {"find": find, "replace": rep}
+
+
+def _auto_promote(con, unit: str, module: str, label: str, base: str, winner: str):
+    """A passing single edit becomes a reusable strategy row - the pool grows on every win.
+
+    The winning base/winner pair also feeds the SHAPE layer: the base's normalized shape is
+    registered, and the delta is classified into a named transform so the fix transfers to
+    other units with the same shape (textual edits do not).
+    """
+    # shape + transform classification always runs on a pass, even when the diff is not a
+    # single unique edit (multi-hunk winners still teach the shape).
+    try:
+        shape_hash, _shape = _register_shape(con, unit, module, base, 100.0, "", _hash(base))
+    except Exception:  # noqa: BLE001
+        shape_hash = None
+    transform = _classify_transform(base, winner)
+    if shape_hash and transform:
+        try:
+            _record_fix(con, shape_hash, transform, unit, {}, {}, "")
+        except Exception:  # noqa: BLE001
+            pass
+    if transform:
+        name = f"transform:{transform}"
+        def ins_t(c):
+            c.execute(
+                "INSERT OR IGNORE INTO permute_strategy"
+                "(name, kind, params, notes, author, ts, scope, evidence) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (name, "transform", json.dumps({"name": transform}),
+                 "auto-classified from a passing trial", "mcp:permute_run",
+                 time.time(), module, f"{unit}:{label}"))
+        _run_tx(con, ins_t)
+    edit = _promote_single(base, winner)
+    if not edit:
+        return None
+    name = "edit:" + _hash(edit["find"], edit["replace"])[:10]
+
+    def ins(c):
+        c.execute(
+            "INSERT OR IGNORE INTO permute_strategy"
+            "(name, kind, params, notes, author, ts, scope, evidence) VALUES (?,?,?,?,?,?,?,?)",
+            (name, "edit", json.dumps(edit),
+             f"auto-distilled from a passing trial ({label})", "mcp:permute_run",
+             time.time(), module, f"{unit}:{label}"))
+
+    _run_tx(con, ins)
+    return name
+
+
+def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compilers,
+                flags_sets, jobs, con, author, suffix, budget, default_strategy=""):
+    from handlers.prototyping import _asm_report  # noqa: PLC0415
+    trials = []
+    combos = [(c, f) for c in (compilers or [None]) for f in (flags_sets or [None])]
+    work = []
+    for label, text in variants[:budget]:
+        src = _materialise(unit, text, suffix, label)
+        asm = _asm_report(paths.ROOT / src, unit.rpartition(":")[2])
+        if asm["asm_blocks"] and not asm["asm_allowed"]:
+            trials.append({"label": label, "src": src, "built": False,
+                           "error": "inline asm block(s) - not admissible"})
+            continue
+        for comp, flags in combos:
+            work.append((label, src, comp, flags))
+
+    # sqlite connections are thread-bound: preload the cache here and do every ledger write
+    # in this thread after the pool returns. Workers only compile and measure.
+    cached: dict[tuple, dict] = {}
+    for row in con.execute("SELECT * FROM permute_try WHERE unit=? AND base_hash=?",
+                           (unit, base_hash)):
+        cached[(row["payload"], row["compiler"], row["flags"])] = dict(row)
+
+    def run(item):
+        label, src, comp, flags = item
+        hit = cached.get((label, comp or "", " ".join(flags or [])))
+        if hit:
+            return {"label": label, "src": src, "compiler": comp, "flags": flags,
+                    "built": True, "pct": hit["pct"], "diff_count": hit["diff_count"],
+                    "ok": bool(hit["ok"]), "cached": True,
+                    "fixed": json.loads(hit["fixed_json"] or "[]"),
+                    "broke": json.loads(hit["broke_json"] or "[]")}
+        res = _measure(unit, src, comp, flags)
+        if not res.get("built"):
+            return {"label": label, "src": src, "compiler": comp, "flags": flags,
+                    "built": False, "error": res.get("error", "")}
+        return {"label": label, "src": src, "compiler": res["compiler"],
+                "flags": res["flags"], "built": True, "pct": res["pct"],
+                "diff_count": res["diff_count"], "ok": res["ok"],
+                "verdict": res["verdict"], "_words": res["words"]}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 12))) as pool:
+        out = list(pool.map(run, work))
+
+    texts = {label: text for label, text in variants}
+    for r in out:
+        words = r.pop("_words", None)
+        if words is not None:
+            strategy = (r["label"].split(":", 1)[0]
+                        if ":" in r["label"] else default_strategy)
+            delta = _ledger(con, unit, module, "permuter", base_hash, r["label"],
+                            r["compiler"], r["flags"],
+                            {"pct": r["pct"], "diff_count": r["diff_count"],
+                             "ok": r["ok"], "verdict": r.get("verdict", ""),
+                             "words": words},
+                            base_words, author, strategy=strategy, scope=module)
+            r.update(delta)
+            if r.get("ok") and r["label"] in texts:
+                r["promoted"] = _auto_promote(con, unit, module, r["label"],
+                                              base_text, texts[r["label"]])
+    out.extend(trials)
+    out.sort(key=lambda r: (not r.get("ok"), -(r.get("pct") or 0)))
+    return out
+
+
+def _base(unit, src, compiler, flags):
+    res = _measure(unit, src, compiler, flags)
+    if not res.get("built"):
+        raise ValueError(f"base source does not compile: {res.get('error','')[-500:]}")
+    text = paths.input_path(src).read_text(errors="replace")
+    return text, res
+
+
+def permute_body(unit: str, ideas: list, compilers: list[str] | None = None,
+                 flags_sets: list[list[str]] | None = None, jobs: int = 8,
+                 budget: int = 64) -> dict:
+    """Measure alternative FULL BODIES for one unit, with the shared cache + word ledger."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    variants = []
+    for i, idea in enumerate(ideas or []):
+        label = (idea.get("label") if isinstance(idea, dict) else None) or f"body{i}"
+        text = idea.get("text") if isinstance(idea, dict) else None
+        if not text:
+            raise ValueError(f"ideas[{i}] needs a 'text' body")
+        variants.append((label, text))
+    # the first idea is the base whose bad words every other trial is compared against
+    base_src = _materialise(unit, variants[0][1], "c", f"{name}_base")
+    base_res = _measure(unit, base_src, (compilers or [None])[0], (flags_sets or [None])[0])
+    if not base_res.get("built"):
+        raise ValueError(f"base body does not compile: {base_res.get('error','')[-500:]}")
+    con = _connect()
+    try:
+        _seed(con)
+        rows = _trial_grid(unit, module, variants[0][1], _hash(unit, variants[0][1]),
+                           base_res["words"], variants, compilers, flags_sets, jobs, con,
+                           "mcp:permute_body", "c", budget, default_strategy="body")
+    finally:
+        con.close()
+    return {"unit": unit, "trials": len(rows), "base_pct": base_res["pct"],
+            "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
+
+
+def permute_edit(unit: str, src: str, edits: list, combine: bool = True,
+                 compilers: list[str] | None = None,
+                 flags_sets: list[list[str]] | None = None, jobs: int = 8,
+                 budget: int = 64) -> dict:
+    """Try find/replace ideas on an existing body (single and pairwise combinations)."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    text, base_res = _base(unit, src, (compilers or [None])[0], (flags_sets or [None])[0])
+    variants = _gen_edit(text, edits, budget) if combine else []
+    if not combine:
+        variants = [(e.get("label") or e["find"][:12], text.replace(e["find"], e["replace"]))
+                    for e in edits if e.get("find") in text]
+    if not variants:
+        return {"unit": unit, "trials": 0, "error": "no edit matched the base source",
+                "results": []}
+    con = _connect()
+    try:
+        _seed(con)
+        rows = _trial_grid(unit, module, text, _hash(unit, text), base_res["words"],
+                           variants, compilers, flags_sets, jobs, con,
+                           "mcp:permute_edit", paths.input_path(src).suffix.lstrip(".") or "c",
+                           budget, default_strategy="edit")
+    finally:
+        con.close()
+    return {"unit": unit, "trials": len(rows), "base_pct": base_res["pct"],
+            "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
+
+
+def permute_run(unit: str, src: str, strategies: list[str] | None = None,
+                compilers: list[str] | None = None,
+                flags_sets: list[list[str]] | None = None, jobs: int = 8,
+                budget: int = 64) -> dict:
+    """Run named strategies (and their pairwise combinations) against one base body."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    text, base_res = _base(unit, src, (compilers or [None])[0], (flags_sets or [None])[0])
+    fn_name = _source_fn_name(text, name)
+    con = _connect()
+    try:
+        _seed(con)
+        names = strategies or [r["name"] for r in
+                               con.execute("SELECT name FROM permute_strategy ORDER BY name")]
+        variants = []
+        per = max(2, budget // max(1, len(names) or 1))
+        for s in names:
+            for label, t in _gen_strategy(con, text, s, per, fn_name):
+                variants.append((f"{s}:{label}", t))
+        # pairwise combinations of single-edit strategies
+        edits = []
+        for s in names:
+            row = con.execute("SELECT kind, params FROM permute_strategy WHERE name=?",
+                              (s,)).fetchone()
+            if row and row["kind"] == "edit":
+                p = json.loads(row["params"] or "{}")
+                edits.append({"label": s, **p})
+        if len(edits) > 1:
+            for label, t in _gen_edit(text, edits, budget):
+                variants.append((f"combo:{label}", t))
+        rows = _trial_grid(unit, module, text, _hash(unit, text), base_res["words"],
+                           variants, compilers, flags_sets, jobs, con,
+                           "mcp:permute_run", paths.input_path(src).suffix.lstrip(".") or "c",
+                           budget)
+        priors = _priors(con, unit, sorted(base_res["words"]))
+    finally:
+        con.close()
+    return {"unit": unit, "strategies": names, "trials": len(rows),
+            "base_pct": base_res["pct"], "priors": priors,
+            "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
+
+
+def permute_spell(unit: str, src: str, only: list[str] | None = None,
+                  compilers: list[str] | None = None,
+                  flags_sets: list[list[str]] | None = None, jobs: int = 8,
+                  budget: int = 64) -> dict:
+    """Try spelling rewrites of the function body (single sites and pairs)."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    text, base_res = _base(unit, src, (compilers or [None])[0], (flags_sets or [None])[0])
+    variants = _gen_spellings(text, budget, {"only": only} if only else None)
+    if not variants:
+        return {"unit": unit, "trials": 0, "results": [],
+                "error": "no spelling site matched this body"}
+    con = _connect()
+    try:
+        _seed(con)
+        rows = _trial_grid(unit, module, text, _hash(unit, text), base_res["words"],
+                           variants, compilers, flags_sets, jobs, con,
+                           "mcp:permute_spell", paths.input_path(src).suffix.lstrip(".") or "c",
+                           budget, default_strategy="spellings")
+    finally:
+        con.close()
+    return {"unit": unit, "trials": len(rows), "base_pct": base_res["pct"],
+            "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
+
+
+def permute_plan(unit: str, src: str, strategies: list[str] | None = None,
+                 edits: list | None = None, budget: int = 64) -> dict:
+    """Dry run: variant count, cache hits, and the ledger-derived order to try things in."""
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    text = paths.input_path(src).read_text(errors="replace")
+    fn_name = _source_fn_name(text, name)
+    con = _connect()
+    try:
+        _seed(con)
+        names = strategies or [r["name"] for r in
+                               con.execute("SELECT name FROM permute_strategy ORDER BY name")]
+        variants = []
+        for s in names:
+            variants += [(s, lab) for lab, _t in _gen_strategy(con, text, s, budget, fn_name)]
+        if edits:
+            variants += [("edit", lab) for lab, _t in _gen_edit(text, edits, budget)]
+        base_words = _measure(unit, src, None, None).get("words", {})
+        priors = _priors(con, unit, sorted(base_words))
+        cached = con.execute("SELECT COUNT(*) FROM permute_try WHERE unit=?",
+                             (unit,)).fetchone()[0]
+        best = con.execute("SELECT MAX(pct) FROM permute_try WHERE unit=? AND ok=1",
+                           (unit,)).fetchone()[0]
+        # transfer policy: strategies that paid off elsewhere in this module (or globally)
+        # and have never been applied to THIS unit are the first things to try.
+        tried = {r[0] for r in con.execute(
+            "SELECT DISTINCT strategy FROM permute_try WHERE unit=? AND strategy!=''",
+            (unit,))}
+        must = [dict(r) for r in con.execute(
+            "SELECT strategy, scope, tries, fixed, broke, best_pass FROM permute_effect "
+            "WHERE strategy!='' ORDER BY (scope=?) DESC, fixed DESC, best_pass DESC LIMIT 20",
+            (module,))]
+        must_try = [m for m in must if m["strategy"] not in tried][:6]
+        shape_h = _shape_hash(_shape_of(text))
+        mts = [dict(r) for r in con.execute(
+            "SELECT transform, evidence_unit, confidence FROM shape_fix "
+            "WHERE shape_hash=? ORDER BY confidence DESC LIMIT 6", (shape_h,))]
+        must_try_shapes = [{"transform": m["transform"], "evidence": m["evidence_unit"],
+                            "confidence": m["confidence"]} for m in mts]
+        return {"unit": unit, "variants": len(variants), "budget": budget,
+                "strategies": names, "prior_order": priors,
+                "shape_hash": shape_h, "must_try_shapes": must_try_shapes,
+                "must_try": [{"strategy": m["strategy"], "scope": m["scope"],
+                              "fixed_elsewhere": m["fixed"], "broke_elsewhere": m["broke"],
+                              "best_pass": m["best_pass"]} for m in must_try],
+                "cached_tries": cached, "best_pass_pct": best,
+                "still_bad": [f"{o:#x}" for o in sorted(base_words)]}
+    finally:
+        con.close()
+
+
+def permute_status(unit: str | None = None) -> dict:
+    """What the ledger learned: per-axis fixes, word coupling, cached tries, passes."""
+    con = _connect()
+    try:
+        _seed(con)
+        where, args = "", ()
+        if unit:
+            r = paths.resolve_unit(unit)
+            unit = f"{r['module']}:{r['unit']}"
+            where, args = "WHERE p.unit=?", (unit,)
+        axes = [dict(r) for r in con.execute(
+            f"SELECT p.axes AS axes, COUNT(*) AS rows_n, "
+            f"SUM(CASE WHEN p.state='fixed' THEN 1 ELSE 0 END) AS fixed, "
+            f"SUM(CASE WHEN p.state='broke' THEN 1 ELSE 0 END) AS broke "
+            f"FROM permute_word p {where} GROUP BY p.axes ORDER BY fixed DESC LIMIT 12", args)]
+        pairs = [dict(r) for r in con.execute(
+            f"SELECT unit, off_a, off_b, kind, n FROM permute_pair {where.replace('p.','')} "
+            f"ORDER BY n DESC LIMIT 12", args)]
+        tries = [dict(r) for r in con.execute(
+            f"SELECT unit, kind, payload, pct, ok, verdict FROM permute_try {where.replace('p.','')} "
+            f"ORDER BY ok DESC, pct DESC LIMIT 15", args)]
+        strategies = [dict(r) for r in con.execute(
+            "SELECT name, kind, params, notes, scope, evidence, author FROM permute_strategy "
+            "ORDER BY name")]
+        effect = [dict(r) for r in con.execute(
+            "SELECT strategy, scope, tries, fixed, broke, best_pass FROM permute_effect "
+            "ORDER BY fixed DESC, best_pass DESC LIMIT 20")]
+        return {"unit": unit, "strategies": strategies, "axes": axes,
+                "top_pairs": pairs, "recent_best": tries, "effect": effect}
+    finally:
+        con.close()
+
+
+def permute_add_strategy(name: str, kind: str, params: dict | None = None,
+                         notes: str = "", scope: str = "", evidence: str = "") -> dict:
+    """Contribute a search strategy as a ROW (no code edit, no restart).
+
+    `scope` ties it to where it was learned (module like 'm4', or '' for global) so
+    permute_plan can prefer strategies that paid off in the same module; `evidence` names
+    the unit/word that produced it.
+    """
+    if kind == "spelling":
+        # A registered spelling is compiled and shape-checked here, not at generation time:
+        # a bad row would otherwise silently cost every later sweep part of its budget.
+        rx, _rep = _spelling_compile(params or {})
+        if not rx.groupindex:
+            raise ValueError("a spelling pattern must define at least one NAMED group")
+    con = _connect()
+    try:
+        _seed(con)
+        con.execute("INSERT OR REPLACE INTO permute_strategy VALUES (?,?,?,?,?,?,?,?)",
+                    (name, kind, json.dumps(params or {}), notes, "mcp:agent",
+                     time.time(), scope or "", evidence or ""))
+        con.commit()
+        return {"recorded": True, "name": name, "kind": kind, "scope": scope,
+                "total_strategies": con.execute(
+                    "SELECT COUNT(*) FROM permute_strategy").fetchone()[0]}
+    finally:
+        con.close()
+
+
+def permute_promote(unit: str, base_src: str, winning_src: str,
+                    register: bool = False) -> dict:
+    """Distil a passing experiment into reusable strategies: diff base vs winning source and
+    emit the minimal edits as strategy proposals (optionally register them immediately).
+
+    The compounding step: the spelling that closed a unit becomes a row the next unit tries
+    first, instead of a fact stranded in one lane's notes.
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    base = paths.input_path(base_src).read_text(errors="replace")
+    win = paths.input_path(winning_src).read_text(errors="replace")
+    proposals = []
+    for h in _line_hunks(base, win):
+        find, rep = h["find"], h["replace"]
+        if not find or base.count(find) != 1:
+            continue
+        proposals.append({"name": "edit:" + _hash(find, rep)[:10], "kind": "edit",
+                          "params": {"find": find, "replace": rep},
+                          "notes": f"promoted from {unit} ({h['tag']})",
+                          "scope": module, "evidence": f"{unit}: {find[:40]!r}"})
+    if register and proposals:
+        con = _connect()
+        try:
+            _seed(con)
+
+            def ins(c):
+                for pr in proposals:
+                    c.execute(
+                        "INSERT OR IGNORE INTO permute_strategy VALUES (?,?,?,?,?,?,?,?)",
+                        (pr["name"], pr["kind"], json.dumps(pr["params"]), pr["notes"],
+                         "mcp:promote", time.time(), pr["scope"], pr["evidence"]))
+
+            _run_tx(con, ins)
+        finally:
+            con.close()
+    # Shape learning runs on EVERY promote call, not only register=true: the base/winner pair
+    # is evidence about the shape regardless of whether the textual edit is stored.
+    try:
+        con = _connect()
+        try:
+            _seed(con)
+            h, _shape = _register_shape(con, f"{module}:{name}", module, base, 0.0,
+                                        "", _hash(base))
+            tr = _classify_transform(base, win)
+            if tr:
+                _record_fix(con, h, tr, f"{module}:{name}", {}, {}, "", "high")
+                def ins_t(c):
+                    c.execute(
+                        "INSERT OR IGNORE INTO permute_strategy"
+                        "(name, kind, params, notes, author, ts, scope, evidence) "
+                        "VALUES (?,?,?,?,?,?,?,?)",
+                        (f"transform:{tr}", "transform", json.dumps({"name": tr}),
+                         "classified from a promoted winning body", "mcp:promote",
+                         time.time(), module, f"{module}:{name}"))
+                _run_tx(con, ins_t)
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - shape learning must not fail a promotion
+        pass
+    return {"unit": f"{module}:{name}", "proposals": proposals,
+            "registered": bool(register) and len(proposals),
+            "note": ("single-site edits promote cleanly; multi-hunk diffs are skipped because "
+                     "an edit strategy is one find/replace pair")}
+
+
+def permute_list_strategies() -> dict:
+    con = _connect()
+    try:
+        _seed(con)
+        return {"strategies": [dict(r) for r in con.execute(
+            "SELECT name, kind, params, notes, author FROM permute_strategy ORDER BY name")]}
+    finally:
+        con.close()
