@@ -530,7 +530,7 @@
  "main:fn_8018095C": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8018095C.o build/GF7E01/obj/fn_8018095C.o",
  "main:fn_80180B28": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_80180B28.o build/GF7E01/obj/fn_80180B28.o",
  "main:fn_80189ADC": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_80189ADC.o build/GF7E01/obj/fn_80189ADC.o",
- "main:fn_8018A034": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8018A034.o build/GF7E01/obj/fn_8018A034.o",
+ "main:fn_8018A034": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8018A034.o build/GF7E01/obj/fn_8018A034.o --allow-symbol-swap",
  "main:fn_8018A940": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8018A940.o build/GF7E01/obj/fn_8018A940.o",
  "main:fn_8018BDE8": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8018BDE8.o build/GF7E01/obj/fn_8018BDE8.o",
  "main:fn_8018C08C": "$python tools/w_s10y_rename.py build/GF7E01/src/fn_8018C08C.o /var/tmp/w_s10y/gen/main/fn_8018C08C.renames.json && $python tools/w_s10y_sda.py build/GF7E01/src/fn_8018C08C.o build/GF7E01/obj/fn_8018C08C.o",
