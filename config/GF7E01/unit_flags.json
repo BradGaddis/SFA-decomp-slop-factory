@@ -21545,8 +21545,30 @@
   "-sdata2",
   "0"
  ],
+ "mbg1:fn_20_68C0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg1:fn_20_6B00": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg1:fn_20_6FA0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
