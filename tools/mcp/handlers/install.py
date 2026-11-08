@@ -98,13 +98,22 @@ def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
     }
 
 
-def gate_check() -> dict:
+def gate_check(allow_stale: bool = False) -> dict:
     """Run the only truth this project has: the 23-file hash comparison.
 
     An install that is mid-flight (another wave's batch, or this one's own build) leaves the
     artifacts and the generated config out of step, and the gate then fails for every file. That
     is not a broken tree, and reporting it as 20 failures sends a wave chasing a phantom. The
     install lock tells the two apart.
+
+    Two things it adds on top of the raw hash:
+    * a drain or `link_screen` that holds the build lock makes the verdict `busy`, not red -
+      the tree is being rewritten, and a red here would be a phantom.
+    * `stale` - the hash can be green and still prove bytes no current build produced (the
+      failure mode that let a bad unit commit). If any source/config input is newer than the
+      oldest of the 23 outputs, the verdict is not green unless `allow_stale`.
+    It deliberately does NOT run link_screen: that answers a different question (is this
+    CANDIDATE link-safe), per unit and at build cost; use image_proof for it.
     """
     import fcntl
 
@@ -118,14 +127,55 @@ def gate_check() -> dict:
                     "log_tail": ["an install is in progress; the gate cannot judge the tree "
                                  "until it finishes. Retry, or use the wave's own install result."]}
         fcntl.flock(lock, fcntl.LOCK_UN)
+    # A drain or a link_screen mutates the tree under the hash; that is a busy verdict, not a
+    # broken one. gate_check used to look only at install.lock.
+    drain_lock = ROOT / "build" / "scratch" / "queue" / "drain.lock"
+    busy_owner = None
+    if drain_lock.is_file():
+        try:
+            owner = int(drain_lock.read_text().strip() or 0)
+        except (OSError, ValueError):
+            owner = 0
+        if owner > 0 and Path(f"/proc/{owner}").exists():
+            try:
+                cmd = (Path(f"/proc/{owner}/cmdline").read_bytes()
+                       .replace(b"\0", b" ").decode(errors="replace"))
+            except OSError:
+                cmd = ""
+            busy_owner = {"pid": owner, "command": cmd.strip()[:160]}
+    if busy_owner:
+        return {"green": None, "busy": True, "busy_owner": busy_owner, "failed": [],
+                "passed": 0,
+                "log_tail": ["a drain or link_screen is running; the tree is being rewritten"]}
+
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     rc, out = _run([str(dtk), "shasum", "-c", "config/GF7E01/build.sha1"], timeout=600)
     # dtk colours its verdicts; strip the escapes or every line is unclassifiable.
     plain = re.sub(r"\x1b\[[0-9;]*m", "", out)
     bad = [line.strip() for line in plain.splitlines() if "FAILED" in line]
     ok = [line.strip() for line in plain.splitlines() if line.rstrip().endswith("OK")]
-    return {"returncode": rc, "green": rc == 0 and not bad, "failed": bad,
-            "passed": len(ok), "log_tail": out.splitlines()[-10:]}
+
+    # Staleness: newest input vs oldest output. A green hash over stale outputs is the exact
+    # phantom this project paid for when a bad unit committed.
+    newest_input = 0.0
+    for base in (ROOT / "src" / "GF7E01", ROOT / "config" / "GF7E01"):
+        for p in base.rglob("*"):
+            if p.is_file():
+                try:
+                    newest_input = max(newest_input, p.stat().st_mtime)
+                except OSError:
+                    pass
+    outputs = [ROOT / "build" / "GF7E01" / "main.dol"] + sorted(
+        (ROOT / "build" / "GF7E01").glob("*/[a-z0-9]*.rel"))
+    oldest_output = min((p.stat().st_mtime for p in outputs if p.is_file()), default=0.0)
+    stale = bool(newest_input and oldest_output and newest_input > oldest_output)
+    green = rc == 0 and not bad and (not stale or allow_stale)
+    result = {"returncode": rc, "green": green, "failed": bad, "passed": len(ok),
+              "stale": stale,
+              "stale_detail": ("a source/config is newer than the oldest built image; rebuild "
+                               "before trusting this hash" if stale else ""),
+              "log_tail": out.splitlines()[-10:]}
+    return result
 
 
 def manifest_merge(manifests: list[str], out: str, skip_existing: bool = False) -> dict:

@@ -452,10 +452,14 @@
    "impl": "handlers.install:gate_check",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "Run the 23-file hash gate (dtk shasum -c config/GF7E01/build.sha1) and report which files failed. Green is the only evidence of a correct tree.",
+   "description": "Run the 23-file hash gate (dtk shasum -c config/GF7E01/build.sha1) and report which files failed. Green is the only evidence of a correct tree. Returns busy=true while a drain or link_screen holds the build lock, and stale=true when a source/config is newer than the oldest built image (allow_stale trusts the hash anyway). It does not run link_screen; use image_proof for candidate verdicts.",
    "inputSchema": {
     "type": "object",
-    "properties": {},
+    "properties": {
+     "allow_stale": {
+      "type": "boolean"
+     }
+    },
     "additionalProperties": false
    }
   },
