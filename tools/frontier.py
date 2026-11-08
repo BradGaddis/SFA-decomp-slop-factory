@@ -41,6 +41,36 @@ def _p_close(best: float | None) -> float:
     return 0.01
 
 
+def _p_close_measured(folded: float | None, size_equal: bool) -> float:
+    """P(close) from the measured progress tuple.
+
+    A size-equal body is a different job from a body that still needs words: the fixers
+    (reg_split, sched_swap, addr_form, zero_copy) only run once the word budget matches, so
+    size-equal units are worth more at the same folded score.
+    """
+    if folded is None:
+        return 0.01
+    for floor, p in BANDS:
+        if folded >= floor:
+            return p * (1.6 if size_equal else 1.0)
+    return 0.015
+
+
+def _why(r: dict) -> str:
+    """One line a dispatcher can read: which measure decided the rank, and its value."""
+    head = f"{r['text_size']} B x P(close)={r['p_close']}"
+    if r["flag"]:
+        head += f" [{r['flag']}]"
+    if r.get("folded") is not None:
+        tail = f"measured folded {round(r['folded'], 2)}%"
+        if r.get("size_equal"):
+            tail += f", size-equal, seq {round(r['seq'] or 0, 2)}%"
+        return head + ", " + tail
+    if r["best"] is not None:
+        return head + f", best stored {round(r['best'], 2)}% (unmeasured - stored pct is fixed-offset)"
+    return head + ", no stored body"
+
+
 def _rows(module: str | None) -> list[dict]:
     con = sqlite3.connect(DB, timeout=60)
     con.row_factory = sqlite3.Row
@@ -60,7 +90,13 @@ def _rows(module: str | None) -> list[dict]:
                (SELECT MAX(pct) FROM w_cand_src w WHERE w.unit = u.module || ':' || u.name)
                    AS best,
                (SELECT COUNT(*) FROM w_cand_src w WHERE w.unit = u.module || ':' || u.name)
-                   AS bodies
+                   AS bodies,
+               (SELECT MAX(folded_exact) FROM body_measure bm
+                 WHERE bm.unit = u.module || ':' || u.name) AS folded,
+               (SELECT MAX(seq_exact) FROM body_measure bm
+                 WHERE bm.unit = u.module || ':' || u.name) AS seq,
+               (SELECT MAX(size_equal) FROM body_measure bm
+                 WHERE bm.unit = u.module || ':' || u.name) AS size_equal
         FROM unit u
         WHERE u.status != 'matched' AND u.text_size > 0
         """
@@ -73,7 +109,14 @@ def _rows(module: str | None) -> list[dict]:
             d = dict(r)
             if d["unit"] in claims:
                 continue
-            p = _p_close(d["best"])
+            # A MEASURED body outranks a stored percentage: the stored pct is fixed-offset
+            # equality and falls when a correction relocates a block, while folded_exact is
+            # the share of words whose operands survive register folding - the thing a
+            # colouring fixer actually closes. 1,609 units were measured by the fleet sweep.
+            if d["folded"] is not None:
+                p = _p_close_measured(d["folded"], bool(d["size_equal"]))
+            else:
+                p = _p_close(d["best"])
             flag = ""
             if d["unit"] in exhausted_units or d["unit"] in walls:
                 p *= 0.2
@@ -82,7 +125,11 @@ def _rows(module: str | None) -> list[dict]:
             if (d["bodies"] or 0) > 40:
                 p *= 0.6
                 flag = flag or "many-attempts"
-            if d["best"] is None:
+            if d["folded"] is not None and d["size_equal"]:
+                kind = "measured-close"  # size-exact body: fixers can act
+            elif d["folded"] is not None:
+                kind = "measured"
+            elif d["best"] is None:
                 kind = "greenfield"      # no body at all: a full reconstruction
             elif d["best"] >= 60:
                 kind = "near-miss"
@@ -109,10 +156,7 @@ def frontier(limit: int = 25, module: str | None = None,
         rows = [r for r in rows if r["flag"] != "exhausted-marker"]
     rows.sort(key=lambda r: -r["expected"])
     for r in rows:
-        r["why"] = (f"{r['text_size']} B x P(close)={r['p_close']}"
-                    + (f" [{r['flag']}]" if r["flag"] else "")
-                    + (f", best stored {round(r['best'], 2)}%" if r["best"] is not None
-                       else ", no stored body"))
+        r["why"] = _why(r)
     return {"module": module, "count": len(rows[:limit]),
             "units": rows[:limit],
             "note": "expected = size x P(close | best stored body, attempts, wall markers). "
