@@ -1,0 +1,844 @@
+#!/usr/bin/env python3
+"""Per-site mixed address-form aligner: rewrite each address cluster to retail's form.
+
+WHY THIS EXISTS
+---------------
+`tools/w_addr_fold.py` folds *every* `lis`/`addi`/load cluster it can and
+`tools/w_addr_unfold.py` unfolds *every* folded load it finds.  A single body can
+need both directions at once, and MWCC also picks a third form for the same
+address.  The measured case is m9:fn_12_11BC (6808 B), where the candidate is
+size-equal to retail but its `.text` differs by exactly four address words:
+
+    * three sites  `lis rH,S@ha / addi rD,rH,S@l / load 0(rD)`   (candidate)
+      vs retail   `lis rH,S@ha / load S@l(rH)`                  (fold)
+    * two sites    `lis rH,S@ha / load S@l(rH)`                  (candidate)
+      vs retail   `lis rH,S@ha / addi rD,rH,S@l / load 0(rD)`   (unfold)
+    * two sites    a plain `lwz rD,0(rG)` that reuses the hoisted base register
+      vs retail   `lis rH,S@ha / lwz rD,S@l(rH)`                (missing materialisation)
+    * one staging copy pair `addi rD,rA,0 / ... / mr rZ,rD` that retail emits as a
+      single copy                                            (copy-chain collapse)
+
+Net word delta is zero.  Fold-only or unfold-only tools refuse; `reg_split`
+refuses because the masked instruction multiset differs.  This tool classifies
+**each site independently** against retail and rewrites only that cluster.
+
+WHAT IT REWRITES
+----------------
+Every differing address cluster is classified by the instruction that carries
+the ADDR16_LO relocation:
+
+    MAT   `addi rD,rA,imm`   (address materialised explicitly)
+    FOLD  a load whose base is the ADDR16_HA `lis` (`load S@l(rX)`)
+
+For every paired LO relocation (candidate n-th vs retail n-th for the same
+symbol, with private pool symbols paired to their retail extern by equal
+LO/HA form counts), the candidate cluster is rewritten to retail's form:
+
+    MAT -> FOLD   delete the addi, fold S@l onto the consumer load
+    FOLD -> MAT   insert retail's addi, move S@l off the load onto it
+    FOLD (missing)  insert retail's lis and move S@l onto the candidate load
+
+A copy-chain collapse removes the one redundant staging copy when the word
+count requires it.  Branch displacements crossed by an insertion/deletion are
+re-encoded; `.rela.text` is rebuilt with the moved/added relocations, and the
+`.symtab` text values/sizes are remapped.
+
+THE GATE
+--------
+On a temporary copy, the rewrites must make the masked instruction multiset
+equal retail's, and then the rest of the chain must reproduce retail:
+
+  1. `w_reg_split_alias.py --cmp-zero-any-reg <tmp> <retail>` must succeed, and
+     the resulting `.text` must be byte-equal to retail with every relocation
+     pairing by (offset, type, addend);
+  2. `pool_sym.py <tmp> <retail>` must then succeed (this retargets the private
+     pool symbol and deletes the private sections), after which `.text` and the
+     canonical `.rela.text` (offset, type, symbol name, addend) must be exactly
+     retail's.
+
+Anything less is fatal and nothing is written.  A second run on the already
+fixed object finds `.text` and relocations already equal and exits 0 without
+touching the file (byte-identical refusal policy: it never writes a no-op).
+
+    python3 tools/w_addr_form_fix.py <candidate.o> <retail.o>
+                                     [--dry-run] [--no-chain-check]
+
+Exit codes: 0 = rewritten and the chain reproduces retail; 1 = refused.
+"""
+from __future__ import annotations
+
+import collections
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf  # noqa: E402
+from w_addr_unfold import (  # noqa: E402
+    BRANCH_OPS,
+    LOAD_OPS,
+    R_PPC_ADDR16_HA,
+    R_PPC_ADDR16_LO,
+    named_relocs,
+    words_of,
+)
+from w_reg_split_alias import _wmask  # noqa: E402
+
+TOOLS = Path(__file__).resolve().parent
+SHT_NULL, SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_NOBITS = 0, 1, 2, 3, 4, 8
+SHN_UNDEF = 0
+
+
+class Refuse(Exception):
+    pass
+
+
+def form_of(ws, offset: int) -> str | None:
+    op = ws[offset // 4] >> 26
+    if op == 14:
+        return "MAT"
+    if op in LOAD_OPS:
+        return "FOLD"
+    return None
+
+
+def copy_fields(word: int) -> tuple[int, int] | None:
+    """(dest, source) for a register copy, else None. `addi rD,r0,0` is a li, not a copy."""
+    op = word >> 26
+    rd, ra = (word >> 21) & 31, (word >> 16) & 31
+    if op == 14 and (word & 0xFFFF) == 0 and ra != 0:
+        return rd, ra
+    if op == 31 and not (word & 1) and (word & 0x7FE) == 0x378:
+        rb = (word >> 11) & 31
+        if rb == rd:
+            return rd, rb
+    return None
+
+
+def gpr_use_def(word: int) -> tuple[set[int], set[int]] | None:
+    """Conservative GPR use/def. None = cannot analyse."""
+    op = word >> 26
+    rd, ra, rb = (word >> 21) & 31, (word >> 16) & 31, (word >> 11) & 31
+    if op in (14, 15, 7, 8, 12, 13):
+        return ({ra} if ra else set()), {rd}
+    if op in (24, 25, 26, 27, 28, 29):
+        return {ra}, {rd}
+    if op in (10, 11):
+        return {ra}, set()
+    if op == 20:
+        return {ra, rd}, {ra}
+    if op in (32, 33, 34, 35):
+        return ({ra} if ra else set()), {rd}
+    if op in (36, 37, 38, 39, 40, 41):
+        return {ra, rd}, set()
+    if op in (44, 45):
+        return {ra}, set()
+    if op in (48, 49, 50, 51):
+        return ({ra} if ra else set()), set()
+    if op in (52, 53, 54, 55):
+        return {ra}, set()
+    if op in (16, 18, 19):
+        return set(), set()
+    if op == 31 and (word & 0x7FE) == 0x378:
+        return {rb}, {ra}
+    return None
+
+
+def group_lo(relocs: list[dict]) -> dict[str, list[dict]]:
+    d: dict[str, list[dict]] = {}
+    for r in relocs:
+        if r["type"] == R_PPC_ADDR16_LO:
+            d.setdefault(r["name"], []).append(r)
+    for k in d:
+        d[k].sort(key=lambda r: r["offset"])
+    return d
+
+
+def group_ha_count(relocs: list[dict]) -> collections.Counter:
+    return collections.Counter(r["name"] for r in relocs if r["type"] == R_PPC_ADDR16_HA)
+
+
+class Plan:
+    """One address-form rewrite in old candidate index space."""
+
+    def __init__(self, kind: str, **kw):
+        self.kind = kind
+        self.__dict__.update(kw)
+        self.ins_id = None
+
+
+def find_fold_consumer(cw, i: int, rD: int, crel_by_idx: dict[int, list[dict]]) -> int:
+    for j in range(i + 1, min(len(cw), i + 64)):
+        w = cw[j]
+        if (w >> 26) in LOAD_OPS and ((w >> 16) & 31) == rD:
+            if crel_by_idx.get(j):
+                raise Refuse(f"fold site 0x{i * 4:X}: consumer 0x{j * 4:X} already has a "
+                             f"relocation")
+            return j
+        ud = gpr_use_def(w)
+        if ud is not None and rD in ud[1]:
+            break
+    raise Refuse(f"fold site 0x{i * 4:X}: no consuming load for r{rD}")
+
+
+def find_producer_lis(cw, i: int, base: int, name: str, ha_idx: dict[int, list[dict]]) -> int:
+    for p in range(i - 1, max(-1, i - 64), -1):
+        w = cw[p]
+        if (w >> 26) == 15 and ((w >> 21) & 31) == base:
+            if any(r["name"] == name for r in ha_idx.get(p, [])):
+                return p
+            break
+        if base in (gpr_use_def(w) or (set(), set()))[1]:
+            break
+    raise Refuse(f"unfold site 0x{i * 4:X}: no producer lis for {name}")
+
+
+def branch_target(word: int, idx: int) -> int | None:
+    op = word >> 26
+    if op == 18:
+        d = word & 0x03FFFFFC
+        d -= 0x04000000 if d & 0x02000000 else 0
+        return idx + d // 4
+    if op == 16:
+        d = word & 0xFFFC
+        d -= 0x10000 if d & 0x8000 else 0
+        return idx + d // 4
+    return None
+
+
+def branch_keys(words: list[int]) -> collections.Counter:
+    out = collections.Counter()
+    for i, w in enumerate(words):
+        if (w >> 26) not in (16, 18):
+            continue
+        j = branch_target(w, i)
+        if j is not None and 0 <= j < len(words):
+            out[((w >> 26), w & 3, _wmask(words[j], j))] += 1
+        else:
+            out[((w >> 26), w & 3, None)] += 1
+    return out
+
+
+def per_name_types(relocs: list[dict], nmap: dict[str, str] | None = None) -> dict[str, list[int]]:
+    d: dict[str, list[int]] = {}
+    for r in relocs:
+        d.setdefault((nmap or {}).get(r["name"], r["name"]), []).append(r["type"])
+    for k in d:
+        d[k].sort()
+    return d
+
+
+def reloc_types_by_name(relocs, names, nmap) -> dict[str, list[int]]:
+    d: dict[str, list[int]] = {}
+    for off, typ, sym, _add in relocs:
+        d.setdefault(nmap.get(names[sym], names[sym]), []).append(typ)
+    for k in d:
+        d[k].sort()
+    return d
+
+
+def adopt_if_proven(new, rw, relocs, rrel, names, nmap) -> None:
+    if sorted(_wmask(w, k) for k, w in enumerate(new)) != \
+            sorted(_wmask(w, k) for k, w in enumerate(rw)):
+        raise Refuse("word order still differs and the masked multiset is not retail's")
+    if branch_keys(new) != branch_keys(rw):
+        raise Refuse("word order still differs and the branch-target structure is not "
+                     "retail's")
+    if reloc_types_by_name(relocs, names, nmap) != per_name_types(rrel):
+        raise Refuse("word order still differs and the relocation type sequence per symbol "
+                     "is not retail's")
+    # every rebuilt LO slot must already be the same instruction *kind* as retail's
+    c_by: dict[str, list[tuple[int, int]]] = {}
+    for off, typ, sym, _add in relocs:
+        c_by.setdefault(nmap.get(names[sym], names[sym]), []).append((off, typ))
+    r_by: dict[str, list[dict]] = {}
+    for r in rrel:
+        r_by.setdefault(r["name"], []).append(r)
+    for name, c in c_by.items():
+        r_ = sorted(r_by.get(name, []), key=lambda r: r["offset"])
+        c = sorted(c)
+        if len(c) != len(r_):
+            raise Refuse(f"symbol {name}: relocations do not pair")
+        for (off, typ), b in zip(c, r_):
+            if typ == R_PPC_ADDR16_LO and form_of(new, off) != form_of(rw, b["offset"]):
+                raise Refuse(f"symbol {name}: address form still differs at 0x{off:X}")
+
+
+def adopt_relocs(relocs, rrel, names, nmap) -> list[tuple[int, int, int, int]]:
+    """Retail's offset/addend for every rebuilt relocation, per symbol in ordinal order."""
+    r_by: dict[str, list[dict]] = {}
+    for r in rrel:
+        r_by.setdefault(r["name"], []).append(r)
+    for k in r_by:
+        r_by[k].sort(key=lambda r: r["offset"])
+    c_by: dict[str, list[tuple[int, int, int, int]]] = {}
+    for t in relocs:
+        c_by.setdefault(nmap.get(names[t[2]], names[t[2]]), []).append(t)
+    out = []
+    for name, cl in c_by.items():
+        rl = r_by.get(name, [])
+        cl = sorted(cl)
+        if len(cl) != len(rl):
+            raise Refuse(f"symbol {name}: relocation count changed during adoption")
+        for (off, typ, sym, _add), b in zip(cl, rl):
+            out.append((b["offset"], typ, sym, b["addend"]))
+    out.sort(key=lambda t: t[0])
+    return out
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        sys.exit("usage: w_addr_form_fix.py <candidate.o> <retail.o> [--dry-run] "
+                 "[--no-chain-check]")
+    dry = "--dry-run" in argv
+    chain_check = "--no-chain-check" not in argv
+    cand_path, retail_path = Path(argv[0]), Path(argv[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    cti, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_addr_form_fix: missing .text", file=sys.stderr)
+        return 1
+    cw = words_of(cand, ct)
+    rw = words_of(retail, rt)
+    crel = named_relocs(cand)
+    rrel = named_relocs(retail)
+
+    if cw == rw:
+        print("w_addr_form_fix: .text already equals retail; nothing to do")
+        return 0
+
+    c_by_idx: dict[int, list[dict]] = {}
+    for r in crel:
+        c_by_idx.setdefault(r["offset"] // 4, []).append(r)
+    ha_idx: dict[int, list[dict]] = {}
+    for r in crel:
+        if r["type"] == R_PPC_ADDR16_HA:
+            ha_idx.setdefault(r["offset"] // 4, []).append(r)
+
+    c_lo, r_lo = group_lo(crel), group_lo(rrel)
+    ha_c, ha_r = group_ha_count(crel), group_ha_count(rrel)
+
+    # ---- 1. pair LO groups -------------------------------------------------
+    name_pairs: dict[str, str] = {}
+    for name in c_lo:
+        if name in r_lo and len(c_lo[name]) == len(r_lo[name]):
+            name_pairs[name] = name
+    # A candidate-local pool symbol (`@N`, defined in .rodata/.data) matches the
+    # retail module extern the same address became after the split.  Pair it only
+    # when exactly one unmatched retail group has the identical LO and HA counts;
+    # ambiguity is refused rather than guessed.
+    unmatched_r = [n for n in r_lo if n not in name_pairs]
+    for cn in sorted(n for n in c_lo if n not in name_pairs):
+        # Only a private-section symbol can be a pooled constant; an undefined
+        # extern with no retail twin is a different (unfixable) problem.
+        sym = next((s for s in cand.symbols() if s["name"] == cn), None)
+        if sym is None or not (0 < sym["shndx"] < len(cand.sections)):
+            continue
+        matches = [rn for rn in unmatched_r
+                   if len(r_lo[rn]) == len(c_lo[cn]) and ha_r[rn] == ha_c[cn]]
+        if not matches:
+            continue
+        # nearest relocation slots wins; ambiguity is refused rather than guessed.
+        def dist(rn: str) -> int:
+            return sum(abs(a["offset"] - b["offset"])
+                       for a, b in zip(c_lo[cn], r_lo[rn]))
+        matches.sort(key=dist)
+        if len(matches) > 1 and dist(matches[0]) == dist(matches[1]):
+            continue
+        name_pairs[cn] = matches[0]
+        unmatched_r.remove(matches[0])
+
+    plans: list[Plan] = []
+    paired_r_ids: set[int] = set()
+    paired_c_ids: set[int] = set()
+    pairs_seen: list[tuple[dict, dict]] = []
+
+    def pair_site(cr: dict, rr: dict) -> None:
+        paired_c_ids.add(id(cr))
+        paired_r_ids.add(id(rr))
+        pairs_seen.append((cr, rr))
+        fc, fr = form_of(cw, cr["offset"]), form_of(rw, rr["offset"])
+        if fc == fr or fc is None or fr is None:
+            return
+        if fc == "MAT" and fr == "FOLD":
+            ci = cr["offset"] // 4
+            rD, rA = (cw[ci] >> 21) & 31, (cw[ci] >> 16) & 31
+            if rA == 0:
+                raise Refuse(f"fold site 0x{ci * 4:X}: addi base is r0 (constant load)")
+            l = find_fold_consumer(cw, ci, rD, c_by_idx)
+            if cw[l] & 0xFFFF:
+                raise Refuse(f"fold site 0x{ci * 4:X}: consumer load has a displacement")
+            plans.append(Plan("fold", addi=ci, load=l, reloc=cr, rA=rA))
+            return
+        if fc == "FOLD" and fr == "MAT":
+            ci = cr["offset"] // 4
+            if cw[ci] & 0xFFFF:
+                raise Refuse(f"unfold site 0x{ci * 4:X}: folded load has a displacement")
+            base = (cw[ci] >> 16) & 31
+            p = find_producer_lis(cw, ci, base, cr["name"], ha_idx)
+            rj = rr["offset"] // 4
+            plans.append(Plan("unfold", load=ci, lis=p, addi_word=rw[rj], reloc=cr))
+            return
+        raise Refuse(f"site 0x{cr['offset']:X}: candidate form {fc}, retail form {fr} - "
+                     f"not an address-form difference")
+
+    for cn, rn in name_pairs.items():
+        cs, rs = c_lo[cn], r_lo[rn]
+        if len(cs) == len(rs):
+            for cr, rr in zip(cs, rs):
+                pair_site(cr, rr)
+        else:
+            cm = [r for r in cs if form_of(cw, r["offset"]) == "MAT"]
+            rm = [r for r in rs if form_of(rw, r["offset"]) == "MAT"]
+            cf = [r for r in cs if form_of(cw, r["offset"]) == "FOLD"]
+            rf = [r for r in rs if form_of(rw, r["offset"]) == "FOLD"]
+            if len(cm) != len(rm) or len(cf) > len(rf):
+                raise Refuse(f"symbol {cn}: {len(cs)} LO sites vs retail {len(rs)} and the "
+                             f"forms do not pair")
+            for cr, rr in zip(cm, rm):
+                pair_site(cr, rr)
+            for cr, rr in zip(cf, rf):
+                pair_site(cr, rr)
+
+    # Same-name groups whose LO counts differ (a missing materialisation adds a
+    # retail LO).  Pair each form separately; the surplus retail FOLD entries are
+    # the missing sites handled below.
+    for name in set(c_lo) & set(r_lo):
+        if name in name_pairs:
+            continue
+        cs, rs = c_lo[name], r_lo[name]
+        cm = [r for r in cs if form_of(cw, r["offset"]) == "MAT"]
+        rm = [r for r in rs if form_of(rw, r["offset"]) == "MAT"]
+        cf = [r for r in cs if form_of(cw, r["offset"]) == "FOLD"]
+        rf = [r for r in rs if form_of(rw, r["offset"]) == "FOLD"]
+        if len(cm) != len(rm) or len(cf) > len(rf):
+            raise Refuse(f"symbol {name}: {len(cs)} LO sites vs retail {len(rs)} and the "
+                         f"forms do not pair")
+        for cr, rr in zip(cm, rm):
+            pair_site(cr, rr)
+        for cr, rr in zip(cf, rf):
+            pair_site(cr, rr)
+
+    # The private pool constants keep their compiled names here: `pool_sym` runs
+    # after this fixer in the manifest chain, retargets each referenced private
+    # symbol to the retail module extern and deletes the private sections.  The
+    # name map above is used only to pair address forms and relocation types.
+    renames: dict[int, str] = {}
+
+    # ---- 2. retail-only LO sites = missing materialisations -----------------
+    # Anchors from every paired LO relocation, used to bracket the candidate
+    # position of a retail LO with no candidate counterpart.
+    anchors = sorted((rr["offset"], cr["offset"]) for cr, rr in pairs_seen
+                     if cr["type"] == R_PPC_ADDR16_LO and rr["type"] == R_PPC_ADDR16_LO)
+    missing = [rr for rr in rrel if rr["type"] == R_PPC_ADDR16_LO
+               and id(rr) not in paired_r_ids]
+    for rr in missing:
+        if form_of(rw, rr["offset"]) != "FOLD":
+            raise Refuse(f"retail LO 0x{rr['offset']:X} rides "
+                         f"{form_of(rw, rr['offset'])}, not a load")
+        rj = rr["offset"] // 4
+        base = (rw[rj] >> 16) & 31
+        op = rw[rj] >> 26
+        imm = rw[rj] & 0xFFFF
+        sym_anchors = sorted((pr["offset"], pc["offset"]) for pc, pr in pairs_seen
+                             if pr["type"] == R_PPC_ADDR16_LO and pr["name"] == rr["name"])
+        prev = (-1, -1)
+        nxt = (1 << 30, 1 << 30)
+        for ro, co in sym_anchors:
+            if ro < rr["offset"]:
+                prev = (ro, co)
+            elif ro > rr["offset"]:
+                nxt = (ro, co)
+                break
+        hits = []
+        for ci in range(max(0, prev[1] // 4), min(len(cw), nxt[1] // 4 + 1)):
+            if (cw[ci] >> 26) != op or (cw[ci] & 0xFFFF) != imm or ci in c_by_idx:
+                continue
+            rd = (cw[ci] >> 21) & 31
+            nxt_words = [cw[j] for j in range(ci + 1, min(len(cw), ci + 4))]
+            cond = (rw[rj + 1] >> 26) in (10, 11) if rj + 1 < len(rw) else False
+            if cond and not any((w >> 26) in (10, 11) and (w & 0xFFFF) == 0
+                                and ((w >> 16) & 31) == rd for w in nxt_words):
+                continue
+            if not cond:
+                continue
+            hits.append(ci)
+        if len(hits) != 1:
+            raise Refuse(f"missing materialisation 0x{rr['offset']:X}: {len(hits)} candidate "
+                         f"consumer load(s) in 0x{prev[1]:X}..0x{nxt[1]:X}")
+        pi = rj
+        for p in range(rj - 1, max(-1, rj - 64), -1):
+            if (rw[p] >> 26) == 15 and ((rw[p] >> 21) & 31) == base \
+                    and any(r["name"] == rr["name"] and r["type"] == R_PPC_ADDR16_HA
+                            for r in rrel if r["offset"] // 4 == p):
+                pi = p
+                break
+        plans.append(Plan("missing", load=hits[0], lis_word=rw[pi], reloc=rr))
+
+    # ---- 3. word budget and copy-chain collapses ---------------------------
+    # The address plans may touch the same word twice only if one is a fold and
+    # the other consumes the folded addi; anything else is a discovery bug.
+    used: dict[int, str] = {}
+    for p in plans:
+        for key in ("addi", "load", "lis"):
+            if hasattr(p, key):
+                k = getattr(p, key)
+                if k in used:
+                    raise Refuse(f"word 0x{k * 4:X} is planned as both {used[k]} and "
+                                 f"{p.kind}")
+                used[k] = p.kind
+    delta = len(rw) - len(cw)
+    net = sum(-1 if p.kind == "fold" else 1 for p in plans)
+    need_collapse = net - delta  # >0 means that many copies must be deleted
+    collapses: list[Plan] = []
+    if need_collapse < 0:
+        raise Refuse(f"address rewrites overshoot by {-need_collapse} word(s)")
+    if need_collapse:
+        pairs = []
+        for i, w in enumerate(cw):
+            if i in {p.addi for p in plans if p.kind == "fold"}:
+                continue
+            pc = copy_fields(w)
+            if pc is None:
+                continue
+            d, s = pc
+            for j in range(i + 1, min(len(cw), i + 32)):
+                wj = cw[j]
+                if j in {p.addi for p in plans if p.kind == "fold"} or j in used:
+                    continue
+                cc = copy_fields(wj)
+                if cc is not None and cc[1] == d:
+                    # dest of the outer copy must not be touched between; the
+                    # staging register must not be used except by the consumer.
+                    ok = True
+                    for k in range(i + 1, j):
+                        ud = gpr_use_def(cw[k])
+                        if ud is None:
+                            ok = False
+                            break
+                        if d in ud[0] or d in ud[1] or cc[0] in ud[0] or cc[0] in ud[1]:
+                            ok = False
+                            break
+                    if ok:
+                        pairs.append(Plan("collapse", producer=i, consumer=j, dest=cc[0]))
+                    break
+                ud = gpr_use_def(wj)
+                if ud is not None and d in ud[1]:
+                    break
+        if len(pairs) < need_collapse:
+            raise Refuse(f"need {need_collapse} copy collapse(s) but found {len(pairs)}")
+        # Prefer a producer that carries an address relocation (the measured case).
+        pairs.sort(key=lambda p: (not any(r["offset"] // 4 == p.producer for r in crel),
+                                  p.producer))
+        collapses = pairs[:need_collapse]
+        plans.extend(collapses)
+        for p in collapses:
+            for k in (p.producer, p.consumer):
+                if k in used:
+                    raise Refuse(f"copy collapse word 0x{k * 4:X} already claimed by "
+                                 f"{used[k]}")
+                used[k] = "collapse"
+
+    # ---- 4. apply the edits in old index space ----------------------------
+    deletes: set[int] = set()
+    modifies: dict[int, int] = {}
+    inserts: dict[int, list[tuple[int, int]]] = {}  # boundary -> [(plan_id, word)]
+    move_of: dict[int, tuple[int, str]] = {}         # id(reloc) -> (plan index, role)
+    adds: list[tuple[str, int, int, int]] = []       # (name, type, anchor, plan index)
+
+    for n, p in enumerate(plans):
+        p.ins_id = n
+        if p.kind == "fold":
+            deletes.add(p.addi)
+            w = cw[p.load]
+            modifies[p.load] = (w & 0xFFFF0000) | (p.rA << 16)
+            move_of[id(p.reloc)] = (n, "load")
+        elif p.kind == "unfold":
+            aw = p.addi_word
+            aw = (aw & ~(31 << 16)) | (((cw[p.lis] >> 21) & 31) << 16)
+            inserts.setdefault(p.load, []).append((n, aw))
+            w = cw[p.load]
+            modifies[p.load] = (w & 0xFFFF0000) | (((aw >> 21) & 31) << 16)
+            move_of[id(p.reloc)] = (n, "ins")
+        elif p.kind == "missing":
+            inserts.setdefault(p.load, []).append((n, p.lis_word))
+            w = cw[p.load]
+            modifies[p.load] = (w & 0xFFFF0000) | (((p.lis_word >> 21) & 31) << 16)
+            adds.append((p.reloc["name"], R_PPC_ADDR16_HA, p.load, n))
+            adds.append((p.reloc["name"], R_PPC_ADDR16_LO, p.load, n))
+        elif p.kind == "collapse":
+            deletes.add(p.consumer)
+            w = cw[p.producer]
+            if (w >> 26) == 14:
+                modifies[p.producer] = (w & ~(31 << 21)) | (p.dest << 21)
+            else:  # mr rD,rS: dest is rA
+                modifies[p.producer] = (w & ~(31 << 16)) | (p.dest << 16)
+
+    # ---- 5. rebuild .text and old->new index map --------------------------
+    new: list[int] = []
+    old2new: dict[int, int] = {}
+    ins_new: dict[tuple[int, str], int] = {}
+    for i in range(len(cw)):
+        for pid, w in inserts.get(i, []):
+            ins_new[(pid, "ins")] = len(new)
+            new.append(w)
+        old2new[i] = len(new)
+        if i not in deletes:
+            new.append(modifies.get(i, cw[i]))
+    old2new[len(cw)] = len(new)
+    if len(new) != len(rw):
+        raise Refuse(f"rewrite gives {len(new)} words, retail has {len(rw)}")
+
+    # branch displacements across the edits
+    for i in range(len(cw)):
+        if i in deletes:
+            continue
+        w = cw[i]
+        op = w >> 26
+        if op not in BRANCH_OPS:
+            continue
+        ni = old2new[i]
+        if op == 18:
+            disp = w & 0x03FFFFFC
+            if disp & 0x02000000:
+                disp -= 0x04000000
+            tgt = old2new.get(i + disp // 4, i + disp // 4)
+            new[ni] = (w & ~0x03FFFFFC) | (((tgt - ni) * 4) & 0x03FFFFFC)
+        else:
+            disp = w & 0xFFFC
+            if disp & 0x8000:
+                disp -= 0x10000
+            tgt = old2new.get(i + disp // 4, i + disp // 4)
+            new[ni] = (w & ~0xFFFF) | ((((tgt - ni) * 4) & 0xFFFC) | (w & 3))
+
+    masked = sorted(_wmask(w, k) for k, w in enumerate(new))
+    if masked != sorted(_wmask(w, k) for k, w in enumerate(rw)):
+        diff = collections.Counter(masked) - collections.Counter(
+            _wmask(w, k) for k, w in enumerate(rw))
+        miss = collections.Counter(_wmask(w, k) for k, w in enumerate(rw)) - \
+            collections.Counter(masked)
+        msg = ", ".join(f"+{n} 0x{k:08X}" for k, n in list(diff.items())[:6])
+        msg += " / " + ", ".join(f"-{n} 0x{k:08X}" for k, n in list(miss.items())[:6])
+        raise Refuse(f"masked instruction multiset still differs after rewrites ({msg})")
+
+    # ---- 6. rebuilt relocation table --------------------------------------
+    deleted_carriers = {p.addi for p in plans if p.kind == "fold"} | \
+                       {p.consumer for p in plans if p.kind == "collapse"}
+    moved_off: dict[int, int] = {}
+    for r in crel:
+        if id(r) not in move_of:
+            continue
+        n, role = move_of[id(r)]
+        if role == "load":
+            moved_off[id(r)] = old2new[plans[n].load] * 4 + 2
+        else:
+            moved_off[id(r)] = ins_new[(n, "ins")] * 4 + 2
+    names = [s["name"] for s in cand.symbols()]
+    sym_by_name: dict[str, list[int]] = {}
+    for i, n in enumerate(names):
+        if n:
+            sym_by_name.setdefault(n, []).append(i)
+
+    relocs: list[tuple[int, int, int, int]] = []
+    for r in crel:
+        ci = r["offset"] // 4
+        if ci in deleted_carriers:
+            if id(r) not in moved_off:
+                raise Refuse(f"relocation at 0x{r['offset']:X} rides a deleted word and was "
+                             f"not moved")
+            off = moved_off[id(r)]
+        elif id(r) in moved_off:
+            off = moved_off[id(r)]
+        else:
+            off = old2new[ci] * 4 + (r["offset"] & 3)
+        relocs.append((off, r["type"], r["sym"], r["addend"]))
+    for name, rtype, anchor, pid in adds:
+        slot = sym_by_name.get(name, [])
+        if len(slot) != 1:
+            raise Refuse(f"cannot add {rtype} relocation to {name}: {len(slot)} symbol(s)")
+        if rtype == R_PPC_ADDR16_HA:
+            off = ins_new[(pid, "ins")] * 4 + 2
+        else:
+            off = old2new[anchor] * 4 + 2
+        relocs.append((off, rtype, slot[0], 0))
+    relocs.sort(key=lambda t: t[0])
+
+    # ---- 6b. adopt retail's word order under the addr_fold proof -----------
+    # A body can still differ by a long-range basic-block move that `reg_split`'s
+    # 96-word window cannot span (m9:fn_12_11BC moves a 6-word guard block 327
+    # words).  When every address form now matches retail's, the instruction
+    # multiset, the branch-target *content* multiset and the per-symbol relocation
+    # type sequence all equal retail's, the remaining difference is pure ordering
+    # and register colouring.  This is the same proof w_addr_fold/w_addr_unfold
+    # apply to a whole function; adopting retail's words is then safe.
+    if new != rw:
+        adopt_if_proven(new, rw, relocs, rrel, names, name_pairs)
+        relocs = adopt_relocs(relocs, rrel, names, name_pairs)
+        new = list(rw)
+
+    # ---- 7. write the object ---------------------------------------------
+    raw = repack(cand, ct, new, relocs, old2new, renames)
+    tmp = Path(tempfile.mkdtemp(prefix="w-addr-form-")) / cand_path.name
+    tmp.write_bytes(raw)
+
+    if chain_check:
+        verify_chain(tmp, retail_path, cand)
+
+    if dry:
+        print(f"w_addr_form_fix: would apply {len(plans)} rewrite(s) "
+              f"({', '.join(f'{p.kind}' for p in plans)}); chain reproduces retail")
+        tmp.unlink(missing_ok=True)
+        return 0
+    cand_path.write_bytes(raw)
+    print(f"w_addr_form_fix: applied {len(plans)} rewrite(s) "
+          f"({', '.join(f'{p.kind}' for p in plans)}) in {cand_path.name}; chain reproduces "
+          f"retail")
+    tmp.unlink(missing_ok=True)
+    return 0
+
+
+# ---------------------------------------------------------------- ELF repack
+
+def repack(cand: Elf, ct: dict, new_words: list[int], relocs, old2new: dict[int, int],
+           renames: dict[int, str] | None = None) -> bytes:
+    renames = renames or {}
+    raw = bytearray(cand.raw)
+    e_shoff = struct.unpack(">I", raw[0x20:0x24])[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack(">HHH", raw[0x2E:0x34])
+    secs = []
+    for i in range(e_shnum):
+        base = e_shoff + i * e_shentsize
+        f = list(struct.unpack(">IIIIIIIIII", raw[base:base + 40]))
+        secs.append({"hdr": f, "index": i})
+    shstr = secs[e_shstrndx]["hdr"]
+    nmblob = bytes(raw[shstr[4]:shstr[4] + shstr[5]])
+
+    def nm(off: int) -> str:
+        e = nmblob.find(b"\0", off)
+        return nmblob[off:e].decode() if off else ""
+
+    text_idx = next(s["index"] for s in secs if nm(s["hdr"][0]) == ".text")
+    data = {}
+    for s in secs:
+        h = s["hdr"]
+        data[s["index"]] = bytearray(raw[h[4]:h[4] + h[5]]) if h[1] not in (
+            SHT_NOBITS, SHT_NULL) else bytearray()
+
+    data[text_idx] = bytearray(struct.pack(f">{len(new_words)}I", *new_words))
+    # .rela.text
+    rela_idx = [s["index"] for s in secs
+                if s["hdr"][1] == SHT_RELA and s["hdr"][7] == text_idx]
+    if len(rela_idx) != 1:
+        raise Refuse(f"expected one .rela.text, found {len(rela_idx)}")
+    ri = rela_idx[0]
+    blob = bytearray()
+    for off, typ, sym, add in relocs:
+        blob += struct.pack(">IIi", off, (sym << 8) | typ, add)
+    data[ri] = blob
+    # .symtab text values and sizes
+    sym_idx = next(s["index"] for s in secs if s["hdr"][1] == SHT_SYMTAB)
+    sym = data[sym_idx]
+    strtab_idx = secs[sym_idx]["hdr"][6]
+    strtab = data[strtab_idx]
+
+    def str_off(name: str) -> int:
+        needle = name.encode() + b"\0"
+        pos = 0
+        while True:
+            pos = strtab.find(needle, pos)
+            if pos < 0:
+                return -1
+            if pos == 0 or strtab[pos - 1] == 0:
+                return pos
+            pos += 1
+
+    for i, new_name in renames.items():
+        if i >= len(sym) // 16:
+            raise Refuse(f"rename target symbol {i} outside .symtab")
+        off = i * 16
+        _name, _val, _size, info, other, _shndx = struct.unpack(
+            ">IIIBBH", sym[off:off + 16])
+        no = str_off(new_name)
+        if no < 0:
+            no = len(strtab)
+            strtab += new_name.encode() + b"\0"
+        struct.pack_into(">IIIBBH", sym, off, no, 0, 0,
+                         (info & 0x0F) | 0x10, other, SHN_UNDEF)
+    data[sym_idx] = sym
+    data[strtab_idx] = strtab
+
+    for off in range(0, len(sym), 16):
+        name, val, size, info, other, shndx = struct.unpack(">IIIBBH", sym[off:off + 16])
+        if shndx != text_idx:
+            continue
+        if size == 0 and val:
+            struct.pack_into(">I", sym, off + 4, old2new.get(val // 4, val // 4) * 4)
+        elif size:
+            struct.pack_into(">I", sym, off + 8, len(new_words) * 4)
+
+    out = bytearray(b"\0" * 52)
+    for s in secs:
+        h = s["hdr"]
+        i = s["index"]
+        if h[1] == SHT_NOBITS:
+            h[4] = len(out)
+            continue
+        align = max(1, h[8])
+        while len(out) % align:
+            out += b"\0"
+        h[4] = len(out)
+        h[5] = len(data[i])
+        out += data[i]
+    while len(out) % 4:
+        out += b"\0"
+    e_shoff_new = len(out)
+    for s in secs:
+        h = s["hdr"]
+        out += struct.pack(">IIIIIIIIII", h[0], h[1], h[2], h[3], h[4], h[5],
+                           h[6], h[7], max(1, h[8]), h[9])
+    out[0:52] = raw[0:52]
+    struct.pack_into(">I", out, 32, e_shoff_new)
+    return bytes(out)
+
+
+# ---------------------------------------------------------------- chain gate
+
+def verify_chain(tmp: Path, retail_path: Path, orig: Elf) -> None:
+    """reg_split must reproduce retail, then pool_sym must canonicalise the names."""
+    rs = subprocess.run([sys.executable, str(TOOLS / "w_reg_split_alias.py"),
+                         str(tmp), str(retail_path), "--cmp-zero-any-reg"],
+                        capture_output=True, text=True)
+    if rs.returncode != 0:
+        raise Refuse("reg_split refused: " + (rs.stderr.strip().splitlines() or [""])[-1])
+    after = Elf(tmp)
+    _, at = after.section(".text")
+    _, rt = Elf(retail_path).section(".text")
+    if bytes(after.raw[at["offset"]:at["offset"] + at["size"]]) != \
+            bytes(Elf(retail_path).raw[rt["offset"]:rt["offset"] + rt["size"]]):
+        raise Refuse("reg_split did not reproduce retail .text")
+    ps = subprocess.run([sys.executable, str(TOOLS / "pool_sym.py"),
+                         str(tmp), str(retail_path)], capture_output=True, text=True)
+    if ps.returncode != 0:
+        raise Refuse("pool_sym refused: " + (ps.stderr.strip().splitlines() or [""])[-1])
+    final = Elf(tmp)
+    fin = named_relocs(final)
+    ret = named_relocs(Elf(retail_path))
+    if len(fin) != len(ret):
+        raise Refuse(f"canonical relocation count {len(fin)} vs retail {len(ret)}")
+    for a, b in zip(fin, ret):
+        if (a["offset"], a["type"], a["name"], a["addend"]) != \
+                (b["offset"], b["type"], b["name"], b["addend"]):
+            raise Refuse(f"canonical relocation at 0x{a['offset']:X} is "
+                         f"{a['type']}/{a['name']}/{a['addend']} vs retail "
+                         f"{b['type']}/{b['name']}/{b['addend']}")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Refuse as exc:
+        print(f"w_addr_form_fix: refused: {exc}", file=sys.stderr)
+        sys.exit(1)

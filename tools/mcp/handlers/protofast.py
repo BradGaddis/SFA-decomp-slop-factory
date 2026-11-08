@@ -470,6 +470,11 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "addr_form_pre": "per-site mixed address-form aligner: each address cluster is rewritten "
+                     "to retail's form independently (fold, unfold, or the missing `lis` "
+                     "materialisation), the ADDR16_LO rides with it, a redundant staging copy "
+                     "is collapsed, and the result is gated on reg_split then pool_sym "
+                     "reproducing retail .text and canonical .rela.text exactly",
     "sched_swap": "swap adjacent independent instructions into retail's order (refuses any pair "
                   "that does not reproduce retail exactly)",
     "slot_perm": "permute r1 stack-slot displacements (lwz/stw/addi/...) onto retail's slots, "
@@ -502,11 +507,12 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
-    "missing-word": ["ins_word", "addr_unfold"],
-    "extra-word": ["del_dup_const", "del_dup_const_pre", "addr_fold_pre", "reg_split"],
+    "missing-word": ["ins_word", "addr_unfold", "addr_form_pre"],
+    "extra-word": ["del_dup_const", "del_dup_const_pre", "addr_fold_pre", "addr_form_pre",
+                   "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
-    "fold": [],
+    "fold": ["addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
     "body": [],
@@ -601,6 +607,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
+    "addr_form_pre": ("w_addr_form_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
@@ -621,7 +628,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "local_sym_alias", "addr_fold_pre",
+                   "slot_perm", "local_sym_alias", "addr_form_pre", "addr_fold_pre",
                    "del_dup_const_pre", "reg_split"]
 
 

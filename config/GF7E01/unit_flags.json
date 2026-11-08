@@ -8590,6 +8590,14 @@
   "-opt",
   "nocse"
  ],
+ "fn_12_11BC": [
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
+ ],
  "fn_8001E258": [
   "-O4,p"
  ],
@@ -14655,6 +14663,16 @@
  "m4:fn_8_44A20": [
   "-O4,p"
  ],
+ "m4:fn_8_44A5C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_4638": [
   "-O4,p",
   "-sdata",
@@ -18015,6 +18033,14 @@
  ],
  "m9:fn_12_21510": [
   "-O4,p"
+ ],
+ "m9:fn_12_2153C": [
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
  ],
  "m9:fn_12_23208": [
   "-O4,p"
@@ -23978,13 +24004,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "fn_12_11BC": [
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse,noloop"
  ]
 }
