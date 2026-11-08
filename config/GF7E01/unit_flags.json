@@ -12353,6 +12353,15 @@
   "-sdata2",
   "0"
  ],
+ "m2:fn_6_4084": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
+ ],
  "m2:fn_6_538": [
   "-O4,p",
   "-sdata",
@@ -18035,6 +18044,7 @@
   "-O4,p"
  ],
  "m9:fn_12_2153C": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
@@ -24004,5 +24014,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "fn_8_44A5C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
