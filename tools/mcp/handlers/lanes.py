@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -334,6 +335,152 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
     return comp, _module_flags(module, opts)
 
 
+_CPP_SUFFIXES = (".cp", ".cpp", ".cc", ".cxx", ".c++")
+_CPP_SYNTAX = re.compile(r'extern\s*"C"|\bclass\s+\w+\s*[:{]|\btemplate\s*<|'
+                         r'\b(?:public|private|protected)\s*:|\bnew\s+\w+|::', re.MULTILINE)
+
+
+def _looks_cpp(text: str) -> bool:
+    """C++-only syntax a C compiler rejects. Conservative on purpose: a `struct` alone is C."""
+    return bool(_CPP_SYNTAX.search(text))
+
+
+def defined_globals(obj: Path) -> list[str]:
+    """Global symbols an object defines (nm type in T/D/B/R/W/V), excluding locals/pools."""
+    try:
+        out = M.run([str(M.BIN / "powerpc-eabi-nm"), "--defined-only", "--format=posix",
+                     str(obj)]).stdout
+    except Exception:  # noqa: BLE001 - no symbol table is "no evidence", not a crash
+        return []
+    names = []
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] in "TDBRWV" and not parts[0].startswith("@"):
+            names.append(parts[0])
+    return sorted(set(names))
+
+
+def symbol_table(obj: Path) -> list[tuple[str, str, int, int]]:
+    """Every defined symbol: (name, type, value, size), sorted.
+
+    `defined_globals` answers "is every retail global defined", which cannot see a unit that
+    changes LOCAL symbols. The REL hash covers the whole symbol table, so a body whose locals
+    differ from the split object passes unit_sections and still moves the image (measured:
+    801E4264-class). This is the cheap pre-link view of that difference.
+    """
+    try:
+        out = M.run([str(M.BIN / "powerpc-eabi-nm"), "--defined-only", "--format=posix",
+                     str(obj)]).stdout
+    except Exception:  # noqa: BLE001
+        return []
+    rows = []
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3:
+            try:
+                rows.append((parts[0], parts[1], int(parts[2], 16),
+                             int(parts[3], 16) if len(parts) > 3 else 0))
+            except ValueError:
+                continue
+    return sorted(rows)
+
+
+def symtab_diff(candidate: Path, retail: Path, limit: int = 12) -> dict:
+    """Name-level diff of two symbol tables (values/sizes compared for common names)."""
+    a, b = symbol_table(candidate), symbol_table(retail)
+    da = {n: (t, v, s) for n, t, v, s in a}
+    db = {n: (t, v, s) for n, t, v, s in b}
+    extra = sorted(set(da) - set(db))[:limit]
+    missing = sorted(set(db) - set(da))[:limit]
+    changed = [n for n in sorted(set(da) & set(db)) if da[n] != db[n]][:limit]
+    return {"equal": a == b, "extra": extra, "missing": missing, "changed": changed,
+            "candidate_count": len(a), "retail_count": len(b)}
+
+
+def cpp_required(module: str, name: str, src: Path) -> tuple[bool, str]:
+    """Would a C compile of this source fail on C++-only syntax? (shared with manifest_check).
+
+    Retail owning `.extab` is NOT a reason to convert: `build_like_install` retries with
+    `-Cpp_exceptions on`, and a `.c` compile with that flag emits extab/extabindex (measured:
+    main:auto_fn_8000DDA0_text builds byte-identical as C). Only a body a C parser cannot read
+    needs the `.cp` spelling.
+    """
+    if src.suffix.lower() in _CPP_SUFFIXES:
+        return False, ""
+    try:
+        text = src.read_text(errors="replace")
+    except OSError:
+        return False, ""
+    if _looks_cpp(text):
+        return True, "body contains C++-only syntax; a C compile cannot parse it"
+    return False, ""
+
+
+def _cpp_mode(src: Path, retail: Path, obj: Path, name: str) -> tuple[Path, dict]:
+    """Pick the compile language the retail object demands, and measure linkage.
+
+    The suffix is the only thing that selects `-lang=c` vs `-lang=c++` (match.build), so a C
+    body written for a unit whose retail object owns `.extab` can never produce that section:
+    the compile either fails (`extern "C"` is a C syntax error) or succeeds with the tables
+    missing. And a `.cp` body without `extern "C"` compiles the right sections but defines
+    `fn_8_10AC__FP5Outer` where retail defines `fn_8_10AC` - sections can match while the
+    link is wrong.
+
+    Returns the source actually compiled and the evidence: `retail_extab`, `suffix`,
+    `converted`/`wrapped`, and after the build `missing_exports` (retail globals the candidate
+    does not define) with a linkage hint. A body that is already C++ is never wrapped: class
+    member names are supposed to mangle.
+    """
+    info: dict = {"source": str(src), "suffix": src.suffix.lower(), "retail_extab": False,
+                  "converted": False, "wrapped": False}
+    try:
+        rb = M.section_bytes(retail) if retail.is_file() else {}
+    except Exception:  # noqa: BLE001
+        rb = {}
+    info["retail_extab"] = bool(rb.get("extab") or rb.get("extabindex"))
+    info["staged_ext"] = (src.suffix.lower() if src.suffix.lower() in _CPP_SUFFIXES
+                          else (".cp" if src.suffix.lower() == ".c" and _looks_cpp(
+                              src.read_text(errors="replace")) else src.suffix.lower()))
+    effective = src
+    if src.suffix.lower() in _CPP_SUFFIXES:
+        info["language"] = "c++"
+        return effective, info
+    info["language"] = "c"
+    text = src.read_text(errors="replace")
+    if not _looks_cpp(text):
+        # Plain C body. `-Cpp_exceptions on` (the retry for a retail object that owns extab)
+        # still emits extab/extabindex from C mode, so the C spelling is measured as-is.
+        return effective, info
+    # The body contains syntax only C++ accepts. Compile it as C++ under a .cp name instead of
+    # letting the C compiler fail with a message that says nothing about the real problem.
+    # Not wrapped: a body that defines a class must keep C++ linkage. A missing extern "C" on
+    # the exported function is then reported as missing_exports below.
+    cpp = obj.parent / f"{name}.cp"
+    cpp.write_text(text)
+    info.update({"converted": True, "compiled": str(cpp),
+                 "reason": "body contains C++-only syntax; a C compile cannot parse it"})
+    return cpp, info
+
+
+def _linkage_gap(retail: Path, obj: Path) -> list[str]:
+    """Retail globals missing from the candidate: the symbol names the link will not find."""
+    try:
+        rb = M.section_bytes(retail) if retail.is_file() else {}
+    except Exception:  # noqa: BLE001
+        rb = {}
+    if not rb:
+        return []
+    # Symbol-table linkage is a CODE check. A data unit's split object carries dtk's
+    # synthesized gap_* labels for sub-ranges; a source cannot define them and the REL link
+    # does not need them. Applying this to data units rejected every data body.
+    if not rb.get(".text"):
+        return []
+    try:
+        return sorted(set(defined_globals(retail)) - set(defined_globals(obj)))
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def prepare_candidate(unit: str, source: str, compiler: str | None,
                       flags: list[str] | None, post: str = "") -> dict:
     """Compile one candidate the way an install would, then score it."""
@@ -351,7 +498,8 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # tree from growing without bound.
     _prune_stale_lane_dirs()
     obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
-    ok, log, used = M.build_like_install(src, obj, comp, opts, retail)
+    effective, cpp = _cpp_mode(src, retail, obj, name)
+    ok, log, used = M.build_like_install(effective, obj, comp, opts, retail)
     if not ok:
         # A body that does not compile is still the next wave's starting point, and a lane's
         # temp directory is deleted with /tmp. Persist it before returning.
@@ -360,8 +508,13 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             cand_store.save(name, src, comp, used, 0.0, module=module)
         except Exception:  # noqa: BLE001 - persistence must not mask the build failure
             pass
-        return {"built": False, "unit": name, "module": module, "compiler": comp,
-                "flags": used, "error": log[-1500:]}
+        out = {"built": False, "unit": name, "module": module, "compiler": comp,
+               "flags": used, "error": log[-1500:], "cpp_mode": cpp}
+        if cpp.get("converted"):
+            out["hint"] = ("the body uses C++-only syntax, so it was compiled as a .cp copy "
+                           f"({cpp.get('compiled')}); if it still fails, write the unit as .cp "
+                           "and put extern \"C\" on the exported definition")
+        return out
     # A manifest may carry its own post command (a unit that needs `data_extern` or an
     # objcopy rename to express retail's sections). Ignoring it here is why 29 seam units
     # measured 100 % in a wave and were then dropped by this preflight: the chain that
@@ -387,6 +540,15 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         ran, post_command = _apply_post(obj, retail, name, module)
     score = M.score(module, name, obj)
     M.record(score, "mcp lane", "mcp")
+    # Symbol linkage is not part of the section score: a `.cp` body that forgot extern "C"
+    # defines a mangled name and leaves retail's plain symbol undefined, which no section
+    # comparison can see and the link discovers only after a full gate build. Measure it here.
+    missing = _linkage_gap(retail, obj)
+    cpp["missing_exports"] = missing
+    if missing and cpp.get("language") == "c++" and not cpp.get("converted"):
+        cpp["linkage_hint"] = ("the candidate does not define retail's global symbol(s) "
+                               f"{missing[:4]}; wrap the exported definition(s) in extern \"C\" "
+                               "(MWCC mangles every .cp definition)")
     # The score tables keep the residual; this keeps the body that produced it. A lane
     # object lives in a `lane-*` temp directory that is pruned on the next call.
     try:
@@ -397,7 +559,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     return {"built": True, "unit": name, "module": module, "compiler": comp,
             "flags": used, "post": ran, "post_ok": post_ok, "post_log": post_log,
             "post_command": post_command, "obj": str(obj), "retail": str(retail),
-            "score": score}
+            "score": score, "cpp_mode": cpp}
 
 
 def unit_score(unit: str, source: str, compiler: str | None = None,
@@ -416,14 +578,17 @@ def unit_score(unit: str, source: str, compiler: str | None = None,
     if not out.get("built"):
         return out
     score = out["score"]
+    cpp = out.get("cpp_mode") or {}
     result = {
         "unit": out["unit"], "module": out["module"], "compiler": out["compiler"],
         "flags": out["flags"], "post": out["post"], "post_ok": out.get("post_ok"),
         "post_command": out.get("post_command", ""), "pct": score.get("pct"),
-        "ok": bool(score.get("ok")) and bool(out.get("post_ok", True)),
+        "ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
+              and not (cpp.get("missing_exports") or []),
         "reloc_equal": score.get("reloc_equal"),
         "extra_sections": score.get("extra_sections"),
         "sections": score.get("sections"),
+        "cpp_mode": cpp,
     }
     if not out.get("post_ok", True):
         result["post_log"] = out.get("post_log", "")

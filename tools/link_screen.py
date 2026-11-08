@@ -202,6 +202,8 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
             return
         for e in rows:
             module, name = _unit_from(e)
+            if f"{module}:{name}" in matched:
+                continue  # installed units were never staged; their sources are the tree
             try:
                 for stale in (in_tree(module, name, ".c"), in_tree(module, name, ".cp")):
                     stale.unlink(missing_ok=True)
@@ -228,6 +230,11 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         con.close()
     except Exception:  # noqa: BLE001
         matched = set()
+
+    if rows and all(f"{m}:{n}" in matched for m, n in map(_unit_from, rows)):
+        print(f"link_screen: all {len(rows)} unit(s) already installed; nothing to build",
+              flush=True)
+        return list(rows)
 
     saved: dict[str, str] = {}
     for e in rows:
@@ -321,6 +328,8 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     # one last time, so a failed screen does not leave a red artifact behind.
     for e in rows:
         module, name = _unit_from(e)
+        if f"{module}:{name}" in matched:
+            continue
         for stale in (in_tree(module, name, ".c"), in_tree(module, name, ".cp")):
             stale.unlink(missing_ok=True)
     for module in {_unit_from(e)[0] for e in rows}:

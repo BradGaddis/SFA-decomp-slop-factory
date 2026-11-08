@@ -316,7 +316,18 @@ def joined_score(units: list[str], source: str, compiler: str = "",
             comp = comp or "GC/2.6"
             fl = fl or ["-O4,p"]
     obj = _Path(tempfile.mkdtemp(prefix="joined-")) / "joined.o"
-    ok, log = M.build(src, obj, comp, fl)
+    # A joined run is still one translation unit: if the body only C++ can parse, compiling
+    # it with the .c spelling fails at the parser and says nothing about the units.
+    effective = src
+    try:
+        from handlers.lanes import cpp_required  # noqa: PLC0415
+        need, _why = cpp_required(module, resolved[0]["unit"], src)
+        if need:
+            effective = obj.parent / "joined.cp"
+            effective.write_text(src.read_text(errors="replace"))
+    except Exception:  # noqa: BLE001 - detection must not block a measurement
+        pass
+    ok, log = M.build(effective, obj, comp, fl)
     if not ok:
         return {"ok": False, "compiler": comp, "flags": fl, "error": log[-800:]}
     # reference: the run's retail .text concatenated in order, relocations shifted per member
@@ -374,6 +385,16 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     from pathlib import Path as _Path  # noqa: PLC0415
 
     import insn_diff  # noqa: PLC0415 - only needed when a diff is asked for
+    if getattr(insn_diff, "Cs", None) is None:
+        # The capstone probe is a module-level import cached in sys.modules; if capstone was
+        # installed after the server process started (or the probe import once failed), the
+        # cached module keeps Cs=None forever and every diff falls back to objdump. Re-exec
+        # the probe; once capstone is importable the reload is a one-time cost.
+        import importlib  # noqa: PLC0415
+        try:
+            importlib.reload(insn_diff)
+        except Exception:
+            pass
     from handlers.lanes import prepare_candidate  # noqa: PLC0415 - one shared chain
 
     out = prepare_candidate(unit, source, compiler, flags, post)
@@ -396,6 +417,23 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     if not out.get("post_ok", True):
         result["installable"] = False
         result["post_log"] = out.get("post_log", "")
+    # Per-word database diagnostics. These are RECALLS of project history (atlas rows, phantom
+    # argument audits, saved-register pops, past attempts, findings) - guesses, never proof.
+    try:
+        from handlers import prototyping as _P  # noqa: PLC0415
+        for row in result.get("first_differences") or []:
+            try:
+                off = int(row["offset"], 16)
+            except (KeyError, TypeError, ValueError):
+                off = 0
+            row["class"] = _P._classify_pair(row.get("candidate", ""),
+                                             row.get("retail", "")) or "semantic"
+            row["guesses"] = _P._diagnose(out.get("module") or "", out.get("unit") or "",
+                                          row["class"], off, row.get("retail", ""),
+                                          row.get("candidate", ""), limit=2)
+        result["guesses_caveat"] = _P.GUESS_CAVEAT
+    except Exception:  # noqa: BLE001 - diagnostics must never break a diff
+        pass
     return result
 
 
@@ -420,7 +458,8 @@ def dead_code(unit: str) -> dict:
 
 
 def unit_sections(unit: str, source: str, compiler: str | None = None,
-                  flags: list[str] | None = None, post: str = "") -> dict:
+                  flags: list[str] | None = None, post: str = "",
+                  image: bool = False) -> dict:
     """The acceptance check: does the candidate match its split object in EVERY section?
 
     `unit_score` compares .text and relocations and says nothing about the other allocatable
@@ -430,12 +469,28 @@ def unit_sections(unit: str, source: str, compiler: str | None = None,
     """
     import tempfile  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    import handlers.lanes as _L  # noqa: PLC0415
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
+    # Inline asm is transposed disassembly, not a reconstruction. The CLI and the installer both
+    # refuse non-allow-listed asm blocks; this handler did not, so a wave reported "100% ok" for
+    # bodies the drain would drop. Same reader as faithful/install_units - one rule.
+    try:
+        from handlers.prototyping import _asm_report  # noqa: PLC0415
+        asm = _asm_report(source, name)
+        if asm["asm_blocks"] and not asm["asm_allowed"]:
+            return {"unit": name, "module": module, "built": False, "ok": False,
+                    "verdict": f"asm block(s) {asm['asm_blocks']} not allow-listed - not "
+                               f"installable whatever the sections say",
+                    "asm_blocks": asm["asm_blocks"]}
+    except Exception:  # noqa: BLE001 - the check must never mask a measurement
+        pass
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"unit": name, "module": module, "built": False,
-                "error": (out.get("error") or "")[-800:]}
+                "cpp_mode": out.get("cpp_mode") or {},
+                "error": (out.get("error") or "")[-800:],
+                "hint": out.get("hint", "")}
     retail = M.unit_paths(module, name)["retail"]
     cand = Path(out["obj"])
     a, b = M.section_map(cand), M.section_map(retail)
@@ -453,15 +508,175 @@ def unit_sections(unit: str, source: str, compiler: str | None = None,
             diff.append(f"{key} contents differ")
     score = out.get("score") or {}
     post_ok = bool(out.get("post_ok", True))
+    cpp = out.get("cpp_mode") or {}
+    missing = cpp.get("missing_exports") or []
+    # Sections+relocations cannot see the symbol table, and the REL hash covers it: a body can
+    # match every section and still move the image because its local symbols differ. Report the
+    # full nm comparison and fold it into the bar.
+    # CODE units only: a data unit's split object carries dtk-synthesized gap_* labels that a
+    # source cannot define, so a full symbol-table comparison would reject every data unit.
+    is_code = bool((M.section_bytes(retail) or {}).get(".text")) if retail.is_file() else False
+    sym = _L.symtab_diff(cand, retail) if is_code else {"equal": None}
+    symtab_equal = sym.get("equal") if is_code else None
     # `ok` is the acceptance bar, so a failed manifest post cannot leave it green: the post
     # is the step that makes some units exact, and scoring the object without it measured a
     # different object than an install would build (match_score already folded post_ok in).
     verdict = "sections match" if not diff else "; ".join(diff[:4])
     if not post_ok:
         verdict = "post chain failed: " + (out.get("post_log") or "").strip()[-300:]
+    # Section equality cannot see symbol linkage. A .cp body without extern "C" defines a
+    # mangled name and leaves retail's plain symbol undefined; the link then fails after a
+    # full gate build. Refuse here, where the reason is local and the fix is known.
+    if missing:
+        verdict = ("candidate does not define retail symbol(s) "
+                   + ", ".join(missing[:4])
+                   + " - a .cp definition is mangled unless it is extern \"C\""
+                   + (f" | {verdict}" if diff or not post_ok else ""))
+    if symtab_equal is False and not missing:
+        verdict = ("symbol table differs from retail ("
+                   + ", ".join((sym.get("missing") or [])[:3]
+                               + (sym.get("extra") or [])[:3]
+                               + (sym.get("changed") or [])[:3])
+                   + ")" + (f" | {verdict}" if diff or not post_ok else ""))
+    image_safe = None
+    if image and not diff and post_ok and not missing:
+        try:
+            import link_screen as _LS  # noqa: PLC0415
+            entry = {"unit": f"{module}:{name}", "src": source, "compiler": compiler,
+                     "flags": flags or [], "post": post}
+            image_safe = bool(_LS.screen_entries([entry], take_lock=True))
+        except Exception as exc:  # noqa: BLE001
+            image_safe = None
+            verdict += f" | image proof failed to run: {exc}"
+    ok = (bool(score.get("ok")) and post_ok and not missing
+          and (symtab_equal is not False) and (image_safe is not False))
     return {"unit": name, "module": module, "built": True,
-            "pct": score.get("pct"), "ok": bool(score.get("ok")) and post_ok,
+            "pct": score.get("pct"), "ok": ok,
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,
+            "symtab_equal": symtab_equal,
+            "symtab_diff": {k: sym.get(k) for k in ("extra", "missing", "changed")},
+            "image_safe": image_safe,
+            "cpp_mode": cpp,
             "verdict": verdict}
+
+
+# ---------------------------------------------------------------------------
+# unit_frame: the r1 slot map, read straight off the retail assembly.
+
+import re as _re
+
+_FRAME_ST = _re.compile(
+    r"\bstwu\s+r1,\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*r1\s*\)")
+_SLOT = _re.compile(
+    r"\b(stw|sth|stb|stfs|stfd|psq_st|psq_l|lwz|lhz|lbz|lfs|lfd)"
+    r"\s+(f?r\d+),\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*r1\s*\)")
+_STMW = _re.compile(r"\b(stmw|lmw)\s+r(\d+),\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*r1\s*\)")
+_MR = _re.compile(r"\bmr\s+(f?r\d+),\s*(f?r\d+)")
+
+_STORES = {"stw", "sth", "stb", "stfs", "stfd", "psq_st"}
+_WIDTH = {"stw": 4, "lwz": 4, "lhz": 2, "sth": 2, "lbz": 1, "stb": 1, "lfd": 8, "stfd": 8,
+          "lfs": 4, "stfs": 4, "psq_st": 8, "psq_l": 8}
+
+
+def _num(s: str) -> int:
+    s = s.strip()
+    neg = s.startswith("-")
+    s = s.lstrip("-+")
+    v = int(s, 16) if s.lower().startswith("0x") else int(s)
+    return -v if neg else v
+
+
+def _parse(text: str) -> dict:
+    """r1-referenced slot inventory from an instruction listing (asm or objdump)."""
+    frame = None
+    slots: dict[int, dict] = {}
+    saves = []
+    moves = []
+    for line in text.splitlines():
+        if frame is None:
+            fm = _FRAME_ST.search(line)
+            if fm:
+                frame = abs(_num(fm.group(1)))
+        sm = _SLOT.search(line)
+        if sm:
+            mn, reg, off = sm.group(1), sm.group(2), _num(sm.group(3))
+            ent = slots.setdefault(off, {"stores": [], "loads": [], "width": _WIDTH[mn]})
+            key = "stores" if mn in _STORES else "loads"
+            if reg not in ent[key]:
+                ent[key].append(reg)
+            continue
+        stm = _STMW.search(line)
+        if stm:
+            mn, first, off = stm.group(1), int(stm.group(2)), _num(stm.group(3))
+            count = 32 - first
+            saves.append({"mnemonic": mn, "first": first, "count": count,
+                          "base_off": f"{off:#x}",
+                          "note": f"{'stores' if mn == 'stmw' else 'loads'} r{first}..r31 "
+                                  f"at {off:#x}+4..{off + 4 * count:#x}"})
+            continue
+        mr = _MR.search(line)
+        if mr and mr.group(1) != mr.group(2):
+            moves.append(f"{mr.group(1)}<-{mr.group(2)}")
+    ordered = [{"off": f"{o:#x}", "stores": v["stores"], "loads": v["loads"],
+                "width": v["width"]}
+               for o, v in sorted(slots.items()) if o != 0]
+    return {"frame_size": frame, "slots": ordered, "save_windows": saves,
+            "reg_moves": moves}
+
+
+def unit_frame(unit: str, source: str | None = None, compiler: str | None = None,
+               flags: list[str] | None = None) -> dict:
+    """Turn a handwritten body to retail's addresses, slot by slot.
+
+    MWCC puts stack locals in ASCENDING r1 offsets in DECLARATION ORDER, and the frame size
+    follows local sizes - so the retail asm already contains the answer to "what must my
+    locals be, and in what order". This parses that answer out of the unit's retail split
+    assembly: frame size, every r1 slot (which registers store to / load from it, access
+    width), the stmw/lmw callee-saved window, and the prologue `mr` homes (which incoming
+    arg lands in which callee-saved register). With a candidate source it builds the object
+    the way an install would and returns the same map plus a per-slot ALIGNMENT table
+    against retail: offsets whose reg sets differ are exactly the declaration-order and
+    array-size levers to pull.
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    paths_ = M.unit_paths(module, name)
+    asm_file = paths_["asm"]
+    if not asm_file.is_file():
+        return {"unit": f"{module}:{name}", "error": f"no retail asm at {asm_file}"}
+    out = {"unit": f"{module}:{name}", "module": module, "name": name,
+           "retail": _parse(asm_file.read_text(errors="ignore"))}
+    if not source:
+        return out
+    from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    cand = prepare_candidate(unit, source, compiler, flags, "")
+    if not cand.get("built"):
+        return {**out, "built": False, "error": (cand.get("error") or "")[-800:]}
+    obj = str(cand["obj"])
+    import subprocess  # noqa: PLC0415
+    dis = subprocess.run([str(M.BIN / "powerpc-eabi-objdump"), "-d", obj],
+                         capture_output=True, text=True).stdout
+    cmap = _parse(dis)
+    out["candidate"] = cmap
+    out["built"] = True
+    out["compiler"] = cand.get("compiler")
+    out["flags"] = cand.get("flags")
+    rs = {int(s["off"], 16): s for s in out["retail"]["slots"]}
+    cs = {int(s["off"], 16): s for s in cmap["slots"]}
+    align = []
+    for off in sorted(set(rs) | set(cs)):
+        a, b = rs.get(off), cs.get(off)
+        if a is None:
+            align.append({"off": f"{off:#x}", "status": "extra", "candidate": b})
+        elif b is None:
+            align.append({"off": f"{off:#x}", "status": "missing", "retail": a})
+        elif a["stores"] != b["stores"] or a["loads"] != b["loads"]:
+            align.append({"off": f"{off:#x}", "status": "differs",
+                          "retail": a, "candidate": b})
+    out["alignment"] = align
+    if out["retail"]["frame_size"] != cmap["frame_size"]:
+        out["frame_delta"] = {"retail": out["retail"]["frame_size"],
+                              "candidate": cmap["frame_size"]}
+    return out

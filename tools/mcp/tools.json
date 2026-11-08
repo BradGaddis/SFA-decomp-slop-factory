@@ -181,7 +181,7 @@
    "impl": "handlers.database:db_query",
    "side_effect": "read",
    "timeout_s": 30,
-   "description": "One read-only SELECT/WITH statement against scratch/data/project.db. Tables: unit, function, attempt, finding, diff_sig, metric, hint, queue, mcp_tool. Writes and DDL are refused; keywords inside string literals or comments are not treated as writes.",
+   "description": "One read-only SELECT/WITH statement against scratch/data/project.db. Any live table works, incl. unit (status='matched'/'asm'/'needs-tu', text_size, module, c_path), function, cpp_unit (extab=1 -> REAL C++ units, the main grind registry: module/unit/text_size/extab), wall_atlas_unit (best_pct/best_src/best_compiler/best_flags per unit), unit_text_size, attempt, finding, tool, diff_sig, metric, hint, queue, mcp_tool. Query unmatched code: SELECT ... FROM unit WHERE status!='matched'. Writes and DDL are refused; keywords inside string literals or comments are not treated as writes.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -558,7 +558,7 @@
    "impl": "handlers.database:finding_add",
    "side_effect": "mutate",
    "timeout_s": 60,
-   "description": "Record a measured claim (a lever that closed units, or a blocker with its measurement) so later waves and the knowledge playbook inherit it.",
+   "description": "Record a measured claim so later waves inherit it. Required args write the free-text playbook row (knowledge_playbook + fuzzy search read it). Supplying unit/klass/offset ALSO writes a structured row to finding_unit, which the per-bad-word diff diagnostics look up exactly - the next wave sees the claim attached to the same unit and word class. For a whole wave's report use wave_findings (one call, many rows).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -578,6 +578,21 @@
        "medium",
        "high"
       ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "klass": {
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "recipe": {
+      "type": "string"
      }
     },
     "required": [
@@ -630,7 +645,7 @@
    "impl": "handlers.units:unit_diff",
    "side_effect": "compute",
    "timeout_s": 300,
-   "description": "Instruction-level blame for one source against its retail object: builds with the unit's registered compiler/flags, applies the unit's post steps, then prints the first N diverging words with both sides' instructions, the text percentage and the relocation deltas.",
+   "description": "Instruction-level blame for one source against its retail object: builds with the unit's registered compiler/flags, applies the unit's post steps, then prints the first N diverging words with both sides' instructions, the text percentage and the relocation deltas. Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -745,7 +760,7 @@
    "impl": "handlers.lanes:unit_score",
    "side_effect": "compute",
    "timeout_s": 300,
-   "description": "Compile one candidate with explicit mwcc flags, apply the build's post chain, and score it. ok is true only when text, relocations and sections all match; blame adds per-instruction divergence.",
+   "description": "Compile one candidate with explicit mwcc flags, apply the build's post chain, and score it. ok is true only when text, relocations and sections all match; blame adds per-instruction divergence. cpp_mode reports whether the source was compiled as C++, whether a .c body was converted, and which retail symbol(s) the candidate fails to define (mangled .cp definitions).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1013,7 +1028,7 @@
    "impl": "handlers.units:unit_sections",
    "side_effect": "read",
    "timeout_s": 120,
-   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image.",
+   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image. Also returns cpp_mode (retail_extab, converted, missing_exports): a .c body with C++-only syntax is compiled as a .cp copy, and a .cp body that omits extern \"C\" is refused because it does not define retail's symbol. Also returns symtab_equal + symtab_diff (full nm comparison, local symbols included) and folds it into ok; image=true adds the image-hash proof (image_safe).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1039,6 +1054,9 @@
      "post": {
       "type": "string",
       "description": "optional post command, as a manifest would carry it"
+     },
+     "image": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -1173,6 +1191,1063 @@
     "required": [
      "argv"
     ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "unit_frame",
+   "impl": "handlers.units:unit_frame",
+   "side_effect": "compute",
+   "timeout_s": 120,
+   "description": "The r1 slot map read straight off the retail assembly: frame size, every r1 slot (which registers store/load it, access width), the stmw/lmw callee-saved window, and prologue mr homes. MWCC allocates stack locals in ascending offsets in DECLARATION ORDER and frame size follows local/array sizes, so this map is the declaration-order + array-size answer for a hand-written body. With source it builds the candidate the way an install would and returns a per-slot ALIGNMENT table (missing/extra/differs) plus frame_delta against retail. unit_frame {unit, source?, compiler?, flags?}",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "description": "Optional candidate source to build and align against retail."
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "residual_class",
+   "impl": "handlers.prototyping:residual_class",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Classify a candidate body's residual against retail: sequence-align the two streams and name every difference - register-home (permute declarations), color-conflict (allocator tiebreak), extra-word/missing-word (and how many positional diffs are just the cascade from that ONE word), displacement, semantic. Returns counts, per-residue rows with both instructions, and a verdict line saying which fix class to pursue. The question after a low pct is WHICH LINE OF C to change and whether you are one edit from green or at a known wall - word diffs answer neither. residual_class {unit, source, compiler?, flags?, post?, limit?} Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "try_body",
+   "impl": "handlers.prototyping:try_body",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Compile and classify MANY candidate bodies for one unit in a single call, parallel over the lane pool, sorted by pct. variants: [{label, src: path} or {label, text: inline C/C++, suffix: 'c' or 'cp'}]; optional compilers and flags_sets expand a recipe grid (default: the registered recipe). Each trial returns pct, difference_count, residual classes + verdict, first diverging words. Use it as the inner loop: explore 10 spelling variants of a prologue in one call instead of ten file+unit_diff round trips. try_body {unit, variants, compilers?, flags_sets?, jobs?, limit?} Each trial's residues carry the same per-word database guesses as residual_class (recalled from project.db history; guesses, not proof - verify with unit_sections). EVERY trial is written to the shared permutation ledger (permute_try/permute_word/permute_effect) with kind=body and strategy=your label, so an idea tested here teaches permute_plan's must_try for the next unit; payloads already measured by any permute_* call are served from cache instead of recompiled, and a passing single-line variant is auto-promoted into the strategy pool. variant[0] is the fixed/broke baseline. Each row carries cpp_mode; a candidate that does not define retail's symbol (mangled .cp definition) is installable=false with the linkage fix in the verdict.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "variants": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "src": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "suffix": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "description": "1..64 variants"
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "jobs": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "variants"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "body_skeleton",
+   "impl": "handlers.prototyping:body_skeleton",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "One retail unit -> a fill-in-the-blanks C scaffolder: the frame/slot map as an ORDERED declaration list with width-derived type hints (1=u8/s8, 2=u16/s16, 4=s32-or-f32, 8=f64, psq=aligned vec), the prologue mr chain as the argument-home table (which incoming arg lives in which callee-saved register), every call site with the argument registers retail actually writes, the @ha/@l symbol externs, and loop back-edges. Transcribing a unit now starts from this map instead of a cold read of the .s file. body_skeleton {unit, include_asm?}",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "include_asm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "data_peek",
+   "impl": "handlers.prototyping:data_peek",
+   "side_effect": "mutate",
+   "timeout_s": 600,
+   "description": "Read retail DATA without opening objects: give it a symbol (owner found via a cached nm index, address from symbols.txt) or unit+section+offset; decodes u8/s8/u16/s16/u32/s32/f32/f64 values, returns the symbol's size and the installed sources that already name it (file:line: extern line verbatim) - free type/usage evidence for float-vs-int and pool-constant decisions. First call builds the owner index (~1 min, cached to scratch/data/symbol_owner.json).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "symbol": {
+      "type": "string"
+     },
+     "section": {
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "fmt": {
+      "type": "string",
+      "enum": [
+       "u8",
+       "s8",
+       "u16",
+       "s16",
+       "u32",
+       "s32",
+       "f32",
+       "f64"
+      ]
+     },
+     "count": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "callee_signature",
+   "impl": "handlers.prototyping:callee_signature",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "How retail CALLS things: for one unit (optionally one target), every bl call site with the argument-register writes observed before it (mr/li/lis/lfs/lbz/lwz per r3-r10 and f1-f13), plus the extern declarations installed sibling sources already use for that target (file:line verbatim). Closes the measured class where a 'register-color tie' was actually a DROPPED CALL ARGUMENT (m8:fn_11_AFE8: the guard value is callee arg 3).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "max_each": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "region_diff",
+   "impl": "handlers.prototyping:region_diff",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Zoom into one residual: compiles the candidate and shows retail and candidate instruction streams side-by-side for +/- window words around a byte offset, each row marked same/differ. Faster than re-reading the whole .s when iterating on a known residual address. Differing rows include their class and per-word database guesses. Every bad word also carries `guesses`: database recalls for THIS unit/offset/class (wall-atlas best body/recipe and note/mislabel, phantom-argument audits that explain a 'colour tie' as a dropped call argument, saved-register pop measurements, past-attempt counts, matching findings, and any claim lease). Guesses are explicitly labelled with a confidence and are NOT proof - the DB is history, not ground truth; verify with unit_sections. Returns cpp_mode so a residual measured from a .c body with C++ syntax (auto-converted to .cp) is not misread.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "window": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "source",
+     "offset"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "manifest_check",
+   "impl": "handlers.prototyping:manifest_check",
+   "side_effect": "mutate",
+   "timeout_s": 1800,
+   "description": "Harvest a crashed lane's work directory in one call: for every .c/.cp whose file stem names a real open unit in the directory, run the claim bar (unit_sections: registered recipe + post chain + section map + live status) in parallel, and rewrite manifest.json with the PASSING rows only. A lane that died mid-grind leaves sources on disk; this turns them into a submittable manifest without an agent session. Converts a .c body that only C++ can parse to the .cp spelling before verifying, writes that file, and points the manifest at it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "directory": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "jobs": {
+      "type": "integer"
+     },
+     "rewrite": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "directory"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wave_findings",
+   "impl": "handlers.database:wave_findings",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "FINAL-REPORT TOOL: dump a wave's findings into the database in one call. Each row {unit:'m4:fn_X', klass:<residual vocabulary or process class>, offset?:int, claim, evidence, confidence?:low|medium|high, recipe?, source?, topic?}. Rows land in finding_unit (exact per-unit/per-offset recall: the next wave's residual_class/unit_diff/try_body/region_diff show them as guess[wave_finding] on the matching bad word) AND in finding (so knowledge_playbook sees them). Write a row for EVERY unit you touched - especially the ones you did NOT close: the blocker is what saves the next agent the wall. klass vocabulary: register-home, color-conflict, extra-word, missing-word, displacement, semantic, prologue, recipe, extern-c, extab, missing-definer, cascade, wall, general.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "unit": {
+         "type": "string"
+        },
+        "module": {
+         "type": "string"
+        },
+        "klass": {
+         "type": "string"
+        },
+        "offset": {
+         "type": "integer"
+        },
+        "claim": {
+         "type": "string"
+        },
+        "evidence": {
+         "type": "string"
+        },
+        "confidence": {
+         "type": "string"
+        },
+        "recipe": {
+         "type": "string"
+        },
+        "source": {
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "wave": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "findings"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "findings_query",
+   "impl": "handlers.database:findings_query",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Read back past waves' findings before you start a unit: structured rows (unit/klass/offset/claim/evidence/confidence/recipe/wave) filtered by unit, module, klass or text, plus matching free-text playbook findings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "klass": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_body",
+   "impl": "handlers.permute:permute_body",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Measure ALTERNATIVE FULL BODIES for one unit in one call (shared cache + per-word ledger). ideas:[{label, text}]. Every trial records which instruction offsets it FIXED / BROKE / left bad vs the base body, derives co-fixed and conflicting word pairs, and caches the result (a payload anyone already measured is never recompiled). Early-stops on a passing variant and returns it saved under scratch/permute/ with a ready manifest row. This is the fast 'try new ideas' path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "ideas": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "jobs": {
+      "type": "integer"
+     },
+     "budget": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "ideas"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_edit",
+   "impl": "handlers.permute:permute_edit",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Try find/replace ideas on an existing body: single edits, and (combine=true) pairwise combinations of independent edits. Same ledger/cache as permute_body. The quickest way to test 'what if I spell this one expression differently' without restating the function.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "edits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "find": {
+         "type": "string"
+        },
+        "replace": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "combine": {
+      "type": "boolean"
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "jobs": {
+      "type": "integer"
+     },
+     "budget": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src",
+     "edits"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_run",
+   "impl": "handlers.permute:permute_run",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Run named permutation STRATEGIES from the database against a base body (decl_order, decl_insert, array_size, spellings, edit, or any agent-contributed kind) plus pairwise combinations of edit-kind strategies. Returns ranked trials with the per-word fixed/broke ledger, the strategy order learned from past trials (`priors`), and early-stops on a pass.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "strategies": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "jobs": {
+      "type": "integer"
+     },
+     "budget": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_spell",
+   "impl": "handlers.permute:permute_spell",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Spelling search inside the function body: semantics-preserving rewrites per expression site (!x <-> x==0, mask <-> ~k, &a[0] <-> a, *p <-> p[0], (u8)x <-> x&0xFF, -> <-> (*)., comparison operand swap, addition order), singly and in pairs, with the shared ledger/cache. `only` restricts to named spelling kinds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "only": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "jobs": {
+      "type": "integer"
+     },
+     "budget": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_plan",
+   "impl": "handlers.permute:permute_plan",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Dry run before spending compiles: variant count, cached tries, best passing pct, still-bad offsets, the ledger-derived prior order, and must_try - strategies that fixed words elsewhere in this module and have NEVER been applied to this unit. Run must_try first; that is the compounding contract. Also returns shape_hash and must_try_shapes: named semantic transforms that closed sibling units with the same normalized shape (they transfer where textual edits do not).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "strategies": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "edits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "find": {
+         "type": "string"
+        },
+        "replace": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "budget": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_status",
+   "impl": "handlers.permute:permute_status",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "What the permuter ledger learned: per-axis fixed/broke, co-fixed/conflicting word pairs, best cached trials, the strategy library (with scope/evidence/author) and the cross-unit effect table (strategy x scope: tries, fixed, broke, best_pass).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_add_strategy",
+   "impl": "handlers.permute:permute_add_strategy",
+   "side_effect": "mutate",
+   "timeout_s": 30,
+   "description": "Contribute a search strategy as a DATABASE ROW - no code edit, no server restart. kind: decl_order | decl_insert {decl,pos} | array_size {delta} | edit {find,replace} | spellings {only?} | vtable_order {class?} | member_order {class?} | ctor_init | class_name {old,new}. scope ties it to where it was learned (module like 'm4', or '' global) and evidence names the unit/word; permute_plan ranks strategies by cross-unit yield and returns must_try for a unit. New kind: transform {name} - semantic transforms (const_param, u32_counter, chained_assign, branch_polarity, volatile_index) that transfer across units; they are seeded automatically and also auto-classified from passing trials.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "params": {
+      "type": "object"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     },
+     "evidence": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "kind"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_list_strategies",
+   "impl": "handlers.permute:permute_list_strategies",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "List the strategy library (seeded + agent-contributed) with kind, params and author.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cpp_unit_scan",
+   "impl": "handlers.cpp:cpp_unit_scan",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "The C++ profile of a retail unit: extab/extabindex sizes, referenced symbols split plain vs mangled (demangled), virtual calls with slot offsets, vtable slot list, `this`-relative field offsets (member layout sketch), class names, and ctor/dtor/PMF/new/delete markers. Start here for any C++ unit: it decides class vs extern-C, and feeds cpp_skeleton/vtable_peek.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cpp_mangling",
+   "impl": "handlers.cpp:cpp_mangling",
+   "side_effect": "compute",
+   "timeout_s": 180,
+   "description": "The mangling oracle. With `decl` it compiles a probe translation unit containing that declaration and reports the symbol(s) mwcc emits (with demangled form) - use it to find the exact declaration that produces retail's mangled symbol. With `symbol`/`unit` it demangles retail's references. This is the extern-C-vs-real-member decision; never guess mangling by hand.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "decl": {
+      "type": "string"
+     },
+     "symbol": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "extab_diff",
+   "impl": "handlers.cpp:extab_diff",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Word-level extab/extabindex diff between candidate and retail: per entry (8-byte extab, 12-byte extabindex) missing/extra/differs with hex words, instead of the section check's bare 'contents differ'. Use when unit_sections reports an extab-only residual.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "source"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cpp_skeleton",
+   "impl": "handlers.cpp:cpp_skeleton",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "A C++ reconstruction scaffold: class with vtable slots in retail slot order, member offsets off `this`, the plain/mangled linkage split, plus the body call/arg map. Extends body_skeleton with the class/this/vtable knowledge cpp_unit_scan measured.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "vtable_peek",
+   "impl": "handlers.cpp:vtable_peek",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Read a vtable/data object slot by slot: each 4-byte entry's relocation target (function), demangled where mangled. Use it to get the virtual declaration order retail had.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "linkage_advice",
+   "impl": "handlers.cpp:linkage_advice",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Per-reference linkage decision for a unit: symbols retail names plain must be extern \"C\" (fix_cpp_linkage), symbols retail names mangled need real C++ declarations (use cpp_mangling to prove one). Fails fast on the wrong choice before a drain.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "permute_promote",
+   "impl": "handlers.permute:permute_promote",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "Distil a passing experiment into reusable strategies: diff base vs winning source and emit the minimal LINE edits as strategy proposals; register=true inserts them into the pool with scope (module) and evidence (unit). The compounding step - a win becomes a row the next unit tries first. permute_promote {unit, base_src, winning_src, register?}",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "base_src": {
+      "type": "string"
+     },
+     "winning_src": {
+      "type": "string"
+     },
+     "register": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit",
+     "base_src",
+     "winning_src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "shape_extract",
+   "impl": "handlers.permute:shape_extract",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "The normalized SHAPE of a body: hash + skeleton (parameter kinds, ordered declaration types/arrays, call sequence, control-flow mix). Shapes are the reusable layer between findings and bodies: thousands of units with the same skeleton share one row. shape_extract {unit?|src?}",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "shape_match",
+   "impl": "handlers.permute:shape_match",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "What the SHAPE layer knows: sibling units with the same normalized shape and the named TRANSFORMS that closed them (const_param, u32_counter, chained_assign, branch_polarity, volatile_index) with evidence and confidence. permute_plan also returns this as must_try_shapes, and permute_run applies them via strategy 'transform:<name>'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "candidate_body",
+   "impl": "handlers.prototyping:candidate_body",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Best STORED candidate body(s) for a unit (cand_store / w_cand_src), with score, compiler, flags and suffix. A near-miss body recorded by an earlier wave can be measured or submitted directly instead of being re-derived from the disassembly. save_to=<dir> also writes <module>_<unit>.<suffix>. When no body was stored, returns `recorded` rows (score/recipe from older tables that did not keep the source).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "min_pct": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "save_to": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "probe_body",
+   "impl": "handlers.protofast:probe_body",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "ONE-CALL prototype loop: compile a body (text or file) with a compiler/flags/post, score it, classify the residual (register/encoding/fold/operand/branch/schedule/body) with samples, compare the FULL symbol table to retail, and return suggested levers. Results are cached by sha1(text)+recipe, so re-probing the same body is instant. `variants` measures a list of {label,src|text,compiler?,flags?,post?} in one call - use it to compare spellings without hand-running compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "variants": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "use_cache": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "post_chain",
+   "impl": "handlers.protofast:post_chain",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Apply named post fixers in the CANONICAL order and report before/after. Fixers: link_alias, reloc_offset_alias, autopost, mr_addi, cmp_zero, branch_canon, stb_index, lwz_addr, del_word, data_split, pool_sym, jumptable_sym, local_sym_alias, reg_split. reg_split is forced last because it requires an identical instruction multiset; a request in the wrong order is reordered and reported. verify_image=true runs the drain's image-hash proof on the result.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "fixes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "verify_image": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit",
+     "src",
+     "fixes"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "image_proof",
+   "impl": "handlers.protofast:image_proof",
+   "side_effect": "compute",
+   "timeout_s": 3600,
+   "description": "The drain's own image-hash proof, exposed: rebuild the DOL/REL with each unit present (all other candidates absent) and report SAFE/LINK-BAD per unit, with the hash. Takes the drain lock and restores staged state. Accepts a manifest path or an inline `units` list. A unit can pass unit_sections and still be LINK-BAD (symbol/import table shifts).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "type": "string"
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "apply_clean": {
+      "type": "boolean"
+     }
+    },
     "additionalProperties": false
    }
   }
