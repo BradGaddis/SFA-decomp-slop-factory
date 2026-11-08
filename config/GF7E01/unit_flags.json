@@ -8622,6 +8622,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_19_4148": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_8001E258": [
   "-O4,p"
  ],
@@ -22286,6 +22295,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg0:fn_19_4148": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_4DE0": [
   "-O4,p",
   "-opt",
@@ -22891,6 +22909,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg1:fn_20_4148": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg1:fn_20_4DE0": [
   "-O4,p",
   "-opt",
@@ -23482,6 +23509,15 @@
   "0",
   "-opt",
   "nostrength",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg2:fn_21_4160": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-use_lmw_stmw",
   "off"
  ],
@@ -24315,23 +24351,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "mbg0:fn_19_4148": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_19_4148": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
  ]
 }
