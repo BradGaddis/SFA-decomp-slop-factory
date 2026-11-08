@@ -34,9 +34,14 @@ For every paired LO relocation (candidate n-th vs retail n-th for the same
 symbol, with private pool symbols paired to their retail extern by equal
 LO/HA form counts), the candidate cluster is rewritten to retail's form:
 
-    MAT -> FOLD   delete the addi, fold S@l onto the consumer load
+    MAT -> FOLD   delete the addi, fold S@l onto the consumer load; when retail's
+                  paired word is an update-form load (`lwzu`, `lhau`, ...) emit that
+                  opcode instead of a plain `lwz`, so the multiset keeps retail's
+                  update form
     FOLD -> MAT   insert retail's addi, move S@l off the load onto it
     FOLD (missing)  insert retail's lis and move S@l onto the candidate load
+    MAT (missing)  retail's LO rides an `addi rD,rA,S@l` with no candidate
+                  counterpart: splice in retail's `lis` (HA) + `addi` (LO)
 
 A copy-chain collapse removes the one redundant staging copy when the word
 count requires it.  Branch displacements crossed by an insertion/deletion are
@@ -92,6 +97,14 @@ from w_addr_unfold import (  # noqa: E402
     words_of,
 )
 from w_reg_split_alias import _wmask  # noqa: E402
+
+# Update-form loads: same address as the plain D-form load but they write the
+# computed address back into the base register.  MWCC (and retail) uses `lwzu`
+# for a three-word table read so the later words can be indexed off the
+# advanced base without a second `addi`.  A plain fold deletes the `addi` and
+# leaves only `lwz`, so the multiset keeps a `lwz` where retail has a `lwzu`.
+UPDATE_OF = {32: 33, 34: 35, 40: 41, 42: 43, 48: 49, 50: 51}
+UPDATE_OPS = set(UPDATE_OF.values())
 
 TOOLS = Path(__file__).resolve().parent
 SHT_NULL, SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_NOBITS = 0, 1, 2, 3, 4, 8
@@ -485,7 +498,14 @@ def main(argv: list[str]) -> int:
             l = find_fold_consumer(cw, ci, rD, c_by_idx)
             if cw[l] & 0xFFFF:
                 raise Refuse(f"fold site 0x{ci * 4:X}: consumer load has a displacement")
-            plans.append(Plan("fold", addi=ci, load=l, reloc=cr, rA=rA))
+            rj = rr["offset"] // 4
+            rword = rw[rj]
+            # Retail may fold the low half into an *update-form* load (lwzu/lhau/...)
+            # rather than a plain load: the fold must emit that opcode, otherwise the
+            # post-rewrite multiset is one `lwz` short of retail's `lwzu`.
+            update = (rword >> 26) in UPDATE_OPS
+            plans.append(Plan("fold", addi=ci, load=l, reloc=cr, rA=rA,
+                              update=update, retail_word=rword if update else None))
             return
         if fc == "FOLD" and fr == "MAT":
             ci = cr["offset"] // 4
@@ -550,6 +570,38 @@ def main(argv: list[str]) -> int:
     missing = [rr for rr in rrel if rr["type"] == R_PPC_ADDR16_LO
                and id(rr) not in paired_r_ids]
     for rr in missing:
+        if form_of(rw, rr["offset"]) == "MAT":
+            # Retail materialises this symbol explicitly (`lis` + `addi sym@l`) while
+            # the candidate has no LO for it at all.  Accept the MAT form and splice
+            # retail's two words in: the HA goes on the `lis`, the LO on the `addi`.
+            # The exactness gate still decides; a wrong anchor is refused nothing.
+            rj = rr["offset"] // 4
+            base = (rw[rj] >> 16) & 31
+            pi = rj
+            for p in range(rj - 1, max(-1, rj - 64), -1):
+                if (rw[p] >> 26) == 15 and ((rw[p] >> 21) & 31) == base \
+                        and any(r["name"] == rr["name"] and r["type"] == R_PPC_ADDR16_HA
+                                for r in rrel if r["offset"] // 4 == p):
+                    pi = p
+                    break
+            sym_anchors = sorted((pr["offset"], pc["offset"]) for pc, pr in pairs_seen
+                                 if pr["type"] == R_PPC_ADDR16_LO and pr["name"] == rr["name"])
+            prev = (-1, -1)
+            nxt = (1 << 30, 1 << 30)
+            for ro, co in sym_anchors:
+                if ro < rr["offset"]:
+                    prev = (ro, co)
+                elif ro > rr["offset"]:
+                    nxt = (ro, co)
+                    break
+            if prev[1] < 0 and nxt[1] >= len(cw) * 4:
+                raise Refuse(f"missing MAT materialisation 0x{rr['offset']:X}: no anchor")
+            at = prev[1] // 4 + 1 if prev[1] >= 0 else 0
+            if nxt[1] // 4 < len(cw) and nxt[1] // 4 < at:
+                at = nxt[1] // 4
+            plans.append(Plan("missing_mat", at=at, lis_word=rw[pi],
+                              addi_word=rw[rj], reloc=rr))
+            continue
         if form_of(rw, rr["offset"]) != "FOLD":
             raise Refuse(f"retail LO 0x{rr['offset']:X} rides "
                          f"{form_of(rw, rr['offset'])}, not a load")
@@ -605,16 +657,15 @@ def main(argv: list[str]) -> int:
                                  f"{p.kind}")
                 used[k] = p.kind
     delta = len(rw) - len(cw)
-    net = sum(-1 if p.kind == "fold" else 1 for p in plans)
+    net = sum(-1 if p.kind == "fold" else (2 if p.kind == "missing_mat" else 1)
+              for p in plans)
     if debug:
         print(f"w_addr_form_fix: plans delta={delta} net={net}: "
-              + ", ".join(f"{p.kind}@" + "/".join(
+              + ", ".join(f"{p.kind}{'*' if getattr(p, 'update', False) else ''}@" + "/".join(
                   f"0x{getattr(p, k) * 4:X}" for k in ("addi", "load", "lis", "const",
                                                        "producer", "consumer")
                   if hasattr(p, k)) for p in plans), file=sys.stderr)
     need_collapse = net - delta  # >0 means that many copies must be deleted
-    if debug and "--debug-skip-budget" in argv:
-        need_collapse = 0
     collapses: list[Plan] = []
     if need_collapse < 0:
         raise Refuse(f"address rewrites overshoot by {-need_collapse} word(s)")
@@ -681,7 +732,7 @@ def main(argv: list[str]) -> int:
     # ---- 4. apply the edits in old index space ----------------------------
     deletes: set[int] = set()
     modifies: dict[int, int] = {}
-    inserts: dict[int, list[tuple[int, int]]] = {}  # boundary -> [(plan_id, word)]
+    inserts: dict[int, list[tuple[int, str, int]]] = {}  # boundary -> [(plan_id, role, word)]
     move_of: dict[int, tuple[int, str]] = {}         # id(reloc) -> (plan index, role)
     adds: list[tuple[str, int, int, int]] = []       # (name, type, anchor, plan index)
 
@@ -689,22 +740,33 @@ def main(argv: list[str]) -> int:
         p.ins_id = n
         if p.kind == "fold":
             deletes.add(p.addi)
-            w = cw[p.load]
-            modifies[p.load] = (w & 0xFFFF0000) | (p.rA << 16)
+            if getattr(p, "update", False):
+                # Retail folds onto an update-form load (`lwzu r5,0(r3)`): emit that
+                # opcode.  Registers are re-coloured by the chain gate, so take
+                # retail's exact instruction for the multiset; the LO moves onto it.
+                modifies[p.load] = p.retail_word
+            else:
+                w = cw[p.load]
+                modifies[p.load] = (w & 0xFFFF0000) | (p.rA << 16)
             move_of[id(p.reloc)] = (n, "load")
         elif p.kind == "unfold":
             aw = p.addi_word
             aw = (aw & ~(31 << 16)) | (((cw[p.lis] >> 21) & 31) << 16)
-            inserts.setdefault(p.load, []).append((n, aw))
+            inserts.setdefault(p.load, []).append((n, "ins", aw))
             w = cw[p.load]
             modifies[p.load] = (w & 0xFFFF0000) | (((aw >> 21) & 31) << 16)
             move_of[id(p.reloc)] = (n, "ins")
         elif p.kind == "missing":
-            inserts.setdefault(p.load, []).append((n, p.lis_word))
+            inserts.setdefault(p.load, []).append((n, "ins", p.lis_word))
             w = cw[p.load]
             modifies[p.load] = (w & 0xFFFF0000) | (((p.lis_word >> 21) & 31) << 16)
             adds.append((p.reloc["name"], R_PPC_ADDR16_HA, p.load, n))
             adds.append((p.reloc["name"], R_PPC_ADDR16_LO, p.load, n))
+        elif p.kind == "missing_mat":
+            inserts.setdefault(p.at, []).append((n, "lis", p.lis_word))
+            inserts.setdefault(p.at, []).append((n, "addi", p.addi_word))
+            adds.append((p.reloc["name"], R_PPC_ADDR16_HA, None, n))
+            adds.append((p.reloc["name"], R_PPC_ADDR16_LO, None, n))
         elif p.kind == "delconst":
             deletes.add(p.const)
         elif p.kind == "collapse":
@@ -720,8 +782,8 @@ def main(argv: list[str]) -> int:
     old2new: dict[int, int] = {}
     ins_new: dict[tuple[int, str], int] = {}
     for i in range(len(cw)):
-        for pid, w in inserts.get(i, []):
-            ins_new[(pid, "ins")] = len(new)
+        for pid, role, w in inserts.get(i, []):
+            ins_new[(pid, role)] = len(new)
             new.append(w)
         old2new[i] = len(new)
         if i not in deletes:
@@ -729,6 +791,12 @@ def main(argv: list[str]) -> int:
     old2new[len(cw)] = len(new)
     if len(new) != len(rw):
         if debug:
+            dump = None
+            for a in argv:
+                if a.startswith("--debug-dump="):
+                    dump = a.split("=", 1)[1]
+            if dump:
+                Path(dump).write_bytes(struct.pack(f">{len(new)}I", *new))
             surplus = collections.Counter(_wmask(w, k) for k, w in enumerate(new))
             surplus.subtract(collections.Counter(_wmask(w, k) for k, w in enumerate(rw)))
             print("w_addr_form_fix: pre-collapse surplus: "
@@ -806,9 +874,12 @@ def main(argv: list[str]) -> int:
         if len(slot) != 1:
             raise Refuse(f"cannot add {rtype} relocation to {name}: {len(slot)} symbol(s)")
         if rtype == R_PPC_ADDR16_HA:
-            off = ins_new[(pid, "ins")] * 4 + 2
+            role = "lis" if anchor is None else "ins"
+            off = ins_new[(pid, role)] * 4 + 2
         else:
-            off = old2new[anchor] * 4 + 2
+            role = "addi" if anchor is None else "ins"
+            off = (ins_new[(pid, role)] if anchor is None
+                   else old2new[anchor]) * 4 + 2
         relocs.append((off, rtype, slot[0], 0))
     relocs.sort(key=lambda t: t[0])
 

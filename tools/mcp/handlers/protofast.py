@@ -503,8 +503,9 @@ _FIXER_NOTES = {
                     "to `d(rE)`, rebase the branches/relocs/symbol sizes the inserted word "
                     "shifts, and gate on the remaining chain reproducing retail; idempotent",
     "addr_form_pre": "per-site mixed address-form aligner: each address cluster is rewritten "
-                     "to retail's form independently (fold, unfold, or the missing `lis` "
-                     "materialisation), the ADDR16_LO rides with it, a redundant staging copy "
+                     "to retail's form independently (fold, unfold, an update-form load such "
+                     "as `lwzu`, or a missing `lis`+`addi` materialisation whose retail LO "
+                     "rides the MAT), the ADDR16_LO rides with it, a redundant staging copy "
                      "is collapsed, and the result is gated on reg_split then pool_sym "
                      "reproducing retail .text and canonical .rela.text exactly",
     "sched_swap": "swap adjacent independent instructions into retail's order (refuses any pair "
