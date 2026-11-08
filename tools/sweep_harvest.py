@@ -37,6 +37,13 @@ import body_sweep as BS  # noqa: E402
 import cand_store  # noqa: E402
 
 
+def _mp():
+    """fork when available: a spawn worker re-imports the whole tool stack per task."""
+    import multiprocessing  # noqa: PLC0415
+    return multiprocessing.get_context("fork" if "fork" in multiprocessing.get_all_start_methods()
+                                       else "spawn")
+
+
 def open_units(limit: int, min_folded: float) -> list[dict]:
     """Open units that have at least one stored body and look worth re-measuring."""
     import sqlite3
@@ -55,8 +62,13 @@ def open_units(limit: int, min_folded: float) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def bodies_for(unit: str, keep: int) -> list[str]:
-    """The best stored bodies for one unit, by the progress tuple then pct."""
+def bodies_for(unit: str, keep: int, out_dir: Path) -> list[str]:
+    """The best stored bodies for one unit, written to files and returned as paths.
+
+    `cand_store.get` returns the body TEXT in its `src` column, not a path - treating it as a
+    path is why the first fleet run reported every cell as a compile failure while the same
+    unit measured EXACT when the body was read from its lane file.
+    """
     rows = cand_store.get(unit, min_pct=0.0)
     try:
         import handlers.memo as MEMO  # noqa: PLC0415
@@ -68,10 +80,17 @@ def bodies_for(unit: str, keep: int) -> list[str]:
                 -(m.get("folded_exact") or -1), -(r.get("pct") or 0))
     out, seen = [], set()
     for r in sorted(rows, key=key):
-        if r["src"] in seen:
+        text = r["src"]
+        if text in seen:
             continue
-        seen.add(r["src"])
-        out.append(r["src"])
+        seen.add(text)
+        stem = unit.rpartition(":")[2]
+        d = out_dir / stem
+        d.mkdir(parents=True, exist_ok=True)
+        path = d / f"{r['sha1'][:12]}{r.get('suffix') or '.c'}"
+        if not path.is_file() or path.read_text(errors="replace") != text:
+            path.write_text(text)
+        out.append(str(path.relative_to(ROOT)))
         if len(out) >= keep:
             break
     return out
@@ -117,10 +136,14 @@ def main(argv: list[str]) -> int:
     else:
         picked = open_units(a.limit, a.min_folded)
 
+    out_path = Path(a.out)
+    if not out_path.is_absolute():
+        out_path = ROOT / out_path
+    body_dir = out_path.parent / "bodies"
     work, index = [], []
     for row in picked:
         unit = row["unit"]
-        srcs = bodies_for(unit, a.bodies)
+        srcs = bodies_for(unit, a.bodies, body_dir)
         if not srcs:
             continue
         index.append({"unit": unit, "srcs": srcs})
@@ -135,7 +158,7 @@ def main(argv: list[str]) -> int:
 
     import os
     os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "body_sweep" / "tmp"))
-    with ProcessPoolExecutor(max_workers=a.jobs) as ex:
+    with ProcessPoolExecutor(max_workers=a.jobs, mp_context=_mp()) as ex:
         rows = list(ex.map(BS.one, work))
 
     by_unit: dict[str, list[dict]] = {}
@@ -154,12 +177,17 @@ def main(argv: list[str]) -> int:
                               "recipe through the install path (prepare_candidate)"})
 
     uncommitted = _uncommitted_recipes([e["unit"] for e in exact])
-    out = Path(a.out)
+    out = out_path
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(exact, indent=1) + "\n")
     failed = [r for r in rows if not r.get("built")]
     result = {"units_swept": len(by_unit), "cells": len(rows), "exact": len(exact),
-              "compile_failures": len(failed), "manifest": str(out),
+              "compile_failures": len(failed),
+              "failure_sample": [{"unit": r["unit"],
+                                  "src": Path(r["src"]).name,
+                                  "error": (r.get("error") or "").splitlines()[-1][:200]
+                                  if r.get("error") else ""} for r in failed[:5]],
+              "manifest": str(out),
               "exact_units": [e["unit"] for e in exact],
               "needs_recipe_commit": uncommitted,
               "next": ("commit any uncommitted recipe for the exact units, then submit the "

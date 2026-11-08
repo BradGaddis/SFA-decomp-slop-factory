@@ -138,7 +138,10 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     if jobs <= 1 or len(work) == 1:
         rows = [one(w) for w in work]
     else:
-        with ProcessPoolExecutor(max_workers=min(jobs, len(work))) as ex:
+        import multiprocessing  # noqa: PLC0415
+        ctx = multiprocessing.get_context(
+            "fork" if "fork" in multiprocessing.get_all_start_methods() else "spawn")
+        with ProcessPoolExecutor(max_workers=min(jobs, len(work)), mp_context=ctx) as ex:
             rows = list(ex.map(one, work))
     failed = [r for r in rows if not r.get("built")]
     scored = _rank([r for r in rows if r.get("built")
