@@ -18420,7 +18420,9 @@
   "on"
  ],
  "main:auto_fn_800A9984_text": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_800AA800_text": [
   "-O4,p",
