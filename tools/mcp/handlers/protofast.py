@@ -440,7 +440,7 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
 
 def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
-               order: str = "canonical") -> dict:
+               order: str = "canonical", renames: dict[str, str] | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -465,6 +465,17 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
         ordered = [f for f in CANONICAL_ORDER if f in fixes]
         moved = ordered != [f for f in fixes if f in CANONICAL_ORDER]
     command = _post_command(module, name, ordered)
+    if renames:
+        # A private-symbol deadlock: reg_split cannot retarget a symbol the object does not
+        # have, and pool_sym refuses while text differs. Rename first, then let the chain
+        # run (measured: m9:fn_12_25A74 @21 -> lbl_12_rodata_D60, then reg_split, then
+        # pool_sym). The objcopy output path is the build's staged object, so the drain's
+        # path retargeting applies to the prefix as well.
+        base = f"build/GF7E01/{module}/src" if module != "main" else "build/GF7E01/src"
+        obj = f"{base}/{name}.o"
+        pairs = " ".join(f"--redefine-sym {old}={new}" for old, new in renames.items())
+        prefix = f"build/tools/binutils/powerpc-eabi-objcopy {pairs} {obj}"
+        command = prefix + (" && " + command if command else "")
     # True raw baseline: compile without any post. prepare_candidate("") would still apply the
     # unit's REGISTERED post chain, so an installed unit would look 100% before any fixer.
     comp, opts = L.resolve_recipe(module, name, compiler, flags)
@@ -476,6 +487,7 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     before_pct = M.score(module, name, raw_obj, retail).get("pct") if raw_ok else None
     after = L.prepare_candidate(unit, src, compiler, flags, command)
     result: dict = {"unit": unit, "fixes": ordered, "reordered": moved,
+                    "renames": renames or {},
                     "command": command,
                     "before_pct": before_pct,
                     "before_built": raw_ok,
