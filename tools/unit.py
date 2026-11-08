@@ -71,10 +71,20 @@ def compilers() -> list[str]:
 def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> dict:  # noqa: PLR0913
     # wibo aborts on long object paths for the GC/1.0-1.2.5n family, which would
     # silently drop those compilers from the sweep: keep the name short.
-    tag = hashlib.md5(f"{unit}|{version}|{' '.join(opt)}".encode()).hexdigest()[:10]
+    # The tag includes the source CONTENT hash: the same source+recipe re-swept is a
+    # cache hit (identical object on disk), and two different sources can no longer
+    # collide onto one cached object the way `unit|version|opt` alone allowed.
+    tag = hashlib.md5(f"{unit}|{version}|{' '.join(opt)}|{hashlib.md5(src.read_bytes()).hexdigest()}".encode()).hexdigest()[:10]
     obj = out / f"{tag}.o"
+    if obj.is_file():
+        # cache hit: the object on disk was built+post-staged from exactly this source
+        r = M.score(MODULE, unit, obj)
+        return {"compiler": version, "opt": " ".join(opt), "pct": r["pct"],
+                "sections": r["sections"], "promotable": r.get("promotable", False),
+                "obj": str(obj), "cached": True}
     ok, log = M.build(src, obj, version, base_flags(unit, src) + opt)
     if not ok:
+        obj.unlink(missing_ok=True)
         return {"compiler": version, "opt": " ".join(opt), "pct": 0.0, "error": log[-300:]}
     # Mirror the build's post steps: a private jump table or compiler pool constant is
     # retargeted at the retail symbol after compiling. Without this, every unit that

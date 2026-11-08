@@ -128,7 +128,17 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
             rows_extra = conn.execute(extra_q, (min_bytes, max_bytes, module, limit * 10)).fetchall()
         else:
             rows_extra = conn.execute(extra_q, (min_bytes, max_bytes, limit * 10)).fetchall()
-        rows = [r for r in rows_extra if (r[0], r[1]) not in seen]
+        keys = ("module", "unit", "bytes", "wall", "words_off", "best_pct",
+                "best_src", "best_compiler", "best_flags", "first_diff_off",
+                "retail_insn", "cand_insn")
+        rows = []
+        for r in rows_extra:
+            if (r[0], r[1]) in seen:
+                continue
+            d = dict(zip(keys, r))
+            d["measured_words_off"] = None
+            d["measured_pct"] = None
+            rows.append(d)
     truth = _truth(conn)
     refused = 0
     for r in conn.execute(q, params):

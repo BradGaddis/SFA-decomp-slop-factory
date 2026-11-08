@@ -21,9 +21,11 @@ from handlers.lanes import prepare_candidate  # noqa: E402
 
 
 def one(e: dict) -> tuple[dict, bool, str]:
-    unit = f"{e.get('module', 'main')}:{e['unit']}"
+    name = e["unit"]
+    unit = name if ":" in name else f"{e.get('module', 'main')}:{name}"
     try:
-        out = prepare_candidate(unit, e["src"], e.get("compiler"), e.get("flags"))
+        out = prepare_candidate(unit, e["src"], e.get("compiler"), e.get("flags"),
+                                e.get("post") or "")
     except Exception as exc:  # noqa: BLE001
         return e, False, f"{type(exc).__name__}: {exc}"
     if not out.get("built"):

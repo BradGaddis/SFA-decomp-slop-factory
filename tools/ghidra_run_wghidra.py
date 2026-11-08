@@ -33,6 +33,8 @@ GHIDRA = ROOT / "tools" / "ghidra_12.1.4_PUBLIC" / "support" / "analyzeHeadless"
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--elf", action="store_true")
+    ap.add_argument("--elf-file", default="",
+                    help="import an arbitrary ELF (e.g. dtk rel merge output)")
     ap.add_argument("--image", default="",
                     help="flat memory image from dol_flat_wghidra.py")
     ap.add_argument("--seed", default="", help="TSV from wghidra_seed_tsv.py")
@@ -52,6 +54,9 @@ def main(argv: list[str]) -> int:
     project.mkdir(parents=True, exist_ok=True)
     if a.elf:
         target = ROOT / "build" / "GF7E01" / "main.elf"
+        loader = ["-loader", "ElfLoader"]
+    elif a.elf_file:
+        target = Path(a.elf_file)
         loader = ["-loader", "ElfLoader"]
     elif a.image:
         target = Path(a.image)

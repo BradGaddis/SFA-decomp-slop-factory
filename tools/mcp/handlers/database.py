@@ -89,18 +89,166 @@ def db_query(sql: str, limit: int = 200) -> dict:
     }
 
 
-def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence: str = "medium") -> dict:
-    """Record a measured claim, so the next wave inherits it instead of rediscovering it."""
+def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence: str = "medium",
+                unit: str | None = None, module: str | None = None, klass: str | None = None,
+                offset: int | None = None, recipe: str | None = None) -> dict:
+    """Record a measured claim, so the next wave inherits it instead of rediscovering it.
+
+    The required arguments write the classic free-text row (what `knowledge_playbook` and the
+    fuzzy finding search read). Supplying `unit`/`klass`/`offset` additionally writes a
+    STRUCTURED row to `finding_unit`, which the per-bad-word diagnostics in
+    `residual_class`/`unit_diff`/`try_body`/`region_diff` look up exactly: the next wave sees
+    this claim attached to the same unit and word class instead of a substring coincidence.
+    """
     import time
 
-    conn = db.connect()
-    db.init(conn)
-    conn.execute(
+    con = _ensure_finding_unit(db.connect())
+    ts = time.time()
+    con.execute(
         "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
-        (time.strftime("%s"), topic, claim, evidence, confidence))
-    conn.commit()
-    row = conn.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
-    return {"recorded": True, "topic": topic, "findings_total": row}
+        (ts, topic, claim, evidence, confidence))
+    structured = bool(unit or klass)
+    if structured:
+        mod = module
+        u = unit or ""
+        if ":" in u:
+            mod, _, u = u.partition(":")
+        con.execute(
+            "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, evidence, "
+            "confidence, recipe, source, wave, author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (ts, mod or "", u, klass or "general", offset, topic, claim, evidence,
+             confidence, recipe or "", "", "", "mcp:finding_add"))
+    con.commit()
+    row = con.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
+    return {"recorded": True, "topic": topic, "structured": structured, "findings_total": row}
+
+
+def _ensure_finding_unit(conn):
+    """Create the structured findings sidecar once per connection.
+
+    `finding` stays the human-readable playbook; it cannot carry unit/class/offset columns
+    because positional INSERTs across the tree assume its five-column shape. This sidecar is
+    additive: (module, unit) + the residual-class vocabulary + the byte offset of the bad word.
+    """
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS finding_unit ("
+        "ts REAL, module TEXT, unit TEXT, klass TEXT, off INTEGER, topic TEXT, claim TEXT, "
+        "evidence TEXT, confidence TEXT, recipe TEXT, source TEXT, wave TEXT, author TEXT)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_finding_unit_unit "
+                 "ON finding_unit(module, unit)")
+    return conn
+
+
+_FINDING_CLASSES = {"register-home", "color-conflict", "color-tie", "extra-word",
+                    "missing-word", "displacement", "semantic", "prologue", "recipe",
+                    "extern-c", "extab", "missing-definer", "cascade", "wall", "general"}
+
+
+def wave_findings(findings: list, wave: str = "") -> dict:
+    """Record a wave's end-of-run findings in ONE call: structured + playbook rows.
+
+    The final-report tool. Each entry:
+      {unit: "m4:fn_X" | "", klass: <residual vocabulary or process class>, offset?: int,
+       claim: str, evidence: str, confidence?: low|medium|high, recipe?: str, source?: str,
+       topic?: str}
+    Rows land in `finding_unit` (exact per-unit/per-word recall for future diff diagnostics)
+    AND in `finding` (so knowledge_playbook and the fuzzy search keep seeing them). Claims
+    about a unit you did not close are the most valuable ones: they are what stops the next
+    wave from re-walking the same wall.
+    """
+    import time
+
+    con = _ensure_finding_unit(db.connect())
+    ts = time.time()
+    kept, skipped = 0, []
+    per_unit: dict[str, int] = {}
+    for i, row in enumerate(findings or []):
+        if not isinstance(row, dict):
+            skipped.append({"index": i, "why": "not an object"})
+            continue
+        claim = (row.get("claim") or "").strip()
+        if not claim:
+            skipped.append({"index": i, "why": "claim is required"})
+            continue
+        unit = (row.get("unit") or "").strip()
+        module = (row.get("module") or "").strip()
+        if ":" in unit:
+            module, _, unit = unit.partition(":")
+        klass = (row.get("klass") or "general").strip()
+        if klass not in _FINDING_CLASSES:
+            skipped.append({"index": i, "why": f"unknown klass {klass!r} "
+                                               f"(use {sorted(_FINDING_CLASSES)})"})
+            continue
+        confidence = (row.get("confidence") or "medium").strip()
+        if confidence not in ("low", "medium", "high"):
+            confidence = "medium"
+        off = row.get("offset")
+        if off is not None:
+            try:
+                off = int(off)
+            except (TypeError, ValueError):
+                skipped.append({"index": i, "why": "offset is not an integer"})
+                continue
+        recipe = (row.get("recipe") or "").strip()
+        evidence = (row.get("evidence") or "").strip()
+        source = (row.get("source") or "").strip()
+        topic = (row.get("topic") or f"wave:{klass}").strip()
+        label = f"{module}:{unit}" if unit else "general"
+        text = f"[{label}] {claim}"
+        con.execute(
+            "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
+            (ts, topic, text, evidence, confidence))
+        con.execute(
+            "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, evidence, "
+            "confidence, recipe, source, wave, author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (ts, module, unit, klass, off, topic, claim, evidence, confidence, recipe,
+             source, wave, "mcp:wave_findings"))
+        kept += 1
+        per_unit[label] = per_unit.get(label, 0) + 1
+    con.commit()
+    total = con.execute("SELECT COUNT(*) FROM finding_unit").fetchone()[0]
+    return {"recorded": kept, "skipped": skipped, "bags_total": total,
+            "per_unit": per_unit, "wave": wave,
+            "note": ("These rows are what the next wave's per-word diagnostics will show as "
+                     "`guess[wave_finding]` - write the blocker even when the unit did not "
+                     "close; that is the part that saves the next agent time.")}
+
+
+def findings_query(unit: str | None = None, module: str | None = None,
+                   klass: str | None = None, text: str | None = None,
+                   limit: int = 50) -> dict:
+    """Read back what past waves recorded - structured rows first, free-text findings second."""
+    con = _ensure_finding_unit(db.connect())
+    con.row_factory = sqlite3.Row
+    where, args = [], []
+    if unit:
+        if ":" in unit:
+            module, _, unit = unit.partition(":")
+        where.append("unit = ?")
+        args.append(unit)
+    if module:
+        where.append("(module = ? OR module = '')")
+        args.append(module)
+    if klass:
+        where.append("klass = ?")
+        args.append(klass)
+    if text:
+        where.append("(claim LIKE ? OR evidence LIKE ?)")
+        args += [f"%{text}%", f"%{text}%"]
+    sql = ("SELECT ts, module, unit, klass, off, claim, evidence, confidence, recipe, wave "
+           "FROM finding_unit")
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY ts DESC LIMIT ?"
+    rows = [dict(r) for r in con.execute(sql, (*args, min(int(limit), 500)))]
+    legacy = []
+    if text or unit:
+        pat = f"%{text or unit}%"
+        legacy = [dict(r) for r in con.execute(
+            "SELECT ts, topic, claim, evidence, confidence FROM finding "
+            "WHERE claim LIKE ? OR evidence LIKE ? ORDER BY ts DESC LIMIT ?",
+            (pat, pat, min(int(limit), 100)))]
+    return {"structured": rows, "legacy": legacy, "count": len(rows)}
 
 
 def drain_status() -> dict:

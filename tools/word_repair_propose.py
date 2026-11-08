@@ -89,6 +89,35 @@ def _is_add_same(w: int) -> int | None:
     return rd if ra == rb and ra else None
 
 
+def _const_load(w: int) -> tuple[int, int] | None:
+    """`li rD,K` / `lis rD,K`: (rD, sign-extended constant), else None."""
+    op = w >> 26
+    rd, ra = (w >> 21) & 31, (w >> 16) & 31
+    if ra != 0 or rd == 0:
+        return None
+    if op == 14:
+        v = w & 0xFFFF
+        return rd, (v - 0x10000 if v & 0x8000 else v)
+    if op == 15:
+        v = w & 0xFFFF
+        v = v - 0x10000 if v & 0x8000 else v
+        return rd, v << 16
+    return None
+
+
+def _dup_const(cw: list[int], k: int) -> int | None:
+    """Register already holding the constant loaded at cw[k], if any (before k)."""
+    c = _const_load(cw[k])
+    if c is None:
+        return None
+    rd, K = c
+    for j in range(k - 1, -1, -1):
+        c2 = _const_load(cw[j])
+        if c2 is not None and c2[1] == K and c2[0] != rd:
+            return c2[0]
+    return None
+
+
 def _classify(i: int, cw: list[int], rw: list[int], ci: int | None = None,
               ri: int | None = None) -> dict:
     ci = i if ci is None else ci
@@ -188,9 +217,16 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
                 bad.append(row)
         for k in range(i1 + paired, i2):
             row = _classify(k, cw, rw, k, j2)
-            row["class"] = "del_word"
-            row["fixer"] = "del_word"
-            row["why"] = "candidate-only word inside an unaligned region"
+            dup = _dup_const(cw, k)
+            if dup is not None:
+                row["class"] = "dup-const"
+                row["fixer"] = "del_dup_const"
+                row["why"] = (f"candidate-only constant load; the same constant is already "
+                              f"live in r{dup}")
+            else:
+                row["class"] = "del_word"
+                row["fixer"] = "del_word"
+                row["why"] = "candidate-only word inside an unaligned region"
             bad.append(row)
         for k in range(j1 + paired, j2):
             row = _classify(i2, cw, rw, i2, k)

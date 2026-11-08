@@ -114,6 +114,11 @@ subfze subfze. mulhw mulhw. mulhwu mulhwu. mullw mullw. mulli divw divw. divwu d
 and and. andc andc. andi. andis. or or. orc orc. ori oris xor xor. xori xoris nor nor.
 nand nand. eqv eqv. slw slw. srw srw. sraw sraw. srawi srawi. cntlzw cntlzw.
 extsb extsb. extsh extsh. rlwinm rlwinm. rlwimi rlwimi. rlwnm rlwnm. neg neg. not
+# dtk prints the assembler ALIASES of rlwinm/rlwimi, not the mnemonics: `slwi r0,r0,4` is
+# `rlwinm r0,r0,4,0,27` and it WRITES its first operand.  Without these the destination was
+# counted as a source, so `clrlwi r11,r1,28` (the first instruction of every MWCC dynamic-frame
+# prologue) made the unit refuse as "r11 read with no definition" - m8:fn_11_13240.
+slwi srwi clrlwi clrrwi rotlwi rotrwi extlwi extrwi inslwi insrwi clrlslwi rotlw
 lwz lwzu lbz lbzu lhz lhzu lha lhau lmw lwarx lwzx lbzx lhzx lhax lwbrx
 lfs lfsu lfsx lfd lfdu lfdx lwzux lbzux
 mfspr mfsr mfsrin mfcr mfmsr mflr mfctr mfdec mfear mfcr
@@ -220,6 +225,13 @@ def gpr(op: str) -> str | None:
     return None
 
 
+def fpr(op: str) -> str | None:
+    """The floating-point register an operand names, or None."""
+    if op and op[0] == "f" and op[1:].isdigit():
+        return op
+    return None
+
+
 MEM_REG = re.compile(r"\(([rf]\d+)\)")
 
 
@@ -237,7 +249,7 @@ def regs_in(op: str) -> list[str]:
     refuse a unit whose body is perfectly expressible.
     """
     out = []
-    g = gpr(op)
+    g = gpr(op) or fpr(op)
     if g:
         out.append(g)
     base = MEM_REG.findall(op or "")
@@ -282,19 +294,32 @@ def reads(ins: Insn) -> set[str]:
 
 # ---------------------------------------------------------------- CFG
 
-def cfg(insns: list[Insn]) -> list[list[int]]:
-    """Successor indices for every instruction, resolved through labels."""
+def cfg(insns: list[Insn], jt: set[str] | None = None) -> list[list[int]]:
+    """Successor indices for every instruction, resolved through labels.
+
+    `jt` is the set of case-target addresses (uppercase 8-digit hex) read out of the
+    shipped jump table.  `bctr` has no branch operand, so without the table every case
+    entry is unreachable to the dataflow and a register defined by the case's own
+    `li r0,N` reads as "unset" - which is a false refusal, not a defect in the body.
+    """
     labels = {}
     for i, ins in enumerate(insns):
         if ins.label:
             labels[ins.label] = i
+    by_addr = {ins.addr.upper(): i for i, ins in enumerate(insns)}
     succ: list[list[int]] = [[] for _ in insns]
     for i, ins in enumerate(insns):
         op, nxt = ins.op, i + 1
         tgt = ins.target
         ti = labels.get(tgt) if tgt else None
         if op in NORET:
-            succ[i] = []
+            if op == "bctr":
+                s = [by_addr[a] for a in (jt or ()) if a in by_addr]
+                if not s and nxt < len(insns):
+                    s = [nxt]
+                succ[i] = s
+            else:
+                succ[i] = []
         elif op in UNCOND:
             succ[i] = [ti] if ti is not None else []
         elif op in CONDBR:
@@ -308,7 +333,8 @@ def cfg(insns: list[Insn]) -> list[list[int]]:
 
 
 def dataflow(insns: list[Insn], entry: set[str], direction: str = "may",
-             clobber_calls: bool = True, call_mode: str = "define") -> list[set[str]]:
+             clobber_calls: bool = True, call_mode: str = "define",
+             jt: set[str] | None = None) -> list[set[str]]:
     """Definitely/maybe-defined GPRs before every instruction.
 
     `direction="may"` unions at joins (a register is recorded as defined if *some* path
@@ -324,7 +350,7 @@ def dataflow(insns: list[Insn], entry: set[str], direction: str = "may",
     counting needs: a register that only survives *across* a call is not an argument here.
     """
     n = len(insns)
-    succ = cfg(insns)
+    succ = cfg(insns, jt)
     before = [None] * n
     before[0] = set(entry)
     changed = True
@@ -358,7 +384,7 @@ def dataflow(insns: list[Insn], entry: set[str], direction: str = "may",
     return before
 
 
-def unset_reads(insns: list[Insn]) -> list[dict]:
+def unset_reads(insns: list[Insn], jt: set[str] | None = None) -> list[dict]:
     """Every read of a GPR that no path defines - the one thing a lift must never invent.
 
     `ENTRY_DEFINED` is what the ABI guarantees at the first instruction, so the only
@@ -366,7 +392,7 @@ def unset_reads(insns: list[Insn]) -> list[dict]:
     that reads one without a definition cannot be expressed in C at all, and `M2C_ERROR` is
     `(0)` in `m2c_macros.h`, so m2c's body would compile to `lbz r0, 0(0)` and never match.
     """
-    before = dataflow(insns, set(ENTRY_DEFINED), "def")
+    before = dataflow(insns, set(ENTRY_DEFINED), "def", jt=jt)
     out = []
     for i, ins in enumerate(insns):
         for r in sorted(reads(ins) - before[i]):
@@ -386,15 +412,17 @@ def return_use(insns: list[Insn], i: int) -> dict:
     register that happened to still hold something.  Reading across the branch is what made
     a void function look like it returned a pointer.
     """
+    f1_dead = r3_dead = False
     for j in range(i + 1, min(i + 13, len(insns))):
         ins = insns[j]
         if ins.op in NORET or ins.op in UNCOND or ins.op in CONDBR or ins.op in CALL:
             break
-        if "f1" in reads(ins):
-            if ins.op in ("stfs", "frsp", "fctiwz"):
+        w, r = writes(ins), reads(ins)
+        if "f1" in r and not f1_dead:
+            if ins.op in SINGLE_PRECISION:
                 return {"class": "float", "use": ins.text}
             return {"class": "double", "use": ins.text}
-        if "r3" in reads(ins):
+        if "r3" in r and not r3_dead:
             if ins.op in ("cmpwi", "cmpw"):
                 return {"class": "int", "use": ins.text}
             if ins.op in ("cmplwi", "cmplw", "mtctr"):
@@ -402,7 +430,14 @@ def return_use(insns: list[Insn], i: int) -> dict:
             if "0(r3)" in ins.text or "r3)" in ins.text:
                 return {"class": "ptr", "use": ins.text}
             return {"class": "int", "use": ins.text}
-        if "f1" in writes(ins) or "r3" in writes(ins):
+        # Clobbering one return register says nothing about the other: `lis r3` between a
+        # float-returning call and its `fmadds f0,f0,f1,f0` killed the scan, so
+        # `fn_8015EFD0` looked void and `m2:fn_6_6918` carried `M2C_ERROR(unset $f1)`.
+        if "f1" in w:
+            f1_dead = True
+        if "r3" in w:
+            r3_dead = True
+        if f1_dead and r3_dead:
             break
     return {"class": "void", "use": ""}
 
@@ -838,6 +873,17 @@ def proto_text(name: str, sig: dict, ret_override: str | None = None) -> str:
 
 RET_TYPE = {"int": "s32", "ptr": "void *", "float": "f32", "double": "f64",
             "value": "s32", "void": "void", "": "void"}
+#: How much a call site's use of the result proves about the callee's return.  A site that
+#: ignores r3/f1 proves nothing, so `void` is the floor and never wins against real evidence.
+RET_RANK = {"void": 0, "": 0, "int": 1, "value": 1, "ptr": 2, "float": 3, "double": 4}
+
+#: FPU opcodes whose result operand is single precision.  `f1` read by one of these is an
+#: `f32` return; read by any other float op it is an `f64`.  The old test only accepted
+#: `stfs`/`frsp`/`fctiwz`, so `fmadds f0,f0,f1,f0` after a float-returning call classified
+#: the callee as `double` (and, before the read fix, as none at all).
+SINGLE_PRECISION = {"stfs", "frsp", "fctiwz", "fadds", "fsubs", "fmuls", "fdivs",
+                    "fmadds", "fmsubs", "fnmadds", "fnmsubs", "fres", "frsqrtes",
+                    "fsel", "ps_add", "ps_sub", "ps_mul", "ps_madd", "ps_msub"}
 
 # m2c parses its context with a small C parser that knows the primitive typedefs
 # (`u8`..`f64`) and nothing else.  A project type (`BOOL`, `Obj`, `DVDCommandBlock`,
@@ -1017,6 +1063,37 @@ def pointer_fields(insns: list[Insn]) -> set[tuple[int, int]]:
     return out
 
 
+def jump_table_targets(asm_text: str, module: str) -> set[str]:
+    """Case-target addresses of the jump tables this unit's `bctr` dispatches through.
+
+    dtk splits the table into a data unit, so the code alone cannot say where a `bctr`
+    goes.  `match.augment_with_jump_tables` already resolves each entry to the
+    `.L_<address>` label m2c needs; the same addresses are what the CFG needs to make a
+    case entry reachable.  Returns uppercase 8-digit hex, the spelling `Insn.addr` uses.
+    """
+    names = set(re.findall(r"jumptable_[0-9A-Za-z_]+", asm_text))
+    if not names:
+        return set()
+    data = M._load_data_asm(module)  # noqa: SLF001 - one implementation of the table read
+    lines = data.splitlines()
+    out: set[str] = set()
+    for name in names:
+        try:
+            start = next(i for i, line in enumerate(lines) if line.startswith(f".obj {name}"))
+        except StopIteration:
+            continue
+        for line in lines[start:]:
+            if line.startswith(".endobj"):
+                break
+            m = re.match(r"\s*\.4byte\s+(\S+)\+0x([0-9A-Fa-f]+)", line)
+            if not m:
+                continue
+            sym_m = re.match(r"fn_(?:[0-9A-Za-z]+_)?([0-9A-Fa-f]+)$", m.group(1))
+            if sym_m:
+                out.add(f"{int(sym_m.group(1), 16) + int(m.group(2), 16):08X}")
+    return out
+
+
 def recover(unit: str, relax: bool = False, own_ret_override: str | None = None) -> dict:
     """Everything the retail object says about one unit's missing type information.
 
@@ -1076,8 +1153,31 @@ def recover(unit: str, relax: bool = False, own_ret_override: str | None = None)
             # Verified parameters, but the *return* class comes from this call site: a body
             # that assigns a pointer-returning call to an integer local does not compile
             # ("illegal implicit conversion from 'int' to 'void *'"), and the register class
-            # is the only thing codegen depends on.
-            protos[name] = retune(verified[name], RET_TYPE.get(sites[0]["ret"]["class"], "s32"))
+            # is the only thing codegen depends on.  A site that ignores the result is
+            # *absence* of evidence, not evidence of `void`: taking it declared
+            # `fn_8015EFD0` void in `m2:fn_6_6918` while the next statement consumed f1,
+            # which turned the whole 12 KB body into `M2C_ERROR(unset $f1)`.
+            ret_cls = max((s["ret"]["class"] for s in sites),
+                          key=lambda k: RET_RANK.get(k, 0))
+            # Arity: a verified prototype with FEWER parameters than the registers this
+            # call site fills cannot be what the caller called - the shipped code wrote
+            # r4 (`li r4,0`) before `bl fn_8_40D0`, whose 0-parameter verified prototype
+            # came from a single linear scan of its own body.  More arguments than the
+            # prototype names is exactly the call, so the site raises the count.
+            vparams = len(re.findall(r",", verified[name].split("(", 1)[1])) + 1 \
+                if "(" in verified[name] else 0
+            shown = [s["gpr"] for s in sites if s["gpr"] >= vparams]
+            # The *smallest* site that still shows at least the verified parameters: a site
+            # that writes r5 says nothing when another site of the same callee writes only
+            # r3 and the extra register happens to hold a stale value (m2:fn_6_153D8 saw
+            # `fn_8_4DDC` with 3 GPRs + 2 FPRs from leftovers and would not compile against
+            # its verified `void fn(void *)`).
+            site_gp = min(shown) if shown else vparams
+            decl = retune(verified[name], RET_TYPE.get(ret_cls, "s32"))
+            if site_gp > vparams:
+                params = [f"s32 a{k}" for k in range(site_gp)]
+                decl = re.sub(r"\([^()]*\)", f"({', '.join(params)})", decl, count=1)
+            protos[name] = decl
             overridden.add(name)
             continue
         info = table.get(name)
@@ -1120,9 +1220,9 @@ def recover(unit: str, relax: bool = False, own_ret_override: str | None = None)
                     sig["gpr"] = gp
         # The caller decides the return *class*: a body that ignores r3 must see `void`, or
         # m2c turns the statement into `return fn(...)`, which the shipped code never does.
-        ret = sites[0]["ret"]["class"]
-        if ret == "void" and any(s["ret"]["class"] != "void" for s in sites):
-            ret = next(s["ret"]["class"] for s in sites if s["ret"]["class"] != "void")
+        # The strongest evidence among the sites wins (see RET_RANK).
+        ret = max((s["ret"]["class"] for s in sites),
+                  key=lambda k: RET_RANK.get(k, 0))
         if ret == "void" and callee_returns_value(module, name, sig):
             # The block after this call did not read r3, but m2c's whole-function dataflow
             # may still use the value (a value that survives a branch).  Declaring `void`
@@ -1181,7 +1281,7 @@ def recover(unit: str, relax: bool = False, own_ret_override: str | None = None)
     own_proto = ("" if "own" in DISABLE
                  else f"extern {own_ret} {fname}({', '.join(ptypes) or 'void'});")
 
-    unset = unset_reads(insns)
+    unset = unset_reads(insns, jump_table_targets(asm.read_text(errors="replace"), module))
     raw = structs + sorted(protos.values()) + sorted(externs.values())
     decls = [d for d in (sanitize_decl(x) if x.startswith("extern") else x for x in raw) if d]
     return {
@@ -1226,21 +1326,34 @@ UNSET_ERR = re.compile(r"M2C_ERROR\(/\*\s*Read from unset register \$(\w+)\s*\*/
 UNSUPPORTED = re.compile(r"M2C_ERROR\(/\*\s*Unsupported instruction([^*]*)\*/\)")
 
 
-def _m2c(asm: Path, ctx_paths: list[Path], gotos: bool = False) -> tuple[str, str]:
+def _m2c(asm: Path | str, ctx_paths: list[Path], gotos: bool = False) -> tuple[str, str]:
     cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax",
            "--globals", "none"]
+    # `asm` may be the retail listing or that listing with its jump-table data appended.
+    asm_src = asm if isinstance(asm, Path) else None
+    if asm_src is None:
+        tmp = WORK / "asm" / f"aug_{abs(hash(asm)):016x}.s"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(asm)
+        asm_src = tmp
     # A switch is real only when retail dispatches through the CTR; m2c
     # otherwise invents jump tables for straight if/else-if chains (measured:
     # m8:fn_11_13240, no bctr/mtctr in retail, a 19-case switch from m2c).
-    if not os.environ.get("M2C_SWITCHES"):
-        asm_text = asm.read_text(errors="replace")
+    # `M2C_NO_SWITCHES=1` forces the off mode even when the unit has a real table -
+    # m2c's shape heuristic invents one switch per dense cmp/branch chain, and a unit
+    # that already has a table (m2:fn_6_6918: retail 1 switch, m2c 97) has to be lifted
+    # without it and have the one real switch written by hand.
+    if os.environ.get("M2C_NO_SWITCHES"):
+        cmd.append("--no-switches")
+    elif not os.environ.get("M2C_SWITCHES"):
+        asm_text = asm_src.read_text(errors="replace")
         if not re.search(r"\b(?:bctr|bcctr|mtctr)\b", asm_text):
             cmd.append("--no-switches")
     for c in ctx_paths:
         cmd += ["--context", str(c)]
     if gotos:
         cmd.append("--gotos-only")
-    cmd.append(str(asm))
+    cmd.append(str(asm_src))
     proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
                           env={**os.environ, "PYTHONPATH": str(ROOT / "tools")})
     return proc.stdout, proc.stderr
@@ -1262,7 +1375,10 @@ def lift(unit: str, rec: dict | None = None, gotos: bool = False) -> dict:
     ov.parent.mkdir(parents=True, exist_ok=True)
     ov.write_text(rec["context"])
     ctx_paths = ([CTX] if CTX.is_file() else []) + [ov]
-    text, err = _m2c(asm, ctx_paths, gotos)
+    # A `switch` is only reconstructable if m2c can see the table: dtk splits it into a
+    # data unit, so the code's `mtctr` has no definition without the entries copied in.
+    input_asm = M.augment_with_jump_tables(asm.read_text(errors="replace"), rec["module"])
+    text, err = _m2c(input_asm, ctx_paths, gotos)
     if "Decompilation failure" in text or "Internal error" in text or not text.strip():
         if gotos:
             if not rec.get("relaxed"):

@@ -70,11 +70,40 @@ def classify(diffs, reloc_deltas, pct, retail_bytes, cand_bytes) -> tuple[str, s
     return "scheduling", quoted
 
 
+def mnemonic_bag(insns: list[str]) -> dict[str, int]:
+    bag: dict[str, int] = {}
+    for text in insns:
+        m = mnemonic(text)
+        if m:
+            bag[m] = bag.get(m, 0) + 1
+    return bag
+
+
+def bag_delta(retail: list[str], cand: list[str]) -> str:
+    """Which mnemonics retail has that the candidate lacks, and vice versa.
+
+    A missing `li`/`bl` is a wrong statement or a dropped call argument; a missing `lfs`
+    is a wrong operand width. It is the cheapest statement-level diagnosis available
+    without reading the disassembly, and it is stable under register renaming.
+    """
+    rb, cb = mnemonic_bag(retail), mnemonic_bag(cand)
+    missing = {k: rb[k] - cb.get(k, 0) for k in rb if rb[k] > cb.get(k, 0)}
+    extra = {k: cb[k] - rb.get(k, 0) for k in cb if cb[k] > rb.get(k, 0)}
+    parts = []
+    if missing:
+        parts.append("missing " + ",".join(f"{k}x{v}" for k, v in sorted(missing.items())))
+    if extra:
+        parts.append("extra " + ",".join(f"{k}x{v}" for k, v in sorted(extra.items())))
+    return "; ".join(parts)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-pct", type=float, default=30.0)
     ap.add_argument("--unit", default="")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--bag", action="store_true",
+                    help="also report the mnemonic multiset delta (statement-level diagnosis)")
     args = ap.parse_args(argv)
     os.environ.setdefault("SFA_NO_RECORD", "1")
 
@@ -119,6 +148,10 @@ def main(argv: list[str]) -> int:
         d = D.diff(obj, retail, 24)
         cls, detail = classify(d["first_differences"], d["relocation_deltas"],
                                sc.get("pct") or 0.0, d["retail_bytes"], d["candidate_bytes"])
+        if args.bag:
+            delta = bag_delta(D.instructions(retail), D.instructions(obj))
+            detail = (detail + " || " + delta) if detail else delta
+            cls = cls + ("+bag" if delta else "")
         out.append((module, unit, sc.get("pct") or 0.0, d["difference_count"], cls, detail,
                     res.get("compiler") or "", " ".join(res.get("flags") or []),
                     ",".join(sc.get("extra_sections") or [])))

@@ -67,7 +67,13 @@ def successors(off: int, word: int, known: dict[int, int]) -> tuple[list[int], b
     if op == 19:  # bclr / bcctr
         xo = (word >> 1) & 0x3FF
         if xo in (16, 528):  # bclr, bcctr
-            return [], False
+            # A *call* through CTR (bctrl, LK=1) returns and execution continues
+            # with the next instruction; only the non-linking form (bcctr, LK=0)
+            # leaves no fall-through. Treating bctrl like a terminator cut every
+            # straight-line tail behind an inlined virtual call out of the
+            # reachable set - that is what made m4:fn_8_2B138 look like it had
+            # 700 words of dead code.
+            return [], bool(word & 1)
     return [], True
 
 

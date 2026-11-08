@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Side-by-side .text disassembly of a candidate against the retail object.
+
+`unit_score` reports percentages and the first N diverging words; when a body is
+within a few instructions the useful view is both streams aligned word by word
+with the differing words marked, so the next edit is chosen from the real
+instruction sequence instead of a re-compile-per-guess loop.
+
+Usage:
+    python3 tools/asm_side.py m0:fn_4_1A70 scratch/work/w/cand.c [--compiler GC/1.3]
+                                    [--flags "-O4,p -sdata 0 -sdata2 0"] [--context 2]
+
+Exit status: 0 when the .text streams are identical, 1 when they differ, 2 on a
+build failure. Cheap to run and safe to run in a loop.
+"""
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import match as M  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def resolve(name: str) -> tuple[str, str]:
+    module, _, unit = name.partition(":") if ":" in name else ("main", "", name)
+    return module, unit
+
+
+def input_path(value: str) -> Path:
+    q = Path(value)
+    return (q if q.is_absolute() else ROOT / q).resolve()
+
+
+def disasm(obj: Path) -> list[tuple[int, str]]:
+    text = M.run([str(M.BIN / "powerpc-eabi-objdump"), "-d", "--no-show-raw-insn",
+                  "-j", ".text", str(obj)]).stdout
+    out: list[tuple[int, str]] = []
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        head = parts[0].strip()
+        if not head or ":" not in head:
+            continue
+        try:
+            addr = int(head.split(":")[0], 16)
+        except ValueError:
+            continue
+        insn = " ".join(parts[1].split())
+        out.append((addr, insn))
+    return out
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("unit")
+    ap.add_argument("source")
+    ap.add_argument("--compiler", default=None)
+    ap.add_argument("--flags", default=None)
+    ap.add_argument("--context", type=int, default=0,
+                    help="also print N matching words around each difference")
+    ap.add_argument("--max", type=int, default=400)
+    args = ap.parse_args(argv)
+
+    module, unit = resolve(args.unit)
+    p = M.unit_paths(module, unit)
+    src = input_path(args.source)
+    if not src.is_file():
+        print(f"no such source: {src}", file=sys.stderr)
+        return 2
+    compiler = args.compiler or "GC/1.3"
+    flags = (args.flags.split() if args.flags
+             else ["-O4,p", *M.default_flags(module)])
+    tmp = Path(tempfile.mkdtemp(prefix="asm_side_"))
+    obj = tmp / f"{unit}.o"
+    ok, log = M.build(src, obj, compiler, flags)
+    if not ok:
+        print(log[-2000:])
+        return 2
+    want = disasm(p["retail"])
+    got = disasm(obj)
+    diffs = 0
+    rows = max(len(want), len(got))
+    shown = set()
+    for i in range(rows):
+        same = (i < len(want) and i < len(got) and want[i][1] == got[i][1])
+        if not same:
+            diffs += 1
+            for j in range(max(0, i - args.context), min(rows, i + args.context + 1)):
+                shown.add(j)
+    print(f"{unit}  retail {len(want)} insns / candidate {len(got)} insns / "
+          f"{diffs} differing slots  ({compiler} {' '.join(flags)})")
+    emitted = 0
+    for i in range(rows):
+        if shown and i not in shown:
+            continue
+        if not shown and emitted >= args.max:
+            break
+        a = want[i] if i < len(want) else (0, "<none>")
+        b = got[i] if i < len(got) else (0, "<none>")
+        mark = " " if a[1] == b[1] else "!"
+        print(f"{mark} {a[0]:04X}  {a[1]:<34} | {b[1]}")
+        emitted += 1
+    shutil.rmtree(tmp, ignore_errors=True)
+    return 0 if diffs == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -65,17 +65,20 @@ def address_index(module: str) -> dict[int, str]:
     return out
 
 
-def unit_index(module: str) -> dict[str, str]:
+def unit_index(module: str, only_open: bool = False) -> dict[str, str]:
     """name -> unit, plus lowercased names, from the project database."""
     conn = sqlite3.connect(DB)
     names = {}
-    for name, in conn.execute("SELECT name FROM unit WHERE module=?", (module,)):
+    sql = "SELECT name FROM unit WHERE module=?"
+    if only_open:
+        sql += " AND status != 'matched'"
+    for name, in conn.execute(sql, (module,)):
         names[name] = name
         names[name.lower()] = name
     return names
 
 
-def repair(body: str, workdir: Path, label: str) -> Path:
+def repair(body: str, workdir: Path, label: str, module: str = "main") -> Path:
     """Write the body as a translation unit and let lift_scaffold fix what it can.
 
     Ghidra emits its own types (`undefined4`, `code *`, `uint3`) and calls to `FUN_xxxx`
@@ -87,17 +90,110 @@ def repair(body: str, workdir: Path, label: str) -> Path:
     text = ('#include "types.h"\n'
             "typedef unsigned char undefined1;\n"
             "typedef unsigned short undefined2;\n"
+            "typedef unsigned int undefined3;\n"
             "typedef unsigned int undefined4;\n"
+            "typedef unsigned int undefined5;\n"
+            "typedef unsigned int undefined6;\n"
+            "typedef unsigned int undefined7;\n"
             "typedef unsigned long long undefined8;\n"
             "typedef int int3;\n"
             "typedef unsigned int uint3;\n"
+            "typedef int code();  /* unspecified args; int keeps cast-of-call legal */\n"
+            "typedef unsigned char bool;\n"
+            "typedef unsigned char byte;\n"
+            "typedef unsigned long long u64;\n"
+            "/* Ghidra emitter builtins: x is the high part, y the low part. */\n"
+            "#define CONCAT11(x,y) ((u16)(((u16)(u8)(x) << 8) | (u8)(y)))\n"
+            "#define CONCAT12(x,y) ((u32)(((u32)(u8)(x) << 16) | (u16)(y)))\n"
+            "#define CONCAT13(x,y) ((u32)(((u32)(u8)(x) << 24) | (u32)(y)))\n"
+            "#define CONCAT21(x,y) ((u32)(((u32)(u16)(x) << 8) | (u8)(y)))\n"
+            "#define CONCAT22(x,y) ((u32)(((u32)(u16)(x) << 16) | (u16)(y)))\n"
+            "#define CONCAT31(x,y) ((u32)(((u32)(x) << 8) | (u8)(y)))\n"
+            "#define CONCAT44(x,y) ((u64)(((u64)(u32)(x) << 32) | (u32)(y)))\n"
+            "#define SUB41(x,y) ((u8)((u8)(x) - (u8)(y)))\n"
+            "#define SUB42(x,y) ((u16)((u16)(x) - (u16)(y)))\n"
+            "#define SUB84(x,y) ((u32)((u64)(x) - (u32)(y)))\n"
+            "#define CARRY4(x,y) ((u32)(((u64)(u32)(x) + (u32)(y)) >> 32) & 1)\n"
+            "#define true 1\n"
+            "#define false 0\n"
             f"{body}\n")
+    src = workdir / f"{label}.c"
+    tmp = workdir / f"{label}.pre.c"
     src.write_text(text)
+    _autodeclare(src, tmp, module, label)
+    return src
+
+
+UNDEF = re.compile(r"undefined identifier '([^']+)'")
+
+
+def _autodeclare(src: Path, tmp: Path, module: str, label: str = "", rounds: int = 20) -> None:
+    """Add `extern` declarations until mwcc stops reporting undefined identifiers.
+
+    Ghidra bodies call every callee and touch every global by name, but the body has no
+    prototypes at all. The seed names are exactly the project's symbols, so a name used as
+    `name(` is a function and anything else is an object; declaring them mechanically is
+    what turns a body that scores 0 because it does not compile into one that can be
+    measured. Without this loop only a handful of REL bodies ever built: the previous
+    repair path invoked `lift_scaffold --repair`, a switch that does not exist.
+    """
+    flags = M.with_module_flags(module, ["-O4,p"])
+    # Declare every Ghidra-named symbol the body mentions in one pass. mwcc reports one
+    # undefined identifier per compile, so a compile loop alone costs one compiler run per
+    # symbol and a medium body needs dozens; the prefix set below is exactly the names
+    # Ghidra invents for code/data it could not resolve, and it covers the vast majority.
+    body_text = src.read_text(errors="replace")
+    body_part = body_text.split("/* Ghidra emitter builtins", 1)[-1]
+    idents = set(re.findall(r"\b((?:fn_|FUN_|lbl_|DAT_|PTR_|UNK_|sub_|jumptable_|jpt_|"
+                            r"caseD_|switchD_|LAB_|thunk_)[A-Za-z0-9_]*)\b", body_part))
+    decls: list[str] = []
+    seen: set[str] = set()
+    for n in sorted(idents - {label}):
+        seen.add(n)
+        if re.search(rf"\b{re.escape(n)}\s*\(", body_part):
+            decls.append(f"extern u32 {n}();")
+        else:
+            decls.append(f"extern u32 {n};")
+    if decls:
+        marker = "/* Ghidra emitter builtins"
+        src.write_text(body_text.replace(marker, "\n".join(decls) + "\n" + marker, 1))
+    obj = tmp.with_suffix(".o")
+    for _ in range(rounds):
+        ok, log = M.build(src, obj, "GC/1.3", flags)
+        if ok:
+            break
+        names = [n for n in dict.fromkeys(UNDEF.findall(log)) if n not in seen]
+        if not names:
+            break
+        add = []
+        for n in names:
+            seen.add(n)
+            if re.search(rf"\b{re.escape(n)}\s*\(", src.read_text(errors="replace")):
+                add.append(f"extern u32 {n}();")
+            else:
+                add.append(f"extern u32 {n};")
+        if not add:
+            break
+        decls.extend(add)
+        text = src.read_text(errors="replace")
+        marker = "/* Ghidra emitter builtins"
+        text = text.replace(marker, "\n".join(decls) + "\n" + marker, 1)
+        src.write_text(text)
+    # Anything left (casts, conversions, pointer arithmetic on the new externs) is the
+    # diagnostic-class repair lift_scaffold already owns. Only keep its output when it is
+    # still a translation unit: an empty repair result is worse than none.
     scaffold = ROOT / "tools" / "lift_scaffold.py"
     if scaffold.is_file():
-        subprocess.run([sys.executable, str(scaffold), "--repair", str(src)],
-                       cwd=ROOT, capture_output=True, check=False)
-    return src
+        out = tmp.parent / (tmp.stem + "_scaffold")
+        out.mkdir(parents=True, exist_ok=True)
+        subprocess.run([sys.executable, str(scaffold), "--src", str(src), "--out", str(out),
+                        "--compiler", "GC/1.3"] + [f"--flag={f}" for f in flags]
+                       + ["--rounds", "4"], cwd=ROOT, capture_output=True, check=False)
+        fixed = out / src.name
+        if fixed.is_file():
+            cand = fixed.read_text(errors="replace")
+            if "{" in cand.split("/* Ghidra emitter builtins", 1)[-1] and len(cand) > 400:
+                src.write_text(cand)
 
 
 def score_one(job) -> dict:
@@ -134,10 +230,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--manifest", default="")
+    ap.add_argument("--only-open", action="store_true",
+                    help="skip units the database already has as matched")
     a = ap.parse_args(argv)
     text = Path(a.c).read_text(errors="replace")
     funcs = split_functions(text)
-    index = unit_index(a.module)
+    index = unit_index(a.module, a.only_open)
     by_addr = address_index(a.module) if a.by_address else {}
     workdir = Path(a.out)
     workdir.mkdir(parents=True, exist_ok=True)
@@ -152,7 +250,7 @@ def main(argv: list[str]) -> int:
         if not unit:
             continue
         matched += 1
-        src = repair(f["body"], workdir, unit)
+        src = repair(f["body"], workdir, unit, a.module)
         jobs.append((a.module, f"{a.module}:{unit}", src, workdir))
     if a.limit:
         jobs = jobs[: a.limit]

@@ -368,9 +368,15 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         named = _externs_named_in(Path(source).read_text(errors="replace"))
         ctx = _cross_ctx(module)
         defined_here = M.defined_symbols(Path(out["obj"]))
+        # A registered post step may rename an alias onto a real symbol
+        # (`objcopy --redefine-sym A=B`, the fn_13_16C8 folded-addend pattern). The object no
+        # longer names A and the relocation lands on B, which cross_unit_diff already proved
+        # resolves; flagging A would reject a source whose address IS in the tree.
+        import re as _re  # noqa: PLC0415
+        renamed = {m.group(1) for m in _re.finditer(r"--redefine-sym\s+(\w+)=\w+", post or "")}
         unknown = sorted(n for n in named
                          if n not in ctx["declared"] and n not in ctx["split"]
-                         and n not in defined_here and n != stem)
+                         and n not in defined_here and n != stem and n not in renamed)
         if unknown:
             diff.append("the source names " + ", ".join(unknown[:4])
                         + ", which nothing in the tree defines")

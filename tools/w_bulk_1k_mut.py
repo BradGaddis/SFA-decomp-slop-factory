@@ -91,7 +91,35 @@ def score_variant(job: dict) -> dict:
                first_diff=sc.get("first_diff", -1),
                compiler=res.get("compiler") or job["compiler"],
                flags=" ".join(res.get("flags") or []))
+    out["bag_missing"], out["bag_extra"] = bag_delta(job, res)
+    out["bag_dist"] = sum(out["bag_missing"].values()) + sum(out["bag_extra"].values())
     return out
+
+
+def bag_delta(job: dict, res: dict) -> tuple[dict, dict]:
+    """Instruction-multiset delta, retail minus candidate.
+
+    Positional percentage is not an objective once a body is missing an instruction: every
+    correct insertion shifts the rest and lowers the score. The multiset is stable under
+    insertion and under register renaming, so it is what authoring climbs.
+    """
+    import insn_diff as D  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+    from pathlib import Path
+
+    retail = M.unit_paths(job["module"], job["unit"])["retail"]
+    rb: dict[str, int] = {}
+    cb: dict[str, int] = {}
+    for text in D.instructions(retail):
+        m = text.split()[0] if text.split() else ""
+        if m:
+            rb[m] = rb.get(m, 0) + 1
+    for text in D.instructions(Path(res["obj"])):
+        m = text.split()[0] if text.split() else ""
+        if m:
+            cb[m] = cb.get(m, 0) + 1
+    return ({k: rb[k] - cb.get(k, 0) for k in rb if rb[k] > cb.get(k, 0)},
+            {k: cb[k] - rb.get(k, 0) for k in cb if cb[k] > rb.get(k, 0)})
 
 
 def main(argv: list[str]) -> int:
@@ -135,18 +163,28 @@ def main(argv: list[str]) -> int:
             rows.append(r)
     con = sqlite3.connect(DB, timeout=60)
     con.executescript(SCHEMA)
+    con.execute("create table if not exists w_bulk_1k_bag (module text, unit text, variant text, "
+                "dist int, missing text, extra text, pct real, ts real, "
+                "primary key (module, unit, variant))")
     for r in rows:
         con.execute("insert or replace into w_bulk_1k_var values "
                     "(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (r["module"], r["unit"], r["name"], r.get("src", ""), r["text_size"],
                      r["pct"], r["ok"], r["reloc"], r["extra"], r["first_diff"],
                      r["compiler"], r["flags"], r["note"], time.time()))
+        con.execute("insert or replace into w_bulk_1k_bag values (?,?,?,?,?,?,?,?)",
+                    (r["module"], r["unit"], r["name"], r.get("bag_dist", -1),
+                     ",".join(f"{k}x{v}" for k, v in sorted(r.get("bag_missing", {}).items())),
+                     ",".join(f"{k}x{v}" for k, v in sorted(r.get("bag_extra", {}).items())),
+                     r["pct"], time.time()))
     con.commit()
-    rows.sort(key=lambda r: (-r["ok"], -r["pct"], len(r["extra"])))
+    rows.sort(key=lambda r: (r.get("bag_dist", 999), -r["ok"], -r["pct"]))
     for r in rows:
-        flag = "EXACT" if r["ok"] else ("ok " if r["pct"] >= 100 else "   ")
-        print(f"  {flag} {r['name']:<34} {r['pct']:6.2f}%  reloc={r['reloc']} "
-              f"extra={r['extra'] or '-'} diff@{r['first_diff']}  {r['note']}")
+        flag = "EXACT" if r["ok"] else "     "
+        miss = ",".join(f"{k}x{v}" for k, v in sorted(r.get("bag_missing", {}).items())) or "-"
+        extra = ",".join(f"{k}x{v}" for k, v in sorted(r.get("bag_extra", {}).items())) or "-"
+        print(f"  {flag} {r['name']:<34} bag={r.get('bag_dist', -1):3d}  miss[{miss}] "
+              f"extra[{extra}]  pct={r['pct']:6.2f} reloc={r['reloc']}  {r['note']}")
     con.close()
     return 0 if any(r["ok"] for r in rows) else 2
 
