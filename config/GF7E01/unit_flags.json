@@ -20407,6 +20407,13 @@
  "main:tu_801D9CFC": [
   "-O4,p"
  ],
+ "main:tu_c15": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -23473,8 +23480,9 @@
   "-Isrc"
  ],
  "tu_c15": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p",
+  "-opt",
+  "nocse"
  ],
  "tu_c16": [
   "-O4,p"
