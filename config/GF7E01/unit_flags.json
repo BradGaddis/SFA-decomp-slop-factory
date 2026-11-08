@@ -23877,5 +23877,17 @@
   "off",
   "-opt",
   "nocse"
+ ],
+ "fn_8_327DC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
  ]
 }
