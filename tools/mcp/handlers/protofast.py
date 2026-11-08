@@ -421,8 +421,14 @@ _FIXER_NOTES = {
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
+    "del_dup_const": "delete redundant `li`/`lis` constant loads whose constant is still "
+                     "live in another register, gated on the rest of the chain reproducing "
+                     "retail",
     "ins_word": "insert ONE OR TWO words retail has and the candidate lacks (plus the folded "
                 "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
+    "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
+                   "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
+                   "remaining colouring/scheduling to retail",
     "sched_swap": "swap adjacent independent instructions into retail's order (refuses any pair "
                   "that does not reproduce retail exactly)",
     "slot_perm": "permute r1 stack-slot displacements (lwz/stw/addi/...) onto retail's slots, "
@@ -455,7 +461,8 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
-    "missing-word": ["ins_word"],
+    "missing-word": ["ins_word", "addr_unfold"],
+    "extra-word": ["del_dup_const", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": [],
@@ -548,7 +555,9 @@ FIXERS: dict[str, tuple[str, str]] = {
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
+    "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
     "ins_word": ("w_ins_word_fix.py", "cr"),
+    "addr_unfold": ("w_addr_unfold.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
@@ -564,7 +573,9 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr",
-                   "zero_copy", "del_word", "ins_word", "sched_swap", "mul2", "fuse_split",
+                   "zero_copy", "del_word", "del_dup_const", "ins_word", "addr_unfold",
+                   "sched_swap", "mul2",
+                   "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
                    "slot_perm", "local_sym_alias", "reg_split"]
