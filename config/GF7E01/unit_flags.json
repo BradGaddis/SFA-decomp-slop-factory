@@ -1970,7 +1970,8 @@
  ],
  "auto_fn_8001D83C_text": [
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-O4,s"
  ],
  "auto_fn_8001D904_text": [
   "-Cpp_exceptions",
@@ -3141,7 +3142,10 @@
  ],
  "auto_fn_80042B3C_text": [
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-O4,p",
+  "-opt",
+  "speed,level=2"
  ],
  "auto_fn_80042BB4_text": [
   "-Cpp_exceptions",
@@ -10454,6 +10458,11 @@
  "fn_8017DB2C": [
   "-O4,p"
  ],
+ "fn_8017DFF0": [
+  "-O4,p",
+  "-proc",
+  "603"
+ ],
  "fn_8017ED98": [
   "-O4,p"
  ],
@@ -10512,6 +10521,9 @@
   "-lang=c"
  ],
  "fn_8018095C": [
+  "-O4,p"
+ ],
+ "fn_80180B28": [
   "-O4,p"
  ],
  "fn_80180BF4": [
@@ -10844,6 +10856,9 @@
   "-opt",
   "nopropagation"
  ],
+ "fn_80189ADC": [
+  "-O4"
+ ],
  "fn_80189FBC": [
   "-O4,p"
  ],
@@ -11048,6 +11063,11 @@
  ],
  "fn_801A4614": [
   "-O4,p"
+ ],
+ "fn_801A482C": [
+  "-O4,p",
+  "-opt",
+  "speed,level=2"
  ],
  "fn_801A48D4": [
   "-O4,p"
@@ -11325,6 +11345,12 @@
   "-O4,p"
  ],
  "fn_801D9D84": [
+  "-O4,p"
+ ],
+ "fn_801D9F38": [
+  "-O4,p"
+ ],
+ "fn_801D9FBC": [
   "-O4,p"
  ],
  "fn_801DA490": [
@@ -18407,6 +18433,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8001D83C_text": [
+  "-Cpp_exceptions",
+  "on",
+  "-O4,s"
+ ],
  "main:auto_fn_8001D968_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -18477,6 +18508,13 @@
   "speed,level=1",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80042B3C_text": [
+  "-Cpp_exceptions",
+  "on",
+  "-O4,p",
+  "-opt",
+  "speed,level=2"
  ],
  "main:auto_fn_80043BBC_text": [
   "-Cpp_exceptions",
@@ -19772,12 +19810,20 @@
  "main:fn_8017DB2C": [
   "-O4,p"
  ],
+ "main:fn_8017DFF0": [
+  "-O4,p",
+  "-proc",
+  "603"
+ ],
  "main:fn_8017F968": [
   "-O4,p",
   "-Cpp_exceptions",
   "off"
  ],
  "main:fn_8018095C": [
+  "-O4,p"
+ ],
+ "main:fn_80180B28": [
   "-O4,p"
  ],
  "main:fn_80180BF4": [
@@ -19797,6 +19843,9 @@
  ],
  "main:fn_80189314": [
   "-O4,p"
+ ],
+ "main:fn_80189ADC": [
+  "-O4"
  ],
  "main:fn_80189FBC": [
   "-O4,p"
@@ -19928,6 +19977,11 @@
  ],
  "main:fn_801A3164": [
   "-O4,p"
+ ],
+ "main:fn_801A482C": [
+  "-O4,p",
+  "-opt",
+  "speed,level=2"
  ],
  "main:fn_801A48D4": [
   "-O4,p"
@@ -20077,6 +20131,12 @@
   "-O4,p"
  ],
  "main:fn_801D9D84": [
+  "-O4,p"
+ ],
+ "main:fn_801D9F38": [
+  "-O4,p"
+ ],
+ "main:fn_801D9FBC": [
   "-O4,p"
  ],
  "main:fn_801DA490": [
