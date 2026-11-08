@@ -11636,6 +11636,18 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_8_28C34": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
  "fn_8_2C684": [
   "-O4,p",
   "-sdata",
@@ -14873,6 +14885,13 @@
  ],
  "m4:fn_8_4E54": [
   "-O4,p"
+ ],
+ "m4:fn_8_4E5C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m4:fn_8_4E864": [
   "-O4,p",
@@ -23945,16 +23964,11 @@
   "-i",
   "src/sdk/os"
  ],
- "fn_8_28C34": [
+ "fn_8_4E5C": [
   "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off",
-  "-opt",
-  "nocommonsubs"
+  "0"
  ]
 }
