@@ -19900,7 +19900,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "nopropagation,nocommonsubs"
  ],
  "mb01a:fn_14_3C4": [
   "-O4,p"
