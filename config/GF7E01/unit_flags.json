@@ -8641,6 +8641,33 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_19_A44": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_20_A44": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_21_A44": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_8001E258": [
   "-O4,p"
  ],
@@ -12427,6 +12454,13 @@
  "m2:auto_05_00000000_bss": [
   "-O4,p",
   "-sdata",
+  "0"
+ ],
+ "m2:fn_6_124E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
   "0"
  ],
  "m2:fn_6_12A04": [
@@ -16799,6 +16833,13 @@
   "-O4,p",
   "-opt",
   "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "m8:fn_11_32660": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
@@ -22671,6 +22712,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg0:fn_19_A44": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:gap_00_00006034_text": [
   "-O4,s",
   "-use_lmw_stmw",
@@ -23273,6 +23323,15 @@
   "off"
  ],
  "mbg1:fn_20_9A8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg1:fn_20_A44": [
   "-O4,p",
   "-sdata",
   "0",
@@ -23885,6 +23944,15 @@
   "off"
  ],
  "mbg2:fn_21_9A8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg2:fn_21_A44": [
   "-O4,p",
   "-sdata",
   "0",
