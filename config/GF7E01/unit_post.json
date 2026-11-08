@@ -318,6 +318,8 @@
  "m8:fn_11_1D38": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_1D38.o",
  "m8:fn_11_1E64": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_1E64.o",
  "m8:fn_11_2B458": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_2B458.o build/GF7E01/m8/obj/fn_11_2B458.o",
+ "m8:fn_11_2BF4C": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_2BF4C.o build/GF7E01/m8/obj/fn_11_2BF4C.o --cmp-zero-any-reg",
+ "m8:fn_11_3846C": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_3846C.o build/GF7E01/m8/obj/fn_11_3846C.o --cmp-zero-any-reg",
  "m8:fn_11_38F14": "$python tools/pool_sym.py build/GF7E01/m8/src/fn_11_38F14.o",
  "m8:fn_11_392C0": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_392C0.o build/GF7E01/m8/obj/fn_11_392C0.o",
  "m8:fn_11_3C04C": "$python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_3C04C.o build/GF7E01/m8/obj/fn_11_3C04C.o",
