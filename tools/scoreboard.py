@@ -7,18 +7,11 @@ A rate is only meaningful against a defined measure, so this fixes three:
     data%    matched .data+.rodata+.sdata bytes / total  (the secondary)
     units    matched units / total units                 (the count, for sanity)
 
-Every reading is stored in `progress`; the rate is computed over trailing
-wall-clock windows (15 min, 1 h, 6 h, 24 h, all) and reported in both bytes and
-percentage points per hour.
-
-There is deliberately no "session" concept. A session was derived from gaps
-between samples, so it could not be measured, only inferred - two people working
-an hour apart were "one session", and a single long day was "one session" too.
-The target is now the same intent in measurable units: TARGET_PCT of the
-remaining unmatched text per TARGET_HOURS of wall clock.
+Every reading is stored in `progress`. The dashboard reports what is matched now;
+it deliberately carries no burn-down forecast or rate-versus-target projection.
 
     python3 tools/scoreboard.py --sample "installed CARD DoMount"
-    python3 tools/scoreboard.py                 # dashboard + rate vs target
+    python3 tools/scoreboard.py                 # dashboard
     python3 tools/scoreboard.py --history 20    # last N readings
 """
 from __future__ import annotations
@@ -35,12 +28,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 import db  # noqa: E402
 
 DB = ROOT / "scratch" / "data" / "project.db"
-# The target, in wall-clock units: TARGET_PCT percent of the text that was still unmatched
-# at the start of the period, per TARGET_HOURS hours. It is a *rate*, so it can be compared
-# against any trailing window and cannot be gamed by taking samples more often.
-TARGET_PCT = 1.0        # percent of the remaining unmatched text
-TARGET_HOURS = 8.0      # per this many hours of wall clock
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS progress (
     ts        REAL NOT NULL,
@@ -183,34 +170,11 @@ def dashboard(conn: sqlite3.Connection) -> int:
         print("(one reading so far - take another with --sample to start measuring)")
         return 0
 
-    # Rate over trailing wall-clock windows. No session grouping: a window is measured,
-    # not inferred, and every reader sees the same definition.
-    tgt = target_rate(conn)
-    print(f"\ntarget: {tgt['label']} = {tgt['bytes_per_hour']:,.0f} B/h "
-          f"({tgt['pct_per_hour']:.3f} pts/h)")
-    print(f"{'window':>8} {'samples':>7} {'hours':>7} {'gained':>10} {'B/h':>9} {'pts/h':>8}  vs target")
-    best = 0.0
-    for label, mins in (("15 min", 15), ("1 h", 60), ("6 h", 360), ("24 h", 1440), ("all", 1e9)):
-        r = rate(conn, mins)
-        if r is None:
-            print(f"{label:>8} {'-':>7} {'-':>7} {'-':>10} {'-':>9} {'-':>8}  (needs 2 readings)")
-            continue
-        best = max(best, r["bytes_per_hour"])
-        ratio = (r["bytes_per_hour"] / tgt["bytes_per_hour"]
-                 if tgt["bytes_per_hour"] else 0.0)
-        verdict = "at target" if ratio >= 1.0 else f"{ratio:.0%} of target"
-        # `gained` is how many bytes were ADDED in the window, not how much of the project is
-        # complete; the header says so because the old "all 13.51%" read like a completion figure.
-        print(f"{label:>8} {r['samples']:>7} {r['hours']:>7.1f} "
-              f"{r['gained_bytes']:+10,} {r['bytes_per_hour']:>9,.0f} "
-              f"{r['pct_per_hour']:>8.3f}  {verdict}")
+    # Rate projections were removed deliberately: the scoreboard reports what is matched,
+    # not a burn-down forecast. `--sample` still records progress for the history.
     print(f"\nCOMPLETE: {m['code_pct']:.2f}% of .text "
           f"({m['code_bytes']:,} / {m['total_code']:,} B), "
           f"{m['unit_pct']:.2f}% of units ({m['matched_units']} / {m['total_units']})")
-    remaining = tgt["remaining_bytes"]
-    if best > 0:
-        print(f"remaining {remaining:,} B - at the best sustained rate "
-              f"({best:,.0f} B/h) that is {remaining / best:,.1f} h of work")
 
     # Where the next point of progress actually is: the largest unmatched units.
     print("\nlargest unmatched units (next point of progress):")
