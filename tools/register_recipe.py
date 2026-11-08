@@ -92,7 +92,13 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
     if compiler:
         mw = _load("unit_mw.json")
         mw[unit] = compiler
-        if module != "main":
+        # configure.py reads a main unit's recipe by *stem* and a module unit's by
+        # `module:stem` (see install_units.stage). Writing only `main:fn_X` sets a key
+        # nothing reads, so the verified recipe silently falls back to the default at
+        # build time. Write both spellings for a main unit.
+        if module == "main":
+            mw[name] = compiler
+        else:
             mw.setdefault(name, compiler)
         _save("unit_mw.json", mw)
         changed.append(f"mw={compiler}")
@@ -100,14 +106,18 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
         fl = _load("unit_flags.json")
         clean = _normalise([str(f) for f in flags])
         fl[unit] = clean
-        if module != "main":
+        if module == "main":
+            fl[name] = clean
+        else:
             fl.setdefault(name, clean)
         _save("unit_flags.json", fl)
         changed.append(f"flags={len(clean)} tokens")
     if post is not None:
         po = _load("unit_post.json")
         po[unit] = post
-        if module != "main":
+        if module == "main":
+            po[name] = post
+        else:
             po.setdefault(name, post)
         _save("unit_post.json", po)
         changed.append("post")
@@ -119,11 +129,16 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
         # the displaced keys in the result so the caller knows what was dropped (the drain
         # reverts uncommitted registrations anyway).
         displaced: dict[str, list[str]] = {}
+        stem = unit.rpartition(":")[2] or unit
         for name, mine in (("unit_mw.json", compiler), ("unit_flags.json", flags),
                            ("unit_post.json", post)):
             if mine is None:
                 continue
-            held = _write_scoped(name, unit, name)
+            # `stem` is the unit's bare name, so a main unit keeps BOTH spellings the build
+            # readers use (`fn_X` for configure.py, `main:fn_X` for the manifest/audit path).
+            # Passing the file name here dropped the bare key and silently reverted a main
+            # unit's registered post at commit time.
+            held = _write_scoped(name, unit, stem)
             if held:
                 displaced[name] = held
         msg = f"register recipe {unit}: {', '.join(changed)}"

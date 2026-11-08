@@ -93,6 +93,13 @@ def main(argv: list[str]) -> int:
     # the register pass below recolours rX->rY. Gate it to manifest posts where
     # the compare is dead or feeds an EQ/NE branch; ordered compares are unsafe.
     cmp_zero_any = "--cmp-zero-any-reg" in argv
+    # Opt-in: a word's relocation identity is (type, count), not (type, symbol name).
+    # Needed when a pure register permutation swaps two externally named operands, which
+    # leaves each word pointing at the other's symbol until the retarget pass below runs
+    # (m8:fn_11_EFDC, main:fn_8018A034, main:fn_801E4264, auto_fn_80058660_text,
+    # auto_fn_800F8840_text). Default keeps the stricter symbol-keyed identity that
+    # closed m4:fn_8_49698.
+    allow_symbol_swap = "--allow-symbol-swap" in argv
     cand_path, retail_path = Path(argv[0]), Path(argv[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")
@@ -132,6 +139,14 @@ def main(argv: list[str]) -> int:
     rnames = [s["name"] for s in retail.symbols()]
 
     def _relkey(relocs, names, k):
+        if allow_symbol_swap:
+            # A pure register permutation can put two *different* symbols on the swapped
+            # words (m8:fn_11_EFDC swaps lbl_11_rodata_AC0 and lbl_11_data_1040 between r4
+            # and r5). The symbol is not part of the word's identity there - the direct path
+            # takes retail's register field and the retarget pass below moves the symbol.
+            # Only the count and type of relocations must agree, so a word that carries a
+            # relocation retail does not (the m4:fn_8_49698 bug) still refuses.
+            return tuple(sorted(r["type"] for r in relocs if r["offset"] // 4 == k))
         return tuple(sorted((r["type"], names[r["sym"]] if r["sym"] < len(names) else "")
                             for r in relocs if r["offset"] // 4 == k))
 
@@ -188,9 +203,6 @@ def main(argv: list[str]) -> int:
         # also push the true window one word past the first multiset match (the same unit's LO
         # 1778 sits two words later in retail), so a mask-matching window is only accepted once
         # every word pairs.
-        def _relkey(relocs, names, k):
-            return tuple(sorted((r["type"], names[r["sym"]] if r["sym"] < len(names) else "")
-                                for r in relocs if r["offset"] // 4 == k))
         def _tkey(word, idx, ws, mode):
             """Branch identity for window pairing.
 
