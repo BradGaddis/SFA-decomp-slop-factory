@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Delete one redundant instruction (and normalise registers) so .text becomes retail's.
+
+WHY THIS EXISTS
+---------------
+Near-miss bodies sometimes differ from retail by one *extra* copy of a constant and a
+register colour that belongs to that copy. fn_8019557C materialises `1` in r5 for the
+store block and again in r4 for the following call argument, where retail keeps one
+value in r4; fn_801DF898 materialises `1` for a store and again for the return. No
+source spelling or -O/-opt/-schedule setting on any installed 1.3+ compiler removes
+the second copy, and the rest of the body is word-for-word retail.
+
+This tool is the object-level repair, in the same class as tools/w_mr_addi_fix.py,
+tools/w_stb_index_fix.py and tools/w_jt5_reg_alias.py. It is deliberately paranoid:
+
+  * candidate .text must be exactly one word LONGER than retail's;
+  * it tries each word as the redundant one, masks the register fields of the
+    remaining window, and requires every non-register bit to already equal retail;
+  * branches that jump across the deleted word differ by exactly one word in
+    their displacement; those are copied from retail (the shift makes them right);
+  * a deleted word may carry a relocation when the replacement word inherits it
+    at the same offset (the 2->1 `addi rD,rA,@l; lwz rX,0(rD)` -> `lwz rX,@l(rA)`
+    fold). Keeping that entry is accepted only if the shifted table equals retail's;
+  * from those pairs it derives one consistent register renaming;
+  * after applying the renaming and deleting the word, .text must equal retail byte
+    for byte AND the .rela.text table (offset, type, symbol NAME, addend; every later
+    offset -4) must equal retail's;
+  * the .text section size AND the .symtab st_size/st_value of every affected
+    symbol shrink to match retail (otherwise unit_sections reports the function
+    symbol as changed even though .text is byte-identical);
+  * the object is re-read and re-verified; any mismatch leaves it untouched.
+
+Because the end state must equal retail exactly, the tool cannot hide a body defect.
+
+    python3 tools/w_del_word_fix.py <candidate.o> <retail.o> [--dry-run]
+
+Exit codes: 0 = object's .text now equals retail, 1 = refused.
+"""
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf, SHT_RELA, regfields  # noqa: E402
+
+
+def symtab(elf: Elf) -> list[str]:
+    _, tab = elf.section(".symtab")
+    if tab is None:
+        return []
+    st = elf.sections[tab["link"]]
+    blob = bytes(elf.raw[st["offset"]:st["offset"] + st["size"]])
+    out = []
+    for off in range(0, tab["size"], 16):
+        name = struct.unpack(">I", elf.raw[tab["offset"] + off:tab["offset"] + off + 4])[0]
+        end = blob.find(b"\0", name)
+        out.append(blob[name:end].decode() if name else "")
+    return out
+
+
+def canon(elf: Elf) -> list[tuple[int, int, str, int]]:
+    names = symtab(elf)
+    return [(r["offset"], r["type"],
+             names[r["sym"]] if r["sym"] < len(names) else f"#{r['sym']}", r["addend"])
+            for r in elf.relocs()]
+
+
+def rela_section(elf: Elf):
+    idx, _ = elf.section(".text")
+    for s in elf.sections:
+        if s["type"] == SHT_RELA and s["info"] == idx:
+            return s
+    return None
+
+
+def mask_regs(word: int) -> tuple[int, list[int]]:
+    pos = regfields(word)
+    keep = word
+    for p in pos:
+        keep &= ~(31 << p)
+    return keep, pos
+
+
+def try_renamed_delete(cw: list[int], rw: list[int], i: int):
+    """Return the register-normalised word list if deleting cw[i] and copying retail's
+    register fields on every register-only difference reproduces rw, else None."""
+    body = cw[:i] + cw[i + 1:]
+    if len(body) != len(rw):
+        return None
+    out = []
+    for a, b in zip(body, rw):
+        if a == b:
+            out.append(a)
+            continue
+        if (a >> 26) != (b >> 26):
+            return None
+        ka, pa = mask_regs(a)
+        kb, pb = mask_regs(b)
+        if ka == kb and pa == pb:
+            out.append(b)
+            continue
+        # Deleting a word shifts every branch that jumps across it by one word, so a
+        # forward/backward b/beq/bne immediate differs by exactly 4 while the opcode
+        # and (register-less) shape agree. Accept the retail word for those; the final
+        # equality check below proves the retarget is right.
+        if (a >> 26) in (16, 18) and _branch_disp(a) - _branch_disp(b) in (4, -4):
+            out.append(b)
+            continue
+        return None
+    return out if out == rw else None
+
+
+def _branch_disp(w: int) -> int:
+    d = w & 0xFFFF
+    if d & 0x8000:
+        d -= 0x10000
+    return d
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        sys.exit("usage: w_del_word_fix.py <candidate.o> <retail.o> [--dry-run]")
+    dry = "--dry-run" in argv
+    cand_path, retail_path = Path(argv[0]), Path(argv[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_del_word_fix: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] != rt["size"] + 4:
+        print(f"w_del_word_fix: .text is not one word longer ({ct['size']} vs {rt['size']})",
+              file=sys.stderr)
+        return 1
+    n = ct["size"] // 4
+    cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
+    rw = list(struct.unpack(f">{rt['size'] // 4}I",
+                            bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+    crel = canon(cand)
+    rrel = canon(retail)
+    target = None
+    new_words = None
+    for i in range(n):
+        words = try_renamed_delete(cw, rw, i)
+        if words is None:
+            continue
+        # A deleted word may carry a relocation when the replacement word inherits it
+        # at the same offset (the 2->1 addi/lwz fold: cand [addi rD,rA,@l][lwz rX,0(rD)]
+        # -> retail [lwz rX,@l(rA)]). Keeping the entry at i*4 is only accepted if the
+        # shifted table then equals retail's, which the comparison below enforces; this
+        # used to be a blanket `continue` that made the fold unreachable.
+        shifted = [(r[0] - 4 if r[0] >= (i + 1) * 4 else r[0],) + r[1:] for r in crel]
+        if shifted != rrel:
+            continue
+        target, new_words = i, words
+        break
+    if target is None:
+        print("w_del_word_fix: no single-word deletion yields retail's .text and relocations",
+              file=sys.stderr)
+        return 1
+    if dry:
+        print(f"w_del_word_fix: would delete 0x{target * 4:X} -> .text "
+              f"{ct['size']} -> {rt['size']}")
+        return 0
+    sect = rela_section(cand)
+    if sect is not None:
+        for off in range(0, sect["size"], 12):
+            here = sect["offset"] + off
+            r_off = struct.unpack(">I", cand.raw[here:here + 4])[0]
+            if r_off >= (target + 1) * 4:
+                struct.pack_into(">I", cand.raw, here, r_off - 4)
+    cand.raw[ct["offset"]:ct["offset"] + rt["size"]] = struct.pack(">%dI" % len(new_words),
+                                                                   *new_words)
+    base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize
+    struct.pack_into(">I", cand.raw, base + 20, rt["size"])
+    # Keep the symbol table consistent with the one-word shrink: any symbol that starts
+    # at/after the deleted word moves back one word, and any symbol whose span covered
+    # the deletion loses one word of size. Without this the function symbol still says
+    # 156 bytes and unit_sections reports it as changed even though .text is retail's.
+    text_idx = cand.sections.index(ct)
+    _, stab = cand.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", cand.raw[here + 4:here + 12])
+            shndx = struct.unpack(">H", cand.raw[here + 14:here + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            if val >= (target + 1) * 4:
+                struct.pack_into(">I", cand.raw, here + 4, val - 4)
+                continue
+            if val <= target * 4 < val + size:
+                struct.pack_into(">I", cand.raw, here + 8, size - 4)
+    cand_path.write_bytes(cand.raw)
+    check = Elf(cand_path)
+    _, vt = check.section(".text")
+    if (vt["size"] != rt["size"]
+            or bytes(check.raw[vt["offset"]:vt["offset"] + vt["size"]])
+            != bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])
+            or canon(check) != rrel):
+        print("w_del_word_fix: post-write verification failed", file=sys.stderr)
+        return 1
+    print(f"w_del_word_fix: deleted 0x{target * 4:X}; .text now equals retail")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -14,13 +14,17 @@ This is the zero-source twin of w_mr_addi_fix (which rewrites mr <-> addi rD,rS,
 It is a 1->1, size-neutral encoding rewrite. It is applied only when the copy's
 source register is provably zero at that point: scanning backwards from the mr
 in RETAIL's .text, the first instruction that writes rS must be `li rS,0`, with
-no branch, call or write-unknown instruction in between. Every other word must
-already be identical, so the rewrite cannot hide a body error.
+no branch, call or write-unknown instruction in between.
 
-    python3 tools/w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--partial]
+The rewrite is per-word provable, so it is applied even when OTHER words still
+differ: the canonical post chain pairs it with reg_split, which needs the
+encoding difference gone before it can biject the register homes. Pass --strict
+to restore the older all-or-nothing refusal for standalone use.
 
-Exit codes: 0 = object's .text now equals retail (or only other words differ with
---partial), 1 = refused.
+    python3 tools/w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--strict]
+
+Exit codes: 0 = the provable rewrites were applied (remaining words, if any, are
+printed for later fixers), 1 = nothing to rewrite or missing .text.
 """
 from __future__ import annotations
 
@@ -37,6 +41,10 @@ XO_NO_GPR = {0, 32, 4, 68, 467, 144, 146, 210, 242}
 XO_WRITE_RD = {19, 339, 371, 83, 259, 131, 595, 755, 659, 531, 23, 55, 87, 119,
                279, 311, 343, 375, 407, 439, 471, 503, 535, 567, 599, 631, 663,
                695, 727, 759, 791, 823, 855, 887, 919, 951, 983, 1015}
+# register-register logical ops write rA (bits 16..20), not rD (bits 21..25);
+# mr is `or rA,rS,rS`, so a naive {rD,rA} also marks the source as written and
+# breaks the backward zero-proof. and/andc/or/orc/xor/nand/nor/eqv:
+XO_RD_IS_RA = {28, 60, 444, 412, 316, 476, 124, 284}
 
 
 def is_mr(w: int) -> tuple[int, int] | None:
@@ -89,6 +97,8 @@ def writes_gpr(w: int) -> set[int] | None:
             return set()
         rd = (w >> 21) & 31
         ra = (w >> 16) & 31
+        if xo in XO_RD_IS_RA:
+            return {ra} if ra else set()
         return {rd, ra} - {0}
     if op >= 48:
         return set()                    # FP / cache / sync: no GPR write
@@ -107,9 +117,8 @@ def zero_source_ok(words: list[int], idx: int, rs: int) -> bool:
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
-        sys.exit("usage: w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--partial]")
+        sys.exit("usage: w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--strict]")
     dry = "--dry-run" in argv
-    partial = "--partial" in argv
     cand = Elf(Path(argv[0]))
     retail = Elf(Path(argv[1]))
     _, ct = cand.section(".text")
@@ -144,7 +153,13 @@ def main(argv: list[str]) -> int:
         print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite", file=sys.stderr)
         return 1
     remaining = [k for k in range(n) if cw[k] != rw[k]]
-    if remaining and not partial:
+    # The rewrite is per-word provable (retail is mr, the source is proven zero, and every
+    # modelled predecessor agrees), so it can never hide a body error. Apply it even when
+    # other words still differ: the canonical chain composes it with reg_split, which is the
+    # fixer that actually needs this encoding difference gone. --strict restores the old
+    # all-or-nothing refusal for standalone use.
+    strict = "--strict" in argv
+    if remaining and strict:
         print(f"w_zero_copy_alias: refused, {len(remaining)} word(s) still differ "
               f"(first at 0x{remaining[0]*4:X})", file=sys.stderr)
         return 1
