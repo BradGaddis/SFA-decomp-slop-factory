@@ -323,6 +323,7 @@
  "m9:fn_12_1FF04": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_1FF04.o build/GF7E01/m9/obj/fn_12_1FF04.o",
  "m9:fn_12_1FFFC": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_1FFFC.o build/GF7E01/m9/obj/fn_12_1FFFC.o",
  "m9:fn_12_20C00": "$python tools/pool_sym.py build/GF7E01/m9/src/fn_12_20C00.o",
+ "m9:fn_12_25A74": "build/tools/binutils/powerpc-eabi-objcopy --redefine-sym '@21=lbl_12_rodata_D60' build/GF7E01/m9/src/fn_12_25A74.o && $python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_25A74.o build/GF7E01/m9/obj/fn_12_25A74.o && $python tools/pool_sym.py build/GF7E01/m9/src/fn_12_25A74.o build/GF7E01/m9/obj/fn_12_25A74.o",
  "m9:fn_12_268B0": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_268B0.o build/GF7E01/m9/obj/fn_12_268B0.o",
  "m9:fn_12_B6EC": "$python tools/w_reg_split_alias.py build/GF7E01/m9/src/fn_12_B6EC.o build/GF7E01/m9/obj/fn_12_B6EC.o",
  "main:InitializeProgramEndTrap": "$python tools/retarget_sym.py build/GF7E01/src/InitializeProgramEndTrap.o build/GF7E01/obj/InitializeProgramEndTrap.o",
