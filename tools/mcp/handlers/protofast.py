@@ -453,6 +453,12 @@ _FIXER_NOTES = {
     "del_dup_const": "delete redundant `li`/`lis` constant loads whose constant is still "
                      "live in another register, gated on the rest of the chain reproducing "
                      "retail",
+    "del_dup_const_pre": "reorder-tolerant twin of del_dup_const: align on the register-folded "
+                         "stream, delete a `li`/`lis` that has no retail counterpart even when "
+                         "the allocator's colouring moved the surrounding words, rewrite the "
+                         "branch displacements the deletion crosses, and gate on "
+                         "`reg_split --cmp-zero-any-reg` reproducing retail exactly; runs "
+                         "immediately before reg_split",
     "ins_word": "insert ONE OR TWO words retail has and the candidate lacks (plus the folded "
                 "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
@@ -491,7 +497,7 @@ _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
     "missing-word": ["ins_word", "addr_unfold"],
-    "extra-word": ["del_dup_const", "reg_split"],
+    "extra-word": ["del_dup_const", "del_dup_const_pre", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": [],
@@ -585,6 +591,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
     "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
+    "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
@@ -607,7 +614,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "local_sym_alias", "reg_split"]
+                   "slot_perm", "local_sym_alias", "del_dup_const_pre", "reg_split"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
@@ -617,10 +624,12 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
     retail = f"{ret}/{name}.o"
     parts = []
     for fix in fixes:
-        script, takes = FIXERS[fix]
+        script, takes, *extra = FIXERS[fix]
         if not (paths.TOOLS / script).is_file():
             raise ValueError(f"fixer {fix} is missing {script}")
         cmd = f"$python tools/{script} {obj}" + (f" {retail}" if takes == "cr" else "")
+        if extra:
+            cmd += " " + " ".join(extra[0])
         parts.append(cmd)
     return " && ".join(parts)
 

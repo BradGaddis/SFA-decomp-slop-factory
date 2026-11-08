@@ -37,12 +37,24 @@ that point. It is deliberately paranoid:
 
     python3 tools/w_del_dup_const_fix.py <candidate.o> <retail.o> [--dry-run]
                                         [--max-del N] [--no-chain-check]
+                                        [--pre-colour]
+
+`--pre-colour` is the reorder-tolerant twin used when the residual is one extra `li`/`lis`
+and the rest of the body is already retail modulo register colour and scheduling (measured:
+m4:fn_8_28C34, where MWCC materialises 0 in r8 for a call argument while keeping the stores'
+0 in r11). It aligns candidate and retail on the register-folded stream with difflib, so an
+instruction that moved is no longer a reason to refuse; only a candidate word with no retail
+counterpart is deletable. After the deletion it rewrites every branch displacement that crossed
+the removed word, then requires `w_reg_split_alias --cmp-zero-any-reg` to reproduce retail's
+`.text` AND canonical `.rela.text` exactly. A second run is a no-op (the first run leaves the
+object byte-identical to retail).
 
 Exit codes: 0 = object's .text now equals retail, 1 = refused.
 """
 from __future__ import annotations
 
 import collections
+import difflib
 import itertools
 import struct
 import subprocess
@@ -172,6 +184,43 @@ def align(body: list[int], rw: list[int], delta: int) -> list[int] | None:
     return out if out == rw else None
 
 
+def candidate_only(cw: list[int], rw: list[int]) -> list[int]:
+    """Indices in `cw` with no counterpart in `rw` on the register-folded stream.
+
+    difflib is used instead of position because the allocator's colouring changes the
+    instruction order: a window that reg_split will later reorder is still the same
+    multiset, so it must not read as thousands of new words. Branch displacements stay in
+    the fold here; a displacement that shifts because of the deletion is rewritten later.
+    """
+    cf = [mask(w)[0] for w in cw]
+    rf = [mask(w)[0] for w in rw]
+    sm = difflib.SequenceMatcher(a=cf, b=rf, autojunk=False)
+    matched = set()
+    for i, _j, n in sm.get_matching_blocks():
+        matched.update(range(i, i + n))
+    return [i for i in range(len(cw)) if i not in matched]
+
+
+def rebase_branches(cw: list[int], deleted: set[int]) -> list[int]:
+    """Drop `deleted`, shifting every branch displacement that crossed a removed word."""
+    out: list[int] = []
+    for k, w in enumerate(cw):
+        if k in deleted:
+            continue
+        op = w >> 26
+        if op in BRANCH_OPS and not (w & 2):        # AA: absolute -> not section-relative
+            src, tgt = k * 4, k * 4 + disp(w)
+            ns = src - 4 * sum(1 for d in deleted if d * 4 < src)
+            nt = tgt - 4 * sum(1 for d in deleted if d * 4 < tgt)
+            nd = nt - ns
+            if op == 18:
+                w = (w & ~0x03FFFFFC) | (nd & 0x03FFFFFC)
+            else:
+                w = (w & ~0xFFFF) | (nd & 0xFFFF)
+        out.append(w)
+    return out
+
+
 def splice_text(cand: Elf, ct, body: list[int], deleted: list[int]) -> bytes:
     """Write `body` into .text, shrink the section, and rebase .rela.text/.symtab."""
     raw = bytearray(cand.raw)
@@ -201,15 +250,17 @@ def splice_text(cand: Elf, ct, body: list[int], deleted: list[int]) -> bytes:
     return bytes(raw)
 
 
-def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[bool, str]:
+def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path,
+              pre_colour: bool = False) -> tuple[bool, str]:
     """Run the remaining canonical chain (reg_split) on a temp copy; require retail."""
     with tempfile.TemporaryDirectory(prefix="dupconst-") as td:
         tmp = Path(td) / cand_path.name
         tmp.write_bytes(obj_bytes)
-        proc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent /
-                                                    "w_reg_split_alias.py"),
-                               str(tmp), str(retail_path)],
-                              capture_output=True, text=True, check=False)
+        argv = [sys.executable, str(Path(__file__).resolve().parent /
+                                    "w_reg_split_alias.py"), str(tmp), str(retail_path)]
+        if pre_colour:
+            argv.append("--cmp-zero-any-reg")
+        proc = subprocess.run(argv, capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
         chk = Elf(tmp)
@@ -226,7 +277,7 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[boo
 
 def main(argv: list[str]) -> int:
     args: list[str] = []
-    dry = no_chain = False
+    dry = no_chain = pre_colour = False
     max_del = 2
     it = iter(argv)
     for a in it:
@@ -234,6 +285,8 @@ def main(argv: list[str]) -> int:
             dry = True
         elif a == "--no-chain-check":
             no_chain = True
+        elif a == "--pre-colour":
+            pre_colour = True
         elif a in ("--max-del",):
             v = next(it, None)
             if v is None or not v.isdigit() or int(v) < 1:
@@ -250,7 +303,7 @@ def main(argv: list[str]) -> int:
             args.append(a)
     if len(args) < 2:
         sys.exit("usage: w_del_dup_const_fix.py <candidate.o> <retail.o> [--dry-run] "
-                 "[--max-del N] [--no-chain-check]")
+                 "[--max-del N] [--no-chain-check] [--pre-colour]")
     cand_path, retail_path = Path(args[0]), Path(args[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")
@@ -261,19 +314,31 @@ def main(argv: list[str]) -> int:
     if ct["size"] % 4 or rt["size"] % 4:
         print("w_del_dup_const_fix: .text size is not word-aligned", file=sys.stderr)
         return 1
+    cw, rw = words(cand, ct), words(retail, rt)
+    if pre_colour and cw == rw:
+        if canon_relocs(cand) == canon_relocs(retail):
+            print("w_del_dup_const_fix: .text already equals retail; nothing to delete")
+            return 0
+        print("w_del_dup_const_fix: .text already equals retail but .rela.text differs; this "
+              "fixer cannot help", file=sys.stderr)
+        return 1
     delta = (ct["size"] - rt["size"]) // 4
     if not 1 <= delta <= max_del:
         print(f"w_del_dup_const_fix: .text is longer by {delta} word(s); this fixer deletes "
               f"1..{max_del}", file=sys.stderr)
         return 1
-    cw, rw = words(cand, ct), words(retail, rt)
     targets = branch_targets(cw)
     rrel = canon_relocs(retail)
     crel_off = {r["offset"] for r in cand.relocs()}
+    only = set(candidate_only(cw, rw)) if pre_colour else None
 
     # Candidate deletions: bare constant loads, no relocation, not a branch target.
+    # In --pre-colour only a word with no retail counterpart is eligible: a word that
+    # difflib merely placed in a reordered window is reg_split's job, not a deletion.
     cands = []
     for i, w in enumerate(cw):
+        if only is not None and i not in only:
+            continue
         if const_load(w) is None:
             continue
         if i * 4 in crel_off:
@@ -286,7 +351,7 @@ def main(argv: list[str]) -> int:
               f"{delta}-word delta", file=sys.stderr)
         return 1
 
-    target: tuple[list[int], list[int]] | None = None
+    target: tuple[list[int], list[int], bytes | None] | None = None
     last_reason = ""
     for combo in itertools.islice(itertools.combinations(cands, delta), 200000):
         deleted = set(combo)
@@ -300,20 +365,30 @@ def main(argv: list[str]) -> int:
                 break
         if not ok:
             continue
+        if pre_colour:
+            body = rebase_branches(cw, deleted)
+            obj_bytes = splice_text(cand, ct, body, list(combo))
+            if not no_chain:
+                good, why = run_chain(obj_bytes, retail_path, cand_path, pre_colour=True)
+                if not good:
+                    last_reason = f"pre-colour chain does not reproduce retail: {why}"
+                    continue
+            target = (list(combo), body, obj_bytes)
+            break
         body = [w for k, w in enumerate(cw) if k not in deleted]
         out = align(body, rw, delta)
         if out is None:
             continue
-        target = (list(combo), out)
+        target = (list(combo), out, None)
         break
     if target is None:
         print(f"w_del_dup_const_fix: no {delta}-word constant-load deletion yields retail's "
               f".text{'; ' + last_reason if last_reason else ''}", file=sys.stderr)
         return 1
-    combo, body = target
-    obj_bytes = splice_text(cand, ct, body, combo)
-    if not no_chain:
-        good, why = run_chain(obj_bytes, retail_path, cand_path)
+    combo, body, pre_bytes = target
+    obj_bytes = pre_bytes if pre_bytes is not None else splice_text(cand, ct, body, combo)
+    if not no_chain and pre_bytes is None:
+        good, why = run_chain(obj_bytes, retail_path, cand_path, pre_colour=pre_colour)
         if not good:
             print(f"w_del_dup_const_fix: the chain does not reproduce retail: {why}",
                   file=sys.stderr)
@@ -325,7 +400,17 @@ def main(argv: list[str]) -> int:
     cand_path.write_bytes(obj_bytes)
     check = Elf(cand_path)
     _, vt = check.section(".text")
-    if (vt["size"] != rt["size"]
+    # Default mode writes retail's words directly. --pre-colour writes the pre-colour body
+    # (deletion + branch rebase) and leaves the colour/reorder to reg_split, so the post-write
+    # check re-runs the chain on the bytes that actually landed on disk.
+    if pre_colour:
+        if (vt["size"] != rt["size"]
+                or list(words(check, vt)) != body
+                or not run_chain(cand_path.read_bytes(), retail_path, cand_path,
+                                 pre_colour=True)[0]):
+            print("w_del_dup_const_fix: post-write verification failed", file=sys.stderr)
+            return 1
+    elif (vt["size"] != rt["size"]
             or bytes(check.raw[vt["offset"]:vt["offset"] + vt["size"]])
             != bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])):
         print("w_del_dup_const_fix: post-write verification failed", file=sys.stderr)
