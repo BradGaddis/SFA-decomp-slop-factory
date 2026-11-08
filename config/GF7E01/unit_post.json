@@ -262,6 +262,7 @@
  "m10:fn_13_6A1C": "$python tools/pool_sym.py build/GF7E01/m10/src/fn_13_6A1C.o",
  "m10:fn_13_7070": "$python tools/w_reg_split_alias.py build/GF7E01/m10/src/fn_13_7070.o build/GF7E01/m10/obj/fn_13_7070.o",
  "m10:fn_13_8BBC": "$python tools/jumptable_sym.py build/GF7E01/m10/src/fn_13_8BBC.o",
+ "m10:fn_13_8CAC": "$python tools/w_fuse_split_fix.py build/GF7E01/m10/src/fn_13_8CAC.o build/GF7E01/m10/obj/fn_13_8CAC.o && $python tools/w_reg_split_alias.py build/GF7E01/m10/src/fn_13_8CAC.o build/GF7E01/m10/obj/fn_13_8CAC.o",
  "m2:fn_6_17F1C": "$python tools/jumptable_sym.py build/GF7E01/m2/src/fn_6_17F1C.o",
  "m2:fn_6_3D84": "$python tools/pool_sym.py build/GF7E01/m2/src/fn_6_3D84.o",
  "m2:fn_6_880": "$python tools/pool_sym.py build/GF7E01/m2/src/fn_6_880.o",
