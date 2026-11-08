@@ -13157,6 +13157,18 @@
   "-sdata2",
   "0"
  ],
+ "m4:fn_8_28C34": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
  "m4:fn_8_28EC": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -23932,5 +23944,17 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "fn_8_28C34": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
  ]
 }
