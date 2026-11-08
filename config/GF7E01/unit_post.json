@@ -76,7 +76,7 @@
  "auto_fn_80044930_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80044930_text.o build/GF7E01/obj/auto_fn_80044930_text.o",
  "auto_fn_80055230_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80055230_text.o build/GF7E01/obj/auto_fn_80055230_text.o",
  "auto_fn_80057D18_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80057D18_text.o build/GF7E01/obj/auto_fn_80057D18_text.o",
- "auto_fn_80058660_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80058660_text.o build/GF7E01/obj/auto_fn_80058660_text.o",
+ "auto_fn_80058660_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80058660_text.o build/GF7E01/obj/auto_fn_80058660_text.o --allow-symbol-swap",
  "auto_fn_80060A38_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80060A38_text.o build/GF7E01/obj/auto_fn_80060A38_text.o && $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_80060A38_text.o build/GF7E01/obj/auto_fn_80060A38_text.o",
  "auto_fn_80068420_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80068420_text.o build/GF7E01/obj/auto_fn_80068420_text.o",
  "auto_fn_80068774_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80068774_text.o build/GF7E01/obj/auto_fn_80068774_text.o",
