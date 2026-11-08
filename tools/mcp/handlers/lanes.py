@@ -211,6 +211,26 @@ def _ninja_mw(module: str, name: str) -> str | None:
 RETARGET_DERIVES_RETAIL = ("pool_sym.py", "autopost.py")
 
 
+def _ninja_shell(command: str) -> str:
+    """Turn a unit_post.json value into the shell line the build actually runs.
+
+    configure._escape_ninja_dollars wraps every token that carries a literal `$` in
+    single quotes and doubles the `$`; ninja then unescapes `$$` back to `$` before
+    handing the command to /bin/sh. Running the raw config instead leaked `$$79` (or let
+    the shell expand `$79` to nothing) straight to the tool, so the same post succeeded in
+    the ninja build and failed on every measurement path - `main:fn_80139450` then aborted
+    its chain at data_extern and kept one extra .rela.sdata relocation that the build never
+    produced. This reproduces configure's two layers without importing configure (which
+    loads every config map at import time).
+    """
+    out = []
+    for token in command.split(" "):
+        if "$" in token and not token.startswith("$python") and "'" not in token:
+            token = "'" + token.replace("$", "$$") + "'"
+        out.append(token)
+    return " ".join(out).replace("$$", "$")
+
+
 def _retarget_post(command: str, module: str, name: str, obj: Path,
                    retail: Path) -> str:
     """Point a registered post command at the staged object, never at the build tree.
@@ -243,11 +263,12 @@ def _apply_post(obj: Path, retail: Path, name: str,
                 module: str = "main") -> tuple[list[str], str]:
     """Run the same chain the build runs, so a relocation delta is a real target delta."""
     _, _, post = _conf()
-    registered = post.get(f"{module}:{name}") if module != "main" else None
-    registered = registered or post.get(name)
+    # Both spellings can appear (a main unit is keyed by bare stem for configure.py and by
+    # `main:stem` for manifests); prefer the module-qualified one, fall back to the stem.
+    registered = post.get(f"{module}:{name}") or post.get(name)
     ran: list[str] = []
     if registered:
-        cmd = _retarget_post(registered, module, name, obj, retail)
+        cmd = _ninja_shell(_retarget_post(registered, module, name, obj, retail))
         proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
                               check=False, cwd=paths.ROOT)
         # The installer does NOT stop the chain when a registered post fails: it runs it with
