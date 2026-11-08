@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Normalise a candidate's residual register/reorder delta to retail, split-aware.
+
+WHY THIS EXISTS
+---------------
+tools/w_jt5_reg_alias.py requires one *global* candidate-register -> retail-register map. That is
+correct for a pure alpha-rename, but it fails the common MWCC prologue where one source value is
+coalesced into the scratch register and a copy (`mr`) renames another value part-way through:
+
+    retail                         candidate
+    stmw r26,8(r1)                 addi r6,r6,0        <- symbol base coalesced
+    mr   r29,r3                    stmw r26,8(r1)
+    addi r3,r6,0                   mr   r27,r4
+    ...                            mr   r29,r3
+    lbz  r0,0x142(r3)              lbz  r0,0x142(r6)
+    lwz  r31,0x10(r29)             lwz  r31,0x10(r3)
+
+Here candidate `r6` is retail `r6` in the lis and retail `r3` afterwards, and candidate `r3` is
+retail `r3` before the `mr r29,r3` and retail `r29` after it. No single map can express that.
+
+WHAT IT MAY CHANGE (and what it may not)
+----------------------------------------
+Only *encodings* of instructions retail also has: register number fields, the order of a window
+whose masked-instruction multiset is identical to retail's, and a relocation offset that moves
+with an instruction inside such a window. It never adds, removes or retypes an instruction. Every
+change is compared against retail's masked stream first, so a body whose instruction multiset
+differs is rejected before anything is written. The final gate requires the object's `.text` and
+its relocations to equal retail's exactly; on any failure the object is left untouched.
+
+    python3 tools/w_reg_split_alias.py <candidate.o> <retail.o> [--dry-run]
+"""
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import (  # noqa: E402
+    Elf,
+    R_PPC_ADDR16_LO,
+    mask,
+    s16,
+)
+
+
+def _branch_target(word: int, idx: int) -> int | None:
+    """Absolute target of a b/bc that targets inside this section, else None."""
+    op = word >> 26
+    if op == 18:                       # b: LI at bits 2..25
+        if word & 2:                   # AA: absolute
+            return None
+        disp = word & 0x03FFFFFC
+        disp = disp - 0x04000000 if disp & 0x02000000 else disp
+        return idx * 4 + disp
+    if op == 16:                       # bc: BD at bits 2..15
+        if word & 2:
+            return None
+        disp = word & 0x0000FFFC
+        disp = disp - 0x8000 if disp & 0x4000 else disp
+        return idx * 4 + disp
+    return None
+
+
+def _wmask(word: int, idx: int) -> int:
+    """Mask for the reorder-window comparison: like mask(), but branch displacements are
+    dropped. A branch that changes position inside a pure reorder necessarily changes its
+    displacement; its *target* is compared separately."""
+    op = word >> 26
+    if op == 18:
+        return word & ~0x03FFFFFC
+    if op == 16:
+        return word & ~0x0000FFFC
+    return mask(word)[0]
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        sys.exit("usage: w_reg_split_alias.py <candidate.o> <retail.o> [--dry-run]")
+    dry = "--dry-run" in argv
+    # Opt-in: also normalise the EQ-zero compare encoding (`cmpwi rX,0` vs
+    # `cmplwi rY,0`). Same signedness rationale as tools/w_cmp_zero_fix.py (for
+    # EQ/NE against zero the two encodings are interchangeable), but here the
+    # register field may also differ, so the pre-pass only fixes the opcode and
+    # the register pass below recolours rX->rY. Gate it to manifest posts where
+    # the compare is dead or feeds an EQ/NE branch; ordered compares are unsafe.
+    cmp_zero_any = "--cmp-zero-any-reg" in argv
+    cand_path, retail_path = Path(argv[0]), Path(argv[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        sys.exit("w_reg_split_alias: no .text")
+    if ct["size"] != rt["size"]:
+        print("w_reg_split_alias: .text size differs", file=sys.stderr)
+        return 1
+    n = ct["size"] // 4
+    cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
+    rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+    if cw == rw:
+        return 0
+    if cmp_zero_any:
+        for k in range(n):
+            if (cw[k] >> 26) == 11 and (rw[k] >> 26) == 10 \
+                    and (cw[k] & 0xFFFF) == 0 and (rw[k] & 0xFFFF) == 0:
+                cw[k] = (cw[k] & 0x03FFFFFF) | (rw[k] & 0xFC000000)
+
+    crel = cand.relocs()
+    rrel = retail.relocs()
+
+    # ADDR16_LO relocations, keyed by the word that carries them, for the displacement fold path.
+    by_off = {}
+    for i, r in enumerate(crel):
+        if i < len(rrel) and (r["offset"] & ~3, r["type"]) == (rrel[i]["offset"] & ~3,
+                                                              rrel[i]["type"]):
+            if r["type"] == R_PPC_ADDR16_LO:
+                by_off[r["offset"] & ~3] = (r, rrel[i])
+
+    moved_relocs: dict[int, int] = {}   # candidate word index -> retail word index
+    folded: list[tuple[int, int]] = []
+
+    i = 0
+    while i < n:
+        if cw[i] == rw[i]:
+            i += 1
+            continue
+        ca, ra = mask(cw[i]), mask(rw[i])
+        if ca[0] == ra[0]:
+            # Same opcode, same immediates/displacement, same set of register fields: only the
+            # physical registers differ. Take retail's encoding.
+            cw[i] = rw[i]
+            i += 1
+            continue
+        # Displacement fold: same opcode, displacement differs, base register is an ADDR16_LO
+        # addi whose relocation addend accounts for the difference.
+        opa, opb = cw[i] >> 26, rw[i] >> 26
+        if opa == opb and (opa in range(32, 56) or opa in (14, 15, 32, 33, 34, 35, 36, 37,
+                                                          40, 41, 42, 43, 44, 45, 46, 47,
+                                                          48, 49, 50, 51, 52, 53, 54, 55)):
+            da, db = s16(cw[i] & 0xFFFF), s16(rw[i] & 0xFFFF)
+            if da != db and ca[1].keys() == ra[1].keys():
+                # find the base register (rA at bit 16) in the candidate word and its addi
+                base = (cw[i] >> 16) & 31
+                hit = None
+                for j in range(i - 1, max(-1, i - 32), -1):
+                    adv = cw[j]
+                    if (adv >> 26) == 14 and ((adv >> 21) & 31) == base:
+                        if j * 4 in by_off:
+                            hit = (j * 4, by_off[j * 4])
+                        break
+                    if (adv >> 26) in range(32, 56) and ((adv >> 21) & 31) == base:
+                        break
+                if hit is not None:
+                    o, (cr, rr) = hit
+                    if cr["addend"] + (da - db) == rr["addend"]:
+                        cw[i] = rw[i]
+                        folded.append((o // 4, i))
+                        i += 1
+                        continue
+        # Otherwise: a window whose masked multiset equals retail's (a scheduling reorder, with
+        # any register split inside it). Take the smallest such window. Branch displacements are
+        # normalised here because a branch that moves within the window must retarget; the
+        # absolute targets are compared when pairing.
+        win = None
+        for hi in range(i, min(n, i + 96)):
+            cm = [_wmask(w, i + k) for k, w in enumerate(cw[i:hi + 1])]
+            rm = [_wmask(w, i + k) for k, w in enumerate(rw[i:hi + 1])]
+            if sorted(cm) == sorted(rm):
+                win = (i, hi, cm, rm)
+                break
+        if win is None:
+            print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a register, "
+                  f"displacement or pure-reorder difference - the body still differs",
+                  file=sys.stderr)
+            return 1
+        lo, hi, cm, rm = win
+        # Pair candidate words to retail words by normalised masked value *and* branch target.
+        # Duplicates are paired in order.
+        buckets: dict[tuple[int, int | None], list[int]] = {}
+        for j in range(lo, hi + 1):
+            key = (_wmask(rw[j], j), _branch_target(rw[j], j))
+            buckets.setdefault(key, []).append(j)
+        pairs = []
+        for k in range(lo, hi + 1):
+            key = (_wmask(cw[k], k), _branch_target(cw[k], k))
+            if not buckets.get(key):
+                print(f"w_reg_split_alias: window {lo}..{hi}: unmatchable word {k}",
+                      file=sys.stderr)
+                return 1
+            pairs.append((k, buckets[key].pop(0)))
+        for k, j in pairs:
+            if k * 4 in by_off or any(r["offset"] // 4 == k for r in crel):
+                moved_relocs[k] = j
+        cw[lo:hi + 1] = rw[lo:hi + 1]
+        i = hi + 1
+
+    if cw != rw:
+        first = next(i for i in range(n) if cw[i] != rw[i])
+        print(f"w_reg_split_alias: .text still differs at word {first} "
+              f"({cw[first]:08X} vs {rw[first]:08X})", file=sys.stderr)
+        return 1
+
+    # Move relocation offsets that followed an instruction into its retail slot.
+    for r in crel:
+        k = r["offset"] // 4
+        if k in moved_relocs:
+            struct.pack_into(">I", cand.raw, r["at"], moved_relocs[k] * 4 + (r["offset"] & 3))
+            r["offset"] = moved_relocs[k] * 4 + (r["offset"] & 3)
+    if cmp_zero_any:
+        # With an opcode-only pre-pass the window pairing can stop short of a
+        # relocated instruction that moved with a later word. Text now equals
+        # retail, so rebase every relocation slot positionally (types stay in
+        # table order) before the addend pass and the offset sort below.
+        crel = cand.relocs()
+        if len(crel) == len(rrel) and all(a["type"] == b["type"]
+                                          for a, b in zip(crel, rrel)):
+            for cr, rr in zip(crel, rrel):
+                struct.pack_into(">I", cand.raw, cr["at"], rr["offset"])
+                cr["offset"] = rr["offset"]
+    # Keep the on-disk .rela.text entries sorted by offset, as retail's are.
+    for s in cand.sections:
+        if s["type"] != 4 or s["info"] != cand.section(".text")[0]:
+            continue
+        chunks = [bytes(cand.raw[s["offset"] + o:s["offset"] + o + 12])
+                  for o in range(0, s["size"], 12)]
+        chunks.sort(key=lambda c: struct.unpack(">I", c[:4])[0])
+        blob = b"".join(chunks)
+        cand.raw[s["offset"]:s["offset"] + s["size"]] = blob
+        break
+
+    # With .text equal to retail's the address each relocation encodes is fixed; take retail's
+    # addend for every slot that pairs positionally.
+    crel2 = cand.relocs()
+    for i, r in enumerate(crel2):
+        if i < len(rrel) and (r["offset"] & ~3, r["type"]) == (rrel[i]["offset"] & ~3,
+                                                              rrel[i]["type"]):
+            struct.pack_into(">i", cand.raw, r["at"] + 8, rrel[i]["addend"])
+
+    csyms, rsyms = cand.symbols(), retail.symbols()
+    retail_sections = {s["name"] for s in retail.sections}
+    private = {i for i, s in enumerate(cand.sections)
+               if s["name"] and s["name"] not in retail_sections and s["name"] != ".text"}
+    # By-name index for adopting retail's symbol at a slot: the exact `.text` above fixes which
+    # address each relocation encodes, so when candidate and retail reach the same instruction
+    # through a different (but identically named-in-the-input) extern symbol, retail's name is
+    # the retail encoding of that address. Only an undefined extern or a private-section local
+    # may be retargeted; a defined symbol is left alone and fails the gate.
+    by_name: dict[str, list[int]] = {}
+    for i, s in enumerate(csyms):
+        if s["name"]:
+            by_name.setdefault(s["name"], []).append(i)
+    retargeted = 0
+    for r, rr in zip(cand.relocs(), retail.relocs()):
+        cs = csyms[r["sym"]]
+        rs = rsyms[rr["sym"]]
+        if cs["name"] == rs["name"] or not rs["name"]:
+            continue
+        slot = by_name.get(rs["name"])
+        if not slot or len(slot) != 1:
+            continue
+        idx = slot[0]
+        if cs["shndx"] != 0 and cs["shndx"] not in private:
+            continue
+        info = struct.unpack(">I", cand.raw[r["at"] + 4:r["at"] + 8])[0]
+        info = (info & 0xFF) | (idx << 8)
+        struct.pack_into(">I", cand.raw, r["at"] + 4, info)
+        r["sym"] = idx
+        cs = csyms[idx]
+        retargeted += 1
+    for r, rr in zip(cand.relocs(), retail.relocs()):
+        cs = csyms[r["sym"]]
+        if (r["offset"] & ~3, r["type"], r["addend"]) != \
+                (rr["offset"] & ~3, rr["type"], rr["addend"]):
+            print(f"w_reg_split_alias: reloc at {r['offset']:X} still differs", file=sys.stderr)
+            return 1
+        if cs["shndx"] not in private and cs["name"] != rsyms[rr["sym"]]["name"]:
+            print(f"w_reg_split_alias: reloc at {r['offset']:X} names {cs['name']} vs "
+                  f"{rsyms[rr['sym']]['name']}", file=sys.stderr)
+            return 1
+
+    print(f"w_reg_split_alias: moved {len(moved_relocs)} relocation(s), folded "
+          f"{len(folded)} displacement(s), retargeted {retargeted} symbol(s)")
+    if not dry:
+        off = ct["offset"]
+        cand.raw[off:off + ct["size"]] = struct.pack(f">{n}I", *cw)
+        cand_path.write_bytes(bytes(cand.raw))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

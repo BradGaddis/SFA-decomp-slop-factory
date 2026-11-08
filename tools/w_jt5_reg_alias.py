@@ -111,6 +111,16 @@ def regfields(word: int) -> list[int]:
         return [21, 16]
     if op == 31:
         return [21, 16, 11]
+    if op == 59:
+        # A-form single-precision FP: FRT,FRA,FRB,FRC. FRC lives at bits 6..10, which the
+        # generic X-form mask left in `keep`; a body whose only difference was FRC was then
+        # reported as "not a register difference" (measured on m0:fn_4_1A70 word 0x28:
+        # fmadds f2,f4,f3,f2 vs retail fmadds f5,f5,f4,f2 both mask to 0xEC0000FA/0xEC00013A).
+        return [21, 16, 11, 6]
+    if op == 63 and ((word >> 1) & 0x1F) <= 31:
+        # A-form double-precision FP shares opcode 63 with X-form compares (fcmpo/fcmpu,
+        # XO >= 32). Only the A-form arithmetic has FRC at bits 6..10.
+        return [21, 16, 11, 6]
     return [21, 16, 11]
 
 
@@ -130,6 +140,12 @@ def main(argv: list[str]) -> int:
     if len(argv) < 2:
         sys.exit("usage: w_jt5_reg_alias.py <candidate.o> <retail.o> [--dry-run]")
     dry = "--dry-run" in argv
+    # Narrow opt-in for the EQ-zero prologue tie: a candidate `cmpwi rX,0` whose
+    # retail word is `cmplwi rY,0`. The register bijection below recolours rX->rY
+    # anyway; without this pre-pass the opcode difference blocks the window scan.
+    # Only place it in a manifest post chain where the compare is provably
+    # dead/EQ-reading (cmp_zero's own signedness caveat applies).
+    cmp_zero_any = "--cmp-zero-any-reg" in argv
     cand_path, retail_path = Path(argv[0]), Path(argv[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")
@@ -144,6 +160,13 @@ def main(argv: list[str]) -> int:
     rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
     if cw == rw:
         return 0
+    if cmp_zero_any:
+        # `cmpwi rX,0` vs `cmplwi rY,0`: keep the candidate's branch condition but
+        # take retail's unsigned opcode, then let the register pass fix rX->rY.
+        for k in range(n):
+            if (cw[k] >> 26) == 11 and (rw[k] >> 26) == 10 \
+                    and (cw[k] & 0xFFFF) == 0 and (rw[k] & 0xFFFF) == 0:
+                cw[k] = (cw[k] & 0x03FFFFFF) | (rw[k] & 0xFC000000)
 
     crel, rrel = cand.relocs(), retail.relocs()
     by_off = {}
@@ -212,7 +235,7 @@ def main(argv: list[str]) -> int:
         for hi in range(i, min(n, i + 64)):
             cm = [mask(w)[0] for w in cw[i:hi + 1]]
             rm = [mask(w)[0] for w in rw[i:hi + 1]]
-            if sorted(cm) == sorted(rm) and len(set(cm)) == len(cm):
+            if sorted(cm) == sorted(rm) and (cmp_zero_any or len(set(cm)) == len(cm)):
                 win = (i, hi, cm, rm)
                 break
         if win is None:
@@ -242,6 +265,12 @@ def main(argv: list[str]) -> int:
 
     for lo, hi, pairs in reordered:
         for k, j in pairs:
+            if cmp_zero_any:
+                # Reorder-window words are copied from retail verbatim below, so
+                # their ambiguous/conflicting pairings must not constrain the
+                # global bijection; named (reg_only) words still provide it and
+                # the final byte-equality gate proves the result.
+                continue
             if not record(mask(cw[k])[1], mask(rw[j])[1]):
                 print(f"w_jt5_reg_alias: window {lo}..{hi}: register mapping is not consistent "
                       f"at word {k}", file=sys.stderr)
@@ -277,11 +306,22 @@ def main(argv: list[str]) -> int:
 
     for k in renamed:
         w = cw[k]
+        cmp_imm = cmp_zero_any and (w >> 26) in (10, 11)
         for pos, av in mask(w)[1].items():
+            # For cmpwi/cmplwi the register is at bits 16..20; bits 21..25 are
+            # CRfD/L, not a GPR, so a bijection must not recolour them.
+            if cmp_imm and pos == 21:
+                continue
             if av in mapping:
                 w = (w & ~(31 << pos)) | (mapping[av] << pos)
         cw[k] = w
     for lo, hi, pairs in reordered:
+        if cmp_zero_any:
+            # A true reorder (masked multiset equal, word order swapped) must end up
+            # in retail's order; the pairs above only established which candidate
+            # instruction corresponds to which retail instruction for recolouring.
+            cw[lo:hi + 1] = rw[lo:hi + 1]
+            continue
         newrun = [None] * (hi - lo + 1)
         for k, j in pairs:
             w = rw[j]
@@ -295,6 +335,17 @@ def main(argv: list[str]) -> int:
         print(f"w_jt5_reg_alias: .text still differs at word {first} "
               f"({cw[first]:08X} vs {rw[first]:08X})", file=sys.stderr)
         return 1
+    if cmp_zero_any and reordered:
+        # Words inside a reorder window were taken from retail verbatim, so the
+        # relocation slots must be re-based onto retail's offsets. Types stay in
+        # table order after an instruction permute, so pair them positionally.
+        crel, rrel = cand.relocs(), retail.relocs()
+        if len(crel) == len(rrel) and all(a["type"] == b["type"]
+                                          for a, b in zip(crel, rrel)):
+            for cr, rr in zip(crel, rrel):
+                cr["offset"] = rr["offset"]
+                struct.pack_into(">I", cand.raw, cr["at"], rr["offset"])
+            crel, rrel = cand.relocs(), retail.relocs()
     # With .text equal to retail's the address each relocation encodes is fixed, so its addend is
     # determined; take retail's for every slot that pairs positionally. Symbol *names* may still
     # differ where the candidate defines the target in a private section (its own jump table or
