@@ -13416,6 +13416,18 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m4:fn_8_327DC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
+ ],
  "m4:fn_8_3304": [
   "-O4,p"
  ],
@@ -13439,6 +13451,18 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m4:fn_8_33490": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
  ],
  "m4:fn_8_3374": [
   "-O4,p",
@@ -23841,5 +23865,17 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "fn_8_33490": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
  ]
 }
