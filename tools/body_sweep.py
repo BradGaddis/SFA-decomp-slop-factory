@@ -50,10 +50,10 @@ def _sources(args) -> list[str]:
     for d in args.dir or []:
         base = Path(d)
         if not base.is_dir():
-            raise SystemExit(f"--dir is not a directory: {d}")
+            raise ValueError(f"--dir is not a directory: {d}")
         out.extend(str(p) for p in sorted(base.glob("*.c")) + sorted(base.glob("*.cp")))
     if not out:
-        raise SystemExit("nothing to sweep: pass --src and/or --dir")
+        raise ValueError("nothing to sweep: pass --src and/or --dir")
     seen, uniq = set(), []
     for s in out:
         if s not in seen:
@@ -63,8 +63,13 @@ def _sources(args) -> list[str]:
 
 
 def one(job) -> dict:
-    """One (source, compiler, flags) cell. Runs in a worker process."""
-    unit, src, compiler, flags, post = job
+    """One (source, compiler, flags) cell. Runs in a worker process.
+
+    `job` is (unit, src, compiler, flags, post[, record]); `record=False` keeps the cell out
+    of the memo, which is what the caller asks for when it is only pricing a variant.
+    """
+    unit, src, compiler, flags, post = job[:5]
+    record = job[5] if len(job) > 5 else True
     import body_report as BR  # noqa: PLC0415
     from pathlib import Path as P  # noqa: PLC0415
     import handlers.lanes as L  # noqa: PLC0415
@@ -78,6 +83,15 @@ def one(job) -> dict:
         return {"unit": unit, "src": src, "compiler": compiler, "flags": flags,
                 "built": False, "error": (out.get("error") or "")[-600:]}
     m = BR.metrics(P(out["obj"]), P(out["retail"]))
+    # installable is THE install predicate (tools/unit_sections.verdict: relocations, symbol
+    # table, extra sections, ownership, asm transcripts), not "the text looks right". The old
+    # size+multiset+seq test passed objects whose .data/relocations/symtab differ, and
+    # sweep_harvest turned those into manifest rows the drain then dropped.
+    try:
+        import unit_sections as US  # noqa: PLC0415
+        ok, reasons = US.verdict(unit, src, out, post or "")
+    except Exception as exc:  # noqa: BLE001 - never turn a check failure into "installable"
+        ok, reasons = False, [f"verdict unavailable: {type(exc).__name__}: {exc}"]
     try:
         text = P(src).read_text(errors="replace")
     except OSError:
@@ -87,13 +101,13 @@ def one(job) -> dict:
     # counted as a close: eleven of the first nineteen "exact" rows a fleet sweep found were
     # transcriptions, and only the submit guard caught them.
     asm_block = False
-    if text:
+    if text and record:
         try:
             import faithful  # noqa: PLC0415
             asm_block = bool(faithful.find_asm(text))
         except Exception:  # noqa: BLE001
             asm_block = False
-    if text:
+    if text and record:
         try:
             import handlers.memo as MEMO  # noqa: PLC0415
             res = L.paths.resolve_unit(unit)
@@ -111,9 +125,8 @@ def one(job) -> dict:
             "opcode_bag": m["opcode_bag"], "opcode_bag_retail_only": m["opcode_bag_retail_only"],
             "positional_pct": score.get("pct"), "reloc_equal": score.get("reloc_equal"),
             "asm_block": asm_block,
-            "installable": bool(m["size_equal"] and m["multiset_equal"]
-                                and m["seq_exact"] == 100.0
-                                and score.get("reloc_equal") and not asm_block)}
+            "installable": bool(ok),
+            "not_installable": reasons[:4]}
 
 
 def _rank(rows: list[dict]) -> list[dict]:
@@ -142,10 +155,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     elif not compilers and not flags:
         comps, flagsets = [None], [None]
     else:
-        raise SystemExit("pass both --compilers and --flags, or neither (registered recipe)")
+        raise ValueError("pass both --compilers and --flags, or neither "
+                             "(the registered recipe is used when both are omitted)")
     recipe = ("registered" if comps == [None]
               else f"{compilers} / {flags}")
-    work = [(unit, s, c, f, post) for c in comps for f in flagsets for s in sources]
+    work = [(unit, s, c, f, post, record) for c in comps for f in flagsets for s in sources]
     os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "body_sweep" / "tmp"))
     if jobs <= 1 or len(work) == 1:
         rows = [one(w) for w in work]

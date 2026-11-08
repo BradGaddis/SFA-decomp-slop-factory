@@ -193,11 +193,31 @@ def manifest_merge(manifests: list[str], out: str, skip_existing: bool = False) 
 
 
 def twin_scan(limit: int = 40) -> dict:
-    """Units that are byte- or name-twins of an already matched unit (free promotions)."""
-    rc, out = _run([sys.executable, "tools/twin_harvest.py", "--check"], timeout=1800)
-    rc2, out2 = _run([sys.executable, "tools/dup_harvest.py", "--check"], timeout=1800)
-    return {
-        "masked_reloc_twins": [l.strip() for l in out.splitlines() if l.strip().startswith("main:")
-                               or l.strip().startswith("m")][:limit],
-        "exact_text_twins": out2.strip().splitlines()[-1] if out2.strip() else "",
-    }
+    """Units whose retail `.text` is byte-identical to another open unit (one body, N installs).
+
+    `exact_text_twins` used to be the LAST LINE of another tool's stdout - a sentence, not a
+    list - so a dispatcher could not act on it. The clusters are already in the database
+    (`python3 tools/twin_clusters.py` writes `twin_cluster`), so read them back.
+    """
+    import sqlite3  # noqa: PLC0415
+    con = sqlite3.connect(str(paths.ROOT / "scratch" / "data" / "project.db"), timeout=60)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT tc.cluster, tc.unit, tc.module, tc.text_size, u.status "
+            "FROM twin_cluster tc JOIN unit u ON u.module || ':' || u.name = tc.unit "
+            "WHERE u.status != 'matched' ORDER BY tc.text_size DESC, tc.cluster")]
+    finally:
+        con.close()
+    groups: dict[str, list] = {}
+    for r in rows:
+        groups.setdefault(r["cluster"], []).append(r)
+    clusters = [{"cluster": k, "text_size": v[0]["text_size"],
+                 "members": [x["unit"] for x in v],
+                 "bytes": v[0]["text_size"] * len(v)}
+                for k, v in groups.items() if len(v) > 1]
+    clusters.sort(key=lambda c: -c["bytes"])
+    return {"twins": clusters[:limit], "count": len(clusters),
+            "bytes": sum(c["bytes"] for c in clusters),
+            "note": "one reconstruction installs for every member; refresh with "
+                    "`python3 tools/twin_clusters.py`"}

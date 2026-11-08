@@ -77,9 +77,13 @@ def _rows(module: str | None) -> list[dict]:
     try:
         claims = {r["unit"] for r in con.execute(
             "SELECT unit FROM lane_claim WHERE (? - ts) < ttl", (time.time(),))}
-        # findings are prose; the structured links are finding_unit and wall_atlas_unit
+        # Only a WALL finding marks a unit exhausted. Every finding used to count, so a single
+        # `semantic` note parked a unit: 129 units were hidden from the default frontier, some
+        # of them size-equal near misses (m2:fn_6_11184, folded 82.78), because a lane had
+        # written one paragraph about them.
         walls = {f"{r['module']}:{r['unit']}" for r in con.execute(
-            "SELECT module, unit FROM finding_unit")}
+            "SELECT module, unit FROM finding_unit WHERE lower(klass) IN "
+            "('wall','exhausted','prologue') OR lower(claim) LIKE 'wall %'")}
         exhausted_units = set()
         for r in con.execute(
                 "SELECT unit, note FROM wall_atlas_unit "

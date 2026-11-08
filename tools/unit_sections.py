@@ -287,6 +287,63 @@ def _ignored_extension(source: str) -> str | None:
     return None if suff in _C_SOURCE_SUFFIXES else (suff or None)
 
 
+def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, list[str]]:
+    """THE installability predicate, for a body that has already been compiled.
+
+    `one()` and every measurement tool that reports an "installable"/exact flag must agree,
+    or a lane is handed a body the installer will refuse. Measured 2026-11-08: `close_kit`
+    called 14 of 16 open units with a stored exact body "installable as-is" from size and
+    sequence alone, and all 14 failed this predicate (relocations, symbol table, extra
+    extab, or an asm transcription).
+
+    Returns (ok, reasons). `out` is what handlers.lanes.prepare_candidate returned.
+    """
+    import match as M  # noqa: PLC0415
+    module, _, stem = unit.rpartition(":")
+    if not stem:
+        module, stem = "main", unit
+    retail = M.unit_paths(module, stem)["retail"]
+    unlisted = asm_blocks(source, unit)
+    if unlisted:
+        return False, [f"asm block(s) {unlisted} not allow-listed - not installable whatever "
+                       f"the sections say"]
+    diff = compare(module, stem, Path(out["obj"]), retail)
+    score = out.get("score") or {}
+    if score.get("reloc_equal") is False:
+        diff.append("relocations differ from retail")
+    if score.get("extra_sections"):
+        diff.append(f"extra section(s) {list(score['extra_sections'])}")
+    if not score.get("ok"):
+        for name, state in sorted((score.get("sections") or {}).items()):
+            if state == "diff" and not any(name in d for d in diff):
+                diff.append(f"{name}: differs from retail")
+    got = _defined_text(Path(out["obj"]))
+    want = _defined_text(retail)
+    if want:
+        ctx = _cross_ctx(module)
+        own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
+        missing = [name for name in want if name in own and name not in got]
+        if missing:
+            diff.append(f"does not define {missing}, which the split gives this unit "
+                        f"(retail: {want})")
+    diff.extend(cross_unit_diff(unit, Path(out["obj"])))
+    try:
+        named = _externs_named_in(Path(source).read_text(errors="replace"))
+        ctx = _cross_ctx(module)
+        defined_here = M.defined_symbols(Path(out["obj"]))
+        import re as _re  # noqa: PLC0415
+        renamed = {m.group(1) for m in _re.finditer(r"--redefine-sym\s+(\w+)=\w+", post or "")}
+        unknown = sorted(n for n in named
+                         if n not in ctx["declared"] and n not in ctx["split"]
+                         and n not in defined_here and n != stem and n not in renamed)
+        if unknown:
+            diff.append("the source names " + ", ".join(unknown[:4])
+                        + ", which nothing in the tree defines")
+    except OSError:
+        pass
+    return (not diff), diff
+
+
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         post: str, built: list | None = None, seq: bool = False) -> int:
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
@@ -306,82 +363,13 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
             print(f"{unit}: does not compile\n{(out.get('error') or '')[-800:]}")
         return 1
     if built is not None:
-        # A caller that has to look at the *object* (data symbol boundaries, which section
-        # bytes cannot express) or at the *recipe* (a manifest must carry the compiler and
-        # flags the measurement used) needs what this verdict was computed from; compiling
-        # again would be a second compile and a second truth.
         built.append(out)
     score = out.get("score") or {}
     module, _, stem = unit.rpartition(":")
     if not stem:
         module, stem = "main", unit
     retail = M.unit_paths(module, stem)["retail"]
-    diff = compare(module, stem, Path(out["obj"]), retail)
-    # A candidate can be byte-exact in every section and still be unlinkable: in C++ a
-    # definition without `extern "C"` is mangled, so the object exports `fn_8_27240__FP1B`
-    # where the split expects `fn_8_27240`. Seven m4 destructor units passed this tool and
-    # then failed the link with "Failed to find symbol fn_8_27240 in any module". The defined
-    # text symbols are part of the contract, so check them here rather than at the link.
-    # Section *bytes* equality is not relocation equality: two objects can hold identical
-    # bytes in every section and still name different targets, and the installer refuses
-    # those. `m10:fn_13_16C8` reported `sections match` here and `reloc_equal=False` at the
-    # install, so a drain measured it as ready and the gate threw it away.
-    if score.get("reloc_equal") is False:
-        diff.append("relocations differ from retail")
-    if score.get("extra_sections"):
-        diff.append(f"extra section(s) {list(score['extra_sections'])}")
-    # `M.score`'s `ok` is the installer's own verdict. It was computed and never read, so a
-    # NOBITS layout difference (which section bytes cannot express) reached the "sections
-    # match" branch. Anything `ok` names is a verdict here, whatever section class it is in.
-    if not score.get("ok"):
-        for name, state in sorted((score.get("sections") or {}).items()):
-            if state == "diff" and not any(name in d for d in diff):
-                diff.append(f"{name}: differs from retail")
-    got = _defined_text(Path(out["obj"]))
-    want = _defined_text(retail)
-    # A retail object can define a label the split gives to a DIFFERENT unit: `fn_19_61E0.o`
-    # also defines `gap_00_00006250_text`, which is its own split unit, so no C body for
-    # fn_19_61E0 can ever define it. Comparing the two lists for equality reported 19 of
-    # mbg0's 71 installed sources as "not installable" - a measurement that no install agrees
-    # with. What this unit must define is the intersection of retail's symbols and the split's
-    # assignment for THIS unit; ownership of everything else is cross_unit_diff's business.
-    if want:
-        ctx = _cross_ctx(module)
-        own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
-        missing = [name for name in want if name in own and name not in got]
-        if missing:
-            diff.append(f"does not define {missing}, which the split gives this unit "
-                        f"(retail: {want})")
-    # Every check above compares this object with its OWN retail object. Four failures are
-    # invisible from one object - another unit already owns a symbol it defines, a symbol it
-    # references has no definition anywhere in the tree, a compiler-local definition retail
-    # provided is gone - and the installer refuses exactly those after a GPU-minute of link.
-    # `m2:fn_6_3D84` reached this tool as "sections match ... defined symbols equal" and the
-    # drain dropped it for `defines lbl_6_rodata_570, which auto_03_00000000_rodata owns`.
-    cross = cross_unit_diff(unit, Path(out["obj"]))
-    diff.extend(cross)
-    # The object can hide a source defect: the build post chain renames an undefined
-    # reference onto a real symbol, so `extern u8 lbl_X_arr[]` scores here and links, while
-    # the source names a symbol the tree does not define. The text is the evidence, so check
-    # the names it carries rather than only the ones that survived into the object.
-    try:
-        named = _externs_named_in(Path(source).read_text(errors="replace"))
-        ctx = _cross_ctx(module)
-        defined_here = M.defined_symbols(Path(out["obj"]))
-        # A registered post step may rename an alias onto a real symbol
-        # (`objcopy --redefine-sym A=B`, the fn_13_16C8 folded-addend pattern). The object no
-        # longer names A and the relocation lands on B, which cross_unit_diff already proved
-        # resolves; flagging A would reject a source whose address IS in the tree.
-        import re as _re  # noqa: PLC0415
-        renamed = {m.group(1) for m in _re.finditer(r"--redefine-sym\s+(\w+)=\w+", post or "")}
-        unknown = sorted(n for n in named
-                         if n not in ctx["declared"] and n not in ctx["split"]
-                         and n not in defined_here and n != stem and n not in renamed)
-        if unknown:
-            diff.append("the source names " + ", ".join(unknown[:4])
-                        + ", which nothing in the tree defines")
-    except OSError:
-        pass
+    ok, diff = verdict(unit, source, out, post)
     pct = score.get("pct")
     # Opt-in diagnostic, never a verdict. `pct` is position-matched words, so one inserted
     # instruction zeroes a whole body and a body with one swapped independent load is
@@ -407,7 +395,7 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
                       + (f" - {diag['reason']}" if diag.get("reason") else ""))
         except Exception as exc:  # noqa: BLE001 - a diagnostic must not mask the verdict
             print(f"  pool: report unavailable ({exc})")
-    if not diff:
+    if ok:
         print(f"{unit}: sections match ({pct:.2f}%); relocations equal; "
               f"defined symbols equal; ownership preflights pass")
         return 0

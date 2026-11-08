@@ -132,22 +132,37 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
     kit = {"unit": full, "status": (resolved["row"] or {}).get("status"),
            "text_size": (resolved["row"] or {}).get("text_size"),
            "recipe": {"compiler": compiler, "flags": flags, "post": post},
-           "bodies": kits, "measured": None, "arm": None}
+           "bodies": kits, "measured": None, "arm": None, "installable": False,
+           "not_installable": []}
     if kits and measure:
         best = kits[0]["src"]
+        import body_report as BR  # noqa: PLC0415
+        import unit_sections as US  # noqa: PLC0415
         try:
-            rep = PF.body_report(full, best, None, None, None, lane=lane)
-        except TypeError:
-            rep = PF.body_report(full, best, None, None, None)
-        if rep.get("built"):
-            kit["measured"] = {k: rep.get(k) for k in
-                               ("size", "size_equal", "seq_exact", "folded_exact",
-                                "multiset_equal", "first_structural", "positional_pct",
-                                "reloc_equal")}
-            kit["measured"]["opcode_bag"] = dict(
-                list((rep.get("opcode_bag") or {}).items())[:8])
-            kit["measured"]["opcode_bag_retail_only"] = dict(
-                list((rep.get("opcode_bag_retail_only") or {}).items())[:8])
+            out = L.prepare_candidate(full, best, None, None, "")
+        except Exception as exc:  # noqa: BLE001 - a body that cannot be measured is data
+            out = {"built": False, "error": f"{type(exc).__name__}: {exc}"}
+        if out.get("built"):
+            from pathlib import Path as _P  # noqa: PLC0415
+            m = BR.metrics(_P(out["obj"]), _P(out["retail"]))
+            # The verdict is the INSTALL predicate, not "size and sequence agree". Testing
+            # only those two told 14 of 16 open units with a stored exact body that they were
+            # "installable as-is" while relocations, the symbol table, an extra extab or an
+            # asm transcription all disagreed with retail.
+            ok, reasons = US.verdict(full, best, out, post)
+            kit["measured"] = {
+                "size": m["size"], "size_equal": m["size_equal"],
+                "seq_exact": m["seq_exact"], "folded_exact": m["folded_exact"],
+                "multiset_equal": m["multiset_equal"],
+                "first_structural": m["first_structural"],
+                "positional_pct": (out.get("score") or {}).get("pct"),
+                "reloc_equal": (out.get("score") or {}).get("reloc_equal"),
+                "opcode_bag": dict(list((m.get("opcode_bag") or {}).items())[:8]),
+                "opcode_bag_retail_only": dict(
+                    list((m.get("opcode_bag_retail_only") or {}).items())[:8]),
+            }
+            kit["installable"] = bool(ok)
+            kit["not_installable"] = reasons[:6]
             text = ""
             try:
                 text = (paths.ROOT / best).read_text(errors="replace")
@@ -156,7 +171,8 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
             if text:
                 kit["arm"] = _asm_info(text, full)
         else:
-            kit["measured"] = {"error": (rep.get("error") or "")[-400:]}
+            kit["measured"] = {"error": (out.get("error") or "")[-400:]}
+            kit["not_installable"] = ["the best stored body does not compile"]
     triage = PF.unit_triage(full)
     kit["findings"] = triage.get("findings", [])[:6]
     kit["atlas"] = triage.get("atlas")
@@ -168,7 +184,7 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
         except Exception:  # noqa: BLE001
             kit["notices"] = []
     m = kit.get("measured") or {}
-    if m.get("size_equal") and m.get("seq_exact") == 100.0:
+    if kit.get("installable"):
         step = "installable as-is: hand it to the orchestrator (a lane never installs)"
     elif m.get("error"):
         step = "the best stored body does not compile; read the error, then the findings"
@@ -176,7 +192,9 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
         step = "no stored body: this is a cold lift; family_lookup for a sibling shape"
     else:
         first = (m.get("first_structural") or {})
-        step = (f"start from {kits[0]['src']}; first structural word "
+        step = (f"start from {kits[0]['src']}; not installable "
+                f"({'; '.join(kit.get('not_installable') or [])[:140]})"
+                f"; first structural word "
                 f"{first.get('off')} R {first.get('retail')} C {first.get('cand')}; "
                 f"classes via diff_report, fixers via post_chain")
     kit["next"] = step
@@ -202,12 +220,17 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
     status = PF.lane_status(lane)
     held = [u.get("unit") for u in status.get("units", [])]
     findings = findings or []
-    if held and not findings and not force:
-        return {"ok": False, "held": held,
-                "error": ("refusing to finish: you hold units and recorded no findings. "
-                          "Write the blocker for each unit (klass + claim + evidence), then "
-                          "call again. Use force=true only if the units genuinely do not "
-                          "need a note."),
+    noted = {f.get("unit") for f in findings if f.get("claim")}
+    unnoted = [u for u in held if u not in noted]
+    if held and unnoted and not force:
+        # One row must not clear the gate for five units: that is how a parked unit gets
+        # released with no blocker, which is the state that made four units be re-diagnosed
+        # by three or four lanes each.
+        return {"ok": False, "held": held, "without_finding": unnoted,
+                "error": ("refusing to finish: these held units have no finding: "
+                          + ", ".join(unnoted) + ". Write a klass+claim+evidence row for "
+                          "each, then call again (force=true only if a unit genuinely needs "
+                          "no note)."),
                 "manifest": _manifest_info(lane)}
     recorded = 0
     for f in findings:

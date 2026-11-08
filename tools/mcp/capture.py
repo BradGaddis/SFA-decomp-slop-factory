@@ -87,6 +87,8 @@ def call(fn, args: dict, timeout_s: float | None) -> tuple[object, str]:
         future = pool.submit(_invoke, fn, args)
         try:
             return future.result(timeout=timeout_s)
+        except SystemExit as exc:  # a CLI-shaped handler's error path, never a reason to die
+            raise RuntimeError(f"handler aborted: {exc}") from None
         except FutureTimeout as exc:
             raise CaptureTimeout(
                 f"handler exceeded {timeout_s:.0f}s; long work belongs in a job tool"

@@ -444,6 +444,20 @@ def mcp_sync(conn: sqlite3.Connection) -> None:
         sys.exit(f"missing {MCP_MANIFEST}")
     data = json.loads(MCP_MANIFEST.read_text())
     now = time.time()
+    # Idempotent sync: rewriting every row with a new timestamp made `mcp-sync` a write even
+    # when nothing changed, so a read-only check could not be told apart from a change and two
+    # callers raced the table for no reason. Compare first; only rewrite the rows that differ.
+    same_tools = {(r[0], r[1], r[2], r[3]) for r in conn.execute(
+        "SELECT name, impl, side_effect, job FROM mcp_tool")} == {
+        (t["name"], t["impl"], t["side_effect"], 1 if t.get("job") else 0)
+        for t in data.get("tools", [])}
+    same_res = {(r[0], r[1], r[2]) for r in conn.execute(
+        "SELECT uri, name, impl FROM mcp_resource")} == {
+        (r["uri"], r["name"], r["impl"]) for r in data.get("resources", [])}
+    if same_tools and same_res:
+        print(f"mcp-sync: unchanged ({len(data.get('tools', []))} tools, "
+              f"{len(data.get('resources', []))} resources)")
+        return
     conn.execute("DELETE FROM mcp_tool")
     conn.execute("DELETE FROM mcp_resource")
     for tool in data.get("tools", []):

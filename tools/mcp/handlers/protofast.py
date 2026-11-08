@@ -353,6 +353,24 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         note = _recipe_warning(res_u["module"], res_u["unit"], comp0, fl0)
         if note:
             out["recipe_warning"] = note
+    if out.get("built") and obj_p and ret_p:
+        # A 100% text score is not installable: an asm transcription, a wrong reloc target or
+        # an extra extab all read 100% here. Ask the install predicate and say so.
+        try:
+            import unit_sections as _US  # noqa: PLC0415
+            res_u = paths.resolve_unit(unit)
+            ok, why = _US.verdict(f"{res_u['module']}:{res_u['unit']}", src, out, post or "")
+            out["installable"] = bool(ok)
+            out["not_installable"] = why[:5]
+            try:
+                import faithful as _F  # noqa: PLC0415
+                out["asm_block"] = bool(
+                    _F.find_asm(paths.input_path(src).read_text(errors="replace")))
+            except Exception:  # noqa: BLE001
+                pass
+        except Exception as exc:  # noqa: BLE001
+            out["installable"] = False
+            out["not_installable"] = [f"verdict unavailable: {type(exc).__name__}: {exc}"]
     if diagnose > 0 and out.get("built") and obj_p and ret_p:
         res = paths.resolve_unit(unit)
         out["word_guesses"] = _word_guesses(res["module"], res["unit"],
@@ -694,7 +712,7 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
 def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
                order: str = "canonical", renames: dict[str, str] | None = None,
-               diagnose: int = 0) -> dict:
+               diagnose: int = 0, lane: str | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -775,6 +793,11 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
                  "post": command}
         safe = LS.screen_entries([entry], take_lock=True)
         result["image_safe"] = bool(safe)
+    if lane:
+        # A lane that only uses diff_report/post_chain could never receive a notice: these two
+        # accepted no `lane`, so lane_notify's promise ("any call that carries lane") held for
+        # probe_body/body_report/lane_beat but not for the two tools a unit-focused lane lives in.
+        result["notices"] = _lane_touch(lane)
     return result
 
 
@@ -976,7 +999,7 @@ def recipe_register(unit: str, compiler: str | None = None, flags=None,
 
 def diff_report(unit: str, src: str, compiler: str | None = None,
                 flags: list[str] | None = None, post: str = "",
-                diagnose: int = 6, limit: int = 20) -> dict:
+                diagnose: int = 6, limit: int = 20, lane: str | None = None) -> dict:
     """One call for the three questions a residual raises: what class, what fixer, what history.
 
     Lanes otherwise chain probe -> residual_class -> word_repair_propose -> region_diff on the
@@ -998,6 +1021,13 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
         return {"unit": unit, "built": False,
                 "error": (out.get("error") or "")[-1000:]}
     obj, retail = Path(out["obj"]), Path(out["retail"])
+    # The install predicate, not a text ratio: an asm transcription measures 100% here and
+    # nine tools used to call it installable.
+    try:
+        import unit_sections as US  # noqa: PLC0415
+        installable, why = US.verdict(unit, src, out, post or "")
+    except Exception as exc:  # noqa: BLE001
+        installable, why = False, [f"verdict unavailable: {type(exc).__name__}: {exc}"]
     import handlers.prototyping as PT  # noqa: PLC0415
     res = PT._resid(obj, retail, max(8, limit), module=module, unit=name,
                     diagnose=diagnose)
@@ -1028,13 +1058,15 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
         "classes": res.get("classes"),
         "verdict": res.get("verdict"),
         "cascade_shifted_words": res.get("cascade_shifted_words"),
-        "installable": res.get("installable"),
+        "installable": bool(installable),
+        "not_installable": why[:5],
         "residues": (res.get("residues") or [])[:limit],
         "proposal_classes": proposals.get("classes"),
         "proposal_fixers": proposals.get("fixers"),
         "proposals": (proposals.get("proposals") or [])[:limit],
         "guesses_caveat": __import__("handlers.diagnose", fromlist=["GUESS_CAVEAT"]).GUESS_CAVEAT,
         **({"recipe_warning": recipe_note} if recipe_note else {}),
+        **({"notices": _lane_touch(lane)} if lane else {}),
     }
 
 
@@ -1099,7 +1131,11 @@ def image_proof(manifest: str | None = None, units: list[dict] | None = None,
         p = Path(manifest)
         if not p.is_absolute():
             p = paths.ROOT / p
-        clean = p.with_name(p.stem + ".clean.json")
+        # `manifest.clean.json` must not become `manifest.clean.clean.json`: an already-clean
+        # manifest is a normal input (the lane wrote it), and the doubled suffix made the
+        # follow-up submit reference a file nobody expected.
+        stem = p.stem[:-6] if p.stem.endswith(".clean") else p.stem
+        clean = p.with_name(stem + ".clean.json")
     safe = LS.screen_entries(rows, clean, take_lock=True)
 
     def key(e: dict) -> str:

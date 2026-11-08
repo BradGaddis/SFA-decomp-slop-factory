@@ -90,7 +90,15 @@ def call_tool(name: str, args: dict) -> dict:
              "note": "poll with job_status, read with job_log, stop with job_cancel"},
             "",
         )
-    data, captured = capture.call(tool["fn"], validated, tool.get("timeout_s") or 3600)
+    try:
+        data, captured = capture.call(tool["fn"], validated, tool.get("timeout_s") or 3600)
+    except SystemExit as exc:
+        # A CLI-shaped tool that reports a bad argument with `raise SystemExit("...")` used to
+        # take the WHOLE server down: SystemExit is a BaseException, so handle()'s
+        # `except Exception` never saw it and the process exited with code 1. Measured twice
+        # on 2026-11-08 (`body_sweep` with only --flags, then with no --src/--dir): the
+        # transport dropped and every lane lost its tools until a manual restart.
+        raise ValueError(f"handler aborted: {exc}") from None
     return _content(data, captured)
 
 
