@@ -135,6 +135,25 @@ def _materialise_text(unit: str, text: str) -> Path:
     return p
 
 
+def _recipe_warning(module: str, name: str, comp: str, fl) -> str:
+    """Warn when a DEFAULTED recipe disagrees with the unit's measured hint.
+
+    `unit_brief` shows the hint; `resolve_recipe` deliberately ignores it (a failed attempt
+    must not become evidence about the toolchain). The trap is silent: m0:fn_4_34C8 was
+    measured at the hint's GC/3.0a3 (39%) where GC/1.3 scores the same body 75.76%.
+    """
+    try:
+        import knowledge  # noqa: PLC0415
+        hint = knowledge.hint_get(name)
+        if not hint or not hint.get("compiler") or hint["compiler"] == comp:
+            return ""
+        return (f"recipe defaulted to {comp} {' '.join(fl or [])}; this unit's hint says "
+                f"{hint['compiler']} {hint.get('flags') or []} (measured {hint.get('pct')}%) "
+                f"- pass compiler/flags explicitly if that is the real recipe")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _word_guesses(module: str, name: str, obj: Path, retail: Path,
                   limit: int) -> list[dict]:
     """Per-word database recalls for the first `limit` STRUCTURAL differences.
@@ -273,6 +292,10 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     else:
         results = [_probe_one(unit, module, name, v, defaults, use_cache) for v in labled]
     out = {"unit": unit, "count": len(results), "results": results}
+    if compiler is None and flags is None:
+        note = _recipe_warning(module, name, *L.resolve_recipe(module, name, None, None))
+        if note:
+            out["recipe_warning"] = note
     if lane:
         out["notices"] = _lane_touch(lane)
     return out
@@ -297,6 +320,12 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     fl = flags.split() if isinstance(flags, str) else flags
     out = _lab("body_report").report(unit, src, compiler, fl, post)
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
+    if compiler is None and flags is None:
+        res_u = paths.resolve_unit(unit)
+        comp0, fl0 = L.resolve_recipe(res_u["module"], res_u["unit"], None, None)
+        note = _recipe_warning(res_u["module"], res_u["unit"], comp0, fl0)
+        if note:
+            out["recipe_warning"] = note
     if diagnose > 0 and out.get("built") and obj_p and ret_p:
         res = paths.resolve_unit(unit)
         out["word_guesses"] = _word_guesses(res["module"], res["unit"],
@@ -672,6 +701,89 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     return result
 
 
+# ---------------------------------------------------------------- recipes
+
+def recipe_get(unit: str) -> dict:
+    """Every place a recipe can come from, and whether they disagree.
+
+    A lane that asks `unit_brief` for the hint and `unit_build_flags` for the build line can
+    get two different compilers and no warning that they are different things. This puts the
+    four sources side by side and names the conflict:
+
+      effective   what probe/body_report/diff_report will actually use (resolve_recipe)
+      registered  config/GF7E01/unit_mw.json + unit_flags.json (what the build reads)
+      build       the build.ninja compile line (what the link used)
+      default     the module fallback when nothing is registered
+      hint        knowledge.hint_get - ADVISORY, deliberately NOT in resolve_recipe
+    """
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    comp, opts = L.resolve_recipe(module, name, None, None)
+    import knowledge  # noqa: PLC0415
+    hint = knowledge.hint_get(name) or {}
+    build = {}
+    try:
+        import handlers.units as U  # noqa: PLC0415
+        build = U.unit_build_flags(full)
+    except Exception as exc:  # noqa: BLE001
+        build = {"error": f"{type(exc).__name__}: {exc}"}
+    registered = {"compiler": None, "flags": None}
+    try:
+        mw, fl, _ = L._conf()
+        registered = {"compiler": mw.get(full) or mw.get(name),
+                      "flags": fl.get(full) or fl.get(name)}
+    except Exception:  # noqa: BLE001
+        pass
+    conflict = ""
+    if hint.get("compiler") and hint["compiler"] != comp:
+        conflict = (f"hint says {hint['compiler']} {hint.get('flags')} "
+                    f"(measured {hint.get('pct')}% on {hint.get('source')}); the tools will "
+                    f"use {comp} {opts}")
+    return {"unit": full, "effective": {"compiler": comp, "flags": opts},
+            "registered": registered,
+            "build": {k: build.get(k) for k in ("compiler", "flags", "found", "reason")},
+            "module_default": {"compiler": "GC/2.6" if module == "main" else "GC/1.3.2",
+                               "flags": ["-O4,p"]},
+            "hint": hint or None,
+            "conflict": conflict,
+            "note": "pass compiler/flags explicitly to override; hint is advisory and is "
+                    "never used by resolve_recipe"}
+
+
+def recipe_register(unit: str, compiler: str | None = None, flags=None,
+                    post: str | None = None, commit: bool = False) -> dict:
+    """Record a winning recipe so the next lane does not rediscover it.
+
+    Writes config/GF7E01/unit_{mw,flags,post}.json with the same pragma re-gluing the build
+    uses. `commit=false` leaves it staged (the next drain reverts it - use this only for a
+    probe); `commit=true` commits, which the drain must not revert.
+    """
+    fl = flags.split() if isinstance(flags, str) else flags
+    _lab("register_recipe")  # fail fast if the implementation is missing
+    import register_recipe as RR  # noqa: PLC0415
+    out = RR.register(unit, compiler, fl, post, commit)
+    # The hint is the other half: record the same recipe as the measured hint so unit_brief
+    # stops recommending something else.
+    try:
+        import knowledge  # noqa: PLC0415
+        full = out.get("unit") or unit
+        name = full.rpartition(":")[2]
+        if compiler and fl is not None:
+            knowledge.hint_put(name, compiler, list(fl), 0.0, f"recipe_register {full}")
+            out["hint_recorded"] = True
+    except Exception as exc:  # noqa: BLE001
+        out["hint_error"] = f"{type(exc).__name__}: {exc}"
+    if commit and out.get("committed"):
+        out["note"] = "committed; the drain will not revert it"
+    elif commit:
+        out["note"] = "commit FAILED - the staged recipe will be reverted by the next drain"
+    else:
+        out["note"] = ("staged only: the next drain restores config/ from git. Pass "
+                       "commit=true for a recipe a later lane should inherit.")
+    return out
+
+
 # ---------------------------------------------------------------- diff_report
 
 def diff_report(unit: str, src: str, compiler: str | None = None,
@@ -709,6 +821,10 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
             limit=limit, diagnose=diagnose)
     except Exception as exc:  # noqa: BLE001 - the classification is the primary answer
         proposals = {"error": f"{type(exc).__name__}: {exc}"}
+    recipe_note = ""
+    if compiler is None and flags is None:
+        comp0, fl0 = L.resolve_recipe(module, name, None, None)
+        recipe_note = _recipe_warning(module, name, comp0, fl0)
     cw = (M.section_bytes(obj) or {}).get(".text", b"")
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
     return {
@@ -725,6 +841,7 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
         "proposal_fixers": proposals.get("fixers"),
         "proposals": (proposals.get("proposals") or [])[:limit],
         "guesses_caveat": __import__("handlers.diagnose", fromlist=["GUESS_CAVEAT"]).GUESS_CAVEAT,
+        **({"recipe_warning": recipe_note} if recipe_note else {}),
     }
 
 

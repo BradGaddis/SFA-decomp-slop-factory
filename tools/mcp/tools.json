@@ -2858,6 +2858,59 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "recipe_get",
+   "impl": "handlers.protofast:recipe_get",
+   "side_effect": "compute",
+   "timeout_s": 30,
+   "description": "Every place a unit's recipe can come from, side by side, and whether they DISAGREE: effective (what probe/body_report/diff_report use), registered (config unit_mw/unit_flags), build (build.ninja line), module default, and the advisory hint. `conflict` names the hint-vs-effective mismatch that silently misleads a lane.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "recipe_register",
+   "impl": "handlers.protofast:recipe_register",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Record a winning recipe so the next lane does not rediscover it: writes config/GF7E01/unit_mw/unit_flags/unit_post with the same pragma re-gluing the build uses, and records the measured hint. commit=false is staged only (the next drain reverts it); commit=true commits, which the drain must not revert.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "commit": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
