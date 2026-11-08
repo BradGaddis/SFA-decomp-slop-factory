@@ -137,6 +137,10 @@ def screen_entries(rows: list[dict], clean_path: Path | None = None,
             lock.unlink(missing_ok=True)
 
 
+class ScreenError(RuntimeError):
+    """A screen cannot run: the tree is not in its green baseline."""
+
+
 def _screen_entries(rows: list[dict], clean_path: Path | None = None,
                     together: bool = False) -> list[dict]:
     expected = _expected()
@@ -164,15 +168,27 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         p = src_path(module, name)
         if p.is_file():
             os.utime(p, None)
-        obj = ROOT / "build" / VERSION / ("" if module == "main" else module) / "src" / f"{name}.o"
-        obj.unlink(missing_ok=True)
+        # Delete ONLY the compiler output. `obj/<name>.o` is the RETAIL split object - the
+        # reference every post tool compares against and the link's declared input - so
+        # removing it deletes ground truth: the next configure then emits a link rule for a
+        # file that does not exist and the screen/drain fails with "missing and no known rule
+        # to make it". Measured: main:auto_fn_800F675C_text and main:auto_fn_8010FD04_text
+        # lost their retail objects this way, and their 100% bodies then verified at 0.0%.
+        base = ROOT / "build" / VERSION / ("" if module == "main" else module)
+        (base / "src" / f"{name}.o").unlink(missing_ok=True)
 
     def build(module: str) -> str:
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         target = _module_target(module)
-        subprocess.run(["ninja", "-j3", target], cwd=ROOT, env=env,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        rc = subprocess.run(["ninja", "-j3", target], cwd=ROOT, env=env,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL).returncode
+        # A failed build must never be read as a match: the target file may still be the
+        # previous (retail-green) image. Fail loudly at the screen, not at the gate.
+        if rc != 0:
+            print(f"  build failed (ninja rc={rc}) for {target}", flush=True)
+            return ""
         p = ROOT / target
         return _hash(p) if p.is_file() else ""
 
@@ -264,9 +280,12 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     got = build(base_module)
     want = expected.get(_module_target(base_module), "")
     if want and got != want:
-        print(f"link_screen: baseline image is red ({got[:12]} != {want[:12]}); "
-              f"rebuild the tree before screening", flush=True)
-        return 2
+        # Raising beats returning a sentinel: the drain and the MCP image_proof both iterate
+        # the return value, and a bare `return 2` surfaced as
+        # "TypeError: 'int' object is not iterable" instead of naming the real problem.
+        raise ScreenError(
+            f"baseline image is red ({got[:12]} != {want[:12]}); "
+            f"rebuild the tree before screening")
 
     results = []
     safe = []
@@ -411,7 +430,11 @@ def main(argv: list[str]) -> int:
         manifest = ROOT / manifest
     rows = json.loads(manifest.read_text())
     out = manifest.with_name(manifest.stem + ".clean.json") if a.apply else None
-    safe = screen_entries(rows, out, a.all, take_lock=True)
+    try:
+        safe = screen_entries(rows, out, a.all, take_lock=True)
+    except ScreenError as exc:
+        print(f"link_screen: {exc}", flush=True)
+        return 2
     return 0 if len(safe) == len(rows) else 1
 
 
