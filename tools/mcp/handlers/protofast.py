@@ -425,6 +425,9 @@ _FIXER_NOTES = {
                 "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
     "sched_swap": "swap adjacent independent instructions into retail's order (refuses any pair "
                   "that does not reproduce retail exactly)",
+    "slot_perm": "permute r1 stack-slot displacements (lwz/stw/addi/...) onto retail's slots, "
+                 "gated on a bijection of equal-width slots and the rest of the chain "
+                 "reproducing retail",
     "fuse_split": "cancel a relocated `addi`/`mr` fuse against an `lha` split (size-neutral)",
     "data_split": "split MWCC's merged .data into retail's separate input sections",
     "pool_sym": "point pool constants at retail's symbols (needs retail object)",
@@ -456,8 +459,8 @@ _CLASS_FIXERS = {
     "register": ["reg_split"],
     "branch": ["branch_canon", "reg_split"],
     "fold": [],
-    "operand": ["reg_split"],
-    "schedule": ["reg_split"],
+    "operand": ["slot_perm", "reg_split"],
+    "schedule": ["slot_perm", "reg_split"],
     "body": [],
 }
 
@@ -547,6 +550,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "del_word": ("w_del_word_fix.py", "cr"),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
+    "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
     "fuse_split": ("w_fuse_split_fix.py", "cr"),
     "data_split": ("w_data_split.py", "cr"),
@@ -563,7 +567,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "zero_copy", "del_word", "ins_word", "sched_swap", "mul2", "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "local_sym_alias", "reg_split"]
+                   "slot_perm", "local_sym_alias", "reg_split"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
