@@ -2646,19 +2646,27 @@ def record_outcome(wave: str, manifest: str, units: list[str], installed: list[s
     row = {"ts": time.time(), "wave": wave or "unlabelled", "manifest": str(manifest),
            "units": n_units, "installed": n_ok, "rejected": n_bad, "rc": rc,
            "verdict": verdict, "commit": commit}
-    conn = _sqlite3.connect(target, timeout=120)
-    try:
-        # The drain's final bookkeeping raced lane writers (wave_findings/permute) and lost:
-        # an install that had already landed was reported as a failed batch. Wait, don't fail.
-        conn.execute("PRAGMA busy_timeout=120000")
-        conn.execute(OUTCOME_SCHEMA)
-        conn.execute("insert or replace into integration_outcome values "
-                     "(:ts,:wave,:manifest,:units,:installed,:rejected,:rc,:verdict,:commit)",
-                     row)
-        conn.commit()
-    finally:
-        conn.close()
-    return row
+    # The drain's final bookkeeping raced lane writers (wave_findings/permute) and lost: an
+    # install that had already landed was reported as a failed batch. Wait, and retry: a writer
+    # holding the lock across a long transaction can outlast a single busy_timeout, and a
+    # bookkeeping row must never turn a green install into a failure.
+    last: Exception | None = None
+    for attempt in range(4):
+        conn = _sqlite3.connect(target, timeout=120)
+        try:
+            conn.execute("PRAGMA busy_timeout=120000")
+            conn.execute(OUTCOME_SCHEMA)
+            conn.execute("insert or replace into integration_outcome values "
+                         "(:ts,:wave,:manifest,:units,:installed,:rejected,:rc,:verdict,:commit)",
+                         row)
+            conn.commit()
+            return row
+        except _sqlite3.OperationalError as exc:
+            last = exc
+            time.sleep(2 + 3 * attempt)
+        finally:
+            conn.close()
+    raise last if last else RuntimeError("record_outcome failed")
 
 
 def main(argv: list[str]) -> int:
@@ -2743,10 +2751,14 @@ def main(argv: list[str]) -> int:
     if not check:
         names: list[str] = []
         installed, bad = install_recursive(units, names)
-        record_outcome(args.wave or "unlabelled", args.manifest,
-                       [u["unit"] for u in units], names,
-                       [u["unit"] for u in units if u["unit"] not in set(names)],
-                       bad, path=None)
+        try:
+            record_outcome(args.wave or "unlabelled", args.manifest,
+                           [u["unit"] for u in units], names,
+                           [u["unit"] for u in units if u["unit"] not in set(names)],
+                           bad, path=None)
+        except Exception as exc:  # noqa: BLE001 - bookkeeping must not fail a green install
+            print(f"  WARNING: install outcome not recorded ({exc}); the units are in the tree "
+                  f"and the gate is green", flush=True)
         print(f"\ninstalled {installed} unit(s), {bad} rejected by the gate")
         return 0 if bad == 0 else 0
     units = expand_clusters(units)

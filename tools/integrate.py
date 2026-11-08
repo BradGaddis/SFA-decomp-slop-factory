@@ -641,7 +641,15 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
             # and the per-unit line install_recursive prints ("installed m4:fn_8_X"). The unit
             # line is the only record of WHICH unit, and its second token is not a number.
             parts = stripped.split()
-            if len(parts) >= 2 and not parts[1].isdigit():
+            if len(parts) >= 2 and parts[1].isdigit():
+                # The batch count is INDENTED ("  installed 3 unit(s), 0 rejected by the gate"),
+                # so the startswith check above never saw it and every chunk reported
+                # installed=0 while the units were in the tree.
+                try:
+                    installed = int(parts[1])
+                except ValueError:
+                    pass
+            elif len(parts) >= 2:
                 installed_units.append(parts[1])
         elif stripped.startswith("drop ") or stripped.startswith("skipped "):
             drops.append(stripped)
