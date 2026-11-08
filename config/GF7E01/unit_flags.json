@@ -21784,6 +21784,17 @@
   "-sdata2",
   "0"
  ],
+ "mbg0:fn_19_3890": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nostrength",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_4DE0": [
   "-O4,p",
   "-opt",
