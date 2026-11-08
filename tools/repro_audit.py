@@ -61,6 +61,10 @@ def _units(args) -> list[tuple[str, str]]:
         if args.posts_only and not (post.get(key) or post.get(name) or
                                     (module == "main" and post.get(name))):
             continue
+        if args.missing:
+            done = con.execute("SELECT 1 FROM repro_audit WHERE unit=?", (key,)).fetchone()
+            if done:
+                continue
         out.append((module, name))
     return out
 
@@ -101,6 +105,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--posts-only", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--missing", action="store_true",
+                    help="skip units already recorded in repro_audit")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     a.units = {u.strip() for u in a.units.split(",") if u.strip()}
@@ -127,7 +133,9 @@ def main(argv: list[str]) -> int:
                 bad.append(r)
             if done % 25 == 0:
                 con.commit()
-                print(f"  .. {done}/{len(units)}  failing={len(bad)}", flush=True)
+                # stderr: stdout is the JSON result and must stay parseable
+                print(f"  .. {done}/{len(units)}  failing={len(bad)}", file=sys.stderr,
+                      flush=True)
     con.commit()
     con.close()
     out = {"audited": done, "failing": len(bad),
