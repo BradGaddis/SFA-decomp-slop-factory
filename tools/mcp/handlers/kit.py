@@ -358,12 +358,25 @@ def asm_scan(src: str | None = None, unit: str | None = None,
 # ------------------------------------------------------------------ frontier_refresh
 
 def _fail_reason(error: str) -> str:
-    """The compiler's first real diagnostic, not the tail of its abort banner."""
-    lines = [ln.strip() for ln in (error or "").splitlines() if ln.strip()]
-    for ln in lines:
-        if ln.lower().startswith("#   error:") or "error:" in ln.lower():
-            return ln[:180]
-    return (lines[-1] if lines else "")[:180]
+    """The compiler's first real diagnostic, not the tail of its abort banner.
+
+    mwcc prints `<source line>`, then `#   Error:   ^^`, then the MESSAGE on the next line,
+    so the useful text is the line AFTER the marker. Taking the last line returned
+    "User break, cancelled..." and taking the Error line returned a row of carets.
+    """
+    lines = [ln.rstrip() for ln in (error or "").splitlines()]
+    for i, ln in enumerate(lines):
+        if "error:" in ln.lower():
+            for nxt in lines[i + 1:]:
+                t = nxt.strip().lstrip("#").strip()
+                if t and not t.startswith(("^", "Too many errors", "User break")):
+                    return t[:180]
+            return ln.strip()[:180]
+    for ln in reversed(lines):
+        t = ln.strip()
+        if t and not t.startswith(("###", "User break", "Too many errors")):
+            return t[:180]
+    return ""
 
 
 def frontier_refresh(limit: int = 40, jobs: int = 3, min_bytes: int = 0,

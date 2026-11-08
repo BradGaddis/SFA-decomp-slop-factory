@@ -47,7 +47,7 @@ extern void fn_80156D74(u32, u32);
 extern void fn_801571F8(u32, u32, u32, u32, u32);
 extern void fn_801583D8(u32, u32, u16);
 extern void fn_8015983C(u32);
-extern void fn_80157A30(u32);
+extern void fn_80157A30();
 extern void fn_8015ACEC(u32);
 extern void fn_801571C0(void);
 extern void fn_8015AD10(u32);
@@ -191,9 +191,9 @@ void fn_19_3890(Model *arg0, Frame *arg1) {
     n = 0;
     {
         u8 *e = (u8 *)arg0 + 0x100;
-        for (i = 0; i < 0x26; i++) {
-            for (k = 0; k < 6; k++) {
-                if ((e[k * 0x20 + 0xAB9] & 8) == 0) n += 2;
+        for (i = 8; i < 0xC6; i += 5) {
+            for (x = 0; x < 6; x++) {
+                if ((e[x * 0x20 + 0xAB9] & 8) == 0) n += 2;
             }
             e += 0xC0;
         }
@@ -202,7 +202,7 @@ void fn_19_3890(Model *arg0, Frame *arg1) {
         return;
     }
 
-    fn_80157A30(0);
+    fn_80157A30(0, i);
     GXSetNumTevStages(1);
     fn_8015ACEC(0);
     fn_801571C0();
@@ -222,7 +222,7 @@ void fn_19_3890(Model *arg0, Frame *arg1) {
     i = 8;
     {
         u8 *p = (u8 *)arg0 + (i << 5);
-        for (k = 0; k < 0x72; k++) {
+        for (; i < 0xEC; i++) {
             if ((p[0xAB9] & 8) == 0) {
                 cbits = (p[0xAB8] & 0xC0) << 24;
                 GXPosition2u16(0x80, -0x81 - i);
@@ -230,16 +230,7 @@ void fn_19_3890(Model *arg0, Frame *arg1) {
                 GXPosition2u16(0x180, -0x81 - i);
                 GXColor1u32(cbits);
             }
-            i++;
-            if ((p[0xAD9] & 8) == 0) {
-                cbits = (p[0xAD8] & 0xC0) << 24;
-                GXPosition2u16(0x80, -0x81 - i);
-                GXColor1u32(cbits);
-                GXPosition2u16(0x180, -0x81 - i);
-                GXColor1u32(cbits);
-            }
-            i++;
-            p += 0x40;
+            p += 0x20;
         }
     }
 }
