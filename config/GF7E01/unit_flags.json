@@ -14913,11 +14913,31 @@
  "m4:fn_8_4E160": [
   "-O4,p"
  ],
+ "m4:fn_8_4E168": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_4E24": [
   "-O4,p"
  ],
  "m4:fn_8_4E26C": [
   "-O4,p"
+ ],
+ "m4:fn_8_4E274": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_4E46C": [
   "-O4,p"
@@ -14931,11 +14951,31 @@
  "m4:fn_8_4E484": [
   "-O4,p"
  ],
+ "m4:fn_8_4E48C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_4E4C": [
   "-O4,p"
  ],
  "m4:fn_8_4E54": [
   "-O4,p"
+ ],
+ "m4:fn_8_4E590": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_4E5C": [
   "-O4,p",
@@ -14943,6 +14983,16 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m4:fn_8_4E694": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_4E864": [
   "-O4,p",
@@ -20765,6 +20815,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:tu_c16": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -23853,7 +23908,9 @@
   "nocse"
  ],
  "tu_c16": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "tu_c17_reverb_hi": [
   "-Iinclude",
@@ -24031,55 +24088,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "m4:fn_8_4E590": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m4:fn_8_4E48C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m4:fn_8_4E274": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m4:fn_8_4E168": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m4:fn_8_4E694": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-lang=c++",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
