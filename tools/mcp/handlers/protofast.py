@@ -310,8 +310,9 @@ def list_fixers() -> dict:
             "fixers": [{"name": n, "script": FIXERS[n][0],
                         "takes": "candidate+retail" if FIXERS[n][1] == "cr" else "candidate",
                         "notes": _FIXER_NOTES.get(n, "")} for n in CANONICAL_ORDER],
-            "rules": ["reg_split (and reg-alias) must be LAST: they require an identical "
-                      "instruction multiset",
+            "rules": ["reg_split (and reg-alias) normally runs LAST: it requires an identical "
+                      "instruction multiset; pass post_chain order='explicit' when a retarget "
+                      "must follow it",
                       "encoding fixes and data/pool/jumptable retargets run before it",
                       "use post_chain so the order is enforced rather than hand-written"]}
 
@@ -438,7 +439,8 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
 
 
 def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = None,
-               flags: list[str] | None = None, verify_image: bool = False) -> dict:
+               flags: list[str] | None = None, verify_image: bool = False,
+               order: str = "canonical") -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -451,8 +453,17 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     unknown = [f for f in fixes if f not in FIXERS]
     if unknown:
         raise ValueError(f"unknown fixer(s): {unknown}; known: {sorted(FIXERS)}")
-    ordered = [f for f in CANONICAL_ORDER if f in fixes]
-    moved = ordered != [f for f in fixes if f in CANONICAL_ORDER]
+    if order not in ("canonical", "explicit"):
+        raise ValueError("order must be 'canonical' or 'explicit'")
+    if order == "explicit":
+        # Some fixer sequences are order-sensitive in ways canonical order cannot express
+        # (a retarget that only succeeds after the register bijection). Explicit keeps the
+        # caller's order and reports it; canonical remains the default.
+        ordered = [f for f in fixes if f in FIXERS]
+        moved = False
+    else:
+        ordered = [f for f in CANONICAL_ORDER if f in fixes]
+        moved = ordered != [f for f in fixes if f in CANONICAL_ORDER]
     command = _post_command(module, name, ordered)
     # True raw baseline: compile without any post. prepare_candidate("") would still apply the
     # unit's REGISTERED post chain, so an installed unit would look 100% before any fixer.
@@ -602,7 +613,7 @@ def lane_claims(lane: str | None = None) -> dict:
 
 # ---------------------------------------------------------------- manifest_lint
 
-KNOWN_BAD = {"main:fn_8019557C", "main:fn_801E4264", "main:auto_03_801ED3EC_text"}
+KNOWN_BAD = {"main:fn_8019557C", "main:auto_03_801ED3EC_text"}
 
 
 def manifest_lint(manifest: str, lane: str | None = None) -> dict:
