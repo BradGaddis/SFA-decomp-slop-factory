@@ -597,6 +597,14 @@
      },
      "recipe": {
       "type": "string"
+     },
+     "wave": {
+      "type": "string",
+      "description": "Wave label written to finding_unit.wave (e.g. a lane name)."
+     },
+     "author": {
+      "type": "string",
+      "description": "Who recorded it (default mcp:finding_add)."
      }
     },
     "required": [
@@ -3047,6 +3055,184 @@
      "lane",
      "message"
     ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "close_kit",
+   "impl": "handlers.kit:close_kit",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "ONE CALL TO START A UNIT, with the body ON DISK. Returns the registered recipe (compiler/flags/post), the best stored bodies materialised to paths (candidate_body's `src` is body TEXT, which every lane that tried to compile it directly got wrong), the measured progress tuple and first structural word, the asm-block verdict, prior findings and the claim state, plus a `next` line. Omitting the body argument uses the registered recipe, so the measurement is the install measurement. Pass `lane` to beat leases and receive notices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "lane": {
+      "type": "string"
+     },
+     "out_dir": {
+      "type": "string",
+      "description": "Where to write the bodies (default scratch/work/w_<lane>/kit)."
+     },
+     "bodies": {
+      "type": "integer",
+      "description": "How many stored bodies to materialise (default 2)."
+     },
+     "measure": {
+      "type": "boolean",
+      "description": "Compile the best body and report metrics (default true)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_finish",
+   "impl": "handlers.kit:lane_finish",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "FINISH A LANE PROPERLY: write the wave's findings (structured finding_unit rows with unit/klass/offset/recipe) and release the lane's claims, in one call. Refuses by default when the lane still holds units and wrote no findings - a parked unit without a blocker is what made four units get re-diagnosed by three or four lanes. It does NOT install: promotion is the orchestrator's job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string"
+     },
+     "findings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "unit": {
+         "type": "string"
+        },
+        "module": {
+         "type": "string"
+        },
+        "klass": {
+         "type": "string",
+         "description": "register-home, color-conflict, color-tie, extra-word, missing-word, displacement, semantic, prologue, recipe, extern-c, extab, missing-definer, cascade, wall, general"
+        },
+        "offset": {
+         "type": "integer"
+        },
+        "claim": {
+         "type": "string"
+        },
+        "evidence": {
+         "type": "string"
+        },
+        "confidence": {
+         "type": "string"
+        },
+        "recipe": {
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "claim"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "release": {
+      "type": "boolean"
+     },
+     "wave": {
+      "type": "string"
+     },
+     "force": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "lane"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_report",
+   "impl": "handlers.kit:lane_report",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "What a lane is holding and what it has actually measured, without reading the disk: claims with beat age and expiry, the tree's latest body_measure rows, the newest files in its work dir, pending notices, and whether a manifest exists. Use it to tell 'still iterating' from 'claim expired' from 'forgot to measure'.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lane": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "lane"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "asm_scan",
+   "impl": "handlers.kit:asm_scan",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Is this source an inline-asm transcription, and is the block allow-listed? Eleven of nineteen 'exact' rows a fleet sweep found were asm transcriptions the submit guard rejected; this is that check, callable before a lane spends a pass. Pass `src`, `unit` (its installed source) or `text`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "src": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string",
+      "description": "Scan this text directly."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "frontier_refresh",
+   "impl": "handlers.kit:frontier_refresh",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 3600,
+   "description": "Re-measure the best stored body of open units that have NO body_measure row, through the install path, so the measured frontier does not go stale. Incremental: it never re-measures a measured unit, and it records compile failures in frontier_fail so the next call continues down the frontier instead of retrying the same wall (retry_failed=true revisits them). Returns measured/failed counts, exact and transcription lists, and the top folded/seq rows. Returns a job id; poll with job_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Units per call (default 40)."
+     },
+     "jobs": {
+      "type": "integer",
+      "description": "Parallel compiles (default 3) - keep it low, lanes share the CPU."
+     },
+     "min_bytes": {
+      "type": "integer",
+      "description": "Skip units smaller than this."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the sweep finishes instead of returning a job id."
+     },
+     "retry_failed": {
+      "type": "boolean",
+      "description": "Revisit units that already failed to compile."
+     }
+    },
     "additionalProperties": false
    }
   }

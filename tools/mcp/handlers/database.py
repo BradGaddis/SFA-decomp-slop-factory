@@ -91,7 +91,8 @@ def db_query(sql: str, limit: int = 200) -> dict:
 
 def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence: str = "medium",
                 unit: str | None = None, module: str | None = None, klass: str | None = None,
-                offset: int | None = None, recipe: str | None = None) -> dict:
+                offset: int | None = None, recipe: str | None = None,
+                wave: str | None = None, author: str | None = None) -> dict:
     """Record a measured claim, so the next wave inherits it instead of rediscovering it.
 
     The required arguments write the classic free-text row (what `knowledge_playbook` and the
@@ -117,7 +118,7 @@ def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence:
             "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, evidence, "
             "confidence, recipe, source, wave, author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ts, mod or "", u, klass or "general", offset, topic, claim, evidence,
-             confidence, recipe or "", "", "", "mcp:finding_add"))
+             confidence, recipe or "", "", wave or "", author or "mcp:finding_add"))
     con.commit()
     row = con.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
     return {"recorded": True, "topic": topic, "structured": structured, "findings_total": row}
