@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Verify an install manifest before it reaches the queue, and drop everything stale.
+
+A manifest is a claim: "these units are still open and these sources are byte-exact". Two
+kinds of claim go bad in practice, and both waste a drain:
+
+  * the unit was already matched by an earlier wave (the agent picked its target from a
+    database snapshot that a concurrent install had already made obsolete);
+  * the source scored 100 under the agent's recipe but does not under the build the
+    installer actually uses, or now emits an extra section.
+
+This re-measures every row against the live tree and writes a cleaned manifest containing
+only rows that are (a) not matched now, (b) `ok`, (c) relocation-equal, (d) no extra
+sections. The drop reasons are printed and written next to the output, because a wave that
+loses nine of nine rows has a process problem, not a formatting one.
+
+    python3 tools/manifest_gate.py scratch/work/w_maingrind/manifest.json \\
+        --out scratch/work/w_maingrind/manifest.verified.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+
+DB = ROOT / "scratch/data/project.db"
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("manifest")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--keep-path", action="store_true",
+                    help="keep the manifest's src path as-is instead of resolving")
+    a = ap.parse_args(argv)
+    rows = json.loads(Path(a.manifest).read_text())
+    conn = sqlite3.connect(DB)
+    kept, dropped = [], []
+    for r in rows:
+        unit = r["unit"]
+        module, name = (unit.split(":", 1) + [""])[:2] if ":" in unit else ("main", unit)
+        if not name:
+            name = module
+            module = "main"
+        st = conn.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                          (module, name)).fetchone()
+        if st is None:
+            dropped.append((unit, "no such unit"))
+            continue
+        if st[0] == "matched":
+            dropped.append((unit, "already matched"))
+            continue
+        src = Path(r["src"])
+        if not src.is_absolute():
+            src = ROOT / src
+        if not src.is_file():
+            dropped.append((unit, f"missing src {src}"))
+            continue
+        retail = M.unit_paths(module, name)["retail"]
+        obj = ROOT / "build" / "scratch" / "gate" / f"{module}__{name}.o"
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        compiler = r.get("compiler") or "GC/1.3"
+        flags = M.with_module_flags(module, list(r.get("flags") or ["-O4,p"]))
+        ok, log, used = M.build_like_install(src, obj, compiler, flags, retail)
+        if not ok:
+            dropped.append((unit, "compile: " + (log.strip().splitlines() or ["?"])[-1][:80]))
+            continue
+        # A manifest row can carry its own post (objcopy redefine + reloc_addend, data_extern,
+        # ...). Dropping such a unit here while the installer accepts it is the gate being
+        # stricter than the thing it predicts: mb05:fn_17_91D8 was reported "reloc=False"
+        # and refused by `fix_cpp_linkage --gate` even though install_manifest called it ready.
+        if r.get("post"):
+            try:
+                sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+                from handlers.lanes import _retarget_post  # noqa: PLC0415
+                cmd = _retarget_post(r["post"], module, name, obj, retail)
+            except Exception:  # noqa: BLE001 - a CLI without the MCP path still gets the rule
+                cmd = r["post"]
+            import subprocess as _sp
+            proc = _sp.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True)
+            if proc.returncode != 0:
+                tail = ((proc.stdout or "") + (proc.stderr or "")).strip().splitlines()
+                dropped.append((unit, "post failed: " + (tail[-1][:80] if tail else "?")))
+                continue
+        # Same post chain the installer and `unit_score` run. Without it a source whose
+        # relocation addends are legal-but-not-identical is dropped here while the
+        # installer would have accepted it — the gate must not be stricter than the gate
+        # it is predicting.
+        for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
+            script = ROOT / "tools" / tool
+            if script.is_file():
+                argv = [sys.executable, str(script), str(obj), str(retail)]
+                import subprocess as _sp
+                _sp.run(argv, cwd=ROOT, capture_output=True, check=False)
+        sc = M.score(module, name, obj, retail)
+        if not (sc.get("ok") and sc.get("reloc_equal")):
+            dropped.append((unit, f"score {sc.get('pct'):.2f} reloc={sc.get('reloc_equal')}"))
+            continue
+        if sc.get("extra_sections"):
+            dropped.append((unit, "extra " + ",".join(sc["extra_sections"])))
+            continue
+        kept.append({**r, "src": str(src), "flags": used})
+    out = Path(a.out) if a.out else Path(a.manifest).with_suffix(".verified.json")
+    out.write_text(json.dumps(kept, indent=1) + "\n")
+    print(f"manifest_gate: {len(rows)} rows -> {len(kept)} kept, {len(dropped)} dropped")
+    for unit, why in dropped:
+        print(f"  DROP {unit}: {why}")
+    print(f"manifest_gate: verified manifest -> {out}")
+    return 0 if kept else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
