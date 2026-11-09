@@ -960,5 +960,7 @@
  "main:fn_801DA040": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DA040.o build/GF7E01/obj/fn_801DA040.o",
  "fn_801DA040": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DA040.o build/GF7E01/obj/fn_801DA040.o",
  "main:fn_801AF2DC": "$python tools/w_branch_split_fix.py build/GF7E01/src/fn_801AF2DC.o build/GF7E01/obj/fn_801AF2DC.o",
- "fn_801AF2DC": "$python tools/w_branch_split_fix.py build/GF7E01/src/fn_801AF2DC.o build/GF7E01/obj/fn_801AF2DC.o"
+ "fn_801AF2DC": "$python tools/w_branch_split_fix.py build/GF7E01/src/fn_801AF2DC.o build/GF7E01/obj/fn_801AF2DC.o",
+ "main:fn_801D5D40": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801D5D40.o build/GF7E01/obj/fn_801D5D40.o",
+ "fn_801D5D40": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801D5D40.o build/GF7E01/obj/fn_801D5D40.o"
 }
