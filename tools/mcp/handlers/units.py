@@ -581,9 +581,17 @@ import re as _re
 
 _FRAME_ST = _re.compile(
     r"\bstwu\s+r1,\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*r1\s*\)")
+# An aligned frame is built as `subfic r11,r11,-0xb0; stwux r1,r1,r11` (clrlwi/mr first), so
+# the stwu form never appears and frame_size came back null for the m9 layout units.
+_FRAME_SUBFIC = _re.compile(r"\bsubfic\s+\w+,\s*\w+,\s*(-?(?:0x[0-9a-fA-F]+|\d+))")
+_FRAME_STWUX = _re.compile(r"\bstwux\s+r1")
 _SLOT = _re.compile(
     r"\b(stw|sth|stb|stfs|stfd|psq_st|psq_l|lwz|lhz|lbz|lfs|lfd)"
-    r"\s+(f?r\d+),\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*r1\s*\)")
+    r"\s+(f?r\d+),\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*(r1|r12)\s*\)")
+# A slot whose address is taken is reached through `addi rN,r1,X` (or r12 = the old r1 in an
+# aligned frame), never by a load/store with an r1 base. Those slots were invisible.
+_ADDR_TAKEN = _re.compile(
+    r"\b(addi|addic|addis)\s+(f?r\d+),\s*(r1|r12),\s*(-?(?:0x[0-9a-fA-F]+|\d+))")
 _STMW = _re.compile(r"\b(stmw|lmw)\s+r(\d+),\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\s*r1\s*\)")
 _MR = _re.compile(r"\bmr\s+(f?r\d+),\s*(f?r\d+)")
 
@@ -603,6 +611,7 @@ def _num(s: str) -> int:
 def _parse(text: str) -> dict:
     """r1-referenced slot inventory from an instruction listing (asm or objdump)."""
     frame = None
+    pending_subfic = None
     slots: dict[int, dict] = {}
     saves = []
     moves = []
@@ -611,13 +620,31 @@ def _parse(text: str) -> dict:
             fm = _FRAME_ST.search(line)
             if fm:
                 frame = abs(_num(fm.group(1)))
+            else:
+                sub = _FRAME_SUBFIC.search(line)
+                if sub:
+                    pending_subfic = abs(_num(sub.group(1)))
+                elif pending_subfic and _FRAME_STWUX.search(line):
+                    frame = pending_subfic
         sm = _SLOT.search(line)
         if sm:
             mn, reg, off = sm.group(1), sm.group(2), _num(sm.group(3))
-            ent = slots.setdefault(off, {"stores": [], "loads": [], "width": _WIDTH[mn]})
+            base = sm.group(4)
+            ent = slots.setdefault(off, {"stores": [], "loads": [], "width": _WIDTH[mn],
+                                         "base": base})
             key = "stores" if mn in _STORES else "loads"
             if reg not in ent[key]:
                 ent[key].append(reg)
+            continue
+        at = _ADDR_TAKEN.search(line)
+        if at:
+            reg, base, off = at.group(2), at.group(3), _num(at.group(4))
+            if off:
+                ent = slots.setdefault(off, {"stores": [], "loads": [], "width": 0,
+                                             "base": base})
+                takers = ent.setdefault("address_taken", [])
+                if reg not in takers:
+                    takers.append(reg)
             continue
         stm = _STMW.search(line)
         if stm:
@@ -632,7 +659,8 @@ def _parse(text: str) -> dict:
         if mr and mr.group(1) != mr.group(2):
             moves.append(f"{mr.group(1)}<-{mr.group(2)}")
     ordered = [{"off": f"{o:#x}", "stores": v["stores"], "loads": v["loads"],
-                "width": v["width"]}
+                "width": v["width"], "base": v.get("base", "r1"),
+                **({"address_taken": v["address_taken"]} if v.get("address_taken") else {})}
                for o, v in sorted(slots.items()) if o != 0]
     return {"frame_size": frame, "slots": ordered, "save_windows": saves,
             "reg_moves": moves}
@@ -642,9 +670,12 @@ def unit_frame(unit: str, source: str | None = None, compiler: str | None = None
                flags: list[str] | None = None) -> dict:
     """Turn a handwritten body to retail's addresses, slot by slot.
 
-    MWCC puts stack locals in ASCENDING r1 offsets in DECLARATION ORDER, and the frame size
-    follows local sizes - so the retail asm already contains the answer to "what must my
-    locals be, and in what order". This parses that answer out of the unit's retail split
+    MWCC's layout is by ASCENDING SIZE with REVERSE DECLARATION ORDER as the tie-break, not
+    plain declaration order (measured: m8:fn_11_1F6F0, m9:fn_12_193FC). The earlier wording
+    sent lanes down three declaration-order iterations that could never work. The frame is
+    read from `stwu` or from the aligned form `subfic r11,r11,-X; stwux r1,r1,r11`; slots
+    whose address is taken (`addi rN,r1,X`) are included, because a layout body reaches its
+    arrays and structures only that way. This parses the answer out of the retail split
     assembly: frame size, every r1 slot (which registers store to / load from it, access
     width), the stmw/lmw callee-saved window, and the prologue `mr` homes (which incoming
     arg lands in which callee-saved register). With a candidate source it builds the object

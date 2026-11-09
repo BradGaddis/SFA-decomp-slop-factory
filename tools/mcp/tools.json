@@ -1214,7 +1214,7 @@
    "impl": "handlers.units:unit_frame",
    "side_effect": "compute",
    "timeout_s": 120,
-   "description": "The r1 slot map read straight off the retail assembly: frame size, every r1 slot (which registers store/load it, access width), the stmw/lmw callee-saved window, and prologue mr homes. MWCC allocates stack locals in ascending offsets in DECLARATION ORDER and frame size follows local/array sizes, so this map is the declaration-order + array-size answer for a hand-written body. With source it builds the candidate the way an install would and returns a per-slot ALIGNMENT table (missing/extra/differs) plus frame_delta against retail. unit_frame {unit, source?, compiler?, flags?}",
+   "description": "The r1 slot map read straight off the retail assembly: frame size (stwu or the aligned subfic+stwux form), every slot with its base (r1, or the saved r1 in r12), store/load registers, access width, and address-taken slots (addi rN,r1,X) that only a layout body reaches; plus the stmw/lmw window and prologue mr homes. MWCC's layout rule is ASCENDING SIZE with REVERSE DECLARATION ORDER as the tie-break (not plain declaration order). With source it builds the candidate and returns a per-slot alignment table.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1416,7 +1416,7 @@
    "impl": "handlers.prototyping:callee_signature",
    "side_effect": "read",
    "timeout_s": 120,
-   "description": "How retail CALLS things: for one unit (optionally one target), every bl call site with the argument-register writes observed before it (mr/li/lis/lfs/lbz/lwz per r3-r10 and f1-f13), plus the extern declarations installed sibling sources already use for that target (file:line verbatim). Closes the measured class where a 'register-color tie' was actually a DROPPED CALL ARGUMENT (m8:fn_11_AFE8: the guard value is callee arg 3).",
+   "description": "How retail CALLS things, for ONE unit: every bl call site to a target with the argument-register writes observed before it (mr/li/lis/lfs/lbz/lwz per r3-r10 and f1-f13), plus the extern declarations installed sibling sources use for that target. `unit` is required: this reports how THIS unit calls the callee, not the callee's own prototype - read the callee's object for that.",
    "inputSchema": {
     "type": "object",
     "properties": {

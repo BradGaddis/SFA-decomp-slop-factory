@@ -624,10 +624,36 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
     """
     import cand_store  # noqa: PLC0415
     import sqlite3  # noqa: PLC0415
+    # Resolve first: `w_cand_src` is keyed "module:name", and a bare name silently looked in
+    # the wrong key. Then drop rows whose source DEFINES A DIFFERENT FUNCTION: a tu_decls
+    # wrapper is stored under a member's unit key and contains a sibling's body, so two of four
+    # "candidates" for m9:fn_12_193FC were fn_12_196C8's source.
     try:
-        rows = cand_store.get(unit, min_pct=min_pct, limit=limit)
+        resolved = paths.resolve_unit(unit)
+        module, name = resolved["module"], resolved["unit"]
+        full = f"{module}:{name}"
+    except Exception:  # noqa: BLE001 - keep the lookup working for an unknown key
+        module, name, full = None, None, unit
+    try:
+        rows = cand_store.get(full, min_pct=min_pct, limit=max(limit * 3, 12))
     except Exception as exc:  # noqa: BLE001 - a lookup failure must be visible, not fatal
         return {"unit": unit, "error": f"candidate lookup failed: {exc}"}
+    skipped_foreign = 0
+    if module and rows:
+        try:
+            import match as _M  # noqa: PLC0415
+            import reuse as _R  # noqa: PLC0415
+            own = _R._func_names(_M.unit_paths(module, name)["retail"])
+            kept = []
+            for row in rows:
+                if _R._defines_function(row.get("src") or "", own):
+                    kept.append(row)
+                else:
+                    skipped_foreign += 1
+            rows = kept
+        except Exception:  # noqa: BLE001 - filtering is best-effort, never a hard failure
+            skipped_foreign = 0
+    unit = full if module else unit
     # Rank by the measure that predicts closing, not by the fixed-offset percentage:
     # size_equal first, then sequence-exact, then folded, and only then raw pct. A recorded
     # body_measure (tools/handlers/memo.py) carries those numbers; a body with no measurement
@@ -645,6 +671,8 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
         -(rm[1].get("seq_exact") if rm[1] and rm[1].get("seq_exact") is not None else -1),
         -(rm[1].get("folded_exact") if rm[1] and rm[1].get("folded_exact") is not None else -1),
         -(rm[0].get("pct") or 0)))
+    # Over-fetch to allow for foreign sources, then honour the caller's limit.
+    ranked = ranked[:max(1, limit)]
     out = []
     written = []
     for r, measure in ranked:
@@ -672,6 +700,10 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
                 (target / name).write_text(r["src"])
                 written.append(str(target / name))
     result = {"unit": unit, "count": len(out), "candidates": out}
+    if skipped_foreign:
+        result["skipped_foreign"] = (
+            f"{skipped_foreign} stored source(s) define another unit's function (tu_decls "
+            f"wrappers) and were excluded")
     if written:
         result["written"] = written
     if not out:

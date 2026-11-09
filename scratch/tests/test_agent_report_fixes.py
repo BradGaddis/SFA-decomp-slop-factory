@@ -257,3 +257,25 @@ def check_reuse_unit_verify_reproduces_the_indexed_score():
     assert verified.get("checked"), verified
     assert verified.get("built"), verified
     assert verified.get("matches_index") is True, verified
+
+
+def check_unit_frame_reads_aligned_frame_and_address_taken_slots():
+    """`subfic; stwux` frames and `addi rN,r1,X` slots were invisible."""
+    import handlers.units as U
+
+    out = U.unit_frame("m9:fn_12_193FC")
+    retail = out["retail"]
+    assert retail["frame_size"] == 0xB0, retail["frame_size"]
+    offs = {s["off"]: s for s in retail["slots"]}
+    for expected in ("0x10", "0x40", "0x50", "0x60", "0x70"):
+        assert expected in offs, sorted(offs)
+        assert offs[expected].get("address_taken"), offs[expected]
+
+
+def check_manifest_info_does_not_report_a_bare_manifest_as_dirty():
+    import handlers.kit as K
+
+    out = K._manifest_info("m9pair")
+    assert out["manifest"], out
+    assert out["clean_rows"] == out["rows"] >= 2, out
+    assert out.get("clean_note"), out

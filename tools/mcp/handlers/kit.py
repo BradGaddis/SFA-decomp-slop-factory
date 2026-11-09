@@ -274,6 +274,15 @@ def _manifest_info(lane: str) -> dict:
         out[key] = str(p.relative_to(paths.ROOT))
         out["rows" if key == "manifest" else "clean_rows"] = (
             len(data) if isinstance(data, list) else len(data.get("units") or []) or 1)
+    if out["clean"] is None and out["manifest"]:
+        # Most lanes write only manifest.json (and several write an object with a `closed`
+        # array). Reporting `clean: null, clean_rows: 0` after a successful finish read as
+        # "the manifest is dirty" when manifest_lint on the same file said ok:true. Say which
+        # file the count came from instead of leaving a zero.
+        out["clean"] = out["manifest"]
+        out["clean_rows"] = out["rows"]
+        out["clean_note"] = ("manifest.clean.json absent; counts are from manifest.json "
+                             "(call manifest_lint to check it)")
     return out
 
 
