@@ -269,6 +269,14 @@ def _suite(client: Client, loaded: dict) -> None:
         # exist yet, and each still returns a structured body rather than an error.
         ("untried", {"unit": unit, "limit": 5}),
         ("spend", {"limit": 3}),
+        # Factory operations: every one must answer without a wave existing yet.
+        ("factory_heartbeat", {}),
+        ("factory_audit", {}),
+        ("factory_invalidate", {"dry_run": True, "blocker": "text"}),
+        ("installable_ready", {"limit": 2}),
+        ("body_twin", {"limit": 2}),
+        ("rule_revalidate", {}),
+        ("defect_list", {"limit": 2}),
     ]
     if census_unit:
         calls.append(("unit_class_row", {"unit": census_unit}))
@@ -294,6 +302,14 @@ def _suite(client: Client, loaded: dict) -> None:
           lambda: _untried_disjoint(client, unit))
     check("spend ranks a plan without running it",
           lambda: _spend_plan(client))
+    check("factory heartbeat answers a verdict and a coverage percent",
+          lambda: _heartbeat_verdict(client))
+    check("factory audit returns fixable checks",
+          lambda: _audit_shape(client))
+    check("factory invalidate dry run writes nothing",
+          lambda: _invalidate_is_read(client))
+    check("defect ledger round-trips",
+          lambda: _defect_roundtrip(client))
 
     check("artifact sections", lambda: _artifact_or_missing(client, unit))
 
@@ -736,6 +752,52 @@ def _spend_plan(client: Client) -> None:
             raise RuntimeError(f"spend row has no numeric ev: {row}")
         if "run" in row:
             raise RuntimeError("read-only spend returned a run")
+
+
+def _heartbeat_verdict(client: Client) -> None:
+    data = _data(client, "factory_heartbeat", {})
+    if data.get("verdict") not in ("healthy", "stalled", "dead", "no-heartbeat"):
+        raise RuntimeError(f"unknown heartbeat verdict {data.get('verdict')!r}")
+    cov = data.get("coverage") or {}
+    if cov and not (0 <= float(cov.get("code_pct", 0)) <= 100):
+        raise RuntimeError(f"coverage out of range: {cov!r}")
+
+
+def _audit_shape(client: Client) -> None:
+    data = _data(client, "factory_audit", {})
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not checks:
+        raise RuntimeError("audit returned no checks")
+    for check in checks:
+        if not check.get("id") or check.get("status") not in ("ok", "info", "warn", "error"):
+            raise RuntimeError(f"malformed audit check: {check!r}")
+    if data.get("ok") and any(c["status"] == "error" for c in checks):
+        raise RuntimeError("audit says ok while reporting an error")
+
+
+def _invalidate_is_read(client: Client) -> None:
+    one = _data(client, "factory_invalidate", {"dry_run": True, "blocker": "text"})
+    two = _data(client, "factory_invalidate", {"dry_run": True, "blocker": "text"})
+    if one.get("would_invalidate") != two.get("would_invalidate"):
+        raise RuntimeError("a dry run changed the number of rows it would invalidate")
+    if one.get("invalidated"):
+        raise RuntimeError("dry_run reported invalidated rows")
+
+
+def _defect_roundtrip(client: Client) -> None:
+    added = _data(client, "defect_add", {"tool": "__selftest__", "severity": "info",
+                                         "detail": "selftest round-trip"})
+    if not added.get("id"):
+        raise RuntimeError(f"defect_add returned no id: {added!r}")
+    listed = _data(client, "defect_list", {"limit": 50})
+    if not any(d.get("id") == added["id"] for d in listed.get("defects") or []):
+        raise RuntimeError("an open defect is missing from defect_list")
+    fixed = _data(client, "defect_fix", {"id": added["id"], "note": "selftest"})
+    if fixed.get("fixed") != added["id"]:
+        raise RuntimeError(f"defect_fix did not close the row: {fixed!r}")
+    after = _data(client, "defect_list", {"limit": 100})
+    if any(d.get("id") == added["id"] for d in after.get("defects") or []):
+        raise RuntimeError("a fixed defect is still listed as open")
 
 
 def _unit_info_size(client: Client, unit: str) -> None:

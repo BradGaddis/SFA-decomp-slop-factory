@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""MCP surface for the factory's own operations: heartbeat, audit, invalidation, installs.
+
+The implementation lives in `tools/factory_ops.py`; these wrappers exist so an agent
+never has to know the module path, the SQL, or which table holds the watermark.  Each
+returns a decision plus the next call to make.
+"""
+from __future__ import annotations
+
+import factory_ops as OPS
+
+
+def factory_heartbeat() -> dict:
+    """Is the candidate-factory loop alive, how far through the code is it, and what has
+    it found that still needs an install. Start here after any lane returns."""
+    return OPS.heartbeat_status()
+
+
+def factory_audit(verify_installable: int = 0) -> dict:
+    """Audit the running factory: heartbeat, lock, unfinished passes, config drift,
+    frontier rows for matched units, uncosted stages, paths outside scratch, installable
+    rows the gate would now refuse. Every finding carries the call that fixes it."""
+    return OPS.audit(verify_installable=int(verify_installable))
+
+
+def factory_invalidate(unit: list[str] | None = None, blocker: str | None = None,
+                       class_: str | None = None, wave: str | None = None,
+                       topic: str | None = None, reason: str = "",
+                       dry_run: bool = False) -> dict:
+    """Mark candidate rows stale so the next pass re-searches them FIRST (still in
+    ascending size order). topic='matched' prunes frontier rows for units already
+    matched. Dry-run first when the selection is broad."""
+    return OPS.invalidate(unit=unit, blocker=blocker, class_=class_, wave=wave,
+                          topic=topic, reason=reason, dry_run=bool(dry_run))
+
+
+def factory_resume(wave: str, limit: int = 0, workers: int = 0, rounds: int = 2,
+                   budget_seconds: float = 300.0, order: str = "size-asc") -> dict:
+    """Continue an unfinished wave: only the units it has NOT written are selected, so a
+    pass killed at unit 900 of 1000 resumes instead of restarting under a new name."""
+    import handlers.candidate as C  # noqa: PLC0415
+    return C.factory_run(wave, limit=int(limit), workers=int(workers),
+                         rounds=int(rounds), budget_seconds=float(budget_seconds),
+                         order=order, resume=True)
+
+
+def installable_ready(wave: str | None = None, limit: int = 50) -> dict:
+    """Installable rows that are not yet matched, newest first, as a land_manifest
+    manifest. Verify before landing."""
+    return OPS.installable_ready(wave=wave, limit=int(limit))
+
+
+def installable_verify(wave: str | None = None, limit: int = 20) -> dict:
+    """Re-run the install predicate on rows the factory called installable. A refusal
+    means the row is stale, not that the body was wrong."""
+    return OPS.installable_verify(wave=wave, limit=int(limit))
+
+
+def factory_calibration(sample: int = 6, budgets: list[float] | None = None,
+                        class_: str | None = "ordinary-c", order: str = "sample",
+                        workers: int = 4) -> dict:
+    """Measure what a per-unit budget BUYS on one fixed sample: size-equal units, mean
+    sequence, CPU cost and marginal gain per budget. Use it to choose the loop's budget
+    instead of defaulting to the cheapest one."""
+    return OPS.calibration(sample=int(sample), budgets=list(budgets or []) or None,
+                           class_=class_, order=order, workers=int(workers))
+
+
+def body_twin(wave: str | None = None, limit: int = 30, min_units: int = 2) -> dict:
+    """Open units whose freshest candidate body is the same body modulo the unit's own
+    symbol, register temporaries and constants. Finish one, finish all."""
+    return OPS.body_twin(wave=wave, limit=int(limit), min_units=int(min_units))
+
+
+def rule_revalidate(apply: bool = False, min_tries: int = 10, ratio: float = 2.0,
+                    limit: int = 20) -> dict:
+    """Retire registered rules whose recorded evidence is net negative (broke >= ratio
+    times fixed). Retirement is reversible: the scope becomes __retired__, which the
+    library reader already skips."""
+    return OPS.rule_revalidate(apply=bool(apply), min_tries=int(min_tries),
+                               ratio=float(ratio), limit=int(limit))
+
+
+def defect_add(tool: str, detail: str, severity: str = "warn", unit: str | None = None,
+               wave: str | None = None, repro: str | None = None) -> dict:
+    """Record a broken tool, separately from matching knowledge, so the orchestrator can
+    fix defects in a batch."""
+    return OPS.defect_add(tool=tool, detail=detail, severity=severity, unit=unit,
+                          wave=wave, repro=repro)
+
+
+def defect_list(open_only: bool = True, limit: int = 50) -> dict:
+    """The tool-defect ledger, newest first, grouped by tool."""
+    return OPS.defect_list(open_only=bool(open_only), limit=int(limit))
+
+
+def defect_fix(id: int, note: str = "") -> dict:
+    """Close one defect after the tool is fixed."""
+    return OPS.defect_fix(id=int(id), note=note)

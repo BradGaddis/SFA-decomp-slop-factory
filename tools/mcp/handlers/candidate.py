@@ -186,7 +186,7 @@ def factory_run(wave: str, limit: int = 0, class_: str | None = None,
                 rounds: int = 2, budget_seconds: float = 300.0,
                 minutes: float = 0.0, shallow: bool = False,
                 units: list[str] | None = None, force: bool = False,
-                land: bool = False) -> dict:
+                land: bool = False, resume: bool = False) -> dict:
     """Run a candidate-factory wave in-process and return its structured summary.
 
     This is the same ladder and the same bookkeeping as `tools/candidate_factory.py`;
@@ -213,6 +213,8 @@ def factory_run(wave: str, limit: int = 0, class_: str | None = None,
         argv += ["--class", class_]
     if shallow:
         argv += ["--shallow"]
+    if resume:
+        argv += ["--resume"]
     if force:
         argv += ["--force"]
     if land:

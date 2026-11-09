@@ -217,6 +217,12 @@ CREATE TABLE IF NOT EXISTS candidate (
     source_kind     TEXT NOT NULL DEFAULT '',
     trials          INTEGER NOT NULL DEFAULT 0,
     cost_s          REAL NOT NULL DEFAULT 0,
+    -- `stale` means the inputs this row was computed from have changed (a finding, a
+    -- mined rule, a new fixer, a recipe edit).  Selection takes stale units FIRST, so
+    -- "new information" actually reaches the search instead of waiting out the
+    -- freshness window the factory uses to avoid re-searching everything.
+    stale           INTEGER NOT NULL DEFAULT 0,
+    inputs_epoch    REAL NOT NULL DEFAULT 0,
     ts              REAL NOT NULL,
     PRIMARY KEY (wave, unit)
 );
@@ -252,6 +258,7 @@ CREATE TABLE IF NOT EXISTS candidate_frontier (
     tu_cluster      TEXT,
     tu_members      INTEGER NOT NULL DEFAULT 0,
     tu_ready        INTEGER NOT NULL DEFAULT 0,
+    stale           INTEGER NOT NULL DEFAULT 0,
     note            TEXT NOT NULL DEFAULT '',
     ts              REAL NOT NULL,
     PRIMARY KEY (wave, unit)
@@ -268,6 +275,27 @@ CREATE TABLE IF NOT EXISTS candidate_wave (
     cpu_s      REAL NOT NULL DEFAULT 0,
     params_json TEXT NOT NULL DEFAULT '{}'
 );
+-- Lanes report broken tools; the orchestrator fixes them in a batch.  The table
+-- lives in `_EXTRA_SCHEMA` so an existing database receives it.
+"""
+
+# Tables that must exist on a database built before them.  `init` only executes SCHEMA
+# on an EMPTY database, so a table added later is invisible to every existing tree;
+# this script is idempotent and is applied on every `ensure_schema` call.
+_EXTRA_SCHEMA = """
+CREATE TABLE IF NOT EXISTS tool_defect (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts       REAL NOT NULL,
+    tool     TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'warn',
+    detail   TEXT NOT NULL,
+    unit     TEXT,
+    wave     TEXT,
+    repro    TEXT,
+    status   TEXT NOT NULL DEFAULT 'open',
+    fixed_ts REAL
+);
+CREATE INDEX IF NOT EXISTS tool_defect_open ON tool_defect(status, ts DESC);
 """
 
 
@@ -331,15 +359,20 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         conn.execute("DROP INDEX IF EXISTS candidate_wave")
         conn.executescript(SCHEMA)
         conn.commit()
+    conn.executescript(_EXTRA_SCHEMA)
+    conn.commit()
     # Columns added after a table already exists.  `CREATE TABLE IF NOT EXISTS`
     # never adds one, so a wave recorded before the column existed would keep
     # failing the insert.  ALTER is kept here, next to the schema it mirrors.
     added = {
         "candidate": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
                       "tu_ready": "INTEGER NOT NULL DEFAULT 0",
-                      "asm_block": "INTEGER NOT NULL DEFAULT 0"},
+                      "asm_block": "INTEGER NOT NULL DEFAULT 0",
+                      "stale": "INTEGER NOT NULL DEFAULT 0",
+                      "inputs_epoch": "REAL NOT NULL DEFAULT 0"},
         "candidate_frontier": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
-                               "tu_ready": "INTEGER NOT NULL DEFAULT 0"},
+                               "tu_ready": "INTEGER NOT NULL DEFAULT 0",
+                               "stale": "INTEGER NOT NULL DEFAULT 0"},
     }
     for table, cols in added.items():
         present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}

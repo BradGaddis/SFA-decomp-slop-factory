@@ -1,0 +1,861 @@
+#!/usr/bin/env python3
+"""Operations around the candidate factory: its heartbeat, its audit, its invalidation.
+
+WHY THIS EXISTS
+---------------
+`factory_loop.py` runs the factory continuously; `candidate_factory.py` runs one wave.
+Neither can answer the questions the orchestrator asks between lanes:
+
+  * is the loop alive, and how far through the code is it?      -> heartbeat_status
+  * is it still using current information, or is it blind?      -> audit
+  * the inputs changed - which units should be re-searched?     -> invalidate
+  * it says a unit is installable - is that still true?         -> installable_verify
+  * is a 60-second budget actually buying anything?             -> calibration
+  * which open units now share one body?                        -> body_twin
+  * which registered rules are net negative?                    -> rule_revalidate
+  * a tool is broken - where do lanes report it?                -> defect_add
+
+The design rule: every answer here is a DECISION with a fix, not a dashboard.  An
+audit row carries the tool call that clears it; an invalidate call says how many
+units it re-opened; a verify row says whether the gate still agrees.
+
+USAGE
+    python3 tools/factory_ops.py --heartbeat
+    python3 tools/factory_ops.py --audit
+    python3 tools/factory_ops.py --invalidate --blocker text --reason "new materialiser"
+    python3 tools/factory_ops.py --ready
+    python3 tools/factory_ops.py --verify --limit 5
+    python3 tools/factory_ops.py --twins
+    python3 tools/factory_ops.py --rules
+    python3 tools/factory_ops.py --self-test
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for _p in (ROOT / "tools", ROOT / "tools" / "mcp"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+os.environ.setdefault("SFA_NO_RECORD", "1")
+os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "cand" / "tmp"))
+
+CONFIG = ROOT / "config" / "GF7E01"
+HEARTBEAT_STALE_S = 180.0       # the loop beats every 5-15 s; three minutes is dead
+PASS_STALE_S = 45 * 60.0        # a wave with no end and no progress for 45 min is stuck
+
+_CAL_SCHEMA = """
+CREATE TABLE IF NOT EXISTS factory_calibration (
+    budget_s   REAL NOT NULL,
+    unit       TEXT NOT NULL,
+    built      INTEGER NOT NULL DEFAULT 0,
+    size_equal INTEGER NOT NULL DEFAULT 0,
+    multiset_equal INTEGER NOT NULL DEFAULT 0,
+    seq_exact  REAL,
+    folded_exact REAL,
+    compiles   INTEGER NOT NULL DEFAULT 0,
+    cost_s     REAL NOT NULL DEFAULT 0,
+    ts         REAL NOT NULL,
+    PRIMARY KEY (budget_s, unit)
+);
+"""
+
+
+def connect():
+    import db  # noqa: PLC0415
+    con = db.connect()
+    db.ensure_schema(con)
+    con.executescript(_CAL_SCHEMA)
+    con.commit()
+    return con
+
+
+def _rel(value) -> str:
+    try:
+        return str(Path(value).resolve().relative_to(ROOT))
+    except (OSError, ValueError):
+        return str(value or "")
+
+
+# --------------------------------------------------------------------------- heartbeat
+
+def heartbeat_status(log_tail: int = 0) -> dict:
+    """Is the loop alive, what is it doing, and what has it found that needs an install."""
+    try:
+        import factory_loop as FL  # noqa: PLC0415 - the loop owns its own state
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"cannot read factory_loop: {type(exc).__name__}: {exc}"[:200]}
+    con = connect()
+    try:
+        beat = con.execute(
+            "SELECT ts, phase, pass, wave, pid, note FROM factory_heartbeat "
+            "ORDER BY ts DESC LIMIT 1").fetchone()
+        pending = [dict(r) for r in con.execute(
+            "SELECT unit, wave, ts FROM factory_reported ORDER BY ts")]
+        open_units = con.execute(
+            "SELECT COUNT(*) FROM unit WHERE status IN ('asm','needs-tu') "
+            "AND text_size>0").fetchone()[0]
+        installable = [dict(r) for r in con.execute(
+            "SELECT c.wave, c.unit, c.seq_exact, c.folded_exact, c.ts, c.path "
+            "FROM candidate c JOIN unit u ON u.module||':'||u.name = c.unit "
+            "WHERE c.installable=1 AND u.status<>'matched' ORDER BY c.ts DESC LIMIT 50")]
+        last_wave = con.execute(
+            "SELECT wave, started, finished, units, installable, cpu_s "
+            "FROM candidate_wave ORDER BY started DESC LIMIT 1").fetchone()
+    finally:
+        con.close()
+    hb = dict(beat) if beat else None
+    age = round(time.time() - hb["ts"], 1) if hb else None
+    alive = bool(hb and hb.get("pid") and Path(f"/proc/{hb['pid']}").exists())
+    try:
+        cov = FL.coverage()
+    except Exception:  # noqa: BLE001 - coverage is advisory
+        cov = {}
+    state = {}
+    try:
+        state = json.loads(Path(FL.STATE).read_text())
+    except (OSError, ValueError):
+        state = {}
+    current = state.get("current") or {}
+    progress = {}
+    if current.get("wave"):
+        con = connect()
+        try:
+            row = con.execute(
+                "SELECT COUNT(*), COALESCE(SUM(installable),0) FROM candidate WHERE wave=?",
+                (current["wave"],)).fetchone()
+            progress = {"wave": current["wave"], "pass": current.get("pass"),
+                        "rows": int(row[0] or 0), "installable": int(row[1] or 0)}
+        finally:
+            con.close()
+    verdict, hint = "healthy", ""
+    if not hb:
+        verdict, hint = "no-heartbeat", "start factory_loop.py --prefix auto"
+    elif not alive:
+        verdict, hint = "dead", ("the heartbeat names a pid that is gone; restart "
+                                 "factory_loop.py")
+    elif age and age > HEARTBEAT_STALE_S:
+        verdict, hint = "stalled", (f"last beat {age:.0f}s ago; the loop beats every 5-15s - "
+                                    f"check job_log or restart it")
+    elif hb.get("phase") == "running" and hb.get("pass"):
+        hint = "a pass is running; installable rows appear in `pending_installable`"
+    return {"verdict": verdict, "hint": hint,
+            "heartbeat": {**hb, "age_s": age, "pid_alive": alive} if hb else None,
+            "coverage": cov, "current_pass": progress,
+            "last_wave": dict(last_wave) if last_wave else None,
+            "pending_installable": pending,
+            "installable_not_landed": installable,
+            "open_units": open_units,
+            "next": ("install the verified rows with land_manifest; then re-run this tool"
+                     if installable else "nothing to install yet: read candidate_frontier")}
+
+
+# ------------------------------------------------------------------------------- audit
+
+def _config_newest() -> float:
+    newest = 0.0
+    for name in ("unit_mw.json", "unit_flags.json", "unit_post.json"):
+        try:
+            newest = max(newest, (CONFIG / name).stat().st_mtime)
+        except OSError:
+            continue
+    return newest
+
+
+def audit(verify_installable: int = 0) -> dict:
+    """Every way the running factory can be silently wrong, each with the fix.
+
+    Read-only and fast unless `verify_installable` is non-zero: that re-runs the install
+    predicate on that many installable rows, which is the only way to catch a candidate
+    that was green before a config or fixer change and is refused now.
+    """
+    checks: list[dict] = []
+
+    def add(ident: str, status: str, detail: str, fix: str = "") -> None:
+        checks.append({"id": ident, "status": status, "detail": detail, "fix": fix})
+
+    hb = heartbeat_status()
+    if hb.get("verdict") == "healthy":
+        add("loop-alive", "ok", f"heartbeat {hb['heartbeat']['age_s']}s old, pid alive")
+    elif hb.get("verdict") == "no-heartbeat":
+        add("loop-alive", "error", "no heartbeat has ever been written",
+            "python3 tools/factory_loop.py --prefix auto")
+    else:
+        add("loop-alive", "error", hb.get("hint") or hb.get("verdict"),
+            "restart factory_loop.py in the background")
+
+    lock = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
+    if lock.is_file():
+        try:
+            pid = int(lock.read_text().strip() or 0)
+        except (OSError, ValueError):
+            pid = 0
+        if pid and Path(f"/proc/{pid}").exists():
+            add("single-supervisor", "ok", f"lock held by live pid {pid}")
+        else:
+            add("single-supervisor", "warn",
+                f"stale lock names pid {pid or '?'} which is not running",
+                "remove build/scratch/queue/factory.loop.lock before starting a loop")
+    else:
+        add("single-supervisor", "warn", "no lock file: no supervisor is running",
+            "start factory_loop.py (it takes the lock itself)")
+
+    con = connect()
+    try:
+        newest = con.execute(
+            "SELECT wave, started, finished, units, cpu_s FROM candidate_wave "
+            "ORDER BY started DESC LIMIT 1").fetchone()
+        unfinished = [dict(r) for r in con.execute(
+            "SELECT wave, started, units FROM candidate_wave WHERE finished IS NULL "
+            "ORDER BY started DESC")]
+        now = time.time()
+        stuck = [r for r in unfinished
+                 if r["started"] and now - r["started"] > PASS_STALE_S]
+        if stuck:
+            add("passes-finish", "warn",
+                f"{len(stuck)} wave(s) have no end; newest {stuck[0]['wave']} started "
+                f"{(now - stuck[0]['started']) / 60:.0f} min ago",
+                "resume it (factory_resume) instead of starting another pass")
+        else:
+            add("passes-finish", "ok", "no wave has been open longer than the pass budget")
+
+        drift = 0.0
+        if newest and newest["started"]:
+            drift = _config_newest() - newest["started"]
+        if drift > 0:
+            add("config-current", "warn",
+                f"recipe config changed {drift / 60:.0f} min after the newest wave started",
+                "factory_invalidate --topic recipes, then run a pass")
+        else:
+            add("config-current", "ok", "the newest wave is newer than the recipe config")
+
+        matched = [dict(r) for r in con.execute(
+            "SELECT c.wave, c.unit FROM candidate c JOIN unit u "
+            "  ON u.module||':'||u.name = c.unit WHERE u.status='matched' "
+            "ORDER BY c.ts DESC LIMIT 5")]
+        n_matched = con.execute(
+            "SELECT COUNT(*) FROM candidate_frontier f JOIN unit u "
+            "  ON u.module||':'||u.name = f.unit WHERE u.status='matched'").fetchone()[0]
+        if n_matched:
+            add("frontier-is-open-only", "warn",
+                f"{n_matched} frontier row(s) name a unit that is already matched "
+                f"(e.g. {matched[0]['unit'] if matched else '?'})",
+                "factory_invalidate --topic matched")
+        else:
+            add("frontier-is-open-only", "ok", "every frontier row is still an open unit")
+
+        stale = con.execute(
+            "SELECT COUNT(*), COALESCE(MAX(ts),0) FROM candidate_frontier WHERE stale=1"
+        ).fetchone()
+        if stale[0]:
+            add("stale-invalidated", "info",
+                f"{stale[0]} frontier row(s) marked stale; selection takes them first",
+                "run a pass; the rows clear when they are re-searched")
+        else:
+            add("stale-invalidated", "ok", "no invalidated rows waiting")
+
+        zero_cost, total_try = con.execute(
+            "SELECT SUM(CASE WHEN COALESCE(cost_s,0)=0 THEN 1 ELSE 0 END), COUNT(*) "
+            "FROM candidate_try").fetchone()
+        if total_try and zero_cost == total_try:
+            add("stage-cost", "warn",
+                f"all {total_try} candidate_try rows carry cost_s=0, so stage yield has "
+                f"no cost and spend()'s EV is a guess",
+                "measure per-stage cost in cand_search._note (cost_s is passed as 0.0)")
+        else:
+            add("stage-cost", "ok", f"{total_try - (zero_cost or 0)}/{total_try} stage rows costed")
+
+        bad_path = [dict(r) for r in con.execute(
+            "SELECT wave, unit, path FROM candidate WHERE path IS NOT NULL AND path <> '' "
+            "AND path NOT LIKE 'scratch/%' LIMIT 5")]
+        if bad_path:
+            add("scratch-only", "error",
+                f"{len(bad_path)} candidate path(s) outside scratch/ (e.g. "
+                f"{bad_path[0]['path']})",
+                "the factory may only write under scratch/cand; inspect cand_search._write")
+        else:
+            add("scratch-only", "ok", "every stored candidate body is under scratch/")
+
+        asm = con.execute(
+            "SELECT COUNT(*) FROM candidate WHERE installable=1 AND asm_block=1").fetchone()[0]
+        if asm:
+            add("no-asm-transcripts", "error",
+                f"{asm} asm transcription(s) are marked installable",
+                "the install predicate refuses them; re-measure with body_sweep")
+        else:
+            add("no-asm-transcripts", "ok", "no asm transcription is marked installable")
+
+        ready = con.execute(
+            "SELECT COUNT(*) FROM candidate c JOIN unit u "
+            "  ON u.module||':'||u.name = c.unit "
+            "WHERE c.installable=1 AND u.status<>'matched'").fetchone()[0]
+        add("installable-pending", "info" if ready else "ok",
+            f"{ready} installable row(s) not yet matched",
+            "installable_ready, then land_manifest" if ready else "")
+    finally:
+        con.close()
+
+    if verify_installable:
+        verified = installable_verify(limit=int(verify_installable))
+        refused = [r for r in verified.get("rows") or [] if not r.get("still_installable")]
+        if refused:
+            add("installable-verified", "error",
+                f"{len(refused)} row(s) no longer pass the install predicate "
+                f"(e.g. {refused[0]['unit']}: {refused[0].get('reason')})",
+                "factory_invalidate --units <unit> so the search re-opens them")
+        else:
+            add("installable-verified", "ok",
+                f"{len(verified.get('rows') or [])} installable row(s) re-verified")
+
+    errors = [c for c in checks if c["status"] == "error"]
+    warnings = [c for c in checks if c["status"] == "warn"]
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "checks": checks,
+            "next": (errors[0]["fix"] if errors else
+                     warnings[0]["fix"] if warnings else
+                     "nothing to fix: read candidate_frontier for the work list")}
+
+
+# -------------------------------------------------------------------------- invalidate
+
+def invalidate(unit: str | list[str] | None = None, blocker: str | None = None,
+               class_: str | None = None, wave: str | None = None,
+               topic: str | None = None, reason: str = "",
+               dry_run: bool = False) -> dict:
+    """Mark candidate rows stale so the next pass re-searches them first.
+
+    `topic='matched'` instead PRUNES frontier rows for units that are already matched:
+    the frontier is a work list, and a matched unit is not work.
+    """
+    units = [unit] if isinstance(unit, str) else list(unit or [])
+    con = connect()
+    try:
+        if topic == "matched":
+            rows = [dict(r) for r in con.execute(
+                "SELECT f.wave, f.unit FROM candidate_frontier f JOIN unit u "
+                "  ON u.module||':'||u.name = f.unit WHERE u.status='matched'")]
+            if not dry_run and rows:
+                con.execute(
+                    "DELETE FROM candidate_frontier WHERE (wave, unit) IN ("
+                    "  SELECT f.wave, f.unit FROM candidate_frontier f JOIN unit u "
+                    "    ON u.module||':'||u.name = f.unit WHERE u.status='matched')")
+                con.commit()
+            return {"topic": "matched", "would_prune": len(rows),
+                    "pruned": 0 if dry_run else len(rows), "dry_run": dry_run,
+                    "sample": [r["unit"] for r in rows[:10]]}
+
+        where, args = [], []
+        if units:
+            where.append("(c.unit IN (%s))" % ",".join("?" * len(units)))
+            args += units
+        if blocker:
+            where.append("c.blocker=?")
+            args.append(blocker)
+        if wave:
+            where.append("c.wave=?")
+            args.append(wave)
+        if class_:
+            # unit_class.db is a separate census file; resolve names first rather than
+            # ATTACH, so a missing census cannot break an invalidation.
+            wanted = {"ordinary-c": "ordinary_c", "needs-tu": "needs_tu"}.get(class_, class_)
+            try:
+                cc = sqlite3.connect(f"file:{ROOT / 'scratch/data/unit_class.db'}?mode=ro",
+                                     uri=True)
+                try:
+                    names = {r[0] for r in cc.execute(
+                        "SELECT module || ':' || name FROM unit_class WHERE verdict=?",
+                        (wanted,))}
+                finally:
+                    cc.close()
+            except sqlite3.Error:
+                names = set()
+            if not names:
+                return {"error": f"no unit_class rows for class {class_!r}",
+                        "invalidated": 0}
+            where.append("(c.unit IN (%s))" % ",".join("?" * len(names)))
+            args += sorted(names)
+        if topic and topic != "all":
+            # A topic names WHAT changed, which is only a label here: the caller filters
+            # by blocker/class when the topic is narrower than "everything".
+            pass
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        rows = [dict(r) for r in con.execute(
+            "SELECT DISTINCT c.wave, c.unit, c.blocker FROM candidate c" + clause, args)]
+        if not dry_run:
+            note = ("stale: " + (reason or topic or "inputs changed"))[:200]
+            for row in rows:
+                con.execute("UPDATE candidate SET stale=1 WHERE wave=? AND unit=?",
+                            (row["wave"], row["unit"]))
+                con.execute(
+                    "UPDATE candidate_frontier SET stale=1, note=? WHERE wave=? AND unit=?",
+                    (note, row["wave"], row["unit"]))
+            con.commit()
+        return {"invalidated": 0 if dry_run else len(rows), "would_invalidate": len(rows),
+                "dry_run": dry_run, "reason": reason or topic or "",
+                "by_blocker": {b: sum(1 for r in rows if r["blocker"] == b)
+                               for b in {r["blocker"] for r in rows}},
+                "units": [r["unit"] for r in rows[:20]],
+                "next": ("run a pass; stale units are selected first, in size order"
+                         if not dry_run else "re-run without dry_run to apply")}
+    finally:
+        con.close()
+
+
+# ------------------------------------------------------------------------- installables
+
+def installable_ready(wave: str | None = None, limit: int = 50) -> dict:
+    """Installable rows that are not yet matched, newest first, manifest-shaped."""
+    con = connect()
+    try:
+        where = ["c.installable=1", "u.status<>'matched'"]
+        args: list = []
+        if wave:
+            where.append("c.wave=?")
+            args.append(wave)
+        rows = [dict(r) for r in con.execute(
+            "SELECT c.wave, c.unit, c.path, c.compiler, c.flags, c.post, "
+            "       c.seq_exact, c.folded_exact, c.size_equal, c.ts "
+            "FROM candidate c JOIN unit u ON u.module||':'||u.name = c.unit "
+            "WHERE " + " AND ".join(where) +
+            " ORDER BY c.ts DESC LIMIT ?", (*args, max(1, min(int(limit), 500))))]
+    finally:
+        con.close()
+    seen, manifest = set(), []
+    for row in rows:
+        if row["unit"] in seen:
+            continue
+        seen.add(row["unit"])
+        manifest.append({"unit": row["unit"], "src": row["path"],
+                         "compiler": row["compiler"],
+                         "flags": json.loads(row["flags"] or "[]"),
+                         "post": row["post"] or ""})
+    # The manifest needs the full post chain; the row list does not repeat it.
+    for row in rows:
+        row.pop("post", None)
+    return {"wave": wave, "count": len(manifest), "manifest": manifest,
+            "rows": rows,
+            "next": ("land_manifest(manifest=...) after installable_verify"
+                     if manifest else "no installable row is waiting")}
+
+
+def installable_verify(wave: str | None = None, limit: int = 20,
+                       hours: float = 72.0) -> dict:
+    """Re-run the install predicate on rows the factory called installable.
+
+    A row is a measurement, not a promise: the recipe config, a fixer or the retail
+    object can change under it.  This is the check that stops the orchestrator landing a
+    candidate the gate would now refuse.
+    """
+    import body_sweep  # noqa: PLC0415
+    con = connect()
+    try:
+        where = ["c.installable=1"]
+        args: list = []
+        if wave:
+            where.append("c.wave=?")
+            args.append(wave)
+        if hours:
+            where.append("c.ts > ?")
+            args.append(time.time() - hours * 3600)
+        rows = [dict(r) for r in con.execute(
+            "SELECT c.wave, c.unit, c.path, c.compiler, c.flags, c.post, c.ts "
+            "FROM candidate c WHERE " + " AND ".join(where) +
+            " ORDER BY c.ts DESC LIMIT ?", (*args, max(1, min(int(limit), 200))))]
+    finally:
+        con.close()
+    out = []
+    for row in rows:
+        try:
+            flags = row["flags"]
+            flags = json.loads(flags) if isinstance(flags, str) else (flags or [])
+        except (ValueError, TypeError):
+            flags = []
+        try:
+            cell = body_sweep.one((row["unit"], row["path"], row["compiler"], flags,
+                                   row["post"] or "", False))
+            still = bool(cell.get("installable"))
+            reason = "; ".join((cell.get("not_installable") or [])[:2]) or ""
+        except Exception as exc:  # noqa: BLE001 - a failed check is a finding
+            still, reason = False, f"{type(exc).__name__}: {exc}"[:300]
+        out.append({"unit": row["unit"], "wave": row["wave"], "path": row["path"],
+                    "still_installable": still, "reason": reason,
+                    "row_age_h": round((time.time() - (row["ts"] or 0)) / 3600, 1)})
+    refused = [r for r in out if not r["still_installable"]]
+    return {"checked": len(out), "refused": len(refused), "rows": out,
+            "next": ("factory_invalidate the refused units; they are stale"
+                     if refused else "every row still passes; land with land_manifest")}
+
+
+# -------------------------------------------------------------------------- calibration
+
+def calibration(sample: int = 6, budgets: list[float] | None = None,
+                class_: str | None = "ordinary-c", order: str = "sample",
+                workers: int = 4) -> dict:
+    """Measure what a per-unit budget BUYS, on one fixed sample.
+
+    The loop has to choose a budget; choosing 60 s because it is cheap is not a
+    measurement.  The same units run at each budget, and the report gives the marginal
+    gain per CPU-second so the choice is explicit.
+    """
+    import argparse  # noqa: PLC0415
+    from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
+    import cand_search as CS  # noqa: PLC0415
+    import candidate_factory as CF  # noqa: PLC0415
+
+    budgets = [float(b) for b in (budgets or [60, 180, 600])]
+    con = connect()
+    try:
+        ns = argparse.Namespace(status="all", module=None, class_=class_, order=order,
+                                limit=max(1, int(sample)), force=True, wave="__cal__",
+                                units=[], include_claimed=False, resume=False)
+        units = [f"{u['module']}:{u['name']}" for u in CF.select_units(con, ns)]
+    finally:
+        con.close()
+    if not units:
+        return {"error": "no units selected", "budgets": budgets}
+
+    def job(pair):
+        budget, unit = pair
+        try:
+            out = CS.run_unit(unit, wave=f"cal-{int(budget)}", budget_s=budget,
+                              shape_budget=max(8, int(budget / 8)),
+                              spell_budget=max(4, int(budget / 16)), rounds=2, jobs=2)
+            best = out.get("best") or {}
+            return {"budget_s": budget, "unit": unit, "built": bool(out.get("built")),
+                    "size_equal": 1 if best.get("size_equal") else 0,
+                    "multiset_equal": 1 if best.get("multiset_equal") else 0,
+                    "seq_exact": best.get("seq_exact"),
+                    "folded_exact": best.get("folded_exact"),
+                    "compiles": out.get("compiles") or 0,
+                    "cost_s": out.get("cost_s") or 0.0}
+        except Exception as exc:  # noqa: BLE001
+            return {"budget_s": budget, "unit": unit, "built": False, "error":
+                    f"{type(exc).__name__}: {exc}"[:200]}
+
+    pairs = [(b, u) for b in budgets for u in units]
+    with ProcessPoolExecutor(max_workers=max(1, min(int(workers), 8))) as pool:
+        rows = list(pool.map(job, pairs))
+    con = connect()
+    try:
+        now = time.time()
+        for row in rows:
+            con.execute(
+                "INSERT OR REPLACE INTO factory_calibration(budget_s, unit, built, "
+                "size_equal, multiset_equal, seq_exact, folded_exact, compiles, cost_s, ts) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (row["budget_s"], row["unit"], 1 if row.get("built") else 0,
+                 row.get("size_equal") or 0, row.get("multiset_equal") or 0,
+                 row.get("seq_exact"), row.get("folded_exact"),
+                 row.get("compiles") or 0, row.get("cost_s") or 0.0, now))
+        con.commit()
+    finally:
+        con.close()
+
+    summary = []
+    previous = None
+    for budget in budgets:
+        group = [r for r in rows if r["budget_s"] == budget and r.get("built")]
+        n = max(1, len(group))
+        avg_seq = sum((r.get("seq_exact") or 0) for r in group) / n
+        size_eq = sum(1 for r in group if r.get("size_equal"))
+        cost = sum(r.get("cost_s") or 0 for r in group)
+        entry = {"budget_s": budget, "built": len(group), "of": len(units),
+                 "size_equal": size_eq, "avg_seq": round(avg_seq, 2),
+                 "cpu_s": round(cost, 1),
+                 "seq_per_cpu_s": round(avg_seq / cost, 4) if cost else None}
+        if previous:
+            entry["marginal_size_equal"] = size_eq - previous["size_equal"]
+            entry["marginal_avg_seq"] = round(avg_seq - previous["avg_seq"], 2)
+            entry["marginal_cpu_s"] = round(cost - previous["cpu_s"], 1)
+        summary.append(entry)
+        previous = entry
+    best = max(summary, key=lambda e: (e["size_equal"], e["avg_seq"]))
+    return {"units": units, "budgets": budgets, "summary": summary,
+            "recommended_budget_s": best["budget_s"],
+            "note": ("size_equal is the first goal, then mean seq; a budget that adds no "
+                     "size-equal unit for its CPU-seconds is not buying the ladder")}
+
+
+# ------------------------------------------------------------------------------- twins
+
+# The unit's OWN symbol is the one thing that always differs between two bodies that are
+# otherwise the same source: dtk names a function after its address, so leave it in and
+# no pair ever groups.  Prefixes cover main/mbg/REL spellings.
+SYMBOL = re.compile(r"\b(?:auto_fn|auto_03|fn)_[0-9A-Fa-f]+(?:_text)?\b")
+IDENT = re.compile(r"\b(?:temp|var|uvar|t)_r\d+(?:_\d+)?\b")
+NUM = re.compile(r"\b(?:0x[0-9A-Fa-f]+|\d+)\b")
+LOCAL = re.compile(r"\b(?:arg\d+|unk[0-9A-Fa-f]+)\b")
+
+
+def _signature(text: str) -> str:
+    """Body shape with the unit's own symbol, register temporaries and constants masked."""
+    out = SYMBOL.sub("SYM", text)
+    out = IDENT.sub("R", out)
+    out = LOCAL.sub("X", out)
+    out = NUM.sub("N", out)
+    out = re.sub(r"\s+", " ", out)
+    return out.strip()
+
+
+def body_twin(wave: str | None = None, limit: int = 30, min_units: int = 2,
+              hours: float = 48.0) -> dict:
+    """Open units whose best candidate body is the same body modulo names and constants.
+
+    `near_twin` groups by the RETAIL instruction shape and needs a written body;
+    `reuse_transplant` needs byte-identical retail `.text`.  After the factory has run,
+    a third case appears: several units carry the same CANDIDATE body already written,
+    differing only in identifiers.  Finishing one finishes all of them.
+    """
+    con = connect()
+    try:
+        # The freshest body PER UNIT across waves, not one wave's rows: the loop kills
+        # passes, so the newest finished wave is often not the newest evidence.
+        where = ["c.path IS NOT NULL", "u.status<>'matched'"]
+        args: list = []
+        if wave:
+            where.append("c.wave=?")
+            args.append(wave)
+        if hours:
+            where.append("c.ts > ?")
+            args.append(time.time() - hours * 3600)
+        rows = [dict(r) for r in con.execute(
+            "SELECT unit, path, seq_exact, folded_exact, size_equal, blocker FROM ("
+            "  SELECT c.unit, c.path, c.seq_exact, c.folded_exact, c.size_equal, "
+            "         c.blocker, ROW_NUMBER() OVER (PARTITION BY c.unit "
+            "         ORDER BY c.ts DESC) AS rn "
+            "  FROM candidate c JOIN unit u ON u.module||':'||u.name = c.unit "
+            "  WHERE " + " AND ".join(where) + ") WHERE rn=1", args)]
+    finally:
+        con.close()
+    groups: dict[str, dict] = {}
+    for row in rows:
+        path = ROOT / row["path"]
+        try:
+            text = path.read_text(errors="replace")
+        except OSError:
+            continue
+        sig = _signature(text)
+        group = groups.setdefault(sig, {"signature": sig[:400], "units": [],
+                                        "bytes": len(text)})
+        group["units"].append({"unit": row["unit"], "path": row["path"],
+                               "seq_exact": row["seq_exact"],
+                               "folded_exact": row["folded_exact"],
+                               "size_equal": bool(row["size_equal"]),
+                               "blocker": row["blocker"]})
+    out = [g for g in groups.values() if len(g["units"]) >= min_units]
+    out.sort(key=lambda g: (-len(g["units"]), -g["bytes"]))
+    for group in out:
+        group["units"].sort(key=lambda r: (-(r["seq_exact"] or 0),
+                                           -(r["folded_exact"] or 0)))
+        group["n_units"] = len(group["units"])
+    return {"wave": wave, "groups": out[:max(1, min(int(limit), 200))],
+            "units_considered": len(rows),
+            "next": ("pick the group's best body and finish it once: the same source "
+                     "closes every member (reuse_unit names the substitutions)"
+                     if out else "no shared body yet")}
+
+
+# -------------------------------------------------------------------------- rule health
+
+def rule_revalidate(apply: bool = False, min_tries: int = 10, ratio: float = 2.0,
+                    limit: int = 20) -> dict:
+    """Retire registered rules whose recorded evidence is net negative.
+
+    Re-measuring a rule that has already broken 2,000 words is not a better use of a
+    compile than searching a unit, so this acts on the recorded `permute_effect` rows.
+    `ratio` is how many breaks per fix makes a rule a net loss; the default 2.0 retires
+    a rule that costs two words for every one it repairs.
+    Retirement is non-destructive and reversible: the scope becomes `__retired__`, which
+    the library reader already excludes (it selects '' and the module scope), and
+    `restore` puts it back.
+    """
+    con = connect()
+    try:
+        # The aggregate has to be filtered in an OUTER query.  `HAVING broke >= ?*fixed`
+        # over a JOIN resolves `fixed` to a bare row column, not the SUM alias, so a rule
+        # that fixed 2280 and broke 2257 was reported as retiring under a 2x rule.
+        rows = [dict(r) for r in con.execute(
+            "SELECT * FROM ("
+            "  SELECT s.name, s.kind, s.scope, "
+            "         COALESCE(SUM(e.tries),0) tries, COALESCE(SUM(e.fixed),0) fixed, "
+            "         COALESCE(SUM(e.broke),0) broke "
+            "  FROM permute_strategy s LEFT JOIN permute_effect e ON e.strategy=s.name "
+            "  WHERE s.kind IN ('edit','spelling','transform') AND s.scope<>'__retired__' "
+            "  GROUP BY s.name, s.kind, s.scope"
+            ") WHERE tries>=? AND broke>fixed AND broke>=?*fixed "
+            "ORDER BY broke DESC LIMIT ?",
+            (int(min_tries), float(ratio), max(1, min(int(limit), 200))))]
+        retired = []
+        if apply:
+            now = time.time()
+            for row in rows:
+                con.execute("UPDATE permute_strategy SET scope='__retired__', "
+                            "evidence=COALESCE(evidence,'')||' | retired ' || ? "
+                            "WHERE name=?", (time.strftime("%Y-%m-%d", time.localtime(now)),
+                                             row["name"]))
+                retired.append(row["name"])
+            con.commit()
+    finally:
+        con.close()
+    return {"candidates": rows, "retired": retired, "applied": bool(apply),
+            "rule": f"retired when broke >= {ratio}x fixed over >= {min_tries} tries",
+            "restore": ("set scope back to '' (or the module) to un-retire: "
+                        "UPDATE permute_strategy SET scope='' WHERE name=?")}
+
+
+# ----------------------------------------------------------------------------- defects
+
+def defect_add(tool: str, detail: str, severity: str = "warn", unit: str | None = None,
+               wave: str | None = None, repro: str | None = None) -> dict:
+    """Record a broken tool, separately from matching knowledge."""
+    if severity not in ("info", "warn", "error"):
+        raise ValueError("severity must be info, warn or error")
+    con = connect()
+    try:
+        cur = con.execute(
+            "INSERT INTO tool_defect(ts, tool, severity, detail, unit, wave, repro, status) "
+            "VALUES (?,?,?,?,?,?,?, 'open')",
+            (time.time(), tool, severity, detail[:2000], unit, wave, repro))
+        con.commit()
+        return {"id": cur.lastrowid, "tool": tool, "severity": severity,
+                "open_defects": con.execute(
+                    "SELECT COUNT(*) FROM tool_defect WHERE status='open'").fetchone()[0]}
+    finally:
+        con.close()
+
+
+def defect_list(open_only: bool = True, limit: int = 50) -> dict:
+    """The defect ledger, newest first, grouped by tool."""
+    con = connect()
+    try:
+        where = " WHERE status='open'" if open_only else ""
+        rows = [dict(r) for r in con.execute(
+            "SELECT id, ts, tool, severity, detail, unit, wave, repro, status "
+            "FROM tool_defect" + where + " ORDER BY ts DESC LIMIT ?",
+            (max(1, min(int(limit), 500)),))]
+        by_tool: dict[str, int] = {}
+        for row in rows:
+            by_tool[row["tool"]] = by_tool.get(row["tool"], 0) + 1
+    finally:
+        con.close()
+    return {"defects": rows, "count": len(rows), "by_tool": by_tool,
+            "next": ("fix the tool with the most errors first; defect_fix closes a row"
+                     if rows else "no open defects")}
+
+
+def defect_fix(id: int, note: str = "") -> dict:
+    """Close one defect after the tool is fixed."""
+    con = connect()
+    try:
+        cur = con.execute(
+            "UPDATE tool_defect SET status='fixed', fixed_ts=?, detail=detail||? "
+            "WHERE id=? AND status='open'",
+            (time.time(), (" | fixed: " + note) if note else "", int(id)))
+        con.commit()
+        if not cur.rowcount:
+            return {"error": f"no open defect with id {id}"}
+        return {"fixed": int(id), "note": note}
+    finally:
+        con.close()
+
+
+# ---------------------------------------------------------------------------- selftest
+
+def self_test() -> int:
+    failures = []
+    con = connect()
+    try:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(candidate)")}
+        for col in ("stale", "inputs_epoch"):
+            if col not in cols:
+                failures.append(f"candidate.{col} missing (ensure_schema did not migrate)")
+        if "stale" not in {r[1] for r in con.execute("PRAGMA table_info(candidate_frontier)")}:
+            failures.append("candidate_frontier.stale missing")
+        if not con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='tool_defect'"
+        ).fetchone():
+            failures.append("tool_defect missing")
+        # The invalidation rule is the one that can silently re-open nothing: check the
+        # dry run against a real wave and require it to see the rows the update would hit.
+        wave = con.execute(
+            "SELECT wave FROM candidate ORDER BY ts DESC LIMIT 1").fetchone()
+        if wave:
+            dry = invalidate(wave=wave[0], blocker="__no_such_blocker__", dry_run=True)
+            if dry.get("would_invalidate") != 0:
+                failures.append("dry run matched a blocker that does not exist")
+        # body_twin and rule_revalidate must answer without a wave/sample.
+        if not isinstance(body_twin().get("groups"), list):
+            failures.append("body_twin returned no group list")
+        if not isinstance(rule_revalidate(apply=False).get("candidates"), list):
+            failures.append("rule_revalidate returned no candidate list")
+        hb = heartbeat_status()
+        if "verdict" not in hb:
+            failures.append("heartbeat_status returned no verdict")
+    finally:
+        con.close()
+    print(json.dumps({"self_test": "fail" if failures else "ok", "failures": failures},
+                     indent=1))
+    return 1 if failures else 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--heartbeat", action="store_true")
+    ap.add_argument("--audit", action="store_true")
+    ap.add_argument("--verify-installable", type=int, default=0,
+                    help="also re-run the install predicate on this many installable rows")
+    ap.add_argument("--invalidate", action="store_true")
+    ap.add_argument("--ready", action="store_true")
+    ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--twins", action="store_true")
+    ap.add_argument("--rules", action="store_true")
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--unit", action="append")
+    ap.add_argument("--blocker")
+    ap.add_argument("--class", dest="class_")
+    ap.add_argument("--wave")
+    ap.add_argument("--topic", help="'matched' prunes frontier rows for matched units")
+    ap.add_argument("--reason", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--budgets", default="60,180,600")
+    ap.add_argument("--sample", type=int, default=6)
+    ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args(argv)
+    if a.self_test:
+        return self_test()
+    if a.heartbeat:
+        out = heartbeat_status()
+    elif a.audit:
+        out = audit(verify_installable=a.verify_installable)
+    elif a.invalidate:
+        out = invalidate(unit=a.unit, blocker=a.blocker, class_=a.class_, wave=a.wave,
+                         topic=a.topic, reason=a.reason, dry_run=a.dry_run)
+    elif a.ready:
+        out = installable_ready(wave=a.wave, limit=a.limit)
+    elif a.verify:
+        out = installable_verify(wave=a.wave, limit=a.limit)
+    elif a.twins:
+        out = body_twin(wave=a.wave, limit=a.limit)
+    elif a.rules:
+        out = rule_revalidate(apply=a.apply, limit=a.limit)
+    elif a.calibrate:
+        out = calibration(sample=a.sample,
+                          budgets=[float(b) for b in a.budgets.split(",") if b.strip()])
+    else:
+        ap.error("choose one of --heartbeat, --audit, --invalidate, --ready, --verify, "
+                 "--twins, --rules, --calibrate, --self-test")
+    print(json.dumps(out, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
