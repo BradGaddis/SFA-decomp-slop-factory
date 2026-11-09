@@ -135,6 +135,11 @@ def expand_chain(post: str | None, unit: str) -> str | None:
     if not post:
         return post
     text = str(post).strip()
+    if "," in text and "&&" not in text:
+        # "fuse_split,local_sym_alias" is the spec form every MCP tool accepts; the INSTALLER
+        # ran it as one shell command, so the unit verified at 100% in the tools and was
+        # dropped at submit (lane44's auto_fn_800F5414_text).
+        text = " && ".join(x.strip() for x in text.split(",") if x.strip())
     if "&&" not in text:
         return expand_fixer(text, unit)
     parts = [p.strip() for p in text.split("&&") if p.strip()]
