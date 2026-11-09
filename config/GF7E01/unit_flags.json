@@ -27088,5 +27088,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_80177514": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_80177514": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
