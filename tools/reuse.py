@@ -943,6 +943,35 @@ def demand(limit: int = 30) -> dict:
         # lever; the standing policy forbids re-dispatching it blind. Record WHY each unit is
         # withheld so a vanished row is explainable instead of an unstable queue.
         withheld: dict[str, str] = {}
+        # A lane RELEASES its claims at lane_finish, before its manifest is installed. In that
+        # window the unit looks free and a replacement lane was dispatched onto it (lane43's
+        # bonus twin fn_80181748 was also given to lane45; lane43's submit was then refused
+        # because lane45 held a live lease). Treat an ok=true row in any lane manifest that
+        # the census does not yet call matched as held.
+        matched_units = {f"{r[0]}:{r[1]}" for r in con.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+        for path in sorted((ROOT / "scratch" / "work").glob("w_*/manifest*.json")):
+            if ".land" in path.name or ".close" in path.name:
+                continue
+            try:
+                rows = json.loads(path.read_text())
+            except (OSError, ValueError):
+                continue
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if not isinstance(row, dict) or not row.get("ok"):
+                    continue
+                unit = row.get("unit") or ""
+                if not unit:
+                    continue
+                if ":" not in unit:
+                    unit = f"{row.get('module') or 'main'}:{unit}"
+                if unit in matched_units:
+                    continue          # already installed; the census is the source of truth
+                if unit not in held:
+                    held.add(unit)
+                    withheld.setdefault(unit, f"closed by a lane manifest ({path.parent.name})")
         for (u,) in con.execute("SELECT unit FROM lane_claim"):
             withheld[u] = "claimed by a live lane"
         for (u,) in con.execute("SELECT DISTINCT module || ':' || unit FROM finding_unit "
