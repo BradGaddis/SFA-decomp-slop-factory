@@ -757,6 +757,8 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 "post_chain_used": registered_entry,
                 "post_note": registered_note} if registered_note else {}),
             "pct": score.get("pct"), "ok": ok,
+            "image_safe_means": ("null means the link screen was NOT attempted; pass image=true "
+                                 "to run it"),
             **({"symtab_note": symtab_note} if symtab_note else {}),
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),

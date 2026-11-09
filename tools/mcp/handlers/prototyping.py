@@ -1152,7 +1152,9 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
         return {"built": False, "error": (out.get("error") or "")[-1200:]}
     ia = ID.instructions(Path(out["obj"]))
     ib = ID.instructions(Path(out["retail"]))
-    idx0 = int(offset) // 4
+    # Accept "0x70" as well as 112: a caller passing a hex string crashed or, worse, a str
+    # comparison read as zero. Echo the request so a mismatch is visible.
+    idx0 = (int(offset, 0) if isinstance(offset, str) else int(offset)) // 4
     lo, hi = max(0, idx0 - window), min(max(len(ia), len(ib)), idx0 + window + 1)
     rows = [{"off": f"0x{k * 4:03X}", "retail": ib[k] if k < len(ib) else "",
              "candidate": ia[k] if k < len(ia) else "",
@@ -1167,6 +1169,8 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
     diffs_here = [r["off"] for r in rows if not r["same"]]
     return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
             "offset_unit": "bytes (offset is divided by 4; a word index is offset*4)",
+            "requested_offset": str(offset),
+            "first_row_off": rows[0]["off"] if rows else "",
             "differences_in_window": diffs_here,
             **({"window_note": "no differing word in this window; widen `window` or pass the "
                                "offset of a listed difference"}

@@ -40,6 +40,8 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
             reuse.build()
         except Exception:  # noqa: BLE001 - the retry below reports the original reason
             pass
+        import time as _time  # noqa: PLC0415
+        _time.sleep(0.5)
         info = reuse.unit(full)
         if info.get("known") is False:
             raise ValueError(info.get("error") or "unknown unit")

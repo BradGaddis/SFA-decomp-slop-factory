@@ -1459,8 +1459,11 @@
       "type": "string"
      },
      "offset": {
-      "type": "integer",
-      "description": "Byte offset into .text (word index * 4)."
+      "type": [
+       "integer",
+       "string"
+      ],
+      "description": "Byte offset into .text (a word index is offset*4); '0x70' is accepted."
      },
      "compiler": {
       "type": "string"

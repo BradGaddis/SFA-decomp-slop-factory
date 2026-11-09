@@ -72,6 +72,13 @@ def validate_args(args: dict, schema: dict) -> dict:
     for key, value in args.items():
         spec = props.get(key, {})
         want = spec.get("type")
+        if isinstance(want, list):
+            # A union such as ["integer","string"]: accept any member.
+            if not any((isinstance(value, JSON_TYPES[t]) if t in JSON_TYPES else False)
+                       for t in want if t != "boolean"):
+                raise ValueError(f"{key}: expected one of {', '.join(want)}, "
+                                 f"got {type(value).__name__}")
+            continue
         # `flags` is an array in every schema, but callers habitually pass the command-line
         # string ("-O4,p -sdata 0 -sdata2 0"). mwcc then saw one token and refused with
         # "Unknown option 'p -sdata 0 -sdata2 0'". Split it at the boundary.

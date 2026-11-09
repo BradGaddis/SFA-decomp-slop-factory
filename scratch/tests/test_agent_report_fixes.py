@@ -1338,3 +1338,13 @@ def check_artifact_symbols_include_references():
     assert syms, out.get("note")
     assert all("+" not in k for k in syms), [k for k in syms if "+" in k][:3]
     assert any(not v.get("defined_in_unit") for v in syms.values()), "no referenced symbols"
+
+
+def check_region_diff_centres_and_echoes_the_offset():
+    import handlers.prototyping as PT
+
+    out = PT.region_diff("main:fn_801DE034", "scratch/work/w_mid22/de034_v12.c",
+                         "0x70", window=6)
+    assert out.get("requested_offset") == "0x70", out.get("requested_offset")
+    assert out.get("offset") == "0x070", out.get("offset")
+    assert out.get("first_row_off") == "0x058", out.get("first_row_off")
