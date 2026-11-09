@@ -26458,5 +26458,13 @@
  ],
  "auto_03_801EF7D0_text": [
   "-O4,p"
+ ],
+ "main:OSSync": [
+  "-O4,p",
+  "-D__GEKKO__"
+ ],
+ "OSSync": [
+  "-O4,p",
+  "-D__GEKKO__"
  ]
 }
