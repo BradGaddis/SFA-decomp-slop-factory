@@ -4411,5 +4411,7 @@
  "main:fn_80189A30": "GC/2.6",
  "fn_80189A30": "GC/2.6",
  "main:auto_fn_800E8940_text": "GC/3.0a3",
- "auto_fn_800E8940_text": "GC/3.0a3"
+ "auto_fn_800E8940_text": "GC/3.0a3",
+ "main:auto_fn_801251C4_text": "GC/2.6",
+ "auto_fn_801251C4_text": "GC/2.6"
 }
