@@ -270,6 +270,11 @@ CREATE TABLE IF NOT EXISTS candidate_wave (
     units      INTEGER NOT NULL DEFAULT 0,
     exact      INTEGER NOT NULL DEFAULT 0,
     installable INTEGER NOT NULL DEFAULT 0,
+    -- `installable` is the predicate verdict for every row the wave produced;
+    -- `new_installable` is the subset whose unit was still OPEN.  The two differ by
+    -- exactly the already-matched units a wave re-discovers, and only the second is
+    -- work for the installer.
+    new_installable INTEGER NOT NULL DEFAULT 0,
     frontier   INTEGER NOT NULL DEFAULT 0,
     compiles   INTEGER NOT NULL DEFAULT 0,
     cpu_s      REAL NOT NULL DEFAULT 0,
@@ -374,6 +379,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "candidate_frontier": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
                                "tu_ready": "INTEGER NOT NULL DEFAULT 0",
                                "stale": "INTEGER NOT NULL DEFAULT 0"},
+        "candidate_wave": {"new_installable": "INTEGER NOT NULL DEFAULT 0"},
     }
     for table, cols in added.items():
         present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}

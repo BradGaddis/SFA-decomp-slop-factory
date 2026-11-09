@@ -735,6 +735,10 @@ def report(wave: str) -> dict:
         tu_complete = [r[0] for r in con.execute(
             "SELECT DISTINCT tu_cluster FROM candidate WHERE wave=? AND tu_members>0 "
             "AND tu_ready>=tu_members", (wave,))]
+        new_installable = con.execute(
+            "SELECT COALESCE(SUM(CASE WHEN c.installable=1 AND u.status<>'matched' THEN 1 "
+            "ELSE 0 END),0) FROM candidate c LEFT JOIN unit u "
+            "ON u.module||':'||u.name=c.unit WHERE c.wave=?", (wave,)).fetchone()[0]
         cpp_suffix = [dict(r) for r in con.execute(
             "SELECT suffix, COUNT(*) n, COALESCE(SUM(installable),0) installable "
             "FROM candidate WHERE wave=? GROUP BY 1 ORDER BY 2 DESC", (wave,))]
@@ -746,6 +750,7 @@ def report(wave: str) -> dict:
         return {"wave": dict(row) if row else None,
                 "improved": improved,
                 "units": dict(rows) if rows else {},
+                "new_installable": new_installable,
                 "cpp": {"suffixes": cpp_suffix, "stage": cpp_stage,
                         "classes_recovered": cpp_classes,
                         "units_with_a_class": cpp_units},
@@ -881,7 +886,12 @@ def main(argv: list[str]) -> int:
                 counts["skipped_claimed"] += 1
                 continue
             counts["built"] += 1 if out.get("built") else 0
-            counts["installable"] += 1 if (out.get("best") or {}).get("installable") else 0
+            installable = 1 if (out.get("best") or {}).get("installable") else 0
+            counts["installable"] += installable
+            # A matched unit that a wave re-discovers is predicate-true but not work for
+            # the installer.  Count the open subset separately; `--land` uses it.
+            if installable and (out.get("unit_status") or "") != "matched":
+                counts["new_installable"] += 1
             counts["failed"] += 0 if out.get("built") else 1
             counts["cost_s"] += out.get("cost_s") or 0.0
             counts["compiles"] += out.get("compiles") or 0
@@ -894,15 +904,16 @@ def main(argv: list[str]) -> int:
             if counts["done"] % 10 == 0:
                 print(json.dumps({"done": counts["done"], "of": len(units),
                                   "installable": counts["installable"],
+                                  "new_installable": counts["new_installable"],
                                   "failed": counts["failed"],
                                   "elapsed_s": round(time.time() - t0, 1)}), flush=True)
 
     con.execute(
-        "UPDATE candidate_wave SET finished=?, exact=?, installable=?, frontier=?, "
-        "compiles=?, cpu_s=? WHERE wave=?",
+        "UPDATE candidate_wave SET finished=?, exact=?, installable=?, new_installable=?, "
+        "frontier=?, compiles=?, cpu_s=? WHERE wave=?",
         (time.time(), counts["installable"], counts["installable"],
-         counts["done"] - counts["installable"], counts.get("compiles", 0),
-         round(counts["cost_s"], 2), a.wave))
+         counts["new_installable"], counts["done"] - counts["installable"],
+         counts.get("compiles", 0), round(counts["cost_s"], 2), a.wave))
     con.commit()
     # One TU pass for the whole wave, after the per-unit search: a needs-tu member is
     # only as close as its whole translation unit, and that answer is a GROUP BY.
@@ -912,8 +923,10 @@ def main(argv: list[str]) -> int:
     landing = None
     if a.land:
         rows = [dict(r) for r in con.execute(
-            "SELECT unit, path, compiler, flags, post FROM candidate "
-            "WHERE wave=? AND installable=1", (a.wave,))]
+            "SELECT c.unit, c.path, c.compiler, c.flags, c.post FROM candidate c "
+            "LEFT JOIN unit u ON u.module||':'||u.name=c.unit "
+            "WHERE c.wave=? AND c.installable=1 AND COALESCE(u.status,'')<>'matched'",
+            (a.wave,))]
         manifest = [{"unit": r["unit"], "src": r["path"],
                      "compiler": r["compiler"],
                      "flags": json.loads(r["flags"] or "[]"),
