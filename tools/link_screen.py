@@ -28,6 +28,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -134,7 +135,7 @@ def screen_entries(rows: list[dict], clean_path: Path | None = None,
             except (ValueError, OSError):
                 pass
         if lock is not None:
-            lock.unlink(missing_ok=True)
+            _release_build_lock(lock)
 
 
 class ScreenError(RuntimeError):
@@ -421,6 +422,13 @@ def _honor_lock_holder(owner: int, path: Path) -> bool:
 _SERVER_LOCK_STALE_S = 3600.0
 
 
+# The lock FILE serialises processes; this lock serialises THREADS. Two tool calls in one MCP
+# server each saw the lock file held by their own pid (`owner != os.getpid()` is false) and
+# reclaimed it, so two screens built the same module concurrently - measured as a corrupt
+# build/GF7E01/src/*.o ("Unknown file magic") and a red main.elf.
+_PROCESS_LOCK = threading.Lock()
+
+
 def _take_build_lock(timeout_s: int = 3600) -> Path:
     """Serialise the screen with a drain.
 
@@ -430,10 +438,29 @@ def _take_build_lock(timeout_s: int = 3600) -> Path:
     screen that holds it also blocks a new drain, and a drain holding it blocks the screen.
     """
     import time as _time
+    if not _PROCESS_LOCK.acquire(timeout=timeout_s):
+        raise SystemExit("link_screen: another screen in this process is still running")
     queue = ROOT / "build" / "scratch" / "queue"
     queue.mkdir(parents=True, exist_ok=True)
     path = queue / "drain.lock"
     deadline = _time.time() + timeout_s
+    try:
+        return _acquire_lock_file(path, deadline)
+    except BaseException:
+        _PROCESS_LOCK.release()
+        raise
+
+
+def _release_build_lock(path: Path) -> None:
+    """Drop the file lock and the in-process lock together."""
+    try:
+        path.unlink(missing_ok=True)
+    finally:
+        _PROCESS_LOCK.release()
+
+
+def _acquire_lock_file(path: Path, deadline: float) -> Path:
+    import time as _time
     while True:
         try:
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
