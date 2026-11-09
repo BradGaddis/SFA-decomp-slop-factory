@@ -1003,6 +1003,9 @@
  "auto_03_80092D7C_text": [
   "-O4,p"
  ],
+ "auto_03_80094AB0_text": [
+  "-O4,p"
+ ],
  "auto_03_80096E2C_text": [
   "-O4,p"
  ],
@@ -8664,6 +8667,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_19_8600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_19_A44": [
   "-O4,p",
   "-sdata",
@@ -8673,8 +8685,26 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_20_8600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_20_A44": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_21_8620": [
+  "-O4,s",
   "-sdata",
   "0",
   "-sdata2",
@@ -19102,6 +19132,9 @@
  "main:auto_03_8007E714_text": [
   "-O4,p"
  ],
+ "main:auto_03_80094AB0_text": [
+  "-O4,p"
+ ],
  "main:auto_03_800E16E0_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -22709,6 +22742,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg0:fn_19_8600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_8960": [
   "-O4,p"
  ],
@@ -23330,6 +23372,15 @@
  ],
  "mbg1:fn_20_8580": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg1:fn_20_8600": [
+  "-O4,s",
   "-sdata",
   "0",
   "-sdata2",
@@ -23960,6 +24011,15 @@
  ],
  "mbg2:fn_21_85A0": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg2:fn_21_8620": [
+  "-O4,s",
   "-sdata",
   "0",
   "-sdata2",
@@ -24665,65 +24725,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "mbg0:fn_19_8600": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_19_8600": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "mbg1:fn_20_8600": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_20_8600": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "mbg2:fn_21_8620": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_21_8620": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "main:auto_03_80094AB0_text": [
-  "-O4,p"
- ],
- "auto_03_80094AB0_text": [
-  "-O4,p"
  ]
 }
