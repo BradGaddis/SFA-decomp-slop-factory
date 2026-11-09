@@ -266,7 +266,9 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     transcribed = [r for r in scored
                    if r.get("asm_block") and r.get("size_equal")
                    and r.get("seq_exact") == 100.0]
-    result = {"unit": unit, "recipe": recipe, "cells": len(work),
+    result = {"unit": unit, "recipe": recipe, "cell_count": len(work),
+              "cells_means": "`cells` is a COUNT; the scored rows are in `ranked`",
+              "cells": len(work),
               "duplicate_objects": duplicate_objects,
               "duplicate_objects_means": ("source file names that compiled to the same "
                                           "object; duplicate_object_groups carries the sha1"),
