@@ -186,7 +186,15 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
            "measured": None, "arm": None, "installable": False,
            "not_installable": []}
     if kits and measure:
-        best = kits[0]["src"]
+        # kits[0] is the FRONTIER row when one exists, but the lane's own best stored body can
+        # be better (lane44: measured 51 words / 6.25% from the frontier while its stored body
+        # was 49 words / 95.92%). Rank by the tuple the kits actually carry, then fall back to
+        # the stored order (cand_store returns pct-descending).
+        def _kit_rank(k):
+            size_eq = 1 if (k.get("size_equal") or k.get("size", {}) or {}) in (True, 1) else 0
+            return (size_eq, k.get("seq_exact") if k.get("seq_exact") is not None else -1,
+                    k.get("pct") or -1)
+        best = max(kits, key=_kit_rank)["src"]
         import body_report as BR  # noqa: PLC0415
         import unit_sections as US  # noqa: PLC0415
         try:
