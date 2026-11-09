@@ -138,6 +138,11 @@ def expand_chain(post: str | None, unit: str) -> str | None:
     """
     if not post:
         return post
+    if isinstance(post, (list, tuple)):
+        # A manifest row may carry "post": ["a","b"]. Joining must happen HERE: rendering the
+        # list first produced "['reg_split']", which expand_fixer then treated as one command,
+        # so the unit measured 97.96% and was refused at the install dry run.
+        post = " && ".join(str(x) for x in post if str(x).strip())
     text = str(post).strip()
     if "," in text and "&&" not in text:
         # "fuse_split,local_sym_alias" is the spec form every MCP tool accepts; the INSTALLER

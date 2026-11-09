@@ -306,6 +306,19 @@ KNOWN_BUILD_BREAKING: dict[str, str] = {
 }
 
 
+def _post_text(post) -> str:
+    """A manifest may carry `post` as a LIST; a regex/search needs a string.
+
+    `verdict` handed the list to a regex and raised
+    "TypeError: expected string or bytes-like object, got 'list'", which the caller reported as
+    "verdict unavailable" - so a 100% unit was refused at the install dry run (lane46's
+    auto_fn_8004EB70_text).
+    """
+    if isinstance(post, (list, tuple)):
+        return " && ".join(str(x) for x in post if str(x).strip())
+    return "" if post is None else str(post)
+
+
 def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, list[str]]:
     """THE installability predicate, for a body that has already been compiled.
 
@@ -317,6 +330,7 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
 
     Returns (ok, reasons). `out` is what handlers.lanes.prepare_candidate returned.
     """
+    post = _post_text(post)
     import match as M  # noqa: PLC0415
     full = unit if ":" in unit else f"main:{unit}"
     if full in KNOWN_BUILD_BREAKING:
