@@ -27295,5 +27295,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:__init_cpp_exceptions": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "__init_cpp_exceptions": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
