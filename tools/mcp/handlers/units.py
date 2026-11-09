@@ -508,7 +508,32 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it.
     post = _normalise_post(post, module, name)
+    # A C++ body is installable only under the RIGHT exceptions setting, and the default retry
+    # adds `-Cpp_exceptions on` - which CREATES 8 B .extab + 12 B .extabindex when retail owns
+    # neither, so a byte-perfect body was reported as a failure (lane56's four m4 units, twice
+    # in this file's own history). Infer the setting from retail's own sections whenever the
+    # caller did not name one.
+    inferred_flags = None
+    try:
+        if Path(source).suffix.lower() in (".cp", ".cpp", ".cc", ".cxx"):
+            retail_pre = M.unit_paths(module, name)["retail"]
+            have = M.section_map(retail_pre)
+            explicit = list(flags or [])
+            if not any("Cpp_exceptions" in f for f in explicit):
+                want = "on" if any(k in have for k in (".extab", ".extabindex")) else "off"
+                if explicit:
+                    flags = [*explicit, "-Cpp_exceptions", want]
+                else:
+                    from handlers.lanes import resolve_recipe  # noqa: PLC0415
+                    comp0, opts0 = resolve_recipe(module, name, compiler, None)
+                    compiler = compiler or comp0
+                    flags = [*opts0, "-Cpp_exceptions", want]
+                inferred_flags = list(flags)
+    except Exception:  # noqa: BLE001 - inference must never block a measurement
+        inferred_flags = None
     out = prepare_candidate(unit, source, compiler, flags, post)
+    if inferred_flags:
+        out["flags_inferred"] = inferred_flags
     if not out.get("built"):
         return {"built": False, "compiler": out.get("compiler"),
                 "flags": out.get("flags"), "error": out.get("error", "")}
@@ -733,6 +758,24 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
         # hint the chain never ran (lane40). A comma spec is a list, as everywhere else.
         post = " && ".join(x.strip() for x in post.split(",") if x.strip())
     post = _normalise_post(post, module, name)
+    # Same inference as unit_diff (see there): a `.cp` body compiled under the default
+    # `-Cpp_exceptions on` creates retail-absent .extab/.extabindex, so a byte-perfect body
+    # was reported ok=false. Take the setting from retail unless the caller named one.
+    try:
+        if Path(source).suffix.lower() in (".cp", ".cpp", ".cc", ".cxx"):
+            have = M.section_map(M.unit_paths(module, name)["retail"])
+            explicit = list(flags or [])
+            if not any("Cpp_exceptions" in f for f in explicit):
+                want = "on" if any(k in have for k in (".extab", ".extabindex")) else "off"
+                if explicit:
+                    flags = [*explicit, "-Cpp_exceptions", want]
+                else:
+                    from handlers.lanes import resolve_recipe  # noqa: PLC0415
+                    comp0, opts0 = resolve_recipe(module, name, compiler, None)
+                    compiler = compiler or comp0
+                    flags = [*opts0, "-Cpp_exceptions", want]
+    except Exception:  # noqa: BLE001 - inference must never block a measurement
+        pass
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"unit": name, "module": module, "built": False,
