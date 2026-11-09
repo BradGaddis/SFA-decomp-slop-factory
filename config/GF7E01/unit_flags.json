@@ -26364,5 +26364,9 @@
  ],
  "fn_801D6858": [
   "-O4,p"
+ ],
+ "main:auto_fn_8001271C_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
