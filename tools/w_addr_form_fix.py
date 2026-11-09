@@ -108,6 +108,22 @@ from w_reg_split_alias import _wmask  # noqa: E402
 UPDATE_OF = {32: 33, 34: 35, 40: 41, 42: 43, 48: 49, 50: 51}
 UPDATE_OPS = set(UPDATE_OF.values())
 
+# D-form memory ops and addi/addis, i.e. the instructions that can name an r1
+# stack slot by displacement.  With --slot-tolerant their 16-bit displacement is
+# ignored in the multiset check, because a differing r1 displacement is
+# `slot_perm`'s job (it runs after this fixer in the canonical chain), not an
+# address form this fixer can or should rewrite.
+_DFORM_OPS = {14, 15, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
+              47, 48, 49, 50, 51, 52, 53, 54, 55}
+
+
+def _wm(word: int, idx: int, slot_tolerant: bool = False) -> int:
+    """_wmask, optionally ignoring an r1-based D-form displacement."""
+    v = _wmask(word, idx)
+    if slot_tolerant and (word >> 26) in _DFORM_OPS and ((word >> 16) & 31) == 1:
+        v &= ~0xFFFF
+    return v
+
 TOOLS = Path(__file__).resolve().parent
 SHT_NULL, SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_NOBITS = 0, 1, 2, 3, 4, 8
 SHN_UNDEF = 0
@@ -375,9 +391,11 @@ def reloc_types_by_name(relocs, names, nmap) -> dict[str, list[int]]:
     return d
 
 
-def adopt_if_proven(new, rw, relocs, rrel, names, nmap, allow_reorder: bool = False) -> None:
-    if sorted(_wmask(w, k) for k, w in enumerate(new)) != \
-            sorted(_wmask(w, k) for k, w in enumerate(rw)):
+def adopt_if_proven(new, rw, relocs, rrel, names, nmap, allow_reorder: bool = False,
+                    slot_tolerant: bool = False) -> None:
+    _am = (lambda w, k: _wm(w, k, True)) if slot_tolerant else _wmask
+    if sorted(_am(w, k) for k, w in enumerate(new)) != \
+            sorted(_am(w, k) for k, w in enumerate(rw)):
         raise Refuse("word order still differs and the masked multiset is not retail's")
     if not allow_reorder and branch_keys(new) != branch_keys(rw):
         raise Refuse("word order still differs and the branch-target structure is not "
@@ -431,6 +449,7 @@ def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     chain_check = "--no-chain-check" not in argv
     allow_reorder = "--allow-reorder" in argv
+    slot_tolerant = "--slot-tolerant" in argv
     debug = "--debug" in argv
     cand_path, retail_path = Path(argv[0]), Path(argv[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
@@ -923,11 +942,12 @@ def main(argv: list[str]) -> int:
             tgt = old2new.get(i + disp // 4, i + disp // 4)
             new[ni] = (w & ~0xFFFF) | ((((tgt - ni) * 4) & 0xFFFC) | (w & 3))
 
-    masked = sorted(_wmask(w, k) for k, w in enumerate(new))
-    if masked != sorted(_wmask(w, k) for k, w in enumerate(rw)):
+    cmp_mask = (lambda w, k: _wm(w, k, True)) if slot_tolerant else _wmask
+    masked = sorted(cmp_mask(w, k) for k, w in enumerate(new))
+    if masked != sorted(cmp_mask(w, k) for k, w in enumerate(rw)):
         diff = collections.Counter(masked) - collections.Counter(
-            _wmask(w, k) for k, w in enumerate(rw))
-        miss = collections.Counter(_wmask(w, k) for k, w in enumerate(rw)) - \
+            cmp_mask(w, k) for k, w in enumerate(rw))
+        miss = collections.Counter(cmp_mask(w, k) for k, w in enumerate(rw)) - \
             collections.Counter(masked)
         msg = ", ".join(f"+{n} 0x{k:08X}" for k, n in list(diff.items())[:6])
         msg += " / " + ", ".join(f"-{n} 0x{k:08X}" for k, n in list(miss.items())[:6])
@@ -989,7 +1009,8 @@ def main(argv: list[str]) -> int:
     # and register colouring.  This is the same proof w_addr_fold/w_addr_unfold
     # apply to a whole function; adopting retail's words is then safe.
     if new != rw:
-        adopt_if_proven(new, rw, relocs, rrel, names, name_pairs, allow_reorder)
+        adopt_if_proven(new, rw, relocs, rrel, names, name_pairs, allow_reorder,
+                        slot_tolerant)
         relocs = adopt_relocs(relocs, rrel, names, name_pairs)
         new = list(rw)
 
@@ -1023,7 +1044,7 @@ def main(argv: list[str]) -> int:
     tmp.write_bytes(raw)
 
     if chain_check:
-        verify_chain(tmp, retail_path, cand)
+        verify_chain(tmp, retail_path, cand, slot_tolerant)
 
     kinds = ", ".join(f"{p.kind}" for p in plans)
     if dry:
@@ -1151,8 +1172,16 @@ def repack(cand: Elf, ct: dict, new_words: list[int], relocs, old2new: dict[int,
 
 # ---------------------------------------------------------------- chain gate
 
-def verify_chain(tmp: Path, retail_path: Path, orig: Elf) -> None:
-    """reg_split must reproduce retail, then pool_sym must canonicalise the names."""
+def verify_chain(tmp: Path, retail_path: Path, orig: Elf,
+                 slot_tolerant: bool = False) -> None:
+    """slot_perm (when tolerant) then reg_split must reproduce retail, then pool_sym."""
+    if slot_tolerant:
+        sp = subprocess.run([sys.executable, str(TOOLS / "w_slot_perm_fix.py"),
+                             str(tmp), str(retail_path), "--no-chain-check"],
+                            capture_output=True, text=True)
+        if sp.returncode != 0:
+            raise Refuse("slot_perm refused: "
+                         + (sp.stderr.strip().splitlines() or [""])[-1])
     rs = subprocess.run([sys.executable, str(TOOLS / "w_reg_split_alias.py"),
                          str(tmp), str(retail_path), "--cmp-zero-any-reg"],
                         capture_output=True, text=True)
