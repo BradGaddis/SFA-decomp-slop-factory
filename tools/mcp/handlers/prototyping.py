@@ -510,7 +510,8 @@ def residual_class(unit: str, source: str, compiler: str | None = None,
 
 def try_body(unit: str, variants: list, compilers: list[str] | None = None,
              flags_sets: list[list[str]] | None = None, jobs: int = 8,
-             limit: int = 4, diagnose: int = -1) -> dict:
+             limit: int = 4, diagnose: int = -1,
+             flags: list[str] | None = None) -> dict:
     """Compile and classify MANY bodies in one call, sorted by pct.
 
     Each variant: {"label": str, "src": path} or {"label": str, "text": inline C,
@@ -545,7 +546,14 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                 vp.append((label, str(p)))
 
     comps = list(compilers) if compilers else [None]
-    fsets = [list(f) for f in flags_sets] if flags_sets else [None]
+    # A single `flags` list means ONE flag set (callers passed it and it was silently
+    # ignored, so the registered recipe was measured instead - mid25).
+    if flags_sets:
+        fsets = [list(f) for f in flags_sets]
+    elif flags:
+        fsets = [list(flags)]
+    else:
+        fsets = [None]
 
     # The base for fixed/broke semantics is variant[0]: measure it explicitly so the full
     # per-word map always exists, then ledger every other variant against it.
@@ -1264,8 +1272,24 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
                     "verdict": f"inline asm block(s) {asm['asm_blocks']}: transposed "
                                f"disassembly, not a reconstruction",
                     "asm_blocks": asm["asm_blocks"], "converted": converted}
-        r = U.unit_sections(f"{mod}:{name}", str(src_used))
-        comp, flags = resolve_recipe(mod, name, None, None)
+        # A manifest row may carry its own recipe (`-O4,s` for a unit whose registered flags are
+        # a default); checking against the registered one reported a correct row as failing.
+        row_hint = {}
+        try:
+            if manifest.is_file():
+                import json as _j  # noqa: PLC0415
+                for row in _j.loads(manifest.read_text()):
+                    if isinstance(row, dict) and (row.get("unit") or "").endswith(name):
+                        row_hint = row
+                        break
+        except Exception:  # noqa: BLE001
+            row_hint = {}
+        r = U.unit_sections(f"{mod}:{name}", str(src_used),
+                            compiler=row_hint.get("compiler"),
+                            flags=row_hint.get("flags"),
+                            post=row_hint.get("post") or "")
+        comp, flags = resolve_recipe(mod, name, row_hint.get("compiler"),
+                                     row_hint.get("flags"))
         cpp = r.get("cpp_mode") or {}
         return {"src": str(src_used), "unit": f"{mod}:{name}", "pass": bool(r.get("ok")),
                 "pct": r.get("pct"), "verdict": r.get("verdict"),

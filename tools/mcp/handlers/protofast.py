@@ -1537,6 +1537,7 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         tail = text.strip().splitlines()
         if "no address rewrite was needed" in text or "already reproduces retail" in text:
             changed_object = False
+            skipped = True
         name_match = re.search(r"--name (\w+)", part)
         fixer = name_match.group(1) if name_match else ""
         # post_step reports a no-op refusal as "skipped"; it exits 0 so the chain continues.

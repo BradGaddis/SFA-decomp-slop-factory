@@ -1346,6 +1346,13 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "One flag set (shorthand for flags_sets=[flags])."
      }
     },
     "required": [

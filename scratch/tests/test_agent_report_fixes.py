@@ -1379,3 +1379,14 @@ def check_lane_brief_marks_a_default_recipe_and_names_a_sibling():
     assert "source" in recipe, recipe
     steps = out.get("next_steps") or []
     assert any("matched sibling" in s for s in steps), steps
+
+
+def check_try_body_accepts_a_single_flag_set():
+    import handlers.prototyping as PT
+
+    out = PT.try_body("m8:fn_11_33854", [{"label": "a", "src": "scratch/work/w_mid25/fn_11_33854.c"}],
+                      flags=["-O4,s", "-sdata", "0", "-sdata2", "0"], jobs=1)
+    rows = [r for r in (out.get("results") or out.get("rows") or []) if r.get("built")]
+    assert rows, out
+    assert rows[0].get("effective_flags") == ["-O4,s", "-sdata", "0", "-sdata2", "0"] or \
+        rows[0].get("flags") == ["-O4,s", "-sdata", "0", "-sdata2", "0"], rows[0]

@@ -214,6 +214,11 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
                 f"; first structural word "
                 f"{first.get('off')} R {first.get('retail')} C {first.get('cand')}; "
                 f"classes via diff_report, fixers via post_chain")
+    claim = (kit.get("claim") or {})
+    if claim.get("lane") and claim.get("lane") != lane:
+        kit["claim_warning"] = (f"this unit is claimed by lane {claim.get('lane')!r}, not "
+                                f"{lane!r}: do not edit it for {lane} until that claim is "
+                                f"released or expired")
     kit["next"] = step
     return kit
 
