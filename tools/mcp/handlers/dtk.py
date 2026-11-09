@@ -46,6 +46,10 @@ READ_ONLY: tuple[tuple[str, ...], ...] = (
     ("elf", "info"),
     ("elf", "disasm"),
     ("elf", "sigs"),
+    # `elf symbol` is a READ: the lane brief tells every lane to run it first to decide C vs
+    # C++, and the tool refused it as "not read-only here" (lane53, which had to fall back to
+    # powerpc-eabi-nm). Nothing about listing symbols writes a file.
+    ("elf", "symbol"),
     ("map", "entries"),
     ("map", "symbol"),
 )

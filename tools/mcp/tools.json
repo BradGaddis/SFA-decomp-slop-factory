@@ -1306,9 +1306,7 @@
       "description": "alias of argv"
      }
     },
-    "required": [
-     "argv"
-    ],
+    "required": [],
     "additionalProperties": false
    }
   },

@@ -1216,9 +1216,15 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         if compact:
             # A 41-step no-op chain returned ~60 KB of cmd_full/log_tail and hid the verdict
             # (lane34). Compact keeps the per-step verdict and drops the transcripts.
+            # Keep the fields the attribution lists are built from: dropping
+            # `changed_object`/`applied`/`skipped` made compact chains report
+            # changed_fixers [] beside steps_summary.changed:2 (lane50).
             result["steps"] = [{"step": st.get("step"), "fixer": st.get("fixer"),
                                 "ok": st.get("ok"), "reason": st.get("reason"),
-                                "changed": st.get("changed")} for st in result["steps"]]
+                                "changed": st.get("changed"),
+                                "changed_object": st.get("changed_object"),
+                                "applied": st.get("applied"),
+                                "skipped": st.get("skipped")} for st in result["steps"]]
         result["steps_summary"] = {
             "total": len(result["steps"]),
             "applied": sum(1 for st in result["steps"] if st.get("applied")),
@@ -1329,7 +1335,20 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                            "a source change")}
     # `post_ok` only says the pipeline ran. A chain in which NO fixer changed the object is a
     # different fact and used to read as success (big9).
-    result["chain_changed_object"] = bool(result["changed_fixers"])
+    # The steps' own `changed` flags and the final object can disagree (lane50 saw
+    # steps_summary.changed:2 with changed_fixers []) because a later step can rewrite what an
+    # earlier one did. Compare the INPUT object with the object the chain produced: that is the
+    # fact a lane needs before discarding a row.
+    object_changed = None
+    try:
+        if raw_ok and after.get("obj") and Path(raw_obj).is_file():
+            import hashlib as _hl  # noqa: PLC0415
+            object_changed = (_hl.sha1(Path(raw_obj).read_bytes()).hexdigest()
+                              != _hl.sha1(Path(after["obj"]).read_bytes()).hexdigest())
+    except Exception:  # noqa: BLE001 - attribution must not break the result
+        object_changed = None
+    result["object_changed_by_chain"] = object_changed
+    result["chain_changed_object"] = bool(result["changed_fixers"]) or bool(object_changed)
     if result["post_ok"] and not result["changed_fixers"]:
         result["chain_did_nothing"] = True
     result["post_ok_means"] = ("the chain executed (applied or skipped each step) - NOT that a "
