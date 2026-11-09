@@ -2460,6 +2460,14 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
                                "reason": f"stale fence {row_fence} (current {cl[7]}): this "
                                          f"body was superseded by a later claim"})
                 continue
+        if isinstance(e.get("flags"), str):
+            # lane59 wrote "-O4,p -Cpp_exceptions on" and both of its byte-exact rows were
+            # refused with size null and no reason. body_sweep splits the string now, but
+            # other consumers do not, so ask for the list form.
+            warnings.append({"unit": unit,
+                             "reason": "flags is a STRING; pass a list, e.g. "
+                                       "[\"-O4,p\"]. Most consumers treat the whole string "
+                                       "as ONE flag and the row then fails with no size"})
         clean.append(e)
     return {"manifest": str(p), "rows": len(rows), "ok": not errors,
             "errors": errors, "warnings": warnings,
