@@ -58,6 +58,32 @@ def install_manifest(manifest: str, apply: bool = True, limit: int = 0) -> dict:
                     "summary": "another install holds the tree; retry when it finishes",
                     "rejected": [], "log_tail": []}
         fcntl.flock(lock, fcntl.LOCK_UN)
+    # `apply=false` is documented as "verify + gate only", but install_units' --check stops
+    # before verify(): it printed "4 unit(s) ready" for a body 3 words short of retail. Run the
+    # install predicate here and report per unit, so a dry run cannot green-light a near-miss.
+    if not apply:
+        import body_sweep as BS  # noqa: PLC0415
+        verified, refused, rejected = [], [], []
+        for e in entries:
+            row = BS.one((e["unit"], e["src"], e.get("compiler"), e.get("flags"),
+                          e.get("post") or ""))
+            reasons = (row.get("not_installable") or [])[:3]
+            if not row.get("installable") and not reasons:
+                reasons = [row.get("error") or "not installable"]
+            summary = {"unit": e["unit"], "ok": bool(row.get("installable")),
+                       "size": row.get("size"), "seq_exact": row.get("seq_exact"),
+                       "not_installable": reasons}
+            if summary["ok"]:
+                verified.append(summary)
+            else:
+                refused.append(summary)
+                rejected.append(f"{e['unit']}: {reasons[0] if reasons else 'not installable'}")
+        return {"manifest": paths.relative(path), "entries": len(entries), "apply": False,
+                "verified": verified, "refused": refused, "rejected": rejected,
+                "ok": bool(verified) and not refused,
+                "returncode": 0 if not refused else 1,
+                "summary": (f"{len(verified)} verified, {len(refused)} refused "
+                            f"(dry run: nothing installed)")}
     cmd = [sys.executable, "tools/install_units.py", "--manifest", str(path)]
     if apply:
         cmd.append("--apply")

@@ -1104,6 +1104,16 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
             retried = {"order": "mr_copy_insert before ins_word",
                        "reason": "the canonical run did not reach the install verdict"}
             ordered, command, after = alt, alt_cmd, alt_after
+    after_ok_value = bool((after.get("score") or {}).get("ok"))
+    after_sym_ok = None
+    try:
+        if after.get("built") and after.get("obj") and after.get("retail"):
+            sym = L.symtab_diff(Path(after["obj"]), Path(after["retail"]))
+            after_sym_ok = sym.get("equal")
+            if after_sym_ok is False:
+                after_ok_value = False
+    except Exception:  # noqa: BLE001 - a symtab check must not break the chain result
+        after_sym_ok = None
     result: dict = {"unit": unit, "fixes": ordered, "reordered": moved,
                     **({"retried": retried} if retried else {}),
                     "renames": renames or {},
@@ -1113,7 +1123,11 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                     "before_error": (raw_log[-300:] if not raw_ok else ""),
                     "after_pct": (after.get("score") or {}).get("pct"),
                     "before_ok": (before_pct == 100.0),
-                    "after_ok": (after.get("score") or {}).get("ok"),
+                    # `after_ok` is documented as "the four install facts hold", but it used
+                    # the SECTION score only: a chain that left the symbol table different
+                    # (fn_80109F3C's neighbour grew) still reported true while unit_sections
+                    # said ok:false. Fold the symtab comparison in.
+                    "after_ok": after_ok_value,
                     "post_ok": after.get("post_ok"),
                     "post_log": (("...(tail) " + (after.get("post_log") or "")[-600:])
                                  if len(after.get("post_log") or "") > 600
@@ -1121,6 +1135,7 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                     # The failure line is at the END; the head slice above is for reading the
                     # chain from its start.
                     "post_log_tail": (after.get("post_log") or "")[-600:],
+                    "after_symtab_equal": after_sym_ok,
                     # The object the chain produced, so a lane can disassemble it instead of
                     # racing other lanes for `ls -dt build/scratch/postchain-*`.
                     "obj": after.get("obj"), "retail_obj": after.get("retail"),
@@ -1843,7 +1858,7 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
                token: str | None = None,
                ttl_minutes: float = LEASE_MINUTES, force: bool = False,
                steal: bool = False, ttl_hours: float | None = None,
-               unit: str | None = None) -> dict:
+               minutes: float | None = None, unit: str | None = None) -> dict:
     """Claim units as a LEASE. Renews your own lease; reclaims an expired one you still hold.
 
     - same `token` and nobody stole it -> expiry is undone at the SAME fence (your work stays
@@ -1884,6 +1899,10 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
                 "note": "no units named: nothing claimed; pass units=[...] to claim",
                 "held": [c["unit"] for c in lane_claims(lane)["claims"]
                          if c["lane"] == lane and c["verdict"] == "live"]}
+    if minutes is not None:
+        # The pre-lease spelling; a lane asked for minutes=120 and silently got the 90-minute
+        # default.
+        ttl_minutes = float(minutes)
     if ttl_hours is not None:
         # The pre-lease schema advertised ttl_hours; keep the alias so an older caller (and
         # the MCP selftest's schema/signature check) still works. Minutes wins when both are

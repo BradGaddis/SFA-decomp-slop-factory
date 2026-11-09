@@ -96,7 +96,8 @@ def _installed_object(module: str, name: str):
 
 
 def match_score(unit: str, source: str | None = None, compiler: str | None = None,
-                flags: list[str] | None = None, post: str = "") -> dict:
+                flags: list[str] | None = None, post: str = "",
+                src: str | None = None) -> dict:
     """Byte-score a unit: the built object, or a source compiled with known flags.
 
     Without a source the candidate is the object build.ninja produced
@@ -106,6 +107,9 @@ def match_score(unit: str, source: str | None = None, compiler: str | None = Non
     """
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
+    # `unit_sections` calls this argument `src`; a lane that passed `src` here scored the
+    # BUILT object (compiled:false) and read its 100% as a fresh compile of the body.
+    source = source or src
     if source is None:
         installed = _installed_object(module, name)
         scratch = M.unit_paths(module, name)["obj"]

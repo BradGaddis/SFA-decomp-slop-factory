@@ -282,7 +282,10 @@ def findings_query(unit: str | None = None, module: str | None = None,
             "SELECT ts, topic, claim, evidence, confidence FROM finding "
             "WHERE claim LIKE ? OR evidence LIKE ? ORDER BY ts DESC LIMIT ?",
             (pat, pat, min(int(limit), 100)))]
-    return {"structured": rows, "legacy": legacy, "count": len(rows)}
+    # `count` reported only the structured rows; a unit with four legacy findings answered
+    # count:0 and read as "no findings" (lane22). Count both, and say which.
+    return {"structured": rows, "legacy": legacy, "count": len(rows) + len(legacy),
+            "structured_count": len(rows), "legacy_count": len(legacy)}
 
 
 def drain_status() -> dict:
