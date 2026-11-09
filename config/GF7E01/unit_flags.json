@@ -26658,5 +26658,27 @@
   "off",
   "-func_align",
   "8"
+ ],
+ "mbg2:fn_21_7920": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
+ ],
+ "fn_21_7920": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ]
 }
