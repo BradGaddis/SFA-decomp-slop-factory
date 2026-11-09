@@ -599,6 +599,11 @@
  "TRKInitializeMessageBuffers": [
   "-O4,p"
  ],
+ "TRKInitializeSerialHandler": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "TRKInterruptHandlerEnableInterrupts": [
   "-O2,p"
  ],
@@ -20420,6 +20425,11 @@
  "main:TRKGetNextEvent": [
   "-O4,p"
  ],
+ "main:TRKInitializeSerialHandler": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
@@ -21576,6 +21586,9 @@
  "main:auto_fn_80125490_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80126A4C_text": [
+  "-O4,p"
  ],
  "main:auto_fn_8012706C_text": [
   "-Cpp_exceptions",
@@ -27021,18 +27034,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:TRKInitializeSerialHandler": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "TRKInitializeSerialHandler": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "main:auto_fn_80126A4C_text": [
-  "-O4,p"
  ]
 }
