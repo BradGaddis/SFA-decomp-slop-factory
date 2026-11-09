@@ -27176,5 +27176,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801AB4BC": [
+  "-O4,p"
+ ],
+ "fn_801AB4BC": [
+  "-O4,p"
  ]
 }
