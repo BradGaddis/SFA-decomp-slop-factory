@@ -288,6 +288,18 @@ def unit(unit: str, limit: int = 8) -> dict:
         if row is None:
             return {"unit": key, "error": "not in reuse_index; run `python3 tools/reuse.py "
                                           "build` first", "known": False}
+        live = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                           (module, name)).fetchone()
+        if live and row["status"] != live["status"]:
+            # A drain changed this unit after the index was written. Rebuild once rather than
+            # answering from a stale row that says "installed" about an open unit.
+            con.close()
+            build()
+            con = connect()
+            row = con.execute("SELECT * FROM reuse_index WHERE unit=?", (key,)).fetchone()
+            if row is None:
+                return {"unit": key, "error": "the unit disappeared between readings",
+                        "known": False}
         base = dict(row)
         findings = [dict(r) for r in con.execute(
             "SELECT ts, klass, claim, evidence, confidence, wave, author FROM finding_unit "
@@ -744,6 +756,21 @@ def _func_names(obj: Path) -> list[str]:
     return [name for _value, name in sorted(out)]
 
 
+def _all_symbol_names(obj: Path) -> set[str]:
+    """Every name in the object's symbol table, defined or referenced."""
+    import match as M  # noqa: PLC0415
+    text = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-sW", str(obj)]).stdout
+    out = set()
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 8 or not parts[0].endswith(":"):
+            continue
+        name = parts[7]
+        if name and name != "UND":
+            out.add(name)
+    return out
+
+
 def _symbol_pairs(rela: list[str], relb: list[str]) -> tuple[dict[str, str], list[str]]:
     """Map A's relocation symbols onto B's at the same offset and type.
 
@@ -827,8 +854,6 @@ def transplant(unit: str, from_unit: str | None = None, out_dir: str | None = No
                           (fm, fn)).fetchone()
         if row:
             src_row = {"status": row["status"], "src": row["c_path"]}
-        recipe = con.execute("SELECT compiler, flags FROM recipe_registry WHERE unit=?",
-                             (key,)).fetchone() if _has(con, "recipe_registry") else None
     finally:
         con.close()
     if not src_row or not src_row["src"]:
@@ -861,15 +886,20 @@ def transplant(unit: str, from_unit: str | None = None, out_dir: str | None = No
         return {"unit": key, "ok": False, "from": from_unit,
                 "reason": "relocation pairs do not line up", "conflicts": bad}
     text = src_path.read_text(errors="replace")
-    rewritten, used, unmapped = _rewrite(text, mapping)
-    # A module-qualified identifier of the source module left in the text is a mapping hole.
+    rewritten, used, _unmapped = _rewrite(text, mapping)
+    # A module-qualified identifier of the source module left in the text is a mapping hole -
+    # unless the target object genuinely carries that name too (twins in the same module
+    # share helpers). Check the target's own symbol table rather than trusting the prefix.
     prefix = re.escape(fm)
     leftovers = sorted(set(re.findall(
         rf"\b(?:fn|lbl|jumptable)_{prefix}_[A-Za-z0-9_]+\b", rewritten)))
-    if leftovers and fm != module:
-        return {"unit": key, "ok": False, "from": from_unit,
-                "reason": "unmapped identifiers of the source module remain",
-                "unmapped": leftovers[:10]}
+    if leftovers:
+        known = set(mapping.keys()) | set(mapping.values()) | _all_symbol_names(to_obj)
+        unknown = [name for name in leftovers if name not in known]
+        if unknown:
+            return {"unit": key, "ok": False, "from": from_unit,
+                    "reason": "unmapped identifiers of the source module remain",
+                    "unmapped": unknown[:10]}
     dest_dir = (ROOT / (out_dir or f"scratch/work/w_transplant/{name}"))
     dest = dest_dir / f"from_{fn}.c"
     if write:

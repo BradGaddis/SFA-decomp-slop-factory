@@ -123,19 +123,35 @@ def _build(unit: str, src) -> "Path":
 
 
 def check_sequence_never_changes_the_install_verdict():
-    """`unit_sections --seq` must still refuse a body that is one word short."""
-    import os
+    """`unit_sections --seq` must still refuse a body the four facts refuse.
+
+    The original reproducer compiled a stored body that was one word short. That body has
+    since been reconstructed exactly, so the check was silently measuring a PASSING unit and
+    reporting a regression in `one()`. Pin the invariant instead: with `verdict` refusing,
+    `--seq` must return 1 whatever the sequence ratio says - the diagnostic is never a
+    verdict.
+    """
+    import io
+    import contextlib
     import unit_sections
-    import match
-    from pathlib import Path
-    os.environ.setdefault("SFA_NO_RECORD", "1")
-    body = match.ROOT / "scratch" / "work" / "w_tool4" / "bodies" / "8580.c"
-    seeded = __import__("mbg_pool_ladder").seed(
-        "mbg0:fn_19_8580", str(body),
-        match.ROOT / "scratch" / "work" / "w_tool4" / "seed" / "t_verdict.c")
+    import handlers.lanes as lanes
+    old_prep = lanes.prepare_candidate
+    old_verdict = unit_sections.verdict
     try:
-        rc = unit_sections.one("mbg0:fn_19_8580", str(seeded), "GC/1.3",
-                               ["-O4,p", "-sdata", "0", "-sdata2", "0"], "", seq=True)
+        lanes.prepare_candidate = lambda unit, src, comp, flags, post="": {
+            "built": True, "obj": "/nonexistent/probe.o",
+            "score": {"ok": False, "pct": 96.0, "reloc_equal": True,
+                      "sections": {}, "extra_sections": []}}
+        unit_sections.verdict = lambda unit, src, out, post="": (
+            False, ["size is one word short"])
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = unit_sections.one("mbg0:fn_19_8580", "/nonexistent.c", None, None, "",
+                                   seq=True)
     finally:
-        Path(seeded).unlink(missing_ok=True)
-    assert rc == 1, "the sequence diagnostic promoted a body the four facts refuse"
+        lanes.prepare_candidate = old_prep
+        unit_sections.verdict = old_verdict
+    out = buf.getvalue()
+    assert rc == 1, f"the sequence diagnostic promoted a body the four facts refuse:\n{out}"
+    assert "sequence:" in out, out
+    assert "not installable" in out, out

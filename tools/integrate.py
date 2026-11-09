@@ -695,15 +695,20 @@ def _drain_lock():
                     time.sleep(5)
                     continue
                 # A lock whose owner is alive but is neither a drain nor a link_screen is
-                # stale: an MCP tool call took the lock and its worker thread died/was
-                # cancelled, so the server process (which lives for hours) inherits the pid.
-                # Measured: a server.py pid held drain.lock for 14 minutes.
-                if ("integrate.py" not in cmd) and ("link_screen" not in cmd):
+                # reclaimed ONLY when the cmdline names the MCP server: a tool call took the
+                # lock and its worker thread died/was cancelled, so the server process (which
+                # lives for hours) inherits the pid. Measured: a server.py pid held drain.lock
+                # for 14 minutes. Any other live owner - a shell, an unrelated python, pid 1 -
+                # is treated as a real drain and refused: the old rule reclaimed every live
+                # owner it did not recognise, so the "single writer" lock let a second drain
+                # in behind an unknown process.
+                if "server.py" in cmd and "mcp" in cmd:
                     path.unlink(missing_ok=True)
                     continue
                 raise SystemExit(
                     f"refused: a drain is already running (pid {owner}); "
-                    f"the queue is single-writer. Wait for it to finish.")
+                    f"the queue is single-writer. Wait for it to finish."
+                    + (f" (owner cmdline: {cmd.strip()[:120]})" if cmd.strip() else ""))
             path.unlink(missing_ok=True)  # stale lock from a dead process
             continue
         os.write(fd, str(os.getpid()).encode())

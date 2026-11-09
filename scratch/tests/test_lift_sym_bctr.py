@@ -29,6 +29,12 @@ _output = None
 def _m2c_output() -> str:
     global _output
     if _output is None:
+        # ctx.h is a generated build artifact (tools/ctx_gen.py). It is not committed, so a
+        # fresh checkout made this reproducer fail with "No such file or directory" - a test
+        # that depends on a manual step is a test that will be red for the next person.
+        if not CTX.is_file():
+            import ctx_gen
+            ctx_gen.main(["--out", str(CTX)])
         d = Path(tempfile.mkdtemp(prefix="lift-"))
         normalized = M.normalize_dtk_sym_labels(ASM.read_text())
         tmp = d / "fn_19_1DEC.sym.s"

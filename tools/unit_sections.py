@@ -146,7 +146,9 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
     elif not module:
         module = "main"
     ctx = _cross_ctx(module)
-    retail = M.unit_paths(module, stem)["retail"]
+    # `unit_paths` returns a Path in the tree, but tests and a few callers hand a string;
+    # `defined_symbols` stamps the object by stat, so coerce here instead of failing deep.
+    retail = Path(M.unit_paths(module, stem)["retail"])
     own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
     defined = M.defined_symbols(obj)
     out: list[str] = []

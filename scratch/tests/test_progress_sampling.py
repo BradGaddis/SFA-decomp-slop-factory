@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""The scoreboard must be able to measure its own rate.
+"""The scoreboard must take a reading when it is asked for one.
 
 Measured defect: `tools/scoreboard.py` had a correct `sample()` - one row per real change,
-plus one per quarter hour - but nothing ever called it. The `progress` table stayed empty,
-so `scoreboard()` could only answer
+plus one per quarter hour - but nothing ever called it. The `progress` table stayed empty
+while the project had 4,489 matched units, and the CLI dashboard and the MCP tool disagreed
+because only one of them sampled.
 
-    fewer than two progress samples in the window
+Two hooks take a reading: `tools/db.py sync` (runs after every drain) and the `scoreboard()`
+MCP handler (throttled). These checks pin the sampler and the CLI hook.
 
-while the project had 4,489 matched units. A dashboard that cannot measure its own rate
-cannot say whether the work is moving, which is exactly the question it exists to answer.
-
-Two hooks now take a reading: `tools/db.py sync` (runs after every drain) and the
-`scoreboard()` MCP handler (throttled). These checks pin the sampler itself.
+The rate/target projection these checks used to assert was REMOVED at the operator's request
+(`handlers/project.scoreboard` says so). The three checks that asserted `SB.rate` /
+`SB.target_rate` were left behind and errored on every run; a stale test for a deleted
+feature hides the real regressions in the same file, so they are gone with this note.
 """
 from __future__ import annotations
 
@@ -27,9 +28,10 @@ import scoreboard as SB  # noqa: E402
 
 def _db(pct_bytes: int, total: int = 1000) -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
-    conn.execute("CREATE TABLE unit (text_size INTEGER, data_size INTEGER, status TEXT)")
-    conn.execute("INSERT INTO unit VALUES (?,0,'matched')", (pct_bytes,))
-    conn.execute("INSERT INTO unit VALUES (?,0,'asm')", (total - pct_bytes,))
+    conn.execute("CREATE TABLE unit (text_size INTEGER, data_size INTEGER, status TEXT, "
+                 "name TEXT, functions INTEGER)")
+    conn.execute("INSERT INTO unit VALUES (?,0,'matched','probe_a',1)", (pct_bytes,))
+    conn.execute("INSERT INTO unit VALUES (?,0,'asm','probe_b',1)", (total - pct_bytes,))
     conn.execute(SB.SCHEMA)
     conn.commit()
     return conn
@@ -49,38 +51,6 @@ def check_repeat_without_change_is_throttled():
     SB.sample(conn, "first")
     SB.sample(conn, "again")
     assert conn.execute("SELECT COUNT(*) FROM progress").fetchone()[0] == 1
-
-
-def check_two_readings_produce_a_rate():
-    conn = _db(100)
-    SB.sample(conn, "before")
-    conn.execute("UPDATE unit SET status='matched' WHERE status='asm'")
-    conn.commit()
-    SB.sample(conn, "after")
-    assert conn.execute("SELECT COUNT(*) FROM progress").fetchone()[0] == 2
-    rate = SB.rate(conn, 60.0)
-    assert rate is not None, "two readings in the window must produce a rate"
-    # A rate is reported in wall-clock units; there is no session concept.
-    assert rate["gained_bytes"] > 0, rate
-    assert rate["bytes_per_hour"] > 0, rate
-    assert rate["pct_per_hour"] > 0, rate
-    assert "session" not in rate
-
-
-def check_the_target_is_a_rate_not_a_session():
-    conn = _db(100)
-    tgt = SB.target_rate(conn)
-    assert tgt["bytes_per_hour"] > 0, tgt
-    assert tgt["pct_per_hour"] > 0, tgt
-    assert "h" in tgt["label"], tgt["label"]
-    # 1% of the remaining 900 B over 8 h = 1.125 B/h
-    assert abs(tgt["bytes_per_hour"] - 900 * 0.01 / 8.0) < 1e-9, tgt
-
-
-def check_a_single_reading_reports_no_rate():
-    conn = _db(100)
-    SB.sample(conn, "only")
-    assert SB.rate(conn, 60.0) is None
 
 
 def check_the_cli_dashboard_takes_a_reading():

@@ -588,6 +588,15 @@ def main(argv: list[str]) -> int:
             _SB.sample(conn, "db sync")
         except Exception as _exc:  # noqa: BLE001 - sync must not fail on a sample
             print(f"progress sample skipped: {_exc}")
+        # The reuse index is derived from the same tables, and a drain changes statuses. A
+        # stale index answers "installed" for a unit that is open (or the reverse), which is
+        # worse than no index. Rebuild here, where the record is known fresh.
+        try:
+            import reuse as _RE  # noqa: PLC0415
+            summary = _RE.build()
+            print(f"reuse_index: {summary['units']} units, {summary['open']} open")
+        except Exception as _exc:  # noqa: BLE001 - sync must not fail on an index
+            print(f"reuse_index not rebuilt: {_exc}")
     elif args.command == "status":
         status(conn)
     elif args.command == "units":
