@@ -1405,10 +1405,16 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                  "changed_fixers": "changed_fixers", "steps": "steps_summary"}
         wanted_extra = {alias.get(k, k) for k in wanted}
         narrowed = {k: v for k, v in result.items() if k in wanted_extra or k == "unit"}
+        missing = sorted(k for k in wanted_extra if k not in result)
         if len(narrowed) > 2:
             result = narrowed
+            # A projection that succeeds still used to DROP the names it could not honour
+            # (lane63 asked for size/reason/post and got only the after_* keys). Say which
+            # names were not found instead of pretending they were answered.
+            if missing:
+                result["fields_missing"] = missing
         else:
-            result["fields_missing"] = sorted(k for k in wanted_extra if k not in result)
+            result["fields_missing"] = missing
             result["available_fields"] = sorted(result)
     return result
 

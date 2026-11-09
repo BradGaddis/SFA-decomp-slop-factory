@@ -398,7 +398,8 @@ def _allowed(argv: list[str]) -> tuple[str, ...] | None:
 
 
 def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
-            args: list[str] | None = None, command: str | None = None) -> dict:
+            args: list[str] | str | None = None, command: str | None = None,
+            subcommand: str | None = None) -> dict:
     """A read-only dtk invocation, e.g. ["map", "entries", "--map", "x.map", "tu"].
 
     Only these are allowed: demangle; dwarf dump; elf info|disasm|sigs; map entries|symbol.
@@ -410,6 +411,9 @@ def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
     # (lane25): accept it as an alias rather than answering with a missing-key error.
     # `command` is the other natural shape ("command":"elf disasm", "args":[obj]) and two
     # lanes lost calls to it (lane62); prepend its words when it names the subcommand.
+    command = command or subcommand
+    if isinstance(args, str):
+        args = args.split()
     if command:
         words = command.split()
         rest = argv if argv is not None else args

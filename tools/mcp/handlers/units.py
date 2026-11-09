@@ -135,7 +135,16 @@ def match_score(unit: str, source: str | None = None, compiler: str | None = Non
                 "compiler": out.get("compiler"), "flags": out.get("flags"),
                 "log": out.get("error", "")}
     score = out["score"]
-    return {
+    # The progress tuple belongs at the TOP level: a lane asked match_score for pct/seq_exact/
+    # size and, seeing only the echoed flag list beside a nested `score`, concluded the tool
+    # had failed (lane63). Both shapes are returned; nothing is removed.
+    metrics: dict = {}
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        metrics = _BR.metrics(Path(out["obj"]), Path(out["retail"]))
+    except Exception:  # noqa: BLE001 - the tuple is additive
+        metrics = {}
+    row = {
         "unit": name,
         "module": module,
         "compiled": True,
@@ -145,7 +154,12 @@ def match_score(unit: str, source: str | None = None, compiler: str | None = Non
         "post": out["post"],
         "post_ok": out.get("post_ok"),
         "score": score,
+        "pct": score.get("pct"),
     }
+    for key in ("size_equal", "seq_exact", "folded_exact", "size", "positional_pct"):
+        if key in metrics:
+            row[key] = metrics[key]
+    return row
 
 
 def match_sweep(
