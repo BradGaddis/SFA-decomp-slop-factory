@@ -460,6 +460,8 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         # see why (mid19 had no field at all).
         out["post_used"] = out.get("post") or ""
         out["post_log"] = (out.get("post_log") or "")[-1200:]
+        if isinstance(out.get("size"), dict) and "unit" not in out["size"]:
+            out["size"]["unit"] = "words (.text)"
         out["pct_means"] = ("`pct` is POSITIONAL; rank on seq_exact/folded_exact (a body at "
                             "pct 5.05 can be 74.26 seq)")
         if out.get("first_structural"):

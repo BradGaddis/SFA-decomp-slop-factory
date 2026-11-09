@@ -1390,3 +1390,12 @@ def check_try_body_accepts_a_single_flag_set():
     assert rows, out
     assert rows[0].get("effective_flags") == ["-O4,s", "-sdata", "0", "-sdata2", "0"] or \
         rows[0].get("flags") == ["-O4,s", "-sdata", "0", "-sdata2", "0"], rows[0]
+
+
+def check_lane_brief_flags_a_placeholder_recipe():
+    import lane_brief
+
+    out = lane_brief.brief("main:auto_fn_8005AE7C_text", bodies=1)
+    recipe = out.get("recipe") or {}
+    assert recipe.get("placeholder") is True, recipe
+    assert "PLACEHOLDER" in (recipe.get("source") or ""), recipe

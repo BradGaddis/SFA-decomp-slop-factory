@@ -67,10 +67,24 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         # compiler/optimiser for hours (mid24: the real recipe was -O3,p, found only by
         # reading a matched sibling's build.ninja entry).
         registered = bool(_mw.get(full) or _mw.get(name) or _fl.get(full) or _fl.get(name))
+        fl_txt = " ".join(str(x) for x in (flags or []))
+        # A registered entry can still be a PLACEHOLDER: "-opt off", or no -O level at all,
+        # or nothing but -Cpp_exceptions. Two lanes lost hours measuring 3% and 17% bodies
+        # against such stubs (mid27, auto_fn_8005AE7C_text) before realising it.
+        placeholder = (not flags) or ("-opt off" in fl_txt) or (
+            not any(t in fl_txt for t in ("-O1", "-O2", "-O3", "-O4")) and
+            fl_txt.strip() in ("", "-Cpp_exceptions on"))
+        if placeholder:
+            source = ("registered but a PLACEHOLDER ("
+                      + (fl_txt or "no flags") + "): a real -O level is missing - take the "
+                      "nearest matched sibling's recipe or sweep -O3,p / -O4,p / -O4,s")
+        elif registered:
+            source = "registered recipe"
+        else:
+            source = ("module DEFAULT (nothing registered for this unit - try a matched "
+                      "sibling's recipe before trusting it)")
         recipe = {"compiler": comp, "flags": flags, "post": post,
-                  "source": ("registered recipe" if registered else
-                             "module DEFAULT (nothing registered for this unit - try a "
-                             "matched sibling's recipe before trusting it)")}
+                  "source": source, "placeholder": bool(placeholder)}
     except Exception as exc:  # noqa: BLE001
         recipe = {"error": f"{type(exc).__name__}: {exc}"}
     materialised = []
@@ -196,7 +210,8 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
             steps.append(f"nearest matched sibling of similar size is {rel} "
                          f"({sib[1]} B): read its struct/loop shapes before writing a body")
             _m2, _f2, _p2 = _conf_for(module, sib[0])
-            if _m2 and not recipe.get("source", "").startswith("registered"):
+            if _m2 and (recipe.get("placeholder") or
+                        not recipe.get("source", "").startswith("registered")):
                 steps.append(f"the recipe above is a DEFAULT: {sib[0]} was matched with "
                              f"{_m2} {' '.join(_f2 or [])} - try that compiler/flags first")
     except Exception:  # noqa: BLE001
