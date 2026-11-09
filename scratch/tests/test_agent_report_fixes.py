@@ -961,3 +961,15 @@ def check_body_sweep_treats_argv_flags_as_one_set():
                            top=2, jobs=1, record=False)
     assert out["cells"] == 1, out["cells"]
     assert out["ranked"][0]["effective_flags"] == ["-O4,p", "-sdata", "0"], out["ranked"][0]
+
+
+def check_demand_lists_the_cheapest_near_misses():
+    import reuse
+
+    out = reuse.demand()
+    rows = out.get("near_miss") or []
+    assert rows, "no near-miss rows"
+    sizes = [r["text_size"] for r in rows]
+    assert sizes == sorted(sizes), sizes
+    assert all((r["seq_exact"] or 0) >= 85 for r in rows), rows
+    assert all(r["text_size"] <= 512 for r in rows), rows

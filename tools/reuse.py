@@ -955,10 +955,19 @@ def demand(limit: int = 30) -> dict:
                                "action": action, "twin_partner": row["twin_partner"]})
         next_units.sort(key=lambda r: (r["bucket"], -(r["seq_exact"] or -1),
                                        -r["text_size"]))
+        # Throughput view: the smallest open units whose stored body is already close. A lane
+        # closing four 200 B units moves the unit count faster than one 12 KB unit at 60 %, and
+        # these are the ones most likely to close.
+        near_miss = sorted((r for r in next_units
+                            if (r["seq_exact"] or 0) >= 85 and r["text_size"] <= 512),
+                           key=lambda r: (r["text_size"], -(r["seq_exact"] or 0)))[:15]
         total_tools = con.execute("SELECT COUNT(*) FROM tool").fetchone()[0]
         files = len(list((ROOT / "tools").glob("*.py")))
         return {"walls": walls, "duplicate_tool_groups": dup,
                 "duplicate_group_count": len(dup), "next_units": next_units[:20],
+                "near_miss": near_miss,
+                "near_miss_means": ("open units <= 512 B whose stored body is already >= 85 "
+                                    "seq_exact, smallest first: the cheapest closes"),
                 "tool_rows": total_tools, "tool_files": files}
     finally:
         con.close()
