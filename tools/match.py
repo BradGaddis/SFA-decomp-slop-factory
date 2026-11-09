@@ -117,9 +117,23 @@ def unit_paths(module: str, unit: str) -> dict[str, Path]:
     else:
         base = BUILD / module
         src = SRC / "GF7E01" / module
+    asm_path = base / "asm" / f"{unit}.s"
+    retail = base / "obj" / f"{unit}.o"
+    # A unit name may carry a SOURCE suffix (main:__init_cpp_exceptions.cpp comes from a
+    # shipped `__init_cpp_exceptions.cpp`), while the split object and asm are named after the
+    # stem. Without this fallback the unit had text_size 0, no retail object, and the factory
+    # picked it first on every pass because it sorts by size.
+    if not retail.exists():
+        alt = base / "obj" / f"{unit.split('.')[0]}.o"
+        if alt.exists():
+            retail = alt
+    if not asm_path.exists():
+        alt = base / "asm" / f"{unit.split('.')[0]}.s"
+        if alt.exists():
+            asm_path = alt
     return {
-        "asm": base / "asm" / f"{unit}.s",
-        "retail": base / "obj" / f"{unit}.o",
+        "asm": asm_path,
+        "retail": retail,
         "src": src / f"{unit}.c",
         "obj": WORK / f"{module}__{unit}.o",
     }
