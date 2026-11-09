@@ -974,6 +974,14 @@ def demand(limit: int = 30) -> dict:
             (r for r in next_units
              if not (r.get("action") or "").startswith("asm transcription")),
             key=lambda r: -r["text_size"])[:15]
+        # Dispatch policy: smallest first. A small unit closes faster and the unit count is
+        # what the board counts, so the standing queue order is ascending size, with
+        # near-misses (>= 85 seq) ahead of equally sized cold lifts.
+        smallest_free = sorted(
+            (r for r in next_units
+             if not (r.get("action") or "").startswith("asm transcription")
+             and (r.get("text_size") or 0) > 0),
+            key=lambda r: (r["text_size"], -(r["seq_exact"] or -1)))[:20]
         # Throughput view: the smallest open units whose stored body is already close. A lane
         # closing four 200 B units moves the unit count faster than one 12 KB unit at 60 %, and
         # these are the ones most likely to close.
@@ -985,6 +993,9 @@ def demand(limit: int = 30) -> dict:
         return {"walls": walls, "duplicate_tool_groups": dup,
                 "duplicate_group_count": len(dup), "next_units": next_units[:30],
                 "largest_free": largest_free,
+                "smallest_free": smallest_free,
+                "smallest_free_means": ("open units ascending by size (near-misses first within "
+                                        "a size); this is the standing dispatch order"),
                 "withheld": [{"unit": k, "why": v} for k, v in sorted(withheld.items())][:40],
                 "largest_free_means": ("the same queue sorted by size, largest first, with "
                                        "units a lane holds already excluded"),

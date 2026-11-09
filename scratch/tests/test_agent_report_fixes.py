@@ -1522,3 +1522,13 @@ def check_use_def_models_paired_single_and_double_stores():
     assert W.use_def(0xEC1F0072) is not None, "psq_lx/psq_stx not modelled"
     assert W.use_def(0xD8010040) is not None, "stfd not modelled"
     assert W.use_def(0xF3EC0FF8) is not None, "psq_st not modelled"
+
+
+def check_demand_offers_smallest_first():
+    import reuse
+
+    rows = reuse.demand().get("smallest_free") or []
+    assert rows, "no smallest_free rows"
+    sizes = [r["text_size"] for r in rows]
+    assert sizes == sorted(sizes), sizes
+    assert all(s > 0 for s in sizes), sizes[:3]
