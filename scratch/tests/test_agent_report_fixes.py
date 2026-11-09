@@ -1811,3 +1811,28 @@ def check_a_chain_of_bare_fixers_is_expanded_segment_by_segment():
     full = ("$python tools/w_dead_branch_insert.py a.o b.o && "
             "$python tools/w_reg_split_alias.py a.o b.o")
     assert RR.expand_chain(full, "main:x") == full
+
+
+def check_unstage_never_deletes_a_committed_source():
+    """Four matched units lost their sources through unstage() of a stale queue entry.
+
+    The drain's SOURCES-RESTORED guard put them back; the deletion itself must not happen.
+    """
+    import install_units as IU
+
+    assert IU.source_is_tracked(IU.ROOT / "src/GF7E01/fn_801A894C.c") is True
+    assert IU.source_is_tracked(IU.ROOT / "src/GF7E01/__not_a_source__.c") is False
+    # Fail closed: when git cannot answer, assume committed and keep the file.
+    real_cache, real_sub = IU._TRACKED_CACHE, IU.subprocess
+    class _Boom:
+        SubprocessError = real_sub.SubprocessError
+        TimeoutExpired = real_sub.TimeoutExpired
+        @staticmethod
+        def run(*a, **k):
+            raise real_sub.TimeoutExpired("git", 1)
+    try:
+        IU._TRACKED_CACHE = None
+        IU.subprocess = _Boom
+        assert IU.source_is_tracked(IU.ROOT / "src/GF7E01/__not_a_source__.c") is True
+    finally:
+        IU._TRACKED_CACHE, IU.subprocess = real_cache, real_sub

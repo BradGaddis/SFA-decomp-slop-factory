@@ -503,6 +503,35 @@ def _keep_pre_existing(path: Path, module: str, stem: str) -> bool:
         return False
 
 
+_TRACKED_CACHE: set[str] | None = None
+
+
+def source_is_tracked(path: Path) -> bool:
+    """Is this source COMMITTED? Fail closed: if git cannot answer, treat it as tracked.
+
+    unstage() is meant to remove the source THIS RUN copied for a unit that failed verify. A
+    matched unit can still arrive in a queue entry (queue rot), be dropped in preflight and be
+    unstaged - and the drain then deleted its committed source. Measured: four matched units
+    (fn_801A894C, fn_801DA040, fn_801FA628, mbg2:fn_21_7E80) lost their sources and only the
+    drain's SOURCES-RESTORED guard put them back.
+    """
+    global _TRACKED_CACHE
+    if _TRACKED_CACHE is None:
+        try:
+            proc = subprocess.run(["git", "ls-files", "src"], cwd=ROOT, capture_output=True,
+                                  text=True, timeout=120)
+            _TRACKED_CACHE = ({line.strip() for line in proc.stdout.splitlines()
+                               if line.strip()} if proc.returncode == 0 else set())
+        except (OSError, subprocess.SubprocessError):
+            _TRACKED_CACHE = None
+    if _TRACKED_CACHE is None:
+        return True
+    try:
+        return path.relative_to(ROOT).as_posix() in _TRACKED_CACHE
+    except ValueError:
+        return True
+
+
 def unstage(units: list[dict]) -> None:
     """Remove sources copied for a unit that failed verification.
 
@@ -526,6 +555,9 @@ def unstage(units: list[dict]) -> None:
         for ext in (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++"):
             p = d / f"{stem}{ext}"
             if not p.exists():
+                continue
+            if source_is_tracked(p):
+                # Committed work is never a leftover from this run.
                 continue
             if p in _PREEXISTING and _keep_pre_existing(p, module, stem):
                 # write-if-changed: this source belongs to work that is already green, and a
