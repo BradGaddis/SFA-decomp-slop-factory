@@ -2394,11 +2394,14 @@
      "lane": {
       "type": "string",
       "description": "Renew this lane's leases and return its pending notices."
+     },
+     "source": {
+      "type": "string",
+      "description": "alias of src"
      }
     },
     "required": [
-     "unit",
-     "src"
+     "unit"
     ],
     "additionalProperties": false
    }

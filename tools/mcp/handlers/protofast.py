@@ -259,8 +259,15 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         return hit
     out = L.prepare_candidate(unit, str(path), comp, fl, po or "")
     if not out.get("built"):
+        # A failed variant used to return an empty `error` when the compiler diagnostics were
+        # captured elsewhere, so a batch of three unbuildable bodies came back as
+        # `built:false, seq_exact:null` with nothing to fix (lane30 only saw the syntax error
+        # after a single-variant rerun with diagnose:2). The text always travels now.
+        diag = ((out.get("error") or "") or (out.get("post_log") or "")
+                or (out.get("hint") or ""))[-600:]
         return {"label": label, "built": False, "compiler": comp, "flags": fl, "post": po,
-                "src": str(path), "error": (out.get("error") or "")[-600:],
+                "src": str(path),
+                "error": diag or "compile failed with no captured diagnostics",
                 # Keep the shape a caller composes: a missing key returned `{}` silently.
                 "size": None, "seq_exact": None, "folded_exact": None, "pct": None,
                 "classes": None, "verdict": None}
@@ -1044,17 +1051,24 @@ def canonical_fixer_names(fixes: list[str]) -> list[str]:
     return out
 
 
-def post_chain(unit: str, src: str, fixes: list[str] | None = None,
+def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None,
                compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
                order: str = "canonical", renames: dict[str, str] | None = None,
-               diagnose: int = 0, lane: str | None = None) -> dict:
+               diagnose: int = 0, lane: str | None = None,
+               source: str | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
     the difference between 86% and 100% on the m4 posts). `verify_image` runs the drain's own
     link_screen on the result.
     """
+    # `unit_sections`/`probe_body` call this argument `source`; a lane that copied a call
+    # across got "src: Missing key" (lane30). Accept both rather than answering with a
+    # schema error for the obvious spelling.
+    src = src or source
+    if not src:
+        raise ValueError("post_chain: pass src (or source)")
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
@@ -2234,8 +2248,15 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
     import link_screen as LS  # noqa: PLC0415
     # `path` is what the sibling manifest tools call this argument; accept both.
     manifest = manifest or path
+    if not manifest and lane:
+        # A lane names itself everywhere else (lane_finish, lane_claim); lint asking for a path
+        # the lane does not know is a round trip for nothing (lane30).
+        guess = paths.ROOT / "scratch" / "work" / f"w_{lane}" / "manifest.json"
+        if guess.is_file():
+            manifest = str(guess)
     if not manifest:
-        raise ValueError("manifest_lint: pass manifest (or path)")
+        raise ValueError("manifest_lint: pass manifest (or path), or lane= whose "
+                         "scratch/work/w_<lane>/manifest.json exists")
     p = Path(manifest)
     if not p.is_absolute():
         p = paths.ROOT / p
