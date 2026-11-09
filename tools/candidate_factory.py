@@ -300,7 +300,25 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         q += " ORDER BY text_size ASC"
     rows = [dict(r) for r in con.execute(q, params)]
     done = set()
-    if not args.force and not explicit:
+    try:
+        # Explicit invalidation (factory_invalidate): the row says its inputs changed, so
+        # the unit is eligible again whatever the freshness window says.  This is the
+        # operator's half of `reopened_by_new_information`, which infers the same thing
+        # from timestamps; a tool that knows exactly what changed does not have to infer.
+        stale_units = {r[0] for r in con.execute(
+            "SELECT DISTINCT unit FROM candidate WHERE stale=1")}
+    except sqlite3.Error:
+        stale_units = set()
+    if getattr(args, "resume", False):
+        # Continue an existing wave: only the units it has NOT written are left.  A pass
+        # killed at unit 900 of 1000 must resume, not restart under a new wave name and
+        # re-derive everything the freshness window now excludes.
+        try:
+            done = {r[0] for r in con.execute(
+                "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
+        except sqlite3.Error:
+            pass
+    elif not args.force and not explicit:
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
@@ -310,8 +328,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             # window, not forever: --force re-searches anything.
             cutoff = time.time() - SEARCH_FRESH_HOURS * 3600
             done |= {r[0] for r in con.execute(
-                "SELECT DISTINCT unit FROM candidate WHERE ts IS NOT NULL AND ts > ?",
-                (cutoff,))}
+                "SELECT DISTINCT unit FROM candidate WHERE ts IS NOT NULL AND ts > ? "
+                "AND stale=0", (cutoff,))}
         except sqlite3.Error:
             pass
     if done and not getattr(args, "no_reopen", False):
@@ -320,6 +338,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             done -= reopened_by_new_information(con, done)
         except Exception:  # noqa: BLE001 - a reopen query must never stop a sweep
             pass
+        done -= stale_units
     blocked = _blacklist()
     live = _claimed(con) if not args.include_claimed else set()
     out = []
@@ -349,6 +368,11 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         if getattr(args, "log_reopen", True):
             print(f"cycle: fresh set exhausted ({len(done)} searched recently); "
                   f"re-sweeping {len(out)} units oldest-first", flush=True)
+    # Stale units go first WITHIN the requested order: the order is still ascending size
+    # (or the caller's value/sample), but knowledge that arrived since the last pass is
+    # spent before more of the same.
+    if stale_units and args.order != "sample":
+        out.sort(key=lambda r: 0 if f"{r['module']}:{r['name']}" in stale_units else 1)
     if args.limit:
         out = out[:args.limit]
     return out
@@ -390,8 +414,8 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
                compiler, flags, post, built, size_equal, multiset_equal, seq_exact,
                folded_exact, positional_pct, residual_blocks, installable, not_installable,
                residual_json, residual_class, blocker, asm_block, tu_cluster, tu_members,
-               tu_ready, next_lever, source_kind, trials, cost_s, ts)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+               tu_ready, next_lever, source_kind, trials, cost_s, stale, inputs_epoch, ts)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
            ON CONFLICT(wave, unit) DO UPDATE SET
                path=excluded.path, sha1=excluded.sha1, suffix=excluded.suffix,
                compiler=excluded.compiler, flags=excluded.flags, post=excluded.post,
@@ -405,7 +429,8 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
                tu_cluster=excluded.tu_cluster, tu_members=excluded.tu_members,
                tu_ready=excluded.tu_ready, next_lever=excluded.next_lever,
                source_kind=excluded.source_kind, trials=excluded.trials,
-               cost_s=excluded.cost_s, ts=excluded.ts""",
+               cost_s=excluded.cost_s, stale=excluded.stale,
+               inputs_epoch=excluded.inputs_epoch, ts=excluded.ts""",
         (wave, unit, out["module"], out["name"], out.get("unit_status") or "",
          _rel(best.get("src")), best.get("src_sha1") or best.get("sha1") or "",
          Path(best.get("src") or "").suffix or ".c",
@@ -429,7 +454,9 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
          int((out.get("tu_ready") or {}).get("ready") or 0),
          out.get("next_lever") or "",
          out.get("source_kind") or "", len(out.get("ledger") or []),
-         out.get("cost_s") or 0.0, now))
+         out.get("cost_s") or 0.0,
+         # A completed search is fresh by definition: it used every input current now.
+         0, now, now))
     for row in out.get("ledger") or []:
         con.execute(
             """INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, src_sha1,
@@ -444,15 +471,15 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
         con.execute(
             """INSERT OR REPLACE INTO candidate_frontier(wave, unit, best_path, objective,
                    installable, residual_class, blocker, next_lever, needs_new_fixer,
-                   tu_cluster, tu_members, tu_ready, note, ts)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   tu_cluster, tu_members, tu_ready, stale, note, ts)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (wave, unit, _rel(best.get("src")),
              json.dumps(list(cand_search.objective(best)) if best else []),
              0, out.get("residual_class") or "", out.get("blocker") or "",
              out.get("next_lever") or "", 1 if out.get("needs_new_fixer") else 0,
              out.get("tu_cluster"),
              int((out.get("tu_ready") or {}).get("members") or 0),
-             int((out.get("tu_ready") or {}).get("ready") or 0),
+             int((out.get("tu_ready") or {}).get("ready") or 0), 0,
              ((best.get("not_installable") or
                ([best["error"]] if best.get("error") else [""]))[0] if best else
               out.get("error") or "")[:400], now))
@@ -657,6 +684,25 @@ def report(wave: str) -> dict:
         gaps = [r[0] for r in con.execute(
             "SELECT unit FROM candidate_frontier WHERE wave=? AND needs_new_fixer=1",
             (wave,))]
+        # The factory is not only a closer: it must also IMPROVE a unit it cannot close.
+        # Before this, a wave that moved twenty bodies from 40% to 80% looked identical to a
+        # wave that changed nothing, so the score work was invisible and could not be steered.
+        improved = con.execute(
+            """SELECT
+                 SUM(CASE WHEN c.seq_exact > COALESCE(p.seq, -1) THEN 1 ELSE 0 END) seq,
+                 SUM(CASE WHEN c.folded_exact > COALESCE(p.folded, -1) THEN 1 ELSE 0 END) folded,
+                 SUM(CASE WHEN c.size_equal=1 AND COALESCE(p.size_equal,0)=0 THEN 1 ELSE 0 END)
+                   size,
+                 SUM(CASE WHEN c.seq_exact > COALESCE(p.seq, -1)
+                          THEN c.seq_exact - COALESCE(p.seq, 0) ELSE 0 END) seq_gain
+               FROM candidate c
+               LEFT JOIN (SELECT unit, MAX(seq_exact) seq, MAX(folded_exact) folded,
+                                 MAX(size_equal) size_equal
+                          FROM candidate WHERE wave<>? GROUP BY unit) p
+                      ON p.unit=c.unit
+               WHERE c.wave=?""", (wave, wave)).fetchone()
+        improved = {k: (int(v or 0)) if k != "seq_gain" else round(float(v or 0.0), 2)
+                    for k, v in zip(("seq", "folded", "size", "seq_gain"), improved or (0,) * 4)}
         # The tuple is the ranking, so the report must show it, not a pct average.
         buckets = [dict(r) for r in con.execute(
             """SELECT CASE
@@ -689,6 +735,7 @@ def report(wave: str) -> dict:
             "SELECT DISTINCT tu_cluster FROM candidate WHERE wave=? AND tu_members>0 "
             "AND tu_ready>=tu_members", (wave,))]
         return {"wave": dict(row) if row else None,
+                "improved": improved,
                 "units": dict(rows) if rows else {},
                 "tuple_buckets": buckets, "stage_yield": stages,
                 "blockers": blockers, "residual_classes": classes,
@@ -719,6 +766,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--rounds", type=int, default=2,
                     help="shape-ladder rounds on the winner (default 2; 1 = old behaviour)")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue an existing wave: only units it has not written are "
+                         "selected, and the freshness window is not applied")
     ap.add_argument("--no-reopen", action="store_true",
                     help="keep the six-hour freshness window even when new knowledge landed")
     ap.add_argument("--include-claimed", action="store_true")
@@ -771,7 +821,7 @@ def main(argv: list[str]) -> int:
     # to reopen a wave that already holds rows unless the caller says --force.
     existing = con.execute("SELECT COUNT(*) FROM candidate WHERE wave=?", (a.wave,)).fetchone()
     existing = int(existing[0] if existing else 0)
-    if existing and not a.force:
+    if existing and not (a.force or getattr(a, "resume", False)):
         print(json.dumps({
             "wave": a.wave, "selected": 0, "error": "wave already holds rows",
             "rows": existing,

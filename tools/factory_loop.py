@@ -316,11 +316,29 @@ def one_pass(a, index: int) -> dict:
         n, exact = con.execute(
             "SELECT COUNT(*), COALESCE(SUM(installable),0) FROM candidate WHERE wave=?",
             (wave,)).fetchone()
+        # The factory must also IMPROVE scores, not only close units: a pass that moves
+        # twenty bodies from 40% to 80% is progress and has to be visible, or it cannot be
+        # steered. Compare this wave's best tuple against every other wave's.
+        imp = con.execute(
+            """SELECT
+                 SUM(CASE WHEN c.seq_exact > COALESCE(p.seq, -1) THEN 1 ELSE 0 END),
+                 SUM(CASE WHEN c.folded_exact > COALESCE(p.folded, -1) THEN 1 ELSE 0 END),
+                 SUM(CASE WHEN c.size_equal=1 AND COALESCE(p.size_equal,0)=0 THEN 1 ELSE 0 END)
+               FROM candidate c
+               LEFT JOIN (SELECT unit, MAX(seq_exact) seq, MAX(folded_exact) folded,
+                                 MAX(size_equal) size_equal
+                          FROM candidate WHERE wave<>? GROUP BY unit) p
+                      ON p.unit=c.unit
+               WHERE c.wave=?""", (wave, wave)).fetchone()
     finally:
         con.close()
+    improved = {"seq": int((imp or (0, 0, 0))[0] or 0),
+                "folded": int((imp or (0, 0, 0))[1] or 0),
+                "size": int((imp or (0, 0, 0))[2] or 0)}
     row = {"pass": index, "wave": wave, "rc": proc.returncode, "started": started,
            "seconds": round(time.time() - started, 1), "units": int(n or 0),
-           "installable": int(exact or 0), "changed": changed, "log_tail": tail}
+           "installable": int(exact or 0), "improved": improved,
+           "changed": changed, "log_tail": tail}
     try:
         STATE.write_text(json.dumps({"last": row, "watermark": after}, indent=1) + "\n")
     except OSError:
@@ -365,7 +383,8 @@ def main(argv: list[str]) -> int:
         out = {"coverage": cov, "code_freshness": fresh,
                "heartbeat_age_s": round(time.time() - hb, 1) if hb else None,
                "last_pass": {k: last.get(k) for k in ("pass", "wave", "units",
-                                                       "installable", "started", "seconds")},
+                                                       "installable", "improved",
+                                                       "started", "seconds")},
                "watermark": watermark()}
         print(json.dumps(out, indent=1))
         return 0 if not fresh["stale"] else 1
