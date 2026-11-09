@@ -26954,5 +26954,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:TRKSwapAndGo": [
+  "-O4,p"
+ ],
+ "TRKSwapAndGo": [
+  "-O4,p"
  ]
 }
