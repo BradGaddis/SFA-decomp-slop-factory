@@ -20828,6 +20828,10 @@
   "-opt",
   "nocse"
  ],
+ "main:auto_fn_8004EB70_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80050DD8_text": [
   "-Cpp_exceptions",
   "on"
@@ -27006,9 +27010,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_8004EB70_text": [
-  "-Cpp_exceptions",
-  "on"
  ]
 }
