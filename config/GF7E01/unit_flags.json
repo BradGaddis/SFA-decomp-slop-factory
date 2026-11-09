@@ -25521,5 +25521,9 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_800F8A7C_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
