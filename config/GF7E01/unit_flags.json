@@ -26720,5 +26720,9 @@
  "main:auto_fn_80124664_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80123C54_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
