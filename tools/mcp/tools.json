@@ -3983,6 +3983,402 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "factory_run",
+   "impl": "handlers.candidate:factory_run",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 1800,
+   "description": "Run a candidate-factory wave as a job. The same ladder and bookkeeping as tools/candidate_factory.py, without the flags: it selects open units, runs per-unit search (acquire, compile repair, re-lift variants, recipes, shape rounds, gated fixers), persists candidate rows and folds the TU profile once. Returns a job id immediately; poll with job_status, then read candidate_frontier. Never writes src/ or unit.status; land is opt-in and goes through land_manifest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string",
+      "description": "Attribution name for the wave; --land and the report are keyed by it."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Units to run (default 0 = all selected)."
+     },
+     "minutes": {
+      "type": "number",
+      "description": "Wall-clock budget for the whole wave; derives a limit from the measured ~2.3 s/unit at 8 workers."
+     },
+     "class_": {
+      "type": "string",
+      "description": "Census class filter, e.g. ordinary-c, needs-tu; also constrains unit status.",
+      "enum": [
+       "ordinary-c",
+       "needs-tu",
+       "asm-only"
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "all",
+       "asm",
+       "needs-tu"
+      ]
+     },
+     "order": {
+      "type": "string",
+      "enum": [
+       "sample",
+       "size-asc",
+       "size-desc",
+       "value"
+      ]
+     },
+     "workers": {
+      "type": "integer",
+      "description": "Processes (default: half the cores, capped at 8)."
+     },
+     "rounds": {
+      "type": "integer",
+      "description": "Shape-ladder rounds on the winner (default 2)."
+     },
+     "budget_seconds": {
+      "type": "number",
+      "description": "Per-unit ceiling (default 300; measured cost is ~20 CPU-s)."
+     },
+     "shallow": {
+      "type": "boolean",
+      "description": "Skip the shape rounds (acquire/repair/lift/recipe/post only)."
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Explicit module:name list; bypasses class/status/freshness selection."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Append to a wave that already holds rows."
+     },
+     "land": {
+      "type": "boolean",
+      "description": "Submit verified candidates through land_manifest (default false)."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the job finishes instead of returning a job id."
+     }
+    },
+    "required": [
+     "wave"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "factory_report",
+   "impl": "handlers.candidate:factory_report",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "The candidate factory's wave report: tuple buckets, stage yield, blockers, next-lever histogram, TU progress and completed TUs. Read this after factory_run instead of querying the database.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "wave"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lift_matrix",
+   "impl": "handlers.candidate:lift_matrix",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Enumerate m2c RECONSTRUCTION modes for one unit (gotos-only, passes 1-3, void, no-andor, no-unk-inference, no-stack-spill, switch detection, frame) and rank the bodies by the progress tuple. The answer to the text blocker: when m2c recovered the wrong control flow no find/replace edit can fix it, but a different flag can. Non-compiling modes are repaired through lift_scaffold. 10-13 compiles; results are written to lift_try so `untried` knows what was tried.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "modes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Subset of modes (default: all)."
+     },
+     "wave": {
+      "type": "string",
+      "description": "Scratch directory label (default lift)."
+     },
+     "repair": {
+      "type": "boolean",
+      "description": "Repair non-compiling bodies with lift_scaffold (default true)."
+     },
+     "force": {
+      "type": "boolean",
+      "description": "Re-lift instead of reusing the body already on disk."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "rule_mine",
+   "impl": "handlers.candidate:rule_mine",
+   "side_effect": "mutate",
+   "timeout_s": 900,
+   "description": "Mine reusable spelling rules from stored body pairs. Body pairs one edit apart are a controlled experiment, so the edit is parameterised into a named-group regex and kept only when it reproduces the winning body exactly. register=true writes them through permute_add_strategy, so the next unit tries them first. report=true answers which registered rules compound (fixed > broke) and which only ever broke.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Body pairs to consider (default 300)."
+     },
+     "min_gain": {
+      "type": "number",
+      "description": "Minimum seq_exact gain for a pair to count (default 5)."
+     },
+     "top": {
+      "type": "integer",
+      "description": "Rules to keep/register (default 25)."
+     },
+     "register": {
+      "type": "boolean"
+     },
+     "scope": {
+      "type": "string",
+      "description": "Module to scope registered rules to (default global)."
+     },
+     "report": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "untried",
+   "impl": "handlers.candidate:untried",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Every registered lever NEVER tried on this unit, ordered by measured yield: permute strategies, compiler recipes, lift modes and gated fixers, plus what was tried and the unit's next lever. Kills the 'what have I not done yet' turn.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Per-category cap (default 60)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "experiment",
+   "impl": "handlers.candidate:experiment",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Score a list of hand-written bodies or find/replace edits in ONE call, through the install path, and report each trial's tuple delta against the base body. Trials are {label,text}, {label,find,replace}, or {label,edits:[{find,replace}]}. Fire thirty blind guesses, read three lines: the rows are ranked by (size_equal, multiset_equal, seq_exact, folded_exact), never by positional pct.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "base": {
+      "type": "string",
+      "description": "Base body path (default: this unit's best candidate row)."
+     },
+     "trials": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true
+      }
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "wave": {
+      "type": "string",
+      "description": "Optional: record the trials in candidate_try under this wave."
+     }
+    },
+    "required": [
+     "unit",
+     "trials"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tournament",
+   "impl": "handlers.candidate:tournament",
+   "side_effect": "compute",
+   "timeout_s": 1200,
+   "description": "Beam search over the registered shape library with no agent in the loop: keep the top-k bodies, mutate each with permute strategies, recombine winners whose edits touch disjoint lines, repeat under a budget. Returns the survivors and the best. Use it when sequential rounds on one winner have stopped improving.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "base": {
+      "type": "string",
+      "description": "Starting body path (default: this unit's best candidate row or stored body)."
+     },
+     "rounds": {
+      "type": "integer",
+      "description": "Default 2, max 6."
+     },
+     "beam": {
+      "type": "integer",
+      "description": "Survivors kept per round (default 3, max 8)."
+     },
+     "strategies": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Strategy names (default: the registered library)."
+     },
+     "budget": {
+      "type": "integer",
+      "description": "Variants per member per round (default 12)."
+     },
+     "wave": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "spend",
+   "impl": "handlers.candidate:spend",
+   "side_effect": "compute",
+   "description": "Expected-value triage: rank open units by what the NEXT compile is likely to buy (proximity x TU-closure bonus / blocker cost). Read-only and instant. Use spend_run to act on it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string",
+      "description": "Wave to read the frontier from (default: latest finished)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Units to plan/run (default 10)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "timeout_s": 60
+  },
+  {
+   "name": "lift_matrix_batch",
+   "impl": "handlers.candidate:lift_matrix_batch",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 3600,
+   "description": "Run the m2c reconstruction matrix over a wave's frontier (default blocker=text) and report which units the matrix moved, with the old and new tuples. This measures the yield of reconstruction diversity on exactly the units blocked by body shape.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string",
+      "description": "Candidate wave whose frontier to read."
+     },
+     "blocker": {
+      "type": "string",
+      "description": "Frontier blocker to target (default text)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Units to run (default 50)."
+     },
+     "modes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "repair": {
+      "type": "boolean"
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the job finishes instead of returning a job id."
+     }
+    },
+    "required": [
+     "wave"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "spend_run",
+   "impl": "handlers.candidate:spend_run",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 1800,
+   "description": "Rank the frontier by expected value and immediately run a factory wave over the top units. The 'I have five minutes' call: triage and execution in one job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string",
+      "description": "Wave to read the frontier from (default: latest finished)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Units to run (default 10)."
+     },
+     "minutes": {
+      "type": "number",
+      "description": "Wall budget (default 5)."
+     },
+     "workers": {
+      "type": "integer"
+     },
+     "rounds": {
+      "type": "integer"
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the job finishes instead of returning a job id."
+     }
+    },
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

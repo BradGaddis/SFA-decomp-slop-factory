@@ -265,6 +265,10 @@ def _suite(client: Client, loaded: dict) -> None:
         ("interp_table", {"limit": 1}),
         ("lane_census", {"modules": ["m7"]}),
         ("job_list", {"limit": 3}),
+        # The candidate-factory read tools answer from the database; a wave may not
+        # exist yet, and each still returns a structured body rather than an error.
+        ("untried", {"unit": unit, "limit": 5}),
+        ("spend", {"limit": 3}),
     ]
     if census_unit:
         calls.append(("unit_class_row", {"unit": census_unit}))
@@ -285,6 +289,11 @@ def _suite(client: Client, loaded: dict) -> None:
     if tu_unit:
         check("tu_members returns a multi-member cluster",
               lambda: _tu_members_multi(client, tu_unit))
+
+    check("untried excludes a lever the unit already tried",
+          lambda: _untried_disjoint(client, unit))
+    check("spend ranks a plan without running it",
+          lambda: _spend_plan(client))
 
     check("artifact sections", lambda: _artifact_or_missing(client, unit))
 
@@ -697,6 +706,36 @@ def _unit_functions_status(client: Client, matched: dict) -> None:
                                f"{row['status']}/{row['match_pct']}")
         if "address_hex" not in fn:
             raise RuntimeError(f"function {fn.get('name')} has no address_hex")
+
+
+def _untried_disjoint(client: Client, unit: str) -> None:
+    """A lever reported as untried must not have a permute_try row for this unit."""
+    data = _data(client, "untried", {"unit": unit, "limit": 20})
+    for category in ("strategies", "recipes", "lift_modes", "fixers"):
+        if not isinstance(data.get("untried", {}).get(category), list):
+            raise RuntimeError(f"untried.{category} is not a list")
+    tried = _data(client, "db_query", {
+        "sql": f"SELECT DISTINCT strategy FROM permute_try WHERE unit='{unit}' "
+               f"AND strategy<>'' LIMIT 40"})
+    names = {r["strategy"] for r in tried.get("rows") or []}
+    listed = {s["name"] for s in data["untried"]["strategies"] if isinstance(s, dict)}
+    overlap = names & listed
+    if overlap:
+        raise RuntimeError(f"untried lists already-tried levers: {sorted(overlap)[:3]}")
+
+
+def _spend_plan(client: Client) -> None:
+    """spend must answer with a plan (possibly empty) and never write a wave."""
+    data = _data(client, "spend", {"limit": 3})
+    if "plan" not in data or not isinstance(data["plan"], list):
+        raise RuntimeError("spend returned no plan list")
+    if len(data["plan"]) > 3:
+        raise RuntimeError("spend ignored its limit")
+    for row in data["plan"]:
+        if not isinstance(row.get("ev"), (int, float)):
+            raise RuntimeError(f"spend row has no numeric ev: {row}")
+        if "run" in row:
+            raise RuntimeError("read-only spend returned a run")
 
 
 def _unit_info_size(client: Client, unit: str) -> None:

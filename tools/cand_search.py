@@ -511,112 +511,41 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         if _is_exact(best):
             break
 
-    # 0. Re-lift variants.  m2c's four measured switches (switch detection, frame
-    #    rewrite) produce genuinely different bodies from the SAME retail object; a
-    #    stored body lifted under one setting cannot be fixed into the other.  Cheap
-    #    to rule out and often the difference on a low-sequence unit.
-    if deep and best and not _is_exact(best) and (best.get("seq_exact") or 0) < 75 \
+    # 0. m2c RECONSTRUCTION MATRIX.  The wrong reconstruction family cannot be edited
+    #    into the right one, and m2c's default guess is only one of several.  This is
+    #    the single implementation of "ask m2c a different question" - the same matrix
+    #    `lift_matrix` exposes to an agent - so the ladder and the tool cannot drift.
+    #    Bounded to the most likely five modes; each is measured through the install
+    #    path inside the matrix, and the rows are already the cand row shape.
+    if deep and best and not _is_exact(best) and (best.get("seq_exact") or 0) < 90 \
             and time.time() < deadline:
-        for label, kwargs in (("lift:no-switches", {"switches": False}),
-                              ("lift:switches", {"switches": True}),
-                              ("lift:no-frame", {"frame": False})):
-            if time.time() >= deadline:
-                break
-            target = CAND / wave / module / f"{name}.{label.replace(':', '_')}.c"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                M.lift(module, name, target, **kwargs)
-            except (SystemExit, Exception):  # noqa: BLE001 - a failed lift is data
-                continue
-            if not target.is_file():
-                continue
-            digest = _sha(target.read_text(errors="replace"))
-            if digest in tried:
-                continue
-            tried.add(digest)
-            try:
-                row = _timed_measure(target)
-            except Exception:  # noqa: BLE001
-                continue
-            improved = _better(row, best)
-            if improved:
-                best = row
-                source_kind = label
-            _note("lift", label, row, improved, digest)
-            if _is_exact(best):
-                break
-
-    # 0.5 Compile repair.  An m2c body that does not compile is not a dead end: the
-    #     project's own rule engine (lift_scaffold, 93.3 % -> 96.7 % of the corpus
-    #     compiling) is the one implementation of that repair, and relift already
-    #     sends m2c output through it.  Without this stage the pilot reported
-    #     fifteen units as blocker=compile with no body to hand to anyone.
-    #     Three distinct acquired bodies are tried, cheapest first, and a refusal is
-    #     recorded with the compiler's own last line instead of vanishing.
-    if (best is None or not best.get("built")) and time.time() < deadline:
         try:
-            import handlers.lanes as L  # noqa: PLC0415
-            import lift_scaffold  # noqa: PLC0415
-            comp, fl = L.resolve_recipe(module, name, None, None)
-        except Exception as exc:  # noqa: BLE001 - no recipe, no repair
-            comp, fl = None, None
-            ledger.append({"stage": "repair", "strategy": "error", "built": False,
+            import lift_matrix as LM  # noqa: PLC0415
+            matrix = LM.run(unit, modes=["gotos", "passes1", "void", "no-andor",
+                                        "no-frame"],
+                            wave=wave, repair=True, record=True,
+                            compiler=best.get("compiler"),
+                            flags=_flags(best.get("flags")))
+        except Exception as exc:  # noqa: BLE001 - a failed matrix is data
+            ledger.append({"stage": "lift", "strategy": "error", "built": False,
                            "objective": [], "improved": False, "installable": False,
                            "verdict": f"{type(exc).__name__}: {exc}"[:300],
                            "cost_s": 0.0, "src_sha1": ""})
-        if comp:
-            sources: list[dict] = []
-            seen_text: set[str] = set()
-            for cand in acquired:
-                p = Path(cand["path"])
-                if not p.is_file():
-                    continue
-                text = p.read_text(errors="replace")
-                if text in seen_text:
-                    continue
-                seen_text.add(text)
-                sources.append({"text": text, "kind": cand["kind"]})
-                if len(sources) >= 3:
-                    break
-            for n, source in enumerate(sources):
-                if time.time() >= deadline:
-                    break
-                work = CAND / wave / module / f"{name}.repair{n}.c"
-                work.parent.mkdir(parents=True, exist_ok=True)
-                try:
-                    ok, fixed, _ctx, log = lift_scaffold.repair(
-                        source["text"], work, comp, fl)
-                except Exception as exc:  # noqa: BLE001 - a failed repair is data
-                    ledger.append({"stage": "repair", "strategy": f"error:{n}",
-                                   "built": False, "objective": [], "improved": False,
-                                   "installable": False,
-                                   "verdict": f"{type(exc).__name__}: {exc}"[:300],
-                                   "cost_s": 0.0, "src_sha1": ""})
-                    continue
-                if not ok or not fixed:
-                    tail = (log or "").strip().splitlines()
-                    ledger.append({"stage": "repair",
-                                   "strategy": f"{source['kind']}:{n}", "built": False,
-                                   "objective": [], "improved": False,
-                                   "installable": False,
-                                   "verdict": (tail[-1] if tail else "repair did not compile")[:300],
-                                   "cost_s": 0.0, "src_sha1": _sha(source["text"])})
-                    continue
-                digest = _sha(fixed)
-                if digest in tried:
-                    continue
-                tried.add(digest)
-                try:
-                    row = _timed_measure(work)
-                except Exception:  # noqa: BLE001
-                    continue
-                improved = _better(row, best)
-                if improved:
-                    best = row
-                    source_kind = "repair"
-                _note("repair", f"{source['kind']}:{n}", row, improved, digest)
-                if _is_exact(best):
-                    break
+            matrix = {}
+        for row in (matrix.get("rows") or []):
+            if not row.get("built"):
+                continue
+            digest = row.get("sha1") or ""
+            if digest in tried:
+                continue
+            tried.add(digest)
+            improved = _better(row, best)
+            if improved:
+                best = row
+                source_kind = f"lift:{row.get('mode')}"
+            _note("lift", f"m2c:{row.get('mode')}", row, improved, digest)
+            if _is_exact(best):
+                break
 
     # 1. Recipe discovery.  A wrong compiler is cheap to rule out; a wrong body is not.
     for comp in ([] if _is_exact(best) or not best else

@@ -555,7 +555,8 @@ def normalize_dtk_sym_labels(asm_text: str) -> str:
 
 
 def lift(module: str, unit: str, out: Path | str | None = None,
-         switches: bool | None = None, frame: bool = True) -> Path:
+         switches: bool | None = None, frame: bool = True,
+         m2c_args: list[str] | None = None) -> Path:
     """m2c -> a compilable per-unit body, with the measured defaults applied.
 
     `switches=None` (the default) decides from the retail object: when it has
@@ -571,6 +572,12 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     dynamically-aligned m2c `sp<offset>` frame into one local array whose base
     and size are calibrated against retail (see lift_frame.py).
     `LIFT_NO_FRAME=1` restores the old body.
+
+    `m2c_args` appends m2c reconstruction flags (`--gotos-only`, `--passes N`,
+    `--void`, `--no-andor`, ...).  m2c's structured reconstruction is one guess
+    among several and the wrong guess cannot be repaired by any text edit, so
+    `lift_matrix` uses this to enumerate structurally different bodies from the
+    SAME retail object.  The defaults are unchanged when it is omitted.
     """
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
@@ -594,15 +601,20 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     m2c_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax"]
     if not switches and not os.environ.get("M2C_SWITCHES"):
         m2c_cmd.append("--no-switches")
+    if m2c_args:
+        # Caller-chosen reconstruction.  Duplicates of --no-switches are harmless
+        # (argparse keeps the last value), and the flag order is the caller's.
+        m2c_cmd += [str(a) for a in m2c_args]
     if ctx.is_file():
         m2c_cmd += ["--context", str(ctx)]
     m2c_cmd.append(str(asm_path))
     proc = run(m2c_cmd, cwd=str(ROOT),
                env={**os.environ, "PYTHONPATH": str(ROOT / "tools")})
     text = proc.stdout
-    if "Decompilation failure" in text or not text.strip():
+    if (not m2c_args) and ("Decompilation failure" in text or not text.strip()):
         # A goto-based body is uglier but compiles from the same machine code and
-        # often succeeds where m2c's structured reconstruction gives up.
+        # often succeeds where m2c's structured reconstruction gives up.  Only the
+        # default path falls back: a caller that named its flags wants that cell.
         goto_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc",
                     "--valid-syntax", "--gotos-only"]
         if ctx.is_file():

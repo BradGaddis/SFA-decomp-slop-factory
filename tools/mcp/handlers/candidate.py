@@ -175,3 +175,533 @@ def candidate_frontier(wave: str | None = None, blocker: str | None = None,
                               "positional_pct is reported but is not the order"}
     finally:
         con.close()
+
+
+# ---------------------------------------------------------------------------
+# Run controls: the tools that spend the budget, not the ones that describe it.
+# ---------------------------------------------------------------------------
+
+def factory_run(wave: str, limit: int = 0, class_: str | None = None,
+                status: str = "all", order: str = "sample", workers: int = 0,
+                rounds: int = 2, budget_seconds: float = 300.0,
+                minutes: float = 0.0, shallow: bool = False,
+                units: list[str] | None = None, force: bool = False,
+                land: bool = False) -> dict:
+    """Run a candidate-factory wave in-process and return its structured summary.
+
+    This is the same ladder and the same bookkeeping as `tools/candidate_factory.py`;
+    the point is that an agent does not have to know the flags, quote JSON in a shell,
+    or pick a class/status pair (which disagreed for 30 of 40 sampled units).  Give it
+    a wave name and a size, then read the result with candidate_frontier.
+    """
+    import candidate_factory as CF  # noqa: PLC0415
+
+    if units is None:
+        units = []
+    if minutes and not limit:
+        # Measured: ~20 CPU-s per unit, ~2.3 s of wall per unit at 8 workers.  The
+        # translation is deliberately conservative so `minutes` is a ceiling.
+        eff_workers = workers or max(2, min(8, (__import__("os").cpu_count() or 4)))
+        limit = max(1, int(minutes * 60 * eff_workers / 24))
+    argv = ["--wave", wave, "--status", status, "--order", order,
+            "--rounds", str(int(rounds)), "--budget-seconds", str(float(budget_seconds))]
+    if limit:
+        argv += ["--limit", str(int(limit))]
+    if workers:
+        argv += ["--workers", str(int(workers))]
+    if class_:
+        argv += ["--class", class_]
+    if shallow:
+        argv += ["--shallow"]
+    if force:
+        argv += ["--force"]
+    if land:
+        argv += ["--land"]
+    if units:
+        argv += ["--units", ",".join(units)]
+    rc = CF.main(argv)
+    summary = dict(CF.LAST_SUMMARY or {})
+    summary.setdefault("wave", wave)
+    summary["rc"] = rc
+    summary["argv"] = argv
+    summary["read_with"] = {"work_list": "candidate_frontier",
+                            "one_unit": "candidate_brief",
+                            "report": "factory_report"}
+    return summary
+
+
+def factory_report(wave: str) -> dict:
+    """The wave report: tuple buckets, stage yield, blockers, TU progress."""
+    import candidate_factory as CF  # noqa: PLC0415
+    return CF.report(wave)
+
+
+def lift_matrix(unit: str, modes: list[str] | None = None, wave: str = "lift",
+                repair: bool = True, force: bool = False) -> dict:
+    """Enumerate m2c reconstruction modes for one unit and rank the bodies.
+
+    The answer to the `text` blocker: when m2c recovered the wrong control flow no
+    find/replace edit can fix it, but a different reconstruction flag can.  10-13
+    compiles, one call, ranked by the progress tuple.
+    """
+    import lift_matrix as LM  # noqa: PLC0415
+    return LM.run(unit, modes=list(modes or []) or None, wave=wave,
+                  repair=bool(repair), force=bool(force))
+
+
+def lift_matrix_batch(wave: str, blocker: str = "text", limit: int = 50,
+                      modes: list[str] | None = None, repair: bool = True) -> dict:
+    """Run the reconstruction matrix over a wave's frontier and report what moved."""
+    import lift_matrix as LM  # noqa: PLC0415
+    return LM.batch(wave, blocker=blocker, limit=int(limit),
+                    modes=list(modes or []) or None, repair=bool(repair))
+
+
+def rule_mine(limit: int = 300, min_gain: float = 5.0, top: int = 25,
+              register: bool = False, scope: str = "", report: bool = False) -> dict:
+    """Mine reusable spelling rules from stored body pairs, or report what transfers.
+
+    Body pairs one edit apart are a controlled experiment; the edit is then
+    parameterised into a named-group regex and kept only if it reproduces the winning
+    body exactly.  `report=true` answers which registered rules compound and which
+    only ever broke.
+    """
+    import rule_mine as RM  # noqa: PLC0415
+    if report:
+        return RM.report()
+    return RM.mine(limit=int(limit), min_gain=float(min_gain), top=int(top),
+                   register=bool(register), scope=scope or "")
+
+
+MAX_LIST = 60
+
+
+def untried(unit: str, limit: int = MAX_LIST) -> dict:
+    """Every registered lever NEVER tried on this unit, ordered by measured yield.
+
+    The question an agent spends a turn reconstructing from memory.  A lever that
+    fixed words elsewhere and has never been pointed at this unit is a cheap
+    experiment by definition; one that only ever broke is not.
+    """
+    import paths  # noqa: PLC0415
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    limit = max(1, min(int(limit), 200))
+    con = _connect()
+    try:
+        tried_strategies = {r[0] for r in con.execute(
+            "SELECT DISTINCT strategy FROM permute_try WHERE unit=? AND strategy<>''",
+            (full,))}
+        # permute_effect is keyed by (strategy, scope), so a strategy measured in two
+        # modules appears twice; the caller wants one row per lever with its totals.
+        strategies = [dict(r) for r in con.execute(
+            "SELECT s.name, s.kind, s.scope, "
+            "       COALESCE(SUM(e.fixed),0) fixed, COALESCE(SUM(e.broke),0) broke, "
+            "       COALESCE(SUM(e.tries),0) tries "
+            "FROM permute_strategy s LEFT JOIN permute_effect e ON e.strategy=s.name "
+            "GROUP BY s.name, s.kind, s.scope "
+            "ORDER BY (fixed-broke) DESC, s.name")]
+        untried_strategies = [s for s in strategies if s["name"] not in tried_strategies]
+
+        tried_recipes = {(r[0], r[1]) for r in con.execute(
+            "SELECT compiler, flags FROM body_measure WHERE unit=?", (full,))}
+        tried_lift = {r[0] for r in con.execute(
+            "SELECT DISTINCT mode FROM lift_try WHERE unit=?", (full,))}
+        tried_fixers = {r[0] for r in con.execute(
+            "SELECT DISTINCT strategy FROM candidate_try WHERE unit=? AND stage='post' "
+            "AND strategy<>''", (full,))}
+        cand = con.execute(
+            "SELECT * FROM candidate WHERE unit=? ORDER BY ts DESC LIMIT 1",
+            (full,)).fetchone()
+    finally:
+        con.close()
+
+    try:
+        import match as M  # noqa: PLC0415
+        versions = list(M.MW_VERSIONS)
+    except Exception:  # noqa: BLE001
+        versions = []
+    recipes = [v for v in versions if not any(c == v for c, _ in tried_recipes)]
+    try:
+        from handlers.protofast import list_fixers  # noqa: PLC0415
+        fixers = [f.get("name") if isinstance(f, dict) else str(f)
+                  for f in (list_fixers().get("fixers") or [])]
+    except Exception:  # noqa: BLE001
+        fixers = []
+    fixers = [f for f in fixers if f and f not in tried_fixers]
+    try:
+        import lift_matrix as LM  # noqa: PLC0415
+        lift_modes = [m["name"] for m in LM.MODES if m["name"] not in tried_lift]
+    except Exception:  # noqa: BLE001
+        lift_modes = []
+
+    return {"unit": full, "status": (dict(cand)["unit_status"] if cand else ""),
+            "tried": {"strategies": len(tried_strategies),
+                      "recipes": len(tried_recipes),
+                      "lift_modes": len(tried_lift),
+                      "fixers": len(tried_fixers)},
+            "untried": {
+                "strategies": untried_strategies[:limit],
+                "recipes": recipes[:limit],
+                "lift_modes": lift_modes[:limit],
+                "fixers": fixers[:limit]},
+            "next_lever": (dict(cand)["next_lever"] if cand else ""),
+            "blocker": (dict(cand)["blocker"] if cand else ""),
+            "hint": ("take the highest (fixed - broke) untried strategy first; a lift "
+                     "mode is only worth a compile when the next lever says the body is "
+                     "the wrong family")}
+
+
+def experiment(unit: str, trials: list[dict], base: str | None = None,
+               compiler: str | None = None, flags: list[str] | None = None,
+               wave: str | None = None, post: str = "") -> dict:
+    """Score a list of hand-written bodies/edits in one call and return the delta.
+
+    Each trial is `{label, text}`, `{label, find, replace}`, or
+    `{label, edits: [{find, replace}]}` applied to the base body.  Every cell is
+    measured through the install path, recorded in candidate_try, and reported with
+    its change against the base tuple - so an agent can fire thirty blind guesses and
+    read three lines.
+    """
+    import paths  # noqa: PLC0415
+    import body_sweep  # noqa: PLC0415
+    import cand_search as CS  # noqa: PLC0415
+
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    if not compiler:
+        try:
+            from handlers.lanes import resolve_recipe  # noqa: PLC0415
+            compiler, rflags = resolve_recipe(module, name)
+            flags = flags or rflags
+        except Exception:  # noqa: BLE001
+            compiler, flags = "GC/2.6", ["-O4,p"]
+    flags = list(flags or [])
+
+    base_path = []
+    if base:
+        base_path.append(base)
+    else:
+        con = _connect()
+        try:
+            row = con.execute(
+                "SELECT path FROM candidate WHERE unit=? AND path IS NOT NULL "
+                "ORDER BY ts DESC LIMIT 1", (full,)).fetchone()
+        finally:
+            con.close()
+        if row and row["path"]:
+            base_path.append(row["path"])
+    base_text = ""
+    if base_path:
+        try:
+            base_text = (paths.ROOT / base_path[0]).read_text(errors="replace")
+        except OSError:
+            base_text = ""
+
+    out_dir = paths.ROOT / "scratch" / "cand" / (wave or "experiment") / module
+    out_dir.mkdir(parents=True, exist_ok=True)
+    results, errors = [], []
+    for i, trial in enumerate(trials or []):
+        label = str(trial.get("label") or f"trial{i}")
+        text = trial.get("text")
+        if text is None:
+            if not base_text:
+                errors.append({"label": label, "error": "no base body to edit"})
+                continue
+            text = base_text
+            edits = trial.get("edits") or ([{"find": trial.get("find"),
+                                            "replace": trial.get("replace")}]
+                                           if trial.get("find") is not None else [])
+            for edit in edits:
+                find, rep = edit.get("find"), edit.get("replace")
+                if not find or text.count(find) != 1:
+                    text = None
+                    errors.append({"label": label,
+                                   "error": "find text does not occur exactly once"})
+                    break
+                text = text.replace(find, rep, 1)
+            if text is None:
+                continue
+        path = out_dir / f"{name}.{i}.c"
+        path.write_text(text)
+        try:
+            row = body_sweep.one((full, str(path), compiler, flags, post or "", True))
+        except Exception as exc:  # noqa: BLE001 - one bad trial is data
+            errors.append({"label": label, "error": f"{type(exc).__name__}: {exc}"[:300]})
+            continue
+        row["label"] = label
+        row["path"] = str(path.relative_to(paths.ROOT))
+        results.append(row)
+
+    base_row = None
+    if base_text:
+        bpath = out_dir / f"{name}.base.c"
+        bpath.write_text(base_text)
+        try:
+            base_row = body_sweep.one((full, str(bpath), compiler, flags, post or "", True))
+            base_row["path"] = str(bpath.relative_to(paths.ROOT))
+        except Exception:  # noqa: BLE001
+            base_row = None
+    base_obj = CS.objective(base_row) if base_row else None
+    for row in results:
+        obj = CS.objective(row)
+        row["objective"] = list(obj)
+        # A body that does not compile has no tuple; a delta for it is arithmetic on
+        # sentinels and reads as a huge regression.
+        row["delta"] = (list(_sub(obj, base_obj))
+                        if (base_obj is not None and row.get("built")) else None)
+        row["rank"] = list(obj)
+    results.sort(key=lambda r: CS.objective(r), reverse=True)
+
+    if wave and results:
+        con = _connect()
+        try:
+            now = __import__("time").time()
+            for row in results:
+                con.execute(
+                    "INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, "
+                    "src_sha1, built, objective, improved, installable, cost_s, verdict, ts) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (wave, full, "experiment", row.get("label") or "",
+                     row.get("sha1") or json.dumps(row.get("objective")),
+                     1 if row.get("built") else 0, json.dumps(row.get("objective")),
+                     1 if (row.get("delta") and any(v and v > 0 for v in row["delta"])) else 0,
+                     1 if row.get("installable") else 0, 0.0,
+                     "; ".join((row.get("not_installable") or [])[:2])[:400], now))
+            con.commit()
+        finally:
+            con.close()
+
+    best = results[0] if results else None
+    return {"unit": full, "compiler": compiler, "flags": flags,
+            "base": {"path": (base_row or {}).get("path"),
+                     "objective": list(base_obj) if base_obj is not None else None},
+            "trials": len(trials or []), "measured": len(results), "errors": errors,
+            "rows": results, "best": best,
+            "improved": bool(best and base_obj is not None
+                             and CS.objective(best) > base_obj),
+            "next": (("installable: submit through land_manifest" if best.get("installable")
+                      else "keep the best row; its delta names which dimension moved")
+                     if best else "no trial compiled")}
+
+
+def _sub(a, b) -> tuple:
+    if b is None:
+        return a
+    return tuple((x or 0) - (y or 0) for x, y in zip(a, b))
+
+
+def tournament(unit: str, base: str | None = None, rounds: int = 2, beam: int = 3,
+               strategies: list[str] | None = None, budget: int = 12,
+               wave: str | None = None) -> dict:
+    """Beam search over the registered shape library, with no agent in the loop.
+
+    `cand_search` re-runs rounds on its single winner, which is how a search settles
+    into a local minimum.  Keeping the top `beam` bodies alive and mutating each one
+    preserves the diversity that escapes it, and the survivors can be recombined when
+    their edits touch disjoint regions.  Bounded by `budget` variants per member per
+    round; every cell goes through the same compile cache as the rest of the project.
+    """
+    import paths  # noqa: PLC0415
+    import body_sweep  # noqa: PLC0415
+    import cand_search as CS  # noqa: PLC0415
+    from handlers.permute import permute_run, _line_hunks  # noqa: PLC0415
+
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    try:
+        from handlers.lanes import resolve_recipe  # noqa: PLC0415
+        compiler, flags = resolve_recipe(module, name)
+    except Exception:  # noqa: BLE001
+        compiler, flags = "GC/2.6", ["-O4,p"]
+
+    out_dir = paths.ROOT / "scratch" / "cand" / (wave or "tournament") / module
+    out_dir.mkdir(parents=True, exist_ok=True)
+    base_path = base
+    if not base_path:
+        con = _connect()
+        try:
+            row = con.execute(
+                "SELECT path FROM candidate WHERE unit=? AND path IS NOT NULL "
+                "ORDER BY ts DESC LIMIT 1", (full,)).fetchone()
+        finally:
+            con.close()
+        base_path = row["path"] if row and row["path"] else None
+    if not base_path:
+        try:
+            import cand_store  # noqa: PLC0415
+            stored = cand_store.get(full, min_pct=0, limit=1)
+            base_path = stored[0]["src"] if stored else None
+        except Exception:  # noqa: BLE001
+            base_path = None
+    if not base_path:
+        return {"unit": full, "error": "no base body: lift one first (lift_matrix)"}
+
+    def measure(path: str) -> dict:
+        try:
+            row = body_sweep.one((full, path, compiler, flags, "", True))
+        except Exception as exc:  # noqa: BLE001
+            return {"built": False, "src": path, "error": f"{type(exc).__name__}: {exc}"}
+        row["src"] = path
+        return row
+
+    base_row = measure(base_path)
+    if not base_row.get("built"):
+        return {"unit": full, "error": f"base body does not compile: "
+                                       f"{base_row.get('error', '')[:200]}",
+                "base": base_path}
+    base_text = (paths.ROOT / base_path).read_text(errors="replace")
+    seen = {base_path}
+    members = [base_row]
+    trail = []
+    beam = max(1, min(int(beam), 8))
+    rounds = max(1, min(int(rounds), 6))
+
+    for round_no in range(1, rounds + 1):
+        start = CS.objective(members[0])
+        found = []
+        for member in members[:beam]:
+            try:
+                res = permute_run(full, member["src"], strategies=list(strategies or []) or None,
+                                  jobs=2, budget=max(4, int(budget)))
+            except Exception as exc:  # noqa: BLE001 - a failed round is data
+                trail.append({"round": round_no, "error": f"{type(exc).__name__}: {exc}"[:200]})
+                continue
+            for path in CS._variant_paths(res, max(4, int(budget))):
+                if path in seen:
+                    continue
+                seen.add(path)
+                row = measure(path)
+                trail.append({"round": round_no, "from": member["src"], "src": path,
+                              "built": bool(row.get("built")),
+                              "objective": list(CS.objective(row)) if row.get("built") else None})
+                if row.get("built"):
+                    found.append(row)
+        pool = sorted(members + found, key=CS.objective, reverse=True)
+        members = pool[:beam]
+        # Recombination: two winners whose edits against the base touch disjoint
+        # lines are independent; applying both to the base is a new body, not a guess.
+        if len(members) >= 2:
+            cross = _recombine(paths.ROOT / base_path, base_text,
+                               [paths.ROOT / m["src"] for m in members[:2]],
+                               out_dir / f"{name}.cross.c", _line_hunks)
+            if cross and str(cross) not in seen:
+                seen.add(str(cross))
+                row = measure(str(cross))
+                if row.get("built"):
+                    members = sorted(members + [row], key=CS.objective, reverse=True)[:beam]
+        if CS.objective(members[0]) <= start:
+            trail.append({"round": round_no, "note": "no further improvement"})
+            break
+
+    best = members[0] if members else base_row
+    return {"unit": full, "compiler": compiler, "flags": flags,
+            "base": {"path": base_path, "objective": list(CS.objective(base_row))},
+            "rounds": rounds, "beam": beam, "trail": trail,
+            "survivors": [{"path": m.get("src"), "objective": list(CS.objective(m)),
+                           "size_equal": m.get("size_equal"),
+                           "seq_exact": m.get("seq_exact"),
+                           "installable": m.get("installable")} for m in members],
+            "best": {"path": best.get("src"), "objective": list(CS.objective(best)),
+                     "installable": best.get("installable")},
+            "improved": CS.objective(best) > CS.objective(base_row)}
+
+
+def _recombine(base: Path, base_text: str, winners: list[Path], out: Path, hunks_fn):
+    """Apply two winners' disjoint edits to the base body.  None if they overlap."""
+    edits = []
+    for winner in winners:
+        try:
+            text = winner.read_text(errors="replace")
+        except OSError:
+            return None
+        edits.append([h for h in hunks_fn(base_text, text) if h["find"]])
+    if len(edits) < 2 or not all(edits):
+        return None
+    merged = base_text
+    for group in edits:
+        for hunk in group:
+            if merged.count(hunk["find"]) != 1:
+                return None  # the first group already moved this text: not disjoint
+            merged = merged.replace(hunk["find"], hunk["replace"], 1)
+    if merged == base_text:
+        return None
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(merged)
+    return out
+
+
+def spend(wave: str | None = None, limit: int = 10) -> dict:
+    """What one more compile is most likely to buy, then optionally spend it.
+
+    Units are ranked by expected marginal gain - how close the body already is, how
+    many members its translation unit is from closing, and whether the unit's wall has
+    a fixer that measurably worked - divided by the cost of its blocker.  This is the
+    triage an agent otherwise does from memory, in one call.
+    """
+    con = _connect()
+    try:
+        if not wave:
+            row = con.execute(
+                "SELECT wave FROM candidate_wave WHERE finished IS NOT NULL "
+                "ORDER BY finished DESC LIMIT 1").fetchone()
+            wave = row["wave"] if row else None
+        if not wave:
+            return {"wave": None, "plan": [], "note": "no completed wave yet"}
+        rows = [dict(r) for r in con.execute(
+            "SELECT f.unit, c.unit_status, c.size_equal, c.multiset_equal, c.seq_exact, "
+            "       c.blocker, c.next_lever, f.tu_cluster, f.tu_members, f.tu_ready "
+            "FROM candidate_frontier f LEFT JOIN candidate c "
+            "  ON c.wave=f.wave AND c.unit=f.unit WHERE f.wave=?", (wave,))]
+    finally:
+        con.close()
+
+    cost = {"text": 1.0, "bag": 1.3, "sections": 2.0, "compile": 2.0, "lift": 3.0,
+            "extab": 1.6, "pool": 1.6, "jumptable": 1.8, "asm-block": 2.5,
+            "build-config": 99.0}
+    plan = []
+    for row in rows:
+        if row.get("blocker") == "build-config":
+            continue
+        seq = row.get("seq_exact") or 0.0
+        proximity = 1.0 + 2.0 * (1 if row.get("size_equal") else 0) + seq / 100.0 \
+            + (0.5 if row.get("multiset_equal") else 0)
+        tu = 1.0
+        if row.get("unit_status") == "needs-tu" and row.get("tu_members"):
+            gap = max(0, (row["tu_members"] or 0) - (row.get("tu_ready") or 0))
+            # A 4804-member catch-all never closes from one member; a 2-14 member TU can.
+            tu = 1.0 + (3.0 / (1.0 + gap)) if (row["tu_members"] or 0) <= 128 else 0.8
+        ev = proximity * tu / cost.get(row.get("blocker") or "text", 1.5)
+        plan.append({"unit": row["unit"], "ev": round(ev, 3),
+                     "blocker": row.get("blocker"), "seq_exact": seq,
+                     "size_equal": bool(row.get("size_equal")),
+                     "next_lever": row.get("next_lever"),
+                     "tu": (f"{row.get('tu_ready')}/{row.get('tu_members')}"
+                            if row.get("tu_members") else None)})
+    plan.sort(key=lambda r: -r["ev"])
+    chosen = plan[:max(1, min(int(limit), 200))]
+    out = {"wave": wave, "units_considered": len(plan), "plan": chosen,
+           "why": ("ev = proximity x TU-closure bonus / blocker cost; it ranks what the "
+                   "next compile buys, not how small the unit is")}
+    return out
+
+
+def spend_run(wave: str | None = None, limit: int = 10, minutes: float = 5.0,
+              workers: int = 0, rounds: int = 2) -> dict:
+    """Rank the frontier by expected value and spend the time on the top rows.
+
+    The 'I have five minutes' call: triage and execution in one job, so no turn is
+    spent deciding which unit to open.
+    """
+    plan = spend(wave=wave, limit=limit)
+    chosen = plan.get("plan") or []
+    if not chosen:
+        return {**plan, "run": {"selected": 0, "note": "nothing to spend on"}}
+    wname = f"spend-{__import__('time').strftime('%H%M%S')}"
+    spent = factory_run(wname, units=[r["unit"] for r in chosen], workers=workers,
+                        rounds=rounds,
+                        budget_seconds=max(120.0, minutes * 60 / len(chosen)))
+    return {**plan, "run": spent}

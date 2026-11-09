@@ -66,6 +66,10 @@ import db  # noqa: E402
 import cand_search  # noqa: E402
 
 CAND = ROOT / "scratch" / "cand"
+
+# The last wave summary, so an MCP handler can run this module in-process (inside a
+# job) and return the structured result instead of parsing its own stdout.
+LAST_SUMMARY: dict = {}
 CLASS_QUERY = {
     "ordinary-c": "ordinary-c",
     "asm-only": "asm-only",
@@ -169,6 +173,13 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             params.extend(sorted(_KBB))
     except Exception:  # noqa: BLE001 - never fail a sweep because the list moved
         pass
+    explicit = [u.strip() for u in (getattr(args, "units", None) or []) if u.strip()]
+    if explicit:
+        # An explicit unit list is a decision, not a filter: `spend` and a repairing
+        # agent both name the exact units they mean, and the freshness window must not
+        # silently drop half of them.
+        q += " AND (module || ':' || name) IN (%s)" % ",".join("?" * len(explicit))
+        params.extend(explicit)
     if args.module:
         q += " AND module=?"
         params.append(args.module)
@@ -202,7 +213,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         q += " ORDER BY text_size ASC"
     rows = [dict(r) for r in con.execute(q, params)]
     done = set()
-    if not args.force:
+    if not args.force and not explicit:
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
@@ -558,6 +569,9 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--wave", default="pilot")
     ap.add_argument("--module")
+    ap.add_argument("--units",
+                    help="comma-separated explicit units (module:name); overrides the "
+                         "class/status/freshness selection")
     ap.add_argument("--status", default="all",
                     choices=["all", "asm", "needs-tu"])
     ap.add_argument("--class", dest="class_",
@@ -583,6 +597,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--self-test", action="store_true",
                     help="exercise selection, TU notes and the persist round-trip")
     a = ap.parse_args(argv)
+    if isinstance(getattr(a, "units", None), str):
+        a.units = [u for u in a.units.split(",") if u.strip()]
 
     if a.self_test:
         return self_test(a)
@@ -715,6 +731,8 @@ def main(argv: list[str]) -> int:
     summary = {"wave": a.wave, "selected": len(units), **counts,
                "elapsed_s": round(time.time() - t0, 1),
                "report": report(a.wave), "landing": landing}
+    global LAST_SUMMARY
+    LAST_SUMMARY = summary
     print(json.dumps(summary, indent=1, default=str))
     return 0
 
