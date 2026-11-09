@@ -26338,5 +26338,19 @@
  "main:auto_fn_8011A950_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "m8:fn_11_373D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_11_373D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
