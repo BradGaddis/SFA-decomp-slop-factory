@@ -25866,5 +25866,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_800E86E4_text": [
+  "-O4,p",
+  "-schedule",
+  "off"
+ ],
+ "auto_fn_800E86E4_text": [
+  "-O4,p",
+  "-schedule",
+  "off"
  ]
 }
