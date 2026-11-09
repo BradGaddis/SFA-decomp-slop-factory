@@ -675,8 +675,14 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             cand_store.save(name, src, comp, used, 0.0, module=module)
         except Exception:  # noqa: BLE001 - persistence must not mask the build failure
             pass
+        # A failed compile must always carry text: three tools reported "undefined
+        # size/seq/pct" with no diagnostic because `log` can come back empty (lane32, and
+        # probe_body before it).
         out = {"built": False, "unit": name, "module": module, "compiler": comp,
-               "flags": used, "error": log[-1500:], "cpp_mode": cpp}
+               "flags": used,
+               "error": (log or "").strip()[-1500:]
+                        or "compile failed with no captured diagnostics",
+               "cpp_mode": cpp}
         if cpp.get("converted"):
             out["hint"] = ("the body uses C++-only syntax, so it was compiled as a .cp copy "
                            f"({cpp.get('compiled')}); if it still fails, write the unit as .cp "

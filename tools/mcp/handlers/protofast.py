@@ -1094,7 +1094,13 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     fixes = canonical_fixer_names(fixes)
     unknown = [f for f in fixes if not f or f.split()[0] not in FIXERS]
     if unknown:
-        raise ValueError(f"unknown fixer(s): {unknown}; known: {sorted(FIXERS)}")
+        # Dropping the bad names and running the rest is the useful answer: a lane asked for
+        # an explicit list, one name was a typo, and the whole call died with no measurement
+        # (lane32). The dropped names are reported, so the typo is still visible.
+        fixes = [f for f in fixes if f and f.split()[0] in FIXERS]
+        if not fixes:
+            raise ValueError(f"no known fixer in the request: {unknown}; known: "
+                             f"{sorted(FIXERS)}")
     if order not in ("canonical", "explicit"):
         raise ValueError("order must be 'canonical' or 'explicit'")
     if order == "explicit":
@@ -1164,6 +1170,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     except Exception:  # noqa: BLE001 - a symtab check must not break the chain result
         after_sym_ok = None
     result: dict = {"unit": unit, "fixes": ordered, "reordered": moved,
+                    "unknown_fixers": unknown,
                     **({"retried": retried} if retried else {}),
                     "renames": renames or {},
                     "command": command,
