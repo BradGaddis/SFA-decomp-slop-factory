@@ -974,7 +974,10 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
                          for e in rows_here if isinstance(e, dict)]
             except (OSError, ValueError):
                 units = []
-        hit = [u for u in units if u in ok_units]
+        # The DB is the authoritative record after the drain's sync. Log parsing depends on
+        # install_units' per-unit lines reaching `res["tail"]`; when they do not, every wave
+        # is filed with installed=0 despite verdict "installed". Union both signals.
+        hit = [u for u in units if u in ok_units or u in matched]
         # File a submission by what actually happened to *its* units, not by the batch verdict.
         # A drain is chunked, so one bad unit in the last chunk used to send every manifest -
         # including 200 units that had installed - to `rejected`, and the queue had to be
