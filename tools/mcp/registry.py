@@ -31,6 +31,51 @@ class RegistryError(Exception):
 
 _LOADED: dict | None = None
 _STAMP: tuple | None = None
+_FILE_MTIMES: dict[str, int] = {}
+
+
+def _watched_files() -> list[Path]:
+    """Every source file whose edit must take effect without restarting the server.
+
+    The handler modules alone were watched, so an edit to a TOP-LEVEL tool (tools/reuse.py,
+    tools/insn_diff.py, ...) did not apply: the handler reload re-imports a cached module.
+    The old workaround re-exec'd the whole server, which killed the in-flight request and
+    looked like a crash to the client. Reload the changed modules in place instead.
+    """
+    out = [p for p in HERE.glob("*.py") if p.is_file()]
+    out += [p for p in (HERE / "handlers").glob("*.py") if p.is_file()]
+    tools_dir = HERE.parent
+    out += [p for p in tools_dir.glob("*.py") if p.is_file()]
+    return out
+
+
+def _reload_changed_files(files: list[Path]) -> None:
+    """importlib.reload each watched module whose file is newer than the last load."""
+    global _FILE_MTIMES
+    now = {}
+    changed: list[str] = []
+    for path in files:
+        try:
+            mtime = path.stat().st_mtime_ns
+        except OSError:
+            continue
+        now[str(path)] = mtime
+        if _FILE_MTIMES.get(str(path)) not in (None, mtime):
+            changed.append(path.stem)
+    _FILE_MTIMES = now
+    if not changed:
+        return
+    names = set(changed)
+    for name, module in list(sys.modules.items()):
+        if module is None:
+            continue
+        mod_file = getattr(module, "__file__", "") or ""
+        if Path(mod_file).stem in names and Path(mod_file).parent in (HERE, HERE / "handlers",
+                                                                     HERE.parent):
+            try:
+                importlib.reload(module)
+            except Exception:  # noqa: BLE001 - a broken edit must not kill the server
+                continue
 
 
 def manifest() -> dict:
@@ -102,9 +147,9 @@ def load() -> dict:
         st = MANIFEST.stat()
         # Include the handler modules: editing a handler must take effect with the tool entry
         # that points at it, without restarting the server.
-        handler_stamps = tuple(sorted(
-            (p.name, p.stat().st_mtime_ns) for p in (HERE / "handlers").glob("*.py")))
-        stamp = (st.st_mtime_ns, st.st_size, handler_stamps)
+        watched = _watched_files()
+        stamps = tuple(sorted((p.name, p.stat().st_mtime_ns) for p in watched))
+        stamp = (st.st_mtime_ns, st.st_size, stamps)
     except OSError:
         pass
     if _LOADED is not None and stamp == _STAMP:
@@ -135,9 +180,13 @@ def load() -> dict:
                 problems.append(f"{uri}: missing {key}")
     if problems:
         raise RegistryError("; ".join(problems))
-    # Reload handler modules BEFORE resolving their callables: a module edited since the last
-    # load still has the old attributes, and resolving first raises a RegistryError that takes
-    # every tool on the server down rather than just the edited one.
+    # Reload changed top-level tools first, then handlers, BEFORE resolving callables: a
+    # module edited since the last load still has the old attributes, and resolving first
+    # raises a RegistryError that takes every tool down rather than just the edited one.
+    try:
+        _reload_changed_files(_watched_files())
+    except Exception:  # noqa: BLE001 - reloading is best effort
+        pass
     for tool in tools:
         mod_name = tool["impl"].split(":")[0]
         if mod_name in sys.modules:

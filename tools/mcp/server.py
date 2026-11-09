@@ -75,45 +75,7 @@ def _error(name: str, exc: BaseException, detail: str | None = None) -> dict:
     return {"content": [{"type": "text", "text": text}], "isError": True}
 
 
-_CODE_STAMP: float | None = None
-
-
-def _code_stamp() -> float:
-    """Newest mtime of the server's own code (mcp/ and tools/)."""
-    newest = 0.0
-    try:
-        for path in list(HERE.rglob("*.py")) + list(Path(paths.TOOLS).glob("*.py")):
-            try:
-                newest = max(newest, path.stat().st_mtime)
-            except OSError:
-                continue
-    except Exception:  # noqa: BLE001 - never let the watcher break a call
-        return newest
-    return newest
-
-
-def reload_if_changed() -> None:
-    """Re-exec when the code on disk is newer than this process.
-
-    The server is long-lived (measured: 7 hours across a working session) while the handlers
-    and fixers change under it. Every stale-shape report from a lane came from this: a tool
-    returned the OLD module's result because the process still held the old import. The fds
-    are inherited across exec, so the client's pipe stays valid; this is a restart in place,
-    not a disconnect.
-    """
-    global _CODE_STAMP
-    stamp = _code_stamp()
-    if _CODE_STAMP is None:
-        _CODE_STAMP = stamp
-        return
-    if stamp > _CODE_STAMP:
-        print(f"sfa: tools/mcp or tools changed on disk; re-exec to load it", file=sys.stderr)
-        sys.stderr.flush()
-        os.execv(sys.executable, [sys.executable, *sys.argv])
-
-
 def call_tool(name: str, args: dict) -> dict:
-    reload_if_changed()
     tool = registry.tool(name)
     args = dict(args or {})
     wait = bool(args.pop("wait", False))
