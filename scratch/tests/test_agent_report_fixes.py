@@ -1670,3 +1670,30 @@ def check_unit_sections_ignores_local_asm_labels():
     named = set(re.findall(r"\b(?:lbl_|fn_|sub_|gap_|@)\w+\b", body))
     labels = set(re.findall(r"(?m)^\s*([A-Za-z_]\w*)\s*:", body))
     assert "lbl_loop" in named and "lbl_loop" in labels, (named, labels)
+
+
+def check_build_lock_is_not_stolen_from_a_server_hosted_screen():
+    """Two screens built main.dol at once: a good unit was reported LINK-BAD.
+
+    The lock is a pid file. A screen hosted by the long-lived MCP server records the server's
+    pid, whose cmdline has neither integrate.py nor link_screen, so `_take_build_lock`
+    reclaimed it - the exact race that made main:fn_8016EDD4 fail with "Could not read file
+    magic". A young live holder must be honored whatever its cmdline.
+    """
+    import os
+    import time
+    from pathlib import Path
+
+    import link_screen as LS
+
+    path = ROOT / "scratch" / "tmp" / "tests" / "lock_probe" / "drain.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(str(os.getpid()))
+    try:
+        assert LS._honor_lock_holder(os.getpid(), path) is True, "young live holder ignored"
+        old = time.time() - (LS._SERVER_LOCK_STALE_S + 60)
+        os.utime(path, (old, old))
+        assert LS._honor_lock_holder(os.getpid(), path) is False, "stale lock must be reclaimed"
+        assert LS._honor_lock_holder(2 ** 22 + 12345, path) is False, "dead pid honored"
+    finally:
+        path.unlink(missing_ok=True)

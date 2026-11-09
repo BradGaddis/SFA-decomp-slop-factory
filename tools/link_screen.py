@@ -389,6 +389,38 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     return safe
 
 
+def _honor_lock_holder(owner: int, path: Path) -> bool:
+    """Is the live process holding the build lock a real screen/drain we must wait for?
+
+    The lock is a pid file, so a screen run INSIDE the long-lived MCP server records the
+    server's pid. Recognising only `integrate.py`/`link_screen` in the cmdline made that lock
+    look abandoned and a second screen stole it - two builds of main.dol at once, and the
+    loser failed with "Could not read file magic" (a LINK-BAD verdict on a good unit). Honor
+    any live holder: a drain, a CLI screen, a land_manifest, or a server-hosted screen that
+    started recently. Only a lock older than `_SERVER_LOCK_STALE_S` is reclaimed, so a
+    cancelled tool call cannot wedge the tree forever.
+    """
+    import time as _time
+    try:
+        own_cmd = (Path(f"/proc/{owner}/cmdline").read_bytes()
+                   .replace(b"\0", b" ").decode(errors="replace"))
+    except OSError:
+        return False
+    if any(k in own_cmd for k in ("integrate.py", "link_screen", "land_manifest.py",
+                                  "mcp/server.py", "unit_sections.py")):
+        return True
+    try:
+        age = _time.time() - path.stat().st_mtime
+    except OSError:
+        return False
+    return age < _SERVER_LOCK_STALE_S
+
+
+# A server-hosted screen that died mid-run leaves the lock behind; past this age it is
+# reclaimed. The longest legitimate screen is a few minutes, so an hour is generous.
+_SERVER_LOCK_STALE_S = 3600.0
+
+
 def _take_build_lock(timeout_s: int = 3600) -> Path:
     """Serialise the screen with a drain.
 
@@ -411,19 +443,11 @@ def _take_build_lock(timeout_s: int = 3600) -> Path:
             except (OSError, ValueError):
                 owner = 0
             alive = owner > 0 and Path(f"/proc/{owner}").exists()
-            if alive and owner != os.getpid():
-                try:
-                    own_cmd = (Path(f"/proc/{owner}/cmdline").read_bytes()
-                               .replace(b"\0", b" ").decode(errors="replace"))
-                except OSError:
-                    own_cmd = ""
-                # Honor a real drain or screen; reclaim a lock whose pid belongs to a
-                # long-lived server (a cancelled tool call leaves its thread's lock behind).
-                if "integrate.py" in own_cmd or "link_screen" in own_cmd:
-                    if _time.time() > deadline:
-                        raise SystemExit("link_screen: a drain is running; wait for it to finish")
-                    _time.sleep(5)
-                    continue
+            if alive and owner != os.getpid() and _honor_lock_holder(owner, path):
+                if _time.time() > deadline:
+                    raise SystemExit("link_screen: a drain is running; wait for it to finish")
+                _time.sleep(5)
+                continue
             path.unlink(missing_ok=True)
             continue
         os.write(fd, str(os.getpid()).encode())
