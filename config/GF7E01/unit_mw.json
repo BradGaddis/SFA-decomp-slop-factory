@@ -4497,5 +4497,7 @@
  "main:auto_03_801EF7D0_text": "GC/2.6",
  "auto_03_801EF7D0_text": "GC/2.6",
  "main:OSSync": "GC/1.2.5n",
- "OSSync": "GC/1.2.5n"
+ "OSSync": "GC/1.2.5n",
+ "main:fn_801D0B08": "GC/2.6",
+ "fn_801D0B08": "GC/2.6"
 }
