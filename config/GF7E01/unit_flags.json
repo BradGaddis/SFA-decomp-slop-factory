@@ -936,6 +936,9 @@
  "auto_03_8003A450_text": [
   "-O4,p"
  ],
+ "auto_03_8003D1D4_text": [
+  "-O4,p"
+ ],
  "auto_03_8003DDEC_text": [
   "-O4,p"
  ],
@@ -19057,6 +19060,9 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_03_8003D1D4_text": [
+  "-O4,p"
+ ],
  "main:auto_03_80057C54_text": [
   "-O4,p"
  ],
@@ -24579,11 +24585,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_03_8003D1D4_text": [
-  "-O4,p"
- ],
- "auto_03_8003D1D4_text": [
-  "-O4,p"
  ]
 }

@@ -206,6 +206,7 @@
  "auto_03_8002982C_text": "GC/2.6",
  "auto_03_8003A23C_text": "GC/1.3",
  "auto_03_8003A450_text": "GC/1.0",
+ "auto_03_8003D1D4_text": "GC/2.6",
  "auto_03_8003DDEC_text": "GC/1.3",
  "auto_03_8003E900_text": "GC/1.3",
  "auto_03_8003ECE4_text": "GC/1.3",
@@ -2978,6 +2979,7 @@
  "main:auto_03_8001AF34_text": "GC/2.6",
  "main:auto_03_80020BC4_text": "GC/1.3",
  "main:auto_03_8002982C_text": "GC/2.6",
+ "main:auto_03_8003D1D4_text": "GC/2.6",
  "main:auto_03_80057C54_text": "GC/1.3",
  "main:auto_03_8007E714_text": "GC/1.3",
  "main:auto_03_800E16E0_text": "GC/2.6",
@@ -4044,7 +4046,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:auto_03_8003D1D4_text": "GC/2.6",
- "auto_03_8003D1D4_text": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
