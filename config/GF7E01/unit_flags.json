@@ -11619,6 +11619,9 @@
   "-opt",
   "speed,level=1"
  ],
+ "fn_801DAABC": [
+  "-O4,p"
+ ],
  "fn_801DAC84": [
   "-opt",
   "nopeephole"
@@ -21178,6 +21181,9 @@
   "-opt",
   "speed,level=1"
  ],
+ "main:fn_801DAABC": [
+  "-O4,p"
+ ],
  "main:fn_801DB1EC": [
   "-O4,p"
  ],
@@ -24838,11 +24844,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801DAABC": [
-  "-O4,p"
- ],
- "fn_801DAABC": [
-  "-O4,p"
  ]
 }
