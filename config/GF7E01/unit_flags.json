@@ -26472,5 +26472,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801945A0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_801945A0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ]
 }
