@@ -481,6 +481,10 @@
   "-cwd",
   "source"
  ],
+ "OSSync": [
+  "-O4,p",
+  "-D__GEKKO__"
+ ],
  "OutputData": [
   "-O4,p"
  ],
@@ -1248,6 +1252,9 @@
   "-DVERSION_GF7E01",
   "-DNDEBUG=1",
   "-lang=c"
+ ],
+ "auto_03_801EF7D0_text": [
+  "-O4,p"
  ],
  "auto_06_80200B40_rodata": [
   "-O4,p"
@@ -6316,6 +6323,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "auto_fn_800D3814_text": [
+  "-O1,p"
  ],
  "auto_fn_800D3944_text": [
   "-Cpp_exceptions",
@@ -12140,6 +12150,9 @@
  ],
  "fn_801CFE30": [
   "-O4,p"
+ ],
+ "fn_801D0B08": [
+  "-O1,p"
  ],
  "fn_801D0B94": [
   "-use_lmw_stmw",
@@ -20138,6 +20151,10 @@
  "main:OSReset": [
   "-O4,p"
  ],
+ "main:OSSync": [
+  "-O4,p",
+  "-D__GEKKO__"
+ ],
  "main:SISetXY": [
   "-O4,p"
  ],
@@ -20286,6 +20303,9 @@
   "-O4,p"
  ],
  "main:auto_03_8011424C_text": [
+  "-O4,p"
+ ],
+ "main:auto_03_801EF7D0_text": [
   "-O4,p"
  ],
  "main:auto_12_8038B680_sbss2": [
@@ -20870,6 +20890,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_800D3814_text": [
+  "-O1,p"
  ],
  "main:auto_fn_800D3988_text": [
   "-O4,p",
@@ -22522,6 +22545,9 @@
  ],
  "main:fn_801CFE30": [
   "-O4,p"
+ ],
+ "main:fn_801D0B08": [
+  "-O1,p"
  ],
  "main:fn_801D0E50": [
   "-O4,p"
@@ -26446,31 +26472,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_800D3814_text": [
-  "-O1,p"
- ],
- "auto_fn_800D3814_text": [
-  "-O1,p"
- ],
- "main:auto_03_801EF7D0_text": [
-  "-O4,p"
- ],
- "auto_03_801EF7D0_text": [
-  "-O4,p"
- ],
- "main:OSSync": [
-  "-O4,p",
-  "-D__GEKKO__"
- ],
- "OSSync": [
-  "-O4,p",
-  "-D__GEKKO__"
- ],
- "main:fn_801D0B08": [
-  "-O1,p"
- ],
- "fn_801D0B08": [
-  "-O1,p"
  ]
 }
