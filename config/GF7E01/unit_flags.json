@@ -24559,5 +24559,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8019A518": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_8019A518": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
