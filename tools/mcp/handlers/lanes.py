@@ -750,9 +750,9 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     return out
 
 
-def unit_score(unit: str, source: str, compiler: str | None = None,
-               flags: list[str] | None = None, blame: bool = False,
-               limit: int = 20, post: str = "") -> dict:
+def unit_score(unit: str, source: str | None = None, compiler: str | None = None,
+               flags: list[str] | str | None = None, blame: bool = False,
+               limit: int = 20, post: str = "", src: str | None = None) -> dict:
     """Compile one candidate with explicit mwcc flags and score it; optionally blame.
 
     `ok` is true only for a byte-exact unit with equal relocations and no extra
@@ -762,6 +762,13 @@ def unit_score(unit: str, source: str, compiler: str | None = None,
     instead of the registered chain, which is how a unit whose exactness lives in the
     manifest is measured before it is installed.
     """
+    # Tool families disagreed on the body argument: post_chain takes `src`, this took
+    # `source` only, and a lane paid two round trips (lane47). Accept both, and a flags string.
+    source = source or src
+    if not source:
+        raise ValueError("unit_score: pass source (or src)")
+    if isinstance(flags, str):
+        flags = flags.split() or None
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return out

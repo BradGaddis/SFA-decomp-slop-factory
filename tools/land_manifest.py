@@ -54,7 +54,7 @@ def _run(command: list[str], timeout: int = 2400) -> dict:
 
 
 def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool = False,
-         limit: int | None = None) -> dict:
+         limit: int | None = None, lane: str = "orchestrator") -> dict:
     path = Path(manifest)
     if not path.is_absolute():
         path = ROOT / path
@@ -119,8 +119,11 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         RR.register(row["unit"], compiler=row.get("compiler"), flags=row.get("flags"),
                     post=row.get("post"), commit=True)
     out["registered"] = [row["unit"] for row in clean]
+    # The submit lane must be the CALLER's, not a hardcoded "orchestrator": a lane that still
+    # holds its own live lease had its own rows refused ("held by lane48 (live, fence 1)") and
+    # the close silently left the unit unlanded while its other rows installed.
     submit = _run([sys.executable, "tools/integrate.py", "--submit", str(clean_path),
-                   "--wave", wave, "--lane", "orchestrator"], timeout=600)
+                   "--wave", wave, "--lane", lane], timeout=600)
     out["submit"] = {"rc": submit["rc"], "out": submit["out"][-1500:]}
     if submit["rc"] != 0:
         out["note"] = "submit failed; nothing drained"
@@ -164,8 +167,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--chunk", type=int, default=10)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--confirm", action="store_true")
+    ap.add_argument("--lane", default="orchestrator",
+                    help="submitting lane; its own leases do not block its rows")
     a = ap.parse_args(argv)
-    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit)
+    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out.get("ok", True) else 1
 

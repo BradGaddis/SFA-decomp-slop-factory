@@ -864,11 +864,14 @@
       "description": "MWCC version, e.g. GC/1.3. Defaults to the build's registered compiler, then the cached hint."
      },
      "flags": {
-      "type": "array",
+      "type": [
+       "array",
+       "string"
+      ],
       "items": {
        "type": "string"
       },
-      "description": "Exact mwcc flags, e.g. ['-O4,p','-Cpp_exceptions','on']."
+      "description": "mwcc flags as a list or a single line"
      },
      "post": {
       "type": "string",
@@ -881,11 +884,14 @@
      "limit": {
       "type": "integer",
       "description": "Diff entries to return with blame (default 20)."
+     },
+     "src": {
+      "type": "string",
+      "description": "alias of source"
      }
     },
     "required": [
-     "unit",
-     "source"
+     "unit"
     ],
     "additionalProperties": false
    }
@@ -4770,6 +4776,101 @@
     },
     "required": [
      "id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cpp_profile",
+   "impl": "handlers.cpp_gen:cpp_profile",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Does this unit need C++, and which form: vtable calls with their slot offsets, this-relative fields, exception tables, mangled references, ctor/dtor markers. `two_load` is the one that matters - a single load is a function-pointer member that C already expresses exactly.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cpp_matrix",
+   "impl": "handlers.cpp_gen:cpp_matrix",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Generate, compile-repair, measure and rank C++ bodies for one unit: extern_c (baseline, proves the language mode alone), virtual (vtable calls rewritten to obj->vK with the class slots at retail's offsets), virtual_layout (+ a data struct for the this-fields). Every cell is measured through the install path and recorded in cpp_try; the best is written to <unit>.best.cp.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "modes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "extern_c | virtual | virtual_layout (default: all)."
+     },
+     "wave": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "repair": {
+      "type": "boolean",
+      "description": "Compile-and-patch the C++-only errors (default true)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cpp_matrix_batch",
+   "impl": "handlers.cpp_gen:cpp_matrix_batch",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 3600,
+   "description": "Run the C++ matrix over the open units that dispatch through a real vtable (two-load), closest-first, and report which ones the C++ body improves on the candidate wave's tuple. Scans every open unit (profiling is ~15ms) and tries only the units where C++ can change the codegen.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Units to run (default 20)."
+     },
+     "modes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the job finishes instead of returning a job id."
+     }
+    },
+    "required": [
+     "wave"
     ],
     "additionalProperties": false
    }

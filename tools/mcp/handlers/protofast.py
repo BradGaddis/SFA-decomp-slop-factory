@@ -1362,9 +1362,15 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         result["notices"] = _lane_touch(lane)
     if fields:
         # A lane's per-unit loop wants four keys, not a 20 KB document it must re-read with a
-        # second call that recompiles (lane41). Projection is free.
+        # second call that recompiles (lane41). Projection is free - but a projection whose
+        # names match NOTHING returned only {"unit":...}, which read as an empty result
+        # (lane47). Ignore a projection that would discard the verdict.
         wanted = set(fields)
-        result = {k: v for k, v in result.items() if k in wanted or k == "unit"}
+        narrowed = {k: v for k, v in result.items() if k in wanted or k == "unit"}
+        if len(narrowed) > 2:
+            result = narrowed
+        else:
+            result["fields_ignored"] = sorted(wanted)
     return result
 
 

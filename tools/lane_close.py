@@ -43,7 +43,7 @@ def run(cmd: list[str], timeout: int = 3600) -> dict:
             "err": (p.stderr or "")[-2000:]}
 
 
-def land(manifest: str) -> dict:
+def land(manifest: str, lane: str = "orchestrator") -> dict:
     # A lane manifest keeps its not-installable rows; land_manifest refuses those, so filter
     # the ok rows into a sibling file the way the manual routine does.
     src = Path(manifest)
@@ -70,8 +70,9 @@ def land(manifest: str) -> dict:
     out = src.with_name(src.stem + ".close.json")
     out.write_text(json.dumps(fix, indent=1) + "\n")
     res = run([PY, "tools/land_manifest.py", str(out), "--confirm",
-               "--wave", f"{src.parent.name}", "--chunk", str(max(1, min(6, len(fix))))],
-              timeout=5400)
+               "--wave", f"{src.parent.name}", "--chunk", str(max(1, min(6, len(fix)))),
+               # the lane's OWN live lease must not refuse its own rows
+               "--lane", str(lane)], timeout=5400)
     # Ask the DATABASE which rows are matched now, rather than scraping the installer's
     # stdout. The scrape read `"landed": [` and closed the bracket at the first `]` inside
     # the nested history, so a successful 4-unit land was reported as `landed: []` (every
@@ -144,7 +145,7 @@ def main(argv: list[str]) -> int:
 
     result: dict = {"lane": a.lane, "manifest": a.manifest}
     if not a.no_land:
-        result["land"] = land(a.manifest)
+        result["land"] = land(a.manifest, a.lane)
     result["lane_audit"] = run([PY, "tools/lane_feedback_audit.py", "--lane", a.lane],
                                timeout=600)
     try:

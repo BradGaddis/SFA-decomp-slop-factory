@@ -45,7 +45,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", required=True, help="module:unit (retail reference)")
     ap.add_argument("--source", action="append", default=[])
-    ap.add_argument("--dir", help="score every *.c in this directory")
+    ap.add_argument("--dir", help="score every .c/.cp/.cpp/.cc in this directory")
     ap.add_argument("--compiler", default="GC/1.3")
     ap.add_argument("--flag", action="append", default=[])
     ap.add_argument("--limit", type=int, default=12)
@@ -90,7 +90,10 @@ def main(argv: list[str]) -> int:
 
     sources = [Path(p) for p in args.source]
     if args.dir:
-        sources += sorted(Path(args.dir).glob("*.c"))
+        # A C++ lane keeps its bodies as .cp; globbing only *.c answered "need --source or
+        # --dir" for a directory holding twelve .cp bodies (lane47).
+        for pat in ("*.c", "*.cp", "*.cpp", "*.cc"):
+            sources += sorted(Path(args.dir).glob(pat))
     if not sources:
         raise SystemExit("need --source or --dir")
 
