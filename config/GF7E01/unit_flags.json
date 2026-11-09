@@ -25349,5 +25349,9 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_8002AC24_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
