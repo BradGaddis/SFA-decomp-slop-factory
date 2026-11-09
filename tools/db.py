@@ -281,6 +281,13 @@ def connect() -> sqlite3.Connection:
     # held a lock on the file, because the pragma itself was the lock request. Only ask when
     # the database is not already in WAL mode.
     conn.execute("PRAGMA busy_timeout=120000")
+    # WAL + NORMAL is the standard durability choice: FULL fsyncs on every commit, and with a
+    # factory pass (6 workers), five lanes and the MCP server all writing, those fsyncs are
+    # what turns contention into multi-second stalls. NORMAL keeps the WAL consistent.
+    try:
+        conn.execute("PRAGMA synchronous=NORMAL")
+    except sqlite3.Error:
+        pass
     mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
     if str(mode).lower() != "wal":
         conn.execute("PRAGMA journal_mode=WAL")

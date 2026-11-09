@@ -250,10 +250,27 @@ def _rel(path: str | None) -> str | None:
         return str(p)
 
 
+def _retry_write(fn, attempts: int = 4):
+    """Run a small DB write, retrying a locked/busy database instead of failing the worker."""
+    for i in range(attempts):
+        try:
+            return fn()
+        except sqlite3.OperationalError as exc:
+            if i == attempts - 1 or not any(k in str(exc).lower()
+                                           for k in ("locked", "busy")):
+                raise
+            time.sleep(0.5 * (i + 1))
+    return None
+
+
 def persist(con: sqlite3.Connection, wave: str, out: dict) -> None:
     best = out.get("best") or {}
     unit = out["unit"]
     now = time.time()
+    _retry_write(lambda: _persist_once(con, wave, out, best, unit, now))
+
+
+def _persist_once(con, wave, out, best, unit, now) -> None:
     con.execute(
         """INSERT INTO candidate(wave, unit, module, name, unit_status, path, sha1, suffix,
                compiler, flags, post, built, size_equal, multiset_equal, seq_exact,
@@ -289,7 +306,9 @@ def persist(con: sqlite3.Connection, wave: str, out: dict) -> None:
          1 if best.get("installable") else 0,
          json.dumps(best.get("not_installable")
                     or ([best["error"]] if best.get("error") else [])),
-         json.dumps(out.get("residual") or {}, default=str)[:20000],
+         # 20 KB of residual JSON per unit bloated the WAL: the classes and the first words
+         # are what any reader uses, and the body itself is stored separately.
+         json.dumps(out.get("residual") or {}, default=str)[:4000],
          out.get("residual_class") or "", out.get("blocker") or "",
          1 if best.get("asm_block") else 0,
          out.get("tu_cluster"), int((out.get("tu_ready") or {}).get("members") or 0),

@@ -69,6 +69,27 @@ def _con() -> sqlite3.Connection:
     return con
 
 
+def db_probe() -> tuple[float, str]:
+    """Time a real write transaction (BEGIN IMMEDIATE) so a hung database is visible.
+
+    `candidate_factory` is a heavy writer: six workers persisting candidate rows while five
+    lanes write measurements and the MCP server answers queries. WAL allows one writer at a
+    time, so a probe that takes seconds means every other writer is queueing behind it.
+    """
+    t0 = time.time()
+    try:
+        con = sqlite3.connect(DB, timeout=30)
+        try:
+            con.execute("PRAGMA busy_timeout=30000")
+            con.execute("BEGIN IMMEDIATE")
+            con.execute("ROLLBACK")
+        finally:
+            con.close()
+        return (time.time() - t0) * 1000.0, "ok"
+    except sqlite3.Error as exc:
+        return (time.time() - t0) * 1000.0, f"busy: {exc}"
+
+
 def beat(phase: str, index: int, wave: str = "", note: str = "") -> None:
     """Heartbeat: a row every cycle, so `--status` can tell running from wedged.
 
@@ -76,11 +97,13 @@ def beat(phase: str, index: int, wave: str = "", note: str = "") -> None:
     beating is visibly dead rather than merely quiet.
     """
     now = time.time()
+    db_ms, db_state = db_probe()
+    note = (note + f" [db {db_ms:.0f}ms {db_state}]").strip()
     try:
         con = _con()
         try:
             con.execute("INSERT INTO factory_heartbeat VALUES (?,?,?,?,?,?)",
-                        (now, phase, index, wave, os.getpid(), note[:200]))
+                        (now, phase, index, wave, os.getpid(), note[:280]))
             # keep the table small: the last 500 beats are plenty for liveness introspection
             con.execute("DELETE FROM factory_heartbeat WHERE ts < ?", (now - 7 * 86400,))
             con.commit()
@@ -192,6 +215,17 @@ def _unlock() -> None:
 
 
 def one_pass(a, index: int) -> dict:
+    # Do not start a pass into a database that is not accepting writes: every worker would
+    # spend its first seconds in busy_timeout and the heartbeat would blame the factory. Wait
+    # (bounded) for a write probe to succeed, and say so while waiting.
+    waited = 0.0
+    while True:
+        ms, state = db_probe()
+        if state == "ok" or waited >= a.db_wait:
+            break
+        beat("db-wait", index, "", f"database busy ({ms:.0f}ms): waiting to start a pass")
+        time.sleep(5.0)
+        waited += 5.0
     stamp = time.strftime("%H%M%S")
     wave = f"{a.prefix}_{stamp}"
     started = time.time()
@@ -250,6 +284,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--max-passes", type=int, default=0)
+    ap.add_argument("--db-wait", type=float, default=120.0,
+                    help="seconds to wait for a writable database before a pass")
     a = ap.parse_args(argv)
 
     if a.status:
@@ -273,7 +309,9 @@ def main(argv: list[str]) -> int:
                 con.close()
         except sqlite3.Error:
             pending = []
+        ms, state = db_probe()
         print(json.dumps({"watermark": wm, "last_pass": last, "heartbeat": beat_row,
+                          "db_probe_ms": round(ms, 1), "db_probe": state,
                           "installable_reported": [p["unit"] for p in pending][:20]},
                          indent=1))
         return 0
