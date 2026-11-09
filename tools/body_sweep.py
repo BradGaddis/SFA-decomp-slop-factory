@@ -71,6 +71,13 @@ def one(job) -> dict:
     """
     unit, src, compiler, flags, post = job[:5]
     record = job[5] if len(job) > 5 else True
+    # A manifest row writes flags the way the brief prints them ("-O4,p -Cpp_exceptions on");
+    # land_manifest passes that through unchanged, prepare_candidate then treats the whole
+    # string as ONE flag and the cell fails with size null, so a lane's byte-exact rows were
+    # refused with no reason (lane59). Split the string form here, the chokepoint every cell
+    # passes through.
+    if isinstance(flags, str):
+        flags = flags.split()
     import body_report as BR  # noqa: PLC0415
     from pathlib import Path as P  # noqa: PLC0415
     import handlers.lanes as L  # noqa: PLC0415

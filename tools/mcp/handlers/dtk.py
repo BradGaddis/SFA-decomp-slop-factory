@@ -46,10 +46,9 @@ READ_ONLY: tuple[tuple[str, ...], ...] = (
     ("elf", "info"),
     ("elf", "disasm"),
     ("elf", "sigs"),
-    # `elf symbol` is a READ: the lane brief tells every lane to run it first to decide C vs
-    # C++, and the tool refused it as "not read-only here" (lane53, which had to fall back to
-    # powerpc-eabi-nm). Nothing about listing symbols writes a file.
-    ("elf", "symbol"),
+    # NOTE: there is no `dtk elf symbol` subcommand - the binary answers "Unrecognized
+    # argument: symbol" (lane59). `elf info` already prints every symbol AND the Metrowerks
+    # compiler version, which is the real first move for the C/C++ decision and the recipe.
     ("map", "entries"),
     ("map", "symbol"),
 )
