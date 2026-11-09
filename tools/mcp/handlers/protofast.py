@@ -229,8 +229,12 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     if cached is not None:
         hit = {k2: v2 for k2, v2 in cached.items() if not k2.startswith("_")}
         hit.update(label=label, cached=True)
-        # Older cached rows predate the `src` field; the caller still needs the body path.
-        hit.setdefault("src", str(path))
+        # The cache is keyed by body CONTENT, so two different files with identical text hit
+        # the same entry; always report the path this call used, and say when the entry
+        # predates the seq metrics.
+        hit["src"] = str(path)
+        if "seq_exact" not in hit:
+            hit["cached_legacy"] = True
         if diagnose > 0 and hit.get("built"):
             obj_p, ret_p = cached.get("_obj"), cached.get("_retail")
             if obj_p and ret_p:
@@ -252,8 +256,15 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     score = out.get("score") or {}
     cw = (M.section_bytes(obj) or {}).get(".text", b"")
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        _m = _BR.metrics(obj, retail)
+        seq_exact, folded_exact = _m["seq_exact"], _m["folded_exact"]
+    except Exception:  # noqa: BLE001
+        seq_exact = folded_exact = None
     row = {
         "label": label, "built": True, "pct": score.get("pct"),
+        "seq_exact": seq_exact, "folded_exact": folded_exact,
         # Same size fields a single probe's consumers expect; the variants path used to omit
         # them, so a lane could not tell "size-equal, one word off" from "wrong length".
         "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,

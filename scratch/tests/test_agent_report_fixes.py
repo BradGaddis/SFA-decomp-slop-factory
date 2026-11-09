@@ -661,3 +661,13 @@ def check_post_chain_steps_carry_the_full_command():
                         order="canonical")
     steps = out.get("steps") or []
     assert steps and steps[0].get("cmd_full"), steps
+
+
+def check_probe_body_reports_aligned_metrics():
+    import handlers.protofast as PF
+
+    out = PF.probe_body("m5:fn_9_28E0", src="scratch/work/w_brief/fn_9_28E0/200b254838.c", jobs=1)
+    row = out["results"][0]
+    assert row.get("seq_exact") is not None, row
+    assert row.get("folded_exact") is not None, row
+    assert row.get("src", "").endswith("200b254838.c"), row
