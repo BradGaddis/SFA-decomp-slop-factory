@@ -116,6 +116,9 @@
  "TRKSaveExtended1Block": [
   "*"
  ],
+ "TRKSwapAndGo": [
+  "*"
+ ],
  "TRK_flush_cache": [
   "*"
  ],
