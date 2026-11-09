@@ -91,7 +91,8 @@ def build() -> dict:
     return {"families": written, "open_units": len(rows)}
 
 
-def families(limit: int = 50, min_members: int = 2, module: str | None = None) -> dict:
+def families(limit: int = 50, min_members: int = 2, module: str | None = None,
+             unit: str | None = None) -> dict:
     con = _connect()
     try:
         if con.execute("SELECT COUNT(*) FROM near_twin").fetchone()[0] == 0:
@@ -117,6 +118,19 @@ def families(limit: int = 50, min_members: int = 2, module: str | None = None) -
                         "modules": r["modules"].split(","), "insns": r["insns"]})
     finally:
         con.close()
+    if unit:
+        # `unit` used to be silently ignored, so a lane asking about ONE unit got the global
+        # top-20 and had to filter client-side. Scope the answer.
+        key = unit if ":" in unit else f"{module or 'main'}:{unit}"
+        stem = key.rpartition(":")[2]
+        scoped = [f for f in out
+                  if any(m.rpartition(":")[2] == stem and
+                         (m.partition(":")[0] or "main") == key.partition(":")[0]
+                         for m in f["members"])]
+        return {"unit": key, "families": scoped, "count": len(scoped),
+                "note": (f"families containing {key}" if scoped else
+                         f"{key} is in no indexed near-twin family"),
+                "size_unit": "bytes (open_bytes/payoff_bytes)"}
     return {"families": out, "count": len(out), "total": total,
             "truncated": total > len(out),
             "limit": limit,

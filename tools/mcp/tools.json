@@ -3843,6 +3843,10 @@
      },
      "module": {
       "type": "string"
+     },
+     "unit": {
+      "type": "string",
+      "description": "Scope the answer to the families containing this unit (module:name)."
      }
     },
     "required": [],

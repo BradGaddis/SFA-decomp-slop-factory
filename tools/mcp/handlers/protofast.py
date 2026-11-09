@@ -1361,8 +1361,9 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
                                    or "no change (the object is unchanged" in text
                                    or "applied but the object is unchanged" in text)
         steps.append({"step": i, "cmd": part[:120], "cmd_full": part,
-                      "rc": proc.returncode, "fixer": fixer, "skipped": skipped,
-                      "changed_object": changed_object,
+                      "rc": proc.returncode, "fixer": fixer, "name": fixer,
+                      "skipped": skipped,
+                      "changed_object": changed_object, "changed": changed_object,
                       "applied": proc.returncode == 0 and not skipped,
                       "log_tail": tail[-1][:300] if tail else ""})
         if proc.returncode != 0:

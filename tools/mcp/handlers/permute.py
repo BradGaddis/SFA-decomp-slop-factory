@@ -1387,7 +1387,13 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
         priors = _priors(con, unit, sorted(base_res["words"]))
     finally:
         con.close()
+    exhausted = len(rows) < budget
     return {"unit": unit, "strategies": names, "trials": len(rows),
+            "budget": budget, "budget_met": not exhausted,
+            "budget_note": (f"strategies were EXHAUSTED after {len(rows)} variant(s); the "
+                            f"requested budget of {budget} cannot be filled by the seeded "
+                            f"strategies for this body" if exhausted else
+                            "the requested budget of trials was run"),
             "base_pct": base_res["pct"], "priors": priors,
             "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
 

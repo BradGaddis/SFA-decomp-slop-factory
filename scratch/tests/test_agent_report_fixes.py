@@ -843,3 +843,32 @@ def check_a_pure_reorder_is_classified_as_reorder():
     res = PT._resid(Path(oa["obj"]), Path(ob["obj"]), limit=8)
     assert res["classes"] == {"reorder": 2}, res["classes"]
     assert "REORDER" in res["verdict"], res["verdict"]
+
+
+def check_near_twin_scopes_to_one_unit():
+    import near_twin
+
+    out = near_twin.families(unit="mbg1:fn_20_79C0")
+    assert out.get("count") == 1, out
+    assert all("mbg1:fn_20_79C0" in f["members"] for f in out["families"]), out
+
+
+def check_post_chain_steps_carry_name_and_changed():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_801D9EB4",
+                        "scratch/work/w_fixer16/kit/fn_801D9EB4/a075777541.c", ["reg_split"])
+    step = out["steps"][0]
+    assert step.get("name") == step.get("fixer"), step
+    assert "changed" in step and "changed_object" in step, step
+
+
+def check_permute_run_reports_budget_exhaustion():
+    import handlers.permute as P
+
+    out = P.permute_run("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", budget=2, jobs=2)
+    assert out.get("budget") == 2, out
+    if out.get("trials", 0) < 2:
+        assert "EXHAUSTED" in (out.get("budget_note") or ""), out
+    else:
+        assert out.get("budget_met") is True, out

@@ -428,6 +428,9 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
                 "flags": (bodies[0].get("flags") if bodies else None),
                 "post": (bodies[0].get("post") if bodies else None),
                 "seq_exact": base.get("seq_exact"),
+                "seq_exact_means": ("sequence-aligned percentage with register names "
+                                    "folded; NOT the positional text_pct that diff_report "
+                                    "prints"),
                 "ts": base.get("best_ts"),
             } if bodies or base.get("best_ts") else None),
             "evidence": {
