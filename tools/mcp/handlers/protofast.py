@@ -524,6 +524,12 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "extab_len": "repair the `.extabindex` function-length word(s) after a size-changing fixer: "
+                 "the compiler wrote them from the body it emitted, and every fixer that edits "
+                 ".text updates sizes, offsets, relocations and .text symbol value/size but not "
+                 "this literal - so an object can be text-identical and still be dropped for "
+                 "`extabindex: differs`. Sets each entry's length to the .text FUNC symbol size "
+                 "at the entry's start and refuses unless the result matches retail's metadata",
     "base_mat": "materialise a constant base retail builds at each case entry "
                 "(`addi rD,rB,K` feeding one or more D-form consumers) where MWCC folded K "
                 "into the consumer displacements: choose a provably dead scratch register, "
@@ -586,6 +592,7 @@ _CLASS_FIXERS = {
     "fold": ["stack_subobj", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
+    "extab": ["extab_len"],
     "body": [],
 }
 
@@ -692,6 +699,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "jumptable_sym": ("jumptable_sym.py", "cr"),
     "local_sym_alias": ("local_sym_alias.py", "cr"),
     "reg_split": ("w_reg_split_alias.py", "cr"),
+    "extab_len": ("w_extab_len_fix.py", "cr"),
 }
 
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
@@ -707,7 +715,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "jumptable_sym",
                    "slot_perm", "local_sym_alias", "stack_subobj", "addr_form_pre",
                    "base_mat", "addr_fold_pre",
-                   "del_dup_const_pre", "reg_split"]
+                   "del_dup_const_pre", "reg_split", "extab_len"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
