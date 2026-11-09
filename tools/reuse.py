@@ -551,7 +551,17 @@ def dead_end(unit: str, limit: int = 40) -> dict:
             "SELECT sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal, "
             "seq_exact, folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
             "ORDER BY ts DESC LIMIT ?", (key, limit))]
-        compilers = sorted({r["compiler"] for r in rows if r["compiler"]})
+        # Union with every stored candidate's recipe: body_measure does not hold every body
+        # a lane measured (cand_store does), so "untried compilers" was wrong.
+        stored = set()
+        try:
+            for (c,) in con.execute("SELECT DISTINCT compiler FROM w_cand_src WHERE unit=?",
+                                    (key,)):
+                if c:
+                    stored.add(c)
+        except sqlite3.OperationalError:
+            pass
+        compilers = sorted({r["compiler"] for r in rows if r["compiler"]} | stored)
         # The candidates are the compilers actually INSTALLED, not a hand-written list: a
         # historical measurement can name a compiler this tree does not ship (GC/2.5.1), and a
         # hardcoded list then reported it as "tried" while body_sweep failed the cell.

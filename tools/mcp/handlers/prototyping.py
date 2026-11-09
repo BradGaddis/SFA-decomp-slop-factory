@@ -67,6 +67,7 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
     """Core classifier: sequence-align the streams, name every residual, fold cascades."""
     import insn_diff as ID  # noqa: PLC0415
     ia, ib = ID.instructions(cand_obj), ID.instructions(retail_obj)
+    net_words = len(ia) - len(ib)
     sm = difflib.SequenceMatcher(a=ia, b=ib, autojunk=False)
     classes: dict[str, int] = {}
     residues: list[dict] = []
@@ -115,7 +116,7 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
     aligned = sum(classes.values())
     # A cascade: positional word diffs the alignment explains away (shifted-equal tails).
     cascade = max(raw_diffs - aligned, 0)
-    verdict = _verdict(classes, cascade, raw_diffs)
+    verdict = _verdict(classes, cascade, raw_diffs, net_words)
     # attach database diagnostics per bad word (a guess, explicitly labelled as one)
     if module and unit:
         import handlers.diagnose as DG  # noqa: PLC0415
@@ -130,7 +131,7 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
             "relocation_deltas": raw.get("relocation_deltas", [])[:6]}
 
 
-def _verdict(classes: dict, cascade: int, raw: int) -> str:
+def _verdict(classes: dict, cascade: int, raw: int, net_words: int | None = None) -> str:
     if not classes:
         return "instruction streams align; any remaining word diffs are pure displacement"
     parts = []
@@ -145,8 +146,14 @@ def _verdict(classes: dict, cascade: int, raw: int) -> str:
         parts.append("SINGLE EXTRA WORD: removing it re-aligns the tail "
                      f"({cascade} of {raw} positional diffs are cascade, not content)")
     elif classes.get("extra-word", 0) > 1 and cascade > 4:
-        parts.append(f"{classes['extra-word']} EXTRA WORDS in a shifted tail "
-                     f"({cascade} cascade diffs)")
+        # `extra-word` counts residues in a shifted tail, not the net size. Say the net when
+        # the two disagree (a body with net +1 reported "6 EXTRA WORDS").
+        if net_words is not None and net_words <= 0:
+            parts.append(f"{classes['extra-word']} INSERT residues in a shifted tail but the "
+                         f"net .text is {net_words:+d} word(s) vs retail")
+        else:
+            parts.append(f"{classes['extra-word']} EXTRA WORDS in a shifted tail "
+                         f"({cascade} cascade diffs)")
     if classes.get("missing-word") == 1 and cascade > 4 and not classes.get("extra-word"):
         parts.append(f"SINGLE MISSING WORD: the tail shifts ({cascade} cascade diffs)")
     elif classes.get("missing-word", 0) > 1 and cascade > 4 and not classes.get("extra-word"):

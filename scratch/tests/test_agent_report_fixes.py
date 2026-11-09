@@ -752,3 +752,12 @@ def check_post_chain_accepts_a_fixer_flag():
                         flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
     assert out.get("after_ok") is True, out.get("post_log")
     assert "--pre-colour" in (out.get("command") or ""), out.get("command")
+
+
+def check_lane_finish_joins_a_bare_unit_with_its_module():
+    import handlers.kit as K
+
+    out = K.lane_finish("test_norm", findings=[{
+        "unit": "fn_801906C8", "module": "main", "claim": "normalisation probe",
+        "evidence": "test", "klass": "general"}], release=False)
+    assert out.get("ok") is True, out

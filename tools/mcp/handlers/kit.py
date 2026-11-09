@@ -237,7 +237,18 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
     status = PF.lane_status(lane)
     held = [u.get("unit") for u in status.get("units", [])]
     findings = findings or []
-    noted = {f.get("unit") for f in findings if f.get("claim")}
+
+    def _fkey(f: dict) -> str | None:
+        # A finding may name `unit` bare with `module` beside it; the held units are keyed
+        # module:name. Joining is documented, so join instead of demanding the prefix.
+        u = (f.get("unit") or "").strip()
+        if not u:
+            return None
+        if ":" not in u and f.get("module"):
+            return f"{f['module']}:{u}"
+        return u
+
+    noted = {_fkey(f) for f in findings if f.get("claim")}
     unnoted = [u for u in held if u not in noted]
     if held and unnoted and not force:
         # One row must not clear the gate for five units: that is how a parked unit gets
