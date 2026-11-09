@@ -328,7 +328,7 @@ def _next_action(status: str, partner: str | None, has_sib: bool, best: dict,
         return ("fixer chain (size equal, multiset equal); if every fixer skips, the "
                 "residual is a scheduler/placement wall - see wall_advisor")
     if best.get("size_equal"):
-        return "diff_report: residual classes on the size-equal body"
+        return "diff_report: residual classes on the size-equal body (src optional)"
     if best.get("seq_exact") is not None:
         return "finish the stored body (size differs)"
     if has_cand:

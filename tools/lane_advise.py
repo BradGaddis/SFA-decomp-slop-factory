@@ -298,6 +298,7 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("savereg"); s.add_argument("unit")
     v = sub.add_parser("variants"); v.add_argument("unit"); v.add_argument("--limit", type=int, default=15)
     w = sub.add_parser("wall"); w.add_argument("unit")
+    w.add_argument("--seq-exact", type=float, default=None)
     sub.add_parser("seed")
     a = ap.parse_args(argv)
     if a.cmd == "savereg":
@@ -305,7 +306,7 @@ def main(argv: list[str]) -> int:
     elif a.cmd == "variants":
         out = variants(a.unit, a.limit)
     elif a.cmd == "wall":
-        out = wall(a.unit)
+        out = wall(a.unit, a.seq_exact)
     else:
         con = connect()
         try:

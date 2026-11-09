@@ -547,3 +547,50 @@ def check_reg_split_accepts_the_flag_before_the_paths():
 
     retail = M.unit_paths("main", "fn_80169B54")["retail"]
     assert R.main(["--dry-run", str(retail), str(retail)]) == 0
+
+
+def check_cache_hit_reports_the_caller_source_path():
+    import shutil
+
+    import handlers.lanes as L
+
+    src = ROOT / "src" / "GF7E01" / "fn_80169B54.c"
+    other = ROOT / "scratch" / "tmp" / "tests" / "cache_copy.c"
+    other.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, other)
+    L.prepare_candidate("main:fn_80169B54", str(src), None, None, "")
+    out = L.prepare_candidate("main:fn_80169B54", str(other), None, None, "")
+    assert out.get("cached") is True, out.get("cached")
+    assert (out.get("cpp_mode") or {}).get("source", "").endswith("cache_copy.c"), out["cpp_mode"]
+
+
+def check_lane_brief_labels_a_stale_best_measurement():
+    import lane_brief
+
+    out = lane_brief.brief("mb05:fn_17_87C", bodies=1)
+    assert "best_measured_stale" in out, out
+    if out.get("stale"):
+        assert any("STALE" in s for s in out.get("next_steps") or []), out["next_steps"]
+
+
+def check_try_body_expands_the_grid_for_a_single_variant():
+    import handlers.prototyping as PT
+
+    out = PT.try_body("main:fn_80169B54",
+                      variants=[{"label": "only", "src": "src/GF7E01/fn_80169B54.c"}],
+                      compilers=["GC/1.3", "GC/2.6"], jobs=2)
+    assert out["trials"] >= 2, out
+    comps = {r.get("compiler") for r in out["results"]}
+    assert {"GC/1.3", "GC/2.6"} <= comps, comps
+
+
+def check_candidate_body_writes_unique_files():
+    import handlers.prototyping as PT
+
+    out_dir = ROOT / "scratch" / "tmp" / "tests" / "cand_many"
+    import shutil
+    shutil.rmtree(out_dir, ignore_errors=True)
+    out = PT.candidate_body("main:fn_801DAABC", limit=3, save_to=str(out_dir))
+    written = out.get("written") or []
+    assert written, out
+    assert len(written) == len(set(written)), written

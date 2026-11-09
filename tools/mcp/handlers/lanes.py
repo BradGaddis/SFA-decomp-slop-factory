@@ -554,6 +554,9 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             if _OC2.fetch(cache_key, obj):
                 meta = cache_hit.get("meta") or {}
                 cpp = dict(meta.get("cpp_mode") or {})
+                # The cached metadata carries the path the body was FIRST measured from;
+                # report the path the caller passed now (same bytes, different file).
+                cpp["source"] = str(src)
                 score = M.score(module, name, obj)
                 M.record(score, "mcp lane cache", "mcp")
                 missing = _linkage_gap(retail, obj)

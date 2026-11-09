@@ -563,8 +563,12 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         return rows
 
     flat: list[dict] = []
+    # With more than one compiler/flag cell, EVERY variant goes through `run` so the grid is
+    # actually expanded. Treating variant 0 as a single "base" made a 10-compiler request run
+    # only comps[0] (a lane saw variants:1, trials:1).
+    multi = len(comps) > 1 or len(fsets) > 1
     # the base row (measured once) is the ledger baseline for fixed/broke
-    if base_res and base_res.get("built"):
+    if base_res and base_res.get("built") and not multi:
         flat.append({"label": base_label,
                      "compiler": base_res["compiler"], "flags": base_res["flags"],
                      "built": True, "pct": base_res["pct"],
@@ -578,7 +582,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         flat.append({"label": base_label, "built": False,
                      "error": (base_res.get("error") or "base variant did not compile")[-500:],
                      "base": True})
-    grid = vp[1:] if base_res and base_res.get("built") else vp
+    grid = vp if multi else (vp[1:] if base_res and base_res.get("built") else vp)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 16))) as pool:
         for res in pool.map(run, grid):
             flat.extend(res if isinstance(res, list) else [res])
@@ -760,7 +764,10 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
                 written.append(str(target))
             else:
                 target.mkdir(parents=True, exist_ok=True)
-                name = r["unit"].replace(":", "_") + (r.get("suffix") or ".c")
+                # Include the sha1: with `limit` bodies the unit-only name overwrote the
+                # same file each time, leaving only the last one.
+                name = (r["unit"].replace(":", "_") + "_" + (r.get("sha1") or "")[:8]
+                        + (r.get("suffix") or ".c"))
                 (target / name).write_text(r["src"])
                 written.append(str(target / name))
     result = {"unit": unit, "count": len(out), "candidates": out}

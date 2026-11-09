@@ -773,6 +773,11 @@ def unit_frame(unit: str, source: str | None = None, compiler: str | None = None
         elif a["stores"] != b["stores"] or a["loads"] != b["loads"]:
             align.append({"off": f"{off:#x}", "status": "differs",
                           "retail": a, "candidate": b})
+    if not post:
+        out["registered_post"] = True
+        out["post_note"] = ("no post was passed, so the unit's REGISTERED chain ran; a winning "
+                            "chain from a lane (e.g. ending in reg_split) must be passed "
+                            "explicitly")
     out["alignment"] = align
     if out["retail"]["frame_size"] != cmap["frame_size"]:
         out["frame_delta"] = {"retail": out["retail"]["frame_size"],

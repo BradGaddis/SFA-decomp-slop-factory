@@ -83,6 +83,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
                      "(chains now skip a no-op fixer)")
     elif nxt.startswith("cold"):
         steps.append("cold lift: use lift_context for arities and unit_frame for the slots")
+    if info.get("stale"):
+        steps.insert(0, "the indexed best_measured is STALE: re-measure the body below under "
+                        "the registered recipe before trusting the headline tuple")
     if dead.get("compilers_untried"):
         steps.append("untried compilers: " + ", ".join(dead["compilers_untried"][:4]))
     if not steps:
@@ -94,8 +97,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "text_size_unit": "bytes",
         "wall": info.get("wall"),
         "recipe": recipe,
-        "best_measured": ({**(info.get("best_measured_recipe") or {}), "size_unit": "words"}
-                          if info.get("best_measured_recipe") else None),
+        "best_measured": (None if info.get("stale") else
+                          ({**(info.get("best_measured_recipe") or {}),
+                            "size_unit": "words"}
+                           if info.get("best_measured_recipe") else None)),
+        "stale_best_measured": (info.get("best_measured_recipe")
+                                if info.get("stale") else None),
         "next_action": nxt,
         "next_steps": steps[:4],
         "bodies": materialised,
@@ -114,6 +121,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "twins": info.get("twins", []),
         "transplant": info.get("transplant"),
         "stale": info.get("stale"),
+        "best_measured_stale": bool(info.get("stale")),
         "stale_reason": info.get("stale_reason"),
     }
 

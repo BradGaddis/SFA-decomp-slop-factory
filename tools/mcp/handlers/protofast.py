@@ -930,7 +930,11 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     result["skipped_fixers"] = [s["fixer"] for s in result["steps"] if s.get("skipped")]
     result["failed_fixers"] = [s["fixer"] for s in result["steps"]
                                if s.get("rc") not in (0, None) and not s.get("skipped")]
-    result["chain_changed_pct"] = (result.get("before_pct") != result.get("after_pct"))
+    # Positional pct can stay identical (or move the wrong way) while the chain applies; the
+    # applied-step list and the aligned seq are the honest change signals.
+    result["chain_changed_pct"] = bool(
+        result.get("before_pct") != result.get("after_pct")
+        or result.get("applied_fixers"))
     result["all_skipped"] = bool(result["skipped_fixers"] and not result["applied_fixers"]
                                  and not result["failed_fixers"])
     # `before_pct`/`after_pct` are POSITIONAL percentages, which fall when a correction
@@ -1300,7 +1304,9 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         # post_step reports a no-op refusal as "skipped"; it exits 0 so the chain continues.
         # Without recording that, `post_ok: true` with an unchanged pct read as "the fixer ran
         # and did nothing useful" - a lane could not tell a refusal from a successful no-op.
-        skipped = bool(fixer) and f"post_step: {fixer} skipped" in text
+        skipped = bool(fixer) and (f"post_step: {fixer} skipped" in text
+                                   or f"post_step: {fixer} applied but the object is "
+                                      f"unchanged" in text)
         steps.append({"step": i, "cmd": part[:120], "rc": proc.returncode,
                       "fixer": fixer, "skipped": skipped, "applied": proc.returncode == 0
                       and not skipped,
