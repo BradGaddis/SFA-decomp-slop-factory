@@ -8770,6 +8770,13 @@
   "-sdata2",
   "0"
  ],
+ "fn_11_4C04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_11_80B4": [
   "-O4,p",
   "-sdata",
@@ -11070,6 +11077,9 @@
   "-O4,p"
  ],
  "fn_8017D754": [
+  "-O4,p"
+ ],
+ "fn_8017D7F8": [
   "-O4,p"
  ],
  "fn_8017DB2C": [
@@ -18561,6 +18571,13 @@
  "m8:fn_11_4A0": [
   "-O4,p"
  ],
+ "m8:fn_11_4C04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m8:fn_11_4DA0": [
   "-O4,p",
   "-sdata",
@@ -21106,6 +21123,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_801F1328_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:cbForStateMotorStopped": [
   "-O4,p"
  ],
@@ -21927,6 +21949,9 @@
   "-O4,p"
  ],
  "main:fn_8017D754": [
+  "-O4,p"
+ ],
+ "main:fn_8017D7F8": [
   "-O4,p"
  ],
  "main:fn_8017DB2C": [
@@ -26303,28 +26328,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_801F1328_text": [
-  "-O4,p"
- ],
- "main:fn_8017D7F8": [
-  "-O4,p"
- ],
- "fn_8017D7F8": [
-  "-O4,p"
- ],
- "m8:fn_11_4C04": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_11_4C04": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
