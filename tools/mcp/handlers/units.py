@@ -453,6 +453,11 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     """
     from pathlib import Path as _Path  # noqa: PLC0415
 
+    # unit_diff used `module`/`name` below without ever defining them, so ANY post argument
+    # raised NameError (unit_diff: name 'module' is not defined) - hidden until a bare fixer
+    # name or a wrapped chain reached that path.
+    resolved = paths.resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
     import insn_diff  # noqa: PLC0415 - only needed when a diff is asked for
     if getattr(insn_diff, "Cs", None) is None:
         # The capstone probe is a module-level import cached in sys.modules; if capstone was

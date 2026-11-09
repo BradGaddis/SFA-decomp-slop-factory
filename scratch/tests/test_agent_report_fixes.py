@@ -972,8 +972,13 @@ def check_demand_lists_the_cheapest_near_misses():
     import reuse
 
     out = reuse.demand()
+    assert "near_miss" in out, list(out)
     rows = out.get("near_miss") or []
-    assert rows, "no near-miss rows"
+    if not rows:
+        # Legitimately empty: every small near-miss unit has been closed. The view must
+        # still exist and say what it means.
+        assert "near_miss_means" in out, list(out)
+        return
     sizes = [r["text_size"] for r in rows]
     assert sizes == sorted(sizes), sizes
     assert all((r["seq_exact"] or 0) >= 85 for r in rows), rows
@@ -1089,3 +1094,10 @@ def check_canonical_order_puts_local_sym_alias_last():
     order = PF.CANONICAL_ORDER
     assert order[-1] == "local_sym_alias", order[-3:]
     assert order.index("extab_len") < order.index("local_sym_alias")
+
+
+def check_unit_diff_accepts_a_post_argument():
+    import handlers.units as U
+
+    out = U.unit_diff("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", post="reg_split")
+    assert out.get("built") is True, out.get("error")
