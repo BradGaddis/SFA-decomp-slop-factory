@@ -2264,7 +2264,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "description": "Fixer names; omit it (or pass ['all']) for the canonical chain. An entry may carry the fixer's own flag."
      },
      "compiler": {
       "type": "string"
@@ -2301,8 +2302,7 @@
     },
     "required": [
      "unit",
-     "src",
-     "fixes"
+     "src"
     ],
     "additionalProperties": false
    }
@@ -2594,6 +2594,10 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "renames": {
+      "type": "object",
+      "description": "Private pool symbol renames, e.g. {'@27': 'lbl_11_rodata_B60'}."
      }
     },
     "required": [

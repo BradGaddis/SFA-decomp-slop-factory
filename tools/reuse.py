@@ -589,6 +589,10 @@ def dead_end(unit: str, limit: int = 40) -> dict:
             "compilers_tried": compilers,
             "compilers_installed": installed,
             "compilers_untried": [c for c in (installed or COMPILERS) if c not in compilers],
+            # "untried" means "not tried FOR THIS UNIT", not "not installed"; the two fields
+            # read as contradictory without the note.
+            "compilers_untried_means": ("installed compilers this unit has no measurement "
+                                        "under; not a statement about the toolchain"),
             "compilers_missing_here": [c for c in compilers if installed and c not in installed],
             "flag_sets_tried": sorted({r["flags"] for r in rows if r["flags"]}),
             "post_chains_tried": posts[:8],

@@ -208,12 +208,20 @@ def _measure(unit: str, src: str, compiler: str | None, flags: list[str] | None)
         return {"built": False, "error": (out.get("error") or "")[-800:],
                 "cpp_mode": out.get("cpp_mode") or {}}
     d = ID.diff(Path(out["obj"]), Path(out["retail"]), limit=100000)
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        _m = _BR.metrics(Path(out["obj"]), Path(out["retail"]))
+        seq_exact, folded_exact = _m["seq_exact"], _m["folded_exact"]
+    except Exception:  # noqa: BLE001
+        seq_exact = folded_exact = None
     words = _word_map(d.get("first_differences") or [])
     cpp = out.get("cpp_mode") or {}
     missing = cpp.get("missing_exports") or []
     return {"built": True, "obj": out["obj"], "retail": out["retail"],
             "score": out["score"], "compiler": out["compiler"], "flags": out["flags"],
-            "pct": d["text_pct"], "diff_count": d["difference_count"],
+            "pct": d["text_pct"], "seq_exact": seq_exact, "folded_exact": folded_exact,
+            "pct_means": "positional; seq_exact/folded_exact are the aligned measures",
+            "diff_count": d["difference_count"],
             "words": words, "cpp_mode": cpp,
             "ok": bool(out["score"].get("ok")) and bool(out.get("post_ok", True))
                   and not missing,

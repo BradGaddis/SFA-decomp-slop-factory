@@ -761,3 +761,21 @@ def check_lane_finish_joins_a_bare_unit_with_its_module():
         "unit": "fn_801906C8", "module": "main", "claim": "normalisation probe",
         "evidence": "test", "klass": "general"}], release=False)
     assert out.get("ok") is True, out
+
+
+def check_post_chain_defaults_to_the_canonical_chain():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_801D9EB4",
+                        "scratch/work/w_fixer16/kit/fn_801D9EB4/a075777541.c")
+    assert out.get("fixes"), out.get("log")
+    assert out.get("after_ok") is True, out.get("post_log")
+
+
+def check_permute_measure_reports_aligned_metrics():
+    import handlers.permute as P
+
+    out = P._measure("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", None, None)
+    assert out.get("built") is True, out
+    assert out.get("seq_exact") is not None, out
+    assert "positional" in (out.get("pct_means") or ""), out

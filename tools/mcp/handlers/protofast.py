@@ -880,7 +880,8 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
     return " && ".join(parts)
 
 
-def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = None,
+def post_chain(unit: str, src: str, fixes: list[str] | None = None,
+               compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
                order: str = "canonical", renames: dict[str, str] | None = None,
                diagnose: int = 0, lane: str | None = None) -> dict:
@@ -893,6 +894,10 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
+    # `fixes` omitted (or ["all"]) means the canonical chain: a caller should not have to
+    # hand-maintain the 30+ fixer order.
+    if not fixes or fixes == ["all"]:
+        fixes = list(CANONICAL_ORDER)
     unknown = [f for f in fixes if not f or f.split()[0] not in FIXERS]
     if unknown:
         raise ValueError(f"unknown fixer(s): {unknown}; known: {sorted(FIXERS)}")
