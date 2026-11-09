@@ -27363,5 +27363,19 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801CAF1C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_801CAF1C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
