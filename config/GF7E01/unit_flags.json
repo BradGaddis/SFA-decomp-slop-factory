@@ -26256,5 +26256,19 @@
  "main:auto_fn_80125028_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "m9:fn_12_19B18": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_12_19B18": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
