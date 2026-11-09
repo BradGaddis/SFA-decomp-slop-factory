@@ -26404,5 +26404,11 @@
  ],
  "fn_801DACBC": [
   "-O4,p"
+ ],
+ "main:InitMetroTRK": [
+  "-O4,p"
+ ],
+ "InitMetroTRK": [
+  "-O4,p"
  ]
 }
