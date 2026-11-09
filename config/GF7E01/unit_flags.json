@@ -611,6 +611,9 @@
  "TRKPostInterruptEvent": [
   "-O4,p"
  ],
+ "TRKSwapAndGo": [
+  "-O4,p"
+ ],
  "TRKTargetInterrupt": [
   "-O4,p"
  ],
@@ -20408,6 +20411,9 @@
  "main:TRKLoadContext": [
   "-O4,p"
  ],
+ "main:TRKSwapAndGo": [
+  "-O4,p"
+ ],
  "main:TRKTargetInterrupt": [
   "-O4,p"
  ],
@@ -26954,11 +26960,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:TRKSwapAndGo": [
-  "-O4,p"
- ],
- "TRKSwapAndGo": [
-  "-O4,p"
  ]
 }

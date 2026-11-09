@@ -124,6 +124,7 @@
  "TRKLoadContext": "GC/1.3",
  "TRKNubWelcome": "GC/2.6",
  "TRKPostInterruptEvent": "GC/3.0a3",
+ "TRKSwapAndGo": "GC/2.6",
  "TRKTargetInterrupt": "GC/2.6",
  "TRKTargetSupportRequest": "GC/1.3",
  "TRK_flush_cache": "GC/1.2.5n",
@@ -3298,6 +3299,7 @@
  "main:TRKGetNextEvent": "GC/2.6",
  "main:TRKInterruptHandler": "GC/1.3",
  "main:TRKLoadContext": "GC/1.3",
+ "main:TRKSwapAndGo": "GC/2.6",
  "main:TRKTargetInterrupt": "GC/2.6",
  "main:TRK_main": "GC/1.3",
  "main:UnlockedHandler": "GC/1.2.5n",
@@ -4625,7 +4627,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:TRKSwapAndGo": "GC/2.6",
- "TRKSwapAndGo": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
