@@ -550,8 +550,15 @@ def spell_variants(unit: str, src: str | None = None, text: str | None = None,
     module, name = resolved["module"], resolved["unit"]
     if text is None:
         if not src:
-            raise ValueError("need src or text")
-        text = paths.input_path(src).read_text(errors="replace")
+            # A lane that asks for the variants of a unit it already has a body for should not
+            # have to find the path first; the stored best body is the documented default.
+            import cand_store  # noqa: PLC0415
+            rows = cand_store.get(f"{module}:{name}", limit=1)
+            if not rows:
+                raise ValueError("need src or text (no stored body for this unit)")
+            text = rows[0]["src"]
+        else:
+            text = paths.input_path(src).read_text(errors="replace")
     import handlers.permute as P  # noqa: PLC0415
     enabled = set(knobs or ["spellings", "decl_order", "transforms", "structural",
                             "library"])
@@ -764,7 +771,7 @@ _CLASS_FIXERS = {
 
 def post_plan(unit: str, src: str | None = None, text: str | None = None,
               compiler: str | None = None, flags: list[str] | None = None,
-              diagnose: int = 0) -> dict:
+              diagnose: int = 0, source: str | None = None) -> dict:
     """Recommend a fixer chain from the raw residual and section diff.
 
     Compiles the body with no post, then maps the residual classes to fixers and detects the
@@ -774,6 +781,8 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
+    # Sibling tools spell this `source` (unit_sections, region_diff); accept both here.
+    src = src or source
     probe = probe_body(unit, src=src, text=text, compiler=compiler, flags=flags,
                        use_cache=False, diagnose=diagnose)["results"][0]
     if not probe.get("built"):
@@ -911,10 +920,12 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
         # A fixer may need its own flag (`stw_addr --pre-colour`). Accept "name --flag" as one
         # entry: the MCP surface otherwise could not request it at all.
         tokens = fix.split()
-        name, fix_flags = tokens[0], tokens[1:]
-        script, takes, *extra = FIXERS[name]
+        # NOT `name`: the loop used to rebind the UNIT name to the fixer name, so every
+        # segment after the first targeted build/GF7E01/src/reg_split.o.
+        fixer, fix_flags = tokens[0], tokens[1:]
+        script, takes, *extra = FIXERS[fixer]
         if not (paths.TOOLS / script).is_file():
-            raise ValueError(f"fixer {name} is missing {script}")
+            raise ValueError(f"fixer {fixer} is missing {script}")
         cmd = f"$python tools/{script} {obj}" + (f" {retail}" if takes == "cr" else "")
         if extra:
             cmd += " " + " ".join(extra[0])
@@ -925,7 +936,7 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
         # canonical order), so a unit whose only residual was a register home never reached
         # the fixer that closes it. post_step skips the no-change case and still stops on a
         # partial edit.
-        parts.append(f'$python tools/post_step.py --object {obj} --name {name} -- {cmd}')
+        parts.append(f'$python tools/post_step.py --object {obj} --name {fixer} -- {cmd}')
     return " && ".join(parts)
 
 
@@ -1558,17 +1569,23 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
                               and before_sig != after_sig)
         text = (proc.stdout or "") + (proc.stderr or "")
         tail = text.strip().splitlines()
-        if "no address rewrite was needed" in text or "already reproduces retail" in text:
-            changed_object = False
-            skipped = True
+        # A fixer can print "no address rewrite was needed" and still have changed the object:
+        # addr_form_pre --allow-reorder reports no ADDRESS rewrite when the only work was the
+        # word reorder, and the log text used to force changed_object False on top of a real
+        # 32-point improvement (small3 saw before 68 -> after 100 with changed_fixers []).
+        # The object facts decide `changed_object`; the text only explains a no-op.
+        said_no_op = ("no address rewrite was needed" in text
+                      or "already reproduces retail" in text)
         name_match = re.search(r"--name (\w+)", part)
         fixer = name_match.group(1) if name_match else ""
         # post_step reports a no-op refusal as "skipped"; it exits 0 so the chain continues.
         # Without recording that, `post_ok: true` with an unchanged pct read as "the fixer ran
         # and did nothing useful" - a lane could not tell a refusal from a successful no-op.
-        skipped = bool(fixer) and (f"post_step: {fixer} skipped" in text
-                                   or "no change (the object is unchanged" in text
-                                   or "applied but the object is unchanged" in text)
+        skipped = bool(fixer) and not changed_object and (
+            said_no_op
+            or f"post_step: {fixer} skipped" in text
+            or "no change (the object is unchanged" in text
+            or "applied but the object is unchanged" in text)
         steps.append({"step": i, "cmd": part[:120], "cmd_full": part,
                       "rc": proc.returncode, "fixer": fixer, "name": fixer,
                       "skipped": skipped,

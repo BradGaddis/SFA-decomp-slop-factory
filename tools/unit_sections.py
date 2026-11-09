@@ -249,7 +249,11 @@ def _externs_named_in(source: str) -> set[str]:
     global _NAMED_SYMBOL
     import re as _re
     if _NAMED_SYMBOL is None:
-        _NAMED_SYMBOL = _re.compile(r"\b(?:lbl_|fn_|sub_|gap_|@)\w+\b|\b\w+_arr\b")
+        # `@ha`/`@l`/`@h`/`@sda21` are relocation SUFFIXES written on a reference
+        # (`lbl_x@ha`), not symbols; only the local/auto spellings (`@21`, `@etb_...`) are.
+        _NAMED_SYMBOL = _re.compile(
+            r"\b(?:lbl_|fn_|sub_|gap_)\w+\b|\b\w+_arr\b"
+            r"|@(?!ha\b|l\b|h\b|sda21\b|sda2\b)\w+\b")
     return set(_NAMED_SYMBOL.findall(source or ""))
 
 
@@ -322,9 +326,12 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         module, stem = "main", unit
     retail = M.unit_paths(module, stem)["retail"]
     unlisted = asm_blocks(source, unit)
+    reasons: list[str] = []
     if unlisted:
-        return False, [f"asm block(s) {unlisted} not allow-listed - not installable whatever "
-                       f"the sections say"]
+        # Still measure every section: a lane whose body is exact except for the allow-list
+        # must be able to prove that, otherwise the only way to learn it is to read the tool.
+        reasons.append(f"asm block(s) {unlisted} not allow-listed - not installable whatever "
+                       f"the sections say")
     diff = compare(module, stem, Path(out["obj"]), retail)
     score = out.get("score") or {}
     if score.get("reloc_equal") is False:
@@ -346,11 +353,16 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
                         f"(retail: {want})")
     diff.extend(cross_unit_diff(unit, Path(out["obj"])))
     try:
-        named = _externs_named_in(Path(source).read_text(errors="replace"))
+        src_text = Path(source).read_text(errors="replace")
+        named = _externs_named_in(src_text)
         ctx = _cross_ctx(module)
         defined_here = M.defined_symbols(Path(out["obj"]))
         import re as _re  # noqa: PLC0415
         renamed = {m.group(1) for m in _re.finditer(r"--redefine-sym\s+(\w+)=\w+", post or "")}
+        # A hand-written asm body names its own branch labels (`lbl_loop:`, `lbl_ret:`). They
+        # match the project's `lbl_` spelling but are LOCAL labels in this source, not symbols
+        # the tree must define: two allow-listed asm units were reported uninstallable for it.
+        local_labels = set(_re.findall(r"(?m)^\s*([A-Za-z_]\w*)\s*:", src_text))
         # A lane may name a LOCAL after a project symbol (`lbl_802971A8p` for a pointer into
         # lbl_802971A8). Reporting that as "names X, which nothing defines" is a false
         # positive; if stripping one or two trailing letters yields a declared/split symbol,
@@ -364,13 +376,13 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         unknown = sorted(n for n in named
                          if n not in ctx["declared"] and n not in ctx["split"]
                          and n not in defined_here and n != stem and n not in renamed
-                         and not _alias_of_known(n))
+                         and n not in local_labels and not _alias_of_known(n))
         if unknown:
             diff.append("the source names " + ", ".join(unknown[:4])
                         + ", which nothing in the tree defines")
     except OSError:
         pass
-    return (not diff), diff
+    return (not reasons and not diff), reasons + diff
 
 
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,

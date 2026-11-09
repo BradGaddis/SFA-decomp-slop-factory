@@ -2420,6 +2420,10 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "source": {
+      "type": "string",
+      "description": "alias of src (unit_sections and region_diff spell it this way)"
      }
     },
     "required": [

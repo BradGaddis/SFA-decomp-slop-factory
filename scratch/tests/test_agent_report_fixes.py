@@ -1082,10 +1082,18 @@ def check_post_chain_changed_means_bytes_changed():
 
     out = PF.post_chain("m3:fn_7_9424", "scratch/work/w_mid14/fn_7_9424.c",
                         compiler="GC/1.3.2", flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
-    for step in out.get("steps") or []:
+    steps = out.get("steps") or []
+    # A step post_step itself verified as unchanged must never read as changed.
+    for step in steps:
         tail = step.get("log_tail") or ""
-        if "no address rewrite was needed" in tail or "already reproduces retail" in tail:
+        if "no change (the object is unchanged" in tail:
             assert step.get("changed_object") is False, step
+    # ...but "no address rewrite was needed" is NOT the same fact: addr_form_pre
+    # --allow-reorder says it when the only work was the word reorder, and the object did
+    # change (32 points, 68 -> 100). The signature, not the sentence, decides.
+    reorder = [s for s in steps if "no address rewrite was needed" in (s.get("log_tail") or "")]
+    assert reorder, "fixture no longer exercises the reorder-only addr_form step"
+    assert any(s.get("changed_object") for s in reorder), reorder
 
 
 def check_canonical_order_puts_local_sym_alias_last():
@@ -1610,3 +1618,55 @@ def check_induction_defuse_is_registered_and_matches_the_mb05_fixture():
     assert proc.returncode == 0, proc.stderr
     assert "de-fuse" in proc.stdout, proc.stdout
     assert obj.read_bytes() == before, "--dry-run wrote the object"
+
+
+def check_post_command_keeps_the_unit_stem_in_every_segment():
+    """`post_chain`'s builder rebound the UNIT name to each fixer name.
+
+    A two-fixer call produced a second segment targeting build/GF7E01/src/reg_split.o, so a
+    lane that copied the printed chain measured a nonexistent object.
+    """
+    from handlers import protofast as PF
+
+    cmd = PF._post_command("main", "auto_fn_800EB480_text",
+                           ["dead_branch_insert", "reg_split"])
+    assert "src/reg_split.o" not in cmd and "obj/reg_split.o" not in cmd, cmd
+    # three per segment: the --object path, the fixer's candidate, and its retail object.
+    assert cmd.count("auto_fn_800EB480_text.o") == 6, cmd
+    assert cmd.count("--name dead_branch_insert") == 1, cmd
+    assert cmd.count("--name reg_split") == 1, cmd
+
+
+def check_asm_allow_list_is_read_by_one_rule():
+    """Three readers, three spellings: submit refused a brace block the allow-list allowed.
+
+    `faithful.find_asm` reports a brace block as `<asm{} block>` (that is the key format in
+    config/GF7E01/asm_allowed.json and what install_units matches). integrate.py matched the
+    raw text `asm {` instead, so a curated unit was refused at submit after unit_sections
+    accepted it.
+    """
+    import json
+
+    from faithful import find_asm
+
+    assert find_asm("void f(void){ asm { dcbi p, i } }") == ["<asm{} block>"]
+    assert find_asm("asm void f(void){ nofralloc nop }") == ["f"]
+    allowed = json.loads((ROOT / "config/GF7E01/asm_allowed.json").read_text())
+    for unit, names in (("fn_801B7980", ["<asm{} block>"]),
+                        ("fn_801DF7C8", ["fn_801DF7C8"]),
+                        ("fn_8016EDD4", ["fn_8016EDD4"])):
+        assert allowed.get(unit) == names, (unit, allowed.get(unit))
+    src = (ROOT / "tools/integrate.py").read_text()
+    assert "from faithful import find_asm" in src, "submit grew its own asm reader again"
+
+
+def check_unit_sections_ignores_local_asm_labels():
+    """`lbl_loop:` inside a hand-written asm body is a local label, not a missing symbol."""
+    src = (ROOT / "tools/unit_sections.py").read_text()
+    assert "local_labels" in src and "n not in local_labels" in src, \
+        "the source-symbol scan lost its local-label exclusion"
+    body = (ROOT / "scratch/work/w_tiny2/fn_8016EDD4.c").read_text()
+    import re
+    named = set(re.findall(r"\b(?:lbl_|fn_|sub_|gap_|@)\w+\b", body))
+    labels = set(re.findall(r"(?m)^\s*([A-Za-z_]\w*)\s*:", body))
+    assert "lbl_loop" in named and "lbl_loop" in labels, (named, labels)

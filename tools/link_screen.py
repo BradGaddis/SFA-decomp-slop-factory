@@ -322,6 +322,14 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
             entry = dict(e)
             entry["unit"] = f"{module}:{name}"
             problems = IU.stage([entry], False)
+            # stage() rewrites the registered recipe maps; refresh the stamp so the restore
+            # below recognises OUR write. Comparing the current mtime with the snapshot taken
+            # before the screen skipped every restore (stage always bumps it), so an MCP
+            # image_proof left unit_mw/flags/post drift behind for the life of the server.
+            for cname in conf_files:
+                cpath = conf / cname
+                if cpath.is_file():
+                    conf_stamps[cname] = cpath.stat().st_mtime_ns
             if problems:
                 print(f"  stage: {problems[:1]}", flush=True)
         except Exception as exc:  # noqa: BLE001

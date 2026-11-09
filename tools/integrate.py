@@ -111,7 +111,12 @@ def submit(path: Path, wave: str, lane: str | None = None,
         if not src.is_file() or src.suffix.lower() not in (".c", ".cp", ".cpp", ".cc"):
             continue
         text = src.read_text(errors="replace")
-        blocks = ASM_DEF.findall(text) + ASM_BLOCK.findall(text)
+        # One reader, one rule: `faithful.find_asm` reports a brace block as
+        # `<asm{} block>`, which is the spelling `asm_allowed.json` and install_units use.
+        # The raw regexes here returned the matched text (`asm {`), so an allow-listed
+        # brace block was still refused at submit.
+        from faithful import find_asm  # noqa: PLC0415
+        blocks = find_asm(text)
         if not blocks:
             continue
         unit = e.get("unit", "")

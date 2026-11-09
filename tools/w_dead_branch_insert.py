@@ -19,7 +19,7 @@ as `lfsu` that a later `w_addr_form_fix` supplies) are left alone: only the bran
 inserted here.  It is deliberately narrow:
 
   * every word it inserts is an unconditional branch (`b`), and it inserts all the
-    retail-only branches the alignment leaves unmatched (1..`--max-ins`, default 3),
+    retail-only branches the alignment leaves unmatched (1..`--max-ins`, default 8),
   * an inserted word may not carry a relocation (a new slot cannot inherit one),
   * it writes nothing if it would insert nothing.
 
@@ -68,7 +68,10 @@ def main(argv: list[str]) -> int:
     # refuses; `--no-gate` is for a caller that has its own final proof.
     dry = False
     gate = True
-    max_ins = 3
+    # 3 was an arbitrary bound; the count comes from retail's surplus and the edit is gated on
+    # exact reproduction, so a body needing 4 insertions (main:auto_fn_800D3814_text) must not
+    # be refused on the bound alone.
+    max_ins = 8
     it = iter(argv)
     for a in it:
         if a == "--dry-run":
