@@ -1326,8 +1326,11 @@ def check_unit_score_carries_the_aligned_metrics():
 def check_lane_claim_accepts_a_singular_unit():
     import handlers.protofast as PF
 
+    # This checks the `unit=` (singular) ALIAS, not the five-lane cap: when five real lanes
+    # are live the cap correctly refuses a sixth, and the probe failed for that reason rather
+    # than because the alias was broken. A probe is a deliberate override.
     out = PF.lane_claim(lane="test_probe_singular", unit="main:fn_80169B54",
-                        ttl_minutes=0.01)
+                        ttl_minutes=0.01, force=True)
     got = out.get("granted") or []
     assert "main:fn_80169B54" in got, out
     # release what the probe took
