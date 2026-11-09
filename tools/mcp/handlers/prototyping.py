@@ -1178,7 +1178,9 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
     import insn_diff as ID  # noqa: PLC0415
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
-        return {"built": False, "error": (out.get("error") or "")[-1200:]}
+        # Keep the response shape on failure: callers read `rows` unconditionally and a
+        # missing key reads as a tool crash rather than `built: false`.
+        return {"built": False, "rows": [], "error": (out.get("error") or "")[-1200:]}
     ia = ID.instructions(Path(out["obj"]))
     ib = ID.instructions(Path(out["retail"]))
     # Accept "0x70" as well as 112: a caller passing a hex string crashed or, worse, a str

@@ -50,7 +50,8 @@ def _sources(args) -> list[str]:
     for d in args.dir or []:
         base = Path(d)
         if not base.is_dir():
-            raise ValueError(f"--dir is not a directory: {d}")
+            raise ValueError(f"--dir is not a directory: {d} (to name individual bodies use "
+                             f"src=, which takes file paths)")
         out.extend(str(p) for p in sorted(base.glob("*.c")) + sorted(base.glob("*.cp")))
     if not out:
         raise ValueError("nothing to sweep: pass --src and/or --dir")

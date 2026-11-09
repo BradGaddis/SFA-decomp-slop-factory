@@ -957,6 +957,27 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
         if row is None or row[0] != "matched" or not present:
             lost.append(f"{key} (status={row[0] if row else 'missing'}, "
                         f"source={'yes' if present else 'MISSING'})")
+    # A drain must never delete a COMMITTED source. Five installed units (fn_801DF7C8,
+    # fn_801753A0, fn_8019EA08, fn_801A56F0, mbg2:fn_21_7E80) lost their sources to a
+    # sweep/unstage path just after their install commits; the next db sync read them as
+    # unmatched and the board quietly dropped them. Restore anything tracked-but-deleted and
+    # say so at the drain, where it can still be explained.
+    try:
+        st = subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=120).stdout
+        gone = [line[3:].strip() for line in st.splitlines()
+                if line[:2].strip() == "D" and line[3:].strip()]
+        if gone:
+            subprocess.run(["git", "checkout", "--", *gone], cwd=ROOT, check=False,
+                           capture_output=True, text=True, timeout=120)
+            message = ("SOURCES-RESTORED: the drain deleted committed source(s) - restored: "
+                       + ", ".join(gone[:8]) + (f" (+{len(gone) - 8} more)"
+                                                if len(gone) > 8 else ""))
+            logs.append(message)
+            LOG.write_text("\n".join(logs) + "\n")
+            print(message, file=sys.stderr, flush=True)
+    except (OSError, subprocess.SubprocessError):
+        pass
     if lost:
         message = ("ROLLBACK-DETECTED: the drain reported these units installed but they are "
                    "not matched in the tree afterwards: " + "; ".join(lost[:6]))

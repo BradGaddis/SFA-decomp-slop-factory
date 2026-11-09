@@ -1697,3 +1697,29 @@ def check_build_lock_is_not_stolen_from_a_server_hosted_screen():
         assert LS._honor_lock_holder(2 ** 22 + 12345, path) is False, "dead pid honored"
     finally:
         path.unlink(missing_ok=True)
+
+
+def check_stale_source_sweep_fails_closed():
+    """A failed `git ls-files` made the sweep treat every source as an untracked leftover.
+
+    Five installed units lost their committed sources that way in one drain. If the tracked
+    set cannot be established, the sweep must delete nothing.
+    """
+    import subprocess as _sp
+
+    import install_units as IU
+
+    class _BrokenSubprocess:
+        SubprocessError = _sp.SubprocessError
+        TimeoutExpired = _sp.TimeoutExpired
+
+        @staticmethod
+        def run(*a, **k):
+            raise _sp.TimeoutExpired("git", 1)
+
+    real = IU.subprocess
+    try:
+        IU.subprocess = _BrokenSubprocess
+        assert IU.sweep_stale_sources([]) == 0
+    finally:
+        IU.subprocess = real

@@ -839,12 +839,30 @@ def sweep_stale_sources(units: list[dict]) -> int:
     # them, and the hash gate went red for reasons no unit could explain. A tracked file is
     # the tree's own record of an install; only untracked leftovers are swept.
     tracked: set[str] = set()
+    trusted = False
     try:
-        out = subprocess.run(["git", "ls-files", "src"], cwd=ROOT, capture_output=True,
-                             text=True, timeout=120).stdout
-        tracked = {line.strip() for line in out.splitlines() if line.strip()}
+        proc = subprocess.run(["git", "ls-files", "src"], cwd=ROOT, capture_output=True,
+                              text=True, timeout=120)
+        if proc.returncode == 0:
+            tracked = {line.strip() for line in proc.stdout.splitlines() if line.strip()}
+            trusted = True
     except (OSError, subprocess.SubprocessError):
-        tracked = set()
+        trusted = False
+    if not trusted:
+        # FAIL CLOSED. When the tracked set cannot be established the sweep used to treat
+        # every source as an untracked leftover: five installed units (fn_801DF7C8,
+        # fn_801753A0, fn_8019EA08, fn_801A56F0, mbg2:fn_21_7E80) lost their committed
+        # sources in one run and the next db sync read them as unmatched. A stale source is
+        # a build nuisance; deleting committed work is unrecoverable, so do nothing here.
+        print("  sweep skipped: git ls-files src failed, refusing to delete anything",
+              flush=True)
+        return 0
+    if not tracked and any(src_root.glob("*")):
+        # Same rule from the other side: an empty tracked set in a repo that obviously has
+        # sources means the git answer is wrong, not that nothing is committed.
+        print("  sweep skipped: git reported no tracked sources under src/, refusing to delete",
+              flush=True)
+        return 0
     removed = 0
     kept_tracked = 0
 
