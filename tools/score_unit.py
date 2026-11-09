@@ -101,7 +101,21 @@ def main(argv: list[str]) -> int:
     results = []
     for src in sources:
         obj = OUT / f"{stem}_{src.stem}_{args.compiler.replace('/', '_')}.o"
-        ok, log = M.build(src, obj, args.compiler, flags)
+        # The suffix is the only thing that selects -lang=c vs c++ (match.build). A C++ body
+        # saved as .c failed here with an `extern "C"` C syntax error while the same text
+        # built through `experiment` (which stages a .cp copy) - lane61 had to rename by hand.
+        effective = src
+        if src.suffix.lower() == ".c":
+            try:
+                sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp"))
+                from handlers.lanes import _looks_cpp  # noqa: PLC0415
+                text = src.read_text(errors="replace")
+                if _looks_cpp(text):
+                    effective = OUT / f"{src.stem}.cp"
+                    effective.write_text(text)
+            except Exception:  # noqa: BLE001 - detection must never stop a score
+                effective = src
+        ok, log = M.build(effective, obj, args.compiler, flags)
         if not ok:
             # The last line is often "User break, cancelled" - the useful diagnostic is the
             # last line that actually names an error (lane46 saw a bare COMPILE-FAIL).

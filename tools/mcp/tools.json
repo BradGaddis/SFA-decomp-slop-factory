@@ -1322,6 +1322,10 @@
        "type": "string"
       },
       "description": "alias of argv"
+     },
+     "command": {
+      "type": "string",
+      "description": "the subcommand as a string, e.g. 'elf disasm'; its words are prepended to argv/args"
      }
     },
     "required": [],
