@@ -234,8 +234,23 @@ def unit_build_flags(unit: str) -> dict:
     marker = f"build build/GF7E01/{sub}/{name}.o: mwcc "
     start = text.find(marker)
     if start < 0:
-        return {"unit": name, "module": module, "found": False,
-                "reason": "no compile rule: the unit has no source"}
+        # A unit with no compile rule is the normal case for a lane: it is about to install
+        # one. The build will then use the REGISTERED recipe, so answer with that instead of
+        # a dead end - a manifest has to name compiler/flags, and naming them wrongly replaces
+        # the recipe the project intends.
+        try:
+            import handlers.lanes as _L  # noqa: PLC0415
+            comp, fl = _L.resolve_recipe(module, name, None, None)
+            _, _, posts = _L._conf()
+            post = posts.get(f"{module}:{name}") or posts.get(name) or ""
+            return {"unit": name, "module": module, "found": False, "installed": False,
+                    "reason": "no compile rule yet (unit not installed); the build will use "
+                              "the registered recipe",
+                    "compiler": comp, "flags": fl, "post": post,
+                    "would_use": {"compiler": comp, "flags": fl, "post": post}}
+        except Exception:  # noqa: BLE001 - the ninja answer is the primary one
+            return {"unit": name, "module": module, "found": False,
+                    "reason": "no compile rule: the unit has no source"}
     # A rule block ends at the first blank line; its variables are "  name = value" with Ninja's
     # trailing-$ line continuation.
     block = text[start:text.find("\n\n", start)].splitlines()

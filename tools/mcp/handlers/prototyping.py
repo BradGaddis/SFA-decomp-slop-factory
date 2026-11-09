@@ -619,8 +619,8 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
     `cand_store` saves every scored body under `w_cand_src` (content-addressed), but the only
     access was a CLI. A lane that inherited "shape 95.8, one word" had to re-derive the body
     from the disassembly. This returns the stored text with its recipe and score; pointing
-    `save_to` at a directory also writes `<unit>.<suffix>` there so it can be measured or
-    submitted directly.
+    `save_to` at a directory writes `<unit>.<suffix>` there; a path that ends in a source
+    suffix is treated as the output file itself, so it can be measured or submitted directly.
     """
     import cand_store  # noqa: PLC0415
     import sqlite3  # noqa: PLC0415
@@ -656,13 +656,21 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
                             if measure else None)}
         out.append(row)
         if save_to:
-            d = Path(save_to)
-            if not d.is_absolute():
-                d = paths.ROOT / d
-            d.mkdir(parents=True, exist_ok=True)
-            name = r["unit"].replace(":", "_") + (r.get("suffix") or ".c")
-            (d / name).write_text(r["src"])
-            written.append(str(d / name))
+            # `save_to` accepts a directory OR a file. It only documented a directory, so a
+            # lane that named the output file got a DIRECTORY called `main__fn_X.c/` with a
+            # differently named source inside it. A path with a source suffix is the file.
+            target = Path(save_to)
+            if not target.is_absolute():
+                target = paths.ROOT / target
+            if target.suffix.lower() in (".c", ".cp", ".cpp", ".cc"):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(r["src"])
+                written.append(str(target))
+            else:
+                target.mkdir(parents=True, exist_ok=True)
+                name = r["unit"].replace(":", "_") + (r.get("suffix") or ".c")
+                (target / name).write_text(r["src"])
+                written.append(str(target / name))
     result = {"unit": unit, "count": len(out), "candidates": out}
     if written:
         result["written"] = written

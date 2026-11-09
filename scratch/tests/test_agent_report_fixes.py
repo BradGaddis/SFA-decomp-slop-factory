@@ -189,3 +189,71 @@ def check_close_kit_measures_the_recipe_it_prints():
     assert measured, out.get("measured")
     assert measured.get("compiler") == printed.get("compiler"), (measured, printed)
     assert list(measured.get("flags") or []) == list(printed.get("flags") or []), (measured, printed)
+
+
+def check_post_chain_reports_skipped_fixers():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_801D9EB4",
+                        "scratch/work/w_fixer16/kit/fn_801D9EB4/a075777541.c",
+                        ["reg_split", "slot_perm"], order="canonical")
+    assert out.get("after_pct") == 100.0, out.get("post_log")
+    assert "reg_split" in (out.get("applied_fixers") or []), out.get("applied_fixers")
+    assert "slot_perm" in (out.get("skipped_fixers") or []), out.get("skipped_fixers")
+
+
+def check_reuse_unit_reports_open_twins_and_staleness_fields():
+    import reuse
+
+    out = reuse.unit("mbg1:fn_20_8340")
+    assert out["evidence"]["twin_members"] >= 2, out["evidence"]
+    reason = (out["transplant"] or {}).get("reason") or ""
+    assert "open twin" in reason, reason
+    assert out.get("best_measured_recipe") is not None
+
+
+def check_unit_build_flags_answers_for_an_uninstalled_unit():
+    import handlers.units as U
+
+    out = U.unit_build_flags("m9:fn_12_1FAD8")
+    assert out.get("would_use"), out
+    assert out["would_use"].get("compiler"), out
+
+
+def check_candidate_body_save_to_accepts_a_file():
+    import handlers.prototyping as PT
+
+    target = ROOT / "scratch" / "tmp" / "tests" / "cand_body" / "one.c"
+    target.unlink(missing_ok=True)
+    out = PT.candidate_body("main:fn_801DAABC", limit=1, save_to=str(target))
+    assert target.is_file(), out.get("written")
+    assert str(target) in (out.get("written") or [])
+
+
+def check_probe_body_variants_carry_size():
+    import handlers.protofast as PF
+
+    out = PF.probe_body("main:fn_80169B54", variants=[
+        {"label": "a", "src": "src/GF7E01/fn_80169B54.c"},
+        {"label": "b", "src": "src/GF7E01/fn_80169B54.c", "flags": ["-O4,s"]}], jobs=2)
+    for row in out["results"]:
+        assert row.get("size"), row
+        assert "cand" in row["size"] and "retail" in row["size"], row
+
+
+def check_dead_end_lists_installed_compilers():
+    import reuse
+
+    out = reuse.dead_end("m9:fn_12_1FAD8", limit=2)
+    assert out["compilers_installed"], out
+    assert "GC/1.3.2" in out["compilers_installed"]
+
+
+def check_reuse_unit_verify_reproduces_the_indexed_score():
+    import reuse
+
+    out = reuse.unit("m9:fn_12_1FAD8", verify=True)
+    verified = out.get("verified") or {}
+    assert verified.get("checked"), verified
+    assert verified.get("built"), verified
+    assert verified.get("matches_index") is True, verified

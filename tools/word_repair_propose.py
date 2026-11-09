@@ -226,16 +226,27 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
             else:
                 row["class"] = "del_word"
                 row["fixer"] = "del_word"
-                row["why"] = "candidate-only word inside an unaligned region"
+                row["cascade"] = True
+                row["why"] = ("candidate-only word inside a relocated block: a cascade "
+                              "artefact unless the residual really deletes a word")
             bad.append(row)
         for k in range(j1 + paired, j2):
             row = _classify(i2, cw, rw, i2, k)
             row["class"] = "del_word"
             row["fixer"] = "del_word"
-            row["why"] = "retail-only word inside an unaligned region"
+            row["cascade"] = True
+            row["why"] = ("retail-only word inside a relocated block: a cascade artefact "
+                          "unless the residual really inserts a word")
             bad.append(row)
     counts = collections.Counter(r["class"] for r in bad)
-    fixable = collections.Counter(r["fixer"] for r in bad if r.get("fixer"))
+    # Split the fixer census. `del_word: 449` on a rotated body looked like 449 deletable
+    # words; they were unpaired leftovers of sequence alignment, and the actual close was
+    # reg_split. A fixer is "direct" only when the class names it; a cascade row is a
+    # consequence of a relocated block and must not read as a repair budget.
+    fixable = collections.Counter(r["fixer"] for r in bad
+                                  if r.get("fixer") and not r.get("cascade"))
+    cascade = collections.Counter(r["fixer"] for r in bad
+                                  if r.get("fixer") and r.get("cascade"))
     if diagnose > 0 and unit:
         # The same per-word DB recalls probe_body can attach: wall-atlas note, phantom
         # arguments, saved-register pops, past attempts, findings, live claims.
@@ -252,6 +263,10 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
             pass
     return {"built": True, "unit": unit, "size": {"cand": len(cw), "retail": len(rw)},
             "diff_words": len(bad), "classes": dict(counts), "fixers": dict(fixable),
+            "fixers_cascade": dict(cascade),
+            "note": ("fixers are direct repairs (the class names the fixer); "
+                     "fixers_cascade counts words unpaired by a relocated block - an "
+                     "alignment artefact unless the residual truly inserts/deletes"),
             "proposals": bad[:limit]}
 
 

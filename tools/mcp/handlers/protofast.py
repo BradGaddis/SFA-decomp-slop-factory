@@ -237,7 +237,8 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         return hit
     out = L.prepare_candidate(unit, str(path), comp, fl, po or "")
     if not out.get("built"):
-        return {"label": label, "built": False, "error": (out.get("error") or "")[-600:]}
+        return {"label": label, "built": False, "compiler": comp, "flags": fl, "post": po,
+                "src": str(path), "error": (out.get("error") or "")[-600:]}
     obj, retail = Path(out["obj"]), Path(out["retail"])
     res = _residual(obj, retail)
     # Symbol-table equality is a CODE-unit check. A data unit's split object carries dtk's
@@ -247,8 +248,17 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     sym = L.symtab_diff(obj, retail) if is_code else {"equal": None}
     cpp = out.get("cpp_mode") or {}
     score = out.get("score") or {}
+    cw = (M.section_bytes(obj) or {}).get(".text", b"")
+    rw = (M.section_bytes(retail) or {}).get(".text", b"")
     row = {
         "label": label, "built": True, "pct": score.get("pct"),
+        # Same size fields a single probe's consumers expect; the variants path used to omit
+        # them, so a lane could not tell "size-equal, one word off" from "wrong length".
+        "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
+                 "equal": len(cw) == len(rw)},
+        "size_cand": len(cw) // 4, "size_retail": len(rw) // 4,
+        "compiler": comp, "flags": fl, "post": po,
+        "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
         "reloc_equal": score.get("reloc_equal"),
         "sections_match": all(vv == "ok" for k2, vv in
                               (score.get("sections") or {}).items()
@@ -305,12 +315,26 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
         labled.append(v)
     if jobs > 1 and len(labled) > 1:
         import concurrent.futures  # noqa: PLC0415
+        def _safe(v):
+            try:
+                return _probe_one(unit, module, name, v, defaults, use_cache)
+            except Exception as exc:  # noqa: BLE001 - one bad variant must not hide the rest
+                return {"label": v.get("label"), "built": False,
+                        "error": f"{type(exc).__name__}: {exc}"}
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(jobs, 16)) as pool:
-            results = list(pool.map(
-                lambda v: _probe_one(unit, module, name, v, defaults, use_cache), labled))
+            results = list(pool.map(_safe, labled))
     else:
-        results = [_probe_one(unit, module, name, v, defaults, use_cache) for v in labled]
-    out = {"unit": unit, "count": len(results), "results": results}
+        results = []
+        for v in labled:
+            try:
+                results.append(_probe_one(unit, module, name, v, defaults, use_cache))
+            except Exception as exc:  # noqa: BLE001
+                results.append({"label": v.get("label"), "built": False,
+                                "error": f"{type(exc).__name__}: {exc}"})
+    out = {"unit": unit, "count": len(results), "results": results,
+           "taxonomy": "probe_body: body/encoding/fold/register/operand "
+                       "(diff_report uses word-level classes: "
+                       "extra-word/missing-word/semantic/displacement/register-home)"}
     if compiler is None and flags is None:
         note = _recipe_warning(module, name, *L.resolve_recipe(module, name, None, None))
         if note:
@@ -824,6 +848,12 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
         result["steps"] = _post_steps(module, name, src, compiler, flags, command)
     except Exception as exc:  # noqa: BLE001 - attribution must not break the chain result
         result["steps_error"] = f"{type(exc).__name__}: {exc}"
+    result["applied_fixers"] = [s["fixer"] for s in result["steps"]
+                                if s.get("applied") and s.get("fixer")]
+    result["skipped_fixers"] = [s["fixer"] for s in result["steps"] if s.get("skipped")]
+    result["failed_fixers"] = [s["fixer"] for s in result["steps"]
+                               if s.get("rc") not in (0, None) and not s.get("skipped")]
+    result["chain_changed_pct"] = (result.get("before_pct") != result.get("after_pct"))
     if after.get("built"):
         try:
             body_text = Path(paths.input_path(src)).read_text(errors="replace")
@@ -1113,6 +1143,12 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
         "residues": (res.get("residues") or [])[:limit],
         "proposal_classes": proposals.get("classes"),
         "proposal_fixers": proposals.get("fixers"),
+        "proposal_fixers_cascade": proposals.get("fixers_cascade"),
+        "proposal_note": proposals.get("note"),
+        # Two tools classify the same body with different vocabularies. Say which one this is,
+        # so "residual class" is never ambiguous: diff_report uses word-level classes,
+        # probe_body uses the body/encoding/fold/register/operand classes.
+        "taxonomy": "diff_report: extra-word/missing-word/semantic/displacement/register-home",
         "proposals": (proposals.get("proposals") or [])[:limit],
         "guesses_caveat": __import__("handlers.diagnose", fromlist=["GUESS_CAVEAT"]).GUESS_CAVEAT,
         **({"recipe_warning": recipe_note} if recipe_note else {}),
@@ -1150,8 +1186,17 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
                    .replace(f"{base}/{name}.o", str(cand))
                    .replace(f"{obj_base}/{name}.o", str(retail)))
         proc = subprocess.run(cmd, shell=True, cwd=paths.ROOT, capture_output=True, text=True)
-        tail = ((proc.stdout or "") + (proc.stderr or "")).strip().splitlines()
+        text = (proc.stdout or "") + (proc.stderr or "")
+        tail = text.strip().splitlines()
+        name_match = re.search(r"--name (\w+)", part)
+        fixer = name_match.group(1) if name_match else ""
+        # post_step reports a no-op refusal as "skipped"; it exits 0 so the chain continues.
+        # Without recording that, `post_ok: true` with an unchanged pct read as "the fixer ran
+        # and did nothing useful" - a lane could not tell a refusal from a successful no-op.
+        skipped = bool(fixer) and f"post_step: {fixer} skipped" in text
         steps.append({"step": i, "cmd": part[:120], "rc": proc.returncode,
+                      "fixer": fixer, "skipped": skipped, "applied": proc.returncode == 0
+                      and not skipped,
                       "log_tail": tail[-1][:300] if tail else ""})
         if proc.returncode != 0:
             break  # `&&` chain semantics: later steps never ran

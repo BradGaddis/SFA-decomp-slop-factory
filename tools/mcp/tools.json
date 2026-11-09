@@ -1187,7 +1187,7 @@
    "impl": "handlers.dtk:dtk_run",
    "side_effect": "read",
    "timeout_s": 620,
-   "description": "A read-only dtk invocation, allow-listed by subcommand: demangle; dwarf dump; elf info|disasm|sigs; map entries|symbol. Everything else in dtk writes files - including `dol split` and `rel split`, which belong to install_units.py's gate - and is refused with the allowed list. Arguments naming files must resolve inside the project or a declared wave exchange directory.",
+   "description": "A read-only dtk invocation, allow-listed by subcommand: demangle; dwarf dump; elf info|disasm|sigs; map entries|symbol. `elf disasm` and `elf sigs` take an OUTPUT path as the final positional (e.g. ['elf','disasm','build/GF7E01/obj/x.o','/tmp/opencode/x.s']) - dtk reports 'Required positional arguments not provided: out' without it; the output must resolve inside the project or a declared exchange dir. Everything else in dtk writes files - including `dol split` and `rel split`, which belong to install_units.py's gate - and is refused with the allowed list.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1196,7 +1196,7 @@
       "items": {
        "type": "string"
       },
-      "description": "Full argument vector after the binary, e.g. ['elf', 'info', 'build/GF7E01/obj/foo.o']."
+      "description": "Full argument vector after the binary, e.g. ['elf','info','build/GF7E01/obj/foo.o'] or ['elf','disasm','build/GF7E01/obj/foo.o','/tmp/opencode/foo.s'] (disasm/sigs need the trailing output path)."
      },
      "timeout_s": {
       "type": "number",
@@ -3249,7 +3249,7 @@
    "impl": "handlers.reuse:reuse_unit",
    "side_effect": "read",
    "timeout_s": 120,
-   "description": "Everything the project already knows about one unit, joined correctly: findings, measured bodies, twin members, sibling windows, TU peers, shape peers, and transplant candidates. The join keys differ per table (finding_unit is (module,name), body_measure is 'module:name', attempt is a bare name); this is the one call that gets them right.",
+   "description": "Everything the project already knows about one unit, joined correctly: findings, measured bodies, twin members, sibling windows, TU peers, shape peers, transplant candidates, the recipe/age behind the indexed score, and open twins that a transplant would cover once one member is solved. verify=true re-measures the indexed best body under its own recipe so a stale score is visible.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3261,6 +3261,10 @@
       "type": "integer",
       "description": "Rows per evidence list (default 8).",
       "minimum": 1
+     },
+     "verify": {
+      "type": "boolean",
+      "description": "Re-measure the indexed best body under its own recipe and report whether the indexed score still holds (default false; compiles once)."
      }
     },
     "required": [

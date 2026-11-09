@@ -59,7 +59,7 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS reuse_index (
     twin_cluster TEXT, twin_n INTEGER, twin_matched INTEGER, twin_partner TEXT,
     sib_cluster TEXT, sib_redundant INTEGER, n_sib_peers INTEGER,
     tu_cluster TEXT, tu_n INTEGER, shape_hash TEXT, n_shape_peers INTEGER,
-    has_cand INTEGER, next_action TEXT, ts REAL)"""
+    has_cand INTEGER, next_action TEXT, best_ts REAL, ts REAL)"""
 
 FIXER_SCRIPTS = {
     "w_mr_addi_fix.py": "mr_addi", "w_cmp_zero_fix.py": "cmp_zero",
@@ -125,6 +125,13 @@ def _ensure_index(con: sqlite3.Connection) -> None:
     con.execute(SCHEMA)
 
 
+def _recreate_index(con: sqlite3.Connection) -> None:
+    # The schema gains columns as lanes report staleness; CREATE IF NOT EXISTS would leave an
+    # old table in place and every INSERT would fail on the new arity.
+    con.execute("DROP TABLE IF EXISTS reuse_index")
+    con.execute(SCHEMA)
+
+
 def _json_list(value) -> list:
     try:
         data = json.loads(value or "[]")
@@ -161,7 +168,7 @@ def build(limit: int = 0) -> dict:
     """Rewrite `reuse_index`. Idempotent; the table is the join, not a copy of the evidence."""
     con = connect()
     try:
-        _ensure_index(con)
+        _recreate_index(con)
         frames = _frames(con)
         tus = _tu_map(con)
         units = [dict(r) for r in con.execute(
@@ -243,10 +250,10 @@ def build(limit: int = 0) -> dict:
                 sib.get("redundant"), max(0, len(sib.get("peers") or [])) - 1,
                 tu[0] if tu else None, len(tu[1]) if tu else 0,
                 shape, peers.get(shape, 0) if shape else 0,
-                cands.get(key, 0), action, now))
+                cands.get(key, 0), action, b.get("ts"), now))
         con.execute("DELETE FROM reuse_index")
         con.executemany(
-            "INSERT INTO reuse_index VALUES (" + ",".join("?" * 27) + ")", rows)
+            "INSERT INTO reuse_index VALUES (" + ",".join("?" * 28) + ")", rows)
         con.commit()
         summary = {
             "units": len(rows),
@@ -332,7 +339,7 @@ def _next_action(status: str, partner: str | None, has_sib: bool, best: dict,
 
 # ------------------------------------------------------------------ one unit
 
-def unit(unit: str, limit: int = 8) -> dict:
+def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
     """Everything the project already knows that bears on this unit, in one answer."""
     module, name = _split(unit)
     key = unit_key(module, name)
@@ -361,8 +368,8 @@ def unit(unit: str, limit: int = 8) -> dict:
             "WHERE (module=? AND unit=?) OR unit=? ORDER BY ts DESC LIMIT ?",
             (module, name, key, limit))]
         bodies = [dict(r) for r in con.execute(
-            "SELECT compiler, flags, post, pct, size_cand, size_retail, size_equal, seq_exact, "
-            "folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
+            "SELECT sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal, "
+            "seq_exact, folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
             "ORDER BY size_equal DESC, seq_exact DESC, pct DESC LIMIT ?", (key, limit))]
         twins = [dict(r) for r in con.execute(
             "SELECT unit, status, text_size FROM twin_cluster WHERE cluster=?",
@@ -394,10 +401,31 @@ def unit(unit: str, limit: int = 8) -> dict:
                     "LIMIT ?", (base["shape_hash"], key, limit)):
                 shape_peers.append(dict(r))
         transplant = _transplant_options(con, key)
+        newest = con.execute("SELECT seq_exact, ts FROM body_measure WHERE unit=? "
+                             "ORDER BY ts DESC LIMIT 1", (key,)).fetchone()
+        stale = False
+        stale_reason = ""
+        if (newest and base.get("best_ts")
+                and newest["ts"] > base["best_ts"] + 60
+                and (newest["seq_exact"] if newest["seq_exact"] is not None else -1)
+                < (base.get("seq_exact") if base.get("seq_exact") is not None else -1) - 10):
+            stale = True
+            stale_reason = (f"the newest measurement ({newest['seq_exact']:.2f}% at "
+                            f"{newest['ts']:.0f}) is worse than the indexed best "
+                            f"({base.get('seq_exact')}% at {base.get('best_ts'):.0f}); the "
+                            f"indexed body/recipe no longer reproduces that score")
         action = base.get("next_action")
         out = {
             "unit": key, "status": base.get("status"), "text_size": base.get("text_size"),
             "wall": base.get("wall"), "next": action,
+            "best_measured_recipe": ({
+                "sha1": (bodies[0].get("sha1") if bodies else None),
+                "compiler": (bodies[0].get("compiler") if bodies else None),
+                "flags": (bodies[0].get("flags") if bodies else None),
+                "post": (bodies[0].get("post") if bodies else None),
+                "seq_exact": base.get("seq_exact"),
+                "ts": base.get("best_ts"),
+            } if bodies or base.get("best_ts") else None),
             "evidence": {
                 "findings": len(findings), "bodies": base.get("n_bodies"),
                 "candidate_sources": base.get("has_cand") or 0,
@@ -409,10 +437,54 @@ def unit(unit: str, limit: int = 8) -> dict:
             "findings": findings, "bodies": bodies, "twins": twins, "sibs": sibs,
             "tu_peers": tu_peers, "shape_peers": shape_peers,
             "transplant": transplant,
+            "stale": stale, "stale_reason": stale_reason,
         }
+        if verify and base.get("best_ts"):
+            out["verified"] = _verify_best(con, key, module, name)
         return out
     finally:
         con.close()
+
+
+def _verify_best(con: sqlite3.Connection, key: str, module: str, name: str) -> dict:
+    """Re-measure the indexed best body under its own recipe, so a stale row is visible.
+
+    The index stores the best historical measurement; a body can stop reproducing it (a
+    changed fixer, a different toolchain, a staged source). `reuse_unit(verify=true)` is the
+    honest way to ask "is that number still true" instead of trusting the column.
+    """
+    row = con.execute("SELECT sha1, compiler, flags, post, seq_exact FROM body_measure "
+                      "WHERE unit=? ORDER BY size_equal DESC, seq_exact DESC, pct DESC "
+                      "LIMIT 1", (key,)).fetchone()
+    if not row or not row["sha1"]:
+        return {"checked": False, "reason": "no stored body sha for the best measurement"}
+    src = con.execute("SELECT src FROM w_cand_src WHERE unit=? AND sha1=?",
+                      (key, row["sha1"])).fetchone()
+    if not src or not src["src"]:
+        return {"checked": False, "reason": "the indexed body text is not stored"}
+    out_dir = ROOT / "scratch" / "work" / "w_reuse_verify"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / (name + (".cp" if ".cp" in (row["flags"] or "") else ".c"))
+    path.write_text(src["src"])
+    import handlers.lanes as L  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+    flags = (row["flags"] or "").split()
+    try:
+        out = L.prepare_candidate(key, str(path.relative_to(ROOT)), row["compiler"] or None,
+                                  flags, row["post"] or "")
+    except Exception as exc:  # noqa: BLE001
+        return {"checked": True, "built": False,
+                "reason": f"{type(exc).__name__}: {exc}"}
+    if not out.get("built"):
+        return {"checked": True, "built": False,
+                "reason": (out.get("error") or "")[-300:]}
+    import body_report as BR  # noqa: PLC0415
+    m = BR.metrics(_P(out["obj"]), _P(out["retail"]))
+    return {"checked": True, "built": True, "seq_exact": m["seq_exact"],
+            "indexed_seq_exact": row["seq_exact"],
+            "matches_index": m["seq_exact"] == row["seq_exact"],
+            "recipe": {"compiler": out.get("compiler"), "flags": out.get("flags"),
+                       "post": row["post"]}}
 
 
 def _transplant_options(con: sqlite3.Connection, key: str) -> dict:
@@ -441,8 +513,20 @@ def _transplant_options(con: sqlite3.Connection, key: str) -> dict:
                                "src": row["c_path"],
                                "preferred": unit_key(row["module"], row["name"]) in prefer})
     candidates.sort(key=lambda c: (not c["preferred"], c["from"]))
+    open_twins = [r["unit"] for r in con.execute(
+        "SELECT unit FROM twin_cluster WHERE cluster=? AND unit!=?",
+        ((con.execute("SELECT cluster FROM twin_cluster WHERE unit=?", (key,)).fetchone()
+          or [None])[0], key))]
+    reason = ""
+    if not candidates:
+        if open_twins:
+            reason = (f"no MATCHED unit has byte-identical .text, but {len(open_twins)} open "
+                      f"twin(s) share it ({', '.join(open_twins[:4])}): one reconstruction "
+                      f"installs for all of them, so transplant needs a solved member first")
+        else:
+            reason = "no unit has byte-identical .text"
     return {"available": bool(candidates), "candidates": candidates[:6],
-            "reason": "" if candidates else "no matched unit has byte-identical .text"}
+            "open_twins": open_twins[:8], "reason": reason}
 
 
 # ------------------------------------------------------------------ dead ends
@@ -454,10 +538,20 @@ def dead_end(unit: str, limit: int = 40) -> dict:
     con = connect()
     try:
         rows = [dict(r) for r in con.execute(
-            "SELECT compiler, flags, post, pct, size_cand, size_retail, size_equal, seq_exact, "
-            "folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
+            "SELECT sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal, "
+            "seq_exact, folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
             "ORDER BY ts DESC LIMIT ?", (key, limit))]
         compilers = sorted({r["compiler"] for r in rows if r["compiler"]})
+        # The candidates are the compilers actually INSTALLED, not a hand-written list: a
+        # historical measurement can name a compiler this tree does not ship (GC/2.5.1), and a
+        # hardcoded list then reported it as "tried" while body_sweep failed the cell.
+        import match as _M  # noqa: PLC0415
+        # Layout is compilers/<vendor>/<version>/mwcceppc.exe (GC/2.6, ProDG/...).
+        installed = sorted(f"{vendor.name}/{version.name}"
+                           for vendor in _M.COMPILERS.iterdir() if vendor.is_dir()
+                           for version in vendor.iterdir()
+                           if (version / "mwcceppc.exe").is_file()) \
+            if _M.COMPILERS.is_dir() else []
         posts = sorted({r["post"] for r in rows if r["post"]})
         tried_fixers = set()
         for post in posts:
@@ -473,7 +567,9 @@ def dead_end(unit: str, limit: int = 40) -> dict:
             "unit": key,
             "measurements": len(rows),
             "compilers_tried": compilers,
-            "compilers_untried": [c for c in COMPILERS if c not in compilers],
+            "compilers_installed": installed,
+            "compilers_untried": [c for c in (installed or COMPILERS) if c not in compilers],
+            "compilers_missing_here": [c for c in compilers if installed and c not in installed],
             "flag_sets_tried": sorted({r["flags"] for r in rows if r["flags"]}),
             "post_chains_tried": posts[:8],
             "fixers_tried": sorted(tried_fixers),
