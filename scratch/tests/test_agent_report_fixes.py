@@ -1273,3 +1273,14 @@ def check_permute_names_registered_strategies():
             assert "REGISTERED strategy NAME" in str(exc), exc
     finally:
         con.close()
+
+
+def check_unit_triage_flags_a_stale_atlas():
+    import handlers.protofast as PF
+
+    out = PF.unit_triage("m9:fn_12_2153C")
+    if out.get("atlas") and (out.get("bodies") or []):
+        # Either the atlas agrees or it is marked stale; it must never silently contradict.
+        if (out["atlas"].get("wall") or "").startswith("no-compiling"):
+            assert out.get("atlas_stale") is True, out.get("atlas")
+    assert "findings_total" in out and "findings_returned" in out, list(out)

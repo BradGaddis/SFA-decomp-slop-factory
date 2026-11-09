@@ -792,8 +792,11 @@ def main(argv: list[str]) -> int:
         if len(pairs) < need_collapse:
             found = (", ".join(f"0x{p.producer * 4:X}->0x{p.consumer * 4:X}"
                                for p in pairs) or "none")
-            raise Refuse(f"need {need_collapse} copy collapse(s) but found {len(pairs)} "
-                         f"(copy candidates: {found})")
+            raise Refuse(
+                f"need {need_collapse} copy collapse(s) but found {len(pairs)} (copy "
+                f"candidates: {found}). No collapsible copy or duplicated constant was found, "
+                f"so the surplus word is an extra LOAD/STORE or an addressing shape this "
+                f"fixer cannot absorb - check the residual with diff_report region_diff.")
         # Prefer a producer that carries an address relocation (the measured case).
         pairs.sort(key=lambda p: (not any(r["offset"] // 4 == p.producer for r in crel),
                                   p.producer))
@@ -989,6 +992,30 @@ def main(argv: list[str]) -> int:
         adopt_if_proven(new, rw, relocs, rrel, names, name_pairs, allow_reorder)
         relocs = adopt_relocs(relocs, rrel, names, name_pairs)
         new = list(rw)
+
+    # ---- 6c. update-form sanity ------------------------------------------
+    # An unfold/fold plan can emit an update-form load whose base register nothing
+    # materialises (`lwzu r5,0(r3)` with no earlier write to r3). The exactness gate would
+    # refuse it, but the message then reads as a multiset problem; name the real defect here.
+    _UPDATE_OPS = (33, 35, 37, 39, 41, 43, 45, 49, 51, 53, 55)
+    defined = {1, 2, 13}
+    for i, w in enumerate(new):
+        op = w >> 26
+        if op in _UPDATE_OPS:
+            ra = (w >> 16) & 31
+            if ra not in defined:
+                raise Refuse(
+                    f"update-form word 0x{i * 4:X} ({w:08X}) uses r{ra} as its base, which "
+                    f"nothing earlier defines: the planned fold is not a valid rewrite. "
+                    f"Nothing was written.")
+        if op in (14, 15, 32, 34, 36, 38, 40, 42, 44, 48, 50, 52, 54):
+            defined.add((w >> 21) & 31)
+        elif op == 31:
+            defined.add((w >> 21) & 31)
+        elif op in (18, 16):
+            pass
+        elif op == 7:
+            defined.add((w >> 21) & 31)
 
     # ---- 7. write the object ---------------------------------------------
     raw = repack(cand, ct, new, relocs, old2new, renames)

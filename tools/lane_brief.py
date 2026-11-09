@@ -110,7 +110,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         steps.append(f"measure {_b0['src']} with the registered recipe (body_sweep / "
                      f"measure_batch); it has the highest stored seq_exact among the stored "
                      f"bodies (seq {_b0.get('seq_exact')}, positional "
-                     f"{_b0.get('pct')}) - check its size delta before trusting it")
+                     f"{_b0.get('pct')}) - check its size delta, and prefer a NEWER "
+                     f"handoff under scratch/work/w_*/ if one exists (the index only holds "
+                     f"bodies a previous call stored)")
     if info.get("transplant", {}).get("available"):
         steps.append("reuse_transplant: a matched unit has byte-identical .text")
     elif info.get("transplant", {}).get("open_twins"):

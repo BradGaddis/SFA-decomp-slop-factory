@@ -994,7 +994,9 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                     "before_ok": (before_pct == 100.0),
                     "after_ok": (after.get("score") or {}).get("ok"),
                     "post_ok": after.get("post_ok"),
-                    "post_log": (after.get("post_log") or "")[:600],
+                    "post_log": (("...(tail) " + (after.get("post_log") or "")[-600:])
+                                 if len(after.get("post_log") or "") > 600
+                                 else (after.get("post_log") or "")),
                     # The failure line is at the END; the head slice above is for reading the
                     # chain from its start.
                     "post_log_tail": (after.get("post_log") or "")[-600:],
@@ -1140,6 +1142,10 @@ def unit_triage(unit: str, attempts: int = 8) -> dict:
         out["findings"] = [dict(r) for r in con.execute(
             "SELECT ts, topic, claim, evidence, confidence FROM finding_unit "
             "WHERE module=? AND unit=? ORDER BY ts DESC LIMIT ?", (module, name, attempts))]
+        out["findings_returned"] = len(out["findings"])
+        out["findings_total"] = con.execute(
+            "SELECT COUNT(*) FROM finding_unit WHERE module=? AND unit=?",
+            (module, name)).fetchone()[0]
         out["attempts"] = [dict(r) for r in con.execute(
             "SELECT ts, approach, tool, match_pct, bytes_equal, notes FROM attempt "
             "WHERE unit=? ORDER BY ts DESC LIMIT ?", (full, attempts))]
@@ -1155,6 +1161,18 @@ def unit_triage(unit: str, attempts: int = 8) -> dict:
                 "ORDER BY size_equal DESC, seq_exact DESC LIMIT ?", (full, attempts))]
         except sqlite3.Error:
             out["bodies"] = []
+        # The atlas is a SNAPSHOT. When a body_measure row compiles and scores higher than
+        # the atlas claims, the atlas is stale and must not be read as the current wall
+        # (big10 saw "no candidate compiles, best_pct 0" beside a compiling 1,843-word body).
+        if out.get("atlas") and out.get("bodies"):
+            best = out["bodies"][0]
+            atlas_pct = out["atlas"].get("best_pct") or 0
+            measured = best.get("seq_exact") or best.get("pct") or 0
+            if measured and measured > atlas_pct + 1:
+                out["atlas_stale"] = True
+                out["atlas_note"] = (f"wall_atlas says best_pct {atlas_pct} but body_measure "
+                                     f"has a body at {measured} (seq {best.get('seq_exact')}): "
+                                     f"ignore the atlas wall")
         claim = con.execute("SELECT lane, ts, ttl FROM lane_claim WHERE unit=?",
                             (full,)).fetchone()
         out["claim"] = dict(claim) if claim else None
