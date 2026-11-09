@@ -595,6 +595,8 @@ def dead_end(unit: str, limit: int = 40) -> dict:
         return {
             "unit": key,
             "measurements": len(rows),
+            "measurements_means": ("distinct stored BODIES (body_measure rows, capped by "
+                                   "`limit`); `attempts` is the older attempt ledger"),
             "compilers_tried": compilers,
             "compilers_installed": installed,
             "compilers_untried": [c for c in (installed or COMPILERS) if c not in compilers],
@@ -606,7 +608,9 @@ def dead_end(unit: str, limit: int = 40) -> dict:
                                         "under; not a statement about the toolchain"),
             "compilers_missing_here": [c for c in compilers if installed and c not in installed],
             "flag_sets_tried": sorted({r["flags"] for r in rows if r["flags"]}),
-            "post_chains_tried": posts[:8],
+            "post_chains_tried": posts[:6],
+            "post_chains_note": ("distinct chains, capped at 6; each is long, so this payload "
+                                 "is not meant to be dumped in full"),
             "fixers_tried": sorted(tried_fixers),
             "attempts": attempts,
             "error_log_rows": len(names),
