@@ -26048,5 +26048,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801ADFD0": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
+ "fn_801ADFD0": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
  ]
 }
