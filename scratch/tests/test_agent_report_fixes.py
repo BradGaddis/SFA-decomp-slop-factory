@@ -1026,3 +1026,23 @@ def check_addr_form_reports_the_real_reason_not_no_anchor():
                         compiler="GC/1.3.2", flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
     log = out.get("post_log") or ""
     assert "no anchor" not in log, log
+
+
+def check_post_chain_names_the_first_blocking_reason():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("m9:fn_12_19B18", "scratch/work/w_mid6/fn_12_19B18_v15a.c",
+                        compiler="GC/1.3.2", flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
+    assert out.get("after_ok") is False, out.get("after_ok")
+    blocking = out.get("first_blocking_reason") or {}
+    assert blocking.get("reason"), out.get("steps")
+    assert "solve" not in (blocking.get("reason") or "").lower() or "source change" in blocking["reason"]
+
+
+def check_recheck_walls_manifest_roundtrip():
+    import recheck_walls as RW
+
+    rows = RW.candidates(("form-other",), 99.0, 1)
+    assert isinstance(rows, list)
+    for r in rows:
+        assert "bodies" in r and "unit" in r

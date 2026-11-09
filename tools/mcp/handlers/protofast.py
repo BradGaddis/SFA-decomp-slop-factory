@@ -976,6 +976,9 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                     "after_ok": (after.get("score") or {}).get("ok"),
                     "post_ok": after.get("post_ok"),
                     "post_log": (after.get("post_log") or "")[:600],
+                    # The failure line is at the END; the head slice above is for reading the
+                    # chain from its start.
+                    "post_log_tail": (after.get("post_log") or "")[-600:],
                     "steps": []}
     try:
         result["steps"] = _post_steps(module, name, src, compiler, flags, command)
@@ -983,13 +986,20 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
         result["steps_error"] = f"{type(exc).__name__}: {exc}"
     # `applied` means the step exited 0 and was not skipped; `changed_object` is the
     # stronger fact a lane cares about ("did this fixer touch the object").
-    result["applied_fixers"] = [s["fixer"] for s in result["steps"]
+    # A step row can have no `fixer` (an attribution error row). Indexing it raised
+    # KeyError: 'fixer' and the whole chain result was lost (recheck_walls hit this).
+    result["applied_fixers"] = [s.get("fixer") for s in result["steps"]
                                 if s.get("applied") and s.get("fixer")]
-    result["changed_fixers"] = [s["fixer"] for s in result["steps"]
+    result["changed_fixers"] = [s.get("fixer") for s in result["steps"]
                                 if s.get("changed_object") and s.get("fixer")]
-    result["skipped_fixers"] = [s["fixer"] for s in result["steps"] if s.get("skipped")]
-    result["failed_fixers"] = [s["fixer"] for s in result["steps"]
-                               if s.get("rc") not in (0, None) and not s.get("skipped")]
+    result["skipped_fixers"] = [s.get("fixer") for s in result["steps"]
+                                if s.get("skipped") and s.get("fixer")]
+    result["failed_fixers"] = [s.get("fixer") for s in result["steps"]
+                               if s.get("fixer") and s.get("rc") not in (0, None)
+                               and not s.get("skipped")]
+    bad_steps = [s for s in result["steps"] if not s.get("fixer")]
+    if bad_steps:
+        result["steps_without_fixer"] = bad_steps[:3]
     # Positional pct can stay identical (or move the wrong way) while the chain applies; the
     # applied-step list and the aligned seq are the honest change signals.
     result["chain_changed_pct"] = bool(
@@ -1018,6 +1028,36 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     # `post_ok` only says the chain executed: every step applied or was skipped as not
     # applicable. It is NOT the install verdict - a lane read `post_ok: true` with
     # `after_ok: false` as a contradiction. Say what each field means.
+    # The LAST step (extab_len) almost always "skips (no change)", so a caller reading the
+    # tail of the log sees that instead of the step that actually blocked the chain. Name the
+    # first step whose own log reports a refusal/difference.
+    blocking = None
+    for st in result.get("steps") or []:
+        tail = (st.get("log_tail") or "")
+        if "no change" in tail or "applied but the object is unchanged" in tail:
+            continue
+        if any(k in tail for k in ("refus", "differs", "no candidate", "not shorter",
+                                   "cannot", "no anchor", "budget", "is not a")):
+            blocking = {"fixer": st.get("fixer"), "reason": tail.splitlines()[0][:300]
+                        if tail else ""}
+            break
+    if blocking:
+        result["first_blocking_reason"] = blocking
+    elif result.get("steps"):
+        first = next((st for st in result["steps"] if st.get("skipped") and st.get("log_tail")),
+                     None)
+        if first:
+            line = first["log_tail"].splitlines()[0]
+            # "post_step: ins_word skipped (no change; exit 1) - <the fixer's own reason>"
+            if " - " in line:
+                line = line.split(" - ", 1)[1]
+            result["first_blocking_reason"] = {"fixer": first.get("fixer"), "reason": line[:300]}
+        else:
+            result["first_blocking_reason"] = {
+                "fixer": None,
+                "reason": ("every fixer skipped with no change: no fixer in the canonical "
+                           "chain applies to this residual, so the remaining difference needs "
+                           "a source change")}
     result["post_ok_means"] = ("the chain executed (applied or skipped each step); "
                                "`after_ok` is the install verdict")
     result["after_ok_means"] = "the four install facts hold after the chain"

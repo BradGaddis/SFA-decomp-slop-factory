@@ -80,6 +80,12 @@ def candidates(walls: tuple[str, ...], min_seq: float, limit: int | None) -> lis
     return out[:limit] if limit else out
 
 
+def _last_line(text: str, limit: int = 180) -> str:
+    """The last non-empty line, whole: a tail slice starts mid-word ("ed: need 1 copy ...")."""
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    return (lines[-1] if lines else "")[:limit]
+
+
 def _materialise(unit: str, body: dict) -> Path:
     module, name = _split(unit)
     d = OUT_DIR / f"{module}_{name}"
@@ -103,13 +109,15 @@ def check(unit: str, body: dict) -> dict:
         if not chain.get("after_ok"):
             return {"unit": unit, "closed": False, "stage": "chain",
                     "seq_exact": body.get("seq_exact"),
-                    "why": (chain.get("post_log") or "")[-300:]}
+                    "why": ((chain.get("first_blocking_reason") or {}).get("reason")
+                            or _last_line(chain.get("post_log_tail")
+                                          or chain.get("post_log") or ""))}
         verdict = U.unit_sections(unit, str(path), compiler=comp, flags=flags,
                                   post=chain.get("command") or "", lane="recheck")
         if not verdict.get("ok"):
             return {"unit": unit, "closed": False, "stage": "sections",
                     "seq_exact": body.get("seq_exact"),
-                    "why": (verdict.get("verdict") or "")[:300]}
+                    "why": _last_line(verdict.get("verdict") or "")}
         return {"unit": unit, "closed": True, "seq_exact": body.get("seq_exact"),
                 "compiler": comp, "flags": flags, "post": chain.get("command"),
                 "src": str(path.relative_to(ROOT)),
@@ -152,6 +160,18 @@ def main(argv: list[str]) -> int:
         for f in futures:
             results.append(f.result())
     closed = [r for r in results if r.get("closed")]
+    stages: dict[str, int] = {}
+    for r in results:
+        key = "closed" if r.get("closed") else (r.get("stage") or "unknown")
+        stages[key] = stages.get(key, 0) + 1
+    reasons = [r.get("why") for r in results if not r.get("closed") and r.get("why")]
+    reason_counts: dict[str, int] = {}
+    for why in reasons:
+        head = (why or "").strip().splitlines()
+        line = head[0] if head else ""
+        line = line.split(";")[0][:110]
+        reason_counts[line] = reason_counts.get(line, 0) + 1
+    top_reasons = sorted(reason_counts.items(), key=lambda kv: -kv[1])[:6]
     rows: list[dict] = []
     by_unit: dict[str, dict] = {}
     for r in closed:
@@ -169,6 +189,8 @@ def main(argv: list[str]) -> int:
             for r in rows),
         "seconds": round(time.time() - t0, 1), "manifest": str(out),
         "closed": [r["unit"] for r in rows][:40],
+        "stages": stages,
+        "top_reasons": [{"reason": k, "bodies": v} for k, v in top_reasons],
         "still_walled": len(todo) - len(rows),
     }, indent=1))
     return 0 if rows else 1
