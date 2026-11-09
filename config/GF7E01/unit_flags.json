@@ -26446,5 +26446,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_800D3814_text": [
+  "-O1,p"
+ ],
+ "auto_fn_800D3814_text": [
+  "-O1,p"
  ]
 }
