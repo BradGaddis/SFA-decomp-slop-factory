@@ -263,7 +263,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     by_obj: dict[str, list[str]] = {}
     for r in rows:
         if r.get("built") and r.get("obj_sha"):
-            by_obj.setdefault(r["obj_sha"], []).append(Path(r["src"]).name)
+            # Name the CELL, not just the file: three variants of one body plus two compilers
+            # produced bare repeats that could not be told apart (lane17).
+            by_obj.setdefault(r["obj_sha"], []).append(
+                f"{Path(r['src']).name} [{r.get('effective_compiler') or r.get('compiler') or '?'}"
+                f" {' '.join(r.get('effective_flags') or r.get('flags') or [])}]".strip())
     duplicate_objects = [names for names in by_obj.values() if len(names) > 1]
     # The name says "objects" but the list holds source file names; give the object identity
     # as well so a caller can tell "same bytes" from "same name".

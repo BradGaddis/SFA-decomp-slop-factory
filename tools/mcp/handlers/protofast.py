@@ -985,10 +985,14 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
         if not (paths.TOOLS / script).is_file():
             raise ValueError(f"fixer {fixer} is missing {script}")
         cmd = f"$python tools/{script} {obj}" + (f" {retail}" if takes == "cr" else "")
-        if extra:
-            cmd += " " + " ".join(extra[0])
-        if fix_flags:
-            cmd += " " + " ".join(fix_flags)
+        # Default flags and caller flags may repeat (`--allow-reorder --allow-reorder` when the
+        # caller spelled the fixer fully); emit each flag once, in first-seen order.
+        seen_flags: list[str] = []
+        for flag in [*(extra[0] if extra else []), *fix_flags]:
+            if flag not in seen_flags:
+                seen_flags.append(flag)
+        if seen_flags:
+            cmd += " " + " ".join(seen_flags)
         # A fixer that is simply not applicable exits non-zero with "no ... differs". With a
         # plain `&&` that aborted every later fixer (slot_perm sits before reg_split in
         # canonical order), so a unit whose only residual was a register home never reached
@@ -1176,7 +1180,14 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     # tail of the log sees that instead of the step that actually blocked the chain. Name the
     # first step whose own log reports a refusal/difference.
     blocking = None
-    for st in ([] if result.get("after_ok") else (result.get("steps") or [])):
+    # Packaging fixers (a symbol rename, extab length, alias retargets) can only speak for the
+    # symbol table; their refusal "a symbol rename cannot fix bytes" was reported as the FIRST
+    # blocker while the code residual was what actually stopped the chain (lane17).
+    _PACKAGING = {"local_sym_alias", "extab_len", "link_alias", "reloc_offset_alias",
+                  "autopost", "pool_sym", "jumptable_sym", "data_extern", "drop_data"}
+    _steps = [] if result.get("after_ok") else (result.get("steps") or [])
+    _code_steps = [st for st in _steps if st.get("fixer") not in _PACKAGING]
+    for st in (_code_steps + [st for st in _steps if st.get("fixer") in _PACKAGING]):
         tail = (st.get("log_tail") or "")
         # A skip line embeds the fixer's own refusal ("skipped (no change) - refused: ..."),
         # so look for the refusal BEFORE discarding a "no change" line: otherwise the real
@@ -1843,6 +1854,22 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
     """
     if not lane:
         raise ValueError("lane is required")
+    # The project runs a FIXED number of lanes at once. Dispatching a fifth lane while four
+    # are live was an orchestrator error that only the claims table could show; enforce it
+    # here so a new lane is refused instead of silently doubling the fleet.
+    import os as _os  # noqa: PLC0415
+    limit = int(_os.environ.get("SFA_MAX_LANES", "4") or 4)
+    try:
+        live_lanes = {c["lane"] for c in lane_claims(None)["claims"]
+                      if c["verdict"] == "live" and c.get("lane")}
+    except Exception:  # noqa: BLE001 - the guard must not break claiming
+        live_lanes = set()
+    if lane not in live_lanes and len(live_lanes) >= limit and not force:
+        return {"lane": lane, "granted": [], "renewed": [], "reclaimed": [],
+                "stolen": [], "denied": list(units or []), "ttl_minutes": ttl_minutes,
+                "error": (f"{len(live_lanes)} lanes are already live (limit {limit}): "
+                          f"{sorted(live_lanes)}. Finish or release one before starting "
+                          f"another; force=true only for a deliberate override.")}
     if unit and not units:
         units = [unit]
     if not units:
