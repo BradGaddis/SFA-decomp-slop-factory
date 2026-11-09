@@ -543,7 +543,12 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         if isinstance(v, dict) and v.get("text") is not None:
             suffix = v.get("suffix", "c")
             clean = re.sub(r"\W", "", label)
-            p = store / f"{name}-{clean}.{suffix}"
+            # Two variants whose labels normalise together (or a stale file from an earlier
+            # call) must never share a path: a lane saw three different bodies measure
+            # byte-identically in one try_body call (lane58). The content hash makes the
+            # file name the body's identity.
+            digest = hashlib.sha1(v["text"].encode("utf-8", "replace")).hexdigest()[:8]
+            p = store / f"{name}-{clean}-{digest}.{suffix}"
             p.write_text(v["text"])
             vp.append((label, str(p)))
         else:

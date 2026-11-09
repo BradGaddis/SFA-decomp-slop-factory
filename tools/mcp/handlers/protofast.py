@@ -1101,9 +1101,19 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     # and measure". Both used to mean canonical, so a caller asking for a bare compile got a
     # 40-step chain and had to read steps[] to notice (lane15).
     if isinstance(fixes, str):
+        fixes = [fixes]
+    if isinstance(fixes, (list, tuple)):
         # "addr_form_pre,local_sym_alias" is the spelling every other tool takes (a spec
-        # string); post_chain demanded a list and answered "no known fixer" (lane40).
-        fixes = [f.strip() for f in fixes.replace("&&", ",").split(",") if f.strip()]
+        # string); post_chain demanded a list and answered "no known fixer" (lane40). A LIST
+        # may also carry a joined element (`fixes:["a,b"]` answered "no known fixer:
+        # ['a,b']", lane58), so split every element, not just a bare string.
+        flat: list[str] = []
+        for item in fixes:
+            if not isinstance(item, str):
+                flat.append(str(item))
+                continue
+            flat.extend(x.strip() for x in item.replace("&&", ",").split(",") if x.strip())
+        fixes = flat
     if fixes is None or fixes == ["all"]:
         fixes = list(CANONICAL_ORDER)
     fixes = canonical_fixer_names(fixes)
