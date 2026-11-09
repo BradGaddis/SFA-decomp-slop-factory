@@ -16,6 +16,14 @@ def unit_names(unit: str) -> dict:
     return RN.unit_evidence(unit)
 
 
+def symbol_search(query: str = "", limit: int = 50, kind: str | None = None,
+                  unit: str | None = None) -> dict:
+    """Ask the complete name store by name fragment, hex address, kind or unit. Returns
+    the canonical split symbols, the map names, the map annotations and the recovered
+    typeinfo methods with source and confidence."""
+    return RN.search_symbols(query=query, limit=int(limit), kind=kind, unit=unit)
+
+
 def name_report() -> dict:
     """How much of the tree is named, by channel (map / reloc / strings), and the
     classes with the most unit coverage."""

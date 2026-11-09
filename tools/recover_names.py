@@ -94,6 +94,59 @@ CREATE TABLE IF NOT EXISTS class_vtable (
     ts         REAL NOT NULL,
     PRIMARY KEY (class, slot, address)
 );
+-- The game's own string tables: pilot/stage/mission/vehicle names.  These are not C++
+-- symbols, but they are the names the data uses (SELECT_FOX, PILOT(CRYSTAL),
+-- STAGE : GREAT FOX, Mission 1, LASER_ARWING) and a data unit that holds several of
+-- one family is that table.
+CREATE TABLE IF NOT EXISTS string_literal (
+    address  INTEGER PRIMARY KEY,
+    module   TEXT NOT NULL DEFAULT 'main',
+    section  TEXT NOT NULL DEFAULT '',
+    text     TEXT NOT NULL,
+    family   TEXT NOT NULL DEFAULT 'other',
+    ts       REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS string_literal_family ON string_literal(family);
+CREATE TABLE IF NOT EXISTS unit_string (
+    unit     TEXT NOT NULL,
+    address  INTEGER NOT NULL,
+    text     TEXT NOT NULL,
+    family   TEXT NOT NULL DEFAULT 'other',
+    ts       REAL NOT NULL,
+    PRIMARY KEY (unit, address, text)
+);
+-- The complete name store: every name this project can locate, from the split symbol
+-- files (canonical fn_/lbl_ plus the real SDK names), the CodeWarrior map (symbols and
+-- the human annotations in its module column), and the DOL typeinfo/vtable records.
+-- One table so a later pass can ask by name, by address, or by unit.
+CREATE TABLE IF NOT EXISTS symbol (
+    name       TEXT NOT NULL,
+    address    INTEGER,
+    size       INTEGER,
+    section    TEXT NOT NULL DEFAULT '',
+    module     TEXT NOT NULL DEFAULT '',
+    unit       TEXT NOT NULL DEFAULT '',
+    kind       TEXT NOT NULL DEFAULT 'function',
+    source     TEXT NOT NULL DEFAULT '',
+    confidence TEXT NOT NULL DEFAULT 'high',
+    evidence   TEXT NOT NULL DEFAULT '',
+    ts         REAL NOT NULL,
+    PRIMARY KEY (name, address, source)
+);
+CREATE INDEX IF NOT EXISTS symbol_name_idx ON symbol(name);
+CREATE INDEX IF NOT EXISTS symbol_addr_idx ON symbol(address);
+CREATE INDEX IF NOT EXISTS symbol_unit_idx ON symbol(unit);
+
+-- A data unit that holds several strings of one family IS that table, e.g. the unit
+-- whose entries are PILOT(FOX)..PILOT(CRYSTAL) is the pilot-name table.
+CREATE TABLE IF NOT EXISTS unit_label (
+    unit   TEXT NOT NULL,
+    family TEXT NOT NULL,
+    label  TEXT NOT NULL,
+    n      INTEGER NOT NULL,
+    ts     REAL NOT NULL,
+    PRIMARY KEY (unit, family)
+);
 CREATE TABLE IF NOT EXISTS name_pool (
     name        TEXT PRIMARY KEY,
     class       TEXT NOT NULL DEFAULT '',
@@ -138,6 +191,9 @@ class Units:
         self.starts = [r[0] for r in self.ranges]
         self.rows = [dict(r) for r in con.execute(
             "SELECT module, name, status, text_size FROM unit")]
+        self.by_name: dict[str, str] = {}
+        for row in self.rows:
+            self.by_name.setdefault(row["name"], f"{row['module']}:{row['name']}")
 
     def at(self, address: int):
         i = bisect.bisect_right(self.starts, address) - 1
@@ -148,10 +204,7 @@ class Units:
         return None
 
     def full(self, split_name: str) -> str | None:
-        hits = [r for r in self.rows if r["name"] == split_name]
-        if not hits:
-            return None
-        return f"{hits[0]['module']}:{hits[0]['name']}"
+        return self.by_name.get(split_name)
 
 
 def populate_map(con, units: Units) -> dict:
@@ -316,6 +369,188 @@ def _unit_by_address(con) -> dict[int, str]:
     return out
 
 
+PILOT_RE = re.compile(r"^(?:SELECT|CANCEL)_(?:FOX|FAL|KRY|SLP|PEP|WLF)$|^PILOT\("
+                      r"|^(?:FALCO|SLIPPY|PEPPY|CRYSTAL|WOLF|FOX)$")
+STAGE_RE = re.compile(r"^STAGE\s*:")
+MISSION_RE = re.compile(r"^Mission\s+\d+:")
+VEHICLE_RE = re.compile(r"ARWING|LandMaster|WOLFEN|Wolfen|LANDMASTER")
+TEXT_SECTIONS = (".rodata", ".data", ".sdata", ".sdata2")
+
+
+def _string_family(text: str) -> str:
+    if PILOT_RE.search(text):
+        return "pilot"
+    if MISSION_RE.search(text):
+        return "mission"
+    if STAGE_RE.search(text):
+        return "stage"
+    if VEHICLE_RE.search(text):
+        return "vehicle"
+    return "other"
+
+
+SYM_LINE = re.compile(r"^([^\s=]+)\s*=\s*\.(\w+):0x([0-9A-Fa-f]+);\s*//\s*"
+                      r"type:(\w+)(?:\s+size:0x([0-9A-Fa-f]+))?")
+
+
+def populate_symbols(con, units: Units) -> dict:
+    """Every name the project can locate, into one table.
+
+    Sources:
+      symbols.txt   canonical split symbols (fn_/lbl_ AND the real SDK names such as
+                    __check_pad3), per module;
+      map           the CodeWarrior map's symbol column, high when unique and low when
+                    the map repeats it (fill);
+      map-annotation the map's module column, which carries hand-written names like
+                    `Vehicle_Arwing_OnRails_RunEveryFrame2`; these are real function
+                    descriptions, not symbols, so medium confidence;
+      typeinfo      class names and per-slot method names from the DOL records.
+    """
+    now = time.time()
+    stored = 0
+    addr2unit = _unit_by_address(con)
+    def unit_for(address):
+        if address is None:
+            return ""
+        if address in addr2unit:
+            return addr2unit[address]
+        hit = units.at(address)
+        return (units.full(hit[2]) or hit[2]) if hit else ""
+    # 1. the split symbol files
+    files = [(ROOT / "config" / "GF7E01" / "symbols.txt", "main")]
+    for path in sorted((ROOT / "config" / "GF7E01").glob("*/symbols.txt")):
+        files.append((path, path.parent.name))
+    for path, module in files:
+        if not path.is_file():
+            continue
+        for line in path.read_text(errors="replace").splitlines():
+            m = SYM_LINE.match(line)
+            if not m:
+                continue
+            name, section, addr, kind, size = m.groups()
+            address = int(addr, 16)
+            unit = units.full(name) or unit_for(address)
+            con.execute(
+                "INSERT OR REPLACE INTO symbol(name, address, size, section, module, unit, "
+                "kind, source, confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (name, address, int(size, 16) if size else None, section, module, unit,
+                 kind, "symbols.txt", "high", f"{path.name} .{section}:{addr}", now))
+            stored += 1
+    # 2. the map: symbol column and module annotations
+    dup = {r[0] for r in con.execute("SELECT name FROM map_symbol WHERE is_dup=1")}
+    for row in con.execute("SELECT address, size, name, module_name FROM map_symbol"):
+        addr, size, name, modname = row
+        if name:
+            con.execute(
+                "INSERT OR REPLACE INTO symbol(name, address, size, section, module, unit, "
+                "kind, source, confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (name, addr, size, ".text", "main", unit_for(addr),
+                 "method" if "::" in name else "function",
+                 "map", "low" if name in dup else "high",
+                 f"CodeWarrior map ({modname})", now))
+            stored += 1
+        elif modname and modname != "Z_EMU":
+            con.execute(
+                "INSERT OR REPLACE INTO symbol(name, address, size, section, module, unit, "
+                "kind, source, confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (modname, addr, size, ".text", "main", unit_for(addr), "annotation",
+                 "map-annotation",
+                 "medium", "human annotation in the map's module column", now))
+            stored += 1
+    # 3. typeinfo classes and slots
+    for row in con.execute("SELECT class, base, slot, address, unit FROM class_vtable"):
+        cls, base, slot, addr, slot_unit = row
+        con.execute(
+            "INSERT OR REPLACE INTO symbol(name, address, size, section, module, unit, "
+            "kind, source, confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (cls, None, None, "", "main", "", "class", "typeinfo", "high",
+             f"RTTI record; base {base}", now))
+        con.execute(
+            "INSERT OR REPLACE INTO symbol(name, address, size, section, module, unit, "
+            "kind, source, confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (f"{cls}::v{slot}", addr, None, ".text", "main", slot_unit or unit_for(addr),
+             "method", "typeinfo",
+             "medium", f"vtable slot {slot} of {cls}", now))
+        stored += 2
+    con.commit()
+    return {"source": "symbol-store", "stored": stored,
+            "by_source": [dict(r) for r in con.execute(
+                "SELECT source, kind, COUNT(*) n FROM symbol GROUP BY 1,2 ORDER BY 3 DESC")]}
+
+
+def populate_string_literals(con, units: Units) -> dict:
+    """Index the game's string tables and attribute a literal to the unit that points at it."""
+    if not DOL.is_file():
+        return {"source": "strings-table", "stored": 0}
+    dol = _Dol()
+    now = time.time()
+    stored = 0
+    addresses = []
+    for name, base, size, off in DOL_SECTIONS:
+        if name not in TEXT_SECTIONS:
+            continue
+        start = off
+        end = off + size
+        for m in re.finditer(rb"[\x20-\x7e]{3,}", dol.data[start:end]):
+            text = m.group(0).decode("ascii")
+            if len(text) > 120:
+                continue
+            address = base + m.start()
+            con.execute(
+                "INSERT OR REPLACE INTO string_literal(address, module, section, text, "
+                "family, ts) VALUES (?,?,?,?,?,?)",
+                (address, "main", name, text, _string_family(text), now))
+            addresses.append(address)
+            stored += 1
+    # One pass over every retail object: which unit points at which string address.
+    import match as M  # noqa: PLC0415
+    wanted = set(addresses)
+    addr2unit = _unit_by_address(con)
+    linked = 0
+    for obj in sorted((ROOT / "build" / "GF7E01" / "obj").glob("*.o")):
+        unit = addr2unit.get(0)  # placeholder, resolved below by name
+        try:
+            rel = M.relocations(obj) or {}
+        except Exception:  # noqa: BLE001
+            continue
+        for _site, targets in rel.items():
+            for target in targets or []:
+                m = RELOC_SYM.search(str(target))
+                if not m:
+                    continue
+                hm = re.match(r"^(?:lbl|gap)_([0-9A-Fa-f]{8})$", m.group(1))
+                if not hm:
+                    continue
+                addr = int(hm.group(1), 16)
+                if addr not in wanted:
+                    continue
+                row = con.execute(
+                    "SELECT text, family FROM string_literal WHERE address=?",
+                    (addr,)).fetchone()
+                if not row:
+                    continue
+                con.execute(
+                    "INSERT OR IGNORE INTO unit_string(unit, address, text, family, ts) "
+                    "VALUES (?,?,?,?,?)",
+                    (units.full(obj.stem) or obj.stem, addr, row[0], row[1], now))
+                linked += 1
+    labels = 0
+    for unit, family, n in con.execute(
+            "SELECT unit, family, COUNT(*) FROM unit_string "
+            "WHERE family IN ('pilot','mission','stage','vehicle') "
+            "GROUP BY unit, family HAVING COUNT(*) >= 2 ORDER BY 3 DESC"):
+        con.execute(
+            "INSERT OR REPLACE INTO unit_label(unit, family, label, n, ts) "
+            "VALUES (?,?,?,?,?)",
+            (unit, family, f"{family} names", n, now))
+        labels += 1
+    con.commit()
+    return {"source": "strings-table", "labels": labels,
+            "stored": stored, "linked_refs": linked,
+            "by_family": [dict(r) for r in con.execute(
+                "SELECT family, COUNT(*) n FROM string_literal GROUP BY 1 ORDER BY 2 DESC")]}
+
+
 def populate_typeinfo(con, units: Units) -> dict:
     """Recover class names and vtable order from DOL typeinfo/dtable records.
 
@@ -434,6 +669,8 @@ def populate_all() -> dict:
         out["reloc"] = populate_refs(con, units)
         out["strings"] = populate_strings(con, units)
         out["typeinfo"] = populate_typeinfo(con, units)
+        out["strings_table"] = populate_string_literals(con, units)
+        out["symbols"] = populate_symbols(con, units)
     finally:
         con.close()
     out["report"] = report()
@@ -461,13 +698,62 @@ def report(limit: int = 15) -> dict:
         low_units = con.execute(
             "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE confidence='low'"
         ).fetchone()[0]
+        symbols = [dict(r) for r in con.execute(
+            "SELECT name, address, kind, source, confidence FROM symbol WHERE unit=? "
+            "ORDER BY confidence DESC, kind, name", (unit,))]
+        strings = [dict(r) for r in con.execute(
+            "SELECT family, COUNT(*) n FROM string_literal WHERE family<>'other' "
+            "GROUP BY 1 ORDER BY 2 DESC")]
+        string_units = con.execute(
+            "SELECT COUNT(DISTINCT unit) FROM unit_string").fetchone()[0]
+        symbol_rows = con.execute("SELECT COUNT(*) FROM symbol").fetchone()[0]
+        symbol_units = con.execute(
+            "SELECT COUNT(DISTINCT unit) FROM symbol WHERE unit<>''").fetchone()[0]
     finally:
         con.close()
-    return {"by_source_and_kind": by_kind,
+    return {"by_source_and_kind": by_kind, "symbol_rows": symbol_rows,
+            "units_with_a_symbol": symbol_units,
+            "string_families": strings, "units_with_a_string_label": string_units,
             "units_with_a_high_confidence_name": named_units,
             "units_with_a_low_confidence_name_only": low_units,
             "units_with_a_method_name": cpp_units, "name_pool": pool,
             "top_classes": classes}
+
+
+def search_symbols(query: str = "", limit: int = 50, kind: str | None = None,
+                   unit: str | None = None) -> dict:
+    """Ask the name store by name fragment, address, kind or unit.
+
+    `query` may be a hex address (0x...) or a name fragment; the result merges the
+    canonical symbols.txt names, the map names, the map annotations and the recovered
+    typeinfo methods, with the source and confidence beside each row.
+    """
+    where, args = [], []
+    if unit:
+        where.append("unit=?")
+        args.append(unit)
+    if kind:
+        where.append("kind=?")
+        args.append(kind)
+    if query:
+        if re.fullmatch(r"(?:0x)?[0-9A-Fa-f]{6,8}", query):
+            where.append("address=?")
+            args.append(int(query, 16))
+        else:
+            where.append("name LIKE ?")
+            args.append(f"%{query}%")
+    clause = (" WHERE " + " AND ".join(where)) if where else ""
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT name, address, size, section, module, unit, kind, source, confidence "
+            "FROM symbol" + clause + " ORDER BY confidence DESC, kind, name LIMIT ?",
+            (*args, max(1, min(int(limit), 500))))]
+        total = con.execute("SELECT COUNT(*) FROM symbol" + clause, args).fetchone()[0]
+    finally:
+        con.close()
+    return {"query": query, "unit": unit, "kind": kind, "count": len(rows),
+            "total": total, "rows": rows}
 
 
 def unit_evidence(unit: str) -> dict:
@@ -479,6 +765,15 @@ def unit_evidence(unit: str) -> dict:
         classes = [dict(r) for r in con.execute(
             "SELECT class, methods, n_refs, source FROM class_evidence WHERE unit=? "
             "ORDER BY n_refs DESC", (unit,))]
+        symbols = [dict(r) for r in con.execute(
+            "SELECT name, address, kind, source, confidence FROM symbol WHERE unit=? "
+            "ORDER BY confidence DESC, kind, name", (unit,))]
+        strings = [dict(r) for r in con.execute(
+            "SELECT address, text, family FROM unit_string WHERE unit=? "
+            "ORDER BY address", (unit,))]
+        labels = [dict(r) for r in con.execute(
+            "SELECT family, label, n FROM unit_label WHERE unit=? ORDER BY n DESC",
+            (unit,))]
         vtables = [dict(r) for r in con.execute(
             "SELECT class, base, slot, address, record FROM class_vtable WHERE unit=? "
             "ORDER BY class, slot", (unit,))]
@@ -489,7 +784,8 @@ def unit_evidence(unit: str) -> dict:
             c["methods"] = json.loads(c["methods"])
         except ValueError:
             pass
-    return {"unit": unit, "names": names, "classes": classes, "vtable_slots": vtables}
+    return {"unit": unit, "names": names, "symbols": symbols, "classes": classes,
+            "vtable_slots": vtables, "strings": strings, "labels": labels}
 
 
 def self_test() -> int:

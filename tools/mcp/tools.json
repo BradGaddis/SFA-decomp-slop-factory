@@ -4948,6 +4948,35 @@
     "properties": {},
     "additionalProperties": false
    }
+  },
+  {
+   "name": "symbol_search",
+   "impl": "handlers.names:symbol_search",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Ask the complete name store by name fragment, hex address, kind or unit. Merges the canonical split symbols (including the real SDK names), the CodeWarrior map names, the map's hand-written annotations (Vehicle_Arwing_..., Player_...) and the recovered DOL typeinfo methods, with source and confidence on every row.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Name fragment, or a hex address like 0x8017bc0c."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Default 50, max 500."
+     },
+     "kind": {
+      "type": "string",
+      "description": "function | object | label | method | class | annotation"
+     },
+     "unit": {
+      "type": "string",
+      "description": "Only names stored against this unit."
+     }
+    },
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

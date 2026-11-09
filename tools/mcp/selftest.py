@@ -280,6 +280,7 @@ def _suite(client: Client, loaded: dict) -> None:
         ("cpp_profile", {"unit": unit}),
         ("unit_names", {"unit": unit}),
         ("name_report", {}),
+        ("symbol_search", {"query": "Arwing", "limit": 3}),
     ]
     if census_unit:
         calls.append(("unit_class_row", {"unit": census_unit}))
