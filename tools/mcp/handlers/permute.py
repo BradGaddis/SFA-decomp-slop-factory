@@ -1425,7 +1425,10 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
     finally:
         con.close()
     exhausted = len(rows) < budget
+    rows.sort(key=lambda r: ((r.get("seq_exact") if r.get("seq_exact") is not None else -1),
+                             r.get("ok") or False, r.get("pct") or -1), reverse=True)
     return {"unit": unit, "strategies": names, "trials": len(rows),
+            "ranked_by": "seq_exact when present (positional pct only breaks ties)",
             "budget": budget, "budget_met": not exhausted,
             "budget_note": (f"strategies were EXHAUSTED after {len(rows)} variant(s); the "
                             f"requested budget of {budget} cannot be filled by the seeded "

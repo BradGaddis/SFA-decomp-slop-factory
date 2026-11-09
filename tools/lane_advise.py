@@ -48,9 +48,49 @@ def _split(key: str) -> tuple[str, str]:
 
 # ------------------------------------------------------------------ savereg
 
-def savereg(unit: str) -> dict:
+def _prologue(unit: str, src: str, compiler: str | None, flags: list[str] | None) -> dict:
+    """Compare the prologue/callee-saved set of a SUPPLIED body with retail, no census."""
+    import match as M  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp"))
+    import handlers.lanes as L  # noqa: PLC0415
+    out = L.prepare_candidate(unit, src, compiler, flags, "")
+    if not out.get("built"):
+        return {"census": False, "error": (out.get("error") or "")[-400:]}
+
+    def saved(obj):
+        text = (M.section_bytes(_P(obj)) or {}).get(".text", b"")
+        words = [int.from_bytes(text[i:i + 4], "big") for i in range(0, len(text), 4)]
+        regs = set()
+        for w in words[:24]:
+            op = w >> 26
+            if op == 47:                       # stmw
+                start = (w >> 21) & 31
+                regs.update(range(start, 32))
+            elif op == 36 and ((w >> 16) & 31) in (1,):
+                regs.add((w >> 21) & 31)       # stw rX,off(r1)
+        return [f"r{r}" for r in sorted(regs)], [f"{w:08X}" for w in words[:12]]
+
+    cand_regs, cand_pro = saved(out["obj"])
+    retail_regs, retail_pro = saved(out["retail"])
+    return {"unit": unit, "census": False, "measured": True,
+            "candidate_saved": cand_regs, "retail_saved": retail_regs,
+            "candidate_prologue": cand_pro, "retail_prologue": retail_pro,
+            "prologue_equal": cand_pro == retail_pro,
+            "saved_equal": cand_regs == retail_regs,
+            "advice": ("callee-saved set matches" if cand_regs == retail_regs else
+                       f"candidate saves {len(cand_regs)} vs retail {len(retail_regs)}: "
+                       f"extra {sorted(set(cand_regs) - set(retail_regs))}, missing "
+                       f"{sorted(set(retail_regs) - set(cand_regs))}")}
+
+
+def savereg(unit: str, src: str | None = None, compiler: str | None = None,
+            flags: list[str] | None = None) -> dict:
     module, name = _split(unit)
     full = f"{module}:{name}"
+    if src:
+        # A caller with a body in hand wants advice about THAT body, not the census row.
+        return _prologue(full, src, compiler, flags)
     con = connect()
     try:
         best = con.execute(

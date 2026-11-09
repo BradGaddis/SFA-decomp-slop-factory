@@ -1432,3 +1432,19 @@ def check_body_report_says_a_registered_chain_ran():
     used = out.get("post_used") or ""
     assert used, list(out)
     assert used != "", used
+
+
+def check_savereg_measures_a_supplied_body():
+    import lane_advise
+
+    out = lane_advise.savereg("main:fn_801DE194", src="scratch/work/w_mid30/j1.c",
+                              compiler="GC/2.6", flags=["-O4,p"])
+    assert out.get("measured") is True, out
+    assert out.get("candidate_saved") is not None, out
+
+
+def check_diff_report_offset_frame_says_bytes():
+    import handlers.protofast as PF
+
+    out = PF.diff_report("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c")
+    assert "byte offset" in (out.get("offset_frame") or ""), out.get("offset_frame")

@@ -3680,6 +3680,19 @@
      "unit": {
       "type": "string",
       "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "src": {
+      "type": "string",
+      "description": "Optional body to measure directly (skips the census)."
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "required": [

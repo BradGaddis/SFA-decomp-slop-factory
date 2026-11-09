@@ -1449,7 +1449,8 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
     return {
         "unit": unit, "built": True,
-        "offset_frame": ".text-relative word offset (all off/retail_off fields)",
+        "offset_frame": ".text byte offset (all off/retail_off fields; divide by 4 for a word "
+                        "index)",
         "opcode_bag_means": ("opcode_bag is the CANDIDATE-ONLY delta (only nonzero "
                              "differences); opcode_bag_retail_only is the other side"),
         "pct": (out.get("score") or {}).get("pct"),
