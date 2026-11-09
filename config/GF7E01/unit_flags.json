@@ -26482,5 +26482,11 @@
   "-O4,p",
   "-opt",
   "nopropagation"
+ ],
+ "main:fn_801B48A8": [
+  "-O4,p"
+ ],
+ "fn_801B48A8": [
+  "-O4,p"
  ]
 }
