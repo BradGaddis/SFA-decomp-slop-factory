@@ -1,0 +1,5 @@
+#!/bin/sh
+# dtk from inside the project: `build/tools/dtk` is not on PATH, so a lane script that shells
+# out to `dtk elf disasm ...` got "command not found" (lane25, lane28). Use `$(git rev-parse
+# --show-toplevel)/tools/dtk` or put tools/ on PATH.
+exec "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/build/tools/bin/dtk" "$@"

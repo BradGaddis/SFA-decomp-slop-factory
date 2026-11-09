@@ -268,6 +268,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
             by_obj.setdefault(r["obj_sha"], []).append(
                 f"{Path(r['src']).name} [{r.get('effective_compiler') or r.get('compiler') or '?'}"
                 f" {' '.join(r.get('effective_flags') or r.get('flags') or [])}]".strip())
+    # A cell measured twice (same source, same recipe) produced the same name twice, so a
+    # 3-file group read as 6 entries and the count was misleading (lane28). One entry per
+    # distinct cell, in measurement order.
+    for sha, names in by_obj.items():
+        by_obj[sha] = list(dict.fromkeys(names))
     duplicate_objects = [names for names in by_obj.values() if len(names) > 1]
     # The name says "objects" but the list holds source file names; give the object identity
     # as well so a caller can tell "same bytes" from "same name".

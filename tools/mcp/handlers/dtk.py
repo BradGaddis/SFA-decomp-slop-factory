@@ -394,7 +394,8 @@ def _allowed(argv: list[str]) -> tuple[str, ...] | None:
     return None
 
 
-def dtk_run(argv: list[str], timeout_s: float = 60) -> dict:
+def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
+            args: list[str] | None = None) -> dict:
     """A read-only dtk invocation, e.g. ["map", "entries", "--map", "x.map", "tu"].
 
     Only these are allowed: demangle; dwarf dump; elf info|disasm|sigs; map entries|symbol.
@@ -402,8 +403,11 @@ def dtk_run(argv: list[str], timeout_s: float = 60) -> dict:
     install_units.py's gate. Any argument naming a file must resolve inside the project
     (or a declared wave exchange directory), so a typo cannot read elsewhere.
     """
+    # `args` is the obvious spelling of "the argument vector" and a lane lost a call to it
+    # (lane25): accept it as an alias rather than answering with a missing-key error.
+    argv = argv if argv is not None else args
     if not argv:
-        raise ValueError("dtk_run needs argv, for example ['elf', 'info', 'object.o']")
+        raise ValueError("dtk_run needs argv (or args), for example ['elf', 'info', 'object.o']")
     if not all(isinstance(a, str) for a in argv):
         raise ValueError("every argv entry must be a string")
     if any("\x00" in a or "\n" in a for a in argv):

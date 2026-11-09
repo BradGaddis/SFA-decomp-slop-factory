@@ -750,6 +750,17 @@ _FIXER_NOTES = {
                   "`addi rD,rA,K` (and a second `addi rD,rD,J` chain), rewrite the folded "
                   "`(K+d)(rA)` consumers to `d(rD)`, and adopt retail's callee-save range "
                   "when the new base needs a slot the candidate never saved",
+    "base_split": "materialise N (>1) interior array bases in ONE atomic plan: retail builds "
+                  "them as `addi rD,rA,K` (folded consumers `d(rD)` vs candidate `(K+d)(rA)`) "
+                  "and as a two-step `addi rD,rA,K` + `addi rD,rD,J` chain where the candidate "
+                  "owns the single folded `addi rX,rA,K+J`; allocates each new base a register "
+                  "(retail's own when the candidate does not use it, the chain reusing the "
+                  "candidate's folded-base register), rewrites every consumer, adopts retail's "
+                  "callee-save range and frame words once the callee-saved set matches, splices "
+                  "the grown .text (sections, relocs, symbol value/size shifted) and gates on "
+                  "`reg_split` reproducing retail's .text and canonical .rela.text exactly; the "
+                  "multi-site twin of reg_subobj, which needs an exact +1-word delta and one "
+                  "cluster per run",
     "stack_subobj": "materialise a nested stack sub-object base the way retail does: insert "
                     "retail's `addi rD,r1,K`, rewrite the candidate's folded "
                     "`addi rE,r1,K+d0` to `addi rE,rD,d0` and its `(K+d0+d)(r1)` consumers "
@@ -805,7 +816,7 @@ _CLASS_FIXERS = {
     "register": ["reg_split"],
     "branch": ["branch_canon", "branch_split", "cond_return_split", "dup_const_split",
                "reg_split"],
-    "fold": ["stack_subobj", "reg_subobj", "base_mat", "addr_form_pre"],
+    "fold": ["stack_subobj", "reg_subobj", "base_split", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
     "extab": ["extab_len"],
@@ -939,6 +950,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     "data_extern": ("data_extern.py", "c"),
     "drop_data": ("w_repair2_drop_sections.py", "c"),
     "base_mat": ("w_base_materialise_fix.py", "cr"),
+    # Lane24 built this for the runGroup(n) accessor family (main:fn_801AAB54 and
+    # its three siblings): retail materialises THREE interior bases a 1.3+ MWCC
+    # folds, so the candidate is 3 words short and reg_subobj (+1 word, one
+    # cluster) cannot express it. It allocates the extra bases, rewrites the
+    # folded consumers and adopts retail's frame in one gated plan.
+    "base_split": ("w_base_split_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
@@ -966,7 +983,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "stack_subobj", "reg_subobj", "addr_form_pre",
+                   "slot_perm", "stack_subobj", "reg_subobj", "base_split", "addr_form_pre",
                    "mr_copy_insert", "base_mat", "addr_fold_pre",
                    "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
@@ -1721,8 +1738,23 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
             or f"post_step: {fixer} skipped" in text
             or "no change (the object is unchanged" in text
             or "applied but the object is unchanged" in text)
+        # `ok`/`reason` are what the schema promises per fixer; the fields below were the
+        # only evidence, so a lane (lane28) saw every step as `ok: null, reason: null` and
+        # had to infer the verdict from changed_fixers. A skipped fixer is not a success:
+        # post_step exits 0 when it refuses as "not applicable", and calling that ok is what
+        # made a chain that did nothing look like a chain that worked.
+        if proc.returncode != 0:
+            reason = "failed: " + (tail[-1][:200] if tail else f"rc {proc.returncode}")
+        elif skipped:
+            reason = "refused: " + (tail[-1][:200] if tail else "not applicable")
+        elif changed_object:
+            reason = "applied"
+        else:
+            reason = "no change (object unchanged)"
         steps.append({"step": i, "cmd": part[:120], "cmd_full": part,
                       "rc": proc.returncode, "fixer": fixer, "name": fixer,
+                      "ok": proc.returncode == 0 and not skipped,
+                      "reason": reason,
                       "skipped": skipped,
                       "changed_object": changed_object, "changed": changed_object,
                       "applied": proc.returncode == 0 and not skipped,
