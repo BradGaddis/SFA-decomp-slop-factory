@@ -187,6 +187,33 @@ def _stored_sources(unit: str) -> list[dict]:
                         "score": row[1] or 0.0})
         except OSError:
             pass
+    # The atlas and the factory's own previous waves are the project's memory: a body that
+    # already measured well on this unit must be a starting point for the next run, not
+    # something the search re-derives. Without this, each wave began from the same stored
+    # bodies and learned nothing from the last one.
+    for sql, kind in (
+            ("SELECT best_src, best_pct FROM wall_atlas_unit "
+             "WHERE module=? AND unit=?", "atlas"),
+            ("SELECT path, seq_exact FROM candidate WHERE unit=? "
+             "AND path IS NOT NULL ORDER BY size_equal DESC, folded_exact DESC, ts DESC "
+             "LIMIT 2", "prior-wave")):
+        try:
+            con = db.connect()
+            try:
+                args = (module, name) if kind == "atlas" else (unit,)
+                for r in con.execute(sql, args):
+                    pth = Path(r[0] or "")
+                    if not pth.is_file():
+                        continue
+                    txt = pth.read_text(errors="replace")
+                    if _sha(txt) in seen:
+                        continue
+                    out.append({"text": txt, "suffix": pth.suffix or ".c", "kind": kind,
+                                "compiler": None, "flags": None, "score": r[1] or 0.0})
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - acquisition continues with the other sources
+            pass
     installed = M.unit_paths(module, name)["src"]
     if installed.is_file():
         try:
@@ -611,10 +638,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     post = ""
     if best and not _is_exact(best) and time.time() < deadline:
         try:
-            from handlers.protofast import post_chain, post_plan  # noqa: PLC0415
+            from handlers.protofast import FIXERS, post_chain, post_plan  # noqa: PLC0415
             plan = post_plan(unit, src=best["src"], compiler=best.get("compiler"),
                              flags=_flags(best.get("flags")))
-            fixers = plan.get("planned_fixers") or []
+            # Spend the FIRST chain on what has actually closed units of this wall, then on
+            # the residual's own plan. The measured priors were only used as advice text
+            # before, so every wave re-tried the plan's order and none of the ledger's
+            # evidence reached the fixer run.
+            prior_fixers = [f for f in ((priors or {}).get("by_unit", {}).get(unit) or {})
+                            .get("fixers", []) if f in FIXERS]
+            plan_fixers = [f for f in (plan.get("planned_fixers") or []) if f in FIXERS]
+            fixers = prior_fixers + [f for f in plan_fixers if f not in prior_fixers]
             if fixers:
                 chain = post_chain(unit, best["src"], fixes=fixers,
                                    compiler=best.get("compiler"),

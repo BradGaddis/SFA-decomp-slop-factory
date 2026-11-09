@@ -1399,8 +1399,27 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
     con = _connect()
     try:
         _seed(con)
-        names = strategies or [r["name"] for r in
-                               con.execute("SELECT name FROM permute_strategy ORDER BY name")]
+        if strategies:
+            names = strategies
+        else:
+            # ORDER BY MEASURED YIELD, not by name. permute_effect records, per strategy and
+            # scope, how many units it fixed vs broke; a budget-limited run should spend its
+            # variants on the strategies that have actually closed units before. Alphabetical
+            # order spent them on whichever name sorted first.
+            try:
+                names = [r["name"] for r in con.execute(
+                    "SELECT s.name, COALESCE(SUM(e.fixed),0) fx, "
+                    "COALESCE(SUM(e.broke),0) br, COALESCE(SUM(e.tries),0) tr, "
+                    "COALESCE(MAX(e.best_pass),0) bp "
+                    "FROM permute_strategy s LEFT JOIN permute_effect e "
+                    "ON e.strategy = s.name "
+                    "GROUP BY s.name "
+                    "ORDER BY (COALESCE(SUM(e.fixed),0) - COALESCE(SUM(e.broke),0)) DESC, "
+                    "COALESCE(MAX(e.best_pass),0) DESC, COALESCE(SUM(e.tries),0) DESC, "
+                    "s.name")]
+            except Exception:  # noqa: BLE001 - ordering is an optimisation
+                names = [r["name"] for r in con.execute(
+                    "SELECT name FROM permute_strategy ORDER BY name")]
         variants = []
         per = max(2, budget // max(1, len(names) or 1))
         for s in names:
