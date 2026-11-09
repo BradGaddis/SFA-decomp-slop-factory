@@ -20689,6 +20689,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800237E8_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80025EA0_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -20863,6 +20867,10 @@
   "on"
  ],
  "main:auto_fn_80061EE4_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80067D2C_text": [
   "-Cpp_exceptions",
   "on"
  ],
@@ -21550,6 +21558,10 @@
  ],
  "main:auto_fn_80125270_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80125490_text": [
   "-Cpp_exceptions",
   "on"
  ],
@@ -26994,17 +27006,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_800237E8_text": [
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_80067D2C_text": [
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_80125490_text": [
-  "-Cpp_exceptions",
-  "on"
  ]
 }
