@@ -593,6 +593,9 @@
  "TRKExceptionHandler": [
   "-O4,p"
  ],
+ "TRKGetNextEvent": [
+  "-O4,p"
+ ],
  "TRKInitializeMessageBuffers": [
   "-O4,p"
  ],
@@ -11924,6 +11927,9 @@
  "fn_801AB624": [
   "-O4,p"
  ],
+ "fn_801AB768": [
+  "-O4,p"
+ ],
  "fn_801ABA2C": [
   "-O4,p"
  ],
@@ -12049,6 +12055,11 @@
   "nopropagation"
  ],
  "fn_801B9C2C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_801BAB50": [
   "-O4,p",
   "-opt",
   "nopropagation"
@@ -20254,6 +20265,9 @@
  "main:TRKExceptionHandler": [
   "-O4,p"
  ],
+ "main:TRKGetNextEvent": [
+  "-O4,p"
+ ],
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
@@ -22521,6 +22535,9 @@
  "main:fn_801AB624": [
   "-O4,p"
  ],
+ "main:fn_801AB768": [
+  "-O4,p"
+ ],
  "main:fn_801ACD20": [
   "-O4,p"
  ],
@@ -22603,6 +22620,11 @@
  ],
  "main:fn_801B7980": [
   "-O4,p"
+ ],
+ "main:fn_801BAB50": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ],
  "main:fn_801BBB6C": [
   "-O1,p"
@@ -26614,27 +26636,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:TRKGetNextEvent": [
-  "-O4,p"
- ],
- "TRKGetNextEvent": [
-  "-O4,p"
- ],
- "main:fn_801AB768": [
-  "-O4,p"
- ],
- "fn_801AB768": [
-  "-O4,p"
- ],
- "main:fn_801BAB50": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "fn_801BAB50": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
  ]
 }
