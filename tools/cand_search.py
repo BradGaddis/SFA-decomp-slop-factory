@@ -77,6 +77,112 @@ RESIDUAL_LEVER = {
 }
 
 
+# The project's canonical flag ladder (tools/lift_batch.py FLAGSETS). It is copied as
+# strings rather than imported so reading the ladder does not execute that module.
+CANONICAL_FLAGSETS = [
+    "-O4,p", "-O3,p", "-O2,p", "-O1,p", "-O4,s", "-O3,s",
+    "-O4,p -opt nocse", "-O3,p -opt nocse",
+    "-O4,p -sdata 0", "-O3,p -sdata 0",
+    "-O4,p -sdata 0 -sdata2 0 -func_align 8",
+    "-O4,s -sdata 0 -sdata2 0 -func_align 8",
+    "-O4,s -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8",
+    "-O4,p -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8",
+    "-O4,p -sdata 0 -sdata2 0 -opt nocse",
+    "-O4,p -sdata 0 -sdata2 0 -opt nocse,nopropagation",
+    "-O4,s -sdata 0 -sdata2 0 -opt nocse -use_lmw_stmw off -func_align 8",
+]
+
+_COMPILER_RATES: dict[str, tuple[int, int]] | None = None
+
+
+def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
+    """Compilers to sweep, ordered by MEASURED exact rate, default excluded.
+
+    The recipe stage swept `M.MW_VERSIONS[:4]` - 2.6, 1.3.2, 1.2.5n, 2.0 - which EXCLUDES
+    GC/1.3, the compiler of 2289 of the 4503 configured units and the source of 143 exact
+    bodies in the ledger (more than 1.3.2's 112). A unit whose wall is a 1.3 codegen shape
+    could therefore never close in the factory, however long it ran.
+
+    The candidate set is the project's own: every value in config/<ver>/unit_mw.json plus
+    M.MW_VERSIONS. Unmeasured compilers keep `M.MW_VERSIONS` order.
+    """
+    global _COMPILER_RATES
+    if _COMPILER_RATES is None:
+        rates: dict[str, tuple[int, int]] = {}
+        try:
+            con = db.connect()
+            try:
+                for comp, tries, exact in con.execute(
+                        "SELECT compiler, COUNT(*), "
+                        "SUM(CASE WHEN size_equal=1 AND seq_exact>=100 AND folded_exact>=100 "
+                        "THEN 1 ELSE 0 END) FROM body_measure "
+                        "WHERE compiler<>'' GROUP BY compiler"):
+                    rates[(comp or "").strip()] = (int(tries or 0), int(exact or 0))
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - a missing ledger must not break a search
+            rates = {}
+        _COMPILER_RATES = rates
+    order: dict[str, int] = {}
+    seq = list(M.MW_VERSIONS)
+    try:
+        conf = json.loads((ROOT / "config" / "GF7E01" / "unit_mw.json").read_text())
+        for value in conf.values():
+            if isinstance(value, str) and value not in seq:
+                seq.append(value)
+    except (OSError, ValueError):
+        pass
+    for i, comp in enumerate(seq):
+        order.setdefault(comp, i)
+    candidates = [c for c in order if c != default and _COMPILER_RATES.get(c, (0, 0))[0] >= 0]
+    candidates.sort(key=lambda c: (-((_COMPILER_RATES.get(c, (0, 0))[1] + 1) /
+                                    (_COMPILER_RATES.get(c, (0, 0))[0] + 40)), order[c]))
+    return candidates[:max(0, limit)]
+
+
+_FLAG_RATES: dict[str, tuple[int, int]] | None = None
+
+
+def flag_ladder(default: str = "", limit: int = 5) -> list[str]:
+    """The canonical flag ladder, ordered by its MEASURED exact rate.
+
+    The recipe stage varied only the compiler and always kept the module's default flags,
+    so an optimisation level was never a search dimension. Lane18 closed
+    main:auto_fn_800D3814_text purely at -O1,p (MWCC does not CSE a constant across basic
+    blocks there) and lane23 needed -sdata 0 -sdata2 0; neither is the default, so the
+    factory could never have found either.
+
+    Only project-canonical sets are candidates, so this cannot invent a recipe the ladder
+    has not already justified. Each is ranked by a smoothed exact rate from `body_measure`
+    (`(exact+1)/(tries+40)`) so a 3-of-5 fluke cannot outrank 209-of-18413; a set the
+    ledger has never measured keeps its canonical position (tries=0 sorts last).
+    """
+    global _FLAG_RATES
+    if _FLAG_RATES is None:
+        rates: dict[str, tuple[int, int]] = {}
+        try:
+            con = db.connect()
+            try:
+                for flags, tries, exact in con.execute(
+                        "SELECT flags, COUNT(*), "
+                        "SUM(CASE WHEN size_equal=1 AND seq_exact>=100 AND folded_exact>=100 "
+                        "THEN 1 ELSE 0 END) FROM body_measure WHERE flags<>'' GROUP BY flags"):
+                    rates[(flags or "").strip()] = (int(tries or 0), int(exact or 0))
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - a missing ledger must not break a search
+            rates = {}
+        _FLAG_RATES = rates
+    order = {f: i for i, f in enumerate(CANONICAL_FLAGSETS)}
+    candidates = [f for f in CANONICAL_FLAGSETS if f != default]
+    # Default flags are the module's own recipe; a set that is a superset duplicate is
+    # still distinct and worth measuring, so only exact equality is excluded.
+    candidates.sort(key=lambda f: (-((_FLAG_RATES.get(f, (0, 0))[1] + 1) /
+                                    (_FLAG_RATES.get(f, (0, 0))[0] + 40)),
+                                  order[f]))
+    return candidates[:max(0, limit)]
+
+
 def _sha(text: str) -> str:
     return hashlib.sha1(text.encode()).hexdigest()
 
@@ -483,7 +589,8 @@ def claimed_by_lane(unit: str) -> str:
 def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              shape_budget: int = 48, spell_budget: int = 24,
              deep: bool = True, jobs: int = 2,
-             compiled: list[str] | None = None, rounds: int = 2,
+             compiled: list[str] | None = None, rounds: int = 2, flag_budget: int = 5,
+             compiler_budget: int = 4,
              priors: dict | None = None, tu_ready: dict | None = None) -> dict:
     """Search one unit.  Returns the candidate row the caller should persist.
 
@@ -606,7 +713,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
 
     # 1. Recipe discovery.  A wrong compiler is cheap to rule out; a wrong body is not.
     for comp in ([] if _is_exact(best) or not best else
-                 (compiled or M.MW_VERSIONS[:4])):
+                 (compiled or compiler_ladder(best.get("effective_compiler")
+                                              or best.get("compiler"),
+                                              limit=compiler_budget))):
         if time.time() >= deadline:
             break
         if comp in (best.get("compiler"), best.get("effective_compiler")):
@@ -621,6 +730,26 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         _note("recipe", comp, row, improved, best.get("src_sha1") or "")
         if _is_exact(best):
             break
+
+    # 1b. Flags.  A wall that is an optimisation level (constant CSE across blocks) or an
+    #     addressing mode (default SDA21 where retail is absolute) cannot be reached by any
+    #     body edit; only the flag set moves it. Try the measured-best non-default sets on
+    #     the winning compiler before spending anything on shape.
+    if deep and best and not _is_exact(best):
+        default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")))
+        for flagline in flag_ladder(default_flags, limit=flag_budget):
+            if time.time() >= deadline or _is_exact(best):
+                break
+            flags_list = flagline.split()
+            try:
+                row = _timed_measure(best["src"], best.get("effective_compiler")
+                                     or best.get("compiler"), flags_list)
+            except Exception:  # noqa: BLE001 - a flag the compiler rejects is data
+                continue
+            improved = _better(row, best)
+            if improved:
+                best = row
+            _note("flags", flagline, row, improved, best.get("src_sha1") or "")
 
     # 2. Source shape.  Registered levers only; no free-form rewriting.  Repeated in
     #    rounds: a winning edit is a new base, and the next round applies a different
