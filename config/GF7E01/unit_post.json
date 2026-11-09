@@ -888,5 +888,7 @@
  "main:fn_8017A97C": "$python tools/w_pool_sym_rename.py build/GF7E01/src/fn_8017A97C.o jumptable_80295A08 && $python tools/w_reg_split_alias.py build/GF7E01/src/fn_8017A97C.o build/GF7E01/obj/fn_8017A97C.o",
  "fn_8017A97C": "$python tools/w_pool_sym_rename.py build/GF7E01/src/fn_8017A97C.o jumptable_80295A08 && $python tools/w_reg_split_alias.py build/GF7E01/src/fn_8017A97C.o build/GF7E01/obj/fn_8017A97C.o",
  "m9:fn_12_1D4A8": "$python tools/pool_sym.py build/GF7E01/m9/src/fn_12_1D4A8.o build/GF7E01/m9/obj/fn_12_1D4A8.o",
- "fn_12_1D4A8": "$python tools/pool_sym.py build/GF7E01/m9/src/fn_12_1D4A8.o build/GF7E01/m9/obj/fn_12_1D4A8.o"
+ "fn_12_1D4A8": "$python tools/pool_sym.py build/GF7E01/m9/src/fn_12_1D4A8.o build/GF7E01/m9/obj/fn_12_1D4A8.o",
+ "mb01b:fn_15_4A50": "$python tools/pool_sym.py build/GF7E01/mb01b/src/fn_15_4A50.o build/GF7E01/mb01b/obj/fn_15_4A50.o",
+ "fn_15_4A50": "$python tools/pool_sym.py build/GF7E01/mb01b/src/fn_15_4A50.o build/GF7E01/mb01b/obj/fn_15_4A50.o"
 }
