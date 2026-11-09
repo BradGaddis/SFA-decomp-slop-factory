@@ -396,23 +396,6 @@ def _declared(text: str) -> set[str]:
     return set(re.findall(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(", text))
 
 
-def _declared_params(text: str) -> dict[str, list[str]]:
-    """Parameter types of the declarations m2c already emitted."""
-    out: dict[str, list[str]] = {}
-    for m in re.finditer(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(([^;]*?)\)\s*;",
-                         text):
-        name, raw = m.group(1), m.group(2).strip()
-        if not raw or raw == "void":
-            out[name] = []
-            continue
-        plist = []
-        for part in raw.split(","):
-            plist.append("void *" if "*" in part else
-                         "f32" if re.search(r"\bf(?:32|64)\b", part) else "M2C_UNK")
-        out[name] = plist
-    return out
-
-
 def _called(text: str) -> set[str]:
     return set(re.findall(r"\b(fn_[0-9A-Fa-f]+|lbl_[0-9A-Fa-f]+)\s*\(", text))
 
@@ -606,11 +589,56 @@ def _cpp_guard(text: str) -> str:
     return _insert_after_includes(text, lines)
 
 
+def _map_c_type(text: str) -> str:
+    t = (text or "").strip()
+    if not t or t == "void":
+        return "void"
+    if "*" in t or t.endswith("]"):
+        return "void *"
+    if re.search(r"\bfloat\b|\bdouble\b", t):
+        return "f32"
+    return "M2C_UNK"
+
+
+def _patch_call_mismatch(text: str, log: str) -> str | None:
+    """Rewrite the declaration of a call-mismatched symbol to the call's own types.
+
+    The compiler reports both signatures: the call it saw and the declaration it
+    compared against.  Taking the call's types as the declaration and coercing the
+    other call sites is mechanical and keeps the 4-byte ABI.
+    """
+    m = re.search(r"function call '([^']+)' does not match\s*\n?#?\s*'([^']+)'", log)
+    if not m:
+        return None
+    call_sig = m.group(1)
+    name = call_sig.split("(", 1)[0].strip()
+    if not re.fullmatch(r"[A-Za-z_]\w*", name):
+        return None
+    inner = re.search(r"\((.*)\)", call_sig)
+    if not inner:
+        return None
+    call_types = [_map_c_type(p) for p in _split_args(inner.group(1))]
+    if not call_types:
+        return None
+    pat = re.compile(r'(extern\s+"C"[^;]*?\b' + re.escape(name) + r"\s*\()([^)]*)(\)\s*;)")
+    dm = pat.search(text)
+    if not dm:
+        return None
+    new_params = ", ".join(call_types)
+    text = text[:dm.start()] + dm.group(1) + new_params + dm.group(3) + text[dm.end():]
+    return _coerce_calls(text, name, call_types)
+
+
 def _patch_diagnostic(text: str, log: str) -> str | None:
     """One mechanical C++ repair from one compiler diagnostic, or None."""
     line_no = re.search(r"#\s*(\d+):", log)
     conv = re.search(r"conversion from '([^']+)' to\s*\n?#?\s*'([^']+)'", log)
     ident = re.search(r"undefined identifier '([^']+)'", log)
+    mismatch = re.search(r"function call '([^']+)' does not match", log)
+    if mismatch and not ident and not conv:
+        patched = _patch_call_mismatch(text, log)
+        if patched:
+            return patched
     if ident and not conv:
         name = ident.group(1)
         if re.fullmatch(r"[A-Za-z_]\w*", name):
@@ -636,14 +664,44 @@ def _patch_diagnostic(text: str, log: str) -> str | None:
     return "\n".join(parts) + "\n"
 
 
+
+DECL_LIST = re.compile(r"(?m)^\s*([A-Za-z_]\w*(?:\s*\*)+)\s*([^;]+);")
+
+
+def _pointer_vars(text: str) -> dict[str, str]:
+    """Every pointer local and its declared type, including `int *a, *b;` lists."""
+    out: dict[str, str] = {}
+    for m in DECL_LIST.finditer(text):
+        base = m.group(1).strip()
+        for part in m.group(2).split(","):
+            stars = part.count("*")
+            names = re.findall(r"[A-Za-z_]\w*", part)
+            if not names:
+                continue
+            ctype = base if stars == 0 else base.rstrip("*").strip() + " " + "*" * stars
+            out[names[-1]] = ctype.strip()
+    return out
+
+
+def _prepatch_nulls(text: str) -> str:
+    """C++ has no implicit void* -> T* assignment, and m2c writes `p = NULL` for typed
+    locals.  Casting every such assignment once removes the single most common repair
+    (29 of the 91 failed batch cells were this one diagnostic, one round each)."""
+    for var, ctype in _pointer_vars(text).items():
+        text = re.sub(r"(?m)(\b" + re.escape(var) + r"\s*=\s*)NULL(\s*;)",
+                      lambda mm, t=ctype: mm.group(1) + "(" + t + ") 0" + mm.group(2), text)
+    return text
+
+
 def repair_cpp(text: str, unit: str, compiler: str, flags: list[str],
-               work: Path, max_rounds: int = 8) -> tuple[str, int, str]:
+               work: Path, max_rounds: int = 24) -> tuple[str, int, str]:
     """Compile-and-patch until the generated C++ builds, like lift_scaffold does for C."""
     import match as M  # noqa: PLC0415
     path = work.with_suffix(".cp")
     obj = work.with_suffix(".o")
     path.parent.mkdir(parents=True, exist_ok=True)
     log = ""
+    text = _prepatch_nulls(text)
     for round_no in range(1, max_rounds + 1):
         path.write_text(text)
         ok, log = M.build(path, obj, compiler, list(flags))
@@ -868,11 +926,34 @@ def _rank(row: dict) -> tuple:
             row.get("folded_exact") if row.get("folded_exact") is not None else -1.0)
 
 
+ERROR_HINTS = ("does not match", "undefined identifier", "illegal", "cannot convert",
+               "not a member", "syntax error", "is not a", "redefinition", "no match")
+
+
+def _error_summary(log: str) -> str:
+    """The compiler's real diagnostic, not its "User break, cancelled..." epilogue."""
+    lines = [l.strip() for l in (log or "").splitlines() if l.strip()]
+    for i, line in enumerate(lines):
+        if re.match(r"#?\s*Error:", line):
+            msg = " ".join(l.lstrip("# ") for l in lines[i + 1:i + 4]
+                           if not l.startswith("# ") or True)
+            if msg.strip():
+                return msg.lstrip("# ").replace("# ", "")[:300]
+    for line in lines:
+        if any(h in line for h in ERROR_HINTS) and len(line) > 20:
+            return line.lstrip("# ")[:300]
+    for line in reversed(lines):
+        if "User break" in line or line.startswith("#") or set(line) <= set("-"):
+            continue
+        return line.lstrip("# ")[:300]
+    return (log or "does not compile").strip()[-300:]
+
+
 def _verdict(row: dict) -> str:
     if row.get("installable"):
         return "installable"
     if not row.get("built"):
-        return ((row.get("error") or "does not compile").strip().splitlines() or [""])[-1][:300]
+        return _error_summary(row.get("error") or "does not compile")
     if not row.get("size_equal"):
         size = row.get("size") or {}
         if isinstance(size, dict) and size.get("delta") is not None:
