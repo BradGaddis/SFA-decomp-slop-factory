@@ -1293,9 +1293,18 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
         label, src, comp, flags = item
         hit = cached.get((label, comp or "", " ".join(flags or [])))
         if hit:
+            def _num(v):
+                try:
+                    return float(v) if v not in (None, "") else None
+                except (TypeError, ValueError):
+                    return None
             return {"label": label, "src": src, "compiler": comp, "flags": flags,
                     "built": True, "pct": hit["pct"], "diff_count": hit["diff_count"],
                     "ok": bool(hit["ok"]), "cached": True,
+                    # The columns exist; the cache branch dropped them, so a matrix read had
+                    # only the positional pct and no aligned tuple (lane68, lane75).
+                    "seq_exact": _num(hit["seq_exact"]),
+                    "folded_exact": _num(hit["folded_exact"]),
                     "fixed": json.loads(hit["fixed_json"] or "[]"),
                     "broke": json.loads(hit["broke_json"] or "[]")}
         res = _measure(unit, src, comp, flags)
@@ -1305,6 +1314,8 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
         return {"label": label, "src": src, "compiler": res["compiler"],
                 "flags": res["flags"], "built": True, "pct": res["pct"],
                 "diff_count": res["diff_count"], "ok": res["ok"],
+                "seq_exact": res.get("seq_exact"),
+                "folded_exact": res.get("folded_exact"),
                 "verdict": res["verdict"], "_words": res["words"]}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 12))) as pool:
@@ -1320,6 +1331,8 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
                             r["compiler"], r["flags"],
                             {"pct": r["pct"], "diff_count": r["diff_count"],
                              "ok": r["ok"], "verdict": r.get("verdict", ""),
+                             "seq_exact": r.get("seq_exact"),
+                             "folded_exact": r.get("folded_exact"),
                              "words": words},
                             base_words, author, strategy=strategy, scope=module)
             r.update(delta)
