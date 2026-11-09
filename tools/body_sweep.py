@@ -121,7 +121,12 @@ def one(job) -> dict:
     # memory model, exceptions retry) go in their own fields. Reporting only the effective
     # pair made two distinct cells look like the same row and made a mis-requested cell
     # impossible to reproduce: a lane saw "GC/1.3" twice and every compiler identical.
-    return {"unit": unit, "src": src, "compiler": compiler,
+    try:
+        import hashlib as _h  # noqa: PLC0415
+        obj_sha = _h.sha1(P(out["obj"]).read_bytes()).hexdigest()
+    except OSError:
+        obj_sha = ""
+    return {"unit": unit, "src": src, "obj_sha": obj_sha, "compiler": compiler,
             "flags": flags,
             "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
             "built": True,
@@ -209,6 +214,13 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
         key = (r.get("src"), r.get("effective_compiler"),
                tuple(r.get("effective_flags") or ()), r.get("post", ""))
         r["same_compile_as_other_cells"] = by_effective.get(key, 0) > 1
+    # Two different sources can compile to the SAME object. Say so: a lane passed four
+    # sources, got three rows and could not tell why one vanished.
+    by_obj: dict[str, list[str]] = {}
+    for r in rows:
+        if r.get("built") and r.get("obj_sha"):
+            by_obj.setdefault(r["obj_sha"], []).append(Path(r["src"]).name)
+    duplicate_objects = [names for names in by_obj.values() if len(names) > 1]
     failed = [r for r in rows if not r.get("built")]
     scored = _rank([r for r in rows if r.get("built")
                     and (r.get("folded_exact") or 0) >= floor])
@@ -217,6 +229,7 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
                    if r.get("asm_block") and r.get("size_equal")
                    and r.get("seq_exact") == 100.0]
     result = {"unit": unit, "recipe": recipe, "cells": len(work),
+              "duplicate_objects": duplicate_objects,
               "failed_cells": len(failed),
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}

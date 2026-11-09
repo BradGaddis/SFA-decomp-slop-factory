@@ -594,3 +594,52 @@ def check_candidate_body_writes_unique_files():
     written = out.get("written") or []
     assert written, out
     assert len(written) == len(set(written)), written
+
+
+def check_unit_sections_accepts_a_fixer_name_as_post():
+    import handlers.units as U
+
+    out = U.unit_sections("main:fn_801D9EB4", "scratch/work/w_fixer16/kit/fn_801D9EB4/a075777541.c",
+                          post="reg_split")
+    assert out.get("built") is True, out
+    assert "command not found" not in (out.get("verdict") or ""), out.get("verdict")
+    assert out.get("post_ok") is True, out
+
+
+def check_best_measured_reports_word_sizes():
+    import reuse
+
+    out = reuse.unit("mb01b:fn_15_474")
+    best = out.get("best_measured_recipe") or {}
+    assert "words_cand" in best and best.get("size_unit") == "words", best
+
+
+def check_unit_frame_does_not_crash_with_a_source():
+    import handlers.units as U
+
+    out = U.unit_frame("main:fn_801D495C", "scratch/work/w_mid1/kit/ee1542b56f.c")
+    assert out.get("built") is True, out
+    assert out.get("alignment") is not None, list(out)
+
+
+def check_savereg_absence_says_it_is_a_census_gap():
+    import lane_advise
+
+    out = lane_advise.savereg("main:fn_801D495C")
+    if out.get("error"):
+        assert out.get("census") is False, out
+
+
+def check_body_sweep_reports_identical_objects():
+    import shutil
+
+    import body_sweep
+
+    a = ROOT / "scratch" / "tmp" / "tests" / "dup_a.c"
+    b = ROOT / "scratch" / "tmp" / "tests" / "dup_b.c"
+    a.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "src" / "GF7E01" / "fn_80169B54.c", a)
+    shutil.copyfile(ROOT / "src" / "GF7E01" / "fn_80169B54.c", b)
+    out = body_sweep.sweep("main:fn_80169B54", src=[str(a), str(b)], top=4, jobs=2,
+                           record=False)
+    assert out["duplicate_objects"], out

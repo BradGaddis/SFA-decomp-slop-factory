@@ -71,7 +71,11 @@ def savereg(unit: str) -> dict:
     finally:
         con.close()
     if best is None and latest is None:
-        return {"unit": full, "error": "no saved-register measurement recorded"}
+        return {"unit": full, "census": False,
+                "error": ("no saved-register measurement for this unit (a) - it is not in the "
+                          "savereg_rescore census; measure a candidate body first. The census "
+                          "covers 282 open units, so absence is not evidence about the "
+                          "prologue")}
     window = None
     try:
         import handlers.units as U  # noqa: PLC0415

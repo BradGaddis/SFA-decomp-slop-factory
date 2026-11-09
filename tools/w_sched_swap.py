@@ -229,7 +229,9 @@ def main(argv: list[str]) -> int:
         print(f"w_sched_swap: tried every adjacent transposition ({n - 1} pairs); none "
               f"reproduces retail. First residual is word {first}: {cw[first]:08X} vs "
               f"{rw[first]:08X} - a locator, not the only site. A move longer than one word, "
-              f"or a register difference at the first residual, is not a scheduling swap.",
+              f"or a register difference at the first residual, is not a scheduling swap. "
+              f"For a longer move or an address-form reorder, try w_addr_form_fix with "
+              f"--allow-reorder.",
               file=sys.stderr)
         return 1
     if cw != rw:

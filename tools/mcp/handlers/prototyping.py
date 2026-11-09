@@ -134,11 +134,24 @@ def _verdict(classes: dict, cascade: int, raw: int) -> str:
     if not classes:
         return "instruction streams align; any remaining word diffs are pure displacement"
     parts = []
-    if classes.get("extra-word") == 1 and cascade > 4:
+    # The direction must come from the class counts, not from one class in isolation: a body
+    # ONE WORD SHORT was told "SINGLE EXTRA WORD" because extra-word was 1 while missing-word
+    # was 3.
+    if classes.get("extra-word") and classes.get("missing-word"):
+        parts.append(f"MIXED insert/delete: {classes['extra-word']} extra, "
+                     f"{classes['missing-word']} missing - the net size delta decides the "
+                     f"direction ({cascade} cascade diffs)")
+    elif classes.get("extra-word") == 1 and cascade > 4:
         parts.append("SINGLE EXTRA WORD: removing it re-aligns the tail "
                      f"({cascade} of {raw} positional diffs are cascade, not content)")
-    if classes.get("missing-word") == 1 and cascade > 4:
+    elif classes.get("extra-word", 0) > 1 and cascade > 4:
+        parts.append(f"{classes['extra-word']} EXTRA WORDS in a shifted tail "
+                     f"({cascade} cascade diffs)")
+    if classes.get("missing-word") == 1 and cascade > 4 and not classes.get("extra-word"):
         parts.append(f"SINGLE MISSING WORD: the tail shifts ({cascade} cascade diffs)")
+    elif classes.get("missing-word", 0) > 1 and cascade > 4 and not classes.get("extra-word"):
+        parts.append(f"{classes['missing-word']} MISSING WORDS in a shifted tail "
+                     f"({cascade} cascade diffs)")
     if all(c in ("register-home", "color-tie") for c in classes):
         parts.append("REGISTER-ONLY: try declaration permutation (slot->order lever) before "
                      "calling it a color wall")

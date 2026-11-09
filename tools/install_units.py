@@ -2549,7 +2549,29 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         try:
             names = " ".join(sorted({u["unit"] for u in verified})[:6])
             more = "" if len(verified) <= 6 else f" (+{len(verified) - 6} more)"
-            subprocess.run(["git", "add", "-A", f"src/{VERSION}", f"config/{VERSION}"],
+            # Stage ONLY this batch's paths (plus the config maps). `git add -A src/ config/`
+            # swept unrelated working-tree changes into install commits: 9428cbc recorded the
+            # DELETION of two just-installed sources (mid2) and the addition of another lane's
+            # in-flight candidate (fn_801BCC0C.c). A commit is the record of what the gate
+            # proved; it must not contain anything else.
+            batch_paths: set[str] = set()
+            for u in verified:
+                mod = u.get("module") or "main"
+                stem = u["unit"].rpartition(":")[2] or u["unit"]
+                rel = Path("src") / VERSION / ("" if mod == "main" else mod)
+                for suffix in (".c", ".cp", ".cpp", ".cc"):
+                    candidate = ROOT / rel / f"{stem}{suffix}"
+                    if candidate.exists():
+                        batch_paths.add(str((rel / f"{stem}{suffix}").as_posix()))
+            for path in replaced:
+                try:
+                    batch_paths.add(str(Path(path).relative_to(ROOT).as_posix()))
+                except ValueError:
+                    pass
+            for name in ("unit_mw.json", "unit_flags.json", "unit_post.json",
+                         "unit_post_after.json"):
+                batch_paths.add(f"config/{VERSION}/{name}")
+            subprocess.run(["git", "add", "-A", "--", *sorted(batch_paths)],
                            cwd=ROOT, capture_output=True, check=False)
             subprocess.run(["git", "-c", "user.name=decomp", "-c", "user.email=decomp@local",
                             "commit", "-q", "-m",

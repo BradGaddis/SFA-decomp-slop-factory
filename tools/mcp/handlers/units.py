@@ -462,6 +462,16 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
             pass
     from handlers.lanes import prepare_candidate  # noqa: PLC0415 - one shared chain
 
+    # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
+    # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
+    # fixer name and expand it.
+    if post and " " not in post and "/" not in post:
+        try:
+            import handlers.protofast as _PF  # noqa: PLC0415
+            if post in _PF.FIXERS:
+                post = _PF._post_command(module, name, [post])
+        except Exception:  # noqa: BLE001
+            pass
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"built": False, "compiler": out.get("compiler"),
@@ -552,6 +562,16 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                     "asm_blocks": asm["asm_blocks"]}
     except Exception:  # noqa: BLE001 - the check must never mask a measurement
         pass
+    # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
+    # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
+    # fixer name and expand it.
+    if post and " " not in post and "/" not in post:
+        try:
+            import handlers.protofast as _PF  # noqa: PLC0415
+            if post in _PF.FIXERS:
+                post = _PF._post_command(module, name, [post])
+        except Exception:  # noqa: BLE001
+            pass
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"unit": name, "module": module, "built": False,
@@ -606,18 +626,46 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                                + (sym.get("changed") or [])[:3])
                    + ")" + (f" | {verdict}" if diff or not post_ok else ""))
     image_safe = None
+    image_attempts = 0
+    image_flaky = False
     if image and not diff and post_ok and not missing:
         try:
             import link_screen as _LS  # noqa: PLC0415
+            # A screen rebuilds the shared tree; a concurrent lane can make one run fail
+            # without the input changing (measured: ok/Safe, then ok/BAD, then ok/Safe on
+            # identical bytes). Screen twice and require the same answer before calling it a
+            # defect: a lone failure with all four section facts true is transient.
             entry = {"unit": f"{module}:{name}", "src": source, "compiler": compiler,
                      "flags": flags or [], "post": post}
-            image_safe = bool(_LS.screen_entries([entry], take_lock=True))
+            first = bool(_LS.screen_entries([entry], take_lock=True))
+            image_attempts = 1
+            image_safe = first
+            if not first:
+                second = bool(_LS.screen_entries([entry], take_lock=True))
+                image_attempts = 2
+                image_safe = second
+                image_flaky = second
+                if not second:
+                    verdict += " | image proof failed twice on identical input"
+                else:
+                    verdict += (" | image proof failed once and passed on retry "
+                                "(concurrent build); treated as safe")
         except Exception as exc:  # noqa: BLE001
             image_safe = None
             verdict += f" | image proof failed to run: {exc}"
     ok = (bool(score.get("ok")) and post_ok and not missing
           and (symtab_equal is not False) and (image_safe is not False))
+    if image and image_safe is False:
+        verdict += (" | image proof failed: the object changes the built image "
+                    "(the section verdict above is not the install verdict)")
+    registered_note = None
+    if not post:
+        registered_note = ("no post was passed, so the unit's REGISTERED chain ran; a winning "
+                           "chain from a lane (e.g. ending in reg_split) must be passed "
+                           "explicitly")
     return {"unit": name, "module": module, "built": True,
+            **({"registered_post": True, "post_note": registered_note}
+               if registered_note else {}),
             "pct": score.get("pct"), "ok": ok,
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),
@@ -625,6 +673,8 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             "symtab_equal": symtab_equal,
             "symtab_diff": {k: sym.get(k) for k in ("extra", "missing", "changed")},
             "image_safe": image_safe,
+            "image_attempts": image_attempts,
+            "image_flaky": image_flaky,
             "cpp_mode": cpp,
             "verdict": verdict}
 
@@ -773,11 +823,6 @@ def unit_frame(unit: str, source: str | None = None, compiler: str | None = None
         elif a["stores"] != b["stores"] or a["loads"] != b["loads"]:
             align.append({"off": f"{off:#x}", "status": "differs",
                           "retail": a, "candidate": b})
-    if not post:
-        out["registered_post"] = True
-        out["post_note"] = ("no post was passed, so the unit's REGISTERED chain ran; a winning "
-                            "chain from a lane (e.g. ending in reg_split) must be passed "
-                            "explicitly")
     out["alignment"] = align
     if out["retail"]["frame_size"] != cmap["frame_size"]:
         out["frame_delta"] = {"retail": out["retail"]["frame_size"],
