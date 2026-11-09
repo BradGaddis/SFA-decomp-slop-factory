@@ -54,11 +54,15 @@ def candidates(walls: tuple[str, ...], min_seq: float, limit: int | None) -> lis
     con.row_factory = sqlite3.Row
     try:
         marks = ",".join("?" for _ in walls)
-        rows = [dict(r) for r in con.execute(
+        # Never take a unit a live lane holds: this tool re-tests STORED bodies, and a lane
+        # may be mid-reconstruction on the same unit.
+        held = {r[0] for r in con.execute("SELECT unit FROM lane_claim")}
+        rows = [r for r in (dict(r) for r in con.execute(
             f"SELECT unit, module, text_size, seq_exact, wall FROM reuse_index "
             f"WHERE status != 'matched' AND wall IN ({marks}) "
             f"AND seq_exact IS NOT NULL AND seq_exact >= ? "
-            f"ORDER BY seq_exact DESC, text_size DESC", (*walls, min_seq))]
+            f"ORDER BY seq_exact DESC, text_size DESC", (*walls, min_seq)))
+            if r["unit"] not in held]
         # The best stored body for each unit, ordered by the aligned measure.
         for row in rows:
             bodies = [dict(r) for r in con.execute(

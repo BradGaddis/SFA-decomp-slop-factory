@@ -1009,3 +1009,20 @@ def check_post_chain_retries_mr_copy_before_ins_word():
     out = PF.post_chain("main:fn_80165798", "scratch/work/w_mid13/fn_80165798.c",
                         compiler="GC/2.6", flags=["-O4,p"])
     assert out.get("after_ok") is True, out.get("post_log")
+
+
+def check_reloc_addend_is_a_registered_fixer():
+    import handlers.protofast as PF
+
+    assert "reloc_addend" in PF.FIXERS, sorted(PF.FIXERS)
+    script, takes, *_ = PF.FIXERS["reloc_addend"]
+    assert script == "reloc_addend.py" and takes == "cr"
+
+
+def check_addr_form_reports_the_real_reason_not_no_anchor():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("m2:fn_6_6918", "scratch/work/w_big4/m2v7.c", ["addr_form_pre"],
+                        compiler="GC/1.3.2", flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
+    log = out.get("post_log") or ""
+    assert "no anchor" not in log, log

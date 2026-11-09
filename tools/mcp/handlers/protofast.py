@@ -591,6 +591,8 @@ def spell_variants(unit: str, src: str | None = None, text: str | None = None,
 _FIXER_NOTES = {
     "link_alias": "undefined references renamed to the split's names (SDK -> retail name)",
     "reloc_offset_alias": "rewrite `sym+off` relocations to the split label at that address",
+    "reloc_addend": "rewrite an ADDR16 addend to the split label at that address (run AFTER "
+                    "reg_split: it pairs the whole .rela stream by offset)",
     "autopost": "structural retargets (pool, jumptable, local aliases) in one pass",
     "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0`",
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
@@ -822,6 +824,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
     "addr_form_pre": ("w_addr_form_fix.py", "cr", ["--allow-reorder"]),
+    "reloc_addend": ("reloc_addend.py", "cr"),
     "base_mat": ("w_base_materialise_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),

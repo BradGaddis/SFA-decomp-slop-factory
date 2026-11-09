@@ -237,7 +237,12 @@ def main(argv: list[str]) -> int:
     if cw != rw:
         first = next(i for i in range(n) if cw[i] != rw[i])
         print(f"w_sched_swap: .text still differs at word {first} "
-              f"({cw[first]:08X} vs {rw[first]:08X}) after {swaps} swap(s)", file=sys.stderr)
+              f"({cw[first]:08X} vs {rw[first]:08X}) after exploring {swaps} swap(s). This "
+              f"fixer is ALL-OR-NOTHING: it writes nothing unless the whole .text matches, "
+              f"because a partial transposition cannot be proved safe. A remaining difference "
+              f"at another word means the ordering is not reachable by adjacent transpositions "
+              f"here - try reg_split (which also reorders within its window) or addr_form_pre "
+              f"--allow-reorder.", file=sys.stderr)
         return 1
 
     # Rebase relocations onto the moved words' new offsets and require the complete table to

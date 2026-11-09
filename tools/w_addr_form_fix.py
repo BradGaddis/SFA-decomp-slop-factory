@@ -646,8 +646,20 @@ def main(argv: list[str]) -> int:
                 elif ro > rr["offset"]:
                     nxt = (ro, co)
                     break
+            if not sym_anchors:
+                # The candidate HAS the materialisation but its LO site did not pair (the
+                # addend lives in the relocation, so the immediate can be 0). Bracketing by
+                # this symbol then found nothing and the fixer refused with "no anchor"
+                # although the words were there (big4's fake-symbol technique). Fall back to
+                # the positional anchors of the other paired LO sites; the exactness gate
+                # still rejects a wrong splice.
+                sym_anchors = anchors
             if prev[1] < 0 and nxt[1] >= len(cw) * 4:
-                raise Refuse(f"missing MAT materialisation 0x{rr['offset']:X}: no anchor")
+                raise Refuse(
+                    f"missing MAT materialisation 0x{rr['offset']:X}: no anchor (neither this "
+                    f"symbol nor any other paired LO site gives a candidate position; if the "
+                    f"materialisation is present with a relocation-carried addend, pair the "
+                    f"addend first - reloc_addend runs after reg_split)")
             at = prev[1] // 4 + 1 if prev[1] >= 0 else 0
             if nxt[1] // 4 < len(cw) and nxt[1] // 4 < at:
                 at = nxt[1] // 4
