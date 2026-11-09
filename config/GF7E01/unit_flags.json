@@ -5755,6 +5755,7 @@
   "-O4,p"
  ],
  "auto_fn_800B0FA4_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -26328,5 +26329,10 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_800B0FA4_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
