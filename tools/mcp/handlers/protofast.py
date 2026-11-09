@@ -1089,6 +1089,10 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     # None (omitted) means the canonical chain; an EMPTY LIST means "no fixers, just compile
     # and measure". Both used to mean canonical, so a caller asking for a bare compile got a
     # 40-step chain and had to read steps[] to notice (lane15).
+    if isinstance(fixes, str):
+        # "addr_form_pre,local_sym_alias" is the spelling every other tool takes (a spec
+        # string); post_chain demanded a list and answered "no known fixer" (lane40).
+        fixes = [f.strip() for f in fixes.replace("&&", ",").split(",") if f.strip()]
     if fixes is None or fixes == ["all"]:
         fixes = list(CANONICAL_ORDER)
     fixes = canonical_fixer_names(fixes)

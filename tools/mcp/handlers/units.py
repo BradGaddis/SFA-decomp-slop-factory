@@ -715,6 +715,10 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it - including each segment of an `&&` chain.
+    if isinstance(post, str) and "," in post and "&&" not in post:
+        # "a,b" was run as ONE shell command and the call still returned a plain 75% with no
+        # hint the chain never ran (lane40). A comma spec is a list, as everywhere else.
+        post = " && ".join(x.strip() for x in post.split(",") if x.strip())
     post = _normalise_post(post, module, name)
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
