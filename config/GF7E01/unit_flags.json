@@ -26416,5 +26416,11 @@
  ],
  "TRKExceptionHandler": [
   "-O4,p"
+ ],
+ "main:auto_03_80109F3C_text": [
+  "-O4,p"
+ ],
+ "auto_03_80109F3C_text": [
+  "-O4,p"
  ]
 }
