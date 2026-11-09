@@ -11615,6 +11615,11 @@
   "-opt",
   "level=1"
  ],
+ "fn_801945A0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "fn_80194930": [
   "-O4,p"
  ],
@@ -11966,6 +11971,9 @@
   "-O4,p",
   "-opt",
   "speed,level=2"
+ ],
+ "fn_801B48A8": [
+  "-O4,p"
  ],
  "fn_801B504C": [
   "-O4,p"
@@ -22195,6 +22203,11 @@
   "-opt",
   "level=1"
  ],
+ "main:fn_801945A0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "main:fn_80194930": [
   "-O4,p"
  ],
@@ -22448,6 +22461,9 @@
   "-O4,p",
   "-opt",
   "speed,level=2"
+ ],
+ "main:fn_801B48A8": [
+  "-O4,p"
  ],
  "main:fn_801B504C": [
   "-O4,p"
@@ -26472,21 +26488,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801945A0": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "fn_801945A0": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "main:fn_801B48A8": [
-  "-O4,p"
- ],
- "fn_801B48A8": [
-  "-O4,p"
  ]
 }
