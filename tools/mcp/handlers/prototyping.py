@@ -842,24 +842,38 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
         MEMO = None
     ranked = []
     for r in rows:
-        m = MEMO.best_for(r["unit"], r["sha1"]) if MEMO else None
-        ranked.append((r, m))
+        # Rank by the best measurement at ANY recipe, but REPORT one the caller can reproduce:
+        # the same body measured with the recipe the row advertises. A lane that re-measured a
+        # body under its stored GC/2.6 recipe got 52.57 while the tool showed the 58.45 measured
+        # under GC/1.3, and concluded the stored measure was untrustworthy.
+        best = MEMO.best_for(r["unit"], r["sha1"]) if MEMO else None
+        exact = (MEMO.lookup(r["unit"], r["sha1"], r["compiler"], r["flags"], "")
+                 if MEMO else None)
+        ranked.append((r, best, exact))
     ranked.sort(key=lambda rm: (
         0 if (rm[1] and rm[1].get("size_equal")) else 1,
         -(rm[1].get("seq_exact") if rm[1] and rm[1].get("seq_exact") is not None else -1),
         -(rm[1].get("folded_exact") if rm[1] and rm[1].get("folded_exact") is not None else -1),
-        -(rm[0].get("pct") or 0)))
+        -(rm[0].get("pct") or 0)))  # rm = (candidate row, best measure, exact-recipe measure)
     # Over-fetch to allow for foreign sources, then honour the caller's limit.
     ranked = ranked[:max(1, limit)]
     out = []
     written = []
-    for r, measure in ranked:
+    for r, best, exact in ranked:
+        # Prefer the measurement made at the row's OWN recipe (post-free), which is the one a
+        # caller reproduces by compiling the body with the recipe shown beside it.
+        measure = exact or best
         row = {"unit": r["unit"], "pct": r["pct"], "compiler": r["compiler"],
                "flags": r["flags"].split() if isinstance(r["flags"], str) else r["flags"],
                "suffix": r.get("suffix") or ".c", "sha1": r["sha1"], "src": r["src"],
                "measured": ({k: measure[k] for k in
                              ("size_equal", "seq_exact", "folded_exact", "positional_pct")}
-                            if measure else None)}
+                            if measure else None),
+               "measured_recipe": (measure or {}).get("measured_with"),
+               "measured_at_row_recipe": bool(exact),
+               "best_any_recipe": ({k: best[k] for k in
+                                    ("size_equal", "seq_exact", "folded_exact")}
+                                   if best else None)}
         if not include_source:
             # 20 variants x ~6 KB of text makes a 130 KB response a lane cannot read. The
             # caller can ask for the metadata only and materialise what it needs with save_to.

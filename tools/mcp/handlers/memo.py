@@ -95,31 +95,56 @@ def lookup(unit: str, sha1: str, compiler: str | None = None, flags=None,
         try:
             row = con.execute(
                 "SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-                " multiset_equal, classes, ts FROM body_measure "
+                " multiset_equal, classes, ts, compiler, flags, post FROM body_measure "
                 "WHERE unit=? AND sha1=? AND compiler=? AND flags=? AND post=?",
                 (unit, sha1, compiler or "", _flags_key(flags), post or "")).fetchone()
         finally:
             con.close()
     except Exception:  # noqa: BLE001
         return None
-    return _row(row)
+    return _row_full(row)
 
 
-def best_for(unit: str, sha1: str) -> dict | None:
-    """Best-known measurement of this body AT ANY recipe - what a ranker needs."""
+def best_for(unit: str, sha1: str, compiler: str | None = None,
+             flags=None) -> dict | None:
+    """Best-known measurement of this body - what a ranker needs.
+
+    With `compiler`/`flags` the search is restricted to that recipe. The returned dict names
+    the recipe it came from under `measured_with`: a lane that re-measures a body with the
+    recipe the row advertises must get the number it was shown. Before this, `candidate_body`
+    paired a body's stored recipe with a score measured under a DIFFERENT compiler, and the
+    lane measured 52.57 where the tool promised 58.01.
+    """
+    sql = ("SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
+           " multiset_equal, classes, ts, compiler, flags, post FROM body_measure "
+           "WHERE unit=? AND sha1=?")
+    args: list = [unit, sha1]
+    if compiler:
+        sql += " AND compiler=?"
+        args.append(compiler)
+    if flags is not None:
+        sql += " AND flags=?"
+        args.append(_flags_key(flags))
+    sql += " ORDER BY size_equal DESC, seq_exact DESC, pct DESC LIMIT 1"
     try:
         con = _connect()
         try:
-            row = con.execute(
-                "SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-                " multiset_equal, classes, ts FROM body_measure WHERE unit=? AND sha1=? "
-                "ORDER BY size_equal DESC, seq_exact DESC, pct DESC LIMIT 1",
-                (unit, sha1)).fetchone()
+            row = con.execute(sql, args).fetchone()
         finally:
             con.close()
     except Exception:  # noqa: BLE001
         return None
-    return _row(row)
+    return _row_full(row)
+
+
+def _row_full(row) -> dict | None:
+    if not row:
+        return None
+    d = _row(row[:9])
+    if d is None:
+        return None
+    d["measured_with"] = {"compiler": row[9], "flags": row[10], "post": row[11]}
+    return d
 
 
 def _row(row) -> dict | None:

@@ -635,6 +635,11 @@ _FIXER_NOTES = {
     "stw_addr": "`addi; stwx` -> retail `add; stw` (word form of stb_index, plus the index shift it owned)",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
+    "induction_defuse": "de-fuse an unrolled induction chain MWCC copy-propagated into "
+                        "`addi rD,rB,1/2` copies plus an `addi rB,rB,3` latch: rewrites each "
+                        "triple to three in-place `addi rB,rB,1` and repoints the `subf` "
+                        "consumers (word-count neutral; immediates are not registers, so no "
+                        "reg_split bijection can close it)",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
     "del_dup_const": "delete redundant `li`/`lis` constant loads whose constant is still "
                      "live in another register, gated on the rest of the chain reproducing "
@@ -742,7 +747,7 @@ def list_fixers() -> dict:
 
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
-                 "sched_swap", "mul2"],
+                 "induction_defuse", "sched_swap", "mul2"],
     "missing-word": ["ins_word", "insdel_word", "dup_const_split", "addr_unfold", "stack_subobj",
                      "base_mat", "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
@@ -832,6 +837,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "link_alias": ("link_alias.py", "cr"),
     "reloc_offset_alias": ("reloc_offset_alias.py", "cr"),
     "autopost": ("autopost.py", "cr"),
+    "induction_defuse": ("w_induction_defuse.py", "cr", ["--allow-none"]),
     "mr_addi": ("w_mr_addi_fix.py", "cr"),
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
@@ -876,6 +882,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
+                   "induction_defuse",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",

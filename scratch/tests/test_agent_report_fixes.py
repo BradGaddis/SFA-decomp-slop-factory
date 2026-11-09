@@ -1532,3 +1532,81 @@ def check_demand_offers_smallest_first():
     sizes = [r["text_size"] for r in rows]
     assert sizes == sorted(sizes), sizes
     assert all(s > 0 for s in sizes), sizes[:3]
+
+
+def check_candidate_body_measures_at_the_recipe_it_prints():
+    """A lane must get the number it is promised when it re-measures the body.
+
+    `candidate_body` ranked with `memo.best_for` (best at ANY recipe) but printed the row's
+    own compiler/flags beside it. For main:auto_fn_800FEFBC_text the top body's best row was
+    58.45 under GC/1.3 while the row advertised GC/2.6; re-measuring with the printed recipe
+    gave 52.57 and the lane reported the stored measure as untrustworthy.
+    """
+    import handlers.memo as M
+    import handlers.prototyping as PR
+
+    out = PR.candidate_body("main:auto_fn_800FEFBC_text", limit=4, include_source=False)
+    rows = out.get("candidates") or []
+    assert rows, out
+    for r in rows:
+        m = r.get("measured")
+        if not m:
+            continue
+        rec = r.get("measured_recipe")
+        assert rec, r["src_sha1"]
+        assert rec["compiler"] == r["compiler"], (rec, r["compiler"])
+        assert rec["flags"] == " ".join(r["flags"]), (rec, r["flags"])
+        if r.get("measured_at_row_recipe"):
+            assert rec["post"] == "", rec
+        # best_any_recipe may differ, but it must be labelled, not silently substituted.
+        best = r.get("best_any_recipe")
+        if best is not None:
+            assert set(best) == {"size_equal", "seq_exact", "folded_exact"}, best
+
+    # The exact-recipe lookup itself must honour the filter.
+    con = _con()
+    try:
+        row = con.execute(
+            "SELECT sha1, compiler, flags, seq_exact FROM body_measure "
+            "WHERE unit='main:auto_fn_800FEFBC_text' AND post='' "
+            "GROUP BY sha1, compiler, flags HAVING COUNT(*)=1 LIMIT 1").fetchone()
+    finally:
+        con.close()
+    assert row, "fixture lost its single-measurement rows"
+    hit = M.best_for("main:auto_fn_800FEFBC_text", row["sha1"], row["compiler"],
+                     row["flags"])
+    assert hit and hit["measured_with"]["compiler"] == row["compiler"], hit
+
+
+def check_induction_defuse_is_registered_and_matches_the_mb05_fixture():
+    """The mb05 close needed a fixer no register bijection could express.
+
+    `addi r4,r5,1` / `addi r4,r5,2` + `subf` and `addi r5,r5,3` where retail keeps three in
+    place `addi r8,r8,1`: the immediates are not registers, so reg_split can never align them.
+    The lane wrote tools/w_induction_defuse.py; the fixer registry and the canonical order must
+    know it, or the next lane re-derives the tool.
+    """
+    import subprocess
+
+    import match
+    from handlers import protofast as PF
+
+    assert "induction_defuse" in PF.FIXERS, sorted(PF.FIXERS)
+    assert "induction_defuse" in PF.CANONICAL_ORDER, PF.CANONICAL_ORDER
+    assert PF.CANONICAL_ORDER.index("induction_defuse") < PF.CANONICAL_ORDER.index(
+        "branch_split"), "the de-fuse must run before branch_split budgets the split sites"
+
+    src = ROOT / "scratch/work/w_mid36/mb05_fn_17_87C/68cff03655.c"
+    assert src.is_file(), "mb05 fixture source is gone"
+    retail = match.unit_paths("mb05", "fn_17_87C")["retail"]
+    obj = ROOT / "scratch/tmp/tests/induction_mb05.o"
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    match.build_like_install(src, obj, "GC/1.3.2",
+                             ["-O4,p", "-sdata", "0", "-sdata2", "0"], retail)
+    before = obj.read_bytes()
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "tools/w_induction_defuse.py"), str(obj), str(retail),
+         "--delete-li", "0x3F8", "--dry-run"], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "de-fuse" in proc.stdout, proc.stdout
+    assert obj.read_bytes() == before, "--dry-run wrote the object"

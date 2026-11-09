@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trade redundant constant loads for retail's split conditional branches (size-equal).
+"""Trade redundant constant loads for retail's split conditional branches (size-equal or over).
 
 WHY THIS EXISTS
 ---------------
@@ -20,9 +20,20 @@ two redundant `li rD,0` words (an allocator rematerialisation of a return-value 
 dead) and folds two `beq L; b join` pairs into a single `bne join`. The two edits cancel word for
 word, so the body is already SIZE-EQUAL to retail and no single-sided fixer can express it.
 
+SURPLUS MODE (candidate 1..N words OVER retail)
+-----------------------------------------------
+A body can be over by a few words AND short the same folded branches: `mb05:fn_17_87C` is
+2107 words against 2101, six branches short, and one surplus `li 0`. No single-sided fixer
+can close it - `w_branch_diamond_pre` requires equal size, every delete-capable fixer gates on
+a positive delta - so the trade is generalised here: the candidate must carry
+`len(pending) + surplus` candidate-only words, ALL of them deletable bare constant loads, and
+the edited stream must land exactly on retail's length. The shrink is written through
+`w_ins_word_fix.splice`, and every `.text` symbol's size is recomputed from the edit map.
+
 WHAT IT DOES
 ------------
-  * `.text` size must equal retail's (this is the size-EQUAL variant);
+  * `.text` must be at least retail's size; the difference is the number of EXTRA deletions
+    the trade must also pay for (`surplus = 0` is the original size-EQUAL variant);
   * retail split sites are conditional branches whose target is the word after next followed by
     an unconditional `b` (the folded pair), the same detector `branch_split` uses;
   * streams are aligned on a register-masked stream whose branch SENSE is canonicalised
@@ -113,12 +124,22 @@ def branch_targets(cw: list[int]) -> set[int]:
 
 
 def rewrite_equal(cand: Elf, ct, out: list[int], idxmap: dict[int, int],
-                  deleted: set[int]) -> bytes:
-    """Size-equal edit: rewrite .text, remap .rela.text offsets and .text symbol values."""
-    raw = bytearray(cand.raw)
-    raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(out)}I", *out)
+                  deleted: set[int], cand_path: Path | None = None) -> bytes:
+    """Size-equal edit: rewrite .text, remap .rela.text offsets and .text symbol values.
+
+    A SHRINK (surplus deletions, see the module docstring) is written through
+    `w_ins_word_fix.splice` so the `.text` section header and every following section stay
+    coherent; the older body just overwrote the words and assumed equal length.
+    """
     text_idx = cand.sections.index(ct)
     n_old = ct["size"] // 4
+    if len(out) == n_old:
+        raw = bytearray(cand.raw)
+        raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(out)}I", *out)
+    elif cand_path is not None and len(out) < n_old:
+        raw = bytearray(INS.splice(cand_path, ct, text_idx, out))
+    else:
+        raise ValueError(f"cannot write {len(out)} words into a {n_old}-word .text")
 
     def new_index(k: int) -> int:
         if k in deleted:
@@ -141,6 +162,14 @@ def rewrite_equal(cand: Elf, ct, out: list[int], idxmap: dict[int, int],
             except ValueError as exc:
                 raise ValueError(str(exc)) from None
             struct.pack_into(">I", raw, here, q * 4 + tail)
+    def bound_index(k: int) -> int:
+        """Map a word BOUNDARY, tolerating a deleted word at the boundary."""
+        if k >= n_old:
+            return len(out) + (k - n_old)
+        while k < n_old and k not in idxmap:
+            k += 1
+        return idxmap[k] if k < n_old else len(out)
+
     _, stab = cand.section(".symtab")
     if stab is not None:
         for off in range(0, stab["size"], 16):
@@ -155,6 +184,12 @@ def rewrite_equal(cand: Elf, ct, out: list[int], idxmap: dict[int, int],
             except ValueError as exc:
                 raise ValueError(str(exc)) from None
             struct.pack_into(">I", raw, here + 4, q * 4 + tail)
+            if size:
+                # Recompute the span from the edit map: it carries both the deletions and the
+                # inserted split words, so the function symbol cannot keep a stale length.
+                end = (val + size) // 4
+                new_size = 4 * max(0, bound_index(end) - bound_index(k))
+                struct.pack_into(">I", raw, here + 8, new_size)
     return bytes(raw)
 
 
@@ -230,9 +265,10 @@ def main(argv: list[str]) -> int:
         print("w_dup_const_split_fix: .text size is not word-aligned", file=sys.stderr)
         return 1
     cw, rw = words(cand, ct), words(retail, rt)
-    if ct["size"] != rt["size"]:
+    surplus = len(cw) - len(rw)
+    if surplus < 0:
         print(f"w_dup_const_split_fix: .text is {len(cw)} words against retail's {len(rw)}; "
-              "this is the SIZE-EQUAL variant (use del_dup_const/branch_split otherwise)",
+              "a SHORTER candidate needs inserts, which this fixer cannot buy",
               file=sys.stderr)
         return 1
     if cw == rw:
@@ -261,10 +297,10 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 1
     unmatched_c = [i for i in range(len(cw)) if i not in matched_c]
-    if len(unmatched_c) != len(pending):
+    if len(unmatched_c) != len(pending) + surplus:
         print(f"w_dup_const_split_fix: {len(unmatched_c)} candidate-only word(s) for "
-              f"{len(pending)} split site(s); the trade must cancel word for word",
-              file=sys.stderr)
+              f"{len(pending)} split site(s) and a surplus of {surplus}; every surplus word "
+              "must also be a deletable constant load", file=sys.stderr)
         return 1
     crel_words = {r["offset"] // 4 for r in cand.relocs()}
     rrel_words = {r["offset"] // 4 for r in retail.relocs()}
@@ -363,7 +399,7 @@ def main(argv: list[str]) -> int:
                   file=sys.stderr)
             return 1
     try:
-        obj_bytes = rewrite_equal(cand, ct, out, idxmap, deleted)
+        obj_bytes = rewrite_equal(cand, ct, out, idxmap, deleted, cand_path)
     except ValueError as exc:
         print(f"w_dup_const_split_fix: {exc}", file=sys.stderr)
         return 1
@@ -373,7 +409,8 @@ def main(argv: list[str]) -> int:
             print(f"w_dup_const_split_fix: the chain does not reproduce retail: {why}",
                   file=sys.stderr)
             return 1
-    plan = (f"delete {', '.join(f'0x{i * 4:X}' for i in sorted(deleted))}; "
+    plan = (f"delete {', '.join(f'0x{i * 4:X}' for i in sorted(deleted))}"
+            f"{f' (surplus {surplus})' if surplus else ''}; "
             f"split {', '.join(f'0x{j * 4:X}' for j in pending)}")
     if dry:
         print(f"w_dup_const_split_fix: would {plan}; .text {ct['size']} -> {rt['size']}")
