@@ -6,6 +6,34 @@
  },
  "tools": [
   {
+   "name": "candidate_brief",
+   "impl": "handlers.candidate:candidate_brief",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Everything a repair agent needs about one candidate-factory unit in one call: the best body on disk, its recipe, the progress tuple (size_equal, multiset_equal, seq_exact, folded_exact), the residual classes, the search trail (what was tried and what moved the tuple), the named next lever, the blocker, the TU cluster if the unit needs a join, and the unit row. Never installs and never writes src/.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, e.g. m4:fn_8_44A5C or main:fn_8015B408."
+     },
+     "wave": {
+      "type": "string",
+      "description": "Candidate wave to read; newest candidate for the unit when omitted."
+     },
+     "trails": {
+      "type": "integer",
+      "description": "Maximum search-stage rows to return (default 20)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "project_status",
    "impl": "handlers.project:project_status",
    "side_effect": "read",
@@ -1042,7 +1070,7 @@
    "name": "unit_sections",
    "impl": "handlers.units:unit_sections",
    "side_effect": "compute",
-   "timeout_s": 120,
+   "timeout_s": 900,
    "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image. Also returns cpp_mode (retail_extab, converted, missing_exports): a .c body with C++-only syntax is compiled as a .cp copy, and a .cp body that omits extern \"C\" is refused because it does not define retail's symbol. Also returns symtab_equal + symtab_diff (full nm comparison, local symbols included) and folds it into ok; image=true adds the image-hash proof (image_safe). `post` takes a shell command; a bare registered fixer name (e.g. 'reg_split') is expanded. With image=true it STAGES the candidate into src/ and writes the unit's recipe entries, then restores; a failed image proof is retried once because a concurrent lane can flip it.",
    "inputSchema": {
     "type": "object",
