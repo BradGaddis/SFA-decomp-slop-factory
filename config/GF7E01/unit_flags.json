@@ -25846,5 +25846,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_800EB480_text": [
+  "-O4,p"
+ ],
+ "auto_fn_800EB480_text": [
+  "-O4,p"
  ]
 }
