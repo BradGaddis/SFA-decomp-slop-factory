@@ -24621,5 +24621,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_80192D40": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "on"
+ ],
+ "fn_80192D40": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "on"
  ]
 }
