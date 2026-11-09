@@ -757,6 +757,15 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     is_code = bool((M.section_bytes(retail) or {}).get(".text")) if retail.is_file() else False
     sym = _L.symtab_diff(cand, retail) if is_code else {"equal": None}
     symtab_equal = sym.get("equal") if is_code else None
+    # Symbol-table differences are ADVISORY at the install gate (install_units documents it:
+    # an extra local helper or undefined reference cannot move the image, and the
+    # duplicate/undefined preflights cover the cases that can). Treating ANY difference as
+    # fatal made byte-exact installed units score ok:false for an extra LOCAL `ctor_...`
+    # symbol (lane45: auto_fn_800F29A0_text, auto_fn_800237E8_text). A MISSING or CHANGED
+    # retail symbol stays hard - those can break the link; extras are advisory.
+    sym_hard = bool(is_code and symtab_equal is False
+                    and ((sym.get("missing") or []) or (sym.get("changed") or [])))
+    sym_advisory = bool(is_code and symtab_equal is False and not sym_hard)
     symtab_note = ""
     if is_code and symtab_equal is False:
         # The INSTALL path maps the compiler's local extab labels (@etb_/@eti_) positionally;
@@ -783,7 +792,11 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                    + ", ".join(missing[:4])
                    + " - a .cp definition is mangled unless it is extern \"C\""
                    + (f" | {verdict}" if diff or not post_ok else ""))
-    if symtab_equal is False and not missing:
+    if sym_advisory:
+        verdict = ("symbol table has advisory extra symbol(s) "
+                   + ", ".join((sym.get("extra") or [])[:3])
+                   + " - not a link input" + (f" | {verdict}" if diff else ""))
+    if sym_hard and not missing:
         verdict = ("symbol table differs from retail ("
                    + ", ".join((sym.get("missing") or [])[:3]
                                + (sym.get("extra") or [])[:3]
@@ -821,7 +834,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     # crash left image_safe null while ok stayed true, and lane4 read that as evidence of a
     # match (it had to gate on image_safe explicitly to be safe).
     ok = (bool(score.get("ok")) and post_ok and not missing
-          and (symtab_equal is not False) and (image_safe is not False)
+          and not sym_hard and (image_safe is not False)
           and (image_safe is True if image else True))
     if image and image_safe is None:
         verdict += " | image proof did not run (no image verdict): not installable until it does"
@@ -873,6 +886,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,
             "symtab_equal": symtab_equal,
+            "symtab_advisory": sym_advisory,
             "symtab_diff": {k: sym.get(k) for k in ("extra", "missing", "changed")},
             "image_safe": image_safe,
             "image_attempts": image_attempts,
