@@ -169,7 +169,8 @@ def notify_installable(index: int, wave: str) -> list[str]:
 WATCH = ("tools/candidate_factory.py", "tools/cand_search.py", "tools/reuse.py",
          "tools/permute.py", "tools/body_sweep.py", "tools/db.py",
          "tools/mcp/handlers/protofast.py", "tools/mcp/handlers/permute.py",
-         "tools/mcp/handlers/lanes.py")
+         "tools/mcp/handlers/lanes.py", "tools/mcp/handlers/memo.py",
+         "tools/lift_matrix.py")
 
 
 def coverage() -> dict:
@@ -274,6 +275,19 @@ def one_pass(a, index: int) -> dict:
     stamp = time.strftime("%H%M%S")
     wave = f"{a.prefix}_{stamp}"
     started = time.time()
+    # Record the CURRENT pass as it starts, so `--audit` measures code staleness against the
+    # pass that is actually running (it compared against the last COMPLETED pass and reported
+    # stale forever after a restart).
+    try:
+        st = {}
+        try:
+            st = json.loads(STATE.read_text())
+        except (OSError, ValueError):
+            st = {}
+        st["current"] = {"pass": index, "wave": wave, "started": started}
+        STATE.write_text(json.dumps(st, indent=1) + "\n")
+    except OSError:
+        pass
     before = watermark()
     cmd = [PY, "tools/candidate_factory.py", "--wave", wave, "--limit", str(a.limit),
            "--workers", str(a.workers), "--budget-seconds", str(a.budget_seconds),
@@ -344,7 +358,8 @@ def main(argv: list[str]) -> int:
         except (OSError, ValueError):
             state = {}
         last = state.get("last") or {}
-        fresh = code_freshness(last.get("started"))
+        current = state.get("current") or {}
+        fresh = code_freshness((current or last).get("started"))
         cov = coverage()
         hb = state.get("heartbeat_ts")
         out = {"coverage": cov, "code_freshness": fresh,
