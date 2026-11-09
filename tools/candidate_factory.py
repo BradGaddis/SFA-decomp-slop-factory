@@ -151,6 +151,93 @@ CLASS_STATUS = {"needs-tu": ["needs-tu"], "ordinary-c": ["asm"], "asm-only": ["a
 SEARCH_FRESH_HOURS = 6.0
 
 
+def _fixer_mtimes() -> dict[str, float]:
+    """Fixer name -> the mtime of the script that implements it.
+
+    A fixer is knowledge: when one lands, every wall of its class becomes searchable again
+    without re-deriving the body. The factory had no way to notice that, so a unit whose
+    wall class gained a fixer stayed excluded by the freshness window for six hours (lane24's
+    base_split could not reach the 146 units whose recorded lever named base_mat).
+    """
+    try:
+        import sys  # noqa: PLC0415
+        sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        from handlers.protofast import FIXERS  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return {}
+    out: dict[str, float] = {}
+    for name, spec in FIXERS.items():
+        script = spec[0] if isinstance(spec, (tuple, list)) else str(spec)
+        path = ROOT / "tools" / script
+        try:
+            out[name] = path.stat().st_mtime
+        except OSError:
+            continue
+    return out
+
+
+def reopened_by_new_information(con: sqlite3.Connection, done: set[str]) -> set[str]:
+    """Units the freshness window should NOT exclude, because the knowledge changed.
+
+    The directive is that the factory keeps sweeping the unmatched code as new information
+    arrives. `done` is "searched in the last six hours", which was also "nothing can have
+    changed" - that assumption is wrong every time a lane closes a unit. A unit is searched
+    again when, since its last attempt:
+      * wall_atlas_unit recorded a better body for it,
+      * a finding was written about it,
+      * a fixer named in its recorded lever was modified,
+      * a fixer of its wall CLASS was modified (a new fixer applies to the whole class).
+    The last case is what lets a single new materialiser reopen an entire family.
+    """
+    if not done:
+        return set()
+    try:
+        last: dict[str, float] = {r[0]: r[1] for r in con.execute(
+            "SELECT unit, MAX(ts) FROM candidate WHERE ts IS NOT NULL GROUP BY unit")}
+        atlas: dict[str, float] = {r[0]: r[1] for r in con.execute(
+            "SELECT module || ':' || unit, MAX(ts) FROM wall_atlas_unit "
+            "WHERE ts IS NOT NULL GROUP BY 1")}
+        found: dict[str, float] = {r[0]: r[1] for r in con.execute(
+            "SELECT module || ':' || unit, MAX(ts) FROM finding_unit "
+            "WHERE ts IS NOT NULL GROUP BY 1")}
+        levers: dict[str, str] = {r[0]: r[1] or "" for r in con.execute(
+            "SELECT unit, next_lever FROM candidate c JOIN ("
+            "  SELECT unit u, MAX(ts) t FROM candidate GROUP BY unit"
+            ") m ON m.u=c.unit AND m.t=c.ts")}
+        walls: dict[str, str] = {r[0]: r[1] or "" for r in con.execute(
+            "SELECT module || ':' || unit, wall FROM wall_atlas_unit "
+            "WHERE wall IS NOT NULL AND wall <> ''")}
+    except sqlite3.Error:
+        return set()
+    mtimes = _fixer_mtimes()
+    newest_fixer_by_class: dict[str, float] = {}
+    try:
+        import sys  # noqa: PLC0415
+        sys.path.insert(0, str(ROOT / "tools"))
+        import reuse  # noqa: PLC0415
+        for wall, fixers in reuse.WALL_FIXERS.items():
+            newest_fixer_by_class[wall] = max(
+                (mtimes.get(f, 0.0) for f in fixers), default=0.0)
+    except Exception:  # noqa: BLE001
+        pass
+    out = set()
+    for unit in done:
+        stamp = last.get(unit)
+        if not stamp:
+            continue
+        if (atlas.get(unit) or 0.0) > stamp or (found.get(unit) or 0.0) > stamp:
+            out.add(unit)
+            continue
+        if any(mtimes.get(tok, 0.0) > stamp for tok in levers.get(unit, "").split()
+               if tok in mtimes):
+            out.add(unit)
+            continue
+        cls = walls.get(unit, "")
+        if cls and newest_fixer_by_class.get(cls, 0.0) > stamp:
+            out.add(unit)
+    return out
+
+
 def select_units(con: sqlite3.Connection, args) -> list[dict]:
     statuses = ["asm", "needs-tu"]
     if args.status and args.status != "all":
@@ -227,6 +314,12 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 (cutoff,))}
         except sqlite3.Error:
             pass
+    if done and not getattr(args, "no_reopen", False):
+        # New knowledge re-opens old walls: the freshness window is about cost, not truth.
+        try:
+            done -= reopened_by_new_information(con, done)
+        except Exception:  # noqa: BLE001 - a reopen query must never stop a sweep
+            pass
     blocked = _blacklist()
     live = _claimed(con) if not args.include_claimed else set()
     out = []
@@ -235,6 +328,27 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         if full in done or row["name"] in blocked or full in live:
             continue
         out.append(row)
+    if not out and done and not args.force and not explicit:
+        # THE CYCLE. The freshness window exists so a pass does not re-spend on units it just
+        # searched, but when it exhausts the fresh set the factory went idle at 33% matched
+        # ("units: 0" passes) while thousands of units were still open. Sweep continuously:
+        # drop the window and take the LEAST-recently-attempted units, still size-ascending
+        # within the same age bucket, so the whole frontier is re-covered with whatever the
+        # tools know now (yield ordering, new fixers, new priors).
+        try:
+            last = {r[0]: r[1] for r in con.execute(
+                "SELECT unit, MAX(ts) FROM candidate GROUP BY unit")}
+        except sqlite3.Error:
+            last = {}
+        aged = [r for r in rows
+                if f"{r['module']}:{r['name']}" not in blocked
+                and f"{r['module']}:{r['name']}" not in live]
+        aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
+                                 r["text_size"], r["name"]))
+        out = aged
+        if getattr(args, "log_reopen", True):
+            print(f"cycle: fresh set exhausted ({len(done)} searched recently); "
+                  f"re-sweeping {len(out)} units oldest-first", flush=True)
     if args.limit:
         out = out[:args.limit]
     return out
@@ -605,6 +719,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--rounds", type=int, default=2,
                     help="shape-ladder rounds on the winner (default 2; 1 = old behaviour)")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--no-reopen", action="store_true",
+                    help="keep the six-hour freshness window even when new knowledge landed")
     ap.add_argument("--include-claimed", action="store_true")
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
