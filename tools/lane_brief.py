@@ -53,7 +53,30 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         if not target.is_absolute():
             target = ROOT / target
         target.mkdir(parents=True, exist_ok=True)
-        for row in cand_store.get(full, min_pct=0.0):
+        rows = cand_store.get(full, min_pct=0.0)
+        # `w_cand_src.pct` is POSITIONAL. A body at 64 % positional can be at 92 % folded,
+        # and the brief then pointed a lane at the worse body (finish8). Order by the
+        # sequence-aligned measure when body_measure has it for the same sha1.
+        seq_by_sha = {}
+        try:
+            import sqlite3  # noqa: PLC0415
+
+            from reuse import connect as _rc  # noqa: PLC0415
+            con = _rc()
+            try:
+                for sha, sq in con.execute("SELECT sha1, MAX(seq_exact) FROM body_measure "
+                                           "WHERE unit=? GROUP BY sha1", (full,)):
+                    if sha and sq is not None:
+                        seq_by_sha[sha] = sq
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001
+            seq_by_sha = {}
+        for row in rows:
+            row["seq_exact"] = seq_by_sha.get(row.get("sha1"))
+        rows.sort(key=lambda r: ((r.get("seq_exact") if r.get("seq_exact") is not None
+                                  else -1), r.get("pct") or -1), reverse=True)
+        for row in rows:
             if not reuse._defines_function(row.get("src") or "", own):
                 continue
             suffix = row.get("suffix") or ".c"
@@ -62,6 +85,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
                 path.write_text(row["src"])
             materialised.append({"src": str(path.relative_to(ROOT)),
                                  "sha1": row["sha1"], "pct": row.get("pct"),
+                                 "seq_exact": row.get("seq_exact"),
                                  "pct_kind": "positional (not seq_exact)",
                                  "pct_means": "stored positional score of THIS body, not a "
                                               "sequence-aligned measure",

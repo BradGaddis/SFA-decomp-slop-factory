@@ -973,3 +973,19 @@ def check_demand_lists_the_cheapest_near_misses():
     assert sizes == sorted(sizes), sizes
     assert all((r["seq_exact"] or 0) >= 85 for r in rows), rows
     assert all(r["text_size"] <= 512 for r in rows), rows
+
+
+def check_decl_permute_ranks_on_the_aligned_tuple():
+    import decl_permute as D
+
+    text = "void f(void)\n{\n" + "".join(f"    int v{i};\n" for i in range(8)) + "}\n"
+    out = D.variants(text, [f"    int v{i};" for i in range(8)], 2, 10, cap=120)
+    assert len(out) == 120, len(out)
+
+
+def check_lane_brief_orders_bodies_by_seq():
+    import lane_brief
+
+    out = lane_brief.brief("m6:fn_10_12B4", bodies=3)
+    seqs = [b.get("seq_exact") for b in out.get("bodies") or [] if b.get("seq_exact") is not None]
+    assert seqs == sorted(seqs, reverse=True), seqs

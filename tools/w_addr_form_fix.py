@@ -164,6 +164,9 @@ def gpr_use_def(word: int) -> tuple[set[int], set[int]] | None:
         return {ra}, set()
     if op in (16, 18, 19):
         return set(), set()
+    if op in (59, 63):
+        # Floating-point arithmetic touches FPRs only; no GPR is read or written.
+        return set(), set()
     if op == 31 and (word & 0x7FE) == 0x378:
         return {rb}, {ra}
     return None
@@ -255,9 +258,15 @@ def const_still_live(cw: list[int], i: int, deleted: set[int]) -> tuple[int, int
             return None
         _uses, defs = ud
         cl2 = const_load(cw[j])
-        if cl2 is not None and cl2[1] == K and cl2[0] != rD and cl2[0] not in clobbered:
-            src = cl2[0]
-            break
+        if cl2 is not None and cl2[1] == K:
+            if cl2[0] == rD:
+                # The same register already holds K and has not been written since.
+                # Deleting cw[i] leaves the value in place; no copy is involved.
+                if rD not in clobbered:
+                    return rD, K
+            elif cl2[0] not in clobbered:
+                src = cl2[0]
+                break
         clobbered |= defs
     if src is None:
         return None
@@ -769,11 +778,10 @@ def main(argv: list[str]) -> int:
                 if ud is not None and d in ud[1]:
                     break
         if len(pairs) < need_collapse:
-            if debug:
-                print(f"w_addr_form_fix: collapse candidates="
-                      + ", ".join(f"{p.producer * 4:X}->{p.consumer * 4:X}"
-                                  for p in pairs), file=sys.stderr)
-            raise Refuse(f"need {need_collapse} copy collapse(s) but found {len(pairs)}")
+            found = (", ".join(f"0x{p.producer * 4:X}->0x{p.consumer * 4:X}"
+                               for p in pairs) or "none")
+            raise Refuse(f"need {need_collapse} copy collapse(s) but found {len(pairs)} "
+                         f"(copy candidates: {found})")
         # Prefer a producer that carries an address relocation (the measured case).
         pairs.sort(key=lambda p: (not any(r["offset"] // 4 == p.producer for r in crel),
                                   p.producer))

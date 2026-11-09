@@ -1453,7 +1453,23 @@ def measure(unit: str, source: Path, compiler: str, flags: list[str],
                 "why": f"measurement failed: {exc}", "report": buf.getvalue()}
     score = (built[0].get("score") if built else {}) or {}
     report = buf.getvalue()
+    seq_exact = folded_exact = None
+    size_equal = None
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        import match as _M  # noqa: PLC0415
+        from pathlib import Path as _P  # noqa: PLC0415
+        if built and built[0].get("built"):
+            retail = _P(_M.unit_paths(*(unit.partition(":")[0] or "main",
+                                        unit.rpartition(":")[2]))["retail"])
+            m = _BR.metrics(_P(built[0]["obj"]), retail)
+            seq_exact, folded_exact = m["seq_exact"], m["folded_exact"]
+            size_equal = m.get("size_equal")
+    except Exception:  # noqa: BLE001
+        pass
     return {"unit": unit, "ok": rc == 0, "pct": float(score.get("pct") or 0.0),
+            "seq_exact": seq_exact, "folded_exact": folded_exact,
+            "size_equal": size_equal,
             "built": bool(built and built[0].get("built")), "score": score,
             "obj": str(built[0]["obj"]) if built else "",
             "report": report, "why": "" if rc == 0 else _first_reason(report)}

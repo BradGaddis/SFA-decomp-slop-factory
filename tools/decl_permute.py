@@ -79,6 +79,8 @@ def variants(text: str, decls: list[str], base_start: int, base_end: int,
     per = max(1, cap // windows)
     out: list[list[str]] = []
     seen: set[tuple] = set()
+    import random as _random  # noqa: PLC0415
+    rng = _random.Random(0)
     for off in range(windows):
         win = block[off:off + size]
         for perm in itertools.permutations(win):
@@ -89,8 +91,19 @@ def variants(text: str, decls: list[str], base_start: int, base_end: int,
             out.append(head + list(key) + tail)
             if len(out) >= cap:
                 return out
-        if len(out) and per and len(out) >= per * (off + 1) and len(out) >= cap:
-            break
+    # Windowed sampling leaves budget on the table (11 declarations, cap 720 -> 150 orders).
+    # Fill the rest with deterministic whole-list shuffles so the cap is actually used.
+    base = list(block)
+    guard = 0
+    while len(out) < cap and guard < cap * 20:
+        guard += 1
+        cand = base[:]
+        rng.shuffle(cand)
+        key = tuple(cand)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(head + list(key) + tail)
     return out
 
 
@@ -113,8 +126,15 @@ def score_one(unit: str, module: str, lines: list[str], index: int, compiler: st
         if t.is_file():
             M.run([sys.executable, str(t), str(obj), str(retail)])
     r = M.score(module, unit, obj, retail)
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        m = _BR.metrics(obj, retail)
+        seq_exact, folded_exact = m["seq_exact"], m["folded_exact"]
+    except Exception:  # noqa: BLE001
+        seq_exact = folded_exact = None
     return {"index": index, "pct": r["pct"], "ok": r.get("ok"), "sections": r.get("sections"),
-            "src": str(src)}
+            "seq_exact": seq_exact, "folded_exact": folded_exact,
+            "size_equal": r.get("size_equal"), "src": str(src)}
 
 
 def main(argv: list[str]) -> int:
@@ -174,7 +194,11 @@ def main(argv: list[str]) -> int:
                    for i, t in enumerate(texts[: args.max])]
         for f in futures:
             results.append(f.result())
-    results.sort(key=lambda r: r["pct"], reverse=True)
+    # Rank on the aligned tuple, not the positional pct: all 150 orders of one body scored
+    # pct 5.49 while their seq_exact differed (finish8).
+    results.sort(key=lambda r: (bool(r.get("size_equal")), r.get("seq_exact") or -1,
+                                r.get("folded_exact") or -1, r.get("pct") or -1),
+                 reverse=True)
     best = results[0] if results else None
     out = Path(args.out) if args.out else (ROOT / "build" / "scratch" / "decl_permute" / f"{unit}.best.c")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -182,6 +206,7 @@ def main(argv: list[str]) -> int:
         out.write_text(Path(best["src"]).read_text())
         _store(module, unit, out, compiler, flags, best["pct"])
     print(json.dumps({"attempts": len(results), "best": best, "best_written": str(out),
+                      "ranking": "size_equal, then seq_exact, then folded_exact",
                       "top": results[:5]}, indent=1))
     return 0 if best and best.get("ok") else 2
 
