@@ -26488,5 +26488,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801AAB54": [
+  "-O4,p"
+ ],
+ "fn_801AAB54": [
+  "-O4,p"
  ]
 }
