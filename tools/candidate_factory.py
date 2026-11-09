@@ -155,6 +155,16 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     q = ("SELECT module, name, status, text_size, functions FROM unit "
          f"WHERE status IN ({','.join('?' * len(statuses))}) AND text_size>0")
     params: list = list(statuses)
+    # A known build-breaking unit can never pass the install predicate, so spending a search
+    # slot on it is pure loss (auto_03_801ED3EC_text came back size-equal 100% and still
+    # uninstallable in the first pilot). Same list every gate uses.
+    try:
+        from unit_sections import KNOWN_BUILD_BREAKING as _KBB  # noqa: PLC0415
+        if _KBB:
+            q += " AND (module || ':' || name) NOT IN (%s)" % ",".join("?" * len(_KBB))
+            params.extend(sorted(_KBB))
+    except Exception:  # noqa: BLE001 - never fail a sweep because the list moved
+        pass
     if args.module:
         q += " AND module=?"
         params.append(args.module)
@@ -592,6 +602,19 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"wave": a.wave, "selected": 0,
                           "note": "no units left for this wave/filter"}, indent=1))
         return 0
+    # A wave name is an ATTRIBUTION, not a scratch space. Two runs using one name mixed 100
+    # rows from an earlier experiment into a later 8-unit run, and `--land` selects
+    # installable=1 rows BY WAVE - it would have submitted the other run's candidates. Refuse
+    # to reopen a wave that already holds rows unless the caller says --force.
+    existing = con.execute("SELECT COUNT(*) FROM candidate WHERE wave=?", (a.wave,)).fetchone()
+    existing = int(existing[0] if existing else 0)
+    if existing and not a.force:
+        print(json.dumps({
+            "wave": a.wave, "selected": 0, "error": "wave already holds rows",
+            "rows": existing,
+            "note": ("pick a new --wave name (attribution and --land are keyed by wave), or "
+                     "pass --force to append to this one on purpose")}, indent=1))
+        return 2
     now = time.time()
     con.execute(
         "INSERT INTO candidate_wave(wave, started, units, params_json) VALUES (?,?,?,?) "

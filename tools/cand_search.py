@@ -697,17 +697,21 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     # describe the object that will be installed, not the raw body.
                     packaged = _timed_measure(best["src"], best.get("compiler"),
                                               best.get("flags"), post)
-                    if _is_exact(packaged):
-                        best = packaged
-                        best["post"] = post
-                    else:
-                        best = dict(best)
-                        best["installable"] = True
-                        best["post"] = post
+                    # The packaged row is what an install would produce, so only ITS verdict
+                    # may be called installable. This used to force installable=True whenever
+                    # the chain reported after_ok, even when the re-measure disagreed: a false
+                    # green that `--land` would then submit.
+                    best = packaged
+                    best["post"] = post
+                    packaged_exact = _is_exact(packaged)
                     ledger.append({"stage": "post", "strategy": "+".join(fixers),
                                    "built": True, "objective": list(objective(best)),
-                                   "improved": True, "installable": True,
-                                   "verdict": "install verdict after chain", "cost_s": 0.0,
+                                   "improved": True, "installable": packaged_exact,
+                                   "verdict": ("install verdict after chain" if packaged_exact
+                                               else "; ".join(
+                                                   (packaged.get("not_installable") or
+                                                    ["packaged object is not exact"])[:2])),
+                                   "cost_s": 0.0,
                                    "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
                 else:
                     ledger.append({"stage": "post", "strategy": "+".join(fixers),
