@@ -4577,5 +4577,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:gdev_cc_write": "GC/2.6",
- "gdev_cc_write": "GC/2.6"
+ "gdev_cc_write": "GC/2.6",
+ "main:auto_fn_800F27C4_text": "GC/2.6",
+ "auto_fn_800F27C4_text": "GC/2.6"
 }

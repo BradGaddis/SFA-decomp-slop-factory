@@ -26780,5 +26780,9 @@
  ],
  "gdev_cc_write": [
   "-O4,p"
+ ],
+ "main:auto_fn_800F27C4_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
