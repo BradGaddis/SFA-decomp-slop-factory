@@ -1612,12 +1612,28 @@ def permute_add_strategy(name: str, kind: str, params: dict | None = None,
     permute_plan can prefer strategies that paid off in the same module; `evidence` names
     the unit/word that produced it.
     """
-    if kind == "spelling":
+    params = dict(params or {})
+    if kind == "edit":
+        # `edit` is a LITERAL find/replace, not a regex: it must not be routed through the
+        # spelling compiler (lane51 was told "a spelling needs 'pattern' and 'replacement'"
+        # for kind=edit).
+        if not params.get("find") or "replace" not in params:
+            raise ValueError("kind 'edit' needs params {find, replace[, label]}: a literal "
+                             "substring and its replacement")
+    elif kind == "spelling":
         # A registered spelling is compiled and shape-checked here, not at generation time:
         # a bad row would otherwise silently cost every later sweep part of its budget.
-        rx, _rep = _spelling_compile(params or {})
+        if not params.get("pattern") and (params.get("find") or params.get("replace")):
+            # accept the edit spelling as a LITERAL pattern
+            import re as _re  # noqa: PLC0415
+            params = {"pattern": _re.escape(str(params.get("find") or "")),
+                      "replacement": str(params.get("replace") or ""),
+                      "flags": params.get("flags") or ""}
+        rx, _rep = _spelling_compile(params)
         if not rx.groupindex:
-            raise ValueError("a spelling pattern must define at least one NAMED group")
+            raise ValueError("kind 'spelling' needs a REGEX in params.pattern with at least one "
+                             "NAMED group, e.g. (?P<v>\\w+) \\* 0\\.5f (also accepted: "
+                             "(?<v>...)); use kind 'edit' for a literal find/replace")
     con = _connect()
     try:
         _seed(con)
