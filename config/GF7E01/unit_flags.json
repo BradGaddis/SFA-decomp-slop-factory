@@ -25405,5 +25405,9 @@
  ],
  "fn_801E3E34": [
   "-O4,p"
+ ],
+ "main:auto_fn_8003A468_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
