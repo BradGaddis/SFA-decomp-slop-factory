@@ -715,3 +715,21 @@ def check_post_chain_reports_which_fixers_changed_the_object():
                         ["reg_split"], order="canonical")
     assert out.get("changed_fixers"), out.get("steps")
     assert "reg_split" in out["changed_fixers"], out["changed_fixers"]
+
+
+def check_unit_build_flags_reports_the_full_cflags():
+    import handlers.units as U
+
+    out = U.unit_build_flags("main:fn_801A3310")
+    would = out.get("would_use") or {}
+    if would:
+        assert would.get("cflags"), would
+        assert "-use_lmw_stmw" in would["cflags"], would["cflags"]
+
+
+def check_unit_sections_accepts_a_lane():
+    import handlers.units as U
+
+    out = U.unit_sections("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c", lane="test")
+    assert out.get("built") is True, out
+    assert "notices" in out, list(out)

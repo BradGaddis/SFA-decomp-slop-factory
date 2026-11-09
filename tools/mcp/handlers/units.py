@@ -296,7 +296,8 @@ def unit_build_flags(unit: str) -> dict:
                     "placeholder_recipe": bool(placeholder),
                     "compiler": comp, "flags": fl, "post": post,
                     "would_use": None if placeholder else
-                                 {"compiler": comp, "flags": fl, "post": post},
+                                 {"compiler": comp, "flags": fl, "post": post,
+                                  "cflags": _full_cflags(fl)},
                     **({"sibling_recipe": sibling} if sibling else {})}
         except Exception:  # noqa: BLE001 - the ninja answer is the primary one
             return {"unit": name, "module": module, "found": False,
@@ -529,9 +530,32 @@ def dead_code(unit: str) -> dict:
     return result
 
 
+def _full_cflags(extra: list[str]) -> str:
+    """The build's complete mwcc line for a unit: base CFLAGS plus the registered extras.
+
+    `would_use.flags` is only the unit's EXTRA flags. A lane compared that to the ninja rule
+    and concluded the tools measure with a reduced recipe; the tools do prepend CFLAGS, and
+    this field makes the full line visible.
+    """
+    try:
+        import match as _M  # noqa: PLC0415
+        return " ".join([*_M.CFLAGS, *extra])
+    except Exception:  # noqa: BLE001
+        return " ".join(extra)
+
+
+def _lane_notices(lane: str) -> list:
+    try:
+        import handlers.protofast as _PF  # noqa: PLC0415
+        return _PF._lane_touch(lane)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def unit_sections(unit: str, source: str | None = None, compiler: str | None = None,
                   flags: list[str] | None = None, post: str = "",
-                  image: bool = False, src: str | None = None) -> dict:
+                  image: bool = False, src: str | None = None,
+                  lane: str | None = None) -> dict:
     """The acceptance check: does the candidate match its split object in EVERY section?
 
     `unit_score` compares .text and relocations and says nothing about the other allocatable
@@ -672,6 +696,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                            "no post passed and the unit has NO registered chain: the body was "
                            "measured raw")
     return {"unit": name, "module": module, "built": True,
+            **({"notices": _lane_notices(lane)} if lane else {}),
             **({"registered_post": bool(registered_entry),
                 "post_chain_used": registered_entry,
                 "post_note": registered_note} if registered_note else {}),

@@ -1076,6 +1076,10 @@
      "src": {
       "type": "string",
       "description": "Alias for source (sibling tools use src)."
+     },
+     "lane": {
+      "type": "string",
+      "description": "Lane id; returns pending notices."
      }
     },
     "required": [
