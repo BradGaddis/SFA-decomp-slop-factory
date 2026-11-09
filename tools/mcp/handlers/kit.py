@@ -237,6 +237,11 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
     status = PF.lane_status(lane)
     held = [u.get("unit") for u in status.get("units", [])]
     findings = findings or []
+    if not held and not findings:
+        # `lane_finish {"lane":"x"}` used to return ok with a manifest descriptor for a lane
+        # that never existed, minting phantom state. Refuse an unknown lane.
+        return {"ok": False, "error": (f"lane {lane!r} holds no units and this call has no "
+                                       f"findings: not a claimed lane")}
 
     def _fkey(f: dict) -> str | None:
         # A finding may name `unit` bare with `module` beside it; the held units are keyed

@@ -44,6 +44,9 @@ def unit_brief(unit: str) -> dict:
         "open": open_unit,
         "hint": knowledge.hint_get(name),
         "row": resolved["row"],
+        "metric_note": ("row.match_pct and hint.pct are POSITIONAL; body_measure.seq_exact "
+                        "(and folded_exact) are the aligned measures. A 100% on one scale is "
+                        "not comparable to a number on the other."),
     }
 
 
@@ -473,6 +476,7 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
                 post = _PF._post_command(module, name, [post])
         except Exception:  # noqa: BLE001
             pass
+    post = _wrap_chain(post, module, name)
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"built": False, "compiler": out.get("compiler"),
@@ -552,6 +556,26 @@ def _lane_notices(lane: str) -> list:
         return []
 
 
+def _wrap_chain(post: str, module: str, name: str) -> str:
+    """Wrap every step of a raw `&&` chain in post_step.py, as post_chain does.
+
+    A raw chain stops at the first fixer that exits non-zero for "not applicable", while the
+    MCP post_chain path wraps each step so a no-op is skipped. Passing the same chain to
+    unit_sections therefore failed where post_chain succeeded (small2).
+    """
+    if not post or "&&" not in post or "post_step.py" in post:
+        return post
+    base = f"build/GF7E01/{module}/src" if module != "main" else "build/GF7E01/src"
+    obj = f"{base}/{name}.o"
+    parts = [part.strip() for part in post.split("&&") if part.strip()]
+    wrapped = []
+    for i, part in enumerate(parts):
+        script = next((tok.split("/")[-1] for tok in part.split() if tok.endswith(".py")), "")
+        label = script[:-3] if script.endswith(".py") else f"step{i}"
+        wrapped.append(f"$python tools/post_step.py --object {obj} --name {label} -- {part}")
+    return " && ".join(wrapped)
+
+
 def unit_sections(unit: str, source: str | None = None, compiler: str | None = None,
                   flags: list[str] | None = None, post: str = "",
                   image: bool = False, src: str | None = None,
@@ -596,6 +620,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 post = _PF._post_command(module, name, [post])
         except Exception:  # noqa: BLE001
             pass
+    post = _wrap_chain(post, module, name)
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"unit": name, "module": module, "built": False,

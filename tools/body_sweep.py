@@ -289,8 +289,13 @@ def main(argv: list[str]) -> int:
                 "SIZE " if row.get("size_equal") else "     ")
             fs = row.get("first_structural")
             first = f"{fs['off']} R {fs['retail'][:26]} C {fs['cand'][:26]}" if fs else ""
-            print(f"{tag} {Path(row['src']).name:26s} {row['compiler']:10s} "
-                  f"{' '.join(row['flags']) if isinstance(row['flags'], list) else row['flags']:18s} "
+            # A failed cell can reach `ranked` with compiler/flags None; formatting it with
+            # :10s raised TypeError and killed the whole table (small2).
+            comp_txt = str(row.get("compiler") or "?")
+            fl = row.get("flags")
+            fl_txt = " ".join(fl) if isinstance(fl, list) else str(fl or "")
+            print(f"{tag} {Path(row['src']).name:26s} {comp_txt:10s} "
+                  f"{fl_txt:18s} "
                   f"size={row['size']['cand']}/{row['size']['retail']} "
                   f"seq={row['seq_exact']:6.2f} fold={row['folded_exact']:6.2f} {first}")
         if r.get("failures"):

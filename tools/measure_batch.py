@@ -89,9 +89,22 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--flags", nargs=argparse.REMAINDER)
     ap.add_argument("--post", default="")
     a = ap.parse_args(argv)
+    # `--flags` is REMAINDER (a value starts with a dash), so a second `--flags` is swallowed
+    # into the first list and mwcc saw "--flags". Split the remainder on the literal token.
+    sets: list[list[str]] = []
+    cur: list[str] = []
+    for tok in (a.flags or []):
+        if tok == "--flags":
+            if cur:
+                sets.append(cur)
+            cur = []
+        else:
+            cur.append(tok)
+    if cur:
+        sets.append(cur)
     out = measure(a.unit, a.src,
                   [c for c in (a.compilers or "").split(",") if c] or None,
-                  [a.flags] if a.flags else None, a.post)
+                  sets or None, a.post)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out["installable"] else 1
 

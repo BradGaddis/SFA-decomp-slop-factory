@@ -1046,3 +1046,22 @@ def check_recheck_walls_manifest_roundtrip():
     assert isinstance(rows, list)
     for r in rows:
         assert "bodies" in r and "unit" in r
+
+
+def check_unit_sections_wraps_a_raw_chain_in_post_step():
+    import handlers.units as U
+
+    chain = ("$python tools/w_pool_sym_rename.py build/GF7E01/src/x.o sym && "
+             "$python tools/w_addr_form_fix.py build/GF7E01/src/x.o build/GF7E01/obj/x.o")
+    out = U._wrap_chain(chain, "main", "x")
+    assert out.count("post_step.py") == 2, out
+    assert "--name w_pool_sym_rename" in out, out
+    assert "--name w_addr_form_fix" in out, out
+
+
+def check_lane_finish_refuses_an_unknown_lane():
+    import handlers.kit as K
+
+    out = K.lane_finish("no_such_lane_probe")
+    assert out.get("ok") is False, out
+    assert "not a claimed lane" in (out.get("error") or ""), out
