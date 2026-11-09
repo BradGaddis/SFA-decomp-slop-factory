@@ -1328,3 +1328,13 @@ def check_lane_claim_accepts_a_singular_unit():
     con.execute("DELETE FROM lane_claim WHERE lane='test_probe_singular'")
     con.commit()
     con.close()
+
+
+def check_artifact_symbols_include_references():
+    import handlers.artifacts as A
+
+    out = A.artifact("main:fn_80173C4C", kind="symbols", limit=60)
+    syms = out.get("symbols") or {}
+    assert syms, out.get("note")
+    assert all("+" not in k for k in syms), [k for k in syms if "+" in k][:3]
+    assert any(not v.get("defined_in_unit") for v in syms.values()), "no referenced symbols"

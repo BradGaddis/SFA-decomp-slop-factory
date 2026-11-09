@@ -99,6 +99,10 @@ def call_tool(name: str, args: dict) -> dict:
         # on 2026-11-08 (`body_sweep` with only --flags, then with no --src/--dir): the
         # transport dropped and every lane lost its tools until a manual restart.
         raise ValueError(f"handler aborted: {exc}") from None
+    if data is None:
+        # A handler that returns None used to serialise as an empty {} on the wire, which
+        # reads as "no result" rather than "the tool failed" (small3 saw a bare {} once).
+        raise ValueError(f"{name}: handler returned no result (None)")
     return _content(data, captured)
 
 

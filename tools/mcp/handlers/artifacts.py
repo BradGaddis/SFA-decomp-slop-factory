@@ -113,7 +113,8 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
         if retail.is_file():
             for lines in M.relocations(retail).values():
                 for line in lines:
-                    referenced.add(line.split()[-1])
+                    # The listing prints `symbol+addend`; the symbol is before the '+'.
+                    referenced.add(line.split()[-1].split("+")[0])
         picked = {}
         for sym, entry in sorted(table.items()):
             inside = any(entry["section"] == r[0] and r[1] <= entry["address"] < r[2]
@@ -126,6 +127,13 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
                     "kind": entry["kind"],
                     "defined_in_unit": inside,
                 }
+        # A referenced name the symbol table does not carry (an extern declared in the
+        # source but never split) is still part of the answer: report it, flagged.
+        for sym in sorted(referenced):
+            if sym in picked or not sym or sym.startswith("."):
+                continue
+            picked[sym] = {"section": "?", "address": "?", "size": 0, "kind": "undefined",
+                           "defined_in_unit": False, "missing_from_split": True}
         symbols = dict(sorted(picked.items())[:limit])
         text = "\n".join(
             f"{v['address']} {v['section']:10s} {v['size']:5d} {v['kind']:8s} {sym}"
