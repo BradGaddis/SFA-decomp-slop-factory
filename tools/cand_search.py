@@ -746,7 +746,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             try:
                 out = CG.matrix(unit, modes=["virtual", "virtual_layout"], wave=wave,
                                 compiler=best.get("compiler"),
-                                flags=_flags(best.get("flags")), record=True)
+                                flags=_flags(best.get("flags")), record=True,
+                                # The ladder has a per-unit deadline; the batch does not.
+                                repair_rounds=8)
             except Exception as exc:  # noqa: BLE001 - a failed matrix is data
                 ledger.append({"stage": "cpp", "strategy": "error", "built": False,
                                "objective": [], "improved": False, "installable": False,

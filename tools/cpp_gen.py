@@ -794,7 +794,8 @@ def profile(unit: str) -> dict:
 
 def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
            compiler: str | None = None, flags: list[str] | None = None,
-           repair: bool = True, record: bool = True) -> dict:
+           repair: bool = True, record: bool = True,
+           repair_rounds: int = 24) -> dict:
     """Generate, repair, measure and rank the C++ bodies for one unit."""
     import match as M  # noqa: PLC0415
     from paths import resolve_unit  # noqa: PLC0415
@@ -841,7 +842,8 @@ def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
         path.write_text(text)
         if repair and text.strip():
             work = CAND / wave / ".repair" / f"{module}__{name}.{mode['name']}"
-            text, rounds, why = repair_cpp(text, full, compiler, flags, work)
+            text, rounds, why = repair_cpp(text, full, compiler, flags, work,
+                                           max_rounds=max(1, int(repair_rounds)))
             info["repaired"] = rounds
             if why:
                 info["repair_error"] = why[-400:]
