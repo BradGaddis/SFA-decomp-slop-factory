@@ -365,6 +365,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     # never adds one, so a wave recorded before the column existed would keep
     # failing the insert.  ALTER is kept here, next to the schema it mirrors.
     added = {
+        "unit": {"text_addr": "INTEGER"},
         "candidate": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
                       "tu_ready": "INTEGER NOT NULL DEFAULT 0",
                       "asm_block": "INTEGER NOT NULL DEFAULT 0",

@@ -393,6 +393,54 @@ SYM_LINE = re.compile(r"^([^\s=]+)\s*=\s*\.(\w+):0x([0-9A-Fa-f]+);\s*//\s*"
                       r"type:(\w+)(?:\s+size:0x([0-9A-Fa-f]+))?")
 
 
+HEX_UNIT = re.compile(r"^(?:auto_fn_|auto_03_|auto_06_|auto_07_|gap_|fn_)"
+                      r"([0-9A-Fa-f]{8})(?:_text|_rodata|_data)?$")
+
+
+def populate_unit_addresses(con, units: Units) -> dict:
+    """Give every unit its retail address, so a name can be matched by address.
+
+    The unit table is keyed by module:name; the address can come from the name itself
+    (fn_/auto_/gap_ units), from the split symbol file (a named unit whose symbol is in
+    `.text`), or from the split ranges.  Storing it once turns every later join into an
+    integer range check instead of a name guess.
+    """
+    have = {r[1] for r in con.execute("PRAGMA table_info(unit)")}
+    if "text_addr" not in have:
+        con.execute("ALTER TABLE unit ADD COLUMN text_addr INTEGER")
+    by_symbol = {r[0]: r[1] for r in con.execute(
+        "SELECT name, address FROM symbol WHERE source='symbols.txt' AND address IS NOT NULL")}
+    ranges = {name: start for start, _end, name in units.ranges}
+    filled = 0
+    rows = list(con.execute("SELECT module, name FROM unit"))
+    for attempt in range(12):
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            for module, name in rows:
+                addr = None
+                m = HEX_UNIT.match(name)
+                if m:
+                    addr = int(m.group(1), 16)
+                elif name in by_symbol:
+                    addr = by_symbol[name]
+                elif name in ranges:
+                    addr = ranges[name]
+                con.execute("UPDATE unit SET text_addr=? WHERE module=? AND name=?",
+                            (addr, module, name))
+                if addr is not None:
+                    filled += 1
+            con.commit()
+            break
+        except sqlite3.OperationalError as exc:
+            con.rollback()
+            if "locked" not in str(exc) or attempt == 11:
+                raise
+            time.sleep(3 + attempt * 2)
+            filled = 0
+    return {"source": "unit-address", "units": con.execute(
+        "SELECT COUNT(*) FROM unit").fetchone()[0], "with_address": filled}
+
+
 def populate_symbols(con, units: Units) -> dict:
     """Every name the project can locate, into one table.
 
@@ -408,14 +456,19 @@ def populate_symbols(con, units: Units) -> dict:
     """
     now = time.time()
     stored = 0
-    addr2unit = _unit_by_address(con)
+    # Address -> unit from the stored text_addr (range by text_size), which covers every
+    # unit that has an address rather than only the ones whose name carries the hex.
+    spans = [dict(r) for r in con.execute(
+        "SELECT module||':'||name AS unit, text_addr, text_size FROM unit "
+        "WHERE text_addr IS NOT NULL AND text_size>0 ORDER BY text_addr")]
+    starts = [s["text_addr"] for s in spans]
     def unit_for(address):
-        if address is None:
+        if address is None or not spans:
             return ""
-        if address in addr2unit:
-            return addr2unit[address]
-        hit = units.at(address)
-        return (units.full(hit[2]) or hit[2]) if hit else ""
+        i = bisect.bisect_right(starts, address) - 1
+        if i >= 0 and address < spans[i]["text_addr"] + spans[i]["text_size"]:
+            return spans[i]["unit"]
+        return ""
     # 1. the split symbol files
     files = [(ROOT / "config" / "GF7E01" / "symbols.txt", "main")]
     for path in sorted((ROOT / "config" / "GF7E01").glob("*/symbols.txt")):
@@ -670,6 +723,7 @@ def populate_all() -> dict:
         out["strings"] = populate_strings(con, units)
         out["typeinfo"] = populate_typeinfo(con, units)
         out["strings_table"] = populate_string_literals(con, units)
+        out["unit_addresses"] = populate_unit_addresses(con, units)
         out["symbols"] = populate_symbols(con, units)
     finally:
         con.close()
@@ -698,9 +752,6 @@ def report(limit: int = 15) -> dict:
         low_units = con.execute(
             "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE confidence='low'"
         ).fetchone()[0]
-        symbols = [dict(r) for r in con.execute(
-            "SELECT name, address, kind, source, confidence FROM symbol WHERE unit=? "
-            "ORDER BY confidence DESC, kind, name", (unit,))]
         strings = [dict(r) for r in con.execute(
             "SELECT family, COUNT(*) n FROM string_literal WHERE family<>'other' "
             "GROUP BY 1 ORDER BY 2 DESC")]
