@@ -4156,6 +4156,10 @@
      "resume": {
       "type": "boolean",
       "description": "Continue an existing wave: only units it has not written are selected."
+     },
+     "name": {
+      "type": "string",
+      "description": "Select units by recovered name: canonical symbol, map annotation (Vehicle_Arwing_...), class, or string label (LIKE match)."
      }
     },
     "required": [

@@ -178,10 +178,21 @@ def candidate_frontier(wave: str | None = None, blocker: str | None = None,
             "       c.size_equal, c.multiset_equal, c.seq_exact, c.folded_exact, "
             "       c.positional_pct, c.installable, f.blocker, f.residual_class, "
             "       f.next_lever, f.tu_cluster, f.tu_members, f.tu_ready, "
-            "       f.best_path AS path, c.source_kind "
+            "       f.best_path AS path, c.source_kind, sym.name AS recovered_name, "
+            "       ce.class AS recovered_class "
             "FROM candidate_frontier f LEFT JOIN candidate c "
             "  ON c.wave=f.wave AND c.unit=f.unit "
             "JOIN unit u ON u.module||':'||u.name=f.unit AND u.status<>'matched' "
+            "LEFT JOIN (SELECT unit, name, ROW_NUMBER() OVER (PARTITION BY unit "
+            "  ORDER BY CASE WHEN name GLOB 'fn_*' OR name GLOB 'lbl_*' "
+            "                OR name GLOB 'gap_*' THEN 2 WHEN kind='annotation' THEN 0 "
+            "                ELSE 1 END, "
+            "           CASE confidence WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, "
+            "           name) rn FROM symbol WHERE unit<>'') sym "
+            "  ON sym.unit=f.unit AND sym.rn=1 "
+            "LEFT JOIN (SELECT unit, class, ROW_NUMBER() OVER (PARTITION BY unit "
+            "  ORDER BY n_refs DESC, class) rn FROM class_evidence) ce "
+            "  ON ce.unit=f.unit AND ce.rn=1 "
             f"WHERE {where} "
             "ORDER BY c.size_equal DESC, c.multiset_equal DESC, c.seq_exact DESC LIMIT ?",
             (*args, max(1, min(int(limit), 500))))]
@@ -223,7 +234,8 @@ def factory_run(wave: str, limit: int = 0, class_: str | None = None,
                 rounds: int = 2, budget_seconds: float = 300.0,
                 minutes: float = 0.0, shallow: bool = False,
                 units: list[str] | None = None, force: bool = False,
-                land: bool = False, resume: bool = False) -> dict:
+                land: bool = False, resume: bool = False,
+                name: str | None = None) -> dict:
     """Run a candidate-factory wave in-process and return its structured summary.
 
     This is the same ladder and the same bookkeeping as `tools/candidate_factory.py`;
@@ -258,6 +270,8 @@ def factory_run(wave: str, limit: int = 0, class_: str | None = None,
         argv += ["--land"]
     if units:
         argv += ["--units", ",".join(units)]
+    if name:
+        argv += ["--name", name]
     rc = CF.main(argv)
     summary = dict(CF.LAST_SUMMARY or {})
     summary.setdefault("wave", wave)

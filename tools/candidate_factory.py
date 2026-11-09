@@ -268,6 +268,16 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # silently drop half of them.
         q += " AND (module || ':' || name) IN (%s)" % ",".join("?" * len(explicit))
         params.extend(explicit)
+    if getattr(args, "name", None):
+        # Select by RECOVERED identity: a canonical symbol, a map annotation
+        # (Vehicle_Arwing_...), or a class from class_evidence.  This is how a wave is
+        # aimed at "all Arwing units" instead of a hand-written address list.
+        pattern = f"%{args.name}%"
+        q += (" AND (module||':'||name) IN ("
+              "  SELECT unit FROM symbol WHERE unit<>'' AND name LIKE ?"
+              "  UNION SELECT unit FROM class_evidence WHERE class LIKE ?"
+              "  UNION SELECT unit FROM unit_string WHERE text LIKE ?)")
+        params.extend([pattern, pattern, pattern])
     if args.module:
         q += " AND module=?"
         params.append(args.module)
@@ -319,7 +329,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
         except sqlite3.Error:
             pass
-    elif not args.force and not explicit:
+    elif not args.force and not explicit and not getattr(args, "name", None):
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
@@ -755,6 +765,8 @@ def report(wave: str) -> dict:
             "FROM candidate WHERE wave=? GROUP BY 1 ORDER BY 2 DESC", (wave,))]
         cpp_classes = con.execute(
             "SELECT COUNT(DISTINCT class) FROM class_evidence").fetchone()[0]
+        named_units = con.execute(
+            "SELECT COUNT(DISTINCT unit) FROM symbol WHERE unit<>''").fetchone()[0]
         cpp_units = con.execute(
             "SELECT COUNT(DISTINCT unit) FROM class_evidence").fetchone()[0]
         cpp_stage = [r for r in stages if r["stage"] in ("cpp", "cxx")]
@@ -764,7 +776,8 @@ def report(wave: str) -> dict:
                 "new_installable": new_installable,
                 "cpp": {"suffixes": cpp_suffix, "stage": cpp_stage,
                         "classes_recovered": cpp_classes,
-                        "units_with_a_class": cpp_units},
+                        "units_with_a_class": cpp_units,
+                        "units_with_a_symbol": named_units},
                 "tuple_buckets": buckets, "stage_yield": stages,
                 "blockers": blockers, "residual_classes": classes,
                 "next_levers": levers, "new_fixer_gaps": gaps,
@@ -777,6 +790,9 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--wave", default="pilot")
     ap.add_argument("--module")
+    ap.add_argument("--name",
+                    help="select units by recovered name: a canonical symbol, a map "
+                         "annotation, a class, or a string label (LIKE match)")
     ap.add_argument("--units",
                     help="comma-separated explicit units (module:name); overrides the "
                          "class/status/freshness selection")
