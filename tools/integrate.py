@@ -1017,6 +1017,16 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
             logs.append(message)
             LOG.write_text("\n".join(logs) + "\n")
             print(message, file=sys.stderr, flush=True)
+            # The drain's db sync ran BEFORE this restore, so those units were marked asm while
+            # their sources were gone. Without a re-sync they stay "open" and the next dispatch
+            # or factory wave re-measures and re-submits work that is already installed
+            # (measured: three matched units reappeared as installable in a hand-off wave).
+            try:
+                subprocess.run([sys.executable, "tools/db.py", "sync"], cwd=ROOT,
+                               capture_output=True, text=True, timeout=300)
+                print("SOURCES-RESTORED: re-synced the database after the restore", flush=True)
+            except (OSError, subprocess.SubprocessError):
+                pass
     except (OSError, subprocess.SubprocessError):
         pass
     if lost:
