@@ -114,13 +114,22 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
         changed.append(f"flags={len(clean)} tokens")
     if post is not None:
         po = _load("unit_post.json")
-        po[unit] = post
-        if module == "main":
-            po[name] = post
+        # An EMPTY post is the absence of a post, and writing "" is not equivalent: the build
+        # renders `<compile> -o ... && $post && link_alias ...`, so "" produced
+        # `&&  &&` and broke the shell for main:auto_fn_8012706C_text (ninja rc=2, image hash
+        # differs). Remove the key instead.
+        if str(post).strip():
+            po[unit] = post
+            if module == "main":
+                po[name] = post
+            else:
+                po.setdefault(name, post)
         else:
-            po.setdefault(name, post)
+            po.pop(unit, None)
+            if module == "main":
+                po.pop(name, None)
         _save("unit_post.json", po)
-        changed.append("post")
+        changed.append("post" if str(post).strip() else "post cleared")
     result = {"unit": unit, "changed": changed}
     if commit and changed:
         # Commit ONLY this unit's entries. `git add` on the three maps stages every other

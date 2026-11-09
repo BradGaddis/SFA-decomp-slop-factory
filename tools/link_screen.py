@@ -181,13 +181,17 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         target = _module_target(module)
-        rc = subprocess.run(["ninja", "-j3", target], cwd=ROOT, env=env,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL).returncode
+        proc = subprocess.run(["ninja", "-j3", target], cwd=ROOT, env=env,
+                              capture_output=True, text=True)
+        rc = proc.returncode
         # A failed build must never be read as a match: the target file may still be the
-        # previous (retail-green) image. Fail loudly at the screen, not at the gate.
+        # previous (retail-green) image. Fail loudly at the screen, not at the gate - and
+        # say WHY: a suppressed ninja error leaves the operator with an image-hash mismatch
+        # and no cause (measured: main:auto_fn_8012706C_text).
         if rc != 0:
-            print(f"  build failed (ninja rc={rc}) for {target}", flush=True)
+            tail = (proc.stdout + proc.stderr).strip().splitlines()[-14:]
+            print(f"  build failed (ninja rc={rc}) for {target}: "
+                  + " | ".join(line.strip() for line in tail if line.strip()), flush=True)
             return ""
         p = ROOT / target
         return _hash(p) if p.is_file() else ""

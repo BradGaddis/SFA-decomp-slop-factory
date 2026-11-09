@@ -390,3 +390,51 @@ def check_body_skeleton_calls_register_moves_not_prologue_moves():
     out = PT.body_skeleton("mbg1:fn_20_8340")
     assert "register_moves" in out, list(out)
     assert out["prologue_moves"] == [], out["prologue_moves"]
+
+
+def check_diagnose_checks_the_atlas_against_the_retail_asm():
+    import handlers.prototyping as PT
+
+    insn = PT._retail_insn_at("m5", "fn_9_28E0", 0)
+    assert insn and insn.split()[0] == "stwu", insn
+    # A stale row must not be presented as a live measurement.
+    guesses = PT._diagnose("m5", "fn_9_28E0", "semantic", 0, "stwu r1,-0x20(r1)", "nop", limit=8)
+    for g in guesses:
+        if g.get("source", "").startswith("wall_atlas_unit.diff"):
+            assert g.get("stale") is True or g.get("confidence") in ("low", "medium"), g
+
+
+def check_lane_brief_labels_recipe_provenance():
+    import lane_brief
+
+    out = lane_brief.brief("m5:fn_9_28E0", bodies=1)
+    assert out.get("bodies_note"), out
+    assert "best_measured_matches_body" in out, out
+
+
+def check_register_recipe_never_writes_an_empty_post():
+    import register_recipe as RR
+
+    store: dict[str, dict] = {}
+    old_load, old_save = RR._load, RR._save
+    RR._load = lambda name: dict(store.get(name, {}))
+    RR._save = lambda name, data: store.__setitem__(name, dict(data))
+    try:
+        RR.register("main:probe_unit", compiler="GC/2.6", flags=["-O4,p"], post="")
+        assert "probe_unit" not in store.get("unit_post.json", {}), store
+        assert "main:probe_unit" not in store.get("unit_post.json", {}), store
+        RR.register("main:probe_unit", compiler="GC/2.6", flags=["-O4,p"],
+                    post="$python tools/x.py a b")
+        assert store["unit_post.json"]["probe_unit"].startswith("$python"), store
+    finally:
+        RR._load, RR._save = old_load, old_save
+
+
+def check_unit_post_config_has_no_empty_entries():
+    import json
+
+    path = ROOT / "config" / "GF7E01" / "unit_post.json"
+    data = json.loads(path.read_text())
+    empty = [k for k, v in data.items() if not str(v or "").strip()]
+    # An empty post is rendered as `... &&  && ...` by the build and fails the shell.
+    assert not empty, empty
