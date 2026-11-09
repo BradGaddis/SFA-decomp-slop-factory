@@ -1464,3 +1464,30 @@ def check_lane_brief_best_measured_is_the_max_seq_row():
     finally:
         con.close()
     assert best.get("seq_exact") == row[0], (best.get("seq_exact"), row[0])
+
+
+def check_demand_explains_withheld_units():
+    import reuse
+
+    out = reuse.demand()
+    withheld = out.get("withheld")
+    assert withheld is not None, list(out)
+    for row in withheld[:3]:
+        assert row.get("unit") and row.get("why"), row
+
+
+def check_demand_largest_free_excludes_installed_units():
+    import sqlite3
+
+    import reuse
+
+    matched = set()
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=60)
+    try:
+        matched = {f"{m}:{n}" for m, n in con.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+    finally:
+        con.close()
+    out = reuse.demand()
+    offered = {r["unit"] for r in out.get("largest_free") or []}
+    assert not (offered & matched), sorted(offered & matched)[:5]

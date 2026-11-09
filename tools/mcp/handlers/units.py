@@ -757,6 +757,11 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 "post_chain_used": registered_entry,
                 "post_note": registered_note} if registered_note else {}),
             "pct": score.get("pct"), "ok": ok,
+            **({"post_note_extra": ("after a manifest post, prepare_candidate ALSO runs the "
+                                    "build's link_alias/reloc_offset_alias/autopost steps, so "
+                                    "the measured object is not only your post's output. Use "
+                                    "post_chain's `command` to reproduce it exactly.")}
+               if post and not registered_note else {}),
             "image_safe_means": ("null means the link screen was NOT attempted; pass image=true "
                                  "to run it"),
             **({"symtab_note": symtab_note} if symtab_note else {}),

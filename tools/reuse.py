@@ -925,10 +925,15 @@ def demand(limit: int = 30) -> dict:
         except Exception:  # noqa: BLE001
             pass
         # A "potentially exhausted" finding means a lane already hit the wall without a new
-        # lever; the standing policy forbids re-dispatching it blind.
+        # lever; the standing policy forbids re-dispatching it blind. Record WHY each unit is
+        # withheld so a vanished row is explainable instead of an unstable queue.
+        withheld: dict[str, str] = {}
+        for (u,) in con.execute("SELECT unit FROM lane_claim"):
+            withheld[u] = "claimed by a live lane"
         for (u,) in con.execute("SELECT DISTINCT module || ':' || unit FROM finding_unit "
                                 "WHERE claim LIKE '%otentially exhausted%'"):
-            held.add(u)
+            withheld.setdefault(u, "a finding marks it potentially exhausted")
+        held |= set(withheld)
         rank = {
             "fixer chain (size equal, multiset equal)": 0,
             "diff_report: residual classes on the size-equal body": 1,
@@ -939,9 +944,11 @@ def demand(limit: int = 30) -> dict:
         }
         next_units = []
         for row in con.execute(
-                "SELECT unit, module, status, text_size, seq_exact, size_equal, "
-                "next_action, twin_partner, sib_redundant FROM reuse_index "
-                "WHERE status != 'matched' ORDER BY text_size DESC"):
+                "SELECT r.unit, r.module, COALESCE(u.status, r.status) AS status, "
+                "r.text_size, r.seq_exact, r.size_equal, r.next_action, r.twin_partner, "
+                "r.sib_redundant FROM reuse_index r "
+                "LEFT JOIN unit u ON (u.module || ':' || u.name) = r.unit "
+                "WHERE COALESCE(u.status, r.status) != 'matched' ORDER BY r.text_size DESC"):
             if row["unit"] in held:
                 continue
             action = row["next_action"] or ""
@@ -978,6 +985,7 @@ def demand(limit: int = 30) -> dict:
         return {"walls": walls, "duplicate_tool_groups": dup,
                 "duplicate_group_count": len(dup), "next_units": next_units[:30],
                 "largest_free": largest_free,
+                "withheld": [{"unit": k, "why": v} for k, v in sorted(withheld.items())][:40],
                 "largest_free_means": ("the same queue sorted by size, largest first, with "
                                        "units a lane holds already excluded"),
                 "near_miss": near_miss,

@@ -374,6 +374,34 @@ def main(argv: list[str]) -> int:
         theirs_rel = reloc_stream(defobj, defsec, defsym["value"],
                                   defsym["value"] + size)
         if mine_rel != theirs_rel:
+            # The unit's .text already carries retail's bytes (the .text
+            # relocation streams were paired positionally above), so the only
+            # thing a table entry can still disagree on is the addend MWCC
+            # baked for a case target, which the insert fixers shifted.  When
+            # the two streams agree on length, offset, type and target name,
+            # retail's addends are provably correct for the rebuilt .text: the
+            # table is about to be replaced by the module symbol, so adopt
+            # them instead of refusing.
+            alignable = len(mine_rel) == len(theirs_rel) and all(
+                a[0] == b[0] and a[1] == b[1] and a[2] == b[2]
+                for a, b in zip(mine_rel, theirs_rel))
+            if alignable:
+                for rsec in cand.reloc_sections():
+                    if rsec.info != sec.index:
+                        continue
+                    blob = bytearray(rsec.data)
+                    k = 0
+                    for off in range(0, rsec.size, 12):
+                        r_offset = struct.unpack_from(">I", blob, off)[0]
+                        if not (start <= r_offset < end):
+                            continue
+                        if k < len(theirs_rel):
+                            struct.pack_into(">i", blob, off + 8,
+                                             theirs_rel[k][3])
+                        k += 1
+                    rsec.data = bytes(blob)
+                mine_rel = list(theirs_rel)
+        if mine_rel != theirs_rel:
             def fmt(row):
                 o, t, n, a = row
                 return f"+{o:03X} {t} {n}{a:+#x}" if a else f"+{o:03X} {t} {n}"
