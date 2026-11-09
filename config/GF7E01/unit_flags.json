@@ -26982,5 +26982,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:memmove": [
+  "-O4,p"
+ ],
+ "memmove": [
+  "-O4,p"
  ]
 }
