@@ -265,6 +265,28 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
                           "each, then call again (force=true only if a unit genuinely needs "
                           "no note)."),
                 "manifest": _manifest_info(lane)}
+    # A lane's manifest row that did NOT verify still carries the best body it produced. The
+    # next lane used to reconstruct from a stale brief body because nothing stored it
+    # (big6/big7 handoffs lived only in scratch/work). Persist every manifest row's source.
+    try:
+        import cand_store  # noqa: PLC0415
+        import json as _json  # noqa: PLC0415
+        from pathlib import Path as _P  # noqa: PLC0415
+        man = paths.ROOT / "scratch" / "work" / f"w_{lane}" / "manifest.json"
+        if man.is_file():
+            for row in _json.loads(man.read_text()):
+                if not isinstance(row, dict) or not row.get("src"):
+                    continue
+                src = _P(row["src"])
+                if not src.is_absolute():
+                    src = paths.ROOT / src
+                if not src.is_file():
+                    continue
+                cand_store.save(row["unit"], src, row.get("compiler") or "",
+                                row.get("flags"), float(row.get("pct") or 0.0),
+                                module=(row.get("module") or None))
+    except Exception as exc:  # noqa: BLE001 - persistence must not block the finish
+        print(f"lane_finish: manifest bodies not stored ({exc})", file=sys.stderr)
     recorded = 0
     for f in findings:
         claim = (f.get("claim") or "").strip()

@@ -515,6 +515,19 @@ def _linkage_gap(retail: Path, obj: Path) -> list[str]:
         return []
 
 
+def _attach_metrics(out: dict, obj, retail) -> None:
+    """size/seq/folded on the returned dict: a caller reading `score` used to see pct only."""
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        m = _BR.metrics(Path(obj), Path(retail))
+        out["size"] = m.get("size")
+        out["seq_exact"] = m.get("seq_exact")
+        out["folded_exact"] = m.get("folded_exact")
+        out["size_equal"] = m.get("size_equal")
+    except Exception:  # noqa: BLE001 - a missing metric must not hide a compiled object
+        pass
+
+
 def prepare_candidate(unit: str, source: str, compiler: str | None,
                       flags: list[str] | None, post: str = "") -> dict:
     """Compile one candidate the way an install would, then score it."""
@@ -573,14 +586,17 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                                     module=module)
                 except Exception:  # noqa: BLE001
                     pass
-                return {"built": True, "cached": True, "unit": name, "module": module,
-                        "compiler": meta.get("compiler") or comp,
-                        "flags": meta.get("flags") or opts,
-                        "post": meta.get("ran") or [], "post_ok": meta.get("post_ok", True),
-                        "post_log": (meta.get("post_log") or "")[-1500:],
-                        "post_command": meta.get("post_command", effective_post),
-                        "obj": str(obj), "retail": str(retail), "score": score,
-                        "cpp_mode": cpp}
+                cached_out = {"built": True, "cached": True, "unit": name, "module": module,
+                              "compiler": meta.get("compiler") or comp,
+                              "flags": meta.get("flags") or opts,
+                              "post": meta.get("ran") or [],
+                              "post_ok": meta.get("post_ok", True),
+                              "post_log": (meta.get("post_log") or "")[-1500:],
+                              "post_command": meta.get("post_command", effective_post),
+                              "obj": str(obj), "retail": str(retail), "score": score,
+                              "cpp_mode": cpp}
+                _attach_metrics(cached_out, obj, retail)
+                return cached_out
         except Exception:  # noqa: BLE001 - fall through to a real compile
             pass
     effective, cpp = _cpp_mode(src, retail, obj, name)
@@ -650,10 +666,15 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         cand_store.save(name, src, comp, used, score.get("pct") or 0.0, module=module)
     except Exception as exc:  # noqa: BLE001 - a measurement is not lost because storage failed
         print(f"prepare_candidate: {name}: candidate not stored ({exc})", file=sys.stderr)
-    return {"built": True, "unit": name, "module": module, "compiler": comp,
-            "flags": used, "post": ran, "post_ok": post_ok, "post_log": post_log,
-            "post_command": post_command, "obj": str(obj), "retail": str(retail),
-            "score": score, "cpp_mode": cpp}
+    # The size fields and the aligned metrics belong in the returned score: a caller reading
+    # `score` got only pct, so a hand-written build step saw size [null, null] and seq null
+    # (big7). body_report computes them from the same two objects.
+    out = {"built": True, "unit": name, "module": module, "compiler": comp,
+           "flags": used, "post": ran, "post_ok": post_ok, "post_log": post_log,
+           "post_command": post_command, "obj": str(obj), "retail": str(retail),
+           "score": score, "cpp_mode": cpp}
+    _attach_metrics(out, obj, retail)
+    return out
 
 
 def unit_score(unit: str, source: str, compiler: str | None = None,

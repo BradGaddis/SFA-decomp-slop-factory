@@ -1191,3 +1191,11 @@ def check_land_manifest_reports_only_what_the_tree_holds():
     src = inspect.getsource(LM.land)
     assert "submitted_not_matched" in src, "land_manifest must report a submitted unit that did not match"
     assert "for attempt in (1, 2)" in src, "a transient refusal must be retried once"
+
+
+def check_prepare_candidate_returns_size_and_seq():
+    import handlers.lanes as L
+
+    out = L.prepare_candidate("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", None, None, "")
+    assert out.get("size"), out.keys()
+    assert out.get("seq_exact") is not None, out.keys()

@@ -914,10 +914,16 @@ def main(argv: list[str]) -> int:
             collections.Counter(cmp_key(rw, i) for i in range(len(rw)))
         missing = collections.Counter(cmp_key(rw, i) for i in range(len(rw))) - \
             collections.Counter(cmp_key(new, i) for i in range(len(new)))
+        def _show(counter: collections.Counter) -> str:
+            items = list(counter.items())
+            body = ", ".join(f"{n}x0x{k:08X}" for k, n in items[:4])
+            if len(items) > 4:
+                # Say how much was withheld: a truncated list read as the whole delta.
+                body += f", ... (+{len(items) - 4} more kind(s), {sum(counter.values())} word(s) total)"
+            return body or "none"
+
         print("w_base_materialise_fix: masked instruction multiset still differs "
-              f"(+{', '.join(f'{n}x0x{k:08X}' for k, n in list(surplus.items())[:4])} / "
-              f"-{', '.join(f'{n}x0x{k:08X}' for k, n in list(missing.items())[:4])})",
-              file=sys.stderr)
+              f"(+{_show(surplus)} / -{_show(missing)})", file=sys.stderr)
         return 1
     cb = collections.Counter(filter(None, (branch_key(w) for w in new)))
     rb = collections.Counter(filter(None, (branch_key(w) for w in rw)))
