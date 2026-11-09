@@ -4730,5 +4730,7 @@
  "main:fn_801CAF1C": "GC/2.6",
  "fn_801CAF1C": "GC/2.6",
  "main:fn_801B749C": "GC/2.6",
- "fn_801B749C": "GC/2.6"
+ "fn_801B749C": "GC/2.6",
+ "main:auto_fn_800B0340_text": "GC/2.6",
+ "auto_fn_800B0340_text": "GC/2.6"
 }
