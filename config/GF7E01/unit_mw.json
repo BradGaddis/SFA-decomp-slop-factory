@@ -178,6 +178,7 @@
  "__OSSetInterruptHandler": "GC/1.2.5n",
  "__OSUnmaskInterrupts": "GC/1.2.5n",
  "__PADDisableRecalibration": "GC/1.2.5n",
+ "__close_all": "GC/2.6",
  "__equals_dec": "GC/1.3",
  "__flush_buffer": "GC/2.6",
  "__init_cpp": "GC/1.2.5n",
@@ -3073,6 +3074,7 @@
  "main:__OSInterruptInit": "GC/1.2.5n",
  "main:__OSMaskInterrupts": "GC/1.2.5n",
  "main:__PADDisableRecalibration": "GC/1.2.5n",
+ "main:__close_all": "GC/2.6",
  "main:__flush_buffer": "GC/2.6",
  "main:__init_cpp": "GC/1.2.5n",
  "main:__init_user": "GC/1.0",
@@ -4204,7 +4206,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:__close_all": "GC/2.6",
- "__close_all": "GC/2.6"
+ "vprintf": "GC/1.3"
 }

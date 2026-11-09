@@ -848,6 +848,9 @@
  "__PADDisableRecalibration": [
   "-O4,p"
  ],
+ "__close_all": [
+  "-O4,p"
+ ],
  "__equals_dec": [
   "-O4,p"
  ],
@@ -19548,6 +19551,9 @@
  "main:__PADDisableRecalibration": [
   "-O4,p"
  ],
+ "main:__close_all": [
+  "-O4,p"
+ ],
  "main:__flush_buffer": [
   "-O4,p",
   "-opt",
@@ -25353,11 +25359,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:__close_all": [
-  "-O4,p"
- ],
- "__close_all": [
-  "-O4,p"
  ]
 }
