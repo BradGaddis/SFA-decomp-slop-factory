@@ -21,6 +21,7 @@ size_equal / seq_exact / folded_exact for every writer.
 """
 from __future__ import annotations
 
+import atexit
 import json
 import sqlite3
 import time
@@ -38,12 +39,53 @@ _SCHEMA = (
     "PRIMARY KEY (unit, sha1, compiler, flags, post))")
 
 
+_READY = False
+# Pending rows for this process. Every record() used to open its own connection, run two
+# DDL statements (CREATE TABLE / CREATE INDEX - each needs a write lock even when it is a
+# no-op) and commit: one fsync and two schema locks per measurement, from six factory
+# workers, five lanes and the MCP server. That is what turned the factory's write probe into
+# a 20-second wait. Rows are buffered and written in one transaction.
+_PENDING: list[tuple] = []
+_FLUSH_AT = 64
+_FLUSH_EVERY_S = 5.0
+_FLUSH_TS = 0.0
+
+
 def _connect() -> sqlite3.Connection:
+    global _READY
     con = sqlite3.connect(DB, timeout=60)
     con.execute("PRAGMA busy_timeout=60000")
-    con.execute(_SCHEMA)
-    con.execute("CREATE INDEX IF NOT EXISTS idx_bm_unit ON body_measure(unit, sha1)")
+    if not _READY:
+        con.execute(_SCHEMA)
+        con.execute("CREATE INDEX IF NOT EXISTS idx_bm_unit ON body_measure(unit, sha1)")
+        _READY = True
     return con
+
+
+def flush() -> None:
+    """Write buffered rows in ONE transaction. Best-effort, like record()."""
+    global _FLUSH_TS
+    if not _PENDING:
+        _FLUSH_TS = time.time()
+        return
+    rows, _PENDING[:] = list(_PENDING), []
+    try:
+        con = _connect()
+        try:
+            con.executemany(
+                "INSERT OR REPLACE INTO body_measure"
+                "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
+                " seq_exact, folded_exact, multiset_equal, classes, ts) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+            con.commit()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - measurement is the product, the memo is a cache
+        pass
+    _FLUSH_TS = time.time()
+
+
+atexit.register(flush)
 
 
 def ensure() -> None:
@@ -65,31 +107,22 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
     """Store one measurement. Best-effort: a memo failure must never fail a tool."""
     if not unit or not sha1 or not measure:
         return
-    try:
-        con = _connect()
-        try:
-            con.execute(
-                "INSERT OR REPLACE INTO body_measure"
-                "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
-                " seq_exact, folded_exact, multiset_equal, classes, ts) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (unit, sha1, compiler or "", _flags_key(flags), post or "",
-                 measure.get("positional_pct"), (measure.get("size") or {}).get("cand"),
-                 (measure.get("size") or {}).get("retail"),
-                 1 if measure.get("size_equal") else 0,
-                 measure.get("seq_exact"), measure.get("folded_exact"),
-                 1 if measure.get("multiset_equal") else 0,
-                 json.dumps(measure.get("opcode_bag") or {}), time.time()))
-            con.commit()
-        finally:
-            con.close()
-    except Exception:  # noqa: BLE001 - measurement is the product, the memo is a cache
-        pass
+    _PENDING.append(
+        (unit, sha1, compiler or "", _flags_key(flags), post or "",
+         measure.get("positional_pct"), (measure.get("size") or {}).get("cand"),
+         (measure.get("size") or {}).get("retail"),
+         1 if measure.get("size_equal") else 0,
+         measure.get("seq_exact"), measure.get("folded_exact"),
+         1 if measure.get("multiset_equal") else 0,
+         json.dumps(measure.get("opcode_bag") or {}), time.time()))
+    if len(_PENDING) >= _FLUSH_AT or (time.time() - _FLUSH_TS) >= _FLUSH_EVERY_S:
+        flush()
 
 
 def lookup(unit: str, sha1: str, compiler: str | None = None, flags=None,
            post: str | None = None) -> dict | None:
     """Exact-recipe lookup."""
+    flush()
     try:
         con = _connect()
         try:
@@ -115,6 +148,7 @@ def best_for(unit: str, sha1: str, compiler: str | None = None,
     paired a body's stored recipe with a score measured under a DIFFERENT compiler, and the
     lane measured 52.57 where the tool promised 58.01.
     """
+    flush()
     sql = ("SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
            " multiset_equal, classes, ts, compiler, flags, post FROM body_measure "
            "WHERE unit=? AND sha1=?")
