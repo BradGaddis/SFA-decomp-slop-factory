@@ -100,16 +100,23 @@ def main(argv: list[str]) -> int:
         obj = OUT / f"{stem}_{src.stem}_{args.compiler.replace('/', '_')}.o"
         ok, log = M.build(src, obj, args.compiler, flags)
         if not ok:
-            print(f"{src.stem}  COMPILE-FAIL  {log.strip().splitlines()[-1][:160] if log.strip() else ''}")
-            results.append({"source": str(src), "compile": False})
+            # The last line is often "User break, cancelled" - the useful diagnostic is the
+            # last line that actually names an error (lane46 saw a bare COMPILE-FAIL).
+            lines = [ln.strip() for ln in (log or "").splitlines() if ln.strip()]
+            err = next((ln for ln in reversed(lines) if "rror" in ln), "") or \
+                (lines[-1] if lines else "no compiler output")
+            if not args.json:
+                print(f"{src.stem}  COMPILE-FAIL  {err[:200]}")
+            results.append({"source": str(src), "compile": False, "error": err[:400]})
             continue
         d = D.diff(obj, retail, args.limit)
         d["source"] = str(src)
         d["compile"] = True
         results.append(d)
-        print(f"{src.stem}  pct={d['text_pct']:<6} diff={d['difference_count']:<3} "
-              f"size={d['candidate_bytes']}/{d['retail_bytes']} "
-              f"reloc={'ok' if d['relocations_equal'] else len(d['relocation_deltas'])}")
+        if not args.json:   # `--json` must emit JSON ONLY (lane46 had to slice at the first '[')
+            print(f"{src.stem}  pct={d['text_pct']:<6} diff={d['difference_count']:<3} "
+                  f"size={d['candidate_bytes']}/{d['retail_bytes']} "
+                  f"reloc={'ok' if d['relocations_equal'] else len(d['relocation_deltas'])}")
         if args.blame:
             best = d
             for r in best["first_differences"]:

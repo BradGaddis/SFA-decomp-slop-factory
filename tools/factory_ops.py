@@ -589,7 +589,14 @@ def calibration(sample: int = 6, budgets: list[float] | None = None,
     if not units:
         return {"error": "no units selected", "budgets": budgets}
 
+    # ORDER IS A CONFOUND. Budgets were measured in ascending order, so every later budget
+    # re-measured the same bodies against a WARM compile cache: the 60 s arm reported LESS CPU
+    # than the 20 s arm (60.3 vs 88.8) having bought nothing, which reads as "more budget is
+    # cheaper". Shuffle deterministically so neither arm systematically gets the warm cache,
+    # and report compiles per arm so a cache-skewed run is visible.
+    import random  # noqa: PLC0415
     pairs = [(b, u) for b in budgets for u in units]
+    random.Random(0xC0FFEE).shuffle(pairs)
     with ProcessPoolExecutor(max_workers=max(1, min(int(workers), 8))) as pool:
         rows = list(pool.map(_calibration_job, pairs))
     con = connect()
@@ -616,9 +623,11 @@ def calibration(sample: int = 6, budgets: list[float] | None = None,
         avg_seq = sum((r.get("seq_exact") or 0) for r in group) / n
         size_eq = sum(1 for r in group if r.get("size_equal"))
         cost = sum(r.get("cost_s") or 0 for r in group)
+        compiles = sum(r.get("compiles") or 0 for r in group)
         entry = {"budget_s": budget, "built": len(group), "of": len(units),
                  "size_equal": size_eq, "avg_seq": round(avg_seq, 2),
-                 "cpu_s": round(cost, 1),
+                 "cpu_s": round(cost, 1), "compiles": compiles,
+                 "compiles_per_unit": round(compiles / n, 1),
                  "seq_per_cpu_s": round(avg_seq / cost, 4) if cost else None}
         if previous:
             entry["marginal_size_equal"] = size_eq - previous["size_equal"]
@@ -627,7 +636,15 @@ def calibration(sample: int = 6, budgets: list[float] | None = None,
         summary.append(entry)
         previous = entry
     best = max(summary, key=lambda e: (e["size_equal"], e["avg_seq"]))
+    # A budget that compiles half as much per unit did not get a fair comparison; say so.
+    cmin = min((e["compiles_per_unit"] for e in summary), default=0)
+    cmax = max((e["compiles_per_unit"] for e in summary), default=0)
+    cache_note = (None if not cmax or (cmin / cmax) >= 0.7 else
+                  "compiles per unit differ by more than 30% between budgets; the arms "
+                  "shared a compile cache at different temperatures, so treat CPU/marginal "
+                  "numbers as indicative only")
     return {"units": units, "budgets": budgets, "summary": summary,
+            **({"cache_note": cache_note} if cache_note else {}),
             "recommended_budget_s": best["budget_s"],
             "note": ("size_equal is the first goal, then mean seq; a budget that adds no "
                      "size-equal unit for its CPU-seconds is not buying the ladder")}
