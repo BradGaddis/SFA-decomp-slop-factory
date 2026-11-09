@@ -177,17 +177,22 @@ def coverage() -> dict:
     con = _con()
     try:
         row = con.execute(
-            "SELECT COALESCE(SUM(text_size+data_size),0) total, "
-            "COALESCE(SUM(CASE WHEN status='matched' THEN text_size+data_size ELSE 0 END),0) "
-            "matched, SUM(CASE WHEN status!='matched' AND text_size>0 THEN 1 ELSE 0 END) open "
+            "SELECT COALESCE(SUM(text_size),0) code_total, "
+            "COALESCE(SUM(CASE WHEN status='matched' THEN text_size ELSE 0 END),0) code_matched, "
+            "COALESCE(SUM(data_size),0) data_total, "
+            "COALESCE(SUM(CASE WHEN status='matched' THEN data_size ELSE 0 END),0) data_matched, "
+            "SUM(CASE WHEN status!='matched' AND text_size>0 THEN 1 ELSE 0 END) open "
             "FROM unit").fetchone()
     finally:
         con.close()
-    total, matched, open_units = int(row[0] or 0), int(row[1] or 0), int(row[2] or 0)
-    return {"total_bytes": total, "matched_bytes": matched,
-            "pct": round(100.0 * matched / total, 4) if total else 100.0,
+    ct, cm, dt, dm, open_units = (int(x or 0) for x in row[:5])
+    # The decomp goal is CODE: the loop runs while matched code bytes < total code bytes.
+    return {"code_total": ct, "code_matched": cm,
+            "code_pct": round(100.0 * cm / ct, 4) if ct else 100.0,
+            "data_total": dt, "data_matched": dm,
+            "data_pct": round(100.0 * dm / dt, 4) if dt else 100.0,
             "open_units": open_units,
-            "complete": bool(total) and matched >= total}
+            "complete": bool(ct) and cm >= ct}
 
 
 def code_freshness(since_ts: float | None = None) -> dict:
