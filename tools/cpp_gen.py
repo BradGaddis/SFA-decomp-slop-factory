@@ -237,6 +237,22 @@ def _sha(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:12]
 
 
+def _normalize_flags(flags) -> list[str]:
+    """Accept a list, a shell string, or the character list an older row stored."""
+    import shlex  # noqa: PLC0415
+    if flags is None:
+        return []
+    if isinstance(flags, str):
+        return shlex.split(flags)
+    items = [str(f) for f in flags]
+    if items and all(len(i) <= 1 for i in items):
+        return shlex.split("".join(items))
+    # A single element with spaces is one shell string ("-O4,p -opt nocse").
+    if len(items) == 1 and any(c.isspace() for c in items[0]):
+        return shlex.split(items[0])
+    return items
+
+
 def _rel(path) -> str:
     try:
         return str(Path(path).resolve().relative_to(ROOT))
@@ -789,8 +805,21 @@ def _insert_after_includes(text: str, lines: list[str]) -> str:
     return "\n".join(parts[:i] + [""] + lines + [""] + parts[i:]) + "\n"
 
 
+def _rename_c_bool(text: str) -> str:
+    """C++ has a built-in `bool`; a C body's `typedef int bool;` is a syntax error.
+
+    Renaming the typedef AND its uses keeps the C width (4 bytes) instead of switching
+    to C++'s 1-byte bool, which would change every struct that uses it.
+    """
+    if not re.search(r"\btypedef\b[^;]*\bbool\s*;", text):
+        return text
+    text = re.sub(r"\btypedef\b([^;]*?)\bbool\s*;", r"typedef\1m2c_bool;", text)
+    return re.sub(r"\bbool\b", "m2c_bool", text)
+
+
 def _cpp_guard(text: str) -> str:
     """Make a C body legal C++ with the retail symbol: prologue + extern "C" definition."""
+    text = _rename_c_bool(text)
     text = _extern_c_definition(text)
     text = _extern_c_declarations(text)
     missing = sorted(_called(text) - _definitions(text) - _declared(text))
@@ -1050,7 +1079,7 @@ def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
                 compiler, flags = resolve_recipe(module, name)
             except Exception:  # noqa: BLE001
                 compiler, flags = "GC/2.6", ["-O4,p"]
-    flags = list(flags or [])
+    flags = _normalize_flags(flags)
     if not base_text:
         try:
             lifted = ROOT / "scratch" / "cand" / f"{wave}-lift" / module / f"{name}.c"
@@ -1138,6 +1167,7 @@ def _base_body(unit: str) -> tuple[str, str, str | None, list[str]]:
                 row_flags = json.loads(row[2] or "[]")
             except (TypeError, ValueError):
                 row_flags = []
+            row_flags = _normalize_flags(row_flags)
             return ((ROOT / row[0]).read_text(errors="replace"), row[0],
                     row[1] or None, list(row_flags or []))
     finally:
