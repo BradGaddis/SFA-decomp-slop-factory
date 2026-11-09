@@ -4573,5 +4573,7 @@
  "main:auto_fn_80031934_text": "GC/3.0a3",
  "auto_fn_80031934_text": "GC/3.0a3",
  "main:ddh_cc_write": "GC/2.6",
- "ddh_cc_write": "GC/2.6"
+ "ddh_cc_write": "GC/2.6",
+ "main:fn_80191A6C": "GC/2.6",
+ "fn_80191A6C": "GC/2.6"
 }
