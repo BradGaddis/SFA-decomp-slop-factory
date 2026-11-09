@@ -8583,8 +8583,7 @@
   "on"
  ],
  "auto_fn_801F1328_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "auto_fn_801F14E8_text": [
   "-Cpp_exceptions",
@@ -26304,5 +26303,8 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_801F1328_text": [
+  "-O4,p"
  ]
 }
