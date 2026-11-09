@@ -6694,6 +6694,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "auto_fn_800E86E4_text": [
+  "-O4,p",
+  "-schedule",
+  "off"
+ ],
  "auto_fn_800E878C_text": [
   "-Cpp_exceptions",
   "on"
@@ -6791,6 +6796,9 @@
  "auto_fn_800EB2E4_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "auto_fn_800EB480_text": [
+  "-O4,p"
  ],
  "auto_fn_800EB4A0_text": [
   "-Cpp_exceptions",
@@ -8996,6 +9004,13 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_20_7E60": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_20_8600": [
   "-O4,s",
   "-sdata",
@@ -9063,6 +9078,13 @@
   "0",
   "-opt",
   "nocse"
+ ],
+ "fn_6_D830": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "fn_7_9424": [
   "-O4,p",
@@ -13226,6 +13248,13 @@
   "0"
  ],
  "m2:fn_6_D5D4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "m2:fn_6_D830": [
   "-O4,p",
   "-sdata",
   "0",
@@ -20604,6 +20633,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800E86E4_text": [
+  "-O4,p",
+  "-schedule",
+  "off"
+ ],
  "main:auto_fn_800E878C_text": [
   "-Cpp_exceptions",
   "on"
@@ -20617,6 +20651,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_800EB480_text": [
+  "-O4,p"
  ],
  "main:auto_fn_800EF830_text": [
   "-O4,p",
@@ -24469,6 +24506,13 @@
   "-sdata2",
   "0"
  ],
+ "mbg1:fn_20_7E60": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg1:fn_20_8000": [
   "-O4,p"
  ],
@@ -25846,49 +25890,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_800EB480_text": [
-  "-O4,p"
- ],
- "auto_fn_800EB480_text": [
-  "-O4,p"
- ],
- "m2:fn_6_D830": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_6_D830": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "main:auto_fn_800E86E4_text": [
-  "-O4,p",
-  "-schedule",
-  "off"
- ],
- "auto_fn_800E86E4_text": [
-  "-O4,p",
-  "-schedule",
-  "off"
- ],
- "mbg1:fn_20_7E60": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_20_7E60": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-use_lmw_stmw",
-  "off"
  ]
 }
