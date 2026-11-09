@@ -460,6 +460,26 @@ def _residual(unit: str, src: str, compiler, flags, post: str) -> dict:
         return {"error": f"{type(exc).__name__}: {exc}"[:300], "classes": {}}
 
 
+def claimed_by_lane(unit: str) -> str:
+    """The lane holding a LIVE lease on this unit, or "".
+
+    Selection already skips live leases, but a lane can claim a unit after the pass started;
+    the search would then spend its budget on work the lane is doing at the same time (and its
+    candidate row could later be submitted over the lane's). Re-check at the unit.
+    """
+    try:
+        con = db.connect()
+        try:
+            row = con.execute(
+                "SELECT lane FROM lane_claim WHERE unit=? AND expires_at > ?",
+                (unit, time.time())).fetchone()
+            return (row[0] or "") if row else ""
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - the guard must never stop a search
+        return ""
+
+
 def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              shape_budget: int = 48, spell_budget: int = 24,
              deep: bool = True, jobs: int = 2,
@@ -479,6 +499,16 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     resolved = resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
+    holder = claimed_by_lane(unit)
+    if holder:
+        return {"unit": unit, "module": module, "name": name,
+                "unit_status": (resolved.get("row") or {}).get("status") or "",
+                "built": False, "best": None, "ledger": [],
+                "cost_s": 0.0, "compiles": 0, "error": f"claimed by lane {holder}",
+                "source_kind": "", "residual": {}, "blocker": "claimed-by-lane",
+                "next_lever": f"lane {holder} holds it; do not search",
+                "tu_cluster": None, "tu_ready": None, "needs_new_fixer": False,
+                "skipped_claimed": True}
     unit_status = (resolved.get("row") or {}).get("status") or ""
     ledger: list[dict] = []
     best: dict | None = None

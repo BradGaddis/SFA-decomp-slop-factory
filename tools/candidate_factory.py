@@ -690,13 +690,18 @@ def main(argv: list[str]) -> int:
                       "order": a.order}), flush=True)
 
     counts = {"done": 0, "built": 0, "installable": 0, "failed": 0, "cost_s": 0.0,
-              "compiles": 0}
+              "compiles": 0, "skipped_claimed": 0}
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=a.workers) as pool:
         futures = {pool.submit(worker, j): j for j in jobs}
         for fut in as_completed(futures):
             out = fut.result()
             counts["done"] += 1
+            if out.get("skipped_claimed"):
+                # A lane claimed the unit after selection: no measurement happened, so there
+                # is nothing to persist and it must not count as a failed unit.
+                counts["skipped_claimed"] += 1
+                continue
             counts["built"] += 1 if out.get("built") else 0
             counts["installable"] += 1 if (out.get("best") or {}).get("installable") else 0
             counts["failed"] += 0 if out.get("built") else 1
