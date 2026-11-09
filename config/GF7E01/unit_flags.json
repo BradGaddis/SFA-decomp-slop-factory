@@ -27002,5 +27002,9 @@
  "main:auto_fn_80067D2C_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80125490_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
