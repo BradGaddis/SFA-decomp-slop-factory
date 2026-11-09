@@ -779,3 +779,12 @@ def check_permute_measure_reports_aligned_metrics():
     assert out.get("built") is True, out
     assert out.get("seq_exact") is not None, out
     assert "positional" in (out.get("pct_means") or ""), out
+
+
+def check_diff_report_names_the_size_unit():
+    import handlers.protofast as PF
+
+    out = PF.diff_report("main:fn_80169B54", diagnose=0)
+    size = out.get("size") or {}
+    assert size.get("unit") == "words", size
+    assert (size.get("bytes") or {}).get("retail"), size
