@@ -5429,6 +5429,11 @@
   "on"
  ],
  "auto_fn_800A4274_text": [
+  "-O4,p",
+  "-sdata",
+  "8",
+  "-sdata2",
+  "8",
   "-Cpp_exceptions",
   "on"
  ],
@@ -24545,5 +24550,14 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_800A4274_text": [
+  "-O4,p",
+  "-sdata",
+  "8",
+  "-sdata2",
+  "8",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
