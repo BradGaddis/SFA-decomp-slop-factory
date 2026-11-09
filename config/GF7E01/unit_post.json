@@ -1004,5 +1004,7 @@
  "main:fn_801A5E94": "$python tools/post_step.py --object build/GF7E01/src/fn_801A5E94.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801A5E94.o build/GF7E01/obj/fn_801A5E94.o --allow-reorder",
  "fn_801A5E94": "$python tools/post_step.py --object build/GF7E01/src/fn_801A5E94.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801A5E94.o build/GF7E01/obj/fn_801A5E94.o --allow-reorder",
  "main:fn_801B2A6C": "$python tools/post_step.py --object build/GF7E01/src/fn_801B2A6C.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801B2A6C.o build/GF7E01/obj/fn_801B2A6C.o --allow-reorder",
- "fn_801B2A6C": "$python tools/post_step.py --object build/GF7E01/src/fn_801B2A6C.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801B2A6C.o build/GF7E01/obj/fn_801B2A6C.o --allow-reorder"
+ "fn_801B2A6C": "$python tools/post_step.py --object build/GF7E01/src/fn_801B2A6C.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801B2A6C.o build/GF7E01/obj/fn_801B2A6C.o --allow-reorder",
+ "main:fn_801CE680": "$python tools/post_step.py --object build/GF7E01/src/fn_801CE680.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801CE680.o build/GF7E01/obj/fn_801CE680.o --allow-reorder",
+ "fn_801CE680": "$python tools/post_step.py --object build/GF7E01/src/fn_801CE680.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801CE680.o build/GF7E01/obj/fn_801CE680.o --allow-reorder"
 }
