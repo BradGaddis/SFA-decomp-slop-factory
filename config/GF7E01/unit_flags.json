@@ -24757,5 +24757,11 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8015EA1C": [
+  "-O4,p"
+ ],
+ "fn_8015EA1C": [
+  "-O4,p"
  ]
 }
