@@ -113,6 +113,10 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
     if info.get("stale"):
         steps.insert(0, "the indexed best_measured is STALE: re-measure the body below under "
                         "the registered recipe before trusting the headline tuple")
+    stored_post = ((info.get("best_measured_recipe") or {}).get("post") or "")
+    if stored_post and stored_post != (recipe.get("post") or ""):
+        steps.insert(0, "the unit has a STORED measurement chain (best_measured.post); "
+                        "measure with it before re-deriving anything")
     if dead.get("compilers_untried"):
         steps.append("untried compilers: " + ", ".join(dead["compilers_untried"][:4]))
     if not steps:
@@ -124,6 +128,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "text_size_unit": "bytes",
         "wall": info.get("wall"),
         "recipe": recipe,
+        "stored_post": stored_post,
+        "stored_post_means": ("the chain the best stored measurement used; differs from "
+                              "recipe.post when the unit has no registered recipe"),
         "best_measured": (None if info.get("stale") else
                           ({**(info.get("best_measured_recipe") or {}),
                             "size_unit": "words"}

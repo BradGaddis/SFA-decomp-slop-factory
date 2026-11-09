@@ -364,7 +364,8 @@ def main(argv: list[str]) -> int:
                   file=sys.stderr)
             return 1
     print(f"w_branch_split_fix: split {len(plan)} folded branch(es); .text "
-          f"{ct['size']} -> {rt['size']} (reg_split pending)")
+          f"{ct['size']} -> {rt['size']} (gate verified with --then; only the split is "
+          f"written - re-run the --then fixers to apply them)")
     return 0
 
 

@@ -882,7 +882,10 @@ _SWAP = {"<=": ">=", ">=": "<=", "<": ">", ">": "<"}
 _SPELLINGS = [
     ("not_to_eq0", re.compile(r"!(?P<x>" + _SIMPLE + r")"),
      lambda m: f"({m.group('x')} == 0)"),
-    ("eq0_to_not", re.compile(r"(?P<x>" + _SIMPLE + r") == 0"),
+    # `== 0` must not match the head of a hex literal: `kind == 0x6B` became `!kindx6B`.
+    # `(?<![.\w])`: a field after `.`/`->` must not be rewritten alone, or `(*p).flag == 0`
+    # becomes `(*p).!flag`.
+    ("eq0_to_not", re.compile(r"(?<![.\w])(?P<x>" + _SIMPLE + r") == 0(?![xX0-9A-Za-z_.])"),
      lambda m: f"!{m.group('x')}"),
     ("addr_of_arr0", re.compile(r"&(?P<x>[A-Za-z_]\w*)\[0\]"),
      lambda m: m.group("x")),
@@ -898,13 +901,19 @@ _SPELLINGS = [
      lambda m: f"({m.group('x')} & 0xFF)"),
     ("arrow_to_dot", re.compile(r"(?P<x>[A-Za-z_]\w*)->(?P<f>\w+)"),
      lambda m: f"(*{m.group('x')}).{m.group('f')}"),
-    ("cmp_swap", re.compile(r"if\s*\(\s*(?P<a>[^()]+?)\s*(?P<op><=|>=|<|>)\s*(?P<b>[^()]+?)\s*\)"),
+    # Both sides must be a single token: `[^()]+?` split `p->flag` at the '>' and produced
+    # `if (flag == 0 < p-)`, which is not C.
+    ("cmp_swap", re.compile(
+        r"if\s*\(\s*(?P<a>[A-Za-z_]\w*(?:->\w+)?|0x[0-9A-Fa-f]+|\d+)"
+        r"\s*(?P<op><=|>=|<|>)\s*"
+        r"(?P<b>[A-Za-z_]\w*(?:->\w+)?|0x[0-9A-Fa-f]+|\d+)\s*\)"),
      lambda m: f"if ({m.group('b')} {_SWAP[m.group('op')]} {m.group('a')})"),
-    ("eq_null_to_not", re.compile(r"(?P<x>[A-Za-z_]\w*(?:->\w+)?)\s*==\s*(?:NULL|0)\b"),
+    ("eq_null_to_not", re.compile(r"(?<![.\w])(?P<x>[A-Za-z_]\w*(?:->\w+)?)\s*==\s*"
+                                  r"(?:NULL|0)\b"),
      lambda m: f"!{m.group('x')}"),
     ("not_null_to_eq", re.compile(r"!(?P<x>[A-Za-z_]\w*(?:->\w+)?)\b"),
      lambda m: f"{m.group('x')} == NULL"),
-    ("neq_zero_plain", re.compile(r"(?P<x>[A-Za-z_]\w*(?:->\w+)?)\s*!=\s*0\b"),
+    ("neq_zero_plain", re.compile(r"(?<![.\w])(?P<x>[A-Za-z_]\w*(?:->\w+)?)\s*!=\s*0\b"),
      lambda m: m.group("x")),
     ("add_swap", re.compile(r"\b(?P<a>[A-Za-z_]\w*)\s*\+\s*(?P<b>[A-Za-z_]\w*)\b"),
      lambda m: f"{m.group('b')} + {m.group('a')}"),

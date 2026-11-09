@@ -918,7 +918,7 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
             by_name.setdefault(f.split()[0], f)
         ordered = [by_name[name] for name in CANONICAL_ORDER if name in by_name]
         moved = ordered != fixes
-    command = _post_command(module, name, ordered)
+    prefix = ""
     if renames:
         # A private-symbol deadlock: reg_split cannot retarget a symbol the object does not
         # have, and pool_sym refuses while text differs. Rename first, then let the chain
@@ -929,7 +929,10 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
         obj = f"{base}/{name}.o"
         pairs = " ".join(f"--redefine-sym {old}={new}" for old, new in renames.items())
         prefix = f"build/tools/binutils/powerpc-eabi-objcopy {pairs} {obj}"
-        command = prefix + (" && " + command if command else "")
+
+    def _cmd(seq: list[str]) -> str:
+        body = _post_command(module, name, seq)
+        return prefix + (" && " + body if prefix and body else body)
     # True raw baseline: compile without any post. prepare_candidate("") would still apply the
     # unit's REGISTERED post chain, so an installed unit would look 100% before any fixer.
     comp, opts = L.resolve_recipe(module, name, compiler, flags)
@@ -939,8 +942,27 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     raw_ok, raw_log, raw_flags = M.build_like_install(Path(paths.input_path(src)), raw_obj,
                                                       comp, opts, retail)
     before_pct = M.score(module, name, raw_obj, retail).get("pct") if raw_ok else None
+    command = _cmd(ordered)
     after = L.prepare_candidate(unit, src, compiler, flags, command)
+    retried = None
+    # Some families need mr_copy_insert BEFORE ins_word: ins_word's substitution budget
+    # refuses a candidate-only word that mr_copy_insert is the one to remove (mid13 hit this
+    # and had to pass order:"explicit" with a hand-made order). Try that one alternative when
+    # the canonical run did not reach the install verdict, and keep it only if it is better.
+    _names = [f.split()[0] for f in ordered]
+    if (not (after.get("score") or {}).get("ok") and order == "canonical"
+            and "ins_word" in _names and "mr_copy_insert" in _names):
+        alt = list(ordered)
+        entry = alt.pop(_names.index("mr_copy_insert"))
+        alt.insert(_names.index("ins_word"), entry)
+        alt_cmd = _cmd(alt)
+        alt_after = L.prepare_candidate(unit, src, compiler, flags, alt_cmd)
+        if (alt_after.get("score") or {}).get("ok"):
+            retried = {"order": "mr_copy_insert before ins_word",
+                       "reason": "the canonical run did not reach the install verdict"}
+            ordered, command, after = alt, alt_cmd, alt_after
     result: dict = {"unit": unit, "fixes": ordered, "reordered": moved,
+                    **({"retried": retried} if retried else {}),
                     "renames": renames or {},
                     "command": command,
                     "before_pct": before_pct,
@@ -950,7 +972,7 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                     "before_ok": (before_pct == 100.0),
                     "after_ok": (after.get("score") or {}).get("ok"),
                     "post_ok": after.get("post_ok"),
-                    "post_log": (after.get("post_log") or "")[-400:],
+                    "post_log": (after.get("post_log") or "")[:600],
                     "steps": []}
     try:
         result["steps"] = _post_steps(module, name, src, compiler, flags, command)
@@ -1241,6 +1263,17 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     if not src:
         # Documented as a per-unit call but it required src; resolve the best stored body.
         src = _default_source(module, name)
+    stored_post = ""
+    if not post:
+        # The unit may already have a stored measurement chain (its best body was closed with
+        # one). Measuring without it and reporting 46 % for a body whose stored chain gives
+        # "sections match" sent a lane to re-derive a solved unit (nearmiss).
+        try:
+            import reuse as _R  # noqa: PLC0415
+            _bm = (_R.unit(unit).get("best_measured_recipe") or {})
+            stored_post = _bm.get("post") or ""
+        except Exception:  # noqa: BLE001
+            stored_post = ""
     out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
         return {"unit": unit, "built": False,

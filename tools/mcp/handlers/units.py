@@ -691,10 +691,24 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             registered_entry = (_posts.get(f"{module}:{name}") or _posts.get(name) or "")
         except Exception:  # noqa: BLE001
             registered_entry = ""
-        registered_note = (f"no post passed; the registered chain ran: {registered_entry}"
-                           if registered_entry else
-                           "no post passed and the unit has NO registered chain: the body was "
-                           "measured raw")
+        if registered_entry:
+            registered_note = f"no post passed; the registered chain ran: {registered_entry}"
+        else:
+            stored_post = ""
+            try:
+                import reuse as _R  # noqa: PLC0415
+                stored_post = ((_R.unit(f"{module}:{name}").get("best_measured_recipe")
+                                or {}).get("post") or "")
+            except Exception:  # noqa: BLE001
+                stored_post = ""
+            registered_note = (
+                "no post passed and the unit has NO REGISTERED chain: the body was measured "
+                "raw. The registered recipe and the chain a lane stored with its best "
+                "measurement are different sources; a stored chain exists here - pass "
+                f"post=<that chain> to measure it: {stored_post[:200]}"
+                if stored_post else
+                "no post passed and the unit has NO registered chain: the body was measured "
+                "raw")
     return {"unit": name, "module": module, "built": True,
             **({"notices": _lane_notices(lane)} if lane else {}),
             **({"registered_post": bool(registered_entry),

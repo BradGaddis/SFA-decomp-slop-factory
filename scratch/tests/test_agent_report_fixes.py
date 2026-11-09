@@ -989,3 +989,23 @@ def check_lane_brief_orders_bodies_by_seq():
     out = lane_brief.brief("m6:fn_10_12B4", bodies=3)
     seqs = [b.get("seq_exact") for b in out.get("bodies") or [] if b.get("seq_exact") is not None]
     assert seqs == sorted(seqs, reverse=True), seqs
+
+
+def check_spell_variants_do_not_produce_invalid_c():
+    import handlers.permute as P
+
+    text = ("void f(void){ if (kind == 0x6B) return; if (p->flag == 0) return;"
+            " if (a < 3) return; }")
+    for label, variant in P._gen_spellings(text, 40):
+        # The literal itself is legitimately present; the bug was `!kindx6B`.
+        assert "kindx6B" not in variant, (label, variant)
+        assert ".!flag" not in variant, (label, variant)
+        assert "p-)" not in variant, (label, variant)
+
+
+def check_post_chain_retries_mr_copy_before_ins_word():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_80165798", "scratch/work/w_mid13/fn_80165798.c",
+                        compiler="GC/2.6", flags=["-O4,p"])
+    assert out.get("after_ok") is True, out.get("post_log")
