@@ -26334,5 +26334,9 @@
   "-O2,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_8011A950_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
