@@ -91,6 +91,11 @@ CANONICAL_FLAGSETS = [
     "-O4,p -sdata 0 -sdata2 0 -opt nocse",
     "-O4,p -sdata 0 -sdata2 0 -opt nocse,nopropagation",
     "-O4,s -sdata 0 -sdata2 0 -opt nocse -use_lmw_stmw off -func_align 8",
+    # Some C++ units own no .extab/.extabindex at all; the default retry adds them and the
+    # object can then never install (measured on m4, lane53). This is a legitimate project
+    # recipe, so the ladder may choose it.
+    "-O4,p -Cpp_exceptions off",
+    "-O4,p -Cpp_exceptions on",
 ]
 
 _COMPILER_RATES: dict[str, tuple[int, int]] | None = None
@@ -768,6 +773,74 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     source_kind = f"cpp:{row.get('mode')}"
                 _note("cpp", f"cpp:{row.get('mode')}", row, improved, digest,
                       cost=row.get("cost_s"))
+                if _is_exact(best):
+                    break
+
+    # 0b. C++ BODIES. The factory was C-only: a unit whose retail object dispatches through a
+    #     vtable, owns .extab, or carries mangled references cannot be closed by rewriting a C
+    #     body, because the language itself changes the code. `cpp_gen.matrix` generates and
+    #     repairs the extern_c / virtual / virtual_layout forms; each is measured through the
+    #     same install path and ranked like any other candidate. Cheap to gate: profiling is
+    #     ~15 ms, and a pure-C unit is skipped without compiling anything.
+    if deep and best and not _is_exact(best) and time.time() < deadline:
+        try:
+            import cpp_gen as CG  # noqa: PLC0415
+            prof = CG.profile(unit)
+        except Exception:  # noqa: BLE001 - profiling must never stop a search
+            prof = {}
+        wants_cpp = bool(
+            prof.get("needs_cpp")
+            or (prof.get("extab") or {}).get("present")
+            or prof.get("mangled")
+            or prof.get("two_load"))
+        if wants_cpp:
+            modes = ["extern_c", "virtual"]
+            if prof.get("this_fields"):
+                modes.append("virtual_layout")
+            retail_extab = bool((prof.get("extab") or {}).get("present"))
+            base_flags = _flags(best.get("flags")) or []
+            # A C++ body is installable only under the RIGHT exceptions setting: when retail
+            # owns .extab the body must KEEP it, and when it does not the compile must not
+            # create it (measured on m4, lane53). Try both when the profile is silent.
+            flag_variants = [base_flags]
+            stripped = [f for f in base_flags if "-Cpp_exceptions" not in f and f != "on"]
+            if not retail_extab:
+                for want in (["-Cpp_exceptions", "off"],):
+                    if want != base_flags:
+                        flag_variants.append([f for f in stripped
+                                              if f not in ("-Cpp_exceptions", "off")] + want)
+            elif ["-Cpp_exceptions", "on"] != base_flags:
+                flag_variants.append([f for f in base_flags if f != "off"] + ["-Cpp_exceptions",
+                                                                             "on"])
+            matrix_rows = []
+            for vflags in flag_variants:
+                try:
+                    matrix = CG.matrix(unit, modes=modes, wave=wave, repair=True, record=True,
+                                       compiler=best.get("compiler") or None, flags=vflags)
+                except Exception as exc:  # noqa: BLE001 - a failed matrix is data
+                    matrix = {"error": f"{type(exc).__name__}: {exc}"}
+                    ledger.append({"stage": "cxx", "strategy": "matrix:error", "built": False,
+                                   "objective": [], "improved": False, "installable": False,
+                                   "verdict": matrix["error"][:300], "cost_s": 0.0,
+                                   "src_sha1": ""})
+                matrix_rows.extend(matrix.get("rows") or [])
+                if any(r.get("seq_exact") == 100 for r in (matrix.get("rows") or [])):
+                    break
+            for row in matrix_rows:
+                src = row.get("path")
+                if not src:
+                    continue
+                try:
+                    cand = _timed_measure(src, row.get("compiler") or best.get("compiler"),
+                                          _flags(row.get("flags")) or best.get("flags"))
+                except Exception:  # noqa: BLE001
+                    continue
+                improved = _better(cand, best)
+                if improved:
+                    best = cand
+                    source_kind = f"cxx:{row.get('mode')}"
+                _note("cxx", f"cpp_gen:{row.get('mode')}", cand, improved,
+                      cand.get("src_sha1") or "")
                 if _is_exact(best):
                     break
 
