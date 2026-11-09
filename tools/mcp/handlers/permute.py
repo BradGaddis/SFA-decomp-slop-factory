@@ -74,7 +74,8 @@ def _connect():
     con.execute("CREATE INDEX IF NOT EXISTS idx_pe_scope ON permute_effect(scope)")
     # additive migration for databases created before the strategy/scope columns existed
     for table, cols in (("permute_strategy", ("scope", "evidence")),
-                        ("permute_try", ("strategy", "scope")),
+                        ("permute_try", ("strategy", "scope", "seq_exact",
+                                          "folded_exact")),
                         ("permute_word", ("strategy",))):
         have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
         for c in cols:
@@ -270,11 +271,15 @@ def _ledger(con, unit, module, kind, base_hash, payload, comp, flags, res, base_
 
     def write(c):
         c.execute(
-            "INSERT OR REPLACE INTO permute_try VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR REPLACE INTO permute_try (try_hash, unit, module, kind, base_hash, "
+            "payload, compiler, flags, pct, diff_count, ok, verdict, fixed_json, broke_json, "
+            "still_json, author, ts, strategy, scope, seq_exact, folded_exact) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (try_hash, unit, module, kind, base_hash, payload, comp or "",
              " ".join(flags or []), res.get("pct"), res.get("diff_count"),
              1 if res.get("ok") else 0, res.get("verdict", ""), json.dumps(fixed),
-             json.dumps(broke), json.dumps(still), author, now, strategy, scope))
+             json.dumps(broke), json.dumps(still), author, now, strategy, scope,
+             res.get("seq_exact"), res.get("folded_exact")))
         for off in still:
             retail, cand, klass = res["words"][off]
             state = "broke" if off not in base_words else "bad"

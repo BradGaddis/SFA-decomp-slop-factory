@@ -556,6 +556,10 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     cached = {}
     try:
         con = _P._connect()
+        try:
+            _P._seed(con)
+        except Exception:  # noqa: BLE001 - an old DB must not block the measurement
+            pass
         for row in con.execute("SELECT * FROM permute_try WHERE unit=? AND base_hash=?",
                                (f"{module}:{name}", base_hash)):
             cached[(row["payload"], row["compiler"], row["flags"])] = dict(row)
@@ -584,7 +588,13 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                     c = cached[key]
                     rows.append({"label": label, "compiler": c["compiler"],
                                  "flags": c["flags"], "built": True,
-                                 "pct": c["pct"], "difference_count": c["diff_count"],
+                                 "pct": c["pct"],
+                                 "seq_exact": c.get("seq_exact"),
+                                 "folded_exact": c.get("folded_exact"),
+                                 "classes_means": ("a cached trial stores no residual classes; "
+                                                   "re-measure this body with probe_body for "
+                                                   "them") if not c.get("verdict") else None,
+                                 "difference_count": c["diff_count"],
                                  "classes": {}, "verdict": c["verdict"],
                                  "installable": bool(c["ok"]), "cached": True,
                                  "fixed": json.loads(c["fixed_json"] or "[]"),
@@ -612,9 +622,23 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                 if bad_asm:
                     verdict = ("NOT ADMISSIBLE: source contains asm block(s) "
                                f"{asm['asm_blocks']} (transposed disassembly) | " + verdict)
+                try:
+                    import body_report as _BR  # noqa: PLC0415
+                    _bm = _BR.metrics(Path(out["obj"]), retail)
+                    seq_exact, folded_exact = _bm["seq_exact"], _bm["folded_exact"]
+                except Exception:  # noqa: BLE001
+                    seq_exact = folded_exact = None
                 rows.append({"label": label, "compiler": out["compiler"],
                              "flags": out["flags"], "built": True,
-                             "pct": r["text_pct"], "difference_count": r["difference_count"],
+                             "pct": r["text_pct"],
+                             "pct_means": "positional; rank on seq_exact/folded_exact",
+                             "seq_exact": seq_exact, "folded_exact": folded_exact,
+                             "size": {"cand": len((M.section_bytes(Path(out["obj"])) or {})
+                                                  .get(".text", b"")) // 4,
+                                      "retail": len((M.section_bytes(retail) or {})
+                                                    .get(".text", b"")) // 4,
+                                      "unit": "words"},
+                             "difference_count": r["difference_count"],
                              "classes": r["classes"], "verdict": verdict,
                              "installable": r["installable"] and not bad_asm and not missing,
                              "cpp_mode": cpp,
@@ -632,15 +656,19 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     multi = len(comps) > 1 or len(fsets) > 1
     # the base row (measured once) is the ledger baseline for fixed/broke
     if base_res and base_res.get("built") and not multi:
-        flat.append({"label": base_label,
-                     "compiler": base_res["compiler"], "flags": base_res["flags"],
-                     "built": True, "pct": base_res["pct"],
-                     "difference_count": base_res["diff_count"],
-                     "classes": {}, "verdict": base_res["verdict"],
-                     "installable": base_res["ok"], "base": True,
-                     "cpp_mode": base_res.get("cpp_mode") or {},
-                     "_words": base_res["words"], "_ok": base_res["ok"],
-                     "_pct": base_res["pct"], "_dc": base_res["diff_count"]})
+        # Measure the base through the same path as every other variant: the old row carried
+        # `classes: {}` and no seq metrics, so a lane saw an empty classification and ranked
+        # on positional pct (mid12).
+        _brows = _run_variant(base_label, base_path)
+        if _brows:
+            flat.append({**_brows[0], "base": True})
+        else:
+            flat.append({"label": base_label,
+                         "compiler": base_res["compiler"], "flags": base_res["flags"],
+                         "built": True, "pct": base_res["pct"],
+                         "difference_count": base_res["diff_count"],
+                         "classes": {}, "verdict": base_res["verdict"],
+                         "installable": base_res["ok"], "base": True})
     if base_res is not None and not base_res.get("built"):
         flat.append({"label": base_label, "built": False,
                      "error": (base_res.get("error") or "base variant did not compile")[-500:],

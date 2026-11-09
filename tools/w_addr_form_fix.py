@@ -978,15 +978,22 @@ def main(argv: list[str]) -> int:
     if chain_check:
         verify_chain(tmp, retail_path, cand)
 
+    kinds = ", ".join(f"{p.kind}" for p in plans)
     if dry:
-        print(f"w_addr_form_fix: would apply {len(plans)} rewrite(s) "
-              f"({', '.join(f'{p.kind}' for p in plans)}); chain reproduces retail")
+        print(f"w_addr_form_fix: would apply {len(plans)} rewrite(s) ({kinds}); chain "
+              f"reproduces retail")
         tmp.unlink(missing_ok=True)
         return 0
     cand_path.write_bytes(raw)
-    print(f"w_addr_form_fix: applied {len(plans)} rewrite(s) "
-          f"({', '.join(f'{p.kind}' for p in plans)}) in {cand_path.name}; chain reproduces "
-          f"retail")
+    if not plans:
+        # The object was already retail's when this fixer ran (an earlier step in the chain,
+        # e.g. autopost, did the work). Saying "applied 0 rewrite(s) ... chain reproduces
+        # retail" read as if this fixer had earned the match.
+        print(f"w_addr_form_fix: no address rewrite was needed in {cand_path.name}; the "
+              f"object already reproduces retail (an earlier step did the work)")
+    else:
+        print(f"w_addr_form_fix: applied {len(plans)} rewrite(s) ({kinds}) in "
+              f"{cand_path.name}; chain reproduces retail")
     tmp.unlink(missing_ok=True)
     return 0
 

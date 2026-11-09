@@ -62,6 +62,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
                 path.write_text(row["src"])
             materialised.append({"src": str(path.relative_to(ROOT)),
                                  "sha1": row["sha1"], "pct": row.get("pct"),
+                                 "pct_kind": "positional (not seq_exact)",
                                  "pct_means": "stored positional score of THIS body, not a "
                                               "sequence-aligned measure",
                                  "compiler": row.get("compiler"), "flags": row.get("flags")})

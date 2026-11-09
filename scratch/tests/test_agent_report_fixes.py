@@ -938,3 +938,16 @@ def check_base_materialise_fixes_the_parked_e3664():
     a = M.section_bytes(Path(obj)).get(".text")
     b = M.section_bytes(Path(cand["retail"])).get(".text")
     assert a == b, (len(a or b""), len(b or b""))
+
+
+def check_try_body_rows_carry_aligned_metrics():
+    import handlers.prototyping as PT
+
+    out = PT.try_body("main:fn_80169B54",
+                      [{"label": "a", "src": "src/GF7E01/fn_80169B54.c"}], jobs=1)
+    rows = [r for r in out.get("rows") or out.get("results") or out.get("trials") or []
+            if isinstance(r, dict) and r.get("built")]
+    assert rows, out
+    row = rows[0]
+    assert row.get("seq_exact") is not None, row.keys()
+    assert row.get("size"), row
