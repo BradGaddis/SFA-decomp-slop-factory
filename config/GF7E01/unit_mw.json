@@ -1619,6 +1619,7 @@
  "fn_801AB624": "GC/2.6",
  "fn_801AB768": "GC/2.6",
  "fn_801ABA2C": "GC/1.3",
+ "fn_801ABDD8": "GC/2.6",
  "fn_801ACD20": "GC/2.6",
  "fn_801ACF98": "GC/1.2.5n",
  "fn_801AD398": "GC/2.6",
@@ -3910,6 +3911,7 @@
  "main:fn_801AB594": "GC/2.6",
  "main:fn_801AB624": "GC/2.6",
  "main:fn_801AB768": "GC/2.6",
+ "main:fn_801ABDD8": "GC/2.6",
  "main:fn_801ACD20": "GC/2.6",
  "main:fn_801AD398": "GC/2.6",
  "main:fn_801AD520": "GC/1.3",
@@ -4076,6 +4078,7 @@
  "main:fn_8020077C": "GC/1.0",
  "main:gap_8012F0C4": "GC/1.2.5n",
  "main:gdev_cc_write": "GC/2.6",
+ "main:memmove": "GC/2.6",
  "main:stateBusy": "GC/1.2.5n",
  "main:stateReady": "GC/1.2.5n",
  "main:tu_800464D8": "GC/2.6",
@@ -4585,6 +4588,7 @@
  "md2:auto_04_00000000_bss": "GC/1.3",
  "memchr": "GC/1.3",
  "memcmp": "GC/1.3",
+ "memmove": "GC/2.6",
  "salMalloc": "GC/1.3",
  "stateBusy": "GC/1.2.5n",
  "stateCheckID2": "GC/1.2.5n",
@@ -4633,9 +4637,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:memmove": "GC/2.6",
- "memmove": "GC/2.6",
- "main:fn_801ABDD8": "GC/2.6",
- "fn_801ABDD8": "GC/2.6"
+ "vprintf": "GC/1.3"
 }

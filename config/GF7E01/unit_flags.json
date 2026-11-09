@@ -12025,6 +12025,9 @@
  "fn_801ABA2C": [
   "-O4,p"
  ],
+ "fn_801ABDD8": [
+  "-O4,p"
+ ],
  "fn_801ACD20": [
   "-O4,p"
  ],
@@ -22795,6 +22798,9 @@
  "main:fn_801AB768": [
   "-O4,p"
  ],
+ "main:fn_801ABDD8": [
+  "-O4,p"
+ ],
  "main:fn_801ACD20": [
   "-O4,p"
  ],
@@ -23387,6 +23393,9 @@
   "-O4,p"
  ],
  "main:gdev_cc_write": [
+  "-O4,p"
+ ],
+ "main:memmove": [
   "-O4,p"
  ],
  "main:stateBusy": [
@@ -26711,6 +26720,9 @@
  "memcmp": [
   "-O4,p"
  ],
+ "memmove": [
+  "-O4,p"
+ ],
  "stateBusy": [
   "-O4,p"
  ],
@@ -26982,17 +26994,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:memmove": [
-  "-O4,p"
- ],
- "memmove": [
-  "-O4,p"
- ],
- "main:fn_801ABDD8": [
-  "-O4,p"
- ],
- "fn_801ABDD8": [
-  "-O4,p"
  ]
 }
