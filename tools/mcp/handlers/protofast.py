@@ -1307,9 +1307,9 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         skipped = bool(fixer) and (f"post_step: {fixer} skipped" in text
                                    or f"post_step: {fixer} applied but the object is "
                                       f"unchanged" in text)
-        steps.append({"step": i, "cmd": part[:120], "rc": proc.returncode,
-                      "fixer": fixer, "skipped": skipped, "applied": proc.returncode == 0
-                      and not skipped,
+        steps.append({"step": i, "cmd": part[:120], "cmd_full": part,
+                      "rc": proc.returncode, "fixer": fixer, "skipped": skipped,
+                      "applied": proc.returncode == 0 and not skipped,
                       "log_tail": tail[-1][:300] if tail else ""})
         if proc.returncode != 0:
             break  # `&&` chain semantics: later steps never ran
@@ -1880,6 +1880,20 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
         post = chain.get("command") or post
     sections = U_sections(unit, body_src, compiler, flags, post)
     verified = bool(sections.get("ok"))
+    # A residual class the plan does not map (a reorder that only addr_form_pre/adopt-order
+    # fixes, a pool retarget) is exactly what the full canonical chain is for. Try it before
+    # reporting failure: auto_close said verified:false for units the canonical chain closes.
+    canonical_fallback = None
+    if not verified and plan.get("planned_fixers") != list(CANONICAL_ORDER):
+        chain = post_chain(unit, body_src, list(CANONICAL_ORDER), compiler, flags,
+                           diagnose=0)
+        alt_post = chain.get("command") or ""
+        if alt_post:
+            alt = U_sections(unit, body_src, compiler, flags, alt_post)
+            if alt.get("ok"):
+                canonical_fallback = {"planned": plan.get("planned_fixers"),
+                                      "used": list(CANONICAL_ORDER)}
+                sections, post, verified = alt, alt_post, True
     if verified and verify_image:
         entry = {"unit": unit, "src": body_src, "compiler": compiler,
                  "flags": flags or [], "post": post}
@@ -1893,6 +1907,7 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
                       **({"word_guesses": probe["word_guesses"]}
                          if probe.get("word_guesses") else {})},
             "planned_fixers": plan.get("planned_fixers"),
+            "canonical_fallback": canonical_fallback,
             "post": post,
             "sections": {k: sections.get(k) for k in
                          ("ok", "pct", "sections_match", "reloc_equal", "symtab_equal")},

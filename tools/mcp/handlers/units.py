@@ -659,13 +659,22 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
         verdict += (" | image proof failed: the object changes the built image "
                     "(the section verdict above is not the install verdict)")
     registered_note = None
+    registered_entry = ""
     if not post:
-        registered_note = ("no post was passed, so the unit's REGISTERED chain ran; a winning "
-                           "chain from a lane (e.g. ending in reg_split) must be passed "
-                           "explicitly")
+        try:
+            import handlers.lanes as _L  # noqa: PLC0415
+            _mw, _fl, _posts = _L._conf()
+            registered_entry = (_posts.get(f"{module}:{name}") or _posts.get(name) or "")
+        except Exception:  # noqa: BLE001
+            registered_entry = ""
+        registered_note = (f"no post passed; the registered chain ran: {registered_entry}"
+                           if registered_entry else
+                           "no post passed and the unit has NO registered chain: the body was "
+                           "measured raw")
     return {"unit": name, "module": module, "built": True,
-            **({"registered_post": True, "post_note": registered_note}
-               if registered_note else {}),
+            **({"registered_post": bool(registered_entry),
+                "post_chain_used": registered_entry,
+                "post_note": registered_note} if registered_note else {}),
             "pct": score.get("pct"), "ok": ok,
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),

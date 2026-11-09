@@ -643,3 +643,21 @@ def check_body_sweep_reports_identical_objects():
     out = body_sweep.sweep("main:fn_80169B54", src=[str(a), str(b)], top=4, jobs=2,
                            record=False)
     assert out["duplicate_objects"], out
+
+
+def check_unit_sections_says_which_post_it_ran():
+    import handlers.units as U
+
+    out = U.unit_sections("main:fn_80169B54", "src/GF7E01/fn_80169B54.c")
+    assert "registered_post" in out, out
+    assert "post_chain_used" in out, out
+    assert "post_note" in out, out
+
+
+def check_post_chain_steps_carry_the_full_command():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", ["reg_split"],
+                        order="canonical")
+    steps = out.get("steps") or []
+    assert steps and steps[0].get("cmd_full"), steps
