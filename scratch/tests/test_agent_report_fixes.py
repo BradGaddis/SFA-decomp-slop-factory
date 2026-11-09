@@ -1199,3 +1199,15 @@ def check_prepare_candidate_returns_size_and_seq():
     out = L.prepare_candidate("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", None, None, "")
     assert out.get("size"), out.keys()
     assert out.get("seq_exact") is not None, out.keys()
+
+
+def check_register_recipe_refuses_an_open_unit_from_the_cli():
+    import subprocess
+    import sys as _sys
+
+    unit = _open_unit()
+    if not unit:
+        return
+    out = subprocess.run([_sys.executable, "tools/register_recipe.py", unit,
+                          "--compiler", "GC/2.6"], capture_output=True, text=True)
+    assert "OPEN unit" in (out.stdout + out.stderr), (out.returncode, out.stdout, out.stderr)

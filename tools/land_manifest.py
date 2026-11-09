@@ -105,6 +105,8 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         out["note"] = ("dry run: passed verification and image proof; re-run with "
                        "confirm=true to register, submit and drain")
         return out
+    import os  # noqa: PLC0415
+    os.environ["SFA_LAND"] = "1"      # this process IS the orchestrator
     import register_recipe as RR  # noqa: PLC0415
     for row in clean:
         RR.register(row["unit"], compiler=row.get("compiler"), flags=row.get("flags"),

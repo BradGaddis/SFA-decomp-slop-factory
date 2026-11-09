@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -88,6 +89,26 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
     if ":" not in unit:
         unit = f"main:{unit}"
     module, name = unit.split(":", 1)
+    # The recipe for an OPEN unit is not a lane's to write: the lane manifest row carries
+    # compiler/flags/post and tools/land_manifest.py registers them at land time. A lane that
+    # called this script directly left uncommitted config entries the drain reverts
+    # (wave_doctor calls it config-drift, and mid16 re-created them after the MCP guard landed).
+    if os.environ.get("SFA_LAND") != "1":
+        try:
+            import sqlite3
+            db = Path(__file__).resolve().parents[1] / "scratch" / "data" / "project.db"
+            con = sqlite3.connect(db, timeout=30)
+            row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                              (module, name)).fetchone()
+            con.close()
+            if row and row[0] != "matched":
+                return {"unit": unit, "changed": [],
+                        "note": ("refusing to register a recipe for an OPEN unit; put "
+                                 "compiler/flags/post in the lane manifest and land_manifest "
+                                 "registers them (SFA_LAND=1 bypasses this as the "
+                                 "orchestrator)")}
+        except Exception:  # noqa: BLE001 - a missing DB must not block the orchestrator
+            pass
     changed = []
     if compiler:
         mw = _load("unit_mw.json")
