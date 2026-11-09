@@ -25413,5 +25413,9 @@
  "main:auto_fn_8003A388_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80043580_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
