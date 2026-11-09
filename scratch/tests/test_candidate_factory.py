@@ -47,3 +47,30 @@ def check_packaged_verdict_decides_installable():
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "packaged_exact" in src, "the packaged re-measure is not consulted"
     assert "best[\"installable\"] = True" not in src, "the false green came back"
+
+
+def check_select_units_skips_a_recently_searched_unit():
+    """A new wave re-searched last wave's walls: factory2 spent 8 of 12 slots on factory1 units.
+
+    A unit with a candidate row newer than the freshness window is skipped unless --force.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL)")
+    con.execute("INSERT INTO unit VALUES ('main', '__fresh_test', 'asm', 100, 1)")
+    con.execute("INSERT INTO candidate VALUES ('oldwave', 'main:__fresh_test', ?)",
+                (time.time() - 60,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="freshness_wave", force=False, include_claimed=True,
+                              limit=0)
+    rows = CF.select_units(con, args)
+    assert "__fresh_test" not in {r["name"] for r in rows}, rows
+    args.force = True
+    rows = CF.select_units(con, args)
+    assert "__fresh_test" in {r["name"] for r in rows}, rows

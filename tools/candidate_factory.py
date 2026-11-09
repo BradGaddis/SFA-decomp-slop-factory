@@ -143,6 +143,10 @@ def priors(units: list[str]) -> dict:
 CLASS_STATUS = {"needs-tu": ["needs-tu"], "ordinary-c": ["asm"], "asm-only": ["asm"]}
 
 
+# A unit searched within this window is not searched again by a new wave unless --force.
+SEARCH_FRESH_HOURS = 6.0
+
+
 def select_units(con: sqlite3.Connection, args) -> list[dict]:
     statuses = ["asm", "needs-tu"]
     if args.status and args.status != "all":
@@ -202,6 +206,14 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
+            # A unit searched RECENTLY has already spent a budget today; re-running the same
+            # walls in a new wave produced 12 units of which 8 were the previous wave's
+            # (factory2 repeated factory1). Tools change, so the exclusion is a freshness
+            # window, not forever: --force re-searches anything.
+            cutoff = time.time() - SEARCH_FRESH_HOURS * 3600
+            done |= {r[0] for r in con.execute(
+                "SELECT DISTINCT unit FROM candidate WHERE ts IS NOT NULL AND ts > ?",
+                (cutoff,))}
         except sqlite3.Error:
             pass
     blocked = _blacklist()
