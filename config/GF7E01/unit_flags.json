@@ -26806,5 +26806,9 @@
   "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80124D60_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
