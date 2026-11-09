@@ -736,6 +736,8 @@ _FIXER_NOTES = {
                 "gate on the register-masked multiset, branch condition multiset and "
                 "per-symbol relocation pairing before adopting retail's word order and "
                 "canonical .rela.text; idempotent",
+    "sym_size_fix": "repair a FUNC symbol st_size left stale by a word-inserting fixer, "
+                    "gated on every allocatable section and relocation already matching",
     "cond_return_split": "expand a folded conditional RETURN (`b<cc>lr`) into retail's "
                         "`b<inv-cc> skip; blr` pair at every site the word budget explains",
     "dead_induction_insert": "insert retail's dead in-place induction increment at the "
@@ -923,6 +925,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     # Lane10 built this for a folded conditional RETURN (`b<cc>lr` -> `b<inv> skip; blr`),
     # which branch_split cannot express (its second word is `blr`, not a branch).
     "cond_return_split": ("w_cond_return_split.py", "cr"),
+    # Lane18: a word-inserting fixer leaves the enclosing FUNC symbol st_size stale, which
+    # fails the symtab bar (and the image proof, because mwldeppc reads .symtab). Metadata
+    # only: it copies retail's size once every section and relocation already match.
+    "sym_size_fix": ("w_sym_size_fix.py", "cr"),
     # `--allow-reorder` by default: the fixer still proves the final .text and canonical
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
@@ -962,7 +968,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "jumptable_sym",
                    "slot_perm", "stack_subobj", "reg_subobj", "addr_form_pre",
                    "mr_copy_insert", "base_mat", "addr_fold_pre",
-                   "del_dup_const_pre", "reg_split", "extab_len",
+                   "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
                    # AFTER every size-changing fixer (extab_len can grow .extabindex).
                    "local_sym_alias"]
