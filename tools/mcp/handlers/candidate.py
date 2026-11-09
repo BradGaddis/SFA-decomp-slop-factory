@@ -181,6 +181,7 @@ def candidate_frontier(wave: str | None = None, blocker: str | None = None,
             "       f.best_path AS path, c.source_kind "
             "FROM candidate_frontier f LEFT JOIN candidate c "
             "  ON c.wave=f.wave AND c.unit=f.unit "
+            "JOIN unit u ON u.module||':'||u.name=f.unit AND u.status<>'matched' "
             f"WHERE {where} "
             "ORDER BY c.size_equal DESC, c.multiset_equal DESC, c.seq_exact DESC LIMIT ?",
             (*args, max(1, min(int(limit), 500))))]

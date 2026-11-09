@@ -240,7 +240,13 @@ def _better(new: dict, old: dict | None) -> bool:
 
 
 def _is_exact(row: dict) -> bool:
-    return bool(row.get("installable"))
+    """The search is finished only for a REAL body that passes the install predicate.
+
+    An asm transcription reproduces retail by transcribing its assembly; the submit
+    guard refuses it, so treating it as exact ends the ladder on a body that can never
+    be installed.  One such row (main:TRKSwapAndGo) sat in `candidate` as installable.
+    """
+    return bool(row.get("installable")) and not row.get("asm_block")
 
 
 def measure(unit: str, src: str | Path, compiler: str | None = None,
@@ -1067,6 +1073,8 @@ def main(argv: list[str]) -> int:
                  "asm_block": True}
         real = {"size_equal": 1, "multiset_equal": 1, "seq_exact": 60.0}
         assert _better(real, trans) and not _better(trans, real)
+        assert not _is_exact(trans) and not _is_exact({"installable": 1, "asm_block": True})
+        assert _is_exact({"installable": 1, "asm_block": False})
         assert objective({"seq_exact": None})[2] == -1.0
         print(json.dumps({"self_test": "ok", "objective_fields": list(OBJECTIVE_FIELDS)}))
         return 0

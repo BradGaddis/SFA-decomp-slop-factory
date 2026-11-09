@@ -410,6 +410,9 @@ def persist(con: sqlite3.Connection, wave: str, out: dict) -> None:
 
 
 def _persist_once(con, wave, out, best, unit, now) -> None:
+    # A transcript is never installable, whatever the predicate returned: the submit
+    # guard refuses it, and a row that says otherwise is handed to an installer.
+    installable = bool(best.get("installable")) and not best.get("asm_block")
     con.execute(
         """INSERT INTO candidate(wave, unit, module, name, unit_status, path, sha1, suffix,
                compiler, flags, post, built, size_equal, multiset_equal, seq_exact,
@@ -443,13 +446,15 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
          1 if best.get("multiset_equal") else 0,
          best.get("seq_exact"), best.get("folded_exact"), best.get("positional_pct"),
          best.get("residual_blocks"),
-         1 if best.get("installable") else 0,
+         1 if installable else 0,
          json.dumps(best.get("not_installable")
                     or ([best["error"]] if best.get("error") else [])),
          # 20 KB of residual JSON per unit bloated the WAL: the classes and the first words
          # are what any reader uses, and the body itself is stored separately.
          json.dumps(out.get("residual") or {}, default=str)[:4000],
-         out.get("residual_class") or "", out.get("blocker") or "",
+         out.get("residual_class") or "",
+         ("asm-block" if best.get("asm_block") and not installable
+          else out.get("blocker") or ""),
          1 if best.get("asm_block") else 0,
          out.get("tu_cluster"), int((out.get("tu_ready") or {}).get("members") or 0),
          int((out.get("tu_ready") or {}).get("ready") or 0),
@@ -468,7 +473,7 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
              json.dumps(row.get("objective") or []), 1 if row.get("improved") else 0,
              1 if row.get("installable") else 0, row.get("cost_s") or 0.0,
              (row.get("verdict") or "")[:400], now))
-    if best.get("installable"):
+    if installable:
         # A unit that becomes installable on a re-run must LEAVE the frontier.  The old
         # row was never deleted, so a wave could list a 100% body as open work (and
         # `spend` ranked it by the candidate's empty blocker).
@@ -678,6 +683,7 @@ def report(wave: str) -> dict:
             "       SUM(CASE WHEN c.unit_status='needs-tu' THEN 1 ELSE 0 END) needs_tu "
             "FROM candidate_frontier f LEFT JOIN candidate c "
             "  ON c.wave=f.wave AND c.unit=f.unit "
+            "JOIN unit u ON u.module||':'||u.name=f.unit AND u.status<>'matched' "
             "WHERE f.wave=? GROUP BY f.blocker ORDER BY n DESC",
             (wave,))]
         classes = [dict(r) for r in con.execute(

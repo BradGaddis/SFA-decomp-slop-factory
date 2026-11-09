@@ -1317,15 +1317,22 @@
       "description": "Seconds, 1..600 (default 60)."
      },
      "args": {
-      "type": "array",
+      "type": [
+       "array",
+       "string"
+      ],
       "items": {
        "type": "string"
       },
-      "description": "alias of argv"
+      "description": "argument vector; a single string is split on whitespace"
      },
      "command": {
       "type": "string",
       "description": "the subcommand as a string, e.g. 'elf disasm'; its words are prepended to argv/args"
+     },
+     "subcommand": {
+      "type": "string",
+      "description": "dtk subcommand shortcut (same as the first element of argv)."
      }
     },
     "required": [],

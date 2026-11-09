@@ -285,8 +285,10 @@ def audit(verify_installable: int = 0) -> dict:
 
         # One C++ stage: two implementations existed (`cpp` and `cxx`) and both compiled
         # the same bodies.  Only the newest waves matter - historical rows are history.
+        # Only the newest wave: a wave that started before the consolidation still
+        # carries historical `cxx` rows, and warning about history forever is noise.
         recent = [r[0] for r in con.execute(
-            "SELECT wave FROM candidate_wave ORDER BY started DESC LIMIT 3")]
+            "SELECT wave FROM candidate_wave ORDER BY started DESC LIMIT 1")]
         stages = {r[0] for r in con.execute(
             "SELECT DISTINCT stage FROM candidate_try WHERE stage IN ('cpp','cxx') "
             "AND wave IN (%s)" % ",".join("?" * len(recent)), recent)} if recent else set()
