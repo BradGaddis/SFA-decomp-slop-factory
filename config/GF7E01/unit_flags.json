@@ -26410,5 +26410,11 @@
  ],
  "InitMetroTRK": [
   "-O4,p"
+ ],
+ "main:TRKExceptionHandler": [
+  "-O4,p"
+ ],
+ "TRKExceptionHandler": [
+  "-O4,p"
  ]
 }
