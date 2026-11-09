@@ -25353,5 +25353,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:__close_all": [
+  "-O4,p"
+ ],
+ "__close_all": [
+  "-O4,p"
  ]
 }
