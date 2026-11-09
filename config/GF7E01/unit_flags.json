@@ -26276,5 +26276,15 @@
  ],
  "fn_8017F58C": [
   "-O4,p"
+ ],
+ "main:fn_801B47A8": [
+  "-O4,p",
+  "-opt",
+  "speed,level=2"
+ ],
+ "fn_801B47A8": [
+  "-O4,p",
+  "-opt",
+  "speed,level=2"
  ]
 }
