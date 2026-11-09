@@ -94,6 +94,10 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
     """
     if not post:
         return post
+    if isinstance(post, (list, tuple)):
+        # A manifest may carry "post": ["a","b"] (lane46). Rendering that list as a string runs
+        # "[a, b]" as one command and the unit is dropped at submit.
+        post = " && ".join(str(x) for x in post if str(x).strip())
     text = str(post).strip()
     if not text or "/" in text or "&&" in text:
         return post

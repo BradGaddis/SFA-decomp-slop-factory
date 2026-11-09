@@ -626,6 +626,11 @@ def _normalise_post(post: str, module: str, name: str) -> str:
     """
     if not post:
         return post
+    if isinstance(post, (list, tuple)):
+        # A manifest row often carries "post": ["a","b"]; the list was rendered as the string
+        # "[reg_split]" and run as a command, so the unit measured 97.96% with
+        # `[reg_split]: command not found` (lane46's auto_fn_8004EB70_text).
+        post = " && ".join(str(x) for x in post if str(x).strip())
     try:
         import register_recipe as _RR  # noqa: PLC0415
         post = _RR.expand_chain(post, f"{module}:{name}") or post
