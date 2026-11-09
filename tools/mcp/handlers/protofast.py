@@ -451,6 +451,8 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         note = _recipe_warning(res_u["module"], res_u["unit"], comp0, fl0)
         if note:
             out["recipe_warning"] = note
+    if out.get("built"):
+        out["offset_frame"] = ".text-relative word offset (first_structural.off)"
     if out.get("built") and obj_p and ret_p:
         # A 100% text score is not installable: an asm transcription, a wrong reloc target or
         # an extra extab all read 100% here. Ask the install predicate and say so.
@@ -1275,6 +1277,7 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
     return {
         "unit": unit, "built": True,
+        "offset_frame": ".text-relative word offset (all off/retail_off fields)",
         "pct": (out.get("score") or {}).get("pct"),
         "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
                  "equal": len(cw) == len(rw), "unit": "words",
@@ -1355,8 +1358,8 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         # Without recording that, `post_ok: true` with an unchanged pct read as "the fixer ran
         # and did nothing useful" - a lane could not tell a refusal from a successful no-op.
         skipped = bool(fixer) and (f"post_step: {fixer} skipped" in text
-                                   or f"post_step: {fixer} applied but the object is "
-                                      f"unchanged" in text)
+                                   or "no change (the object is unchanged" in text
+                                   or "applied but the object is unchanged" in text)
         steps.append({"step": i, "cmd": part[:120], "cmd_full": part,
                       "rc": proc.returncode, "fixer": fixer, "skipped": skipped,
                       "changed_object": changed_object,
