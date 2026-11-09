@@ -946,5 +946,7 @@
  "main:fn_801DA11C": "$python tools/post_step.py --object build/GF7E01/src/fn_801DA11C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DA11C.o build/GF7E01/obj/fn_801DA11C.o",
  "fn_801DA11C": "$python tools/post_step.py --object build/GF7E01/src/fn_801DA11C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DA11C.o build/GF7E01/obj/fn_801DA11C.o",
  "main:auto_fn_8006D350_text": "$python tools/post_step.py --object build/GF7E01/src/auto_fn_8006D350_text.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_8006D350_text.o build/GF7E01/obj/auto_fn_8006D350_text.o",
- "auto_fn_8006D350_text": "$python tools/post_step.py --object build/GF7E01/src/auto_fn_8006D350_text.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_8006D350_text.o build/GF7E01/obj/auto_fn_8006D350_text.o"
+ "auto_fn_8006D350_text": "$python tools/post_step.py --object build/GF7E01/src/auto_fn_8006D350_text.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_8006D350_text.o build/GF7E01/obj/auto_fn_8006D350_text.o",
+ "main:fn_801AB624": "$python tools/post_step.py --object build/GF7E01/src/fn_801AB624.o --name base_mat -- $python tools/w_base_materialise_fix.py build/GF7E01/src/fn_801AB624.o build/GF7E01/obj/fn_801AB624.o",
+ "fn_801AB624": "$python tools/post_step.py --object build/GF7E01/src/fn_801AB624.o --name base_mat -- $python tools/w_base_materialise_fix.py build/GF7E01/src/fn_801AB624.o build/GF7E01/obj/fn_801AB624.o"
 }

@@ -4345,5 +4345,7 @@
  "main:fn_801DA11C": "GC/1.3",
  "fn_801DA11C": "GC/1.3",
  "main:auto_fn_8006D350_text": "GC/2.6",
- "auto_fn_8006D350_text": "GC/2.6"
+ "auto_fn_8006D350_text": "GC/2.6",
+ "main:fn_801AB624": "GC/2.6",
+ "fn_801AB624": "GC/2.6"
 }
