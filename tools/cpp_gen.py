@@ -1,0 +1,876 @@
+#!/usr/bin/env python3
+"""Generate C++ bodies the way the project's 417 installed `.cp` units are written.
+
+WHY THIS EXISTS
+---------------
+The factory generates C for every unit, but 106 open units dispatch through a real
+vtable (two loads: `lwz r12,0(r3)` then `lwz r12,off(r12)`), and a C body cannot
+express that.  The project already proved the answer on 417 matched `.cp` units:
+
+    class CBase { public: virtual void v0(); ... virtual void v7(); };
+    extern "C" void fn_...(u8 *arg0) {
+        CBase *obj = (CBase *)(...);
+        obj->v7();        // MWCC emits the two-load dispatch
+    }
+
+`cpp_skeleton` prints a scaffold; this module produces a COMPILABLE body: it finds
+each `M2C_FIELD(*obj, RET (**)(ARGS), OFF)(call)` (m2c's spelling of a vtable call),
+turns it into `((CUnit *)obj)->vK(call)`, declares the virtuals at the offsets the
+class needs (MWCC puts v0 at vtable+8, so K = (OFF-8)/4), and leaves the function
+`extern "C"` so the symbol stays plain.  Everything is measured through the install
+path and ranked by the progress tuple, like every other generator.
+
+USAGE
+    python3 tools/cpp_gen.py main:auto_fn_800D3FD4_text
+    python3 tools/cpp_gen.py main:auto_fn_800D3FD4_text --modes virtual
+    python3 tools/cpp_gen.py --batch auto_151425 --limit 20
+    python3 tools/cpp_gen.py --self-test
+
+Library use: `matrix(unit)` returns ranked rows and the best body path.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for _p in (ROOT / "tools", ROOT / "tools" / "mcp"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+os.environ.setdefault("SFA_NO_RECORD", "1")
+os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "cand" / "tmp"))
+
+CAND = ROOT / "scratch" / "cand"
+
+# MWCC's GameCube vtable has a two-word header, so the first virtual is at +8.
+VTABLE_HEADER = 8
+
+MODES = [
+    {"name": "extern_c"},        # baseline: base body compiled as .cp
+    {"name": "virtual"},         # vtable calls as obj->vK()
+    {"name": "virtual_layout"},  # + a data struct for the object's fields
+]
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS cpp_try (
+    unit       TEXT NOT NULL,
+    mode       TEXT NOT NULL,
+    sha1       TEXT NOT NULL,
+    path       TEXT NOT NULL DEFAULT '',
+    compiler   TEXT NOT NULL DEFAULT '',
+    flags      TEXT NOT NULL DEFAULT '[]',
+    built      INTEGER NOT NULL DEFAULT 0,
+    size_equal INTEGER NOT NULL DEFAULT 0,
+    multiset_equal INTEGER NOT NULL DEFAULT 0,
+    seq_exact  REAL,
+    folded_exact REAL,
+    installable INTEGER NOT NULL DEFAULT 0,
+    vtables    INTEGER NOT NULL DEFAULT 0,
+    verdict    TEXT NOT NULL DEFAULT '',
+    cost_s     REAL NOT NULL DEFAULT 0,
+    ts         REAL NOT NULL,
+    PRIMARY KEY (unit, mode, sha1)
+);
+"""
+
+TYPE_SIZE = [
+    (re.compile(r"\bf64\b"), "f64", 8),
+    (re.compile(r"\bf32\b"), "f32", 4),
+    (re.compile(r"\bs64\b|\bu64\b"), "u64", 8),
+    (re.compile(r"\bs32\b|\bu32\b"), "u32", 4),
+    (re.compile(r"\bs16\b|\bu16\b"), "u16", 2),
+    (re.compile(r"\bs8\b|\bu8\b"), "u8", 1),
+    # A pointer field is four bytes; `void *` is the one declaration C accepts without
+    # inventing the pointee type.
+    (re.compile(r"\*"), "void *", 4),
+]
+
+
+def connect():
+    import db  # noqa: PLC0415
+    con = db.connect()
+    con.executescript(SCHEMA)
+    con.commit()
+    return con
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:12]
+
+
+def _rel(path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(ROOT))
+    except (OSError, ValueError):
+        return str(path or "")
+
+
+# ------------------------------------------------------------------ balanced arg scan
+
+def _field_calls(text: str):
+    """Yield (start, end, expr, type_text, offset) for every `M2C_FIELD(...)`."""
+    marker = "M2C_FIELD("
+    i = 0
+    while True:
+        i = text.find(marker, i)
+        if i < 0:
+            return
+        j = i + len(marker)
+        depth = 1
+        args, cur = [], []
+        while j < len(text) and depth:
+            ch = text[j]
+            if ch == "(":
+                depth += 1
+                cur.append(ch)
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+                cur.append(ch)
+            elif ch == "," and depth == 1:
+                args.append("".join(cur).strip())
+                cur = []
+            else:
+                cur.append(ch)
+            j += 1
+        if depth:
+            return
+        args.append("".join(cur).strip())
+        yield (i, j + 1, args)
+        i = j + 1
+
+
+VIRT_CALL = re.compile(r"^\s*\*\s*(.+)$", re.S)
+
+
+def _vtable_object(expr: str) -> str | None:
+    """The object behind a vtable call expression, or None if it is not a vtable.
+
+    m2c writes the two-load dispatch two ways:
+      * `M2C_FIELD(*obj, fnptr, OFF)`        - the dereference is the vtable load
+      * `M2C_FIELD(M2C_FIELD(obj, void **, 0), fnptr, OFF)` - the nested call is it
+    Both mean "call obj's vtable slot OFF".  A non-dereferenced plain field
+    (`M2C_FIELD(obj, fnptr, OFF)`) is a function-pointer MEMBER and must be left alone,
+    because rewriting it would add a load retail does not perform.
+    """
+    m = VIRT_CALL.match(expr)
+    if m:
+        return m.group(1).strip()
+    if not expr.startswith("M2C_FIELD("):
+        return None
+    calls = [c for c in _field_calls(expr) if c[0] == 0 and c[1] == len(expr)]
+    if len(calls) != 1:
+        return None
+    _s, _e, args = calls[0]
+    if len(args) != 3:
+        return None
+    try:
+        off = int(args[2], 0)
+    except ValueError:
+        return None
+    if off != 0:
+        return None
+    if "*" not in args[1]:
+        return None
+    return args[0].strip()
+
+
+def rewrite_virtual_calls(text: str) -> tuple[str, dict]:
+    """`M2C_FIELD(*obj, RET (**)(ARGS), OFF)(call)` -> `((CUnit *)obj)->vK(call)`.
+
+    Only the DEREFERENCED form is a vtable call: `*obj` is the vtable pointer, which is
+    what MWCC's two-load dispatch reads.  The non-dereferenced form is a plain
+    function-pointer member and must be left alone - rewriting it would add an
+    indirection retail does not have.
+    """
+    edits, decls = [], {}
+    for start, end, args in _field_calls(text):
+        if len(args) != 3:
+            continue
+        obj = _vtable_object(args[0])
+        if not obj:
+            continue
+        fn_type = args[1]
+        if "(**)" not in re.sub(r"\s+", "", fn_type):
+            continue
+        try:
+            off = int(args[2], 0)
+        except ValueError:
+            continue
+        if off < VTABLE_HEADER or (off - VTABLE_HEADER) % 4:
+            continue
+        slot = (off - VTABLE_HEADER) // 4
+        # The call arguments follow the closing paren.
+        if end >= len(text) or text[end] != "(":
+            continue
+        k = end + 1
+        depth, call = 1, []
+        while k < len(text) and depth:
+            ch = text[k]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if not depth:
+                    break
+            call.append(ch)
+            k += 1
+        if depth:
+            continue
+        ret = re.sub(r"\(\s*\*\s*\*\s*\).*", "", fn_type).strip()
+        inner = re.search(r"\(\s*\*\s*\*\s*\)\s*\((.*)\)", fn_type, re.S)
+        params = (inner.group(1).strip() if inner else "")
+        if not ret:
+            ret = "void"
+        decls.setdefault(slot, {"ret": ret, "params": params})
+        replacement = f"((CUnit *)({obj}))->v{slot}({''.join(call)})"
+        edits.append((start, k + 1, replacement))
+    for start, end, replacement in sorted(edits, reverse=True):
+        text = text[:start] + replacement + text[end:]
+    return text, decls
+
+
+def class_text(decls: dict) -> str:
+    """A class whose virtual order puts each call at the offset retail uses."""
+    top = max(decls) if decls else -1
+    lines = ["class CUnit {", "public:"]
+    for slot in range(top + 1):
+        d = decls.get(slot)
+        if d:
+            lines.append(f"    virtual {d['ret']} v{slot}({d['params']});")
+        else:
+            # The slot exists in the layout but this unit never calls it: a placeholder
+            # keeps every later offset correct.
+            lines.append(f"    virtual void v{slot}();")
+    lines.append("};")
+    return "\n".join(lines)
+
+
+def _type_of(type_text: str) -> tuple[str, int]:
+    for rx, ctype, size in TYPE_SIZE:
+        if rx.search(type_text):
+            return ctype, size
+    return "u32", 4
+
+
+def layout_text(text: str, obj: str) -> tuple[str, dict]:
+    """Build a data struct from `M2C_FIELD(obj, T, OFF)` and rewrite the accesses."""
+    fields: dict[int, tuple[str, int]] = {}
+    for start, end, args in _field_calls(text):
+        if len(args) != 3 or args[0].strip() != obj:
+            continue
+        try:
+            off = int(args[2], 0)
+        except ValueError:
+            continue
+        if off < 0 or off > 0x10000:
+            continue
+        ctype, size = _type_of(args[1])
+        fields.setdefault(off, (ctype, size))
+    if not fields:
+        return text, {}
+    lines = ["typedef struct {"]
+    prev = 0
+    for off in sorted(fields):
+        ctype, size = fields[off]
+        if off > prev:
+            lines.append(f"    u8 pad_{prev:02X}[0x{off - prev:X}];")
+        lines.append(f"    {ctype} f{off:02X};")
+        prev = off + size
+    lines.append("} CObj;")
+    struct = "\n".join(lines)
+    out, i = [], 0
+    for start, end, args in _field_calls(text):
+        if len(args) != 3 or args[0].strip() != obj:
+            continue
+        try:
+            off = int(args[2], 0)
+        except ValueError:
+            continue
+        out.append(text[i:start])
+        out.append(f"((CObj *)({obj}))->f{off:02X}")
+        i = end
+    out.append(text[i:])
+    return "".join(out), {"struct": struct, "fields": len(fields)}
+
+
+def _source_object(text: str) -> str | None:
+    """The parameter that owns most of the field accesses."""
+    counts: dict[str, int] = {}
+    for _s, _e, args in _field_calls(text):
+        if len(args) == 3:
+            name = args[0].strip()
+            if re.fullmatch(r"[A-Za-z_]\w*", name):
+                counts[name] = counts.get(name, 0) + 1
+    return max(counts, key=counts.get) if counts else None
+
+
+def _insert_decls(text: str, decls: list[str]) -> str:
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        s = lines[i].strip()
+        if not s or s.startswith("#include") or s.startswith("//"):
+            i += 1
+            continue
+        break
+    head, body = lines[:i], lines[i:]
+    return "\n".join(head + [""] + decls + [""] + body) + "\n"
+
+
+CPP_PROLOGUE = [
+    # A C++ compile rejects the two C idioms m2c emits: casting a void* through the
+    # macro (fine in C, an error in C++) and calling an undeclared function (implicit
+    # declaration is C only).  Both are mechanical, so they are fixed here rather than
+    # left for a lane.
+    "#undef M2C_FIELD",
+    "#define M2C_FIELD(expr, type_ptr, offset) "
+    "(*(type_ptr)((u8 *)(void *)(expr) + (offset)))",
+]
+
+
+def _definitions(text: str) -> set[str]:
+    return set(re.findall(r"^[A-Za-z_][\w \t\*]*\b([A-Za-z_]\w*)\s*\([^;]*\)\s*\{",
+                          text, re.M))
+
+
+def _declared(text: str) -> set[str]:
+    return set(re.findall(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(", text))
+
+
+def _called(text: str) -> set[str]:
+    return set(re.findall(r"\b(fn_[0-9A-Fa-f]+|lbl_[0-9A-Fa-f]+)\s*\(", text))
+
+
+def _call_args(text: str, name: str) -> list[list[str]]:
+    """Top-level argument lists for every call of `name`."""
+    out = []
+    for m in re.finditer(r"\b" + re.escape(name) + r"\s*\(", text):
+        i, depth, cur, args = m.end(), 1, [], []
+        while i < len(text) and depth:
+            ch = text[i]
+            if ch == "(":
+                depth += 1
+                cur.append(ch)
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+                cur.append(ch)
+            elif ch == "," and depth == 1:
+                args.append("".join(cur).strip())
+                cur = []
+            else:
+                cur.append(ch)
+            i += 1
+        args.append("".join(cur).strip())
+        if args == [""]:
+            args = []
+        out.append(args)
+    return out
+
+
+def _arg_type(expr: str) -> str:
+    expr = expr.strip()
+    if not expr:
+        return "M2C_UNK"
+    if expr.startswith("&") or expr.startswith('"'):
+        return "void *"
+    if re.search(r"\*", expr) or re.match(r"lbl_|&", expr):
+        return "void *"
+    if re.search(r"\bf32\b|\bfarg\d|\d+\.\d+|f$", expr):
+        return "f32"
+    return "M2C_UNK"
+
+
+def _callee_decl(text: str, name: str) -> str:
+    """Exact-arity, type-inferred declaration for an undeclared callee.
+
+    `name(...)` compiles, but a varargs call is not inlinable and MWCC emits a larger
+    sequence: it cost 3 instructions on fn_8017DD58 and turned a size-equal body into a
+    mismatch.  The parameters are inferred from the call sites - a pointer argument is
+    `void *` (implicitly convertible from any pointer in C++), a float-looking one is
+    `f32` - and the widest type seen at each position wins, so one declaration covers
+    every call of that symbol in the unit.
+    """
+    calls = _call_args(text, name)
+    if not calls:
+        return 'extern "C" M2C_UNK %s(void);' % name
+    width = max(len(c) for c in calls)
+    types = []
+    for i in range(width):
+        seen = {_arg_type(c[i]) for c in calls if i < len(c)}
+        types.append("void *" if "void *" in seen else
+                     "f32" if "f32" in seen else "M2C_UNK")
+    return 'extern "C" M2C_UNK %s(%s);' % (name, ", ".join(types))
+
+
+def _extern_c_definition(text: str) -> str:
+    """`void fn_...(args) {` -> `extern "C" void fn_...(args) {`.
+
+    A definition in a `.cp` file mangles (`fn_1__F...`) and the install predicate
+    rejects it; `extern "C"` on the definition is what keeps the symbol plain.  Classes
+    stay outside, which is why this is per-definition rather than a block wrap.
+    """
+    for name in _definitions(text):
+        text = re.sub(
+            r"(?m)^(?!extern\b)([A-Za-z_][^\n;{]*\b" + re.escape(name) + r"\s*\([^;]*\)\s*\{)",
+            r'extern "C" \1', text, count=1)
+    return text
+
+
+def _insert_after_includes(text: str, lines: list[str]) -> str:
+    parts = text.splitlines()
+    i = 0
+    while i < len(parts) and (not parts[i].strip() or parts[i].strip().startswith("#include")
+                             or parts[i].strip().startswith("//")):
+        i += 1
+    return "\n".join(parts[:i] + [""] + lines + [""] + parts[i:]) + "\n"
+
+
+def _cpp_guard(text: str) -> str:
+    """Make a C body legal C++ with the retail symbol: prologue + extern "C" definition."""
+    text = _extern_c_definition(text)
+    missing = sorted(_called(text) - _definitions(text) - _declared(text))
+    lines = list(CPP_PROLOGUE)
+    lines += [_callee_decl(text, n) for n in missing]
+    return _insert_after_includes(text, lines)
+
+
+def _patch_diagnostic(text: str, log: str) -> str | None:
+    """One mechanical C++ repair from one compiler diagnostic, or None."""
+    line_no = re.search(r"#\s*(\d+):", log)
+    conv = re.search(r"conversion from '([^']+)' to\s*\n?#?\s*'([^']+)'", log)
+    ident = re.search(r"undefined identifier '([^']+)'", log)
+    if ident and not conv:
+        name = ident.group(1)
+        if re.fullmatch(r"[A-Za-z_]\w*", name):
+            return _insert_after_includes(text, [_callee_decl(text, name)])
+        return None
+    if not (line_no and conv):
+        return None
+    n = int(line_no.group(1))
+    target = conv.group(2).strip()
+    if not re.fullmatch(r"[\w \*\[\]]+", target):
+        return None
+    parts = text.splitlines()
+    if not (0 < n <= len(parts)):
+        return None
+    cur = parts[n - 1]
+    if "=" not in cur:
+        return None
+    left, right = cur.split("=", 1)
+    right = right.strip()
+    semi = right.endswith(";")
+    core = right[:-1].rstrip() if semi else right
+    parts[n - 1] = f"{left}= ({target}) ({core})" + (";" if semi else "")
+    return "\n".join(parts) + "\n"
+
+
+def repair_cpp(text: str, unit: str, compiler: str, flags: list[str],
+               work: Path, max_rounds: int = 8) -> tuple[str, int, str]:
+    """Compile-and-patch until the generated C++ builds, like lift_scaffold does for C."""
+    import match as M  # noqa: PLC0415
+    path = work.with_suffix(".cp")
+    obj = work.with_suffix(".o")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    log = ""
+    for round_no in range(1, max_rounds + 1):
+        path.write_text(text)
+        ok, log = M.build(path, obj, compiler, list(flags))
+        if ok:
+            return text, round_no - 1, ""
+        patched = _patch_diagnostic(text, log)
+        if not patched or patched == text:
+            return text, round_no - 1, log
+        text = patched
+    return text, max_rounds, log or "repair did not converge"
+
+
+def body(unit: str, base_text: str, mode: str) -> dict:
+    """One generated body for `mode`.  Returns the text and what was rewritten."""
+    info = {"unit": unit, "mode": mode, "vtables": 0, "fields": 0}
+    if mode == "extern_c":
+        text = _cpp_guard(base_text)
+        info["text"] = text
+        return info
+    text, decls = rewrite_virtual_calls(base_text)
+    info["vtables"] = len(decls)
+    parts = []
+    if decls:
+        parts.append(class_text(decls))
+    if mode == "virtual_layout":
+        obj = _source_object(text)
+        if obj:
+            text, layout = layout_text(text, obj)
+            if layout:
+                parts.append(layout["struct"])
+                info["fields"] = layout["fields"]
+    if parts:
+        text = _insert_decls(text, parts)
+    info["text"] = _cpp_guard(text)
+    return info
+
+
+# ----------------------------------------------------------------------- measurement
+
+def _measure(unit: str, path: Path, compiler: str, flags: list[str]) -> dict:
+    import body_sweep  # noqa: PLC0415
+    try:
+        return body_sweep.one((unit, str(path), compiler, list(flags or []), "", True))
+    except Exception as exc:  # noqa: BLE001
+        return {"built": False, "error": f"{type(exc).__name__}: {exc}"[:400]}
+
+
+def profile(unit: str) -> dict:
+    """The C++ profile of one unit, plus whether a vtable call is really two-load."""
+    from handlers.cpp import cpp_unit_scan  # noqa: PLC0415
+    from paths import resolve_unit  # noqa: PLC0415
+    resolved = resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    unit = f"{module}:{name}"
+    scan = cpp_unit_scan(unit)
+    slots, two_load = set(), False
+    try:
+        import match as M  # noqa: PLC0415
+        asm = M.unit_paths(module, name)["asm"].read_text(errors="replace")
+        lines = [l.split("*/")[-1].strip() for l in asm.splitlines() if "*/" in l]
+        for i, line in enumerate(lines):
+            if not re.search(r"lwz\s+r12,\s*(?:0x0|0)\(r\d+\)", line):
+                continue
+            window = lines[i + 1:i + 4]
+            if any("mtctr" in w for w in window):
+                for w in window:
+                    m = re.search(r"lwz\s+r12,\s*(0x[0-9A-Fa-f]+|\d+)\(r12\)", w)
+                    if m:
+                        off = int(m.group(1), 0)
+                        if off >= VTABLE_HEADER and (off - VTABLE_HEADER) % 4 == 0:
+                            slots.add((off - VTABLE_HEADER) // 4)
+                            two_load = True
+                        break
+    except Exception:  # noqa: BLE001 - a missing asm is "no profile"
+        pass
+    return {"unit": scan["unit"], "extab": scan["extab"],
+            "mangled": scan["symbols"]["mangled"],
+            "mangled_refs": scan["mangled_refs"][:8],
+            "this_fields": scan["this_field_offsets"][:16],
+            "vtable_slots_scan": scan["vtable_slots"],
+            "vtable_calls": sorted(slots), "two_load": two_load,
+            "markers": scan["markers"],
+            "needs_cpp": bool(slots or scan["this_field_offsets"])}
+
+
+# ---------------------------------------------------------------------------- matrix
+
+def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
+           compiler: str | None = None, flags: list[str] | None = None,
+           repair: bool = True, record: bool = True) -> dict:
+    """Generate, repair, measure and rank the C++ bodies for one unit."""
+    import match as M  # noqa: PLC0415
+    from paths import resolve_unit  # noqa: PLC0415
+
+    resolved = resolve_unit(unit)
+    module, name = resolved["module"], resolved["unit"]
+    full = f"{module}:{name}"
+    wanted = [m for m in MODES if not modes or m["name"] in modes]
+    if modes:
+        unknown = [m for m in modes if m not in {x["name"] for x in MODES}]
+        if unknown:
+            return {"unit": full, "error": f"unknown mode(s): {', '.join(unknown)}"}
+    base_text, base_path, base_compiler, base_flags = _base_body(full)
+    if not compiler:
+        if base_compiler:
+            # The body being rewritten was built with this recipe; measuring the C++
+            # version under a different one compares two cells, not two languages.
+            compiler, flags = base_compiler, base_flags
+        else:
+            try:
+                from handlers.lanes import resolve_recipe  # noqa: PLC0415
+                compiler, flags = resolve_recipe(module, name)
+            except Exception:  # noqa: BLE001
+                compiler, flags = "GC/2.6", ["-O4,p"]
+    flags = list(flags or [])
+    if not base_text:
+        try:
+            lifted = ROOT / "scratch" / "cand" / f"{wave}-lift" / module / f"{name}.c"
+            lifted.parent.mkdir(parents=True, exist_ok=True)
+            M.lift(module, name, lifted)
+            base_text = lifted.read_text(errors="replace")
+            base_path = _rel(lifted)
+        except Exception as exc:  # noqa: BLE001
+            return {"unit": full, "error": f"no base body and lift failed: {exc}"[:200]}
+
+    out_dir = CAND / wave / module
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    started = time.time()
+    for mode in wanted:
+        info = body(full, base_text, mode["name"])
+        text = info.pop("text", "")
+        path = out_dir / f"{name}.{mode['name']}.cp"
+        path.write_text(text)
+        if repair and text.strip():
+            work = CAND / wave / ".repair" / f"{module}__{name}.{mode['name']}"
+            text, rounds, why = repair_cpp(text, full, compiler, flags, work)
+            info["repaired"] = rounds
+            if why:
+                info["repair_error"] = why[-400:]
+            path.write_text(text)
+        if not text.strip():
+            continue
+        t0 = time.time()
+        row = _measure(full, path, compiler, flags)
+        row.update(info)
+        row.update({"path": _rel(path), "sha1": _sha(text), "compiler": compiler,
+                    "flags": flags, "cost_s": round(time.time() - t0, 2)})
+        row["verdict"] = _verdict(row)
+        rows.append(row)
+    rows.sort(key=_rank, reverse=True)
+    best = rows[0] if rows else None
+    if best and best.get("built"):
+        target = out_dir / f"{name}.best.cp"
+        target.write_text((ROOT / best["path"]).read_text(errors="replace"))
+        best["best_path"] = _rel(target)
+    if record and rows:
+        con = connect()
+        try:
+            now = time.time()
+            for row in rows:
+                con.execute(
+                    "INSERT OR REPLACE INTO cpp_try(unit, mode, sha1, path, compiler, flags, "
+                    "built, size_equal, multiset_equal, seq_exact, folded_exact, installable, "
+                    "vtables, verdict, cost_s, ts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (full, row["mode"], row.get("sha1") or "", row.get("path") or "",
+                     compiler, json.dumps(flags), 1 if row.get("built") else 0,
+                     1 if row.get("size_equal") else 0, 1 if row.get("multiset_equal") else 0,
+                     row.get("seq_exact"), row.get("folded_exact"),
+                     1 if row.get("installable") else 0, row.get("vtables") or 0,
+                     (row.get("verdict") or "")[:400], row.get("cost_s") or 0.0, now))
+            con.commit()
+        finally:
+            con.close()
+    return {"unit": full, "compiler": compiler, "flags": flags,
+            "base": base_path, "rows": rows,
+            "best": {k: best.get(k) for k in
+                     ("mode", "path", "best_path", "built", "size_equal", "multiset_equal",
+                      "seq_exact", "folded_exact", "installable", "vtables", "verdict")}
+            if best else None,
+            "installable": bool(best and best.get("installable")),
+            "cost_s": round(time.time() - started, 2),
+            "next": _next(best)}
+
+
+def _base_body(unit: str) -> tuple[str, str, str | None, list[str]]:
+    con = connect()
+    try:
+        # The BEST body, not the newest: a later wave can regress a unit, and generating
+        # C++ from a worse C body measures the regression rather than the rewrite.
+        row = con.execute(
+            "SELECT path, compiler, flags FROM candidate WHERE unit=? AND path IS NOT NULL "
+            "ORDER BY size_equal DESC, multiset_equal DESC, seq_exact DESC, ts DESC "
+            "LIMIT 1", (unit,)).fetchone()
+        if row and row[0] and (ROOT / row[0]).is_file():
+            try:
+                row_flags = json.loads(row[2] or "[]")
+            except (TypeError, ValueError):
+                row_flags = []
+            return ((ROOT / row[0]).read_text(errors="replace"), row[0],
+                    row[1] or None, list(row_flags or []))
+    finally:
+        con.close()
+    try:
+        import cand_store  # noqa: PLC0415
+        rows = cand_store.get(unit, min_pct=0, limit=1)
+        if rows:
+            return (rows[0]["src"], f"w_cand_src:{rows[0].get('sha1', '')}",
+                    rows[0].get("compiler"), list(rows[0].get("flags") or []))
+    except Exception:  # noqa: BLE001
+        pass
+    return "", "", None, []
+
+
+def _rank(row: dict) -> tuple:
+    return (1 if row.get("size_equal") else 0,
+            1 if row.get("multiset_equal") else 0,
+            row.get("seq_exact") if row.get("seq_exact") is not None else -1.0,
+            row.get("folded_exact") if row.get("folded_exact") is not None else -1.0)
+
+
+def _verdict(row: dict) -> str:
+    if row.get("installable"):
+        return "installable"
+    if not row.get("built"):
+        return ((row.get("error") or "does not compile").strip().splitlines() or [""])[-1][:300]
+    if not row.get("size_equal"):
+        size = row.get("size") or {}
+        if isinstance(size, dict) and size.get("delta") is not None:
+            return (f".text {size.get('cand')} insns vs retail {size.get('retail')} "
+                    f"({size.get('delta'):+d})")
+    return "; ".join((row.get("not_installable") or [])[:2]) or "size-equal, not exact"
+
+
+def _next(best: dict | None) -> str:
+    if not best:
+        return "no C++ body"
+    if best.get("installable"):
+        return "installable: submit through land_manifest"
+    if not best.get("built"):
+        return "the generated C++ did not compile: inspect the class/layout it emitted"
+    if best.get("vtables") and not best.get("size_equal"):
+        return ("vtable calls were rewritten; if the size is still off, the class needs "
+                "the real slot signatures (cpp_mangling / vtable_peek)")
+    return "size-equal: repair the instruction bag (diff_report / word_repair_propose)"
+
+
+def batch(wave: str, limit: int = 40, modes: list[str] | None = None,
+          pool: int = 0) -> dict:
+    """Run the C++ matrix over the open units that dispatch through a real vtable.
+
+    Profiling is cheap (~15 ms), so the pool is every open unit with a candidate row;
+    only the two-load (true virtual) units are tried, closest-first, and each cell is
+    compared with the tuple the candidate wave recorded.
+    """
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT c.unit, c.size_equal, c.multiset_equal, c.seq_exact, c.folded_exact "
+            "FROM candidate c JOIN unit u ON u.module||':'||u.name = c.unit "
+            "WHERE c.ts=(SELECT MAX(ts) FROM candidate g WHERE g.unit=c.unit) "
+            "AND u.status<>'matched' "
+            "ORDER BY (COALESCE(c.seq_exact,0) + COALESCE(c.folded_exact,0)) DESC"
+            + (" LIMIT %d" % int(pool) if pool else ""))]
+    finally:
+        con.close()
+    eligible, skipped = [], 0
+    for row in rows:
+        try:
+            prof = profile(row["unit"])
+        except Exception as exc:  # noqa: BLE001
+            skipped += 1
+            continue
+        if prof["two_load"] and prof["vtable_calls"]:
+            row["slots"] = prof["vtable_calls"]
+            eligible.append(row)
+        else:
+            skipped += 1
+    moved, errors = [], []
+    for row in eligible:
+        if len(moved) >= int(limit):
+            break
+        unit = row["unit"]
+        print(json.dumps({"i": len(moved) + 1, "unit": unit, "slots": row["slots"]}),
+              flush=True)
+        try:
+            out = matrix(unit, modes=modes, wave=f"cpp-{wave}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append({"unit": unit, "error": f"{type(exc).__name__}: {exc}"[:200]})
+            continue
+        best = out.get("best") or {}
+        if not best.get("built"):
+            errors.append({"unit": unit, "error": (best.get("verdict") or "no body")[:200]})
+            continue
+        old = (row["size_equal"] or 0, row["multiset_equal"] or 0,
+               row["seq_exact"] if row["seq_exact"] is not None else -1.0,
+               row["folded_exact"] if row["folded_exact"] is not None else -1.0)
+        new = (1 if best.get("size_equal") else 0,
+               1 if best.get("multiset_equal") else 0,
+               best.get("seq_exact") if best.get("seq_exact") is not None else -1.0,
+               best.get("folded_exact") if best.get("folded_exact") is not None else -1.0)
+        moved.append({"unit": unit, "mode": best.get("mode"), "improved": new > old,
+                      "old": list(old), "new": list(new),
+                      "delta_seq": round((new[2] or 0) - (old[2] or 0), 2),
+                      "vtables": best.get("vtables"),
+                      "path": best.get("best_path") or best.get("path")})
+    improved = [r for r in moved if r["improved"]]
+    improved.sort(key=lambda r: -r["delta_seq"])
+    return {"wave": wave, "pool": len(rows), "eligible": len(eligible),
+            "skipped_no_vtable": skipped, "tried": len(moved),
+            "improved": len(improved), "errors": errors,
+            "rows": improved + [r for r in moved if not r["improved"]],
+            "note": "improved compares the best C++ cell with the candidate wave's tuple"}
+
+
+# --------------------------------------------------------------------------- selftest
+
+def self_test() -> int:
+    """The rewrite is the whole tool; prove it on m2c's exact spellings."""
+    failures = []
+    base = (
+        '#include "types.h"\n\n'
+        "void fn_1(u32 arg0) {\n"
+        "    u32 *o = M2C_FIELD(arg0, u32 **, 0x6C);\n"
+        "    M2C_FIELD(*o, M2C_UNK (**)(void **), 0x2C)(o);\n"
+        "    M2C_FIELD(M2C_FIELD(o, void **, 0), M2C_UNK (**)(u32), 0x18)(1);\n"
+        "    M2C_FIELD(lbl_1, M2C_UNK (**)(void *, s32), 0x18)(arg0, 1);\n"
+        "    M2C_FIELD(arg0, s32 *, 0x34) = 1;\n"
+        "}\n"
+    )
+    text, decls = rewrite_virtual_calls(base)
+    if decls != {4: {"ret": "M2C_UNK", "params": "u32"},
+                 9: {"ret": "M2C_UNK", "params": "void **"}}:
+        failures.append(f"slot/declaration detection: {decls}")
+    if "->v9(o)" not in text:
+        failures.append("dereferenced vtable call was not rewritten")
+    if "lbl_1" in text and "->v" in text.split("lbl_1")[1][:80]:
+        failures.append("a plain function-pointer member was rewritten as virtual")
+    if "((CUnit *)(o))" not in text:
+        failures.append("the object expression was not preserved")
+    cls = class_text({4: {"ret": "M2C_UNK", "params": "u32"},
+                      9: {"ret": "M2C_UNK", "params": "void **"}})
+    for slot in range(10):
+        if f"v{slot}(" not in cls:
+            failures.append(f"placeholder slot v{slot} missing; offsets would shift")
+    if "virtual M2C_UNK v9(void **);" not in cls:
+        failures.append("the called slot did not get its signature")
+    _, layout = layout_text(text, "arg0")
+    # Both 0x6C and 0x34 are arg0 fields; the struct must contain both or the offsets
+    # after the first one shift.
+    if layout.get("fields") != 2:
+        failures.append(f"layout fields: {layout}")
+    if "f34" not in layout.get("struct", ""):
+        failures.append("the field offset was not materialised")
+    wrapped = _cpp_guard(base)
+    if 'extern "C"' not in wrapped:
+        failures.append("extern \"C\" wrapper missing (the symbol would mangle)")
+    print(json.dumps({"self_test": "fail" if failures else "ok", "failures": failures},
+                     indent=1))
+    return 1 if failures else 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("unit", nargs="?")
+    ap.add_argument("--modes")
+    ap.add_argument("--wave", default="cpp")
+    ap.add_argument("--batch", metavar="WAVE")
+    ap.add_argument("--limit", type=int, default=40)
+    ap.add_argument("--profile", action="store_true")
+    ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    if a.self_test:
+        return self_test()
+    modes = [m for m in (a.modes or "").split(",") if m] or None
+    if a.batch:
+        print(json.dumps(batch(a.batch, limit=a.limit, modes=modes), indent=1, default=str))
+        return 0
+    if not a.unit:
+        ap.error("a unit, --batch WAVE or --self-test is required")
+    if a.profile:
+        print(json.dumps(profile(a.unit), indent=1, default=str))
+        return 0
+    out = matrix(a.unit, modes=modes, wave=a.wave)
+    print(json.dumps(out, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

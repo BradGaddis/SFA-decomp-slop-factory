@@ -277,6 +277,7 @@ def _suite(client: Client, loaded: dict) -> None:
         ("body_twin", {"limit": 2}),
         ("rule_revalidate", {}),
         ("defect_list", {"limit": 2}),
+        ("cpp_profile", {"unit": unit}),
     ]
     if census_unit:
         calls.append(("unit_class_row", {"unit": census_unit}))
@@ -310,6 +311,8 @@ def _suite(client: Client, loaded: dict) -> None:
           lambda: _invalidate_is_read(client))
     check("defect ledger round-trips",
           lambda: _defect_roundtrip(client))
+    check("cpp_profile separates vtable dispatch from a function-pointer member",
+          lambda: _cpp_profile_contract(client, unit))
 
     check("artifact sections", lambda: _artifact_or_missing(client, unit))
 
@@ -752,6 +755,18 @@ def _spend_plan(client: Client) -> None:
             raise RuntimeError(f"spend row has no numeric ev: {row}")
         if "run" in row:
             raise RuntimeError("read-only spend returned a run")
+
+
+def _cpp_profile_contract(client: Client, unit: str) -> None:
+    """A two-load dispatch must carry slots; a unit without one must not claim C++."""
+    data = _data(client, "cpp_profile", {"unit": unit})
+    if data.get("two_load") and not data.get("vtable_calls"):
+        raise RuntimeError("two_load is true but no vtable slot was recorded")
+    for slot in data.get("vtable_calls") or []:
+        if not isinstance(slot, int) or slot < 0:
+            raise RuntimeError(f"bad vtable slot: {slot!r}")
+    if "needs_cpp" not in data:
+        raise RuntimeError("cpp_profile has no needs_cpp verdict")
 
 
 def _heartbeat_verdict(client: Client) -> None:

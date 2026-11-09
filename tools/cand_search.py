@@ -13,7 +13,8 @@ positional pct (which FALLS when a correct fix relocates a block).
 The ladder, in cost order:
     acquire   stored bodies, lift-best, the installed source, a lift file;
     repair    lift_scaffold's rule engine on a body that does not compile;
-    lift      m2c re-runs with switch detection and the frame rewrite toggled;
+    lift      m2c reconstruction matrix (switch detection, frame, mode matrix);
+    cpp       C++ generation for units that dispatch through a real vtable;
     recipe    the module's compiler grid;
     shape     registered permute strategies, repeated on their own winner;
     post      the gated fixer chain (it refuses unless it reproduces retail);
@@ -726,6 +727,47 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                   cost=row.get("cost_s"))
             if _is_exact(best):
                 break
+
+    # 0.7 C++ generation.  A unit that dispatches through a real vtable (two loads:
+    #     lwz r12,0(obj); lwz r12,off(r12)) cannot be expressed in C at all - C has no
+    #     representation of a virtual call.  The project's 417 matched .cp units prove
+    #     the shape that does match, and cpp_gen writes it: class with the slots at the
+    #     offsets retail uses, calls rewritten to obj->vK(), the definition kept
+    #     extern "C" so the symbol stays plain, and a compile-and-patch loop for the
+    #     C-only idioms a C++ parse rejects.  Bounded to units with that evidence.
+    if deep and best and not _is_exact(best) and (best.get("seq_exact") or 0) < 97 \
+            and time.time() < deadline:
+        try:
+            import cpp_gen as CG  # noqa: PLC0415
+            prof = CG.profile(unit)
+        except Exception:  # noqa: BLE001 - no profile is not a failure
+            prof = {}
+        if prof.get("two_load") and prof.get("vtable_calls"):
+            try:
+                out = CG.matrix(unit, modes=["virtual", "virtual_layout"], wave=wave,
+                                compiler=best.get("compiler"),
+                                flags=_flags(best.get("flags")), record=True)
+            except Exception as exc:  # noqa: BLE001 - a failed matrix is data
+                ledger.append({"stage": "cpp", "strategy": "error", "built": False,
+                               "objective": [], "improved": False, "installable": False,
+                               "verdict": f"{type(exc).__name__}: {exc}"[:300],
+                               "cost_s": 0.0, "src_sha1": ""})
+                out = {}
+            for row in (out.get("rows") or []):
+                if not row.get("built"):
+                    continue
+                digest = row.get("sha1") or ""
+                if digest in tried:
+                    continue
+                tried.add(digest)
+                improved = _better(row, best)
+                if improved:
+                    best = row
+                    source_kind = f"cpp:{row.get('mode')}"
+                _note("cpp", f"cpp:{row.get('mode')}", row, improved, digest,
+                      cost=row.get("cost_s"))
+                if _is_exact(best):
+                    break
 
     # 1. Recipe discovery.  A wrong compiler is cheap to rule out; a wrong body is not.
     for comp in ([] if _is_exact(best) or not best else

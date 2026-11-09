@@ -310,6 +310,11 @@ def untried(unit: str, limit: int = MAX_LIST) -> dict:
             "SELECT compiler, flags FROM body_measure WHERE unit=?", (full,))}
         tried_lift = {r[0] for r in con.execute(
             "SELECT DISTINCT mode FROM lift_try WHERE unit=?", (full,))}
+        try:
+            tried_cpp = {r[0] for r in con.execute(
+                "SELECT DISTINCT mode FROM cpp_try WHERE unit=?", (full,))}
+        except sqlite3.Error:
+            tried_cpp = set()
         tried_fixers = {r[0] for r in con.execute(
             "SELECT DISTINCT strategy FROM candidate_try WHERE unit=? AND stage='post' "
             "AND strategy<>''", (full,))}
@@ -337,16 +342,25 @@ def untried(unit: str, limit: int = MAX_LIST) -> dict:
         lift_modes = [m["name"] for m in LM.MODES if m["name"] not in tried_lift]
     except Exception:  # noqa: BLE001
         lift_modes = []
+    # C++ modes are a separate search space, and only apply where the unit dispatches
+    # through a real vtable (cpp_profile decides that in one call).
+    try:
+        import cpp_gen as CG  # noqa: PLC0415
+        cpp_modes = [m["name"] for m in CG.MODES if m["name"] not in tried_cpp]
+    except Exception:  # noqa: BLE001
+        cpp_modes = []
 
     return {"unit": full, "status": (dict(cand)["unit_status"] if cand else ""),
             "tried": {"strategies": len(tried_strategies),
                       "recipes": len(tried_recipes),
                       "lift_modes": len(tried_lift),
+                      "cpp_modes": len(tried_cpp),
                       "fixers": len(tried_fixers)},
             "untried": {
                 "strategies": untried_strategies[:limit],
                 "recipes": recipes[:limit],
                 "lift_modes": lift_modes[:limit],
+                "cpp_modes": cpp_modes[:limit],
                 "fixers": fixers[:limit]},
             "next_lever": (dict(cand)["next_lever"] if cand else ""),
             "blocker": (dict(cand)["blocker"] if cand else ""),
