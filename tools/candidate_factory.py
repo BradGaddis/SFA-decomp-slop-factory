@@ -1,0 +1,688 @@
+#!/usr/bin/env python3
+"""Candidate factory: sweep open units and hand back repair-ready bodies.
+
+WHAT IT DOES
+------------
+For every open unit it runs `cand_search.run_unit` (acquire -> compile repair ->
+re-lift variants -> recipe grid -> repeated source-shape rounds -> gated fixers ->
+residual classification), then persists one best row:
+
+  * `candidate`           the body, recipe, progress tuple and next lever;
+  * `candidate_try`       one row per search stage (not per compile);
+  * `candidate_frontier`  the units that still need a repair, with the reason;
+  * `candidate_wave`      the run's cost and yield.
+
+After the workers finish, one TU pass folds member-exactness into every needs-tu row:
+a per-function body can never be installed alone, so the useful number is how many of
+the translation unit's members are exact.
+
+It NEVER writes `src/`, never changes `unit.status` and never touches the install
+queue.  `--land` is the only path that can install, and it goes through the
+existing `land_manifest` gate (verify -> image proof -> register -> submit -> drain).
+
+USAGE
+    python3 tools/candidate_factory.py --plan --class ordinary-c --limit 200
+    python3 tools/candidate_factory.py --wave w1 --class ordinary-c --status asm \
+        --order sample --limit 200 --workers 8 --rounds 2
+    python3 tools/candidate_factory.py --wave w2 --status needs-tu --order value
+    python3 tools/candidate_factory.py --report w1
+    python3 tools/candidate_factory.py --self-test
+    python3 tools/candidate_factory.py --wave w1 --land      # opt-in, gated
+
+Read the results with tools/mcp `candidate_frontier` (the work list, ranked by the
+tuple) and `candidate_brief` (one unit: body, recipe, trail, next lever, TU).
+
+DESIGN NOTES
+    * Resumable: a (wave, unit) already present is skipped unless --force.
+    * Ranked by the project's progress tuple
+      (size_equal, multiset_equal, seq_exact, folded_exact), never by positional pct.
+      An asm transcription ranks below any real body regardless of its tuple: the
+      install predicate refuses it whatever the sections say.
+    * Live lane claims are skipped: the factory must not race a working lane.
+    * Measured on the same 80-unit ordinary-c sample: compile repair and the re-lift
+      variants took unbuildable units from 15 to 8, and 6 units got a first
+      compiling body from lift_scaffold.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sqlite3
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for _p in (ROOT / "tools", ROOT / "tools" / "mcp"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+os.environ.setdefault("SFA_NO_RECORD", "1")
+os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "cand" / "tmp"))
+
+import db  # noqa: E402
+import cand_search  # noqa: E402
+
+CAND = ROOT / "scratch" / "cand"
+CLASS_QUERY = {
+    "ordinary-c": "ordinary-c",
+    "asm-only": "asm-only",
+    "psq": "psq-fpr-save",
+    "needs-tu": "needs-tu",
+    "unknown": "unknown",
+}
+
+
+def _blacklist() -> set[str]:
+    path = ROOT / "config" / "GF7E01" / "blacklist.json"
+    try:
+        return set(json.loads(path.read_text()).get("units") or [])
+    except Exception:  # noqa: BLE001 - no blacklist is not an error
+        return set()
+
+
+def _claimed(con: sqlite3.Connection) -> set[str]:
+    try:
+        now = time.time()
+        return {r[0] for r in con.execute(
+            "SELECT unit FROM lane_claim WHERE expires_at>?", (now,))}
+    except sqlite3.Error:
+        return set()
+
+
+def priors(units: list[str]) -> dict:
+    """Precompute the evidence every worker needs, ONCE, in the parent.
+
+    `reuse.fixer_yield()` scans the whole body_measure ledger; doing that inside a
+    worker would repeat the same scan per unit.  The result is a plain dict so a
+    process pool can pass it without a shared connection.
+    """
+    out: dict = {"by_unit": {}, "yield": {}}
+    try:
+        import reuse  # noqa: PLC0415
+        yield_rows = {r["fixer"]: r for r in (reuse.fixer_yield().get("fixers") or [])}
+    except Exception:  # noqa: BLE001 - priors are advisory
+        yield_rows = {}
+    out["yield"] = yield_rows
+    try:
+        con = db.connect()
+        try:
+            walls = {r[0]: r[1] for r in con.execute(
+                "SELECT unit, wall FROM reuse_index WHERE wall IS NOT NULL")}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001
+        walls = {}
+    try:
+        import reuse  # noqa: PLC0415
+        wall_map = reuse.WALL_FIXERS
+    except Exception:  # noqa: BLE001
+        wall_map = {}
+    for unit in units:
+        wall = walls.get(unit)
+        if not wall:
+            continue
+        fixers = []
+        for fixer in wall_map.get(wall) or []:
+            row = yield_rows.get(fixer) or {}
+            gain = row.get("mean_seq_gain")
+            if gain is not None and gain < 0:
+                continue  # a fixer that regressed is not an advice
+            fixers.append({"fixer": fixer,
+                           "units_improved": row.get("units_improved") or 0,
+                           "mean_seq_gain": gain})
+        fixers.sort(key=lambda f: (-(f["units_improved"] or 0), -(f["mean_seq_gain"] or 0)))
+        out["by_unit"][unit] = {"wall": wall,
+                                "fixers": [f["fixer"] for f in fixers],
+                                "measured": fixers[:4]}
+    return out
+
+
+CLASS_STATUS = {"needs-tu": ["needs-tu"], "ordinary-c": ["asm"], "asm-only": ["asm"]}
+
+
+def select_units(con: sqlite3.Connection, args) -> list[dict]:
+    statuses = ["asm", "needs-tu"]
+    if args.status and args.status != "all":
+        statuses = [args.status]
+    elif getattr(args, "class_", None) in CLASS_STATUS:
+        # `--class needs-tu` selected units whose CENSUS says needs-tu while still
+        # running the asm ones too (10 of 40 in the first needs-tu wave), which is a
+        # different population from the name.  A class filter implies its status.
+        statuses = CLASS_STATUS[args.class_]
+    q = ("SELECT module, name, status, text_size, functions FROM unit "
+         f"WHERE status IN ({','.join('?' * len(statuses))}) AND text_size>0")
+    params: list = list(statuses)
+    if args.module:
+        q += " AND module=?"
+        params.append(args.module)
+    if args.class_:
+        # unit_class.db is a separate census; join it by name when requested.
+        wanted = CLASS_QUERY.get(args.class_, args.class_)
+        try:
+            cc = sqlite3.connect(f"file:{ROOT / 'scratch/data/unit_class.db'}?mode=ro",
+                                 uri=True)
+            try:
+                rows = {r[0] for r in cc.execute(
+                    "SELECT module || ':' || name FROM unit_class WHERE verdict=?",
+                    (wanted,))}
+            finally:
+                cc.close()
+            if rows:
+                q += " AND (module || ':' || name) IN (%s)" % ",".join("?" * len(rows))
+                params.extend(sorted(rows))
+        except sqlite3.Error:
+            pass
+    if args.order == "value":
+        q += " ORDER BY (text_size * text_size * text_size) DESC"
+    elif args.order == "size-desc":
+        q += " ORDER BY text_size DESC"
+    elif args.order == "sample":
+        # Reproducible pseudo-random: a stratified validation must be repeatable, and
+        # `random()` would give a different sample (and a different yield) on each run.
+        q += (" ORDER BY ((length(name)*7919 + text_size*104729 + "
+              "functions*31) % 10007)")
+    else:
+        q += " ORDER BY text_size ASC"
+    rows = [dict(r) for r in con.execute(q, params)]
+    done = set()
+    if not args.force:
+        try:
+            done = {r[0] for r in con.execute(
+                "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
+        except sqlite3.Error:
+            pass
+    blocked = _blacklist()
+    live = _claimed(con) if not args.include_claimed else set()
+    out = []
+    for row in rows:
+        full = f"{row['module']}:{row['name']}"
+        if full in done or row["name"] in blocked or full in live:
+            continue
+        out.append(row)
+    if args.limit:
+        out = out[:args.limit]
+    return out
+
+
+def _rel(path: str | None) -> str | None:
+    if not path:
+        return path
+    p = Path(path)
+    try:
+        return str(p.resolve().relative_to(ROOT))
+    except (ValueError, OSError):
+        return str(p)
+
+
+def persist(con: sqlite3.Connection, wave: str, out: dict) -> None:
+    best = out.get("best") or {}
+    unit = out["unit"]
+    now = time.time()
+    con.execute(
+        """INSERT INTO candidate(wave, unit, module, name, unit_status, path, sha1, suffix,
+               compiler, flags, post, built, size_equal, multiset_equal, seq_exact,
+               folded_exact, positional_pct, residual_blocks, installable, not_installable,
+               residual_json, residual_class, blocker, asm_block, tu_cluster, tu_members,
+               tu_ready, next_lever, source_kind, trials, cost_s, ts)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(wave, unit) DO UPDATE SET
+               path=excluded.path, sha1=excluded.sha1, suffix=excluded.suffix,
+               compiler=excluded.compiler, flags=excluded.flags, post=excluded.post,
+               built=excluded.built, size_equal=excluded.size_equal,
+               multiset_equal=excluded.multiset_equal, seq_exact=excluded.seq_exact,
+               folded_exact=excluded.folded_exact, positional_pct=excluded.positional_pct,
+               residual_blocks=excluded.residual_blocks, installable=excluded.installable,
+               not_installable=excluded.not_installable, residual_json=excluded.residual_json,
+               residual_class=excluded.residual_class, blocker=excluded.blocker,
+               asm_block=excluded.asm_block,
+               tu_cluster=excluded.tu_cluster, tu_members=excluded.tu_members,
+               tu_ready=excluded.tu_ready, next_lever=excluded.next_lever,
+               source_kind=excluded.source_kind, trials=excluded.trials,
+               cost_s=excluded.cost_s, ts=excluded.ts""",
+        (wave, unit, out["module"], out["name"], out.get("unit_status") or "",
+         _rel(best.get("src")), best.get("src_sha1") or best.get("sha1") or "",
+         Path(best.get("src") or "").suffix or ".c",
+         best.get("compiler") or best.get("effective_compiler"),
+         json.dumps(best.get("flags") or best.get("effective_flags") or []),
+         best.get("post") or "",
+         1 if out.get("built") else 0,
+         1 if best.get("size_equal") else 0,
+         1 if best.get("multiset_equal") else 0,
+         best.get("seq_exact"), best.get("folded_exact"), best.get("positional_pct"),
+         best.get("residual_blocks"),
+         1 if best.get("installable") else 0,
+         json.dumps(best.get("not_installable")
+                    or ([best["error"]] if best.get("error") else [])),
+         json.dumps(out.get("residual") or {}, default=str)[:20000],
+         out.get("residual_class") or "", out.get("blocker") or "",
+         1 if best.get("asm_block") else 0,
+         out.get("tu_cluster"), int((out.get("tu_ready") or {}).get("members") or 0),
+         int((out.get("tu_ready") or {}).get("ready") or 0),
+         out.get("next_lever") or "",
+         out.get("source_kind") or "", len(out.get("ledger") or []),
+         out.get("cost_s") or 0.0, now))
+    for row in out.get("ledger") or []:
+        con.execute(
+            """INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, src_sha1,
+                   built, objective, improved, installable, cost_s, verdict, ts)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (wave, unit, row.get("stage") or "", row.get("strategy") or "",
+             row.get("src_sha1") or "", 1 if row.get("built") else 0,
+             json.dumps(row.get("objective") or []), 1 if row.get("improved") else 0,
+             1 if row.get("installable") else 0, row.get("cost_s") or 0.0,
+             (row.get("verdict") or "")[:400], now))
+    if not best.get("installable"):
+        con.execute(
+            """INSERT OR REPLACE INTO candidate_frontier(wave, unit, best_path, objective,
+                   installable, residual_class, blocker, next_lever, needs_new_fixer,
+                   tu_cluster, tu_members, tu_ready, note, ts)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (wave, unit, _rel(best.get("src")),
+             json.dumps(list(cand_search.objective(best)) if best else []),
+             0, out.get("residual_class") or "", out.get("blocker") or "",
+             out.get("next_lever") or "", 1 if out.get("needs_new_fixer") else 0,
+             out.get("tu_cluster"),
+             int((out.get("tu_ready") or {}).get("members") or 0),
+             int((out.get("tu_ready") or {}).get("ready") or 0),
+             ((best.get("not_installable") or
+               ([best["error"]] if best.get("error") else [""]))[0] if best else
+              out.get("error") or "")[:400], now))
+
+
+def worker(job: dict) -> dict:
+    try:
+        return cand_search.run_unit(
+            job["unit"], wave=job["wave"], budget_s=job["budget_s"],
+            shape_budget=job["shape_budget"], spell_budget=job["spell_budget"],
+            deep=job["deep"], jobs=job["jobs"], rounds=job.get("rounds", 2),
+            priors=job.get("priors") or {})
+    except Exception as exc:  # noqa: BLE001 - one bad unit must not kill the wave
+        return {"unit": job["unit"], "module": job["unit"].split(":", 1)[0],
+                "name": job["unit"].split(":", 1)[1], "built": False, "best": None,
+                "ledger": [], "error": f"{type(exc).__name__}: {exc}"[:600],
+                "cost_s": 0.0, "residual_class": "", "blocker": "crash",
+                "next_lever": "inspect crash", "needs_new_fixer": False,
+                "tu_cluster": None, "tu_ready": {"tu": None}, "source_kind": "",
+                "residual": {}, "compiles": 0}
+
+
+def tu_profile(wave: str) -> dict:
+    """Member-exactness per TU, computed ONCE for the whole wave.
+
+    A needs-tu unit cannot be installed alone; its translation unit closes as one
+    source.  Doing this per unit would run a 4804-member query inside every worker,
+    so it is one GROUP BY here and then joined back onto the candidate rows.
+    """
+    con = db.connect()
+    try:
+        db.init(con)
+        db.ensure_schema(con)
+        rows = [dict(r) for r in con.execute(
+            """SELECT m.tu AS tu,
+                      COUNT(*) AS members,
+                      COUNT(DISTINCT m.member) AS distinct_members,
+                      SUM(CASE WHEN u.status='matched' THEN 1
+                               WHEN c.size_equal=1 AND c.seq_exact>=99.99 THEN 1
+                               ELSE 0 END) AS ready
+               FROM w_tujoin_tu_member m
+               LEFT JOIN unit u ON u.module||':'||u.name = m.member
+               LEFT JOIN candidate c ON c.wave=? AND c.unit = m.member
+               GROUP BY m.tu""", (wave,))]
+        return {r["tu"]: r for r in rows}
+    except sqlite3.Error as exc:
+        return {"__error__": {"error": f"{type(exc).__name__}: {exc}"}}
+    finally:
+        con.close()
+
+
+def tu_note(profile: dict, members: int, ready: int, cluster: str | None) -> str:
+    if not cluster:
+        return "no TU cluster row: run w_tujoin_plan"
+    if not members:
+        return f"TU {cluster}: no member list; run w_tujoin_plan"
+    if ready >= members:
+        return f"TU complete ({ready}/{members}): assemble with w_tujoin_asm --cluster {cluster}"
+    if members <= 64:
+        return (f"TU {cluster}: {ready}/{members} members exact, "
+                f"{members - ready} to go; w_tujoin_plan --cluster {cluster}")
+    return (f"TU {cluster} is large ({ready}/{members} members exact): this member's body "
+            f"is the lever, not the join")
+
+
+def apply_tu_profile(wave: str) -> dict:
+    """Fold the TU profile back into the wave's candidate + frontier rows."""
+    profile = tu_profile(wave)
+    if "__error__" in profile:
+        return profile
+    con = db.connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT unit, tu_cluster, next_lever FROM candidate "
+            "WHERE wave=? AND tu_cluster IS NOT NULL AND unit_status='needs-tu'",
+            (wave,))]
+        for row in rows:
+            prof = profile.get(row["tu_cluster"]) or {}
+            members = prof.get("distinct_members") or prof.get("members") or 0
+            ready = prof.get("ready") or 0
+            note = tu_note(profile, members, ready, row["tu_cluster"])
+            con.execute(
+                "UPDATE candidate SET tu_members=?, tu_ready=?, next_lever=? "
+                "WHERE wave=? AND unit=?", (members, ready, note, wave, row["unit"]))
+            con.execute(
+                "UPDATE candidate_frontier SET tu_members=?, tu_ready=?, next_lever=? "
+                "WHERE wave=? AND unit=?", (members, ready, note, wave, row["unit"]))
+        con.commit()
+        return {"clusters": len(profile),
+                "complete": sum(1 for p in profile.values()
+                                if p.get("members")
+                                and (p.get("ready") or 0) >= p["members"])}
+    finally:
+        con.close()
+
+
+def self_test(a) -> int:
+    """Every part of the wave that can be wrong without a compile.
+
+    Selection, the blocker taxonomy, the TU note and the persist round-trip are
+    where a wave silently loses units; a compile proves the body, not the bookkeeping.
+    """
+    import cand_search  # noqa: PLC0415
+    failures = []
+    con = db.connect()
+    db.init(con)
+    db.ensure_schema(con)
+    try:
+        for class_ in list(CLASS_QUERY) + [None]:
+            for status in ("all", "asm", "needs-tu"):
+                ap = argparse.Namespace(status=status, module=None, class_=class_,
+                                        order="sample", limit=1, force=True,
+                                        wave="__selftest__", include_claimed=False)
+                try:
+                    rows = select_units(con, ap)
+                except Exception as exc:  # noqa: BLE001
+                    failures.append(f"select {class_}/{status}: {exc}")
+                    continue
+                if not rows:
+                    failures.append(f"select {class_}/{status}: empty")
+        # Blocker taxonomy: the pilot mislabelled a size-equal body at 19% seq as
+        # `sections`, which sends it to the packaging levers instead of its residual.
+        cases = [
+            ({"built": True, "size_equal": 1, "seq_exact": 19.4}, "asm", "bag"),
+            ({"built": True, "size_equal": 1, "seq_exact": 100.0}, "asm", "sections"),
+            ({"built": True, "size_equal": 0, "seq_exact": 90.0}, "asm", "text"),
+            ({"built": False}, "asm", "compile"),
+            ({"built": True, "size_equal": 1, "seq_exact": 100.0}, "needs-tu", "tu"),
+            ({"built": True, "size_equal": 1, "seq_exact": 100.0,
+              "not_installable": ["known build-breaking unit: the drain refuses it "
+                                  "with 'breaks the build'"]},
+             "asm", "build-config"),
+        ]
+        for row, status, want in cases:
+            got = cand_search._blocker(row, status)
+            if got != want:
+                failures.append(f"blocker {row} -> {got}, want {want}")
+        note = tu_note({}, 5, 5, "main:x")
+        if "assemble" not in note:
+            failures.append(f"tu_note complete: {note}")
+        if "large" not in tu_note({}, 4804, 3161, "main:ARAlloc"):
+            failures.append("tu_note large")
+        # Persist round-trip, then remove every row it wrote.
+        out = {"unit": "main:__selftest__", "module": "main", "name": "__selftest__",
+               "unit_status": "asm", "built": True,
+               "best": {"src": "scratch/cand/__selftest__/x.c", "sha1": "deadbeef",
+                        "size_equal": 1, "multiset_equal": 1, "seq_exact": 100.0,
+                        "folded_exact": 100.0, "installable": 1, "compiler": "GC/2.6",
+                        "flags": ["-O4,p"], "post": "", "positional_pct": 100.0},
+               "ledger": [{"stage": "acquire", "strategy": "stored", "built": True,
+                           "objective": [1, 1, 100.0, 100.0], "improved": True,
+                           "installable": True, "verdict": "installable", "cost_s": 0.1,
+                           "src_sha1": "deadbeef"}],
+               "cost_s": 0.1, "residual_class": "", "blocker": "", "next_lever": "",
+               "tu_cluster": None, "tu_ready": {"tu": None}, "needs_new_fixer": False,
+               "source_kind": "stored", "residual": {}}
+        persist(con, "__selftest__", out)
+        read = con.execute("SELECT installable, seq_exact, trials FROM candidate "
+                           "WHERE wave='__selftest__' AND unit='main:__selftest__'").fetchone()
+        if not read or not read[0] or read[1] != 100.0 or read[2] != 1:
+            failures.append(f"persist round-trip: {dict(read) if read else None}")
+        for table in ("candidate", "candidate_try", "candidate_frontier"):
+            con.execute(f"DELETE FROM {table} WHERE wave='__selftest__'")
+        con.commit()
+    finally:
+        con.close()
+    print(json.dumps({"self_test": "fail" if failures else "ok", "failures": failures},
+                     indent=1))
+    return 1 if failures else 0
+
+
+def report(wave: str) -> dict:
+    con = db.connect()
+    try:
+        db.init(con)
+        db.ensure_schema(con)
+        row = con.execute("SELECT * FROM candidate_wave WHERE wave=?", (wave,)).fetchone()
+        rows = con.execute(
+            """SELECT COUNT(*) n,
+                      SUM(built) built,
+                      SUM(size_equal) size_equal,
+                      SUM(installable) installable,
+                      AVG(seq_exact) avg_seq,
+                      AVG(cost_s) avg_cost,
+                      SUM(cost_s) cost,
+                      SUM(trials) trials
+               FROM candidate WHERE wave=?""", (wave,)).fetchone()
+        blockers = [dict(r) for r in con.execute(
+            "SELECT f.blocker, COUNT(*) n, "
+            "       SUM(CASE WHEN c.unit_status='needs-tu' THEN 1 ELSE 0 END) needs_tu "
+            "FROM candidate_frontier f LEFT JOIN candidate c "
+            "  ON c.wave=f.wave AND c.unit=f.unit "
+            "WHERE f.wave=? GROUP BY f.blocker ORDER BY n DESC",
+            (wave,))]
+        classes = [dict(r) for r in con.execute(
+            "SELECT residual_class, COUNT(*) n FROM candidate_frontier "
+            "WHERE wave=? AND residual_class<>'' GROUP BY residual_class "
+            "ORDER BY n DESC LIMIT 15", (wave,))]
+        levers = [dict(r) for r in con.execute(
+            "SELECT next_lever, COUNT(*) n FROM candidate_frontier WHERE wave=? "
+            "GROUP BY next_lever ORDER BY n DESC LIMIT 15", (wave,))]
+        gaps = [r[0] for r in con.execute(
+            "SELECT unit FROM candidate_frontier WHERE wave=? AND needs_new_fixer=1",
+            (wave,))]
+        # The tuple is the ranking, so the report must show it, not a pct average.
+        buckets = [dict(r) for r in con.execute(
+            """SELECT CASE
+                   WHEN installable THEN 'installable'
+                   WHEN NOT built THEN 'no-build'
+                   WHEN size_equal=1 AND seq_exact>=99.99 THEN 'text-exact/packaging'
+                   WHEN size_equal=1 THEN 'size-equal/bag'
+                   WHEN seq_exact>=75 THEN 'seq 75-99'
+                   WHEN seq_exact>=50 THEN 'seq 50-75'
+                   WHEN seq_exact>0 THEN 'seq 1-50'
+                   ELSE 'seq 0' END bucket,
+                  COUNT(*) n, ROUND(AVG(seq_exact),2) avg_seq
+               FROM candidate WHERE wave=? GROUP BY bucket ORDER BY n DESC""",
+            (wave,))]
+        stages = [dict(r) for r in con.execute(
+            """SELECT stage, COUNT(*) trials, SUM(improved) improved,
+                      SUM(installable) installable
+               FROM candidate_try WHERE wave=? GROUP BY stage ORDER BY trials DESC""",
+            (wave,))]
+        # A needs-tu unit only closes with its whole translation unit.  Report the
+        # clusters whose members are now all exact, because those are the next
+        # joins to assemble rather than more per-function repair.
+        tus = [dict(r) for r in con.execute(
+            """SELECT tu_cluster, tu_members, tu_ready, COUNT(*) members_in_wave
+               FROM candidate WHERE wave=? AND tu_cluster IS NOT NULL
+               GROUP BY tu_cluster HAVING tu_members>0
+               ORDER BY (CAST(tu_ready AS REAL)/tu_members) DESC, tu_ready DESC
+               LIMIT 15""", (wave,))]
+        tu_complete = [r[0] for r in con.execute(
+            "SELECT DISTINCT tu_cluster FROM candidate WHERE wave=? AND tu_members>0 "
+            "AND tu_ready>=tu_members", (wave,))]
+        return {"wave": dict(row) if row else None,
+                "units": dict(rows) if rows else {},
+                "tuple_buckets": buckets, "stage_yield": stages,
+                "blockers": blockers, "residual_classes": classes,
+                "next_levers": levers, "new_fixer_gaps": gaps,
+                "tu_progress": tus, "tu_complete": tu_complete}
+    finally:
+        con.close()
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--wave", default="pilot")
+    ap.add_argument("--module")
+    ap.add_argument("--status", default="all",
+                    choices=["all", "asm", "needs-tu"])
+    ap.add_argument("--class", dest="class_",
+                    choices=list(CLASS_QUERY) + [None], default=None)
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=max(2, (os.cpu_count() or 4) // 2))
+    ap.add_argument("--budget-seconds", type=float, default=600.0)
+    ap.add_argument("--shape-budget", type=int, default=48)
+    ap.add_argument("--spell-budget", type=int, default=24)
+    ap.add_argument("--jobs", type=int, default=2, help="threads inside one unit search")
+    ap.add_argument("--shallow", action="store_true")
+    ap.add_argument("--rounds", type=int, default=2,
+                    help="shape-ladder rounds on the winner (default 2; 1 = old behaviour)")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--include-claimed", action="store_true")
+    ap.add_argument("--order", default="size-asc",
+                    choices=["size-asc", "size-desc", "value", "sample"])
+    ap.add_argument("--land", action="store_true",
+                    help="submit verified candidates through land_manifest (default off)")
+    ap.add_argument("--report", metavar="WAVE", help="print a wave report and exit")
+    ap.add_argument("--plan", action="store_true",
+                    help="print the selection (counts by status/module) and exit")
+    ap.add_argument("--self-test", action="store_true",
+                    help="exercise selection, TU notes and the persist round-trip")
+    a = ap.parse_args(argv)
+
+    if a.self_test:
+        return self_test(a)
+
+    if a.report:
+        print(json.dumps(report(a.report), indent=1, default=str))
+        return 0
+
+    con = db.connect()
+    db.init(con)
+    db.ensure_schema(con)
+    units = select_units(con, a)
+    if a.plan:
+        by_status: dict = {}
+        by_module: dict = {}
+        for u in units:
+            by_status[u["status"]] = by_status.get(u["status"], 0) + 1
+            by_module[u["module"]] = by_module.get(u["module"], 0) + 1
+        print(json.dumps({"wave": a.wave, "would_run": len(units),
+                          "by_status": by_status, "by_module": by_module,
+                          "order": a.order, "class": a.class_,
+                          "first": [f"{u['module']}:{u['name']}" for u in units[:10]],
+                          "estimate": {
+                              "compiles_per_unit": 20,
+                              "note": "budget_seconds is a CEILING per unit, not a cost"}},
+                         indent=1))
+        return 0
+    if not units:
+        print(json.dumps({"wave": a.wave, "selected": 0,
+                          "note": "no units left for this wave/filter"}, indent=1))
+        return 0
+    now = time.time()
+    con.execute(
+        "INSERT INTO candidate_wave(wave, started, units, params_json) VALUES (?,?,?,?) "
+        "ON CONFLICT(wave) DO UPDATE SET started=excluded.started, units=excluded.units, "
+        "params_json=excluded.params_json",
+        (a.wave, now, len(units),
+         json.dumps({"status": a.status, "module": a.module, "class": a.class_,
+                     "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
+                     "spell_budget": a.spell_budget, "workers": a.workers,
+                     "order": a.order, "rounds": a.rounds})))
+    con.commit()
+
+    full = [f"{u['module']}:{u['name']}" for u in units]
+    prior = priors(full)
+    print(json.dumps({"priors": {"units_with_wall": len(prior.get("by_unit") or {}),
+                                 "fixers_measured": len(prior.get("yield") or {})}}),
+          flush=True)
+    jobs = [{"unit": unit, "wave": a.wave,
+             "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
+             "spell_budget": a.spell_budget, "deep": not a.shallow,
+             "jobs": a.jobs, "rounds": a.rounds,
+             "priors": {"by_unit": {unit: (prior.get("by_unit") or {}).get(unit, {})},
+                        "yield": prior.get("yield") or {}}}
+            for unit in full]
+    print(json.dumps({"wave": a.wave, "selected": len(units), "workers": a.workers,
+                      "order": a.order}), flush=True)
+
+    counts = {"done": 0, "built": 0, "installable": 0, "failed": 0, "cost_s": 0.0,
+              "compiles": 0}
+    t0 = time.time()
+    with ProcessPoolExecutor(max_workers=a.workers) as pool:
+        futures = {pool.submit(worker, j): j for j in jobs}
+        for fut in as_completed(futures):
+            out = fut.result()
+            counts["done"] += 1
+            counts["built"] += 1 if out.get("built") else 0
+            counts["installable"] += 1 if (out.get("best") or {}).get("installable") else 0
+            counts["failed"] += 0 if out.get("built") else 1
+            counts["cost_s"] += out.get("cost_s") or 0.0
+            counts["compiles"] += out.get("compiles") or 0
+            try:
+                persist(con, a.wave, out)
+                con.commit()
+            except Exception as exc:  # noqa: BLE001 - persistence failure is loud
+                print(json.dumps({"persist_error": out.get("unit"),
+                                  "error": f"{type(exc).__name__}: {exc}"}), flush=True)
+            if counts["done"] % 10 == 0:
+                print(json.dumps({"done": counts["done"], "of": len(units),
+                                  "installable": counts["installable"],
+                                  "failed": counts["failed"],
+                                  "elapsed_s": round(time.time() - t0, 1)}), flush=True)
+
+    con.execute(
+        "UPDATE candidate_wave SET finished=?, exact=?, installable=?, frontier=?, "
+        "compiles=?, cpu_s=? WHERE wave=?",
+        (time.time(), counts["installable"], counts["installable"],
+         counts["done"] - counts["installable"], counts.get("compiles", 0),
+         round(counts["cost_s"], 2), a.wave))
+    con.commit()
+    # One TU pass for the whole wave, after the per-unit search: a needs-tu member is
+    # only as close as its whole translation unit, and that answer is a GROUP BY.
+    tu = apply_tu_profile(a.wave)
+    print(json.dumps({"tu_profile": tu}), flush=True)
+
+    landing = None
+    if a.land:
+        rows = [dict(r) for r in con.execute(
+            "SELECT unit, path, compiler, flags, post FROM candidate "
+            "WHERE wave=? AND installable=1", (a.wave,))]
+        manifest = [{"unit": r["unit"], "src": r["path"],
+                     "compiler": r["compiler"],
+                     "flags": json.loads(r["flags"] or "[]"),
+                     "post": r["post"] or ""} for r in rows if r["path"]]
+        mpath = CAND / a.wave / "manifest.json"
+        mpath.parent.mkdir(parents=True, exist_ok=True)
+        mpath.write_text(json.dumps(manifest, indent=1))
+        if manifest:
+            import land_manifest  # noqa: PLC0415
+            landing = land_manifest.land(str(mpath), wave=f"cand_{a.wave}",
+                                         chunk=max(1, min(20, len(manifest))),
+                                         confirm=True)
+        else:
+            landing = {"manifest": _rel(str(mpath)), "rows": 0,
+                       "note": "no installable candidate to land"}
+
+    summary = {"wave": a.wave, "selected": len(units), **counts,
+               "elapsed_s": round(time.time() - t0, 1),
+               "report": report(a.wave), "landing": landing}
+    print(json.dumps(summary, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

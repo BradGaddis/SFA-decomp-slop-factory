@@ -34,6 +34,39 @@
    }
   },
   {
+   "name": "candidate_frontier",
+   "impl": "handlers.candidate:candidate_frontier",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "The candidate factory's work list for one wave, ranked by the progress tuple (size_equal, multiset_equal, seq_exact, folded_exact) - never by positional pct. Filter by blocker (text, bag, compile, sections, extab, tu, build-config), ask for TU joins whose every member is exact, or set tu_near to list the translation units 1-5 members from closing (closing one member closes the whole TU). Use this to pick the next unit to repair.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string",
+      "description": "Wave name; defaults to the most recently finished wave."
+     },
+     "blocker": {
+      "type": "string",
+      "description": "Only rows with this blocker, e.g. bag, text, compile, sections, tu."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum rows (default 25, max 500)."
+     },
+     "tu_complete": {
+      "type": "boolean",
+      "description": "Only needs-tu rows whose whole translation unit is exact and can be joined."
+     },
+     "tu_near": {
+      "type": "integer",
+      "description": "Also return translation units that are this many members (1-5) from closing. Closing one member closes the whole TU, so these are the highest-value targets. 0 disables."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "project_status",
    "impl": "handlers.project:project_status",
    "side_effect": "read",

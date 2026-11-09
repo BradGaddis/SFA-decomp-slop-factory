@@ -179,6 +179,95 @@ CREATE TABLE IF NOT EXISTS variant_home (
     source TEXT,
     PRIMARY KEY (unit, stem, compiler, flags)
 );
+-- ---------------------------------------------------------------------------
+-- Candidate factory (tools/candidate_factory.py + tools/cand_search.py).
+-- One row per (wave, unit): the best body the automatic search reached, with
+-- the progress tuple and everything a repair agent needs to continue. The
+-- search never writes src/ or unit.status; `installable` is the install
+-- predicate's verdict and is only set after the full section/reloc proof.
+CREATE TABLE IF NOT EXISTS candidate (
+    wave            TEXT NOT NULL,
+    unit            TEXT NOT NULL,
+    module          TEXT NOT NULL,
+    name            TEXT NOT NULL,
+    unit_status     TEXT NOT NULL DEFAULT '',
+    path            TEXT,
+    sha1            TEXT NOT NULL DEFAULT '',
+    suffix          TEXT NOT NULL DEFAULT '.c',
+    compiler        TEXT,
+    flags           TEXT,
+    post            TEXT,
+    built           INTEGER NOT NULL DEFAULT 0,
+    size_equal      INTEGER NOT NULL DEFAULT 0,
+    multiset_equal  INTEGER NOT NULL DEFAULT 0,
+    seq_exact       REAL,
+    folded_exact    REAL,
+    positional_pct  REAL,
+    residual_blocks INTEGER,
+    installable     INTEGER NOT NULL DEFAULT 0,
+    not_installable TEXT NOT NULL DEFAULT '[]',
+    residual_json   TEXT NOT NULL DEFAULT '{}',
+    residual_class  TEXT NOT NULL DEFAULT '',
+    blocker         TEXT NOT NULL DEFAULT '',
+    asm_block       INTEGER NOT NULL DEFAULT 0,
+    tu_cluster      TEXT,
+    tu_members      INTEGER NOT NULL DEFAULT 0,
+    tu_ready        INTEGER NOT NULL DEFAULT 0,
+    next_lever      TEXT NOT NULL DEFAULT '',
+    source_kind     TEXT NOT NULL DEFAULT '',
+    trials          INTEGER NOT NULL DEFAULT 0,
+    cost_s          REAL NOT NULL DEFAULT 0,
+    ts              REAL NOT NULL,
+    PRIMARY KEY (wave, unit)
+);
+CREATE INDEX IF NOT EXISTS candidate_unit ON candidate(unit, ts DESC);
+CREATE INDEX IF NOT EXISTS candidate_wave_idx ON candidate(wave, installable);
+-- One row per search stage, not per compile: a full trial ledger already lives
+-- in permute_try; this keeps the factory's own decisions reviewable.
+CREATE TABLE IF NOT EXISTS candidate_try (
+    wave       TEXT NOT NULL,
+    unit       TEXT NOT NULL,
+    stage      TEXT NOT NULL,
+    strategy   TEXT NOT NULL DEFAULT '',
+    src_sha1   TEXT NOT NULL DEFAULT '',
+    built      INTEGER NOT NULL DEFAULT 0,
+    objective  TEXT NOT NULL DEFAULT '[]',
+    improved   INTEGER NOT NULL DEFAULT 0,
+    installable INTEGER NOT NULL DEFAULT 0,
+    cost_s     REAL NOT NULL DEFAULT 0,
+    verdict    TEXT NOT NULL DEFAULT '',
+    ts         REAL NOT NULL,
+    PRIMARY KEY (wave, unit, stage, strategy, src_sha1)
+);
+CREATE TABLE IF NOT EXISTS candidate_frontier (
+    wave            TEXT NOT NULL,
+    unit            TEXT NOT NULL,
+    best_path       TEXT,
+    objective       TEXT NOT NULL DEFAULT '[]',
+    installable     INTEGER NOT NULL DEFAULT 0,
+    residual_class  TEXT NOT NULL DEFAULT '',
+    blocker         TEXT NOT NULL DEFAULT '',
+    next_lever      TEXT NOT NULL DEFAULT '',
+    needs_new_fixer INTEGER NOT NULL DEFAULT 0,
+    tu_cluster      TEXT,
+    tu_members      INTEGER NOT NULL DEFAULT 0,
+    tu_ready        INTEGER NOT NULL DEFAULT 0,
+    note            TEXT NOT NULL DEFAULT '',
+    ts              REAL NOT NULL,
+    PRIMARY KEY (wave, unit)
+);
+CREATE TABLE IF NOT EXISTS candidate_wave (
+    wave       TEXT PRIMARY KEY,
+    started    REAL NOT NULL,
+    finished   REAL,
+    units      INTEGER NOT NULL DEFAULT 0,
+    exact      INTEGER NOT NULL DEFAULT 0,
+    installable INTEGER NOT NULL DEFAULT 0,
+    frontier   INTEGER NOT NULL DEFAULT 0,
+    compiles   INTEGER NOT NULL DEFAULT 0,
+    cpu_s      REAL NOT NULL DEFAULT 0,
+    params_json TEXT NOT NULL DEFAULT '{}'
+);
 """
 
 
@@ -215,6 +304,43 @@ def init(conn: sqlite3.Connection) -> None:
         conn.executescript(SCHEMA)
         conn.commit()
     _SCHEMA_READY.add(key)
+
+
+def ensure_schema(conn: sqlite3.Connection) -> None:
+    """Apply additions to an EXISTING database (the old init only builds a fresh one).
+
+    `init` deliberately skips executescript when any table exists, so a schema
+    added after the tree was built never reaches `scratch/data/project.db`.  The
+    candidate factory's tables are the first to need this; the test is the one
+    marker table, and the script is idempotent (`IF NOT EXISTS`).
+    """
+    names = ("candidate", "candidate_try", "candidate_frontier", "candidate_wave")
+    have = conn.execute(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN (?,?,?,?)",
+        names).fetchone()[0]
+    if have < len(names):
+        # A partially applied earlier schema can leave the old index name behind;
+        # SQLite shares the namespace between indexes and tables, so it has to go.
+        conn.execute("DROP INDEX IF EXISTS candidate_wave")
+        conn.executescript(SCHEMA)
+        conn.commit()
+    # Columns added after a table already exists.  `CREATE TABLE IF NOT EXISTS`
+    # never adds one, so a wave recorded before the column existed would keep
+    # failing the insert.  ALTER is kept here, next to the schema it mirrors.
+    added = {
+        "candidate": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
+                      "tu_ready": "INTEGER NOT NULL DEFAULT 0",
+                      "asm_block": "INTEGER NOT NULL DEFAULT 0"},
+        "candidate_frontier": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
+                               "tu_ready": "INTEGER NOT NULL DEFAULT 0"},
+    }
+    for table, cols in added.items():
+        present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for column, decl in cols.items():
+            if column not in present:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+    conn.commit()
+
 
 
 SYMBOL_RE = re.compile(
