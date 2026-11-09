@@ -313,7 +313,24 @@ def one_pass(a, index: int) -> dict:
     before = watermark()
     cmd = [PY, "tools/candidate_factory.py", "--wave", wave, "--limit", str(a.limit),
            "--workers", str(a.workers), "--budget-seconds", str(a.budget_seconds),
-           "--rounds", str(a.rounds), "--order", a.order]
+           "--rounds", str(a.rounds), "--order", a.order,
+           # The per-unit search knobs a pass needs to be steerable: the shape/spell
+           # budgets decide how hard one unit is worked, `--class`/`--status` scope the
+           # sweep, and `--shallow` is the cheap mode. Forwarding them means the supervisor
+           # can be asked for them instead of every caller re-learning the child's CLI.
+           "--shape-budget", str(a.shape_budget),
+           "--spell-budget", str(a.spell_budget),
+           "--jobs", str(a.jobs)]
+    if a.class_:
+        cmd += ["--class", a.class_]
+    if a.status_filter:
+        cmd += ["--status", a.status_filter]
+    if a.shallow:
+        cmd.append("--shallow")
+    if a.no_reopen:
+        cmd.append("--no-reopen")
+    if a.include_claimed:
+        cmd.append("--include-claimed")
     if resumed:
         cmd.append("--resume")
     if a.land:
@@ -377,6 +394,22 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--budget-seconds", type=float, default=60.0)
     ap.add_argument("--rounds", type=str, default="1")
+    # Per-unit search knobs, forwarded to candidate_factory. The supervisor used to hard-code
+    # the child's defaults, so a pass could not be told to work a unit harder (shape/spell
+    # budget, rounds) or to sweep one class/status.
+    ap.add_argument("--shape-budget", type=int, default=48)
+    ap.add_argument("--spell-budget", type=int, default=24)
+    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--class", dest="class_",
+                    choices=["ordinary-c", "asm-only", "psq", "needs-tu", "unknown"])
+    ap.add_argument("--status-filter", dest="status_filter",
+                    choices=["all", "asm", "needs-tu"], default=None,
+                    help="restrict the pass to one unit status (the bare --status prints state)")
+    ap.add_argument("--shallow", action="store_true")
+    ap.add_argument("--no-reopen", action="store_true",
+                    help="keep the freshness window even when new knowledge landed")
+    ap.add_argument("--include-claimed", action="store_true",
+                    help="allow the factory onto units a lane holds (default: never)")
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
     ap.add_argument("--interval", type=float, default=60.0)
