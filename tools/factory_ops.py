@@ -98,8 +98,12 @@ def heartbeat_status(log_tail: int = 0) -> dict:
         beat = con.execute(
             "SELECT ts, phase, pass, wave, pid, note FROM factory_heartbeat "
             "ORDER BY ts DESC LIMIT 1").fetchone()
+        # The reported queue is a notice log; a notice is only actionable while the unit
+        # is still open.  An orchestrator that chases a matched unit wastes a lane.
         pending = [dict(r) for r in con.execute(
-            "SELECT unit, wave, ts FROM factory_reported ORDER BY ts")]
+            "SELECT f.unit, f.wave, f.ts FROM factory_reported f JOIN unit u "
+            "  ON u.module||':'||u.name = f.unit WHERE u.status<>'matched' "
+            "ORDER BY f.ts")]
         open_units = con.execute(
             "SELECT COUNT(*) FROM unit WHERE status IN ('asm','needs-tu') "
             "AND text_size>0").fetchone()[0]
@@ -217,8 +221,12 @@ def audit(verify_installable: int = 0) -> dict:
             "SELECT wave, started, units FROM candidate_wave WHERE finished IS NULL "
             "ORDER BY started DESC")]
         now = time.time()
+        # The pass that is running RIGHT NOW is legitimately without an end; only a wave
+        # nobody is working is stuck (the supervisor names its current wave in its state).
+        live_wave = hb.get("current_pass", {}).get("wave") or hb.get("heartbeat", {}).get("wave")
         stuck = [r for r in unfinished
-                 if r["started"] and now - r["started"] > PASS_STALE_S]
+                 if r["started"] and now - r["started"] > PASS_STALE_S
+                 and r["wave"] != live_wave]
         if stuck:
             add("passes-finish", "warn",
                 f"{len(stuck)} wave(s) have no end; newest {stuck[0]['wave']} started "
@@ -332,11 +340,49 @@ def invalidate(unit: str | list[str] | None = None, blocker: str | None = None,
     """Mark candidate rows stale so the next pass re-searches them first.
 
     `topic='matched'` instead PRUNES frontier rows for units that are already matched:
-    the frontier is a work list, and a matched unit is not work.
+    the frontier is a work list, and a matched unit is not work.  `topic='waves'` closes
+    unfinished waves older than ten minutes (never the live one); with that topic `wave`
+    is a prefix, so `wave='auto_'` bounds the cleanup to the supervisor's own waves.
     """
     units = [unit] if isinstance(unit, str) else list(unit or [])
     con = connect()
     try:
+        if topic == "waves":
+            # A wave that was superseded before `--resume` existed will never run again.
+            # `finished` means "this wave will not run again", which is exactly true, so
+            # closing it is honest bookkeeping rather than a claim of completion.
+            live = ""
+            try:
+                import factory_loop as FL  # noqa: PLC0415
+                live = (json.loads(Path(FL.STATE).read_text()).get("current") or {}).get(
+                    "wave") or ""
+            except (OSError, ValueError, ImportError):
+                live = ""
+            # For this topic `wave` is a PREFIX: closing is administrative, so a caller
+            # must be able to bound it to the waves it owns (the loop's `auto_`).
+            prefix = (wave or "") + "%"
+            rows = [dict(r) for r in con.execute(
+                "SELECT wave, started, units FROM candidate_wave WHERE finished IS NULL "
+                "AND wave<>? AND wave LIKE ? AND started < ?",
+                (live, prefix, time.time() - 600))]
+            if not dry_run and rows:
+                for row in rows:
+                    merged = con.execute(
+                        "SELECT params_json FROM candidate_wave WHERE wave=?",
+                        (row["wave"],)).fetchone()[0]
+                    try:
+                        params = json.loads(merged or "{}")
+                    except ValueError:
+                        params = {}
+                    params["closed"] = "abandoned"
+                    con.execute(
+                        "UPDATE candidate_wave SET finished=?, params_json=? WHERE wave=?",
+                        (time.time(), json.dumps(params), row["wave"]))
+                con.commit()
+            return {"topic": "waves", "would_close": len(rows),
+                    "closed": 0 if dry_run else len(rows), "dry_run": dry_run,
+                    "waves": [r["wave"] for r in rows[:20]]}
+
         if topic == "matched":
             rows = [dict(r) for r in con.execute(
                 "SELECT f.wave, f.unit FROM candidate_frontier f JOIN unit u "

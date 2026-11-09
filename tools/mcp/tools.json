@@ -4487,11 +4487,12 @@
       "description": "Census class, e.g. ordinary-c or needs-tu."
      },
      "wave": {
-      "type": "string"
+      "type": "string",
+      "description": "Exact wave, or a PREFIX when topic='waves' (e.g. auto_)."
      },
      "topic": {
       "type": "string",
-      "description": "'matched' prunes the frontier; otherwise a label for the reason."
+      "description": "'matched' prunes frontier rows for matched units; 'waves' closes unfinished waves older than 10 min (wave acts as a prefix); otherwise a label for the reason."
      },
      "reason": {
       "type": "string"

@@ -274,6 +274,28 @@ def one_pass(a, index: int) -> dict:
         waited += 5.0
     stamp = time.strftime("%H%M%S")
     wave = f"{a.prefix}_{stamp}"
+    resumed = False
+    # A killed pass must CONTINUE, not be replaced.  The factory's own freshness window
+    # used to decide what a restarted supervisor did next, and the abandoned wave stayed
+    # `finished=NULL` forever (19 of them by the time this was measured).  If the newest
+    # pass under this prefix is unfinished and already wrote rows, resume it: selection
+    # takes only the units it has not written.
+    try:
+        con = _con()
+        try:
+            row = con.execute(
+                "SELECT w.wave, w.started, "
+                "  (SELECT COUNT(*) FROM candidate c WHERE c.wave=w.wave) AS rows "
+                "FROM candidate_wave w WHERE w.finished IS NULL AND w.wave LIKE ? "
+                "ORDER BY w.started DESC LIMIT 1", (a.prefix + "_%",)).fetchone()
+            # No age guard: the lock above proves no other supervisor is running, and a
+            # wave carrying rows under this prefix is by definition abandoned work.
+            if row and row["rows"]:
+                wave, resumed = row["wave"], True
+        finally:
+            con.close()
+    except sqlite3.Error:
+        pass
     started = time.time()
     # Record the CURRENT pass as it starts, so `--audit` measures code staleness against the
     # pass that is actually running (it compared against the last COMPLETED pass and reported
@@ -292,6 +314,8 @@ def one_pass(a, index: int) -> dict:
     cmd = [PY, "tools/candidate_factory.py", "--wave", wave, "--limit", str(a.limit),
            "--workers", str(a.workers), "--budget-seconds", str(a.budget_seconds),
            "--rounds", str(a.rounds), "--order", a.order]
+    if resumed:
+        cmd.append("--resume")
     if a.land:
         cmd.append("--land")
     # Run the pass as a child and poll it: a unit that becomes exact is reported the moment
