@@ -24683,5 +24683,23 @@
   "0",
   "-use_lmw_stmw",
   "off"
+ ],
+ "mbg1:fn_20_8600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_20_8600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
