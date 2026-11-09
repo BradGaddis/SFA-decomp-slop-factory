@@ -209,13 +209,19 @@ def main(argv: list[str]) -> int:
             `abs` uses the absolute target (correct for a pure reorder that keeps every
             instruction's address). `content` uses the register-folded instruction AT the
             target, which survives a one-word shift where the target moves by 4 but still
-            points at the same shape. The caller only falls back to `content` when the
-            exact-target scan finds no window, and the byte-equality gate still decides
-            whether the pairing was real.
+            points at the same shape. `loose` ignores the target entirely: in a reorder the
+            branch target is often an instruction that MOVED (main:fn_801DAABC's `bne` lands
+            on `mr r3,r29` in retail but on `mtctr r12` in the candidate, because the whole
+            call-argument setup moved across the branch). Both exact scans are tried first;
+            `loose` is a last resort, the words inside the window are written from retail, and
+            the byte-equality + canonical-.rela.text gate still decides whether the pairing
+            was real, so a wrong target pairing cannot install.
             """
             t = _branch_target(word, idx)
             if t is None or t % 4:
                 return None
+            if mode == "loose":
+                return (mode, None)
             j = t // 4
             if j < 0 or j >= len(ws):
                 return None
@@ -250,11 +256,16 @@ def main(argv: list[str]) -> int:
             win, pairs = _scan("content")
             content_used = win is not None
         if win is None:
+            win, pairs = _scan("loose")
+            content_used = win is not None
+        if win is None:
             print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a "
-                  f"register, displacement or pure-reorder difference. If the block around it "
-                  f"holds the same instructions in another order with different registers, "
-                  f"that is a MOVE+RENAME residual: this tool only recolours in place, so it "
-                  f"needs a combined move+rename pass or a source change.", file=sys.stderr)
+                  f"register, displacement or reorder difference in any of the abs/content/"
+                  f"loose windows. If the block around it is the same instructions in another "
+                  f"order, the pairing failed on a branch TARGET whose instruction also moved "
+                  f"(the loose scan ignores the target; a branch-key mismatch inside the "
+                  f"window is the remaining case) - otherwise this is a semantic residual and "
+                  f"the source must change.", file=sys.stderr)
             return 1
         lo, hi, cm, rm = win
         if content_used:

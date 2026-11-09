@@ -181,7 +181,20 @@ def _seed(con: sqlite3.Connection) -> int:
     return added
 
 
-def wall(unit: str) -> dict:
+def _best_seq(con, full: str) -> dict | None:
+    """The best body_measure row for the unit, with its recipe and ts.
+
+    `reuse_index.seq_exact` and `lane_brief` could disagree (93.86 vs 95.61) because they
+    came from different rows; report this one with its recipe so the disagreement is
+    inspectable instead of two bare numbers.
+    """
+    row = con.execute("SELECT seq_exact, compiler, flags, post, ts FROM body_measure "
+                      "WHERE unit=? ORDER BY size_equal DESC, seq_exact DESC, pct DESC "
+                      "LIMIT 1", (full,)).fetchone()
+    return dict(row) if row else None
+
+
+def wall(unit: str, seq_exact: float | None = None) -> dict:
     module, name = _split(unit)
     full = f"{module}:{name}"
     import reuse  # noqa: PLC0415
@@ -209,21 +222,34 @@ def wall(unit: str) -> dict:
             "SELECT lever, tool, evidence_unit, closed_units, mean_seq_gain, source FROM lever "
             "WHERE wall=? ORDER BY closed_units DESC, mean_seq_gain DESC LIMIT 8",
             (wall_name,))] if wall_name else []
+        for lev in levers:
+            # A lever whose measured mean gain is negative is a REGRESSION on the units it
+            # was measured on; presenting it as the next action sends a lane backwards.
+            lev["regression"] = bool(lev.get("mean_seq_gain") is not None
+                                     and lev["mean_seq_gain"] < 0)
+        levers.sort(key=lambda l: (l.get("regression"), -(l.get("closed_units") or 0),
+                                   -(l.get("mean_seq_gain") or 0)))
         known = reuse.WALL_FIXERS.get(wall_name or "", [])
         yield_rows = {r["fixer"]: r for r in reuse.fixer_yield()["fixers"]}
         for fixer in known:
             if not any(l["lever"] == fixer for l in levers):
                 y = yield_rows.get(fixer) or {}
+                gain = y.get("mean_seq_gain")
                 levers.append({"lever": fixer, "tool": None, "evidence_unit": None,
                                "closed_units": y.get("units_improved"),
-                               "mean_seq_gain": y.get("mean_seq_gain"),
+                               "mean_seq_gain": gain,
+                               "regression": bool(gain is not None and gain < 0),
                                "source": "wall map"})
+        levers.sort(key=lambda l: (bool(l.get("regression")),
+                                   -(l.get("closed_units") or 0),
+                                   -(l.get("mean_seq_gain") or 0)))
         findings = [dict(r) for r in con.execute(
             "SELECT klass, claim, evidence, confidence, wave FROM finding_unit "
             "WHERE (module=? AND unit=?) OR (module=? AND unit='' AND klass=?) "
             "ORDER BY (unit=?) DESC, ts DESC LIMIT 4",
             (module, name, module, (row["classes"] and "wall") or "wall",
              full))]
+        seq_measured = _best_seq(con, full)
     finally:
         con.close()
     advice = []
@@ -235,7 +261,7 @@ def wall(unit: str) -> dict:
     if row and row["next_action"]:
         advice.append(f"next action: {row['next_action']}")
     if levers:
-        top = [l for l in levers if l.get("closed_units")]
+        top = [l for l in levers if l.get("closed_units") and not l.get("regression")]
         if top:
             best = top[0]
             advice.append(f"measured lever: {best['lever']} improved {best['closed_units']} "
@@ -246,9 +272,12 @@ def wall(unit: str) -> dict:
                       "reg_split -> pool_sym (pool_sym refuses while .text differs)")
     return {"unit": full, "wall": wall_name,
             "classes": (row["classes"] if row else None),
-            "seq_exact": (row["seq_exact"] if row else None),
+            "seq_exact": (seq_exact if seq_exact is not None
+                          else (row["seq_exact"] if row else None)),
+            "seq_exact_source": ("caller" if seq_exact is not None else "reuse_index"),
             "stale": stale, "stale_reason": stale_reason,
             "index_built_at": index_ts,
+            "seq_exact_measured": seq_measured,
             "levers": levers, "findings": findings, "advice": advice}
 
 

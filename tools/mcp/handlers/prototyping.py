@@ -504,6 +504,13 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         label, path = item
         if path is None:
             return {"label": label, "built": False, "error": "source missing"}
+        try:
+            return _run_variant(label, path)
+        except Exception as exc:  # noqa: BLE001 - a bad variant is a row, not a lost row
+            return {"label": label, "built": False,
+                    "error": f"{type(exc).__name__}: {exc}"[-500:]}
+
+    def _run_variant(label, path):
         asm = _asm_report(path, name)
         bad_asm = bool(asm["asm_blocks"]) and not asm["asm_allowed"]
         rows = []
@@ -567,6 +574,10 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                      "cpp_mode": base_res.get("cpp_mode") or {},
                      "_words": base_res["words"], "_ok": base_res["ok"],
                      "_pct": base_res["pct"], "_dc": base_res["diff_count"]})
+    if base_res is not None and not base_res.get("built"):
+        flat.append({"label": base_label, "built": False,
+                     "error": (base_res.get("error") or "base variant did not compile")[-500:],
+                     "base": True})
     grid = vp[1:] if base_res and base_res.get("built") else vp
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 16))) as pool:
         for res in pool.map(run, grid):
@@ -660,7 +671,7 @@ def _callsites(rows: list[tuple[int, str]]) -> list[dict]:
 
 
 def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
-                   save_to: str = "") -> dict:
+                   save_to: str = "", include_source: bool = True) -> dict:
     """The best stored candidate BODY(S) for a unit - finish a near miss instead of re-lifting.
 
     `cand_store` saves every scored body under `w_cand_src` (content-addressed), but the only
@@ -729,6 +740,12 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
                "measured": ({k: measure[k] for k in
                              ("size_equal", "seq_exact", "folded_exact", "positional_pct")}
                             if measure else None)}
+        if not include_source:
+            # 20 variants x ~6 KB of text makes a 130 KB response a lane cannot read. The
+            # caller can ask for the metadata only and materialise what it needs with save_to.
+            row["src_sha1"] = row.pop("sha1", None)
+            row["src_chars"] = len(row.pop("src", "") or "")
+            row["source_omitted"] = True
         out.append(row)
         if save_to:
             # `save_to` accepts a directory OR a file. It only documented a directory, so a

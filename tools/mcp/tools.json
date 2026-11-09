@@ -2157,6 +2157,10 @@
      },
      "save_to": {
       "type": "string"
+     },
+     "include_source": {
+      "type": "boolean",
+      "description": "Include each body's full text (default true). Set false for a compact metadata-only list."
      }
     },
     "required": [
@@ -3691,6 +3695,10 @@
      "unit": {
       "type": "string",
       "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "seq_exact": {
+      "type": "number",
+      "description": "Optional: the seq_exact of the body you are actually working on; overrides the indexed value."
      }
     },
     "required": [

@@ -451,3 +451,25 @@ def check_flag_strings_are_split_into_tokens():
     out = measure_batch.measure("main:fn_80169B54", ["src/GF7E01/fn_80169B54.c"],
                                 compilers=["GC/2.6"], flagsets=[["-O4,p -sdata 0 -sdata2 0"]])
     assert out["built_count"] == 1, out.get("failures")
+
+
+def check_try_body_reports_a_variant_that_does_not_compile():
+    import handlers.prototyping as PT
+
+    out = PT.try_body("main:fn_80169B54", variants=[
+        {"label": "ok", "src": "src/GF7E01/fn_80169B54.c"},
+        {"label": "broken", "text": "void f(void) { this is not C }"}], jobs=1)
+    labels = [r.get("label") for r in out["results"]]
+    assert "broken" in labels, labels
+    broken = [r for r in out["results"] if r.get("label") == "broken"][0]
+    assert broken.get("built") is False and broken.get("error"), broken
+
+
+def check_wall_advisor_ranks_regressions_last_and_shows_the_measured_seq():
+    import lane_advise
+
+    out = lane_advise.wall("main:fn_801DAABC")
+    assert out.get("seq_exact_measured"), out
+    levers = out.get("levers") or []
+    flags = [bool(l.get("regression")) for l in levers]
+    assert flags == sorted(flags), levers

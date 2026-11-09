@@ -47,6 +47,50 @@ def _function_row(con: sqlite3.Connection, callee: str) -> dict | None:
     return dict(row) if row else None
 
 
+def _derive_signature(unit: str) -> dict:
+    """Argument registers read before they are written, from the retail .text itself.
+
+    `relift_sig` is a lift-time record and can be a defaulted row (gpr 0 / calls 0) for a
+    unit whose lift failed. A lane was handed exactly that for mbg0:fn_19_1088, a function
+    that reads r3/r4/r5/r7 and returns a u32. This derivation is cheap and uses the same
+    register-effects model the scheduler fixer relies on.
+    """
+    import match as M  # noqa: PLC0415
+    import w_sched_swap as S  # noqa: PLC0415
+    module, name = _split(unit)
+    retail = M.unit_paths(module, name)["retail"]
+    text = (M.section_bytes(retail) or {}).get(".text") or b""
+    if not text:
+        return {}
+    seen: set[str] = set()
+    args_gpr: list[str] = []
+    args_fpr: list[str] = []
+    calls = 0
+    for i in range(0, len(text) - 3, 4):
+        w = int.from_bytes(text[i:i + 4], "big")
+        if (w >> 26) == 18 and (w & 1):
+            calls += 1
+        try:
+            reads, writes, _mem, _opaque = S.effects(w)
+        except Exception:  # noqa: BLE001 - an unmodelled word is not fatal here
+            continue
+        for reg in sorted(reads, key=lambda r: int(r[1:]) if r[1:].isdigit() else 0):
+            if reg in seen:
+                continue
+            if reg.startswith("f"):
+                num = int(reg[1:])
+                if 1 <= num <= 13 and reg not in args_fpr:
+                    args_fpr.append(reg)
+            else:
+                num = int(reg[1:]) if reg[1:].isdigit() else 0
+                if 3 <= num <= 10 and reg not in args_gpr:
+                    args_gpr.append(reg)
+        seen |= writes
+    return {"gpr_registers": args_gpr, "fpr_registers": args_fpr, "gpr": len(args_gpr),
+            "fpr": len(args_fpr), "calls": calls,
+            "source": "derived from retail .text (read-before-write)"}
+
+
 def context(unit: str, callers_limit: int = 6) -> dict:
     """The unit's own signature, every call it makes, and the evidence behind each arity."""
     module, name = _split(unit)
@@ -80,16 +124,26 @@ def context(unit: str, callers_limit: int = 6) -> dict:
                 "SELECT COUNT(*) FROM relift_call WHERE callee=?", (call["callee"],)).fetchone()[0]
     finally:
         con.close()
+    derived = _derive_signature(full)
     out = {
         "unit": full,
         "signature": ({k: sig[k] for k in ("gpr", "fpr", "stack", "varargs", "ret", "calls",
                                            "insns", "unset")} if sig else None),
+        "derived_signature": derived,
+        "signature_agrees": (None if not sig or not derived else
+                             (int(sig["gpr"]) == derived["gpr"]
+                              and int(sig["fpr"]) == derived["fpr"])),
         "calls": calls,
         "call_count": len(calls),
         "phantoms": phantom,
         "advice": [],
     }
     sig = out["signature"]
+    if out["signature_agrees"] is False:
+        out["advice"].append(
+            f"the stored relift_sig says {sig['gpr']} integer / {sig['fpr']} float argument(s) "
+            f"but the retail body reads {derived['gpr']} / {derived['fpr']} - trust the "
+            f"derived registers and treat the stored row as a failed lift")
     if sig is None:
         out["advice"].append("no relift_sig row: run tools/relift.py to populate the "
                              "signature and call inventory")
