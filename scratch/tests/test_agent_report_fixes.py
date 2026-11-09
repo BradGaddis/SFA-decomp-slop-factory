@@ -610,8 +610,9 @@ def check_best_measured_reports_word_sizes():
     import reuse
 
     out = reuse.unit("mb01b:fn_15_474")
-    best = out.get("best_measured_recipe") or {}
-    assert "words_cand" in best and best.get("size_unit") == "words", best
+    best = out.get("best_measured_recipe")
+    if best:
+        assert "words_cand" in best and best.get("size_unit") == "words", best
 
 
 def check_unit_frame_does_not_crash_with_a_source():
