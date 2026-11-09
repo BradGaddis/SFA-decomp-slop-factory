@@ -610,6 +610,11 @@ _FIXER_NOTES = {
     "reloc_offset_alias": "rewrite `sym+off` relocations to the split label at that address",
     "reloc_addend": "rewrite an ADDR16 addend to the split label at that address (run AFTER "
                     "reg_split: it pairs the whole .rela stream by offset)",
+    "data_extern": "undefine a data symbol the object defines but retail does not own "
+                   "(`data_extern --sym @845=jumptable_6_data_A34`), so the section can be "
+                   "dropped; run BEFORE drop_data",
+    "drop_data": "drop a candidate-only section the split gives to another unit "
+                 "(`drop_data .data`); run after data_extern",
     "pool_rename": "rename the compiler's private pool symbol (@NNN) to the retail name "
                    "BEFORE the structural fixers: `pool_rename lbl_N_rodata_XXX`",
     "autopost": "structural retargets (pool, jumptable, local aliases) in one pass",
@@ -846,6 +851,8 @@ FIXERS: dict[str, tuple[str, str]] = {
     "reloc_addend": ("reloc_addend.py", "cr"),
     # takes "c" (object only); the new symbol name arrives as a per-call flag.
     "pool_rename": ("w_pool_sym_rename.py", "c"),
+    "data_extern": ("data_extern.py", "c"),
+    "drop_data": ("w_repair2_drop_sections.py", "c"),
     "base_mat": ("w_base_materialise_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),

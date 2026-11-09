@@ -1158,7 +1158,7 @@ def _find_decls(symbol: str) -> list[str]:
 
 def region_diff(unit: str, source: str, offset: int, compiler: str | None = None,
                 flags: list[str] | None = None, post: str = "", window: int = 8,
-                diagnose: int = -1) -> dict:
+                diagnose: int = -1, lane: str | None = None) -> dict:
     """Side-by-side listings around one offset - zoom into a residual without re-reading files."""
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     import insn_diff as ID  # noqa: PLC0415

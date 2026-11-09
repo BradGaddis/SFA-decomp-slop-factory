@@ -1399,3 +1399,20 @@ def check_lane_brief_flags_a_placeholder_recipe():
     recipe = out.get("recipe") or {}
     assert recipe.get("placeholder") is True, recipe
     assert "PLACEHOLDER" in (recipe.get("source") or ""), recipe
+
+
+def check_data_packaging_fixers_are_registered():
+    import handlers.protofast as PF
+
+    assert "data_extern" in PF.FIXERS and "drop_data" in PF.FIXERS, sorted(PF.FIXERS)
+    cmd = PF._post_command("m2", "fn_6_6918",
+                           ["data_extern --sym @845=jumptable_6_data_A34", "drop_data .data"])
+    assert "data_extern.py" in cmd and "w_repair2_drop_sections.py" in cmd, cmd
+
+
+def check_region_diff_accepts_a_lane():
+    import handlers.prototyping as PT
+
+    out = PT.region_diff("m2:fn_6_6918", "scratch/work/w_big12/m2_vS.c", 3464,
+                         compiler="GC/1.3.2", window=4, diagnose=0, lane="test")
+    assert out.get("built") is True, out

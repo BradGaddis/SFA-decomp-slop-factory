@@ -1466,11 +1466,8 @@
       "type": "string"
      },
      "offset": {
-      "type": [
-       "integer",
-       "string"
-      ],
-      "description": "Byte offset into .text (a word index is offset*4); '0x70' is accepted."
+      "type": "integer",
+      "description": "Byte offset into .text (a word index is offset*4)."
      },
      "compiler": {
       "type": "string"
@@ -1490,6 +1487,10 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "lane": {
+      "type": "string",
+      "description": "Lane id (renews the lease / returns notices)."
      }
     },
     "required": [
