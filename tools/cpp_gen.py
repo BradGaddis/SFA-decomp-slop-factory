@@ -416,6 +416,7 @@ def _coerce_void_to_pointer(text: str, name: str, params: list[str]) -> str:
     """
     if not any("*" in p for p in params):
         return text
+    pvars = _pointer_vars(text)
     spans = []
     for m in re.finditer(r"\b" + re.escape(name) + r"\s*\(", text):
         i, depth, start = m.end(), 1, m.end()
@@ -437,7 +438,7 @@ def _coerce_void_to_pointer(text: str, name: str, params: list[str]) -> str:
             continue
         fixed = list(args)
         for idx, (arg, want) in enumerate(zip(args, params)):
-            if "*" in want and _arg_type(arg) == "void *":
+            if "*" in want and _arg_type(arg, pvars) == "void *":
                 fixed[idx] = "(%s)(%s)" % (want, arg.strip())
         if fixed != args:
             text = text[:start] + ",".join(fixed) + text[end:]
@@ -480,7 +481,7 @@ def _call_args(text: str, name: str) -> list[list[str]]:
     return out
 
 
-def _arg_type(expr: str) -> str:
+def _arg_type(expr: str, pvars: dict[str, str] | None = None) -> str:
     """The C type a call argument should be declared with.
 
     A `*` anywhere is not a pointer: `M2C_FIELD(x, s32 *, 0xC) + 0x70` is an INT
@@ -490,6 +491,10 @@ def _arg_type(expr: str) -> str:
     expr = expr.strip()
     if not expr:
         return "M2C_UNK"
+    if pvars and re.fullmatch(r"[A-Za-z_]\w*", expr):
+        decl = pvars.get(expr) or ""
+        if "*" in decl:
+            return "void *"
     if expr.startswith("&") or expr.startswith('"') or re.match(r"lbl_", expr):
         return "void *"
     if expr.startswith("M2C_FIELD("):
