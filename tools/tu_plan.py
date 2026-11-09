@@ -205,13 +205,30 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--name")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--foreign", action="store_true")
+    # The module docstring advertised --score but argparse never accepted it; a lane
+    # followed the doc and got "unrecognized arguments". Accept both spellings of the member
+    # list (`a,b` and `a b`) because the brief showed the comma form.
+    ap.add_argument("--score", action="store_true")
+    ap.add_argument("--units")
+    ap.add_argument("--source")
+    ap.add_argument("--compiler")
+    ap.add_argument("--flags", action="append")
     a = ap.parse_args(argv)
-    if a.cluster:
+    def _units(raw):
+        return [x for token in (raw or []) for x in token.split(",") if x]
+
+    if a.score:
+        units = _units(a.units.split(",") if a.units else a.join)
+        if not units or not a.source or not a.compiler:
+            ap.error("--score needs --units a,b --source FILE --compiler VER")
+        flags = [t for group in (a.flags or []) for t in group.split()]
+        out = score(units, a.source, a.compiler, flags)
+    elif a.cluster:
         out = cluster(a.cluster)
     elif a.verify:
         out = verify(a.verify)
     elif a.join:
-        out = join(a.join, a.name, a.write, a.foreign)
+        out = join(_units(a.join), a.name, a.write, a.foreign)
     else:
         out = plan(a.limit, a.module)
     print(json.dumps(out, indent=1, default=str))

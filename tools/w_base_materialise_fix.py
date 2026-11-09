@@ -422,10 +422,43 @@ def main(argv: list[str]) -> int:
         if acc:
             indexed_sites.append({"r": i, "rd": rd, "rb": ra, "K": K, "acc": acc})
 
+    def satisfied(cw: list[int], site: dict) -> bool:
+        """True when the candidate already materialises this base.
+
+        A site is only a defect while the candidate FOLDS it. A lane hit a refusal on an
+        object that already had `addi r6,r31,732` at 0x23D4 with the same consumers retail
+        has; the tool searched for a folded cluster, found none, and refused the whole unit.
+        Skip a site the candidate already matches.
+        """
+        K, cons, rb = site["K"], site["cons"], site["rb"]
+        for c, w in enumerate(cw):
+            if (w >> 26) != 14:
+                continue
+            rd, ra = (w >> 21) & 31, (w >> 16) & 31
+            if rd in (0, 1) or ra != rb or disp_of(w) != K:
+                continue
+            got = []
+            for j in range(c + 1, min(len(cw), c + 80)):
+                wj = cw[j]
+                u = ud(wj)
+                if u is None:
+                    break
+                if (wj >> 26) != 14 and ((wj >> 16) & 31) == rd:
+                    got.append(((wj >> 26), disp_of(wj)))
+                if rd in u[1] and (wj >> 26) != 14:
+                    break
+            if len(got) >= len(cons) and got[:len(cons)] == cons[:len(got)]:
+                return True
+        return False
+
     # ---- 2. match each site to a candidate folded cluster -----------------
     plans: list[dict] = []
     used: set[int] = set()
+    skipped_satisfied = 0
     for s in sites:
+        if satisfied(cw, s):
+            skipped_satisfied += 1
+            continue
         K, cons = s["K"], s["cons"]
         op0, d0 = cons[0]
         best = None

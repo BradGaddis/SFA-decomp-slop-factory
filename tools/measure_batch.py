@@ -63,7 +63,11 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
     made.sort(key=lambda r: (0 if r.get("installable") else 1,
                              0 if r.get("size", {}).get("delta") == 0 else 1,
                              -(r.get("seq_exact") or -1)))
-    return {"unit": unit, "cells": len(rows), "built": len(made),
+    # `cells`/`built` used to be COUNTS while the rows lived under `ranked`, so a caller that
+    # read the tool's own words as lists got `TypeError: 'int' object is not iterable`.
+    # Counts are named *_count; `cells` and `rows` are the per-cell lists.
+    return {"unit": unit, "cell_count": len(rows), "built_count": len(made),
+            "cells": rows, "rows": rows,
             "installable": [r for r in made if r.get("installable")],
             "ranked": made, "failures": [r for r in rows if not r.get("built")],
             "cache_hits": sum(1 for r in rows if r.get("cached")),

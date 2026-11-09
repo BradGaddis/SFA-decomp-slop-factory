@@ -124,11 +124,28 @@ def check_measure_batch_hits_the_cache_and_reports_the_verdict():
 
     out = measure_batch.measure("main:fn_80169B54", ["src/GF7E01/fn_80169B54.c"],
                                 compilers=["GC/2.6"], flagsets=[["-O4,p"]])
-    assert out["cells"] == 1 and out["built"] == 1, out
+    assert out["cell_count"] == 1 and out["built_count"] == 1, out
+    assert isinstance(out["cells"], list) and isinstance(out["rows"], list), out
     assert out["ranked"][0]["installable"] is True, out["ranked"][0]
     again = measure_batch.measure("main:fn_80169B54", ["src/GF7E01/fn_80169B54.c"],
                                   compilers=["GC/2.6"], flagsets=[["-O4,p"]])
     assert again["cache_hits"] == 1, again
+
+
+def check_tu_plan_cli_accepts_commas_and_score():
+    import contextlib
+    import io
+
+    import tu_plan
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = tu_plan.main(["--join", "main:fn_80169B54,m2:fn_6_190"])
+    assert rc == 0
+    out = json.loads(buf.getvalue())
+    assert out["units"] == ["main:fn_80169B54", "m2:fn_6_190"], out
+    # The two units are in different modules, so the join itself must refuse.
+    assert out["ok"] is False and out["rc"] != 0, out
 
 
 def check_lane_brief_returns_the_starting_position():
