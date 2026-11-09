@@ -201,11 +201,16 @@ def _float(value, default: float | None = 0.0):
 
 
 def _flags(value):
-    if value is None or value == "":
-        return None
-    if isinstance(value, str):
-        return value.split()
-    return list(value)
+    """One normalizer, shared with cpp_gen (tools/buildflags.py).
+
+    The old version split a string on spaces and passed a list straight through, so a
+    stored JSON string or the character list an earlier writer produced reached mwcc as
+    `-p` / `["-O4,p"]`.  That is a usage error, not a score, and it hid four C++
+    installables for a while.
+    """
+    import buildflags  # noqa: PLC0415
+    out = buildflags.normalize(value)
+    return out or None
 
 
 def objective(row: dict) -> tuple:
@@ -263,11 +268,23 @@ def _write(wave: str, module: str, name: str, text: str, suffix: str) -> Path:
 
 
 def _stored_sources(unit: str) -> list[dict]:
-    """Every body the tree already holds for this unit, best-positional first."""
+    """Every body the tree already holds for this unit, best-positional first.
+
+    `seen` was missing here while the atlas/prior-wave block already used it: the
+    NameError was swallowed by the surrounding `except`, so the factory NEVER acquired
+    the best body from its own previous waves or from the atlas - the exact memory the
+    comment above that block promises.
+    """
     out: list[dict] = []
+    seen: set[str] = set()
     try:
         for row in cand_store.get(unit, min_pct=0):
-            out.append({"text": row.get("src") or "",
+            text = row.get("src") or ""
+            digest = _sha(text)
+            if not text or digest in seen:
+                continue
+            seen.add(digest)
+            out.append({"text": text,
                         "suffix": row.get("suffix") or ".c",
                         "kind": "stored",
                         "compiler": row.get("compiler") or None,
@@ -318,10 +335,37 @@ def _stored_sources(unit: str) -> list[dict]:
                     if not pth.is_file():
                         continue
                     txt = pth.read_text(errors="replace")
-                    if _sha(txt) in seen:
+                    digest = _sha(txt)
+                    if digest in seen:
                         continue
+                    seen.add(digest)
                     out.append({"text": txt, "suffix": pth.suffix or ".c", "kind": kind,
                                 "compiler": None, "flags": None, "score": r[1] or 0.0})
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - acquisition continues with the other sources
+            pass
+    # The generators' own ledgers: a C++ or m2c body that lost by one tuple dimension
+    # is still a better starting point than the lift, and `cpp_try`/`lift_try` keep it.
+    for table in ("cpp_try", "lift_try"):
+        try:
+            con = db.connect()
+            try:
+                for r in con.execute(
+                        f"SELECT path, seq_exact, compiler, flags FROM {table} "
+                        f"WHERE unit=? AND built=1 ORDER BY size_equal DESC, seq_exact DESC "
+                        f"LIMIT 2", (unit,)):
+                    pth = Path(r[0] or "")
+                    if not pth.is_file():
+                        continue
+                    txt = pth.read_text(errors="replace")
+                    digest = _sha(txt)
+                    if digest in seen:
+                        continue
+                    seen.add(digest)
+                    out.append({"text": txt, "suffix": pth.suffix or ".c", "kind": table,
+                                "compiler": r[2] or None, "flags": r[3] or None,
+                                "score": r[1] or 0.0})
             finally:
                 con.close()
         except Exception:  # noqa: BLE001 - acquisition continues with the other sources
@@ -733,23 +777,35 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if _is_exact(best):
                 break
 
-    # 0.7 C++ generation.  A unit that dispatches through a real vtable (two loads:
-    #     lwz r12,0(obj); lwz r12,off(r12)) cannot be expressed in C at all - C has no
-    #     representation of a virtual call.  The project's 417 matched .cp units prove
-    #     the shape that does match, and cpp_gen writes it: class with the slots at the
-    #     offsets retail uses, calls rewritten to obj->vK(), the definition kept
-    #     extern "C" so the symbol stays plain, and a compile-and-patch loop for the
-    #     C-only idioms a C++ parse rejects.  Bounded to units with that evidence.
-    if deep and best and not _is_exact(best) and (best.get("seq_exact") or 0) < 97 \
-            and time.time() < deadline:
+    # 0.7 C++ generation.  Two different cases need it, and they need different modes:
+    #     * a real vtable dispatch (two loads) cannot be expressed in C at all, so the
+    #       `virtual`/`virtual_layout` forms are the lever;
+    #     * an extab unit whose best body is still `.c`, or a unit with mangled
+    #       references, needs the `extern_c` language mode.
+    #     `needs_cpp` is deliberately NOT "any r3-relative field access": that matched
+    #     most functions and spent the C++ matrix on 447 units when only 66 have a
+    #     recovered vtable (2,853 cells, 6 installable).
+    if deep and best and not _is_exact(best) and time.time() < deadline:
         try:
             import cpp_gen as CG  # noqa: PLC0415
             prof = CG.profile(unit)
         except Exception:  # noqa: BLE001 - no profile is not a failure
             prof = {}
-        if prof.get("two_load") and prof.get("vtable_calls"):
+        two_load = bool(prof.get("two_load") and prof.get("vtable_calls"))
+        mangled = bool(prof.get("mangled"))
+        extab = bool((prof.get("extab") or {}).get("present"))
+        best_suffix = Path(best.get("src") or "").suffix.lower()
+        wants_cpp = two_load or mangled or (extab and best_suffix != ".cp")
+        if wants_cpp:
+            modes = []
+            if two_load:
+                modes += ["virtual", "virtual_layout"]
+            if mangled or (extab and best_suffix != ".cp"):
+                modes += ["extern_c"]
+            if not modes:
+                modes = ["extern_c"]
             try:
-                out = CG.matrix(unit, modes=["virtual", "virtual_layout"], wave=wave,
+                out = CG.matrix(unit, modes=modes, wave=wave,
                                 compiler=best.get("compiler"),
                                 flags=_flags(best.get("flags")), record=True,
                                 # The ladder has a per-unit deadline; the batch does not.
@@ -773,74 +829,6 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     source_kind = f"cpp:{row.get('mode')}"
                 _note("cpp", f"cpp:{row.get('mode')}", row, improved, digest,
                       cost=row.get("cost_s"))
-                if _is_exact(best):
-                    break
-
-    # 0b. C++ BODIES. The factory was C-only: a unit whose retail object dispatches through a
-    #     vtable, owns .extab, or carries mangled references cannot be closed by rewriting a C
-    #     body, because the language itself changes the code. `cpp_gen.matrix` generates and
-    #     repairs the extern_c / virtual / virtual_layout forms; each is measured through the
-    #     same install path and ranked like any other candidate. Cheap to gate: profiling is
-    #     ~15 ms, and a pure-C unit is skipped without compiling anything.
-    if deep and best and not _is_exact(best) and time.time() < deadline:
-        try:
-            import cpp_gen as CG  # noqa: PLC0415
-            prof = CG.profile(unit)
-        except Exception:  # noqa: BLE001 - profiling must never stop a search
-            prof = {}
-        wants_cpp = bool(
-            prof.get("needs_cpp")
-            or (prof.get("extab") or {}).get("present")
-            or prof.get("mangled")
-            or prof.get("two_load"))
-        if wants_cpp:
-            modes = ["extern_c", "virtual"]
-            if prof.get("this_fields"):
-                modes.append("virtual_layout")
-            retail_extab = bool((prof.get("extab") or {}).get("present"))
-            base_flags = _flags(best.get("flags")) or []
-            # A C++ body is installable only under the RIGHT exceptions setting: when retail
-            # owns .extab the body must KEEP it, and when it does not the compile must not
-            # create it (measured on m4, lane53). Try both when the profile is silent.
-            flag_variants = [base_flags]
-            stripped = [f for f in base_flags if "-Cpp_exceptions" not in f and f != "on"]
-            if not retail_extab:
-                for want in (["-Cpp_exceptions", "off"],):
-                    if want != base_flags:
-                        flag_variants.append([f for f in stripped
-                                              if f not in ("-Cpp_exceptions", "off")] + want)
-            elif ["-Cpp_exceptions", "on"] != base_flags:
-                flag_variants.append([f for f in base_flags if f != "off"] + ["-Cpp_exceptions",
-                                                                             "on"])
-            matrix_rows = []
-            for vflags in flag_variants:
-                try:
-                    matrix = CG.matrix(unit, modes=modes, wave=wave, repair=True, record=True,
-                                       compiler=best.get("compiler") or None, flags=vflags)
-                except Exception as exc:  # noqa: BLE001 - a failed matrix is data
-                    matrix = {"error": f"{type(exc).__name__}: {exc}"}
-                    ledger.append({"stage": "cxx", "strategy": "matrix:error", "built": False,
-                                   "objective": [], "improved": False, "installable": False,
-                                   "verdict": matrix["error"][:300], "cost_s": 0.0,
-                                   "src_sha1": ""})
-                matrix_rows.extend(matrix.get("rows") or [])
-                if any(r.get("seq_exact") == 100 for r in (matrix.get("rows") or [])):
-                    break
-            for row in matrix_rows:
-                src = row.get("path")
-                if not src:
-                    continue
-                try:
-                    cand = _timed_measure(src, row.get("compiler") or best.get("compiler"),
-                                          _flags(row.get("flags")) or best.get("flags"))
-                except Exception:  # noqa: BLE001
-                    continue
-                improved = _better(cand, best)
-                if improved:
-                    best = cand
-                    source_kind = f"cxx:{row.get('mode')}"
-                _note("cxx", f"cpp_gen:{row.get('mode')}", cand, improved,
-                      cand.get("src_sha1") or "")
                 if _is_exact(best):
                     break
 

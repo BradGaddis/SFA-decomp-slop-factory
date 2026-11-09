@@ -4,8 +4,9 @@
 WHAT IT DOES
 ------------
 For every open unit it runs `cand_search.run_unit` (acquire -> compile repair ->
-re-lift variants -> recipe grid -> repeated source-shape rounds -> gated fixers ->
-residual classification), then persists one best row:
+m2c reconstruction matrix -> C++ generation for vtable/extab/mangled units -> recipe
+grid -> repeated source-shape rounds -> gated fixers -> residual classification), then
+persists one best row:
 
   * `candidate`           the body, recipe, progress tuple and next lever;
   * `candidate_try`       one row per search stage (not per compile);
@@ -734,9 +735,20 @@ def report(wave: str) -> dict:
         tu_complete = [r[0] for r in con.execute(
             "SELECT DISTINCT tu_cluster FROM candidate WHERE wave=? AND tu_members>0 "
             "AND tu_ready>=tu_members", (wave,))]
+        cpp_suffix = [dict(r) for r in con.execute(
+            "SELECT suffix, COUNT(*) n, COALESCE(SUM(installable),0) installable "
+            "FROM candidate WHERE wave=? GROUP BY 1 ORDER BY 2 DESC", (wave,))]
+        cpp_classes = con.execute(
+            "SELECT COUNT(DISTINCT class) FROM class_evidence").fetchone()[0]
+        cpp_units = con.execute(
+            "SELECT COUNT(DISTINCT unit) FROM class_evidence").fetchone()[0]
+        cpp_stage = [r for r in stages if r["stage"] in ("cpp", "cxx")]
         return {"wave": dict(row) if row else None,
                 "improved": improved,
                 "units": dict(rows) if rows else {},
+                "cpp": {"suffixes": cpp_suffix, "stage": cpp_stage,
+                        "classes_recovered": cpp_classes,
+                        "units_with_a_class": cpp_units},
                 "tuple_buckets": buckets, "stage_yield": stages,
                 "blockers": blockers, "residual_classes": classes,
                 "next_levers": levers, "new_fixer_gaps": gaps,

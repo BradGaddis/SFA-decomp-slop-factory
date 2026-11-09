@@ -283,6 +283,44 @@ def audit(verify_installable: int = 0) -> dict:
         else:
             add("stage-cost", "ok", f"{total_try - (zero_cost or 0)}/{total_try} stage rows costed")
 
+        # One C++ stage: two implementations existed (`cpp` and `cxx`) and both compiled
+        # the same bodies.  Only the newest waves matter - historical rows are history.
+        recent = [r[0] for r in con.execute(
+            "SELECT wave FROM candidate_wave ORDER BY started DESC LIMIT 3")]
+        stages = {r[0] for r in con.execute(
+            "SELECT DISTINCT stage FROM candidate_try WHERE stage IN ('cpp','cxx') "
+            "AND wave IN (%s)" % ",".join("?" * len(recent)), recent)} if recent else set()
+        if {"cpp", "cxx"} <= stages:
+            add("cpp-single-stage", "warn",
+                "the newest waves ran BOTH cpp and cxx stages; the two compile the same "
+                "bodies",
+                "keep `cpp` (the gated one) and remove `cxx` from cand_search")
+        else:
+            add("cpp-single-stage", "ok", "one C++ stage in the recent waves")
+
+        cpp_rows = con.execute(
+            "SELECT COALESCE(SUM(trials),0), COALESCE(SUM(improved),0) FROM ("
+            "  SELECT COUNT(*) trials, SUM(improved) improved FROM candidate_try "
+            "  WHERE stage IN ('cpp','cxx') AND wave IN (%s) GROUP BY wave)"
+            % ",".join("?" * len(recent)), recent).fetchone() if recent else (0, 0)
+        if cpp_rows[0] > 300 and not cpp_rows[1]:
+            add("cpp-yield", "warn",
+                f"the C++ stage spent {cpp_rows[0]} trials in the newest waves with 0 "
+                f"improvements",
+                "tighten the gate to two_load/mangled/extab (see cand_search 0.7)")
+        elif cpp_rows[0]:
+            add("cpp-yield", "ok",
+                f"C++ stage: {cpp_rows[0]} trials, {cpp_rows[1]} improved")
+        else:
+            add("cpp-yield", "info", "no C++ trials in the newest waves")
+
+        cp = con.execute(
+            "SELECT COUNT(*), COALESCE(SUM(installable),0) FROM candidate WHERE suffix='.cp'"
+        ).fetchone()
+        add("cpp-bodies", "info" if cp[0] else "ok",
+            f"{cp[0]} C++ candidate bodies stored ({cp[1]} installable)",
+            "cpp_matrix on the unit" if cp[0] else "")
+
         bad_path = [dict(r) for r in con.execute(
             "SELECT wave, unit, path FROM candidate WHERE path IS NOT NULL AND path <> '' "
             "AND path NOT LIKE 'scratch/%' LIMIT 5")]

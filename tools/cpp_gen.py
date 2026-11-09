@@ -238,19 +238,9 @@ def _sha(text: str) -> str:
 
 
 def _normalize_flags(flags) -> list[str]:
-    """Accept a list, a shell string, or the character list an older row stored."""
-    import shlex  # noqa: PLC0415
-    if flags is None:
-        return []
-    if isinstance(flags, str):
-        return shlex.split(flags)
-    items = [str(f) for f in flags]
-    if items and all(len(i) <= 1 for i in items):
-        return shlex.split("".join(items))
-    # A single element with spaces is one shell string ("-O4,p -opt nocse").
-    if len(items) == 1 and any(c.isspace() for c in items[0]):
-        return shlex.split(items[0])
-    return items
+    """One normalizer, shared with cand_search (see tools/buildflags.py)."""
+    import buildflags  # noqa: PLC0415
+    return buildflags.normalize(flags)
 
 
 def _rel(path) -> str:
@@ -1118,6 +1108,18 @@ def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
                     "flags": flags, "cost_s": round(time.time() - t0, 2)})
         row["verdict"] = _verdict(row)
         rows.append(row)
+        if row.get("built") and row.get("path"):
+            # The factory forgets a variant that loses by one tuple dimension unless it
+            # is stored: `acquire` reads cand_store, not cpp_try.  Saving here is what
+            # lets the next wave start from the best C++ body instead of the lift.
+            try:
+                import cand_store  # noqa: PLC0415
+                cand_store.save(full, ROOT / row["path"], row.get("compiler") or "",
+                                _normalize_flags(row.get("flags")),
+                                pct=float(row.get("seq_exact") or 0.0),
+                                suffix=Path(row["path"]).suffix or ".cp")
+            except Exception:  # noqa: BLE001 - persistence must not stop a search
+                pass
     rows.sort(key=_rank, reverse=True)
     best = rows[0] if rows else None
     if best and best.get("built"):
