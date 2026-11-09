@@ -726,6 +726,9 @@ _FIXER_NOTES = {
                 "gate on the register-masked multiset, branch condition multiset and "
                 "per-symbol relocation pairing before adopting retail's word order and "
                 "canonical .rela.text; idempotent",
+    "stwbrx_expand": "expand MWCC's fused `stwbrx rS,0,rB` back into retail's four-op byte "
+                     "swap + plain `stw`, using retail's own scratch register (spliced, relocs "
+                     "and symbol sizes shifted; gated on the register-masked multiset)",
     "reg_subobj": "materialise a register-relative interior base retail builds as "
                   "`addi rD,rA,K` (and a second `addi rD,rD,J` chain), rewrite the folded "
                   "`(K+d)(rA)` consumers to `d(rD)`, and adopt retail's callee-save range "
@@ -777,7 +780,7 @@ def list_fixers() -> dict:
 
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
-                 "induction_defuse", "sched_swap", "mul2"],
+                 "induction_defuse", "stwbrx_expand", "sched_swap", "mul2"],
     "missing-word": ["ins_word", "insdel_word", "dup_const_split", "addr_unfold", "stack_subobj",
                      "base_mat", "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
@@ -893,6 +896,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     # the new base lands in a register the candidate never saved. It existed as a script and
     # was missing from this registry, so post_chain refused the name every lane tried.
     "reg_subobj": ("w_reg_subobj_fix.py", "cr"),
+    # Lane9 built this for the 0x9C accessor family: MWCC fuses a swap that feeds a store
+    # into one stwbrx; retail kept the four ops plus a plain stw. Narrow and gated on the
+    # register-masked multiset; run it before the branch/register steps.
+    "stwbrx_expand": ("w_stwbrx_expand.py", "cr"),
     # `--allow-reorder` by default: the fixer still proves the final .text and canonical
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
@@ -919,7 +926,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "induction_defuse",
+                   "induction_defuse", "stwbrx_expand",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
