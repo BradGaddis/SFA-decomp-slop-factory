@@ -962,6 +962,18 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
     known = known_keys()
     for path in files:
         units = per_file.get(path.name, [])
+        if not units:
+            # `file_units(provenance, ...)` maps units to a manifest by what the SUBMISSION
+            # recorded. When provenance is missing it returns nothing, and every wave was
+            # filed with installed=0 despite verdict "installed". Fall back to the manifest's
+            # own rows.
+            try:
+                data = json.loads(path.read_text())
+                rows_here = data if isinstance(data, list) else (data.get("units") or [])
+                units = [canonical_unit_key(e.get("unit"), e.get("module"))
+                         for e in rows_here if isinstance(e, dict)]
+            except (OSError, ValueError):
+                units = []
         hit = [u for u in units if u in ok_units]
         # File a submission by what actually happened to *its* units, not by the batch verdict.
         # A drain is chunked, so one bad unit in the last chunk used to send every manifest -
