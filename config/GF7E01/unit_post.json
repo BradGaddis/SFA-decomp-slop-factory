@@ -725,5 +725,7 @@
  "m4:fn_8_513BC": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_513BC.o build/GF7E01/m4/obj/fn_8_513BC.o",
  "fn_8_513BC": "$python tools/w_reg_split_alias.py build/GF7E01/m4/src/fn_8_513BC.o build/GF7E01/m4/obj/fn_8_513BC.o",
  "main:fn_8015EA1C": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8015EA1C.o build/GF7E01/obj/fn_8015EA1C.o",
- "fn_8015EA1C": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8015EA1C.o build/GF7E01/obj/fn_8015EA1C.o"
+ "fn_8015EA1C": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8015EA1C.o build/GF7E01/obj/fn_8015EA1C.o",
+ "main:auto_fn_8003AEB0_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_8003AEB0_text.o build/GF7E01/obj/auto_fn_8003AEB0_text.o",
+ "auto_fn_8003AEB0_text": "$python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_8003AEB0_text.o build/GF7E01/obj/auto_fn_8003AEB0_text.o"
 }
