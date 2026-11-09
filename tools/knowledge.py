@@ -118,7 +118,11 @@ def screen(unit: str, module: str = "main") -> dict:
         if len(parts) < 2:
             continue
         mnem = parts[1].split()[0].strip(".") if parts[1].split() else ""
-        if mnem.startswith("ps_") or mnem in ("psq_l", "psq_st", "psq_lu", "psq_stu"):
+        # Only paired-single ARITHMETIC/MERGE is a wall: MWCC emits none of it from C.
+        # `psq_l`/`psq_st` are quantised loads/stores and MWCC emits them for the FPR
+        # save/restore prologue of ordinary scalar C (measured on m9:fn_12_F560, which
+        # `unit_brief` wrongly marked blocked and hid from the frontier).
+        if mnem.startswith("ps_"):
             matched.add("paired-single")
         elif mnem in ("mtspr", "mtmsr", "mtsrr0", "mtsrr1", "rfi", "mtcrf", "mtsprg"):
             matched.add("asm-body")

@@ -596,19 +596,30 @@ def _callsites(rows: list[tuple[int, str]]) -> list[dict]:
         if not m:
             continue
         args = {}
+        address = {}
         for k in range(max(0, idx - 14), idx):
             va2, ins2 = rows[k]
-            mm = re.match(r"(mr|li|lis|addi|lfs|lfd|stw|lbz|lwz)\s+(f?r\d+)", ins2)
+            mm = re.match(r"(\w+)\s+(f?r\d+)", ins2)
             if not mm:
                 continue
-            reg = mm.group(2)
+            mnem, reg = mm.group(1), mm.group(2)
             num = int(re.sub(r"\D", "", reg))
-            if reg.startswith("f"):
-                if 1 <= num <= 13:
-                    args[reg] = ins2  # keep the last text that writes each FP arg reg
-            elif 3 <= num <= 10 and not reg.startswith("f"):
-                args[reg] = ins2
-        out.append({"address": f"0x{va:08X}", "target": m.group(1), "arg_writes": args})
+            is_arg = (1 <= num <= 13) if reg.startswith("f") else (3 <= num <= 10)
+            if not is_arg:
+                continue
+            # A store whose SOURCE is the argument register reads it; it does not set it.
+            # Counting `stw r5, 0x30(r1)` as an argument write invented parameters that do
+            # not exist (m9:fn_12_C5E0, fn_800D2EF8).
+            if mnem in ("stw", "sth", "stb", "stfs", "stfd", "stwu", "stm"):
+                continue
+            # `lis r5, sym@ha` materialises the base for a later load into the real argument;
+            # it is not an argument value (fn_80110358 takes one argument, not two).
+            if mnem == "lis":
+                address[reg] = ins2
+                continue
+            args[reg] = ins2
+        out.append({"address": f"0x{va:08X}", "target": m.group(1), "arg_writes": args,
+                    "address_regs": address})
     return out
 
 

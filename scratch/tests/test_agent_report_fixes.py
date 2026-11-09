@@ -323,3 +323,30 @@ def check_body_sweep_rejects_an_invalid_opt_suboption():
         assert "noreadonly" in str(exc), exc
         return
     raise AssertionError("an unknown -opt suboption was not rejected before compiling")
+
+
+def check_paired_single_needs_arithmetic_not_save_restore():
+    """`psq_l/psq_st` are FPR save/restore, emitted from ordinary scalar C."""
+    import knowledge
+
+    out = knowledge.screen("fn_12_F560", "m9")
+    kinds = [k for k, _why in out["blocked"]]
+    assert "paired-single" not in kinds, out["blocked"]
+
+
+def check_callee_signature_counts_only_real_arguments():
+    import handlers.prototyping as PT
+
+    out = PT.callee_signature("m9:fn_12_C5E0", target="fn_80110358")
+    site = out["targets"][0]["callsites"][0]
+    assert set(site["arg_writes"]) == {"r3"}, site
+    assert "r5" in site.get("address_regs", {}), site
+
+
+def check_unit_build_flags_flags_a_placeholder_recipe():
+    import handlers.units as U
+
+    out = U.unit_build_flags("m9:fn_12_C5E0")
+    assert out.get("placeholder_recipe") is True, out
+    assert out.get("would_use") is None, out
+    assert out.get("sibling_recipe"), out

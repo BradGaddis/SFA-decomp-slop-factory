@@ -243,11 +243,42 @@ def unit_build_flags(unit: str) -> dict:
             comp, fl = _L.resolve_recipe(module, name, None, None)
             _, _, posts = _L._conf()
             post = posts.get(f"{module}:{name}") or posts.get(name) or ""
+            placeholder = any(fl[i] == "-opt" and i + 1 < len(fl) and fl[i + 1] == "off"
+                              for i in range(len(fl)))
+            sibling = None
+            if placeholder:
+                # `-opt off` is a placeholder recipe for an unreconstructed asm unit: nothing
+                # can ever match it (m9:fn_12_C5E0 compiles to 1090 words under it instead of
+                # 926). Offer the module's real recipe instead of a dead end.
+                try:
+                    _, flags_map = _L._conf()[0], _L._conf()[1]
+                    picks: dict[str, int] = {}
+                    for key, value in (flags_map or {}).items():
+                        if not key.startswith(f"{module}:") and key not in {
+                                u for u in ()}:
+                            continue
+                        toks = json.loads(value) if isinstance(value, str) else list(value or [])
+                        if any(toks[i] == "-opt" and i + 1 < len(toks) and toks[i + 1] == "off"
+                               for i in range(len(toks))):
+                            continue
+                        stem = tuple(toks)
+                        picks[stem] = picks.get(stem, 0) + 1
+                    if picks:
+                        best = max(picks, key=picks.get)
+                        sibling = {"flags": list(best), "used_by": picks[best]}
+                except Exception:  # noqa: BLE001 - the suggestion is optional
+                    sibling = None
             return {"unit": name, "module": module, "found": False, "installed": False,
-                    "reason": "no compile rule yet (unit not installed); the build will use "
-                              "the registered recipe",
+                    "reason": ("no compile rule yet (unit not installed); the registered "
+                               "recipe is a PLACEHOLDER (-opt off) and cannot match"
+                               if placeholder else
+                               "no compile rule yet (unit not installed); the build will use "
+                               "the registered recipe"),
+                    "placeholder_recipe": bool(placeholder),
                     "compiler": comp, "flags": fl, "post": post,
-                    "would_use": {"compiler": comp, "flags": fl, "post": post}}
+                    "would_use": None if placeholder else
+                                 {"compiler": comp, "flags": fl, "post": post},
+                    **({"sibling_recipe": sibling} if sibling else {})}
         except Exception:  # noqa: BLE001 - the ninja answer is the primary one
             return {"unit": name, "module": module, "found": False,
                     "reason": "no compile rule: the unit has no source"}
