@@ -486,6 +486,17 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
     for i, trial in enumerate(trials or []):
         label = str(trial.get("label") or f"trial{i}")
         text = trial.get("text")
+        if text is None and trial.get("src"):
+            # A trial with {"label","src"} was silently IGNORED: `text` stayed None, the edit
+            # branch used the BASE body, and the row was labelled with the trial's name while
+            # measuring something else (lane67 measured the stored candidate at seq 68.33 and
+            # believed it was its own file). Read the file instead.
+            try:
+                text = paths.input_path(str(trial["src"])).read_text(errors="replace")
+            except Exception as exc:  # noqa: BLE001 - one bad trial is data
+                errors.append({"label": label,
+                               "error": f"src unreadable: {type(exc).__name__}: {exc}"[:300]})
+                continue
         if text is None:
             if not base_text:
                 errors.append({"label": label, "error": "no base body to edit"})

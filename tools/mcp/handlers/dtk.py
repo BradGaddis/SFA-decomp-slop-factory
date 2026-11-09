@@ -476,6 +476,14 @@ def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
     # ["elf","disasm",obj] failed with "Required positional arguments not provided: out"
     # (lane56, lane51). Supply a scratch out and return the text, so reading a disassembly is
     # one call instead of two.
+    # `dtk elf disasm <obj> <dir>` is documented as valid, but the binary tries to CREATE the
+    # directory as a file: "Failed to create file ... Is a directory" (lane67). Append the
+    # object's stem when the caller passed an existing directory.
+    if path[:2] == ("elf", "disasm") and len(argv) >= 4:
+        last = Path(argv[-1])
+        resolved_last = last if last.is_absolute() else paths.ROOT / last
+        if resolved_last.is_dir():
+            argv = [*argv[:-1], str(resolved_last / f"{Path(argv[2]).stem}.s")]
     one_shot: Path | None = None
     if path[:2] == ("elf", "disasm"):
         positional = [a for a in argv[2:] if not a.startswith("-")]
