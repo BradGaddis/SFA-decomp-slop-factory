@@ -890,6 +890,11 @@
   "-opt",
   "nopeephole"
  ],
+ "__init_cpp_exceptions": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "__init_user": [
   "-O4,p"
  ],
@@ -20692,6 +20697,11 @@
   "-opt",
   "nopeephole"
  ],
+ "main:__init_cpp_exceptions": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:__init_user": [
   "-O4,p"
  ],
@@ -27295,15 +27305,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:__init_cpp_exceptions": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "__init_cpp_exceptions": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
