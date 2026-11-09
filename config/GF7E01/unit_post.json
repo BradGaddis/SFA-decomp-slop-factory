@@ -848,5 +848,7 @@
  "m4:fn_8_37B8C": "$python tools/w_ins_word_fix.py build/GF7E01/m4/src/fn_8_37B8C.o build/GF7E01/m4/obj/fn_8_37B8C.o --max-ins 3",
  "fn_8_37B8C": "$python tools/w_ins_word_fix.py build/GF7E01/m4/src/fn_8_37B8C.o build/GF7E01/m4/obj/fn_8_37B8C.o --max-ins 3",
  "main:fn_801DE8D0": "$python tools/post_step.py --object build/GF7E01/src/fn_801DE8D0.o --name branch_split -- $python tools/w_branch_split_fix.py build/GF7E01/src/fn_801DE8D0.o build/GF7E01/obj/fn_801DE8D0.o && $python tools/post_step.py --object build/GF7E01/src/fn_801DE8D0.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE8D0.o build/GF7E01/obj/fn_801DE8D0.o",
- "fn_801DE8D0": "$python tools/post_step.py --object build/GF7E01/src/fn_801DE8D0.o --name branch_split -- $python tools/w_branch_split_fix.py build/GF7E01/src/fn_801DE8D0.o build/GF7E01/obj/fn_801DE8D0.o && $python tools/post_step.py --object build/GF7E01/src/fn_801DE8D0.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE8D0.o build/GF7E01/obj/fn_801DE8D0.o"
+ "fn_801DE8D0": "$python tools/post_step.py --object build/GF7E01/src/fn_801DE8D0.o --name branch_split -- $python tools/w_branch_split_fix.py build/GF7E01/src/fn_801DE8D0.o build/GF7E01/obj/fn_801DE8D0.o && $python tools/post_step.py --object build/GF7E01/src/fn_801DE8D0.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE8D0.o build/GF7E01/obj/fn_801DE8D0.o",
+ "main:fn_801FBB0C": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801FBB0C.o build/GF7E01/obj/fn_801FBB0C.o",
+ "fn_801FBB0C": "$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801FBB0C.o build/GF7E01/obj/fn_801FBB0C.o"
 }
