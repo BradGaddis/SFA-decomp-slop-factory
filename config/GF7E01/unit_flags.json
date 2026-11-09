@@ -27068,5 +27068,9 @@
  "main:auto_fn_800E74B0_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80016ED0_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
