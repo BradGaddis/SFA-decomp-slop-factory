@@ -741,3 +741,14 @@ def check_data_peek_reads_a_module_symbol():
     out = PT.data_peek(symbol="lbl_12_rodata_D60")
     assert out.get("module") == "m9", out
     assert out.get("values"), out
+
+
+def check_post_chain_accepts_a_fixer_flag():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("mb05:fn_17_94C0", "scratch/work/w_mid4/fn_17_94C0.c",
+                        ["stw_addr --pre-colour", "reg_split"],
+                        compiler="GC/1.3.2",
+                        flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
+    assert out.get("after_ok") is True, out.get("post_log")
+    assert "--pre-colour" in (out.get("command") or ""), out.get("command")

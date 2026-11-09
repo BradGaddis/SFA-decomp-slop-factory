@@ -859,18 +859,24 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
     retail = f"{ret}/{name}.o"
     parts = []
     for fix in fixes:
-        script, takes, *extra = FIXERS[fix]
+        # A fixer may need its own flag (`stw_addr --pre-colour`). Accept "name --flag" as one
+        # entry: the MCP surface otherwise could not request it at all.
+        tokens = fix.split()
+        name, fix_flags = tokens[0], tokens[1:]
+        script, takes, *extra = FIXERS[name]
         if not (paths.TOOLS / script).is_file():
-            raise ValueError(f"fixer {fix} is missing {script}")
+            raise ValueError(f"fixer {name} is missing {script}")
         cmd = f"$python tools/{script} {obj}" + (f" {retail}" if takes == "cr" else "")
         if extra:
             cmd += " " + " ".join(extra[0])
+        if fix_flags:
+            cmd += " " + " ".join(fix_flags)
         # A fixer that is simply not applicable exits non-zero with "no ... differs". With a
         # plain `&&` that aborted every later fixer (slot_perm sits before reg_split in
         # canonical order), so a unit whose only residual was a register home never reached
         # the fixer that closes it. post_step skips the no-change case and still stops on a
         # partial edit.
-        parts.append(f'$python tools/post_step.py --object {obj} --name {fix} -- {cmd}')
+        parts.append(f'$python tools/post_step.py --object {obj} --name {name} -- {cmd}')
     return " && ".join(parts)
 
 
@@ -887,7 +893,7 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
-    unknown = [f for f in fixes if f not in FIXERS]
+    unknown = [f for f in fixes if not f or f.split()[0] not in FIXERS]
     if unknown:
         raise ValueError(f"unknown fixer(s): {unknown}; known: {sorted(FIXERS)}")
     if order not in ("canonical", "explicit"):
@@ -896,11 +902,15 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
         # Some fixer sequences are order-sensitive in ways canonical order cannot express
         # (a retarget that only succeeds after the register bijection). Explicit keeps the
         # caller's order and reports it; canonical remains the default.
-        ordered = [f for f in fixes if f in FIXERS]
+        ordered = list(fixes)
         moved = False
     else:
-        ordered = [f for f in CANONICAL_ORDER if f in fixes]
-        moved = ordered != [f for f in fixes if f in CANONICAL_ORDER]
+        # Preserve any per-fixer flags: map base name -> the entry the caller wrote.
+        by_name: dict[str, str] = {}
+        for f in fixes:
+            by_name.setdefault(f.split()[0], f)
+        ordered = [by_name[name] for name in CANONICAL_ORDER if name in by_name]
+        moved = ordered != fixes
     command = _post_command(module, name, ordered)
     if renames:
         # A private-symbol deadlock: reg_split cannot retarget a symbol the object does not
@@ -1886,7 +1896,8 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
 
 def auto_close(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
-               verify_image: bool = True, diagnose: int = 0) -> dict:
+               verify_image: bool = True, diagnose: int = 0,
+               renames: dict[str, str] | None = None) -> dict:
     """One advisory pass: stored body -> probe -> planned fixers -> sections -> image proof.
 
     Returns a manifest-ready entry when the chain verifies, or the exact residual and planned
@@ -1922,7 +1933,7 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     post = plan.get("command") or ""
     if post:
         chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags,
-                           diagnose=diagnose)
+                           diagnose=diagnose, renames=renames)
         post = chain.get("command") or post
     sections = U_sections(unit, body_src, compiler, flags, post)
     verified = bool(sections.get("ok"))
