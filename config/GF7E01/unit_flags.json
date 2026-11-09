@@ -989,6 +989,9 @@
  "auto_03_80057C54_text": [
   "-O4,p"
  ],
+ "auto_03_80067DF4_text": [
+  "-O4,p"
+ ],
  "auto_03_8006F160_text": [
   "-O4,p"
  ],
@@ -996,6 +999,9 @@
   "-O4,p"
  ],
  "auto_03_80072A0C_text": [
+  "-O4,p"
+ ],
+ "auto_03_80074800_text": [
   "-O4,p"
  ],
  "auto_03_80078B64_text": [
@@ -12144,6 +12150,13 @@
   "-i",
   "include"
  ],
+ "fn_801CBFF0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_801CC8D0": [
   "-O2,p",
   "-opt",
@@ -12602,6 +12615,9 @@
   "-O4,p"
  ],
  "fn_801EE440": [
+  "-O4,p"
+ ],
+ "fn_801EE4FC": [
   "-O4,p"
  ],
  "fn_801F1760": [
@@ -20423,6 +20439,12 @@
  "main:auto_03_80057C54_text": [
   "-O4,p"
  ],
+ "main:auto_03_80067DF4_text": [
+  "-O4,p"
+ ],
+ "main:auto_03_80074800_text": [
+  "-O4,p"
+ ],
  "main:auto_03_8007E714_text": [
   "-O4,p"
  ],
@@ -22728,6 +22750,13 @@
  "main:fn_801CABCC": [
   "-O4,p"
  ],
+ "main:fn_801CBFF0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "main:fn_801CC8D0": [
   "-O2,p",
   "-opt",
@@ -23068,6 +23097,9 @@
   "-O4,p"
  ],
  "main:fn_801EE440": [
+  "-O4,p"
+ ],
+ "main:fn_801EE4FC": [
   "-O4,p"
  ],
  "main:fn_801F1760": [
@@ -26724,37 +26756,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_03_80067DF4_text": [
-  "-O4,p"
- ],
- "auto_03_80067DF4_text": [
-  "-O4,p"
- ],
- "main:auto_03_80074800_text": [
-  "-O4,p"
- ],
- "auto_03_80074800_text": [
-  "-O4,p"
- ],
- "main:fn_801CBFF0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_801CBFF0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "main:fn_801EE4FC": [
-  "-O4,p"
- ],
- "fn_801EE4FC": [
-  "-O4,p"
  ]
 }
