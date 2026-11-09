@@ -25,11 +25,15 @@ def check_success_line_names_all_four():
     old_nobits = M.nobits_symbols
     old_dt = unit_sections._defined_text
     try:
+        # A hardcoded /tmp path is a fixture that leaks between runs: a stale /tmp/probe.o
+        # from an earlier session made this success-line check measure a real object and
+        # fail on its undefined references. Use a path that cannot exist.
+        obj = str(Path(tempfile.mkdtemp(prefix="verdict-")) / "probe.o")
         lanes.prepare_candidate = lambda unit, src, comp, flags, post="": {
-            "built": True, "obj": "/tmp/probe.o",
+            "built": True, "obj": obj,
             "score": {"ok": True, "pct": 100.0, "reloc_equal": True,
                       "sections": {}, "extra_sections": []}}
-        M.unit_paths = lambda module, unit: {"retail": "/tmp/probe_retail.o"}
+        M.unit_paths = lambda module, unit: {"retail": str(Path(obj).with_name("retail.o"))}
         M.section_map = lambda p: {}
         M.nobits_symbols = lambda p: {}
         unit_sections._defined_text = lambda p: []

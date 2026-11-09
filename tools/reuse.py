@@ -169,7 +169,7 @@ def build(limit: int = 0) -> dict:
         if limit:
             units = units[:limit]
         best: dict[str, dict] = {}
-        for row in con.execute("SELECT unit, pct, size_equal, seq_exact, classes, ts "
+        for row in con.execute("SELECT unit, sha1, pct, size_equal, seq_exact, classes, ts "
                                "FROM body_measure ORDER BY size_equal DESC, seq_exact DESC, "
                                "pct DESC"):
             best.setdefault(row["unit"], dict(row))
@@ -225,6 +225,14 @@ def build(limit: int = 0) -> dict:
                 classes_obj = {}
             action = _next_action(r["status"], partner, bool(sib.get("redundant")), b,
                                   classes_obj, bool(cands.get(key)))
+            if b.get("size_equal") and not classes_obj:
+                # A sequence-exact stored body is only a *close* if it is C. Eleven "exact"
+                # bodies in this tree were asm transcriptions nobody had flagged, and the
+                # frontier sent lanes at them. Check the body that produced the measurement.
+                asm = _asm_body(con, key, b.get("sha1"))
+                if asm:
+                    action = ("asm transcription: sequence-exact but not installable; "
+                              "needs a real C body (asm_scan)")
             rows.append((
                 key, r["module"], r["name"], r["status"], r["text_size"],
                 findings.get(key, 0), walls.get((r["module"], r["name"])),
@@ -254,6 +262,20 @@ def build(limit: int = 0) -> dict:
     finally:
         con.close()
     return summary
+
+
+def _asm_body(con: sqlite3.Connection, key: str, sha1: str | None) -> bool:
+    if not sha1:
+        return False
+    row = con.execute("SELECT src FROM w_cand_src WHERE unit=? AND sha1=?",
+                      (key, sha1)).fetchone()
+    if not row or not row["src"]:
+        return False
+    try:
+        import faithful  # noqa: PLC0415
+        return bool(faithful.find_asm_positions(row["src"]))
+    except Exception:  # noqa: BLE001 - the asm gate is advisory in the index
+        return False
 
 
 def _next_action(status: str, partner: str | None, has_sib: bool, best: dict,
@@ -702,17 +724,20 @@ def demand(limit: int = 30) -> dict:
                  "units_improved": (yield_rows.get(f) or {}).get("units_improved"),
                  "closed_recipes": (yield_rows.get(f) or {}).get("closed_recipes_using_it")}
                 for f in fixes]
+        # `tool_audit.norm_sha256` is per path, so grouping it never finds a duplicate.
+        # `tool_func_dup` is the table that already recorded the shared-function groups.
         dup = []
-        for r in con.execute("SELECT norm_sha256, COUNT(*) AS n, GROUP_CONCAT(path, ' ') AS paths "
-                             "FROM tool_audit GROUP BY norm_sha256 HAVING n > 1 "
-                             "ORDER BY n DESC LIMIT 10"):
-            dup.append({"n": r["n"], "paths": (r["paths"] or "").split()[:6]})
+        try:
+            for r in con.execute("SELECT func_name, n_files, files FROM tool_func_dup "
+                                 "ORDER BY n_files DESC LIMIT 10"):
+                dup.append({"function": r["func_name"], "copies": r["n_files"],
+                            "files": (r["files"] or "")[:200]})
+        except sqlite3.OperationalError:
+            dup = []
         total_tools = con.execute("SELECT COUNT(*) FROM tool").fetchone()[0]
         files = len(list((ROOT / "tools").glob("*.py")))
         return {"walls": walls, "duplicate_tool_groups": dup,
-                "duplicate_group_count": con.execute(
-                    "SELECT COUNT(*) FROM (SELECT norm_sha256 FROM tool_audit "
-                    "GROUP BY norm_sha256 HAVING COUNT(*)>1)").fetchone()[0],
+                "duplicate_group_count": len(dup),
                 "tool_rows": total_tools, "tool_files": files}
     finally:
         con.close()
