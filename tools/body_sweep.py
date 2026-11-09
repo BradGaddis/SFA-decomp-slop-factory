@@ -331,7 +331,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--json", action="store_true")
-    a = ap.parse_args(argv)
+    from argvutil import parse  # --flags -O4,p
+    a = parse(ap, argv)
     r = sweep(a.unit, a.src, a.dir, a.compilers or None, a.flags, a.post,
               a.floor, a.top, a.jobs)
     if a.json:

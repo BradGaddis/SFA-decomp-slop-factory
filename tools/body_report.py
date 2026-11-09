@@ -189,7 +189,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--compiler")
     ap.add_argument("--flags", default="")
     ap.add_argument("--post", default="")
-    a = ap.parse_args(argv)
+    from argvutil import parse  # --flags -O4,p
+    a = parse(ap, argv)
     flags = a.flags.split() if a.flags else None
     r = report(a.unit, a.src, a.compiler, flags, a.post)
     print(json.dumps(r, indent=1))

@@ -32,7 +32,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("source")
     ap.add_argument("--compiler", default="GC/1.3")
     ap.add_argument("--flags", default="-O4,p")
-    a = ap.parse_args(argv)
+    from argvutil import parse  # dash values: --flags -O4,p
+    a = parse(ap, argv)
     src = Path(a.source)
     out = src.with_suffix(".o")
     cmd = [str(WIBO), str(COMPILERS / a.compiler / "mwcceppc.exe"), *BASE,

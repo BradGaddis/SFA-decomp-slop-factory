@@ -478,16 +478,7 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it.
-    if post:
-        # Expand EVERY segment of a bare chain ("cmp_zero && reg_split"). The old single-name
-        # check left the chain alone, _wrap_chain then wrapped each bare name as a shell
-        # command, and step 0 died with `cmp_zero: No such file or directory`.
-        try:
-            import register_recipe as _RR  # noqa: PLC0415
-            post = _RR.expand_chain(post, f"{module}:{name}") or post
-        except Exception:  # noqa: BLE001
-            pass
-    post = _wrap_chain(post, module, name)
+    post = _normalise_post(post, module, name)
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"built": False, "compiler": out.get("compiler"),
@@ -567,6 +558,25 @@ def _lane_notices(lane: str) -> list:
         return []
 
 
+def _normalise_post(post: str, module: str, name: str) -> str:
+    """Expand bare fixer names in EVERY `&&` segment, then wrap each step.
+
+    Three call sites grew three different rules: unit_score expanded a chain, unit_sections
+    expanded only a single bare name, and post_chain expanded a list. A lane that called
+    unit_sections with "fuse_split && sym_size_fix" (the registry's own spelling) had step0
+    run as `fuse_split` and died with ENOENT while the identical chain proved through
+    post_chain. One rule, one place.
+    """
+    if not post:
+        return post
+    try:
+        import register_recipe as _RR  # noqa: PLC0415
+        post = _RR.expand_chain(post, f"{module}:{name}") or post
+    except Exception:  # noqa: BLE001 - an unknown string is left alone
+        pass
+    return _wrap_chain(post, module, name)
+
+
 def _wrap_chain(post: str, module: str, name: str) -> str:
     """Wrap every step of a raw `&&` chain in post_step.py, as post_chain does.
 
@@ -623,15 +633,8 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
         pass
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
-    # fixer name and expand it.
-    if post and " " not in post and "/" not in post:
-        try:
-            import handlers.protofast as _PF  # noqa: PLC0415
-            if post in _PF.FIXERS:
-                post = _PF._post_command(module, name, [post])
-        except Exception:  # noqa: BLE001
-            pass
-    post = _wrap_chain(post, module, name)
+    # fixer name and expand it - including each segment of an `&&` chain.
+    post = _normalise_post(post, module, name)
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"unit": name, "module": module, "built": False,
