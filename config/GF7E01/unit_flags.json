@@ -25686,5 +25686,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m2:fn_6_153D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
+ ],
+ "fn_6_153D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
  ]
 }
