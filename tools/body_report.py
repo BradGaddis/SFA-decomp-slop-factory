@@ -170,6 +170,13 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
     m = metrics(obj, retail)
     score = out.get("score") or {}
     return {"unit": unit, "built": True, "_obj": str(obj), "_retail": str(retail),
+            # The post that produced THIS object, so a caller can name it instead of guessing
+            # from the metrics (the MCP handler used to read a field that was never here and
+            # reported "none (raw body)" for a body whose post had run).
+            "post_requested": post or "",
+            "post_command": out.get("post_command") or "",
+            "post_ran": out.get("post") or [],
+            "post_ok": out.get("post_ok", True),
             **m,
             "positional_pct": score.get("pct"),
             "reloc_equal": score.get("reloc_equal")}
