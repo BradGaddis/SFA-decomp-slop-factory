@@ -174,17 +174,18 @@ def class_hint(unit: str, live: bool = False) -> dict:
     except Exception:  # noqa: BLE001
         full = unit
     con = connect()
+    vtable: list[dict] = []
     try:
         rows = [dict(r) for r in con.execute(
             "SELECT class, methods, n_refs, source FROM class_evidence WHERE unit=? "
             "ORDER BY n_refs DESC", (full,))]
     except Exception:  # noqa: BLE001 - the table may not exist yet
         rows = []
-    finally:
-        con.close()
     if not rows and live:
+        con.close()
         return class_hint_live(unit)
     if not rows:
+        con.close()
         return {"class": None, "refs": {}, "source": "none",
                 "why": "no stored class evidence for this unit (run recover_names)"}
     def middleware(name: str) -> bool:
@@ -195,7 +196,16 @@ def class_hint(unit: str, live: bool = False) -> dict:
         methods = json.loads(best["methods"])
     except (TypeError, ValueError):
         methods = []
+    try:
+        vtable = [dict(r) for r in con.execute(
+            "SELECT slot, address, unit FROM class_vtable WHERE class=? ORDER BY slot",
+            (best["class"],))]
+    except Exception:  # noqa: BLE001 - the table may not exist yet
+        vtable = []
+    finally:
+        con.close()
     return {"class": best["class"], "methods": methods, "source": best["source"],
+            "vtable": vtable, "slot_count": len(vtable),
             "refs": {r["class"]: json.loads(r["methods"] or "[]") for r in rows},
             "why": f"{best['n_refs']} named C++ method(s) of {best['class']} are "
                    f"referenced by this unit's object",
@@ -410,9 +420,13 @@ def rewrite_virtual_calls(text: str, class_name: str = "CUnit") -> tuple[str, di
     return text, decls
 
 
-def class_text(decls: dict, name: str = "CUnit") -> str:
-    """A class whose virtual order puts each call at the offset retail uses."""
-    top = max(decls) if decls else -1
+def class_text(decls: dict, name: str = "CUnit", slot_count: int = 0) -> str:
+    """A class whose virtual order puts each call at the offset retail uses.
+
+    `slot_count` comes from the recovered vtable: declaring the class's real number of
+    slots keeps every later offset right even when this unit only calls one of them.
+    """
+    top = max([max(decls) if decls else -1, int(slot_count) - 1])
     lines = [f"class {name} {{", "public:"]
     for slot in range(top + 1):
         d = decls.get(slot)
@@ -928,7 +942,8 @@ def repair_cpp(text: str, unit: str, compiler: str, flags: list[str],
     return text, max_rounds, log or "repair did not converge"
 
 
-def body(unit: str, base_text: str, mode: str, class_name: str | None = None) -> dict:
+def body(unit: str, base_text: str, mode: str, class_name: str | None = None,
+         slot_count: int = 0) -> dict:
     """One generated body for `mode`.  Returns the text and what was rewritten."""
     name = class_name or "CUnit"
     info = {"unit": unit, "mode": mode, "vtables": 0, "fields": 0,
@@ -941,7 +956,7 @@ def body(unit: str, base_text: str, mode: str, class_name: str | None = None) ->
     info["vtables"] = len(decls)
     parts = []
     if decls:
-        parts.append(class_text(decls, name))
+        parts.append(class_text(decls, name, slot_count=slot_count))
     if mode == "virtual_layout":
         obj = _source_object(text)
         if obj:
@@ -1052,7 +1067,8 @@ def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
     rows = []
     started = time.time()
     for mode in wanted:
-        info = body(full, base_text, mode["name"], class_name=hint.get("class"))
+        info = body(full, base_text, mode["name"], class_name=hint.get("class"),
+                    slot_count=hint.get("slot_count") or 0)
         text = info.pop("text", "")
         path = out_dir / f"{name}.{mode['name']}.cp"
         path.write_text(text)

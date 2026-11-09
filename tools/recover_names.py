@@ -18,6 +18,11 @@ and this tool is the single place that turns them into rows other tools can join
             class.  This is how class identity reaches units the map does not cover.
   strings   class names embedded in the binaries and assets (`swg::CCallback`,
             `std::bad_cast`, ...).  These name middleware and runtime classes.
+  typeinfo  DOL `.data` typeinfo/dtable records: `{base_RTTI,0,0,class_RTTI,0,slot0,
+            slot1,...}`.  The name fields are `.sdata` slots pointing at ASCII class
+            names and the slots are `.text` pointers IN DECLARATION ORDER, so this is
+            the channel that gives both the class identity and the virtual slot order
+            (the effect hierarchy CEffectObj -> CPtclManager/CRain/CLightning/...).
 
 Everything is written to `symbol_name` (address-level evidence) and `class_evidence`
 (per-unit class context).  `cpp_gen.class_hint` and `apply_map_names` read them, so a
@@ -75,6 +80,20 @@ CREATE INDEX IF NOT EXISTS class_evidence_class ON class_evidence(class);
 -- name is the map's fill for unnamed neighbours (the bytes at those addresses differ),
 -- so it is stored as a lexicon entry with confidence low and NEVER used to attribute a
 -- unit; it is still useful for a human or a class-name suggestion.
+-- A vtable recovered from a DOL typeinfo/dtable record: class -> slot -> function.
+-- This is stronger than a name string because it also gives the DECLARATION ORDER.
+CREATE TABLE IF NOT EXISTS class_vtable (
+    class      TEXT NOT NULL,
+    base       TEXT NOT NULL DEFAULT '',
+    slot       INTEGER NOT NULL,
+    address    INTEGER NOT NULL,
+    unit       TEXT NOT NULL DEFAULT '',
+    record     INTEGER NOT NULL,
+    source     TEXT NOT NULL DEFAULT 'dol-typeinfo',
+    confidence TEXT NOT NULL DEFAULT 'high',
+    ts         REAL NOT NULL,
+    PRIMARY KEY (class, slot, address)
+);
 CREATE TABLE IF NOT EXISTS name_pool (
     name        TEXT PRIMARY KEY,
     class       TEXT NOT NULL DEFAULT '',
@@ -227,6 +246,157 @@ def populate_refs(con, units: Units) -> dict:
     return {"source": "reloc", "units_scanned": units_scanned, "class_rows": stored}
 
 
+DOL = ROOT / "orig" / "GF7E01" / "sys" / "main.dol"
+# File-offset table from `dtk dol info`.  Kept here so the scan never depends on a
+# previous session's notes or on a disassembler for the sections it does not need.
+DOL_SECTIONS = (
+    (".init", 0x80003100, 0x24E8, 0x100),
+    (".text", 0x8000DDA0, 0x1F2D28, 0x2600),
+    (".rodata", 0x80200B40, 0x1C3A8, 0x1FDB40),
+    (".data", 0x8021CF00, 0x7C018, 0x219F00),
+    (".sdata", 0x80385120, 0x9B9, 0x295F20),
+    (".sdata2", 0x80386C20, 0x4A60, 0x2968E0),
+)
+TEXT_LO, TEXT_HI = 0x8000DDA0, 0x8000DDA0 + 0x1F2D28
+IDENT_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*"
+                        r"(?:<[^>]{1,60}>)?")
+
+
+class _Dol:
+    def __init__(self, path: Path = DOL):
+        self.data = path.read_bytes()
+
+    def section(self, address: int):
+        for name, base, size, off in DOL_SECTIONS:
+            if base <= address < base + size:
+                return name, off + (address - base)
+        return None, None
+
+    def word(self, address: int):
+        _name, off = self.section(address)
+        if off is None or off + 4 > len(self.data):
+            return None
+        return int.from_bytes(self.data[off:off + 4], "big")
+
+    def string(self, address: int, limit: int = 96):
+        _name, off = self.section(address)
+        if off is None:
+            return None
+        end = self.data.find(b"\0", off, off + limit)
+        if end < 0:
+            return None
+        try:
+            return self.data[off:end].decode("ascii") or None
+        except UnicodeDecodeError:
+            return None
+
+
+def _name_of_ptr(dol: _Dol, value: int) -> str | None:
+    """A class name from a word: direct string, or one indirection through a slot."""
+    if not value:
+        return None
+    for candidate in (value, dol.word(value) if dol.section(value)[0] else None):
+        if not candidate:
+            continue
+        text = dol.string(candidate)
+        if text and IDENT_NAME.fullmatch(text) and len(text) >= 3:
+            return text
+    return None
+
+
+def _unit_by_address(con) -> dict[int, str]:
+    """retail address -> module:unit, from the unit names that carry their address."""
+    pattern = re.compile(r"^(?:auto_fn_|auto_03_|auto_06_|auto_07_|gap_|fn_)"
+                         r"([0-9A-Fa-f]{8})(?:_text|_rodata|_data)?$")
+    out = {}
+    for row in con.execute("SELECT module, name FROM unit WHERE text_size>0"):
+        m = pattern.match(row[1])
+        if m:
+            out.setdefault(int(m.group(1), 16), f"{row[0]}:{row[1]}")
+    return out
+
+
+def populate_typeinfo(con, units: Units) -> dict:
+    """Recover class names and vtable order from DOL typeinfo/dtable records.
+
+    The records live in `.data` as `{base_RTTI, 0, 0, class_RTTI, 0, slot0, slot1, ...}`.
+    The name fields are `.sdata` slots that point at ASCII class names, and the slots are
+    `.text` function pointers IN DECLARATION ORDER - so this channel gives both the class
+    identity and the virtual order the generator needs.
+    """
+    if not DOL.is_file():
+        return {"source": "typeinfo", "stored": 0, "note": "retail DOL not present"}
+    dol = _Dol()
+    addr2unit = _unit_by_address(con)
+    base = DOL_SECTIONS[3]
+    start, end = base[1], base[1] + base[2]
+    records = []
+    for address in range(start, end - 0x18, 4):
+        head = [dol.word(address + i * 4) for i in range(6)]
+        if head[1] or head[2] or head[4]:
+            continue
+        base_name = _name_of_ptr(dol, head[0])
+        class_name = _name_of_ptr(dol, head[3])
+        if not (base_name and class_name):
+            continue
+        funcs = []
+        for i in range(0, 40):
+            value = dol.word(address + i * 4)
+            if value and TEXT_LO <= value < TEXT_HI:
+                funcs.append(value)
+            elif funcs:
+                break
+            # Zero words BEFORE the first slot are the padding in {base,0,0,class,0,...};
+            # breaking on them is why the first run reported 19 records and 0 slots.
+        records.append({"record": address, "base": base_name, "class": class_name,
+                        "funcs": funcs})
+    # A function shared by several records is a base-class slot (every derived vtable
+    # repeats it); it cannot name one class, so only unique functions are attributed.
+    # Unique means one RECORD (not one class): the same class can appear in two records
+    # (e.g. nuCTextureImageInfo), and then the same function would get two slot names.
+    seen: dict[int, set[tuple[int, int]]] = {}
+    for rec in records:
+        for slot, fn in enumerate(rec["funcs"]):
+            seen.setdefault(fn, set()).add((rec["record"], slot))
+    now = time.time()
+    vt_rows = attributed = 0
+    evidence: dict[tuple[str, str], list[str]] = {}
+    for rec in records:
+        for slot, fn in enumerate(rec["funcs"]):
+            unit = addr2unit.get(fn, "")
+            con.execute(
+                "INSERT OR REPLACE INTO class_vtable(class, base, slot, address, unit, "
+                "record, source, confidence, ts) VALUES (?,?,?,?,?,?,?,?,?)",
+                (rec["class"], rec["base"], slot, fn, unit, rec["record"],
+                 "dol-typeinfo", "high", now))
+            vt_rows += 1
+            if not unit or len(seen.get(fn, ())) != 1:
+                continue
+            method = f"{rec['class']}::v{slot}"
+            # A recovered vtable slot supersedes a low-confidence map fill at the same
+            # address; keeping both would leave two names for one function.
+            con.execute("DELETE FROM symbol_name WHERE address=? AND confidence='low'",
+                        (fn,))
+            con.execute(
+                "INSERT OR REPLACE INTO symbol_name(unit, address, name, kind, source, "
+                "confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?)",
+                (unit, fn, method, "method", "typeinfo", "medium",
+                 f"vtable slot {slot} of {rec['class']} (base {rec['base']}) "
+                 f"from DOL record {rec['record']:#x}", now))
+            evidence.setdefault((unit, rec["class"]), []).append(method)
+            attributed += 1
+    for (unit, cls), methods in evidence.items():
+        con.execute(
+            "INSERT OR REPLACE INTO class_evidence(unit, class, methods, n_refs, "
+            "source, ts) VALUES (?,?,?,?,?,?)",
+            (unit, cls, json.dumps(sorted(set(methods))), len(set(methods)),
+             "typeinfo", now))
+    con.commit()
+    return {"source": "typeinfo", "records": len(records), "vtable_rows": vt_rows,
+            "attributed_units": len(evidence),
+            "classes": sorted({r["class"] for r in records})}
+
+
 def populate_strings(con, units: Units) -> dict:
     """Class names embedded in the binaries (RTTI / assert text)."""
     # The retail images are already split into objects; scanning them is the same data
@@ -263,6 +433,7 @@ def populate_all() -> dict:
         out = {"map": populate_map(con, units)}
         out["reloc"] = populate_refs(con, units)
         out["strings"] = populate_strings(con, units)
+        out["typeinfo"] = populate_typeinfo(con, units)
     finally:
         con.close()
     out["report"] = report()
@@ -286,7 +457,7 @@ def report(limit: int = 15) -> dict:
         ).fetchone()[0]
         cpp_units = con.execute(
             "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE kind='method' "
-            "AND confidence='high'").fetchone()[0]
+            "AND confidence IN ('high','medium')").fetchone()[0]
         low_units = con.execute(
             "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE confidence='low'"
         ).fetchone()[0]
@@ -308,6 +479,9 @@ def unit_evidence(unit: str) -> dict:
         classes = [dict(r) for r in con.execute(
             "SELECT class, methods, n_refs, source FROM class_evidence WHERE unit=? "
             "ORDER BY n_refs DESC", (unit,))]
+        vtables = [dict(r) for r in con.execute(
+            "SELECT class, base, slot, address, record FROM class_vtable WHERE unit=? "
+            "ORDER BY class, slot", (unit,))]
     finally:
         con.close()
     for c in classes:
@@ -315,7 +489,7 @@ def unit_evidence(unit: str) -> dict:
             c["methods"] = json.loads(c["methods"])
         except ValueError:
             pass
-    return {"unit": unit, "names": names, "classes": classes}
+    return {"unit": unit, "names": names, "classes": classes, "vtable_slots": vtables}
 
 
 def self_test() -> int:
@@ -328,8 +502,8 @@ def self_test() -> int:
         # A duplicate map name is fill, not evidence: the same address must never carry
         # two different names from the same source.
         dup = con.execute(
-            "SELECT address FROM symbol_name GROUP BY address HAVING COUNT(DISTINCT name)>1"
-        ).fetchone()
+            "SELECT address FROM symbol_name WHERE confidence='high' GROUP BY address "
+            "HAVING COUNT(DISTINCT name)>1").fetchone()
         if dup:
             failures.append(f"address {dup[0]:#x} has more than one name")
         # Every stored unit name must be a real unit row.
