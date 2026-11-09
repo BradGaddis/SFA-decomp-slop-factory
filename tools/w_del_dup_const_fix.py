@@ -382,8 +382,13 @@ def main(argv: list[str]) -> int:
         target = (list(combo), out, None)
         break
     if target is None:
-        print(f"w_del_dup_const_fix: no {delta}-word constant-load deletion yields retail's "
-              f".text{'; ' + last_reason if last_reason else ''}", file=sys.stderr)
+        # Every candidate combination was tried; `last_reason` is what the LAST one failed on,
+        # not a global blocker. Say how many were considered so a lane does not read one
+        # reason as the whole story.
+        tried = min(len(cands), 200000)
+        print(f"w_del_dup_const_fix: no {delta}-word constant-load deletion among "
+              f"{len(cands)} candidate word(s) yields retail's .text "
+              f"(last candidate reason: {last_reason or 'none'})", file=sys.stderr)
         return 1
     combo, body, pre_bytes = target
     obj_bytes = pre_bytes if pre_bytes is not None else splice_text(cand, ct, body, combo)
