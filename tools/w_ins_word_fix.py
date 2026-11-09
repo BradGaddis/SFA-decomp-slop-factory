@@ -293,8 +293,22 @@ def use_def(word: int) -> tuple[set[int], set[int]] | None:
         return {ra}, set()
     if op in (48, 49, 50, 51):               # lfs lfsu lfd lfdu
         return ({ra} if ra else set()), set()
-    if op in (42, 43, 46, 47, 52, 53, 54, 55):
-        return None
+    if op in (56, 57):                       # psq_l psq_lu: FPR dest, GPR base
+        return ({ra} if ra else set()), set()
+    if op in (60, 61):                       # psq_st psq_stu: FPR source, GPR base
+        return {ra}, set()
+    if op == 59:                             # psq_lx/psq_stx/psq_lux/psq_stux
+        return {ra, rb}, set()
+    if op == 4:                              # ps_* arithmetic (FPR only)
+        return set(), set()
+    if op == 46:                             # lmw: defines rD..r31
+        return ({ra} if ra else set()), set(range(rd, 32))
+    if op == 47:                             # stmw: reads rS..r31
+        return set(range(rd, 32)) | ({ra} if ra else set()), set()
+    if op in (42, 43):                       # lha lhau: GPR load
+        return ({ra} if ra else set()), {rd}
+    if op in (52, 53, 54, 55):               # stfs stfsu stfd stfdu: FPR store
+        return {ra}, set()
     if op == 21:                             # rlwinm rD,rS,...
         return {rd}, {ra}                    # RS sits in the rD field, RA is the target
     if op in (16, 17, 18, 19):               # bc sc b blr (19: no GPR here in this unit)

@@ -1514,3 +1514,11 @@ def check_body_sweep_distinguishes_same_object_from_same_command():
                            top=4, jobs=2, record=False)
     rows = out.get("ranked") or []
     assert rows and all("same_object_as_other_cells" in r for r in rows), rows[:1]
+
+
+def check_use_def_models_paired_single_and_double_stores():
+    import w_ins_word_fix as W
+
+    assert W.use_def(0xEC1F0072) is not None, "psq_lx/psq_stx not modelled"
+    assert W.use_def(0xD8010040) is not None, "stfd not modelled"
+    assert W.use_def(0xF3EC0FF8) is not None, "psq_st not modelled"
