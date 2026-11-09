@@ -204,6 +204,10 @@ def _word_guesses(module: str, name: str, obj: Path, retail: Path,
     return out
 
 
+# Bumped whenever _probe_one's public row gains or renames a field (the cache stores the row).
+PROBE_ROW_VERSION = 2
+
+
 def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                use_cache: bool) -> dict:
     label = v.get("label") or "v"
@@ -223,8 +227,10 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
             return {"label": label, "built": False, "error": str(exc)}
     else:
         path = _materialise_text(unit, body)
+    # Bump when the ROW SHAPE changes: the cache stores the row, so a cached entry would keep
+    # hiding new fields (post_applied, effective_flags) forever after they were added.
     key = hashlib.sha1(
-        f"{unit}|{body}|{comp}|{json.dumps(fl)}|{po}".encode()).hexdigest()
+        f"v{PROBE_ROW_VERSION}|{unit}|{body}|{comp}|{json.dumps(fl)}|{po}".encode()).hexdigest()
     cached = _cache_get(unit, key) if use_cache else None
     if cached is not None:
         hit = {k2: v2 for k2, v2 in cached.items() if not k2.startswith("_")}
@@ -284,7 +290,11 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                  "equal": len(cw) == len(rw)},
         "size_cand": len(cw) // 4, "size_retail": len(rw) // 4,
         "compiler": comp, "flags": fl, "post": po, "src": str(path),
-        "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
+        "effective_compiler": out.get("compiler"),
+        # The compiler received CFLAGS + -lang + any exceptions retry, not just the caller's
+        # list; and the registered post chain runs silently unless it is named here.
+        "effective_flags": out.get("effective_flags") or out.get("flags"),
+        "post_applied": out.get("post_command") or out.get("post") or [],
         "reloc_equal": score.get("reloc_equal"),
         "sections_match": all(vv == "ok" for k2, vv in
                               (score.get("sections") or {}).items()

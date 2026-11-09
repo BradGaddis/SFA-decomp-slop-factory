@@ -660,6 +660,9 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                     seq_exact = folded_exact = None
                 rows.append({"label": label, "compiler": out["compiler"],
                              "flags": out["flags"], "built": True,
+                             # The object this trial produced, so a winner can be disassembled
+                             # without re-probing it (the response had no path at all).
+                             "obj": out.get("obj"),
                              "pct": r["text_pct"],
                              "pct_means": "positional; rank on seq_exact/folded_exact",
                              "seq_exact": seq_exact, "folded_exact": folded_exact,

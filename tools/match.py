@@ -714,6 +714,24 @@ def _thread_tmp(root: str) -> str:
     return d
 
 
+def effective_flags(cpath: Path, extra: list[str] | None = None) -> list[str]:
+    """The exact flag list `build()` passes for this source and extra flags.
+
+    Tools reported the CALLER's flag list as "effective", hiding the project defaults merged
+    from CFLAGS (-O4,p among them) and the -lang / -Cpp_exceptions rewrite. A lane then could
+    not say which optimiser actually produced a 100% measurement.
+    """
+    extra = list(extra or [])
+    flags = list(CFLAGS)
+    if cpath.suffix.lower() == ".c":
+        flags += ["-lang=c"]
+    if cpath.suffix.lower() in (".cp", ".cpp", ".cc"):
+        i = flags.index("-Cpp_exceptions")
+        flags[i + 1] = "on"
+        flags += ["-lang=c++"]
+    return flags + extra
+
+
 def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
           extra: list[str] | None = None) -> tuple[bool, str]:
     exe = COMPILERS / mw_version / "mwcceppc.exe"

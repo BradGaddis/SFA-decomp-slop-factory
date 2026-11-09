@@ -655,6 +655,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                               "post_ok": meta.get("post_ok", True),
                               "post_log": (meta.get("post_log") or "")[-1500:],
                               "post_command": meta.get("post_command", effective_post),
+                              "effective_flags": meta.get("effective_flags") or opts,
                               "obj": str(obj), "retail": str(retail), "score": score,
                               "cpp_mode": cpp}
                 _attach_metrics(cached_out, obj, retail)
@@ -663,6 +664,9 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             pass
     effective, cpp = _cpp_mode(src, retail, obj, name)
     ok, log, used = M.build_like_install(effective, obj, comp, opts, retail)
+    # Report what the compiler really received (CFLAGS + -lang + the exceptions retry), not
+    # only the caller's list: probe_body's "effective_flags" used to echo the request.
+    eff_flags = M.effective_flags(Path(effective), used) if hasattr(M, "effective_flags") else used
     if not ok:
         # A body that does not compile is still the next wave's starting point, and a lane's
         # temp directory is deleted with /tmp. Persist it before returning.
@@ -732,7 +736,8 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # `score` got only pct, so a hand-written build step saw size [null, null] and seq null
     # (big7). body_report computes them from the same two objects.
     out = {"built": True, "unit": name, "module": module, "compiler": comp,
-           "flags": used, "post": ran, "post_ok": post_ok, "post_log": post_log,
+           "flags": used, "effective_flags": eff_flags,
+           "post": ran, "post_ok": post_ok, "post_log": post_log,
            "post_command": post_command, "obj": str(obj), "retail": str(retail),
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
