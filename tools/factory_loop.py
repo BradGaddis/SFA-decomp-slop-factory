@@ -51,12 +51,94 @@ PY = sys.executable
 LOCK = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
 STATE = ROOT / "scratch" / "data" / "factory_loop.json"
 
+_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS factory_heartbeat ("
+    "ts REAL, phase TEXT, pass INTEGER, wave TEXT, pid INTEGER, note TEXT)",
+    "CREATE TABLE IF NOT EXISTS factory_reported ("
+    "unit TEXT PRIMARY KEY, wave TEXT, ts REAL)",
+)
+
 
 def _con() -> sqlite3.Connection:
     con = sqlite3.connect(DB, timeout=120)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=120000")
+    for ddl in _SCHEMA:
+        con.execute(ddl)
+    con.commit()
     return con
+
+
+def beat(phase: str, index: int, wave: str = "", note: str = "") -> None:
+    """Heartbeat: a row every cycle, so `--status` can tell running from wedged.
+
+    Written during a pass (while the child runs) and while idle, so a supervisor that stops
+    beating is visibly dead rather than merely quiet.
+    """
+    now = time.time()
+    try:
+        con = _con()
+        try:
+            con.execute("INSERT INTO factory_heartbeat VALUES (?,?,?,?,?,?)",
+                        (now, phase, index, wave, os.getpid(), note[:200]))
+            # keep the table small: the last 500 beats are plenty for liveness introspection
+            con.execute("DELETE FROM factory_heartbeat WHERE ts < ?", (now - 7 * 86400,))
+            con.commit()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        pass
+    try:
+        prev = {}
+        try:
+            prev = json.loads(STATE.read_text())
+        except (OSError, ValueError):
+            prev = {}
+        prev.update({"heartbeat_ts": now, "phase": phase, "pass": index, "wave": wave,
+                     "pid": os.getpid(), "note": note[:200]})
+        STATE.write_text(json.dumps(prev, indent=1) + "\n")
+    except OSError:
+        pass
+
+
+def notify_installable(index: int, wave: str) -> list[str]:
+    """Queue an orchestrator notice for every installable row this wave has produced.
+
+    The factory's own `--land` runs at the end of the pass, but a unit that is exact NOW is
+    information the orchestrator can act on immediately (and it is the signal the user asked
+    for). Duplicates are suppressed by factory_reported.
+    """
+    found: list[str] = []
+    try:
+        con = _con()
+        try:
+            rows = con.execute(
+                "SELECT unit, seq_exact, folded_exact, path FROM candidate "
+                "WHERE wave=? AND installable=1", (wave,)).fetchall()
+            for r in rows:
+                if con.execute("SELECT 1 FROM factory_reported WHERE unit=?",
+                               (r["unit"],)).fetchone():
+                    continue
+                con.execute("INSERT OR REPLACE INTO factory_reported VALUES (?,?,?)",
+                            (r["unit"], wave, time.time()))
+                msg = (f"factory found {r['unit']} installable (seq {r['seq_exact']}, "
+                       f"folded {r['folded_exact']}) in wave {wave}; body {r['path']}")
+                try:
+                    con.execute(
+                        "INSERT INTO lane_notice(lane, ts, kind, unit, message, delivered) "
+                        "VALUES ('orchestrator', ?, 'installable', ?, ?, NULL)",
+                        (time.time(), r["unit"], msg))
+                except sqlite3.Error:
+                    pass
+                found.append(r["unit"])
+            con.commit()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        pass
+    for unit in found:
+        print(json.dumps({"INSTALLABLE": unit, "wave": wave}), flush=True)
+    return found
 
 
 def watermark() -> dict:
@@ -119,7 +201,21 @@ def one_pass(a, index: int) -> dict:
            "--rounds", str(a.rounds), "--order", a.order]
     if a.land:
         cmd.append("--land")
-    proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+    # Run the pass as a child and poll it: a unit that becomes exact is reported the moment
+    # its candidate row lands, not at the end of a 20-minute wave. The heartbeat is written on
+    # every poll so the supervisor is visibly alive while the child works.
+    proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True)
+    tail = ""
+    while proc.poll() is None:
+        beat("running", index, wave, f"factory pass {index} running")
+        found = notify_installable(index, wave)
+        time.sleep(15.0)
+        if found:
+            beat("running", index, wave, f"installable: {', '.join(found[:4])}")
+    out, err = proc.communicate()
+    tail = (out or "")[-400:] + (err or "")[-200:]
+    notify_installable(index, wave)
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
     con = _con()
@@ -131,8 +227,7 @@ def one_pass(a, index: int) -> dict:
         con.close()
     row = {"pass": index, "wave": wave, "rc": proc.returncode,
            "seconds": round(time.time() - started, 1), "units": int(n or 0),
-           "installable": int(exact or 0), "changed": changed,
-           "log_tail": (proc.stdout or "")[-400:] + (proc.stderr or "")[-200:]}
+           "installable": int(exact or 0), "changed": changed, "log_tail": tail}
     try:
         STATE.write_text(json.dumps({"last": row, "watermark": after}, indent=1) + "\n")
     except OSError:
@@ -159,12 +254,28 @@ def main(argv: list[str]) -> int:
 
     if a.status:
         wm = watermark()
-        last = None
+        last = beat_row = None
         try:
             last = json.loads(STATE.read_text()).get("last")
         except (OSError, ValueError):
             pass
-        print(json.dumps({"watermark": wm, "last_pass": last}, indent=1))
+        try:
+            con = _con()
+            try:
+                r = con.execute("SELECT ts, phase, pass, wave, pid, note FROM factory_heartbeat "
+                                "ORDER BY ts DESC LIMIT 1").fetchone()
+                if r:
+                    beat_row = {"age_s": round(time.time() - r["ts"], 1),
+                                "phase": r["phase"], "pass": r["pass"], "wave": r["wave"],
+                                "pid": r["pid"], "note": r["note"]}
+                pending = con.execute("SELECT unit FROM factory_reported").fetchall()
+            finally:
+                con.close()
+        except sqlite3.Error:
+            pending = []
+        print(json.dumps({"watermark": wm, "last_pass": last, "heartbeat": beat_row,
+                          "installable_reported": [p["unit"] for p in pending][:20]},
+                         indent=1))
         return 0
 
     if not _lock():
@@ -175,6 +286,7 @@ def main(argv: list[str]) -> int:
         index = 0
         while True:
             index += 1
+            beat("starting", index, "", "pass starting")
             row = one_pass(a, index)
             print(json.dumps(row, indent=1), flush=True)
             if a.once or (a.max_passes and index >= a.max_passes):
@@ -185,6 +297,7 @@ def main(argv: list[str]) -> int:
             baseline = watermark()
             slept = 0.0
             while slept < a.interval:
+                beat("sleeping", index, "", "waiting for new database information")
                 time.sleep(min(10.0, a.interval - slept))
                 slept += 10.0
                 if watermark() != baseline:
