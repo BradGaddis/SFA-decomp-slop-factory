@@ -114,6 +114,25 @@ def _rel(path) -> str:
 
 # ------------------------------------------------------------------ balanced arg scan
 
+def _split_args(text: str) -> list[str]:
+    """Split a C argument list at top-level commas."""
+    if not text.strip():
+        return []
+    out, depth, cur = [], 0, []
+    for ch in text:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    out.append("".join(cur))
+    return [a.strip() for a in out if a.strip()]
+
+
 def _field_calls(text: str):
     """Yield (start, end, expr, type_text, offset) for every `M2C_FIELD(...)`."""
     marker = "M2C_FIELD("
@@ -151,7 +170,19 @@ def _field_calls(text: str):
 VIRT_CALL = re.compile(r"^\s*\*\s*(.+)$", re.S)
 
 
-def _vtable_object(expr: str) -> str | None:
+def _params(text: str) -> set[str]:
+    """Parameter names of the function definitions in this body."""
+    out = set()
+    for m in re.finditer(r"^[A-Za-z_][\w \t\*]*\b[A-Za-z_]\w*\s*\(([^)]*)\)\s*\{",
+                         text, re.M):
+        for part in m.group(1).split(","):
+            names = re.findall(r"[A-Za-z_]\w*", part)
+            if names:
+                out.add(names[-1])
+    return out
+
+
+def _vtable_object(expr: str, params: set[str] | None = None) -> str | None:
     """The object behind a vtable call expression, or None if it is not a vtable.
 
     m2c writes the two-load dispatch two ways:
@@ -163,7 +194,14 @@ def _vtable_object(expr: str) -> str | None:
     """
     m = VIRT_CALL.match(expr)
     if m:
-        return m.group(1).strip()
+        # `*X` is the vtable only when X is the OBJECT.  m2c also writes `M2C_FIELD(*t,
+        # fnptr, off)` where `t` is a local holding the vtable pointer - there `*t` is
+        # the RTTI word, and rewriting it as a virtual call produces the wrong bytes.
+        # A parameter is unambiguously the object; anything else needs the nested form.
+        inner = m.group(1).strip()
+        if params and inner in params:
+            return inner
+        return None
     if not expr.startswith("M2C_FIELD("):
         return None
     calls = [c for c in _field_calls(expr) if c[0] == 0 and c[1] == len(expr)]
@@ -192,10 +230,11 @@ def rewrite_virtual_calls(text: str) -> tuple[str, dict]:
     indirection retail does not have.
     """
     edits, decls = [], {}
+    params = _params(text)
     for start, end, args in _field_calls(text):
         if len(args) != 3:
             continue
-        obj = _vtable_object(args[0])
+        obj = _vtable_object(args[0], params)
         if not obj:
             continue
         fn_type = args[1]
@@ -230,8 +269,19 @@ def rewrite_virtual_calls(text: str) -> tuple[str, dict]:
         params = (inner.group(1).strip() if inner else "")
         if not ret:
             ret = "void"
+        # m2c passes the object as an EXPLICIT first argument because it does not know
+        # about `this`.  A C++ member call passes it in r3 implicitly, so keeping it
+        # emits an extra `mr r4, r3` before the dispatch (measured: it was the +1 word
+        # on fn_8017DD58).  Drop the argument that is the object, and the matching
+        # parameter from the declaration.
+        args = _split_args("".join(call))
+        if args and args[0].strip() == obj:
+            args = args[1:]
+            if params:
+                plist = _split_args(params)
+                params = ", ".join(plist[1:]) if len(plist) > 1 else ""
         decls.setdefault(slot, {"ret": ret, "params": params})
-        replacement = f"((CUnit *)({obj}))->v{slot}({''.join(call)})"
+        replacement = f"((CUnit *)({obj}))->v{slot}({','.join(args)})"
         edits.append((start, k + 1, replacement))
     for start, end, replacement in sorted(edits, reverse=True):
         text = text[:start] + replacement + text[end:]
@@ -346,6 +396,23 @@ def _declared(text: str) -> set[str]:
     return set(re.findall(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(", text))
 
 
+def _declared_params(text: str) -> dict[str, list[str]]:
+    """Parameter types of the declarations m2c already emitted."""
+    out: dict[str, list[str]] = {}
+    for m in re.finditer(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(([^;]*?)\)\s*;",
+                         text):
+        name, raw = m.group(1), m.group(2).strip()
+        if not raw or raw == "void":
+            out[name] = []
+            continue
+        plist = []
+        for part in raw.split(","):
+            plist.append("void *" if "*" in part else
+                         "f32" if re.search(r"\bf64?\b", part) else "M2C_UNK")
+        out[name] = plist
+    return out
+
+
 def _called(text: str) -> set[str]:
     return set(re.findall(r"\b(fn_[0-9A-Fa-f]+|lbl_[0-9A-Fa-f]+)\s*\(", text))
 
@@ -379,16 +446,94 @@ def _call_args(text: str, name: str) -> list[list[str]]:
 
 
 def _arg_type(expr: str) -> str:
+    """The C type a call argument should be declared with.
+
+    A `*` anywhere is not a pointer: `M2C_FIELD(x, s32 *, 0xC) + 0x70` is an INT
+    whose type text happens to contain a star, and declaring it `void *` made the C++
+    call mismatch.  A field access takes its type from the field's own type argument.
+    """
     expr = expr.strip()
     if not expr:
         return "M2C_UNK"
-    if expr.startswith("&") or expr.startswith('"'):
+    if expr.startswith("&") or expr.startswith('"') or re.match(r"lbl_", expr):
         return "void *"
-    if re.search(r"\*", expr) or re.match(r"lbl_|&", expr):
+    if expr.startswith("M2C_FIELD("):
+        calls = [c for c in _field_calls(expr) if c[0] == 0 and c[1] == len(expr)]
+        if len(calls) == 1 and len(calls[0][2]) == 3:
+            # `M2C_FIELD(x, u32 *, off)` is `*(u32 **)(x + off)`: the macro DEREFERENCES
+            # the type it is given, so the value's type is the type text minus one star.
+            # Reading a `u32 *` field yields a u32, and a `void **` field yields void*.
+            ftype = calls[0][2][1].strip()
+            if ftype.endswith("*"):
+                ftype = ftype[:-1].strip()
+            if "*" in ftype:
+                return "void *"
+            if re.search(r"\bf64?\b", ftype):
+                return "f32"
+            return "M2C_UNK"
+    if re.search(r"\(\s*(?:void|u8|u16|u32|s8|s16|s32|f32|f64|lbl_\w+)\s*\*\)", expr):
         return "void *"
     if re.search(r"\bf32\b|\bfarg\d|\d+\.\d+|f$", expr):
         return "f32"
     return "M2C_UNK"
+
+
+def _coerce_calls(text: str, name: str, params: list[str]) -> str:
+    """Cast call arguments so one declaration covers every call of a symbol.
+
+    m2c calls the same symbol with an int in one place and a pointer in another (it
+    compiled as C, where the prototype was implicit).  C++ rejects that, so the
+    declaration takes the widest type per position and the odd call sites are cast to
+    it - an explicit 4-byte cast, so the instruction stream is unchanged.
+    """
+    if not params:
+        return text
+    spans = []
+    for m in re.finditer(r"\b" + re.escape(name) + r"\s*\(", text):
+        i, depth, start = m.end(), 1, m.end()
+        while i < len(text) and depth:
+            ch = text[i]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        if depth:
+            continue
+        spans.append((start, i))
+    for start, end in reversed(spans):
+        inner = text[start:end]
+        if not inner.strip():
+            continue
+        args, depth, cur = [], 0, []
+        for ch in inner:
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            if ch == "," and depth == 0:
+                args.append("".join(cur))
+                cur = []
+            else:
+                cur.append(ch)
+        args.append("".join(cur))
+        if len(args) != len(params):
+            continue
+        fixed = []
+        for arg, want in zip(args, params):
+            got = _arg_type(arg)
+            if got == want:
+                fixed.append(arg)
+            elif want == "void *":
+                fixed.append(" (void *)(M2C_UNK)(%s) " % arg.strip())
+            elif want == "f32":
+                fixed.append(" (f32)(%s) " % arg.strip())
+            else:
+                fixed.append(" (M2C_UNK)(%s) " % arg.strip())
+        text = text[:start] + ",".join(fixed) + text[end:]
+    return text
 
 
 def _callee_decl(text: str, name: str) -> str:
@@ -408,6 +553,10 @@ def _callee_decl(text: str, name: str) -> str:
     types = []
     for i in range(width):
         seen = {_arg_type(c[i]) for c in calls if i < len(c)}
+        # A pointer wins: `_coerce_calls` casts an int argument to `(void *)(M2C_UNK)`,
+        # which is an explicit same-width cast, so everywhere compiles.  A float goes in
+        # an FPR and must stay f32; a mixed float/int position is left as f32 and the
+        # int call is cast (the compiler then decides, and the tuple judges).
         types.append("void *" if "void *" in seen else
                      "f32" if "f32" in seen else "M2C_UNK")
     return 'extern "C" M2C_UNK %s(%s);' % (name, ", ".join(types))
@@ -441,7 +590,14 @@ def _cpp_guard(text: str) -> str:
     text = _extern_c_definition(text)
     missing = sorted(_called(text) - _definitions(text) - _declared(text))
     lines = list(CPP_PROLOGUE)
-    lines += [_callee_decl(text, n) for n in missing]
+    for n in missing:
+        decl = _callee_decl(text, n)
+        lines.append(decl)
+        params = re.search(r"\(([^)]*)\)", decl)
+        if params:
+            plist = [p.strip() for p in params.group(1).split(",") if p.strip()]
+            if plist != ["void"]:
+                text = _coerce_calls(text, n, plist)
     return _insert_after_includes(text, lines)
 
 
@@ -486,12 +642,15 @@ def repair_cpp(text: str, unit: str, compiler: str, flags: list[str],
     for round_no in range(1, max_rounds + 1):
         path.write_text(text)
         ok, log = M.build(path, obj, compiler, list(flags))
+        repair_cpp._last = log
         if ok:
             return text, round_no - 1, ""
         patched = _patch_diagnostic(text, log)
         if not patched or patched == text:
             return text, round_no - 1, log
         text = patched
+        if getattr(repair_cpp, "_last", None) == log:
+            return text, round_no, log  # the same diagnostic: the patch is not working
     return text, max_rounds, log or "repair did not converge"
 
 
@@ -808,27 +967,30 @@ def self_test() -> int:
         "void fn_1(u32 arg0) {\n"
         "    u32 *o = M2C_FIELD(arg0, u32 **, 0x6C);\n"
         "    M2C_FIELD(*o, M2C_UNK (**)(void **), 0x2C)(o);\n"
+        "    M2C_FIELD(*arg0, M2C_UNK (**)(void **), 0x2C)(arg0);\n"
         "    M2C_FIELD(M2C_FIELD(o, void **, 0), M2C_UNK (**)(u32), 0x18)(1);\n"
         "    M2C_FIELD(lbl_1, M2C_UNK (**)(void *, s32), 0x18)(arg0, 1);\n"
         "    M2C_FIELD(arg0, s32 *, 0x34) = 1;\n"
         "}\n"
     )
     text, decls = rewrite_virtual_calls(base)
+    # The slot-9 call passes the object as its first argument, which a member call
+    # supplies as `this`: the parameter must be dropped, not declared.
     if decls != {4: {"ret": "M2C_UNK", "params": "u32"},
-                 9: {"ret": "M2C_UNK", "params": "void **"}}:
+                 9: {"ret": "M2C_UNK", "params": ""}}:
         failures.append(f"slot/declaration detection: {decls}")
-    if "->v9(o)" not in text:
-        failures.append("dereferenced vtable call was not rewritten")
+    if "((CUnit *)(arg0))->v9(" not in text:
+        failures.append("the parameter dereference was not rewritten")
     if "lbl_1" in text and "->v" in text.split("lbl_1")[1][:80]:
         failures.append("a plain function-pointer member was rewritten as virtual")
-    if "((CUnit *)(o))" not in text:
-        failures.append("the object expression was not preserved")
+    if "M2C_FIELD(*o," not in text:
+        failures.append("a local holding the vtable was rewritten as a virtual call")
     cls = class_text({4: {"ret": "M2C_UNK", "params": "u32"},
-                      9: {"ret": "M2C_UNK", "params": "void **"}})
+                      9: {"ret": "M2C_UNK", "params": ""}})
     for slot in range(10):
         if f"v{slot}(" not in cls:
             failures.append(f"placeholder slot v{slot} missing; offsets would shift")
-    if "virtual M2C_UNK v9(void **);" not in cls:
+    if "virtual M2C_UNK v9();" not in cls:
         failures.append("the called slot did not get its signature")
     _, layout = layout_text(text, "arg0")
     # Both 0x6C and 0x34 are arg0 fields; the struct must contain both or the offsets
