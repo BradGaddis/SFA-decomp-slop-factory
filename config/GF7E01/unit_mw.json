@@ -4571,5 +4571,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:auto_fn_80031934_text": "GC/3.0a3",
- "auto_fn_80031934_text": "GC/3.0a3"
+ "auto_fn_80031934_text": "GC/3.0a3",
+ "main:ddh_cc_write": "GC/2.6",
+ "ddh_cc_write": "GC/2.6"
 }

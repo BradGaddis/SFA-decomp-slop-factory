@@ -26762,5 +26762,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:ddh_cc_write": [
+  "-O4,p"
+ ],
+ "ddh_cc_write": [
+  "-O4,p"
  ]
 }
