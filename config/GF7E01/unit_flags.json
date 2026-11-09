@@ -8817,6 +8817,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_19_79C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_19_8600": [
   "-O4,s",
   "-sdata",
@@ -8835,6 +8844,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_20_79C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_20_8600": [
   "-O4,s",
   "-sdata",
@@ -8845,6 +8863,15 @@
   "off"
  ],
  "fn_20_A44": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_21_79E0": [
   "-O4,p",
   "-sdata",
   "0",
@@ -23216,6 +23243,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg0:fn_19_79C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg0:fn_19_7B80": [
   "-O2,p",
   "-sdata",
@@ -23866,6 +23902,15 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg1:fn_20_79C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
  "mbg1:fn_20_7B80": [
   "-O2,p",
   "-sdata",
@@ -24497,6 +24542,15 @@
   "-O4,p"
  ],
  "mbg2:fn_21_76A0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "mbg2:fn_21_79E0": [
   "-O4,p",
   "-sdata",
   "0",
@@ -25261,59 +25315,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "mbg0:fn_19_79C0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_19_79C0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "mbg1:fn_20_79C0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_20_79C0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "mbg2:fn_21_79E0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
- ],
- "fn_21_79E0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off"
  ]
 }
