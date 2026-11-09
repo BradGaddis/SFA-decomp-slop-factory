@@ -26876,5 +26876,23 @@
  "main:auto_fn_8009338C_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "mbg2:fn_21_7CC0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_21_7CC0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
