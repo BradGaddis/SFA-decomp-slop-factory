@@ -5584,8 +5584,7 @@
   "on"
  ],
  "auto_fn_800A8F88_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,s"
  ],
  "auto_fn_800A90E0_text": [
   "-Cpp_exceptions",
@@ -26070,5 +26069,8 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_800A8F88_text": [
+  "-O4,s"
  ]
 }
