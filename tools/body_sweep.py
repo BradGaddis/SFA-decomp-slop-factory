@@ -78,6 +78,16 @@ def one(job) -> dict:
     # passes through.
     if isinstance(flags, str):
         flags = flags.split()
+    # `post` as the literal string "all" is the canonical chain everywhere else (unit_sections
+    # expands it), but prepare_candidate only expands REGISTERED fixer names - so a manifest row
+    # with post:"all" compiled with NO post at all and its byte-exact body failed the install
+    # predicate on relocations (lane65's last unit). Expand it here, the shared cell.
+    if isinstance(post, str) and post.strip() == "all":
+        try:
+            from handlers.protofast import CANONICAL_ORDER  # noqa: PLC0415
+            post = " && ".join(CANONICAL_ORDER)
+        except Exception:  # noqa: BLE001 - an import hiccup must not change a cell
+            pass
     import body_report as BR  # noqa: PLC0415
     from pathlib import Path as P  # noqa: PLC0415
     import handlers.lanes as L  # noqa: PLC0415

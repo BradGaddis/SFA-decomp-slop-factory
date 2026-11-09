@@ -99,6 +99,21 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
         # "[a, b]" as one command and the unit is dropped at submit.
         post = " && ".join(str(x) for x in post if str(x).strip())
     text = str(post).strip()
+    # `post: "all"` is the canonical chain everywhere in the MCP tools, but the BUILD runs
+    # unit_post.json as a shell command, so a staged row carrying "all" ran `/bin/sh: all:
+    # command not found` and the link screen reported the unit LINK-BAD although its body was
+    # byte-exact (lane65's auto_fn_80123D9C_text). Expand it to the chain.
+    if text == "all":
+        try:
+            import sys
+            sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp"))
+            from handlers.protofast import CANONICAL_ORDER  # noqa: PLC0415
+            # Expand EVERY step, not just the list: returning the bare names made the build
+            # run `/bin/sh: link_alias: command not found` and the link screen reported the
+            # unit LINK-BAD (lane65).
+            return expand_chain(" && ".join(CANONICAL_ORDER), unit)
+        except Exception:  # noqa: BLE001 - leave the caller's text alone
+            return post
     if not text or "/" in text or "&&" in text:
         return post
     # "name --flag" is a single fixer WITH a flag, not a shell command: `addr_form_pre

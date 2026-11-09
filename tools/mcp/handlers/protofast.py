@@ -2466,6 +2466,14 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
                                "reason": f"stale fence {row_fence} (current {cl[7]}): this "
                                          f"body was superseded by a later claim"})
                 continue
+        fl = e.get("flags")
+        if isinstance(fl, list) and fl and not any(str(t).startswith("-O") for t in fl):
+            # A row that lists only `-Cpp_exceptions on` verifies under the compiler's default
+            # optimisation and fails although the body is exact (lane65's last unit).
+            warnings.append({"unit": unit,
+                             "reason": "flags has no optimisation token (e.g. -O4,p); the "
+                                       "row will be verified under the compiler default and "
+                                       "can fail although the body is exact"})
         if isinstance(e.get("flags"), str):
             # lane59 wrote "-O4,p -Cpp_exceptions on" and both of its byte-exact rows were
             # refused with size null and no reason. body_sweep splits the string now, but
