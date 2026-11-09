@@ -1283,6 +1283,11 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                  "equal": len(cw) == len(rw), "unit": "words",
                  "bytes": {"cand": len(cw), "retail": len(rw)}},
         "classes": res.get("classes"),
+        **({"classes_means": ("extra-word/missing-word are ALIGNMENT residues after the "
+                              "cascade, not the net instruction delta; the net is "
+                              "size.cand - size.retail (words)")}
+           if any(k in (res.get("classes") or {}) for k in ("extra-word", "missing-word"))
+           else {}),
         "verdict": res.get("verdict"),
         "cascade_shifted_words": res.get("cascade_shifted_words"),
         "installable": bool(installable),

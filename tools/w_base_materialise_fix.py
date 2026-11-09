@@ -482,6 +482,7 @@ def main(argv: list[str]) -> int:
         K, cons = s["K"], s["cons"]
         op0, d0 = cons[0]
         best = None
+        cands: list = []
         for c, w in enumerate(cw):
             if c in used or (w >> 26) != op0 or disp_of(w) != K + d0:
                 continue
@@ -534,14 +535,20 @@ def main(argv: list[str]) -> int:
                     c = min(idx)
                     ok = True
             if ok and all(j not in used for j in idx):
-                best = (c, rb, idx)
-                break
-        if best is None:
+                # Collect EVERY valid cluster and pick the one nearest the retail site in
+                # RELATIVE position. Taking the first hit in index order matched an early
+                # prologue load that merely shared (opcode, displacement) with retail's
+                # consumer, which then failed liveness at a site unrelated to the retail
+                # addi (main:fn_801E3664: retail 0xE0 matched candidate 0x30).
+                rel_r = (s["r"] / max(1, len(rw)))
+                cands.append((abs(c / max(1, len(cw)) - rel_r), c, rb, idx))
+        if not cands:
             print(f"w_base_materialise_fix: retail site 0x{s['r'] * 4:X} "
                   f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate folded cluster",
                   file=sys.stderr)
             return 1
-        c, rb, idx = best
+        cands.sort(key=lambda x: (x[0], x[1]))
+        _, c, rb, idx = cands[0]
         used.update(idx)
         plans.append({"site": s, "c": c, "rb": rb, "idx": idx})
 

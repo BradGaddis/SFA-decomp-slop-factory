@@ -809,11 +809,21 @@ def check_ins_word_names_the_instruction():
 
 
 def check_addr_form_says_a_missing_word_belongs_to_ins_word():
-    from pathlib import Path as _P
+    import shutil
     import subprocess
 
+    import match as M
+
+    obj = ROOT / "scratch" / "tmp" / "tests" / "e3664_addr.o"
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    retail = M.unit_paths("main", "fn_801E3664")["retail"]
+    # build_like_install, not prepare_candidate: the latter now runs the registered post
+    # chain (base_materialise), which already fixes this body.
+    ok, _log, _used = M.build_like_install(
+        ROOT / "scratch" / "work" / "w_mid10" / "main_v4.c", obj, "GC/2.6", ["-O4,p"], retail)
+    assert ok, _log
     out = subprocess.run([sys.executable, "tools/w_addr_form_fix.py",
-                          "/tmp/opencode/e3664.o", "build/GF7E01/obj/fn_801E3664.o"],
+                          str(obj), str(retail)],
                          capture_output=True, text=True).stderr
     assert "w_ins_word_fix" in out, out
 
@@ -872,3 +882,59 @@ def check_permute_run_reports_budget_exhaustion():
         assert "EXHAUSTED" in (out.get("budget_note") or ""), out
     else:
         assert out.get("budget_met") is True, out
+
+
+def check_decl_permute_samples_every_window():
+    import decl_permute as D
+
+    text = "void f(void)\n{\n" + "".join(f"    int v{i};\n" for i in range(10)) + "}\n"
+    out = D.variants(text, [f"    int v{i};" for i in range(10)], 2, 12, cap=120)
+    assert 0 < len(out) <= 120, len(out)
+    moved = set()
+    for body in out:
+        block = body[2:12]
+        for i, line in enumerate(block):
+            if line != f"    int v{i};":
+                moved.add(i)
+    assert len(moved) >= 8, sorted(moved)
+
+
+def check_flags_may_be_passed_as_a_string():
+    from capture import validate_args
+
+    schema = {"properties": {"flags": {"type": "array",
+                                       "items": {"type": "string"}}}}
+    got = validate_args({"flags": "-O4,p -sdata 0 -sdata2 0"}, schema)
+    assert got["flags"] == ["-O4,p", "-sdata", "0", "-sdata2", "0"], got
+
+
+def check_diff_report_says_what_extra_word_counts_mean():
+    import handlers.protofast as PF
+
+    out = PF.diff_report("m6:fn_10_12B4", src="scratch/work/w_mid8/w7.c",
+                         compiler="GC/1.3.2",
+                         flags=["-O4,p", "-sdata", "0", "-sdata2", "0"], diagnose=0)
+    if any(k in (out.get("classes") or {}) for k in ("extra-word", "missing-word")):
+        assert "ALIGNMENT" in (out.get("classes_means") or ""), out.get("classes_means")
+
+
+def check_base_materialise_fixes_the_parked_e3664():
+    import match as M
+    import w_base_materialise_fix as B
+
+    import handlers.lanes as L
+
+    cand = L.prepare_candidate("main:fn_801E3664", "scratch/work/w_mid10/main_v4.c",
+                               "GC/2.6", ["-O4,p"], "")
+    assert cand.get("built"), cand
+    obj = Path("/tmp/opencode/test_e3664.o") if False else None
+    import shutil
+
+    obj = ROOT / "scratch" / "tmp" / "tests" / "e3664.o"
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(cand["obj"], obj)
+    rc = B.main([str(obj), str(cand["retail"])])
+    assert rc == 0, rc
+    a = M.section_bytes(Path(obj)).get(".text")
+    b = M.section_bytes(Path(cand["retail"])).get(".text")
+    assert a == b, (len(a or b""), len(b or b""))

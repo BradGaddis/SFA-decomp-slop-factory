@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -55,9 +56,42 @@ def declare_block(text: str) -> tuple[list[str], int, int] | None:
     return lines, best[0], best[1]
 
 
-def variants(text: str, decls: list[str], base_start: int, base_end: int) -> list[list[str]]:
-    head, block, tail = text.splitlines()[:base_start], text.splitlines()[base_start:base_end], text.splitlines()[base_end:]
-    return [head + list(p) + tail for p in itertools.permutations(decls)]
+def variants(text: str, decls: list[str], base_start: int, base_end: int,
+             cap: int | None = None) -> list[list[str]]:
+    """Every declaration order, or a WINDOWED SAMPLE when there are too many.
+
+    `texts[:max]` on a full permutation list only permuted the TAIL: 17 declarations with
+    --max 720 scored orders that kept the first 10 fixed, so a lane was told "only the first
+    7 are permuted" and could never try moving a leading declaration. Sample permutations of
+    every contiguous window instead, leaving the rest in place, so each declaration gets
+    moved.
+    """
+    head = text.splitlines()[:base_start]
+    block = text.splitlines()[base_start:base_end]
+    tail = text.splitlines()[base_end:]
+    total = math.factorial(len(decls)) if len(decls) <= 20 else float("inf")
+    if cap is None or total <= cap:
+        return [head + list(p) + tail for p in itertools.permutations(decls)]
+    size = 6
+    while size > 2 and math.factorial(size) * max(1, len(decls) - size + 1) > cap:
+        size -= 1
+    windows = max(1, len(decls) - size + 1)
+    per = max(1, cap // windows)
+    out: list[list[str]] = []
+    seen: set[tuple] = set()
+    for off in range(windows):
+        win = block[off:off + size]
+        for perm in itertools.permutations(win):
+            key = tuple(block[:off]) + tuple(perm) + tuple(block[off + size:])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(head + list(key) + tail)
+            if len(out) >= cap:
+                return out
+        if len(out) and per and len(out) >= per * (off + 1) and len(out) >= cap:
+            break
+    return out
 
 
 def score_one(unit: str, module: str, lines: list[str], index: int, compiler: str,
@@ -113,7 +147,9 @@ def main(argv: list[str]) -> int:
     lines, start, end = found
     decls = [l.strip() for l in lines[start:end]]
     if len(decls) > 7:
-        print(f"{len(decls)} declarations: only the first 7 are permuted", file=sys.stderr)
+        print(f"{len(decls)} declarations: {math.factorial(len(decls)) if len(decls) <= 20 else 'too many'} "
+              f"orders; sampling windowed permutations up to --max {args.max} so every "
+              f"declaration is moved", file=sys.stderr)
     conf = ROOT / "config" / "GF7E01"
     try:
         mw = json.loads((conf / "unit_mw.json").read_text())
@@ -127,7 +163,7 @@ def main(argv: list[str]) -> int:
     # this is the same rule every other measurement path applies.
     flags = M.with_module_flags(module, flags)
 
-    texts = variants(text, decls, start, end)
+    texts = variants(text, decls, start, end, cap=args.max)
     total = len(texts)
     print(f"{len(decls)} declarations -> {total} orders, compiler {compiler} {' '.join(flags)}",
           file=sys.stderr)

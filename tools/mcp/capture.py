@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import shlex
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 
@@ -71,6 +72,12 @@ def validate_args(args: dict, schema: dict) -> dict:
     for key, value in args.items():
         spec = props.get(key, {})
         want = spec.get("type")
+        # `flags` is an array in every schema, but callers habitually pass the command-line
+        # string ("-O4,p -sdata 0 -sdata2 0"). mwcc then saw one token and refused with
+        # "Unknown option 'p -sdata 0 -sdata2 0'". Split it at the boundary.
+        if want == "array" and isinstance(value, str) and \
+                (spec.get("items") or {}).get("type") == "string":
+            value = args[key] = shlex.split(value)
         if want in JSON_TYPES:
             # bool is a subclass of int: without this, true would pass as 1.
             is_bool = isinstance(value, bool)

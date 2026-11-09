@@ -592,6 +592,8 @@ def dead_end(unit: str, limit: int = 40) -> dict:
             "compilers_tried": compilers,
             "compilers_installed": installed,
             "compilers_untried": [c for c in (installed or COMPILERS) if c not in compilers],
+            "compilers_not_measured_for_unit":
+                [c for c in (installed or COMPILERS) if c not in compilers],
             # "untried" means "not tried FOR THIS UNIT", not "not installed"; the two fields
             # read as contradictory without the note.
             "compilers_untried_means": ("installed compilers this unit has no measurement "
