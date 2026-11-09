@@ -926,6 +926,7 @@ def data_peek(unit: str | None = None, symbol: str | None = None,
     out: dict = {}
     if symbol:
         syms = {}
+        found_file = None
         txt = (paths.ROOT / "config" / "GF7E01" / "symbols.txt").read_text(errors="ignore")
         for line in txt.splitlines():
             m = re.match(r"(\S+) = (\.?\w+):0x([0-9A-Fa-f]+);\s*//[^;]*size:0x([0-9A-Fa-f]+)", line)
@@ -935,19 +936,25 @@ def data_peek(unit: str | None = None, symbol: str | None = None,
             # REL-module symbols live per-module in the single symbols.txt as `.rel`
             # objects (module prefix in the name) or under m<n>/subfolders. Search the
             # whole config tree before declaring the symbol unknown.
+            main_symbols = paths.ROOT / "config" / "GF7E01" / "symbols.txt"
             for extra in sorted((paths.ROOT / "config" / "GF7E01").rglob("symbols*.txt")):
-                if extra.name == "symbols.txt":
+                # Skip only MAIN's file. Skipping every file named symbols.txt also skipped
+                # config/GF7E01/m9/symbols.txt, so half the tree's symbols read as unknown.
+                if extra == main_symbols:
                     continue
                 for line in extra.read_text(errors="ignore").splitlines():
                     m = re.match(r"(\S+) = (\.?\w+):0x([0-9A-Fa-f]+);\s*//[^;]*size:0x([0-9A-Fa-f]+)", line)
                     if m and m.group(1) == symbol:
                         syms[symbol] = (m.group(2), int(m.group(3), 16), int(m.group(4), 16))
+                        found_file = extra
                         break
                 if symbol in syms:
                     break
         if symbol not in syms:
             return {"error": f"symbol {symbol} not found under config/GF7E01/*/symbols.txt"}
         sec, addr, size = syms[symbol]
+        if found_file is not None and found_file.parent != (paths.ROOT / "config" / "GF7E01"):
+            out["module"] = found_file.parent.name
         out["symbol"], out["section"], out["address"] = symbol, sec, f"0x{addr:08X}"
         out["size"] = f"0x{size:X}"
         owner = _owner_index().get(symbol)
@@ -955,7 +962,9 @@ def data_peek(unit: str | None = None, symbol: str | None = None,
             out["owner_unit"] = f"{owner[0]}:{owner[1]}"
             unit = unit or out["owner_unit"]
     if not unit:
-        return {**out, "error": "need unit (or a symbol whose owner resolves)"}
+        return {**out, "error": ("need unit (or a symbol whose owner resolves); this symbol "
+                                 "lives in a module symbol file - pass unit=<module:unit> to "
+                                 "decode it")}
     resolved = paths.resolve_unit(unit)
     obj = M.unit_paths(resolved["module"], resolved["unit"])["retail"]
     secs = M.section_bytes(obj)

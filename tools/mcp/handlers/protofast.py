@@ -1269,6 +1269,10 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         "installable": bool(installable),
         "not_installable": why[:5],
         "residues": (res.get("residues") or [])[:limit],
+        **({"residues_note": "residues lists STRUCTURAL words only; the classes counter "
+                             "also counts register-only/cascade words, so an empty list with "
+                             "non-empty classes is expected"}
+           if not (res.get("residues") or []) and res.get("classes") else {}),
         "proposal_classes": proposals.get("classes"),
         "proposal_fixers": proposals.get("fixers"),
         "proposal_fixers_cascade": proposals.get("fixers_cascade"),

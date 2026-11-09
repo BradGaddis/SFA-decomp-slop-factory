@@ -733,3 +733,11 @@ def check_unit_sections_accepts_a_lane():
     out = U.unit_sections("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c", lane="test")
     assert out.get("built") is True, out
     assert "notices" in out, list(out)
+
+
+def check_data_peek_reads_a_module_symbol():
+    import handlers.prototyping as PT
+
+    out = PT.data_peek(symbol="lbl_12_rodata_D60")
+    assert out.get("module") == "m9", out
+    assert out.get("values"), out

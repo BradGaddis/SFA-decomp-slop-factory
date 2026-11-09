@@ -65,7 +65,7 @@ def main(argv: list[str]) -> int:
         if before == after:
             reason = next((line.strip() for line in reversed(out.splitlines())
                            if line.strip() and not line.startswith("post_step:")), "")
-            print(f"post_step: {ours.name} applied but the object is unchanged"
+            print(f"post_step: {ours.name} no change (the object is unchanged; step skipped)"
                   + (f" - {reason[:160]}" if reason else ""), file=sys.stderr)
         return 0
     if before == after:
