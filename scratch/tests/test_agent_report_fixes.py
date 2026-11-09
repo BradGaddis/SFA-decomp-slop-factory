@@ -1211,3 +1211,20 @@ def check_register_recipe_refuses_an_open_unit_from_the_cli():
     out = subprocess.run([_sys.executable, "tools/register_recipe.py", unit,
                           "--compiler", "GC/2.6"], capture_output=True, text=True)
     assert "OPEN unit" in (out.stdout + out.stderr), (out.returncode, out.stdout, out.stderr)
+
+
+def check_flag_strings_are_flattened():
+    import handlers.lanes as L
+
+    out = L.prepare_candidate("main:fn_80169B54", "src/GF7E01/fn_80169B54.c",
+                              "GC/2.6", ["-Cpp_exceptions on"], "")
+    assert out.get("built") is True, (out.get("error") or "")[-300:]
+    assert out.get("flags") == ["-Cpp_exceptions", "on"], out.get("flags")
+
+
+def check_pool_foreign_is_a_note_not_a_blocker():
+    import knowledge
+
+    out = knowledge.screen("auto_fn_800369CC_text", "main")
+    kinds = [k for k, _ in out["blocked"]]
+    assert "pool-foreign" not in kinds, kinds

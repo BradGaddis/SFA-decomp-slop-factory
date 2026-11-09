@@ -128,6 +128,25 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
     if stored_post and stored_post != (recipe.get("post") or ""):
         steps.insert(0, "the unit has a STORED measurement chain (best_measured.post); "
                         "measure with it before re-deriving anything")
+    try:
+        import sqlite3 as _sq  # noqa: PLC0415
+        from reuse import connect as _rc2  # noqa: PLC0415
+        _con = _rc2()
+        try:
+            size = info.get("text_size") or 0
+            rows = _con.execute(
+                "SELECT name FROM unit WHERE module=? AND status='matched' AND "
+                "ABS(text_size - ?) <= 32 AND name != ? ORDER BY ABS(text_size - ?) LIMIT 3",
+                (module, size, name, size)).fetchall()
+        finally:
+            _con.close()
+        if rows:
+            peers = ", ".join(f"src/GF7E01/{'' if module == 'main' else module + '/'}{r[0]}.c"
+                              for r in rows)
+            steps.append(f"sibling sources of about this size are already matched: {peers} "
+                         f"- check their struct/loop shapes before writing one from scratch")
+    except Exception:  # noqa: BLE001
+        pass
     if dead.get("compilers_untried"):
         steps.append("untried compilers: " + ", ".join(dead["compilers_untried"][:4]))
     if not steps:
@@ -144,6 +163,10 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
             best["compiler"] = recipe.get("compiler")
         if not best.get("flags"):
             best["flags"] = recipe.get("flags")
+        if isinstance(best.get("flags"), str):
+            # The stored recipe is one command-line string; every other field here is a list.
+            import shlex as _shlex  # noqa: PLC0415
+            best["flags"] = _shlex.split(best["flags"])
         best["compiler_source"] = "body_measure" if (info.get("best_measured_recipe") or {}).get(
             "compiler") else "registered recipe default"
     return {

@@ -107,7 +107,12 @@ def screen(unit: str, module: str = "main") -> dict:
         if name.startswith("jumptable_") and unit not in claimed_data:
             out["blocked"].append(("jump-foreign", f"{name} is not owned by this unit"))
         elif sec in (".sdata2", ".sdata") and unit not in claimed_pool:
-            out["blocked"].append(("pool-foreign", f"{name} ({sec}) is owned by another unit"))
+            # A NOTE, not a blocker: the pool word lives in another unit, so this object still
+            # matches retail and the link uses that unit's pool. mid17 reached 100% on a unit
+            # this listed as "blocked".
+            out["notes"].append(("pool-foreign",
+                                 f"{name} ({sec}) is owned by another unit; matching is still "
+                                 f"possible (the link uses that unit's pool)"))
         elif sec in (".rodata", ".data") and size > 0x40 and unit not in claimed_data:
             out["notes"].append(("string-pool", f"{name} {sec} 0x{addr:08X}+0x{size:X}"))
     disasm = M.run([str(M.BIN / "powerpc-eabi-objdump"), "-d", "--no-show-raw-insn",

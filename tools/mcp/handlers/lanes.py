@@ -33,6 +33,23 @@ import match as M
 import paths
 
 
+def _flatten_flags(flags) -> list[str]:
+    """One token per element: `["-Cpp_exceptions on"]` is one argv string, not one option.
+
+    lane_brief prints the stored recipe's flags as a single string, and passing that tuple back
+    verbatim made mwcc fail with "Unknown option 'Cpp_exceptions on'" (mid17).
+    """
+    import shlex as _shlex  # noqa: PLC0415
+    out: list[str] = []
+    for f in (flags or []):
+        text = str(f)
+        if any(c.isspace() for c in text.strip()):
+            out.extend(_shlex.split(text))
+        elif text.strip():
+            out.append(text.strip())
+    return out
+
+
 def _module_flags(module: str, flags: list[str] | None) -> list[str]:
     """`match.with_module_flags`, tolerating a server that loaded match before it existed.
 
@@ -361,7 +378,7 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
     comp = (compiler or mw.get(f"{module}:{name}") or mw.get(name)
             or _ninja_mw(module, name)
             or ("GC/2.6" if module == "main" else "GC/1.3.2"))
-    opts = list(flags) if flags else list(
+    opts = _flatten_flags(flags) if flags else list(
         fl.get(f"{module}:{name}") or fl.get(name) or ["-O4,p"])
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
