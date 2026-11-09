@@ -1,0 +1,958 @@
+#!/usr/bin/env python3
+"""Reuse engine: turn what the project already measured into the next unit's starting point.
+
+WHY THIS EXISTS
+---------------
+The database holds 421k attempts, 5,423 body measurements, 1,668 per-unit findings, 43k stored
+candidate sources and 19k sibling-body windows - and almost none of it can be reached from the
+unit a lane is working on. Three specific defects made that true, and each is fixed here:
+
+  * **Key mismatch.** `finding_unit` is keyed by (module, name); `body_measure` and
+    `probe_cache` by "module:name"; `attempt` by bare name. A join written the obvious way
+    ("module:name" against `finding_unit`) reports ZERO open units with a finding. The real
+    answer is 135. `reuse_index` stores one canonical key per unit and performs every join
+    with the correct pair of columns.
+  * **Shapes only existed for closed units.** `unit_shape` had 0 rows for open units, so
+    `family_lookup` - the tool whose whole purpose is "which closed neighbour shares this
+    shape, and what closed it" - could never answer for a unit that still needed work.
+    `shape_open` registers shapes from the candidate bodies already stored for open units.
+  * **No dead-end ledger.** Nothing could say which compilers, flag sets and fixer chains had
+    already been measured on a unit, so the same unit was re-diagnosed by three or four lanes.
+
+It also performs the one transplant the data supports mechanically: when two retail `.text`
+payloads are byte-identical, the relocation lists have the same offsets and types, so the
+symbols pair up one-for-one and an installed sibling's source can be rewritten for the target
+and measured. Four matched families in this tree are ground truth for that mechanism.
+
+    python3 tools/reuse.py build                 # (re)write reuse_index
+    python3 tools/reuse.py unit main:fn_801F4024 # one unit's evidence bundle
+    python3 tools/reuse.py shape-open            # shapes for open units from stored bodies
+    python3 tools/reuse.py dead-end <unit>
+    python3 tools/reuse.py fixer-yield
+    python3 tools/reuse.py tu-decls <unit>
+    python3 tools/reuse.py demand
+    python3 tools/reuse.py transplant <unit> [--from <unit>]
+
+Refusals are first-class: `transplant` will not rewrite a source it cannot map completely,
+and will not claim a match it did not measure.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+
+DB = ROOT / "scratch" / "data" / "project.db"
+
+SCHEMA = """CREATE TABLE IF NOT EXISTS reuse_index (
+    unit TEXT PRIMARY KEY, module TEXT, name TEXT, status TEXT, text_size INTEGER,
+    n_findings INTEGER, wall TEXT, best_pct REAL, size_equal INTEGER, seq_exact REAL,
+    classes TEXT, n_bodies INTEGER, n_attempts INTEGER,
+    twin_cluster TEXT, twin_n INTEGER, twin_matched INTEGER, twin_partner TEXT,
+    sib_cluster TEXT, sib_redundant INTEGER, n_sib_peers INTEGER,
+    tu_cluster TEXT, tu_n INTEGER, shape_hash TEXT, n_shape_peers INTEGER,
+    has_cand INTEGER, next_action TEXT, ts REAL)"""
+
+FIXER_SCRIPTS = {
+    "w_mr_addi_fix.py": "mr_addi", "w_cmp_zero_fix.py": "cmp_zero",
+    "w_branch_canon.py": "branch_canon", "w_branch_split_fix.py": "branch_split",
+    "w_stb_index_fix.py": "stb_index", "w_stw_addr_fix.py": "stw_addr",
+    "w_lwz_addr_fix.py": "lwz_addr", "w_zero_copy_alias.py": "zero_copy",
+    "w_del_word_fix.py": "del_word", "w_del_dup_const_fix.py": "del_dup_const",
+    "w_addr_fold.py": "addr_fold_pre", "w_ins_word_fix.py": "ins_word",
+    "w_insdel_word_fix.py": "insdel_word", "w_addr_unfold.py": "addr_unfold",
+    "w_stack_subobj_fix.py": "stack_subobj", "w_addr_form_fix.py": "addr_form_pre",
+    "w_base_materialise_fix.py": "base_mat", "w_prologue_move_fix.py": "prologue_move",
+    "w_extab_len_fix.py": "extab_len", "w_reg_split_alias.py": "reg_split",
+    "w_jt5_reg_alias.py": "jt5_reg_alias", "pool_sym.py": "pool_sym",
+    "jumptable_sym.py": "jumptable_sym", "data_split.py": "data_split",
+    "link_alias.py": "link_alias", "autopost.py": "autopost",
+    "w_sched_swap_fix.py": "sched_swap", "local_sym_alias.py": "local_sym_alias",
+}
+
+COMPILERS = ["GC/1.0", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n", "GC/1.3", "GC/1.3.2",
+             "GC/2.0", "GC/2.6", "GC/3.0a3"]
+
+# `wall_atlas_unit.wall` is a measurement of what the residual IS; `_CLASS_FIXERS` in
+# handlers.protofast is keyed by body_report's residual CLASS. They are different
+# vocabularies, which is why looking the wall straight into `_CLASS_FIXERS` returned no
+# candidates for every wall in the atlas.
+WALL_FIXERS = {
+    "instruction-placement": ["insdel_word", "sched_swap", "branch_split", "reg_split"],
+    "allocator-temp-reg": ["reg_split", "zero_copy", "del_word", "del_dup_const",
+                           "reg_split"],
+    "folded-base": ["base_mat", "addr_form_pre", "addr_fold_pre"],
+    "fpr-homes": ["reg_split", "sched_swap", "addr_form_pre"],
+    "empty-then-branch-layout": ["branch_split", "branch_canon", "cmp_zero"],
+    "compare-form": ["cmp_zero", "branch_canon"],
+    "body-mismatch": ["branch_split", "base_mat", "insdel_word", "del_word",
+                      "prologue_move"],
+    "no-compiling-body": ["base_mat", "prologue_move", "addr_unfold", "stack_subobj",
+                          "insdel_word"],
+    "form-other": ["addr_form_pre", "addr_fold_pre", "stack_subobj", "reg_subobj"],
+    "asm-block": [],
+}
+
+
+# ------------------------------------------------------------------ plumbing
+
+def connect() -> sqlite3.Connection:
+    con = sqlite3.connect(DB, timeout=120)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=120000")
+    return con
+
+
+def unit_key(module: str, name: str) -> str:
+    """The one spelling every table can be joined on."""
+    return f"{module}:{name}"
+
+
+def _split(key: str) -> tuple[str, str]:
+    module, _, name = key.partition(":")
+    return (module, name) if name else ("main", module)
+
+
+def _ensure_index(con: sqlite3.Connection) -> None:
+    con.execute(SCHEMA)
+
+
+def _json_list(value) -> list:
+    try:
+        data = json.loads(value or "[]")
+    except (ValueError, TypeError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def _frames(con: sqlite3.Connection) -> dict[str, dict]:
+    """unit -> sibling-window evidence, parsed once from `sib_body`."""
+    out: dict[str, dict] = {}
+    for row in con.execute("SELECT cluster, module, n_units, n_copies, redundant_bytes, units "
+                           "FROM sib_body"):
+        for member in _json_list(row["units"]):
+            cur = out.setdefault(member, {"clusters": set(), "redundant": 0, "peers": set()})
+            cur["clusters"].add(row["cluster"])
+            cur["redundant"] = max(cur["redundant"], row["redundant_bytes"] or 0)
+            cur["peers"].update(_json_list(row["units"]))
+    return out
+
+
+def _tu_map(con: sqlite3.Connection) -> dict[str, tuple[str, list[str]]]:
+    out: dict[str, tuple[str, list[str]]] = {}
+    for row in con.execute("SELECT cluster, units FROM tu_cluster"):
+        members = _json_list(row["units"])
+        for member in members:
+            out[member] = (row["cluster"], members)
+    return out
+
+
+# ------------------------------------------------------------------ build
+
+def build(limit: int = 0) -> dict:
+    """Rewrite `reuse_index`. Idempotent; the table is the join, not a copy of the evidence."""
+    con = connect()
+    try:
+        _ensure_index(con)
+        frames = _frames(con)
+        tus = _tu_map(con)
+        units = [dict(r) for r in con.execute(
+            "SELECT module, name, status, text_size FROM unit ORDER BY text_size DESC")]
+        if limit:
+            units = units[:limit]
+        best: dict[str, dict] = {}
+        for row in con.execute("SELECT unit, pct, size_equal, seq_exact, classes, ts "
+                               "FROM body_measure ORDER BY size_equal DESC, seq_exact DESC, "
+                               "pct DESC"):
+            best.setdefault(row["unit"], dict(row))
+        # `finding_unit` stores the bare name, but a few waves wrote "module:name" into the
+        # same column. Keying only the bare spelling silently dropped those rows; keying the
+        # canonical form accepts both.
+        findings: dict[str, int] = {}
+        for row in con.execute("SELECT module, unit, COUNT(*) AS n FROM finding_unit "
+                               "GROUP BY module, unit"):
+            k = (row["unit"] if ":" in (row["unit"] or "")
+                 else unit_key(row["module"], row["unit"]))
+            findings[k] = findings.get(k, 0) + row["n"]
+        attempts: dict[str, int] = {}
+        for row in con.execute("SELECT unit, COUNT(*) AS n FROM attempt GROUP BY unit"):
+            attempts[row["unit"]] = row["n"]
+        walls: dict[tuple, str] = {}
+        for row in con.execute("SELECT module, unit, wall FROM wall_atlas_unit"):
+            walls[(row["module"], row["unit"])] = row["wall"]
+        cands: dict[str, int] = {}
+        for row in con.execute("SELECT unit, COUNT(*) AS n FROM w_cand_src GROUP BY unit"):
+            cands[row["unit"]] = row["n"]
+        twins: dict[str, list[dict]] = {}
+        for row in con.execute("SELECT cluster, unit, status FROM twin_cluster"):
+            twins.setdefault(row["cluster"], []).append(dict(row))
+        twin_of: dict[str, str] = {}
+        for cluster, members in twins.items():
+            for m in members:
+                twin_of[m["unit"]] = cluster
+        status = {unit_key(r["module"], r["name"]): r["status"] for r in units}
+        shapes: dict[str, str] = {}
+        for row in con.execute("SELECT unit, shape_hash FROM unit_shape"):
+            shapes[row["unit"]] = row["shape_hash"]
+        peers: dict[str, int] = {}
+        for row in con.execute("SELECT shape_hash, n_units FROM shape_store"):
+            peers[row["shape_hash"]] = row["n_units"]
+
+        now = time.time()
+        rows = []
+        for r in units:
+            key = unit_key(r["module"], r["name"])
+            b = best.get(key) or {}
+            cluster = twin_of.get(key)
+            members = twins.get(cluster) or []
+            matched_members = [m for m in members if m["status"] == "matched"]
+            partner = next((m["unit"] for m in matched_members if m["unit"] != key), None)
+            sib = frames.get(key) or {}
+            tu = tus.get(key)
+            shape = shapes.get(key)
+            classes = b.get("classes")
+            try:
+                classes_obj = json.loads(classes or "{}")
+            except ValueError:
+                classes_obj = {}
+            action = _next_action(r["status"], partner, bool(sib.get("redundant")), b,
+                                  classes_obj, bool(cands.get(key)))
+            rows.append((
+                key, r["module"], r["name"], r["status"], r["text_size"],
+                findings.get(key, 0), walls.get((r["module"], r["name"])),
+                b.get("pct"), 1 if b.get("size_equal") else 0, b.get("seq_exact"),
+                classes, 1 if b else 0, attempts.get(r["name"], 0),
+                cluster, len(members), len(matched_members), partner,
+                (sorted(sib["clusters"])[0] if sib.get("clusters") else None),
+                sib.get("redundant"), max(0, len(sib.get("peers") or [])) - 1,
+                tu[0] if tu else None, len(tu[1]) if tu else 0,
+                shape, peers.get(shape, 0) if shape else 0,
+                1 if cands.get(key) else 0, action, now))
+        con.execute("DELETE FROM reuse_index")
+        con.executemany(
+            "INSERT INTO reuse_index VALUES (" + ",".join("?" * 27) + ")", rows)
+        con.commit()
+        summary = {
+            "units": len(rows),
+            "open": sum(1 for r in rows if r[3] != "matched"),
+            "with_findings": sum(1 for r in rows if r[5]),
+            "twin_transplantable": sum(1 for r in rows if r[16] and r[3] != "matched"),
+            "with_shape": sum(1 for r in rows if r[22]),
+            "with_tu": sum(1 for r in rows if r[20]),
+            "actions": {},
+        }
+        for r in rows:
+            summary["actions"][r[25]] = summary["actions"].get(r[25], 0) + 1
+    finally:
+        con.close()
+    return summary
+
+
+def _next_action(status: str, partner: str | None, has_sib: bool, best: dict,
+                 classes: dict, has_cand: bool) -> str:
+    if status == "matched":
+        return "installed"
+    if partner:
+        return f"transplant from {partner}"
+    if best.get("size_equal") and not classes:
+        return "fixer chain (size equal, multiset equal)"
+    if best.get("size_equal"):
+        return "diff_report: residual classes on the size-equal body"
+    if best.get("seq_exact") is not None:
+        return "finish the stored body (size differs)"
+    if has_cand:
+        return "hand-finish a stored candidate"
+    if has_sib:
+        return "cold lift (sibling windows exist)"
+    return "cold lift"
+
+
+# ------------------------------------------------------------------ one unit
+
+def unit(unit: str, limit: int = 8) -> dict:
+    """Everything the project already knows that bears on this unit, in one answer."""
+    module, name = _split(unit)
+    key = unit_key(module, name)
+    con = connect()
+    try:
+        _ensure_index(con)
+        row = con.execute("SELECT * FROM reuse_index WHERE unit=?", (key,)).fetchone()
+        if row is None:
+            return {"unit": key, "error": "not in reuse_index; run `python3 tools/reuse.py "
+                                          "build` first", "known": False}
+        base = dict(row)
+        findings = [dict(r) for r in con.execute(
+            "SELECT ts, klass, claim, evidence, confidence, wave, author FROM finding_unit "
+            "WHERE (module=? AND unit=?) OR unit=? ORDER BY ts DESC LIMIT ?",
+            (module, name, key, limit))]
+        bodies = [dict(r) for r in con.execute(
+            "SELECT compiler, flags, post, pct, size_cand, size_retail, size_equal, seq_exact, "
+            "folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
+            "ORDER BY size_equal DESC, seq_exact DESC, pct DESC LIMIT ?", (key, limit))]
+        twins = [dict(r) for r in con.execute(
+            "SELECT unit, status, text_size FROM twin_cluster WHERE cluster=?",
+            (base.get("twin_cluster"),))] if base.get("twin_cluster") else []
+        sibs = []
+        for r in con.execute("SELECT cluster, module, n_units, n_copies, redundant_bytes, "
+                             "units, window FROM sib_body WHERE units LIKE ? LIMIT ?",
+                             (f'%"{key}"%', limit)):
+            peers = [m for m in _json_list(r["units"]) if m != key]
+            sibs.append({"cluster": r["cluster"], "module": r["module"],
+                         "redundant_bytes": r["redundant_bytes"], "peers": peers[:6]})
+        tu_peers = []
+        if base.get("tu_cluster"):
+            for r in con.execute("SELECT units FROM tu_cluster WHERE cluster=?",
+                                 (base["tu_cluster"],)):
+                for member in _json_list(r["units"]):
+                    m, n = _split(member)
+                    u = con.execute("SELECT status, c_path FROM unit WHERE module=? AND name=?",
+                                    (m, n)).fetchone()
+                    if u:
+                        tu_peers.append({"unit": member, "status": u["status"],
+                                         "src": u["c_path"]})
+        shape_peers = []
+        if base.get("shape_hash"):
+            for r in con.execute(
+                    "SELECT us.unit, us.pct, us.recipe, u.status, u.c_path FROM unit_shape us "
+                    "JOIN unit u ON u.module || ':' || u.name = us.unit "
+                    "WHERE us.shape_hash=? AND us.unit != ? ORDER BY (u.status='matched') DESC "
+                    "LIMIT ?", (base["shape_hash"], key, limit)):
+                shape_peers.append(dict(r))
+        transplant = _transplant_options(con, key)
+        action = base.get("next_action")
+        out = {
+            "unit": key, "status": base.get("status"), "text_size": base.get("text_size"),
+            "wall": base.get("wall"), "next": action,
+            "evidence": {
+                "findings": len(findings), "bodies": base.get("n_bodies"),
+                "attempts_named": base.get("n_attempts"),
+                "twin_members": base.get("twin_n"),
+                "sib_redundant_bytes": base.get("sib_redundant"),
+                "tu_members": base.get("tu_n"), "shape_peers": base.get("n_shape_peers"),
+            },
+            "findings": findings, "bodies": bodies, "twins": twins, "sibs": sibs,
+            "tu_peers": tu_peers, "shape_peers": shape_peers,
+            "transplant": transplant,
+        }
+        return out
+    finally:
+        con.close()
+
+
+def _transplant_options(con: sqlite3.Connection, key: str) -> dict:
+    """Matched units whose retail `.text` is byte-identical to this unit's."""
+    from pathlib import Path  # noqa: PLC0415
+
+    import match as M  # noqa: PLC0415
+
+    module, name = _split(key)
+    here = M.unit_paths(module, name)["retail"]
+    text = (M.section_bytes(here) or {}).get(".text")
+    if not text:
+        return {"available": False, "reason": "no retail .text on disk"}
+    row = con.execute("SELECT cluster FROM twin_cluster WHERE unit=?", (key,)).fetchone()
+    prefer = ([r["unit"] for r in con.execute(
+        "SELECT unit FROM twin_cluster WHERE cluster=? AND unit!=?", (row[0], key))]
+        if row else [])
+    candidates = []
+    size = len(text)
+    for row in con.execute("SELECT module, name, c_path, status, text_size FROM unit "
+                           "WHERE text_size=? AND status='matched' AND (module || ':' || name) "
+                           "!= ?", (size, key)):
+        other = M.unit_paths(row["module"], row["name"])["retail"]
+        if (M.section_bytes(other) or {}).get(".text") == text:
+            candidates.append({"from": unit_key(row["module"], row["name"]),
+                               "src": row["c_path"],
+                               "preferred": unit_key(row["module"], row["name"]) in prefer})
+    candidates.sort(key=lambda c: (not c["preferred"], c["from"]))
+    return {"available": bool(candidates), "candidates": candidates[:6],
+            "reason": "" if candidates else "no matched unit has byte-identical .text"}
+
+
+# ------------------------------------------------------------------ dead ends
+
+def dead_end(unit: str, limit: int = 40) -> dict:
+    """Everything already measured on this unit, so no lane repeats it."""
+    module, name = _split(unit)
+    key = unit_key(module, name)
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT compiler, flags, post, pct, size_cand, size_retail, size_equal, seq_exact, "
+            "folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
+            "ORDER BY ts DESC LIMIT ?", (key, limit))]
+        compilers = sorted({r["compiler"] for r in rows if r["compiler"]})
+        posts = sorted({r["post"] for r in rows if r["post"]})
+        tried_fixers = set()
+        for post in posts:
+            for script, fixer in FIXER_SCRIPTS.items():
+                if script in post:
+                    tried_fixers.add(fixer)
+        names = {r["name"] for r in con.execute(
+            "SELECT DISTINCT name FROM error_log")} if _has(con, "error_log") else set()
+        attempts = [dict(r) for r in con.execute(
+            "SELECT ts, approach, tool, match_pct, bytes_equal FROM attempt WHERE unit=? "
+            "ORDER BY ts DESC LIMIT ?", (name, min(limit, 20)))]
+        return {
+            "unit": key,
+            "measurements": len(rows),
+            "compilers_tried": compilers,
+            "compilers_untried": [c for c in COMPILERS if c not in compilers],
+            "flag_sets_tried": sorted({r["flags"] for r in rows if r["flags"]}),
+            "post_chains_tried": posts[:8],
+            "fixers_tried": sorted(tried_fixers),
+            "attempts": attempts,
+            "error_log_rows": len(names),
+            "rows": rows,
+        }
+    finally:
+        con.close()
+
+
+def _has(con: sqlite3.Connection, table: str) -> bool:
+    return bool(con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                            (table,)).fetchone())
+
+
+# ------------------------------------------------------------------ shapes
+
+def shape_open(limit: int = 0, per_unit: int = 3) -> dict:
+    """Register shapes for OPEN units from the candidate bodies already stored for them.
+
+    A shape is a property of SOURCE text (params, declarations, call sequence, control mix),
+    so retail bytes cannot produce one. `w_cand_src` holds 18k sources for 1,773 open units;
+    that is the material. The payoff is `family_lookup`/`shape_match` becoming answerable.
+    """
+    import handlers.permute as P  # noqa: PLC0415
+
+    con = connect()
+    added = 0
+    peers_gained = 0
+    units_done = 0
+    detail = []
+    try:
+        open_units = [r[0] for r in con.execute(
+            "SELECT module || ':' || name FROM unit WHERE status != 'matched' "
+            "ORDER BY text_size DESC")]
+        if limit:
+            open_units = open_units[:limit]
+        have = {r[0] for r in con.execute("SELECT unit FROM unit_shape")}
+        for key in open_units:
+            if key in have:
+                continue
+            rows = list(con.execute(
+                "SELECT src, pct FROM w_cand_src WHERE unit=? ORDER BY pct DESC LIMIT ?",
+                (key, per_unit)))
+            if not rows:
+                continue
+            units_done += 1
+            best = None
+            for r in rows:
+                text = r["src"] or ""
+                if not text.strip():
+                    continue
+                shape = P._shape_of(text)
+                h = P._shape_hash(shape)
+                if best is None or (r["pct"] or 0) > best[3]:
+                    best = (h, json.dumps(shape), text, r["pct"] or 0)
+            if best is None:
+                continue
+            h, skel, text, pct = best
+            con.execute("INSERT OR IGNORE INTO shape_store(shape_hash, kind, skeleton, n_units, "
+                        "normalizer_version, ts) VALUES (?,?,?,0,1,?)",
+                        (h, "candidate", skel, time.time()))
+            con.execute("INSERT OR REPLACE INTO unit_shape(unit, source_hash, shape_hash, kind, "
+                        "pct, recipe, ts) VALUES (?,?,?,?,?,?,?)",
+                        (key, P._hash(text), h, "candidate", pct, "", time.time()))
+            added += 1
+            matched = con.execute(
+                "SELECT COUNT(*) FROM unit_shape us JOIN unit u "
+                "ON u.module || ':' || u.name = us.unit WHERE us.shape_hash=? "
+                "AND u.status='matched' AND us.unit != ?", (h, key)).fetchone()[0]
+            if matched:
+                peers_gained += 1
+                detail.append({"unit": key, "shape_hash": h, "matched_peers": matched})
+        for h, in con.execute("SELECT shape_hash FROM shape_store").fetchall():
+            con.execute("UPDATE shape_store SET n_units=(SELECT COUNT(*) FROM unit_shape "
+                        "WHERE shape_hash=?) WHERE shape_hash=?", (h, h))
+        con.commit()
+        total_open_shaped = con.execute(
+            "SELECT COUNT(*) FROM unit_shape us JOIN unit u "
+            "ON u.module || ':' || u.name = us.unit WHERE u.status != 'matched'").fetchone()[0]
+    finally:
+        con.close()
+    return {"units_with_candidates": units_done, "shapes_added": added,
+            "units_with_matched_peer": peers_gained,
+            "open_units_with_shape": total_open_shaped,
+            "examples": detail[:10]}
+
+
+# ------------------------------------------------------------------ fixer yield
+
+def _recipes() -> dict[str, str]:
+    path = ROOT / "config" / "GF7E01" / "unit_post.json"
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _fixers_in(text: str) -> set[str]:
+    out = set()
+    for script, fixer in FIXER_SCRIPTS.items():
+        if script in (text or ""):
+            out.add(fixer)
+    return out
+
+
+def fixer_yield(limit: int = 40) -> dict:
+    """Measured association between a fixer and a better body.
+
+    Method, stated so it is not mistaken for proof: `body_measure` keeps every measurement with
+    the post chain that produced it. For units that have a measurement under a bare chain and
+    one under a chain containing fixer X, the gain is the difference in `seq_exact`. A fixer
+    with no such pair still shows how often it appears in a closed recipe, which is weaker
+    evidence and is reported in its own field.
+    """
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT bm.unit, bm.post, bm.seq_exact, bm.size_equal, bm.pct, bm.ts, u.status "
+            "FROM body_measure bm LEFT JOIN unit u "
+            "ON u.module || ':' || u.name = bm.unit")]
+        recipes = _recipes()
+        closed_fixers: dict[str, int] = {}
+        for key, post in recipes.items():
+            for fixer in _fixers_in(post):
+                closed_fixers[fixer] = closed_fixers.get(fixer, 0) + 1
+        base_seq: dict[str, float] = {}
+        base_size: dict[str, int] = {}
+        for r in rows:
+            if (r["post"] or "").strip():
+                continue
+            seq = r["seq_exact"] if r["seq_exact"] is not None else -1
+            if r["unit"] not in base_seq or seq > base_seq[r["unit"]]:
+                base_seq[r["unit"]] = seq
+                base_size[r["unit"]] = r["size_equal"] or 0
+        # One number per (fixer, unit): the best gain any measurement under that fixer
+        # achieved. Appending one entry per ROW made units_improved exceed units measured.
+        best_gain: dict[str, dict[str, float]] = {}
+        size_gained: dict[str, set] = {}
+        for r in rows:
+            fixers = _fixers_in(r["post"] or "")
+            if not fixers or r["unit"] not in base_seq:
+                continue
+            seq = r["seq_exact"] if r["seq_exact"] is not None else -1
+            gain = seq - base_seq[r["unit"]]
+            for fixer in fixers:
+                cur = best_gain.setdefault(fixer, {})
+                if r["unit"] not in cur or gain > cur[r["unit"]]:
+                    cur[r["unit"]] = gain
+                if gain > 0 and r["size_equal"] and not base_size.get(r["unit"]):
+                    size_gained.setdefault(fixer, set()).add(r["unit"])
+        out = []
+        for fixer in sorted(set(closed_fixers) | set(best_gain)):
+            gains = list((best_gain.get(fixer) or {}).values())
+            out.append({
+                "fixer": fixer,
+                "units_measured_after": len(gains),
+                "units_improved": sum(1 for g in gains if g > 0),
+                "units_size_gained": len(size_gained.get(fixer) or ()),
+                "mean_seq_gain": round(sum(gains) / len(gains), 2) if gains else None,
+                "max_seq_gain": round(max(gains), 2) if gains else None,
+                "closed_recipes_using_it": closed_fixers.get(fixer, 0),
+            })
+        out.sort(key=lambda r: (-r["units_improved"],
+                                -(r["mean_seq_gain"] or 0),
+                                -r["closed_recipes_using_it"]))
+        return {"fixers": out[:limit], "count": len(out),
+                "method": "seq_exact delta of the same unit with vs without the fixer in its "
+                          "post chain; closed_recipes_using_it is correlation, not proof"}
+    finally:
+        con.close()
+
+
+# ------------------------------------------------------------------ TU declarations
+
+_DECL_START = re.compile(r"^(typedef\b|struct\b|union\b|enum\b|extern\b)")
+_IDENT = re.compile(r"^[A-Za-z_]\w*")
+
+
+def _declarations(text: str, limit: int = 40) -> list[str]:
+    """Top-level declaration blocks, brace-counted, before the first function definition."""
+    out: list[str] = []
+    lines = text.splitlines()
+    i = 0
+    depth = 0
+    block: list[str] = []
+    while i < len(lines) and len(out) < limit:
+        line = lines[i]
+        stripped = line.strip()
+        if not block and not _DECL_START.match(stripped):
+            if stripped.endswith("(") or re.match(r"^[A-Za-z_].*\)\s*\{$", stripped):
+                break  # first function body: declarations are over
+            i += 1
+            continue
+        if not block:
+            block = [line]
+            depth = line.count("{") - line.count("}")
+            if depth <= 0 and (stripped.endswith(";") or stripped.endswith("}")):
+                out.append("\n".join(block).strip())
+                block = []
+                i += 1
+                continue
+        else:
+            block.append(line)
+            depth += line.count("{") - line.count("}")
+            if depth <= 0:
+                out.append("\n".join(block).strip())
+                block = []
+        i += 1
+    return out
+
+
+def tu_decls(unit: str, limit: int = 60) -> dict:
+    """Declaration context already proven by matched members of this unit's TU cluster."""
+    module, name = _split(unit)
+    key = unit_key(module, name)
+    con = connect()
+    try:
+        clusters = [r[0] for r in con.execute(
+            "SELECT DISTINCT cluster FROM tu_cluster WHERE units LIKE ?", (f'%"{key}"%',))]
+        if not clusters:
+            return {"unit": key, "cluster": None, "declarations": [],
+                    "reason": "this unit is not in a tu_cluster row"}
+        members: list[str] = []
+        for cluster in clusters:
+            for r in con.execute("SELECT units FROM tu_cluster WHERE cluster=?", (cluster,)):
+                members.extend(_json_list(r["units"]))
+        peers = []
+        for member in members:
+            m, n = _split(member)
+            row = con.execute("SELECT status, c_path FROM unit WHERE module=? AND name=?",
+                              (m, n)).fetchone()
+            if not row:
+                continue
+            peers.append({"unit": member, "status": row["status"], "src": row["c_path"],
+                          "self": member == key})
+        seen: dict[str, dict] = {}
+        for peer in peers:
+            if not peer["src"]:
+                continue
+            path = ROOT / peer["src"]
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(errors="replace")
+            except OSError:
+                continue
+            for decl in _declarations(text):
+                norm = re.sub(r"\s+", " ", decl)
+                if norm not in seen:
+                    seen[norm] = {"text": decl, "from": peer["unit"], "src": peer["src"],
+                                  "status": peer["status"]}
+        decls = list(seen.values())
+        return {"unit": key, "cluster": clusters[0], "member_count": len(members),
+                "peers": peers, "declarations": decls[:limit], "count": len(decls)}
+    finally:
+        con.close()
+
+
+# ------------------------------------------------------------------ demand
+
+def demand(limit: int = 30) -> dict:
+    """Where the open bytes are, which fixer would move them, and whether that fixer works."""
+    con = connect()
+    try:
+        _ensure_index(con)
+        walls = [dict(r) for r in con.execute(
+            "SELECT wall, COUNT(*) AS units, SUM(text_size) AS bytes FROM reuse_index "
+            "WHERE status != 'matched' AND wall IS NOT NULL GROUP BY wall "
+            "ORDER BY bytes DESC LIMIT ?", (limit,))]
+        yield_rows = {r["fixer"]: r for r in fixer_yield()["fixers"]}
+        try:
+            import handlers.protofast as PF  # noqa: PLC0415
+            class_fixers = {k: list(v) for k, v in PF._CLASS_FIXERS.items()}
+        except Exception:  # noqa: BLE001
+            class_fixers = {}
+        for row in walls:
+            fixes = WALL_FIXERS.get(row["wall"]) or class_fixers.get(row["wall"], [])
+            row["candidate_fixers"] = [
+                {"fixer": f,
+                 "units_improved": (yield_rows.get(f) or {}).get("units_improved"),
+                 "closed_recipes": (yield_rows.get(f) or {}).get("closed_recipes_using_it")}
+                for f in fixes]
+        dup = []
+        for r in con.execute("SELECT norm_sha256, COUNT(*) AS n, GROUP_CONCAT(path, ' ') AS paths "
+                             "FROM tool_audit GROUP BY norm_sha256 HAVING n > 1 "
+                             "ORDER BY n DESC LIMIT 10"):
+            dup.append({"n": r["n"], "paths": (r["paths"] or "").split()[:6]})
+        total_tools = con.execute("SELECT COUNT(*) FROM tool").fetchone()[0]
+        files = len(list((ROOT / "tools").glob("*.py")))
+        return {"walls": walls, "duplicate_tool_groups": dup,
+                "duplicate_group_count": con.execute(
+                    "SELECT COUNT(*) FROM (SELECT norm_sha256 FROM tool_audit "
+                    "GROUP BY norm_sha256 HAVING COUNT(*)>1)").fetchone()[0],
+                "tool_rows": total_tools, "tool_files": files}
+    finally:
+        con.close()
+
+
+# ------------------------------------------------------------------ transplant
+
+def _text_relocs(obj: Path) -> list[str]:
+    import match as M  # noqa: PLC0415
+    rel = M.relocations(obj)
+    # `relocations()` keys by the section name after `.rela`: "text" for an object whose
+    # section is `.text`, but dtk's split objects name the section `.text` and some helpers
+    # keep the dot. Ask for both.
+    return list(rel.get("text") or rel.get(".text") or [])
+
+
+def _text_bytes(obj: Path) -> bytes:
+    import match as M  # noqa: PLC0415
+    return (M.section_bytes(obj) or {}).get(".text") or b""
+
+
+def _func_names(obj: Path) -> list[str]:
+    """Global FUNC symbols defined in `.text`, in address order."""
+    import match as M  # noqa: PLC0415
+    text = M.run([str(M.BIN / "powerpc-eabi-readelf"), "-sW", str(obj)]).stdout
+    out = []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 8 or not parts[0].endswith(":"):
+            continue
+        if parts[3] != "FUNC" or parts[4] != "GLOBAL":
+            continue
+        name = parts[7]
+        if not name or name == "UND":
+            continue
+        try:
+            value = int(parts[1], 16)
+        except ValueError:
+            value = 0
+        out.append((value, name))
+    return [name for _value, name in sorted(out)]
+
+
+def _symbol_pairs(rela: list[str], relb: list[str]) -> tuple[dict[str, str], list[str]]:
+    """Map A's relocation symbols onto B's at the same offset and type.
+
+    The `.text` bytes are identical, so a relocation at offset O with type T in A corresponds
+    to the relocation at offset O with type T in B. If the sequences disagree the pair is not a
+    transplant, and this returns the reason instead of a partial map.
+    """
+    def parse(line: str):
+        parts = line.split()
+        if len(parts) < 3:
+            return None
+        off, typ, sym = parts[0], parts[1], parts[2]
+        name, _, addend = sym.partition("+")
+        return off, typ, name, addend
+
+    a = [parse(x) for x in rela]
+    b = [parse(x) for x in relb]
+    if len(a) != len(b):
+        return {}, [f"relocation count differs: {len(a)} vs {len(b)}"]
+    out: dict[str, str] = {}
+    bad: list[str] = []
+    for pa, pb in zip(a, b):
+        if pa is None or pb is None:
+            continue
+        if pa[0] != pb[0] or pa[1] != pb[1]:
+            bad.append(f"{pa[0]} {pa[1]} vs {pb[0]} {pb[1]}")
+            continue
+        if pa[2] == pb[2]:
+            continue
+        if pa[3] != pb[3]:
+            bad.append(f"{pa[2]}+{pa[3]} vs {pb[2]}+{pb[3]} (addend differs)")
+            continue
+        prev = out.get(pa[2])
+        if prev is not None and prev != pb[2]:
+            bad.append(f"{pa[2]} maps to both {prev} and {pb[2]}")
+            continue
+        out[pa[2]] = pb[2]
+    return out, bad[:10]
+
+
+def _rewrite(text: str, mapping: dict[str, str]) -> tuple[str, list[str], list[str]]:
+    """Replace identifiers by the mapping; report identifiers that look like this module."""
+    used: list[str] = []
+    # longest first so `lbl_19_bss_120` wins over a shorter prefix
+    for old in sorted(mapping, key=len, reverse=True):
+        new = mapping[old]
+        pattern = re.compile(r"\b" + re.escape(old) + r"\b")
+        n = len(pattern.findall(text))
+        if n:
+            text = pattern.sub(new, text)
+            used.append(f"{old}->{new} x{n}")
+    return text, used, []
+
+
+def transplant(unit: str, from_unit: str | None = None, out_dir: str | None = None,
+               measure: bool = True, write: bool = True) -> dict:
+    """Rewrite an installed sibling's source for `unit` and measure it.
+
+    Refusals are the point: identical `.text` and an exact relocation pairing are required
+    before a single token is substituted, and the result is reported with its measured tuple
+    whether or not it installs.
+    """
+    import match as M  # noqa: PLC0415
+    import paths as P  # noqa: PLC0415
+
+    module, name = _split(unit)
+    key = unit_key(module, name)
+    con = connect()
+    try:
+        if not from_unit:
+            options = _transplant_options(con, key)
+            if not options.get("available"):
+                return {"unit": key, "ok": False, "reason": options.get("reason"),
+                        "candidates": []}
+            from_unit = options["candidates"][0]["from"]
+        src_row = None
+        fm, fn = _split(from_unit)
+        if from_unit == key:
+            return {"unit": key, "ok": False, "reason": "from_unit equals unit"}
+        row = con.execute("SELECT status, c_path FROM unit WHERE module=? AND name=?",
+                          (fm, fn)).fetchone()
+        if row:
+            src_row = {"status": row["status"], "src": row["c_path"]}
+        recipe = con.execute("SELECT compiler, flags FROM recipe_registry WHERE unit=?",
+                             (key,)).fetchone() if _has(con, "recipe_registry") else None
+    finally:
+        con.close()
+    if not src_row or not src_row["src"]:
+        return {"unit": key, "ok": False, "from": from_unit,
+                "reason": "the source unit has no installed source (c_path)"}
+    src_path = ROOT / src_row["src"]
+    if not src_path.is_file():
+        return {"unit": key, "ok": False, "from": from_unit,
+                "reason": f"source file missing: {src_row['src']}"}
+    from_obj = M.unit_paths(fm, fn)["retail"]
+    to_obj = M.unit_paths(module, name)["retail"]
+    ta, tb = _text_bytes(from_obj), _text_bytes(to_obj)
+    if not ta or not tb:
+        return {"unit": key, "ok": False, "from": from_unit,
+                "reason": "a retail .text section is missing"}
+    if ta != tb:
+        return {"unit": key, "ok": False, "from": from_unit,
+                "reason": f"retail .text differs ({len(ta)} vs {len(tb)} B); not a twin"}
+    mapping, bad = _symbol_pairs(_text_relocs(from_obj), _text_relocs(to_obj))
+    # A defined function is never referenced by a relocation in its own object, so the export
+    # name has to be paired separately or the rewritten source still defines the sibling's name.
+    funcs_a, funcs_b = _func_names(from_obj), _func_names(to_obj)
+    if len(funcs_a) == len(funcs_b):
+        for a, b in zip(funcs_a, funcs_b):
+            if a != b:
+                mapping[a] = b
+    elif funcs_a or funcs_b:
+        bad.append(f"defined function count differs: {funcs_a} vs {funcs_b}")
+    if bad:
+        return {"unit": key, "ok": False, "from": from_unit,
+                "reason": "relocation pairs do not line up", "conflicts": bad}
+    text = src_path.read_text(errors="replace")
+    rewritten, used, unmapped = _rewrite(text, mapping)
+    # A module-qualified identifier of the source module left in the text is a mapping hole.
+    prefix = re.escape(fm)
+    leftovers = sorted(set(re.findall(
+        rf"\b(?:fn|lbl|jumptable)_{prefix}_[A-Za-z0-9_]+\b", rewritten)))
+    if leftovers and fm != module:
+        return {"unit": key, "ok": False, "from": from_unit,
+                "reason": "unmapped identifiers of the source module remain",
+                "unmapped": leftovers[:10]}
+    dest_dir = (ROOT / (out_dir or f"scratch/work/w_transplant/{name}"))
+    dest = dest_dir / f"from_{fn}.c"
+    if write:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest.write_text(rewritten)
+    result = {"unit": key, "from": from_unit, "ok": False, "candidate": str(dest.relative_to(ROOT)),
+              "text_equal": True, "symbols_mapped": len(mapping), "rewrites": used[:12],
+              "source": src_row["src"]}
+    if not measure:
+        result["ok"] = True
+        result["measured"] = None
+        return result
+    import handlers.lanes as L  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+
+    try:
+        out = L.prepare_candidate(key, str(dest.relative_to(ROOT)), None, None, "")
+    except Exception as exc:  # noqa: BLE001
+        result["reason"] = f"compile failed: {type(exc).__name__}: {exc}"
+        return result
+    result["built"] = bool(out.get("built"))
+    if not out.get("built"):
+        result["reason"] = "candidate does not compile"
+        result["log"] = (out.get("error") or "")[-600:]
+        return result
+    import body_report as BR  # noqa: PLC0415
+    import unit_sections as US  # noqa: PLC0415
+
+    m = BR.metrics(_P(out["obj"]), _P(out["retail"]))
+    ok, reasons = US.verdict(key, str(dest.relative_to(ROOT)), out, "")
+    result["measured"] = {"size": m["size"], "seq_exact": m["seq_exact"],
+                          "folded_exact": m["folded_exact"],
+                          "multiset_equal": m["multiset_equal"],
+                          "reloc_equal": (out.get("score") or {}).get("reloc_equal")}
+    result["installable"] = bool(ok)
+    result["not_installable"] = reasons[:4]
+    result["ok"] = bool(ok)
+    return result
+
+
+# ------------------------------------------------------------------ CLI
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--limit", type=int, default=0)
+    u = sub.add_parser("unit")
+    u.add_argument("unit")
+    s = sub.add_parser("shape-open")
+    s.add_argument("--limit", type=int, default=0)
+    d = sub.add_parser("dead-end")
+    d.add_argument("unit")
+    sub.add_parser("fixer-yield")
+    t = sub.add_parser("tu-decls")
+    t.add_argument("unit")
+    sub.add_parser("demand")
+    x = sub.add_parser("transplant")
+    x.add_argument("unit")
+    x.add_argument("--from", dest="from_unit")
+    x.add_argument("--no-measure", action="store_true")
+    a = ap.parse_args(argv)
+    if a.cmd == "build":
+        out = build(a.limit)
+        if out.get("units"):
+            print(json.dumps(out, indent=1))
+    elif a.cmd == "unit":
+        out = unit(a.unit)
+    elif a.cmd == "shape-open":
+        out = shape_open(a.limit)
+    elif a.cmd == "dead-end":
+        out = dead_end(a.unit)
+    elif a.cmd == "fixer-yield":
+        out = fixer_yield()
+    elif a.cmd == "tu-decls":
+        out = tu_decls(a.unit)
+    elif a.cmd == "demand":
+        out = demand()
+    else:
+        out = transplant(a.unit, a.from_unit, measure=not a.no_measure)
+    print(json.dumps(out, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

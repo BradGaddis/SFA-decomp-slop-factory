@@ -2222,7 +2222,7 @@
    "impl": "handlers.protofast:post_chain",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "Apply named post fixers in the CANONICAL order and report before/after. Fixers: link_alias, reloc_offset_alias, autopost, mr_addi, cmp_zero, branch_canon, branch_split, stb_index, lwz_addr, del_word, del_dup_const, ins_word, insdel_word, sched_swap, slot_perm, fuse_split, zero_copy, data_split, pool_sym, jumptable_sym, local_sym_alias, stack_subobj, addr_form_pre, base_mat, addr_fold_pre, del_dup_const_pre, reg_split. branch_split is the inverse of branch_canon: it expands a folded conditional branch into retail's `b<inv-cc> fallthrough; b target` pair (one inserted word per site), matches sites on a register-masked stream whose branch sense is canonicalised, rebases the crossed branches, shifts the .rela.text offsets and .text symbol sizes, refuses unless the site count equals the word budget and the inserted target is the folded target under the insertion map, and gates on reg_split reproducing retail .text and canonical .rela.text. stack_subobj materialises a nested stack sub-object base retail builds in two steps (`addi rD,r1,K` then `addi rE,rD,d0`): it inserts the base, rewrites the candidate's folded `addi rE,r1,K+d0` and its `(K+d0+d)(r1)` consumers, rebases the shifted branches/relocs/symbol sizes, and gates on `--then` fixers reproducing retail. addr_form_pre aligns each differing address cluster to retail's form independently (fold, unfold, an update-form load such as `lwzu`, or a missing `lis`+`addi` materialisation whose retail LO rides the MAT), moves the ADDR16_LO with it, collapses a redundant staging copy, and gates on reg_split then pool_sym reproducing retail's .text and canonical .rela.text. base_mat materialises a constant base retail builds at each case entry (addi rD,rB,K feeding one or more D-form consumers) where MWCC folded K into the consumer displacement, choosing a provably dead scratch register, folding/unfolding the symbol-address forms that move the word count with it, rebasing branches/relocs/symbol sizes, and gating on the register-masked multiset, branch conditions and per-symbol relocation pairing before adopting retail's word order and canonical .rela.text. sched_swap swaps adjacent independent instructions into retail's order and refuses any pair that does not reproduce retail exactly. slot_perm rewrites r1 stack-slot displacements (loads/stores and addi rD,r1,K) through a candidate->retail offset map derived from the differing words, refusing unless the map is a bijection of equal-width slots and the rest of the chain reproduces retail exactly. insdel_word inserts one retail word and/or deletes one candidate word in a single pass (including live inserted words and size-equal bodies), places the insertion at the alignment gap, retargets entailed branch displacements, remaps relocations/symbol sizes, and refuses unless the rest of the chain reproduces retail .text and canonical .rela.text. del_dup_const deletes redundant `li`/`lis` constant loads whose constant is provably still live in another register, retargeting the shifted branch displacements and refusing unless reg_split then reproduces retail's .text and .rela.text exactly. del_dup_const_pre is the reorder-tolerant twin: it aligns on the register-folded stream (registers masked) so allocator colouring that moved the surrounding words is not a refusal, deletes a `li`/`lis` with no retail counterpart, rewrites the branch displacements the deletion crosses, and refuses unless `reg_split --cmp-zero-any-reg` reproduces retail's .text and canonical .rela.text exactly. addr_fold_pre deletes MWCC's `lis`/`addi sym@l`/`load 0(rD)` address materialisations where retail folds the low half into the load (`load sym@l(rA)`), moves the ADDR16_LO relocation onto the consuming load, removes the surplus constant/duplicate addi the fold leaves behind, retargets the branches the deletions cross, and gates on the same reg_split reproduction. Both run immediately before reg_split. reg_split is forced last because it requires an identical instruction multiset; a request in the wrong order is reordered and reported. fuse_split, zero_copy cancels a 2->1 relocated addi/mr fuse against a 1->2 lha split (size-neutral) and then runs the reg_split reorder internally. verify_image=true runs the drain's image-hash proof on the result. order='explicit' preserves the caller's order (for sequences where a retarget must follow reg_split). renames={'@21':'lbl_x'} prefixes an objcopy --redefine-sym, which breaks the private-symbol deadlock before the fixer chain runs. Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep.",
+   "description": "Apply named post fixers in the CANONICAL order and report before/after. Fixers: link_alias, reloc_offset_alias, autopost, mr_addi, cmp_zero, branch_canon, branch_split, stb_index, lwz_addr, del_word, del_dup_const, ins_word, insdel_word, sched_swap, slot_perm, fuse_split, zero_copy, data_split, pool_sym, jumptable_sym, local_sym_alias, stack_subobj, addr_form_pre, base_mat, addr_fold_pre, del_dup_const_pre, reg_split. branch_split is the inverse of branch_canon: it expands a folded conditional branch into retail's `b<inv-cc> fallthrough; b target` pair (one inserted word per site), matches sites on a register-masked stream whose branch sense is canonicalised, rebases the crossed branches, shifts the .rela.text offsets and .text symbol sizes, refuses unless the site count equals the word budget and the inserted target is the folded target under the insertion map, and gates on reg_split reproducing retail .text and canonical .rela.text. stack_subobj materialises a nested stack sub-object base retail builds in two steps (`addi rD,r1,K` then `addi rE,rD,d0`): it inserts the base, rewrites the candidate's folded `addi rE,r1,K+d0` and its `(K+d0+d)(r1)` consumers, rebases the shifted branches/relocs/symbol sizes, and gates on `--then` fixers reproducing retail. addr_form_pre aligns each differing address cluster to retail's form independently (fold, unfold, an update-form load such as `lwzu`, or a missing `lis`+`addi` materialisation whose retail LO rides the MAT), moves the ADDR16_LO with it, collapses a redundant staging copy, and gates on reg_split then pool_sym reproducing retail's .text and canonical .rela.text. base_mat materialises a constant base retail builds at each case entry (addi rD,rB,K feeding one or more D-form consumers) where MWCC folded K into the consumer displacement, choosing a provably dead scratch register, also materialises the two folded non-D-form shapes: a base added to an index register (+1 word) and a base used by X-form indexed accesses (size-neutral opcode conversion), with consumers crossing branches and a callee-saved base also crossing calls; folding/unfolding the symbol-address forms that move the word count with it, rebasing branches/relocs/symbol sizes, and gating on the register-masked multiset, branch conditions and per-symbol relocation pairing before adopting retail's word order and canonical .rela.text. sched_swap swaps adjacent independent instructions into retail's order and refuses any pair that does not reproduce retail exactly. slot_perm rewrites r1 stack-slot displacements (loads/stores and addi rD,r1,K) through a candidate->retail offset map derived from the differing words, refusing unless the map is a bijection of equal-width slots and the rest of the chain reproduces retail exactly. insdel_word inserts one retail word and/or deletes one candidate word in a single pass (including live inserted words and size-equal bodies), places the insertion at the alignment gap, retargets entailed branch displacements, remaps relocations/symbol sizes, and refuses unless the rest of the chain reproduces retail .text and canonical .rela.text. dup_const_split is the size-EQUAL trade for a body where a redundant `li`/`lis` and a folded conditional branch cancel word for word: it deletes the candidate-only constant loads, expands each folded conditional into retail's `b<inv-cc> fallthrough; b target` pair, matches on a branch-sense-canonical register-masked stream, requires one deletion per split site, remaps relocations/symbol values, and refuses unless reg_split reproduces retail .text and canonical .rela.text. del_dup_const deletes redundant `li`/`lis` constant loads whose constant is provably still live in another register, retargeting the shifted branch displacements and refusing unless reg_split then reproduces retail's .text and .rela.text exactly. del_dup_const_pre is the reorder-tolerant twin: it aligns on the register-folded stream (registers masked) so allocator colouring that moved the surrounding words is not a refusal, deletes a `li`/`lis` with no retail counterpart, rewrites the branch displacements the deletion crosses, and refuses unless `reg_split --cmp-zero-any-reg` reproduces retail's .text and canonical .rela.text exactly. addr_fold_pre deletes MWCC's `lis`/`addi sym@l`/`load 0(rD)` address materialisations where retail folds the low half into the load (`load sym@l(rA)`), moves the ADDR16_LO relocation onto the consuming load, removes the surplus constant/duplicate addi the fold leaves behind, retargets the branches the deletions cross, and gates on the same reg_split reproduction. Both run immediately before reg_split. reg_split is forced last because it requires an identical instruction multiset; a request in the wrong order is reordered and reported. fuse_split, zero_copy cancels a 2->1 relocated addi/mr fuse against a 1->2 lha split (size-neutral) and then runs the reg_split reorder internally. verify_image=true runs the drain's image-hash proof on the result. order='explicit' preserves the caller's order (for sequences where a retarget must follow reg_split). renames={'@21':'lbl_x'} prefixes an objcopy --redefine-sym, which breaks the private-symbol deadlock before the fixer chain runs. Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2343,7 +2343,7 @@
    "impl": "handlers.protofast:list_fixers",
    "side_effect": "read",
    "timeout_s": 30,
-   "description": "The post-fixer catalogue in canonical order: each w_* step, whether it takes the retail object, and the ordering rules (branch_split is the inverse of branch_canon: it expands a folded conditional branch into retail's `b<inv-cc> fallthrough; b target` pair (one word per site), matches sites on a register-masked, branch-sense-canonical stream, rebases the crossed branches and shifts relocations/symbol sizes, and gates on the rest of the chain reproducing retail; sched_swap is an encoding/scheduling step before reg_split; stack_subobj materialises a nested stack sub-object base (inserts retail's `addi rD,r1,K`, rewrites the folded `addi rE,r1,K+d0` and its consumers, rebases branches/relocs) and runs before addr_form_pre; slot_perm permutes r1 stack-slot displacements after the encodings and before reg_split; del_dup_const deletes redundant constant loads whose value is still live in another register, before reg_split; del_dup_const_pre is the reorder-tolerant twin (folded-stream difflib alignment, branch-displacement rewrite, gated on reg_split --cmp-zero-any-reg) and runs immediately before reg_split; addr_form_pre is the per-site mixed aligner: it rewrites each address cluster to retail's form (fold, unfold, an update-form load such as `lwzu`, or a missing `lis`+`addi` materialisation whose retail LO rides the MAT), collapses a redundant staging copy, and runs before base_mat; base_mat materialises a constant base retail builds at each case entry (inserts addi rD,rB,K for one or more folded D-form consumers, chooses a dead scratch register, aligns the symbol-address forms moving the word count, and proves the masked multiset, branch conditions and per-symbol relocations before adopting retail's word order), and runs before addr_fold_pre; addr_fold_pre deletes `lis`/`addi sym@l`/`load 0(rD)` materialisations where retail folds the low half into the load, then applies the same reg_split gate; reg_split must be last; encodings/data/pool before it).",
+   "description": "The post-fixer catalogue in canonical order: each w_* step, whether it takes the retail object, and the ordering rules (branch_split is the inverse of branch_canon: it expands a folded conditional branch into retail's `b<inv-cc> fallthrough; b target` pair (one word per site), matches sites on a register-masked, branch-sense-canonical stream, rebases the crossed branches and shifts relocations/symbol sizes, and gates on the rest of the chain reproducing retail; sched_swap is an encoding/scheduling step before reg_split; stack_subobj materialises a nested stack sub-object base (inserts retail's `addi rD,r1,K`, rewrites the folded `addi rE,r1,K+d0` and its consumers, rebases branches/relocs) and runs before addr_form_pre; slot_perm permutes r1 stack-slot displacements after the encodings and before reg_split; del_dup_const deletes redundant constant loads whose value is still live in another register, before reg_split; dup_const_split is the size-equal trade that pairs those deletions with expanding a folded conditional branch into retail's split `b<inv-cc>; b` pair (one deletion per site, branch-sense-canonical match, relocations/symbol values remapped, gated on reg_split); del_dup_const_pre is the reorder-tolerant twin (folded-stream difflib alignment, branch-displacement rewrite, gated on reg_split --cmp-zero-any-reg) and runs immediately before reg_split; addr_form_pre is the per-site mixed aligner: it rewrites each address cluster to retail's form (fold, unfold, an update-form load such as `lwzu`, or a missing `lis`+`addi` materialisation whose retail LO rides the MAT), collapses a redundant staging copy, and runs before base_mat; base_mat materialises a constant base retail builds at each case entry (inserts addi rD,rB,K for one or more folded D-form consumers, chooses a dead scratch register, also materialises the two folded non-D-form shapes: a base added to an index register (+1 word) and a base used by X-form indexed accesses (size-neutral opcode conversion), with consumers crossing branches and a callee-saved base also crossing calls; aligns the symbol-address forms moving the word count, and proves the masked multiset, branch conditions and per-symbol relocations before adopting retail's word order), and runs before addr_fold_pre; addr_fold_pre deletes `lis`/`addi sym@l`/`load 0(rD)` materialisations where retail folds the low half into the load, then applies the same reg_split gate; reg_split must be last; encodings/data/pool before it).",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -3241,6 +3241,198 @@
       "description": "Revisit units that already failed to compile."
      }
     },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_unit",
+   "impl": "handlers.reuse:reuse_unit",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Everything the project already knows about one unit, joined correctly: findings, measured bodies, twin members, sibling windows, TU peers, shape peers, and transplant candidates. The join keys differ per table (finding_unit is (module,name), body_measure is 'module:name', attempt is a bare name); this is the one call that gets them right.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Rows per evidence list (default 8).",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_build",
+   "impl": "handlers.reuse:reuse_build",
+   "side_effect": "mutate",
+   "timeout_s": 300,
+   "description": "Rewrite the reuse_index table: one row per unit with the canonical key, its wall, best measured body, twin/sibling/TU/shape evidence counts, and a derived next_action. Run after a wave installs; every other reuse_* tool reads it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Only the N largest units (0 = all).",
+      "minimum": 0
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_dead_end",
+   "impl": "handlers.reuse:reuse_dead_end",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "What has already been measured on this unit, so no lane repeats it: compilers tried and untried, flag sets, post chains, fixers applied, and the stored measurements. The record that would have stopped four units being re-diagnosed by three or four lanes each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Measurements to return (default 40).",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_shape_open",
+   "impl": "handlers.reuse:reuse_shape_open",
+   "side_effect": "mutate",
+   "timeout_s": 900,
+   "description": "Register shapes for OPEN units from the candidate sources already stored for them, so family_lookup and shape_match can answer for a unit that still needs work. Before this, unit_shape had zero open-unit rows and family_lookup was structurally dead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Only the N largest open units (0 = all).",
+      "minimum": 0
+     },
+     "per_unit": {
+      "type": "integer",
+      "description": "Candidate bodies sampled per unit (default 3).",
+      "minimum": 1
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_fixer_yield",
+   "impl": "handlers.reuse:reuse_fixer_yield",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Measured yield per fixer: for units measured both with and without the fixer in their post chain, the seq_exact gain (one number per fixer+unit), plus how many closed recipes use it. Association, not proof - both fields are reported separately.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Fixers to return (default 40).",
+      "minimum": 1
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_tu_decls",
+   "impl": "handlers.reuse:reuse_tu_decls",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Declaration context already proven by matched members of this unit's translation-unit cluster: the actual typedef/struct/extern blocks from their installed sources, with the file each came from. Cold lifts redo struct discovery; this reuses it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Declarations to return (default 60).",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_demand",
+   "impl": "handlers.reuse:reuse_demand",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Where the open bytes are by wall, which fixers would move each wall, and how each fixer has actually performed. Also reports duplicate tool files. This is the prior for choosing what to build or dispatch next.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Walls to return (default 30).",
+      "minimum": 1
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reuse_transplant",
+   "impl": "handlers.reuse:reuse_transplant",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Rewrite an installed sibling's source for this unit and measure it. Requires byte-identical retail .text and a relocation pairing that lines up offset-for-offset; derives the function-name and symbol mapping from the two objects (never from a prefix guess), refuses on any conflict, then compiles and reports the real install verdict. With no from_unit it takes the best matched candidate.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "from_unit": {
+      "type": "string",
+      "description": "Source unit to transplant from; omit to auto-pick a byte-identical matched sibling."
+     },
+     "measure": {
+      "type": "boolean",
+      "description": "Compile and measure the rewritten source (default true)."
+     },
+     "write": {
+      "type": "boolean",
+      "description": "Write the candidate under scratch/work/w_transplant (default true)."
+     },
+     "out_dir": {
+      "type": "string",
+      "description": "Directory for the rewritten source (default scratch/work/w_transplant/<unit>)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
     "additionalProperties": false
    }
   }

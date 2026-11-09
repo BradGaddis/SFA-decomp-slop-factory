@@ -447,9 +447,14 @@ def mcp_sync(conn: sqlite3.Connection) -> None:
     # Idempotent sync: rewriting every row with a new timestamp made `mcp-sync` a write even
     # when nothing changed, so a read-only check could not be told apart from a change and two
     # callers raced the table for no reason. Compare first; only rewrite the rows that differ.
-    same_tools = {(r[0], r[1], r[2], r[3]) for r in conn.execute(
-        "SELECT name, impl, side_effect, job FROM mcp_tool")} == {
-        (t["name"], t["impl"], t["side_effect"], 1 if t.get("job") else 0)
+    # Compare the fields `mcp_check` actually validates, not a subset: the old four-column
+    # comparison let a schema-only edit through as "unchanged", so `mcp-sync` reported success
+    # while `selftest` failed with "database agrees with the manifest" - a false green in the
+    # one command whose job is to make the two agree.
+    same_tools = {(r[0], r[1], r[2], r[3], r[4], r[5]) for r in conn.execute(
+        "SELECT name, impl, side_effect, job, schema, description FROM mcp_tool")} == {
+        (t["name"], t["impl"], t["side_effect"], 1 if t.get("job") else 0,
+         json.dumps(t["inputSchema"], sort_keys=True), t["description"])
         for t in data.get("tools", [])}
     same_res = {(r[0], r[1], r[2]) for r in conn.execute(
         "SELECT uri, name, impl FROM mcp_resource")} == {
