@@ -4619,5 +4619,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:auto_03_800951BC_text": "GC/3.0a3",
- "auto_03_800951BC_text": "GC/3.0a3"
+ "auto_03_800951BC_text": "GC/3.0a3",
+ "main:fn_801F9520": "GC/2.6",
+ "fn_801F9520": "GC/2.6"
 }
