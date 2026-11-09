@@ -25417,5 +25417,11 @@
  "main:auto_fn_80043580_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801D11A8": [
+  "-O4,p"
+ ],
+ "fn_801D11A8": [
+  "-O4,p"
  ]
 }
