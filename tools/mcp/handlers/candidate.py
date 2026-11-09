@@ -723,9 +723,11 @@ def spend(wave: str | None = None, limit: int = 10) -> dict:
             return {"wave": None, "plan": [], "note": "no completed wave yet"}
         rows = [dict(r) for r in con.execute(
             "SELECT f.unit, c.unit_status, c.size_equal, c.multiset_equal, c.seq_exact, "
-            "       c.blocker, c.next_lever, f.tu_cluster, f.tu_members, f.tu_ready "
+            "       f.blocker, COALESCE(NULLIF(f.next_lever,''), c.next_lever) next_lever, "
+            "       f.tu_cluster, f.tu_members, f.tu_ready "
             "FROM candidate_frontier f LEFT JOIN candidate c "
-            "  ON c.wave=f.wave AND c.unit=f.unit WHERE f.wave=?", (wave,))]
+            "  ON c.wave=f.wave AND c.unit=f.unit "
+            "WHERE f.wave=? AND COALESCE(c.installable,0)=0", (wave,))]
     finally:
         con.close()
 

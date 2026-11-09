@@ -468,7 +468,12 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
              json.dumps(row.get("objective") or []), 1 if row.get("improved") else 0,
              1 if row.get("installable") else 0, row.get("cost_s") or 0.0,
              (row.get("verdict") or "")[:400], now))
-    if not best.get("installable"):
+    if best.get("installable"):
+        # A unit that becomes installable on a re-run must LEAVE the frontier.  The old
+        # row was never deleted, so a wave could list a 100% body as open work (and
+        # `spend` ranked it by the candidate's empty blocker).
+        con.execute("DELETE FROM candidate_frontier WHERE wave=? AND unit=?", (wave, unit))
+    else:
         con.execute(
             """INSERT OR REPLACE INTO candidate_frontier(wave, unit, best_path, objective,
                    installable, residual_class, blocker, next_lever, needs_new_fixer,
