@@ -1369,3 +1369,13 @@ def check_local_sym_alias_counts_as_a_change():
     if "local_sym_alias" in (out.get("applied_fixers") or []):
         assert ("local_sym_alias" in (out.get("changed_fixers") or [])
                 or out.get("after_ok")), out.get("changed_fixers")
+
+
+def check_lane_brief_marks_a_default_recipe_and_names_a_sibling():
+    import lane_brief
+
+    out = lane_brief.brief("m8:fn_11_3B74C", bodies=1)
+    recipe = out.get("recipe") or {}
+    assert "source" in recipe, recipe
+    steps = out.get("next_steps") or []
+    assert any("matched sibling" in s for s in steps), steps

@@ -27,6 +27,17 @@ def _split(key: str) -> tuple[str, str]:
     return (module, name) if name else ("main", module)
 
 
+def _conf_for(module: str, name: str) -> tuple[str, list, str]:
+    """The registered compiler/flags/post for a sibling, without compiling."""
+    try:
+        import handlers.lanes as _L  # noqa: PLC0415
+        comp, flags = _L.resolve_recipe(module, name, None, None)
+        _mw, _fl, posts = _L._conf()
+        return comp, flags, posts.get(f"{module}:{name}") or posts.get(name) or ""
+    except Exception:  # noqa: BLE001
+        return "", [], ""
+
+
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
     import reuse  # noqa: PLC0415
 
@@ -51,7 +62,15 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         comp, flags = L.resolve_recipe(module, name, None, None)
         _mw, _fl, posts = L._conf()
         post = posts.get(full) or posts.get(name) or ""
-        recipe = {"compiler": comp, "flags": flags, "post": post}
+        # resolve_recipe FALLS BACK to a module default when nothing is registered; a brief
+        # that presents the fallback as the measured recipe sends a lane down the wrong
+        # compiler/optimiser for hours (mid24: the real recipe was -O3,p, found only by
+        # reading a matched sibling's build.ninja entry).
+        registered = bool(_mw.get(full) or _mw.get(name) or _fl.get(full) or _fl.get(name))
+        recipe = {"compiler": comp, "flags": flags, "post": post,
+                  "source": ("registered recipe" if registered else
+                             "module DEFAULT (nothing registered for this unit - try a "
+                             "matched sibling's recipe before trusting it)")}
     except Exception as exc:  # noqa: BLE001
         recipe = {"error": f"{type(exc).__name__}: {exc}"}
     materialised = []
@@ -138,25 +157,6 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
     if stored_post and stored_post != (recipe.get("post") or ""):
         steps.insert(0, "the unit has a STORED measurement chain (best_measured.post); "
                         "measure with it before re-deriving anything")
-    try:
-        import sqlite3 as _sq  # noqa: PLC0415
-        from reuse import connect as _rc2  # noqa: PLC0415
-        _con = _rc2()
-        try:
-            size = info.get("text_size") or 0
-            rows = _con.execute(
-                "SELECT name FROM unit WHERE module=? AND status='matched' AND "
-                "ABS(text_size - ?) <= 32 AND name != ? ORDER BY ABS(text_size - ?) LIMIT 3",
-                (module, size, name, size)).fetchall()
-        finally:
-            _con.close()
-        if rows:
-            peers = ", ".join(f"src/GF7E01/{'' if module == 'main' else module + '/'}{r[0]}.c"
-                              for r in rows)
-            steps.append(f"sibling sources of about this size are already matched: {peers} "
-                         f"- check their struct/loop shapes before writing one from scratch")
-    except Exception:  # noqa: BLE001
-        pass
     if dead.get("compilers_untried"):
         steps.append("untried compilers: " + ", ".join(dead["compilers_untried"][:4]))
     if not steps:
@@ -179,6 +179,28 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
             best["flags"] = _shlex.split(best["flags"])
         best["compiler_source"] = "body_measure" if (info.get("best_measured_recipe") or {}).get(
             "compiler") else "registered recipe default"
+    try:
+        import sqlite3 as _sq3  # noqa: PLC0415
+        from reuse import connect as _rc4  # noqa: PLC0415
+        _c = _rc4()
+        try:
+            size = info.get("text_size") or 0
+            sib = _c.execute(
+                "SELECT name, text_size FROM unit WHERE module=? AND status='matched' "
+                "AND ABS(text_size - ?) <= 256 ORDER BY ABS(text_size - ?) LIMIT 1",
+                (module, size, size,)).fetchone()
+        finally:
+            _c.close()
+        if sib:
+            rel = f"src/GF7E01/{'' if module == 'main' else module + '/'}{sib[0]}.c"
+            steps.append(f"nearest matched sibling of similar size is {rel} "
+                         f"({sib[1]} B): read its struct/loop shapes before writing a body")
+            _m2, _f2, _p2 = _conf_for(module, sib[0])
+            if _m2 and not recipe.get("source", "").startswith("registered"):
+                steps.append(f"the recipe above is a DEFAULT: {sib[0]} was matched with "
+                             f"{_m2} {' '.join(_f2 or [])} - try that compiler/flags first")
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "unit": full,
         "status": info.get("status"),
@@ -195,7 +217,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "stale_best_measured": (info.get("best_measured_recipe")
                                 if info.get("stale") else None),
         "next_action": nxt,
-        "next_steps": steps[:4],
+        "next_steps": steps[:5],
         "bodies": materialised,
         "bodies_rank": bodies_note_rank,
         "bodies_note": ("each body's `pct` is its stored score under the recipe in that row; "
