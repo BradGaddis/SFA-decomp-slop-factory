@@ -12273,6 +12273,13 @@
   "-opt",
   "speed,level=1"
  ],
+ "fn_801DA92C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_801DAABC": [
   "-O4,p"
  ],
@@ -22674,6 +22681,13 @@
   "-opt",
   "speed,level=1"
  ],
+ "main:fn_801DA92C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "main:fn_801DAABC": [
   "-O4,p"
  ],
@@ -26512,19 +26526,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801DA92C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_801DA92C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
