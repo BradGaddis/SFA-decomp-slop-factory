@@ -951,3 +951,13 @@ def check_try_body_rows_carry_aligned_metrics():
     row = rows[0]
     assert row.get("seq_exact") is not None, row.keys()
     assert row.get("size"), row
+
+
+def check_body_sweep_treats_argv_flags_as_one_set():
+    import body_sweep
+
+    out = body_sweep.sweep("main:fn_80169B54", src=["src/GF7E01/fn_80169B54.c"],
+                           compilers="GC/2.6", flags=["-O4,p", "-sdata", "0"],
+                           top=2, jobs=1, record=False)
+    assert out["cells"] == 1, out["cells"]
+    assert out["ranked"][0]["effective_flags"] == ["-O4,p", "-sdata", "0"], out["ranked"][0]

@@ -2600,6 +2600,10 @@
      "renames": {
       "type": "object",
       "description": "Private pool symbol renames, e.g. {'@27': 'lbl_11_rodata_B60'}."
+     },
+     "lane": {
+      "type": "string",
+      "description": "Lane id; returns pending notices and renews the lease."
      }
     },
     "required": [

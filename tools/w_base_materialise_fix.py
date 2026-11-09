@@ -193,6 +193,46 @@ def rel_sites(relocs: list[dict]) -> dict[int, list[dict]]:
     return d
 
 
+def _candidate_already_materialised_addend(cw: list[int], K: int, op0: int,
+                                           d0: int) -> bool:
+    """True when the candidate itself carries `addi rD,rB,K; add rT,rD,rX; d0(rT)`.
+
+    The addend sites are retail materialisations of a base that is then added to an
+    index register.  MWCC usually folds K into the consumer displacement, but not
+    always; when it materialises the base too the site needs no rewrite and must not
+    be treated as a failed match (m6:fn_10_12B4, retail 0x280).
+    """
+    for i, w in enumerate(cw):
+        if (w >> 26) != 14 or disp_of(w) != K:
+            continue
+        rd = (w >> 21) & 31
+        if rd in (0, 1):
+            continue
+        for j in range(i + 1, min(len(cw), i + 8)):
+            wj = cw[j]
+            u = ud(wj)
+            if u is None or (wj >> 26) in (16, 18, 19):
+                break
+            if (wj >> 26) == 31 and ((wj >> 1) & 0x3FF) == 266:
+                rtg, aj, bj = (wj >> 21) & 31, (wj >> 16) & 31, (wj >> 11) & 31
+                if aj != rd and bj != rd:
+                    break
+                for k in range(j + 1, min(len(cw), j + 16)):
+                    wk = cw[k]
+                    uk = ud(wk)
+                    if uk is None or (wk >> 26) in (16, 18, 19):
+                        break
+                    if (wk >> 26) == op0 and ((wk >> 16) & 31) == rtg \
+                            and disp_of(wk) == d0:
+                        return True
+                    if rtg in uk[1]:
+                        break
+                break
+            if rd in u[1]:
+                break
+    return False
+
+
 def consumer_after(ws: list[int], idx: int, reg: int, limit: int = 64) -> int | None:
     """First D-form access off `reg` after idx, before reg is redefined."""
     for j in range(idx + 1, min(len(ws), idx + limit)):
@@ -544,8 +584,11 @@ def main(argv: list[str]) -> int:
                 cands.append((abs(c / max(1, len(cw)) - rel_r), c, rb, idx))
         if not cands:
             print(f"w_base_materialise_fix: retail site 0x{s['r'] * 4:X} "
-                  f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate folded cluster",
-                  file=sys.stderr)
+                  f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate folded cluster: no "
+                  f"candidate word has opcode {op0} with displacement {K + d0} at this site. "
+                  f"If the only difference at that word is the REGISTER field (e.g. r24 vs "
+                  f"r22), nothing is missing to materialise and the difference belongs to "
+                  f"reg_split, not to this fixer.", file=sys.stderr)
             return 1
         cands.sort(key=lambda x: (x[0], x[1]))
         _, c, rb, idx = cands[0]
@@ -557,6 +600,12 @@ def main(argv: list[str]) -> int:
     for s in addend_sites:
         K, cons = s["K"], s["cons"]
         op0, d0 = cons[0]
+        # Retail already materialised the base and MWCC did the same: the candidate
+        # carries `addi rD,rB,K; add rT,rD,rX; d0(rT)` itself.  Nothing to rewrite -
+        # refusing here treated a site that needs no fix as a failure
+        # (m6:fn_10_12B4, retail 0x280).
+        if _candidate_already_materialised_addend(cw, K, op0, d0):
+            continue
         best = None
         for c, w in enumerate(cw):
             if c in used or (w >> 26) != 31 or ((w >> 1) & 0x3FF) != 266:

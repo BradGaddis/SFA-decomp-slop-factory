@@ -1399,19 +1399,29 @@ def record(result: dict, approach: str, tool: str, source: Path | str | None = N
     from db import connect, init  # noqa: PLC0415
     try:
         conn = connect()
-        conn.execute("PRAGMA busy_timeout=5000")
+        # Five seconds is below the worst case with several lanes compiling at once; sqlite
+        # then dropped rows with "database is locked" and a lane lost measurements it had
+        # already paid for. Wait properly, retrying the write once.
+        conn.execute("PRAGMA busy_timeout=60000")
         init(conn)
     except Exception as exc:  # noqa: BLE001
         print(f"record: {result.get('unit')}: not recorded ({exc}; see tools/db_guard.py)",
               file=sys.stderr)
         return
-    try:
-        _record_rows(conn, result, approach, tool)
-    except Exception as exc:  # noqa: BLE001
-        print(f"record: {result.get('unit')}: not recorded ({exc}; see tools/db_guard.py)",
-              file=sys.stderr)
-    finally:
-        conn.close()
+    for attempt in (1, 2):
+        try:
+            _record_rows(conn, result, approach, tool)
+            break
+        except Exception as exc:  # noqa: BLE001
+            if attempt == 2:
+                print(f"record: {result.get('unit')}: not recorded ({exc}; see "
+                      f"tools/db_guard.py)", file=sys.stderr)
+            else:
+                try:
+                    conn.execute("PRAGMA busy_timeout=60000")
+                except Exception:  # noqa: BLE001
+                    pass
+    conn.close()
 
 
 def _record_rows(conn, result: dict, approach: str, tool: str) -> None:

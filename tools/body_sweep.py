@@ -163,7 +163,17 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     sources = _sources(ap)
     if compilers and flags:
         comps = [c for c in compilers.split(",") if c]
-        flagsets = [f.split() for f in flags]
+        # `flags` is a LIST OF FLAG SETS ("-O4,p -sdata 0" per element). Callers (and the MCP
+        # boundary) also pass one set as argv tokens ["-O4,p","-sdata","0"]; treating those
+        # as separate sets compiles "cells" that are single tokens. If no element contains a
+        # space, it is one set.
+        # A token that does not start with '-' (a value like "0") proves argv form; two
+        # single-token sets ("-O4,p", "-O4,s") are both dash-prefixed and stay separate.
+        if len(flags) > 1 and not any(" " in f for f in flags) and \
+                any(not f.startswith("-") for f in flags):
+            flagsets = [list(flags)]
+        else:
+            flagsets = [f.split() for f in flags]
         # Validate the recipe before compiling anything. `check_flags` raises on an unknown
         # `-opt` suboption inside build_like_install, which surfaced as N anonymous failed
         # cells instead of the one-line reason.
@@ -221,6 +231,10 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
         if r.get("built") and r.get("obj_sha"):
             by_obj.setdefault(r["obj_sha"], []).append(Path(r["src"]).name)
     duplicate_objects = [names for names in by_obj.values() if len(names) > 1]
+    # The name says "objects" but the list holds source file names; give the object identity
+    # as well so a caller can tell "same bytes" from "same name".
+    duplicate_object_groups = [{"obj_sha": sha, "sources": names}
+                               for sha, names in by_obj.items() if len(names) > 1]
     failed = [r for r in rows if not r.get("built")]
     scored = _rank([r for r in rows if r.get("built")
                     and (r.get("folded_exact") or 0) >= floor])
@@ -230,6 +244,9 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
                    and r.get("seq_exact") == 100.0]
     result = {"unit": unit, "recipe": recipe, "cells": len(work),
               "duplicate_objects": duplicate_objects,
+              "duplicate_objects_means": ("source file names that compiled to the same "
+                                          "object; duplicate_object_groups carries the sha1"),
+              "duplicate_object_groups": duplicate_object_groups,
               "failed_cells": len(failed),
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}

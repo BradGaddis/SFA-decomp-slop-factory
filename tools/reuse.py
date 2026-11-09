@@ -564,7 +564,13 @@ def dead_end(unit: str, limit: int = 40) -> dict:
                     stored.add(c)
         except sqlite3.OperationalError:
             pass
-        compilers = sorted({r["compiler"] for r in rows if r["compiler"]} | stored)
+        # The `rows` list is capped at `limit`, so a unit with many measurements lost its
+        # older compilers and they reappeared under "untried" while also being "tried".
+        # Ask the table for the DISTINCT set.
+        measured = {c for (c,) in
+                    con.execute("SELECT DISTINCT compiler FROM body_measure WHERE unit=?",
+                                (key,)) if c}
+        compilers = sorted({r["compiler"] for r in rows if r["compiler"]} | stored | measured)
         # The candidates are the compilers actually INSTALLED, not a hand-written list: a
         # historical measurement can name a compiler this tree does not ship (GC/2.5.1), and a
         # hardcoded list then reported it as "tried" while body_sweep failed the cell.

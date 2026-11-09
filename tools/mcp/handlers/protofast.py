@@ -1293,6 +1293,11 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         "installable": bool(installable),
         "not_installable": why[:5],
         "residues": (res.get("residues") or [])[:limit],
+        **({"residues_truncated": True,
+            "residues_total": sum((res.get("classes") or {}).values()),
+            "residues_note2": (f"showing {limit} of the classified words; raise `limit` for "
+                               f"more (class counts are complete)")}
+           if sum((res.get("classes") or {}).values()) > limit else {}),
         **({"residues_note": "residues lists STRUCTURAL words only; the classes counter "
                              "also counts register-only/cascade words, so an empty list with "
                              "non-empty classes is expected"}
@@ -1912,7 +1917,8 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
 def auto_close(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                verify_image: bool = True, diagnose: int = 0,
-               renames: dict[str, str] | None = None) -> dict:
+               renames: dict[str, str] | None = None,
+               lane: str | None = None) -> dict:
     """One advisory pass: stored body -> probe -> planned fixers -> sections -> image proof.
 
     Returns a manifest-ready entry when the chain verifies, or the exact residual and planned
