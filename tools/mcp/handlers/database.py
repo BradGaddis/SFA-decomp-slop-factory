@@ -170,7 +170,10 @@ def _ensure_finding_unit(conn):
 
 _FINDING_CLASSES = {"register-home", "color-conflict", "color-tie", "extra-word",
                     "missing-word", "displacement", "semantic", "prologue", "recipe",
-                    "extern-c", "extab", "missing-definer", "cascade", "wall", "general"}
+                    "extern-c", "extab", "missing-definer", "cascade", "wall", "general",
+                    # The classes the project's own findings use; a lane that wrote one of
+                    # these had its row silently skipped ("unknown klass 'folded-base'").
+                    "folded-base", "blocked", "dead-end", "close", "tooling"}
 
 
 def wave_findings(findings: list, wave: str = "") -> dict:
@@ -191,6 +194,7 @@ def wave_findings(findings: list, wave: str = "") -> dict:
     ts = time.time()
     kept, skipped = 0, []
     per_unit: dict[str, int] = {}
+    unclassified: list[str] = []
     for i, row in enumerate(findings or []):
         if not isinstance(row, dict):
             skipped.append({"index": i, "why": "not an object"})
@@ -205,9 +209,9 @@ def wave_findings(findings: list, wave: str = "") -> dict:
             module, _, unit = unit.partition(":")
         klass = (row.get("klass") or "general").strip()
         if klass not in _FINDING_CLASSES:
-            skipped.append({"index": i, "why": f"unknown klass {klass!r} "
-                                               f"(use {sorted(_FINDING_CLASSES)})"})
-            continue
+            # A free-form class is still evidence; store it and say it was not in the
+            # vocabulary. Skipping the row lost the finding entirely.
+            unclassified.append(klass)
         confidence = (row.get("confidence") or "medium").strip()
         if confidence not in ("low", "medium", "high"):
             confidence = "medium"
@@ -238,6 +242,7 @@ def wave_findings(findings: list, wave: str = "") -> dict:
     total = con.execute("SELECT COUNT(*) FROM finding_unit").fetchone()[0]
     return {"recorded": kept, "skipped": skipped, "bags_total": total,
             "per_unit": per_unit, "wave": wave,
+            **({"unclassified_klasses": sorted(set(unclassified))} if unclassified else {}),
             "note": ("These rows are what the next wave's per-word diagnostics will show as "
                      "`guess[wave_finding]` - write the blocker even when the unit did not "
                      "close; that is the part that saves the next agent time.")}

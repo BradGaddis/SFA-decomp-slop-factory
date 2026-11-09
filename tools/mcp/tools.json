@@ -1228,6 +1228,17 @@
      "command": {
       "type": "string",
       "description": "Space separated dtk subcommand path, empty for the top level."
+     },
+     "argv": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "the subcommand tokens, e.g. ['elf','disasm'] (alias of command)"
+     },
+     "subcommand": {
+      "type": "string",
+      "description": "space-separated subcommand (alias of command)"
      }
     },
     "additionalProperties": false

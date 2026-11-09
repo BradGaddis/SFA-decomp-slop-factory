@@ -99,13 +99,18 @@ def _help_commands(text: str) -> list[str]:
     return names
 
 
-def dtk_help(command: str = "") -> dict:
+def dtk_help(command: str = "", argv: list[str] | None = None,
+             subcommand: str = "") -> dict:
     """The real help screen for dtk or one of its subcommands, plus its command list.
 
     `command` is space separated, exactly as you would type it: "", "map", "map entries",
     "dwarf dump". The text is dtk's own, so it cannot drift from the binary in the tree.
     """
-    tokens = shlex.split(command or "")
+    # Callers used every spelling of this: command="elf disasm", argv=["elf","disasm"],
+    # subcommand="elf disasm". Only the first was accepted, and the others silently returned
+    # the top-level help because the argument did not bind.
+    text_cmd = command or subcommand or ""
+    tokens = [str(t) for t in (argv or [])] or shlex.split(text_cmd)
     for token in tokens:
         if token.startswith("-"):
             raise ValueError(f"dtk_help takes subcommand names, not flags: {token!r}")

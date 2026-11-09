@@ -721,6 +721,10 @@ _FIXER_NOTES = {
                 "gate on the register-masked multiset, branch condition multiset and "
                 "per-symbol relocation pairing before adopting retail's word order and "
                 "canonical .rela.text; idempotent",
+    "reg_subobj": "materialise a register-relative interior base retail builds as "
+                  "`addi rD,rA,K` (and a second `addi rD,rD,J` chain), rewrite the folded "
+                  "`(K+d)(rA)` consumers to `d(rD)`, and adopt retail's callee-save range "
+                  "when the new base needs a slot the candidate never saved",
     "stack_subobj": "materialise a nested stack sub-object base the way retail does: insert "
                     "retail's `addi rD,r1,K`, rewrite the candidate's folded "
                     "`addi rE,r1,K+d0` to `addi rE,rD,d0` and its `(K+d0+d)(r1)` consumers "
@@ -748,10 +752,15 @@ _FIXER_NOTES = {
 
 def list_fixers() -> dict:
     """The post-fixer catalogue in canonical order with what each rewrites."""
+    # EVERY registered fixer, not only the canonical sequence: a tool that exists and that
+    # post_chain accepts was invisible here (reg_subobj, data_extern, drop_data, reloc_addend,
+    # pool_rename), so a lane could not know what was callable.
+    named = list(CANONICAL_ORDER) + [n for n in FIXERS if n not in CANONICAL_ORDER]
     return {"order": CANONICAL_ORDER,
             "fixers": [{"name": n, "script": FIXERS[n][0],
                         "takes": "candidate+retail" if FIXERS[n][1] == "cr" else "candidate",
-                        "notes": _FIXER_NOTES.get(n, "")} for n in CANONICAL_ORDER],
+                        "canonical": n in CANONICAL_ORDER,
+                        "notes": _FIXER_NOTES.get(n, "")} for n in named],
             "rules": ["reg_split (and reg-alias) normally runs LAST: it requires an identical "
                       "instruction multiset; pass post_chain order='explicit' when a retarget "
                       "must follow it",
@@ -770,7 +779,7 @@ _CLASS_FIXERS = {
                    "addr_fold_pre", "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "branch_split", "dup_const_split", "reg_split"],
-    "fold": ["stack_subobj", "base_mat", "addr_form_pre"],
+    "fold": ["stack_subobj", "reg_subobj", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
     "extab": ["extab_len"],
@@ -874,6 +883,11 @@ FIXERS: dict[str, tuple[str, str]] = {
     "dup_const_split": ("w_dup_const_split_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
+    # The register-relative twin of stack_subobj: it materialises an interior base retail
+    # builds as `addi rD,rA,K` (+ an addi chain) and adopts retail's callee-save range when
+    # the new base lands in a register the candidate never saved. It existed as a script and
+    # was missing from this registry, so post_chain refused the name every lane tried.
+    "reg_subobj": ("w_reg_subobj_fix.py", "cr"),
     # `--allow-reorder` by default: the fixer still proves the final .text and canonical
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
@@ -911,7 +925,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "stack_subobj", "addr_form_pre",
+                   "slot_perm", "stack_subobj", "reg_subobj", "addr_form_pre",
                    "mr_copy_insert", "base_mat", "addr_fold_pre",
                    "del_dup_const_pre", "reg_split", "extab_len",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
