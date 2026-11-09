@@ -2030,7 +2030,9 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
     # are live was an orchestrator error that only the claims table could show; enforce it
     # here so a new lane is refused instead of silently doubling the fleet.
     import os as _os  # noqa: PLC0415
-    limit = int(_os.environ.get("SFA_MAX_LANES", "5") or 5)
+    # AGENTS.md allows seven matching lanes; the cap here must not be the thing that
+    # silently denies the sixth and seventh (it denied all eight units of lanes 76/77).
+    limit = int(_os.environ.get("SFA_MAX_LANES", "7") or 7)
     try:
         live_lanes = {c["lane"] for c in lane_claims(None)["claims"]
                       if c["verdict"] == "live" and c.get("lane")}
