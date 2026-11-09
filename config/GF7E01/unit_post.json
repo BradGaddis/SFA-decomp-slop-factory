@@ -814,5 +814,7 @@
  "mbg0:fn_19_79C0": "$python tools/post_step.py --object build/GF7E01/mbg0/src/fn_19_79C0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg0/src/fn_19_79C0.o build/GF7E01/mbg0/obj/fn_19_79C0.o --allow-reorder",
  "fn_19_79C0": "$python tools/post_step.py --object build/GF7E01/mbg0/src/fn_19_79C0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg0/src/fn_19_79C0.o build/GF7E01/mbg0/obj/fn_19_79C0.o --allow-reorder",
  "mbg1:fn_20_79C0": "$python tools/post_step.py --object build/GF7E01/mbg1/src/fn_20_79C0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg1/src/fn_20_79C0.o build/GF7E01/mbg1/obj/fn_20_79C0.o --allow-reorder",
- "fn_20_79C0": "$python tools/post_step.py --object build/GF7E01/mbg1/src/fn_20_79C0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg1/src/fn_20_79C0.o build/GF7E01/mbg1/obj/fn_20_79C0.o --allow-reorder"
+ "fn_20_79C0": "$python tools/post_step.py --object build/GF7E01/mbg1/src/fn_20_79C0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg1/src/fn_20_79C0.o build/GF7E01/mbg1/obj/fn_20_79C0.o --allow-reorder",
+ "mbg2:fn_21_79E0": "$python tools/post_step.py --object build/GF7E01/mbg2/src/fn_21_79E0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg2/src/fn_21_79E0.o build/GF7E01/mbg2/obj/fn_21_79E0.o --allow-reorder",
+ "fn_21_79E0": "$python tools/post_step.py --object build/GF7E01/mbg2/src/fn_21_79E0.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mbg2/src/fn_21_79E0.o build/GF7E01/mbg2/obj/fn_21_79E0.o --allow-reorder"
 }
