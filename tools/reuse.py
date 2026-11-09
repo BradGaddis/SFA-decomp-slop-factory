@@ -243,7 +243,7 @@ def build(limit: int = 0) -> dict:
                 sib.get("redundant"), max(0, len(sib.get("peers") or [])) - 1,
                 tu[0] if tu else None, len(tu[1]) if tu else 0,
                 shape, peers.get(shape, 0) if shape else 0,
-                1 if cands.get(key) else 0, action, now))
+                cands.get(key, 0), action, now))
         con.execute("DELETE FROM reuse_index")
         con.executemany(
             "INSERT INTO reuse_index VALUES (" + ",".join("?" * 27) + ")", rows)
@@ -262,6 +262,39 @@ def build(limit: int = 0) -> dict:
     finally:
         con.close()
     return summary
+
+
+def _defines_function(text: str, names: list[str]) -> bool:
+    """True when the source DEFINES one of `names` (a body, not a wrapper that includes one).
+
+    `w_cand_src` holds more than candidate bodies: a `tu_decls.py` TU wrapper is stored under
+    the member's unit key and contains a *sibling's* body. Registering a shape from it gave an
+    open unit the shape of the matched unit that was already stored beside it, so
+    `family_lookup` returned that sibling as a "closed neighbour" with zero transferable
+    transforms. The definition, not the key, decides whose body this is.
+    """
+    if not names:
+        return False
+    t = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    t = re.sub(r"//[^\n]*", " ", t)
+    t = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', t)
+    for name in names:
+        for m in re.finditer(r"\b" + re.escape(name) + r"\s*\(", t):
+            depth, i = 0, m.end() - 1
+            while i < len(t):
+                if t[i] == "(":
+                    depth += 1
+                elif t[i] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                i += 1
+            j = i + 1
+            while j < len(t) and t[j].isspace():
+                j += 1
+            if j < len(t) and t[j] == "{":
+                return True
+    return False
 
 
 def _asm_body(con: sqlite3.Connection, key: str, sha1: str | None) -> bool:
@@ -291,7 +324,7 @@ def _next_action(status: str, partner: str | None, has_sib: bool, best: dict,
     if best.get("seq_exact") is not None:
         return "finish the stored body (size differs)"
     if has_cand:
-        return "hand-finish a stored candidate"
+        return "hand-finish a stored candidate source (never measured)"
     if has_sib:
         return "cold lift (sibling windows exist)"
     return "cold lift"
@@ -367,6 +400,7 @@ def unit(unit: str, limit: int = 8) -> dict:
             "wall": base.get("wall"), "next": action,
             "evidence": {
                 "findings": len(findings), "bodies": base.get("n_bodies"),
+                "candidate_sources": base.get("has_cand") or 0,
                 "attempts_named": base.get("n_attempts"),
                 "twin_members": base.get("twin_n"),
                 "sib_redundant_bytes": base.get("sib_redundant"),
@@ -467,12 +501,18 @@ def shape_open(limit: int = 0, per_unit: int = 3) -> dict:
     """
     import handlers.permute as P  # noqa: PLC0415
 
+    import match as M  # noqa: PLC0415
+
     con = connect()
     added = 0
     peers_gained = 0
     units_done = 0
+    rejected_foreign = 0
     detail = []
     try:
+        # Rebuild the candidate layer from scratch: earlier rows were registered from wrapper
+        # sources and are wrong. Installed shapes (kind='installed') are never touched.
+        con.execute("DELETE FROM unit_shape WHERE kind='candidate'")
         open_units = [r[0] for r in con.execute(
             "SELECT module || ':' || name FROM unit WHERE status != 'matched' "
             "ORDER BY text_size DESC")]
@@ -482,9 +522,12 @@ def shape_open(limit: int = 0, per_unit: int = 3) -> dict:
         for key in open_units:
             if key in have:
                 continue
+            module, name = _split(key)
+            retail = M.unit_paths(module, name)["retail"]
+            own = _func_names(retail) if retail.is_file() else []
             rows = list(con.execute(
                 "SELECT src, pct FROM w_cand_src WHERE unit=? ORDER BY pct DESC LIMIT ?",
-                (key, per_unit)))
+                (key, max(per_unit, 6))))
             if not rows:
                 continue
             units_done += 1
@@ -492,6 +535,9 @@ def shape_open(limit: int = 0, per_unit: int = 3) -> dict:
             for r in rows:
                 text = r["src"] or ""
                 if not text.strip():
+                    continue
+                if not _defines_function(text, own):
+                    rejected_foreign += 1
                     continue
                 shape = P._shape_of(text)
                 h = P._shape_hash(shape)
@@ -525,6 +571,7 @@ def shape_open(limit: int = 0, per_unit: int = 3) -> dict:
         con.close()
     return {"units_with_candidates": units_done, "shapes_added": added,
             "units_with_matched_peer": peers_gained,
+            "own_body_rejected_as_foreign": rejected_foreign,
             "open_units_with_shape": total_open_shaped,
             "examples": detail[:10]}
 

@@ -117,8 +117,14 @@ def one(job) -> dict:
         except Exception:  # noqa: BLE001 - the memo is a cache
             pass
     score = out.get("score") or {}
-    return {"unit": unit, "src": src, "compiler": out.get("compiler") or compiler,
-            "flags": out.get("flags") or flags, "built": True,
+    # `compiler`/`flags` identify the CELL the caller asked for; the effective values (module
+    # memory model, exceptions retry) go in their own fields. Reporting only the effective
+    # pair made two distinct cells look like the same row and made a mis-requested cell
+    # impossible to reproduce: a lane saw "GC/1.3" twice and every compiler identical.
+    return {"unit": unit, "src": src, "compiler": compiler,
+            "flags": flags,
+            "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
+            "built": True,
             "size_equal": m["size_equal"], "seq_exact": m["seq_exact"],
             "folded_exact": m["folded_exact"], "multiset_equal": m["multiset_equal"],
             "size": m["size"], "first_structural": m["first_structural"],
@@ -159,7 +165,15 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
                              "(the registered recipe is used when both are omitted)")
     recipe = ("registered" if comps == [None]
               else f"{compilers} / {flags}")
-    work = [(unit, s, c, f, post, record) for c in comps for f in flagsets for s in sources]
+    work, seen_cells = [], set()
+    for c in comps:
+        for f in flagsets:
+            for src_path in sources:
+                cell = (src_path, c, tuple(f or ()))
+                if cell in seen_cells:
+                    continue
+                seen_cells.add(cell)
+                work.append((unit, src_path, c, f, post, record))
     os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "body_sweep" / "tmp"))
     if jobs <= 1 or len(work) == 1:
         rows = [one(w) for w in work]

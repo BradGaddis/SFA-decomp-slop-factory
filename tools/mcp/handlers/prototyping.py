@@ -307,17 +307,21 @@ def _diagnose(module: str, unit: str, klass: str, off: int,
         # nearest byte offset first. This is the wave-to-wave loop: the previous wave's
         # end-of-run report shows up on the exact bad word the next wave hits.
         rows = con.execute(
-            "SELECT klass, off, claim, evidence, confidence, recipe, wave FROM finding_unit "
-            "WHERE (unit=? OR unit='') AND module=? "
+            "SELECT unit, klass, off, claim, evidence, confidence, recipe, wave "
+            "FROM finding_unit WHERE (unit=? OR unit='') AND module=? "
             "ORDER BY (unit=''), (klass = ?) DESC, (klass='general') DESC, "
             "(off IS NULL), ABS(COALESCE(off, -1) - ?), ts DESC LIMIT 3",
             (unit, module, klass, off)).fetchall()
         for r in rows:
             where = f"word {r['off']:#x}" if r["off"] is not None else "unit-level"
             extra = f" | recipe: {r['recipe']}" if r["recipe"] else ""
+            # A module-wide row (unit='') used to print exactly like a row about THIS unit,
+            # with its recipe attached, so a lane read another unit's FOLDED-ADDEND recipe as
+            # a diagnosis of its own body. Say which unit the evidence is about.
+            scope = r["unit"] or "module-wide"
             out.append(_guess(
-                f"wave_finding/{r['klass']}",
-                f"{where}: {r['claim'][:240]}{extra} "
+                f"wave_finding/{r['klass']}@{scope}",
+                f"[{scope}] {where}: {r['claim'][:240]}{extra} "
                 f"(confidence {r['confidence']}, wave {r['wave'] or '?'})", r["confidence"]))
 
     def findings():

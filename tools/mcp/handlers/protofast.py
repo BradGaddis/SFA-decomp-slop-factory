@@ -359,7 +359,12 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         try:
             import unit_sections as _US  # noqa: PLC0415
             res_u = paths.resolve_unit(unit)
-            ok, why = _US.verdict(f"{res_u['module']}:{res_u['unit']}", src, out, post or "")
+            # `_lab(...).report()` carries the object as `_obj`/`_retail` (popped above) and
+            # has no "obj" key, so verdict raised KeyError('obj') and every body_report
+            # returned "verdict unavailable" instead of the real reasons.
+            verdict_in = {**out, "obj": obj_p, "retail": ret_p}
+            ok, why = _US.verdict(f"{res_u['module']}:{res_u['unit']}", src, verdict_in,
+                                  post or "")
             out["installable"] = bool(ok)
             out["not_installable"] = why[:5]
             try:

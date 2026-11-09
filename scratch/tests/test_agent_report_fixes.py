@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Defects the lanes reported against the MCP tools, kept as reproducers.
+
+A lane's report is only useful if the defect it found cannot come back. Each check here pins
+one complaint from `scratch/work/w_shape13` (and the shared tool surface it used):
+
+  * `reuse_shape_open` registered a shape from a `tu_decls.py` TU wrapper stored under an open
+    unit's key. The wrapper contains a SIBLING's body, so `family_lookup` handed the unit its
+    own matched sibling as a "closed neighbour" with zero transferable transforms. The shape
+    must come from a source that DEFINES the unit's function.
+  * `shape_match` demanded `src` for an open unit that already had a registered shape, while
+    `family_lookup` answered the same unit from the same table.
+  * `body_report` returned `not_installable: ["verdict unavailable: KeyError: 'obj'"]` on
+    every successful call: the verdict was handed the report dict, which carries the object
+    as `_obj`/`_retail`, not `obj`.
+  * `_diagnose` printed a module-wide finding's recipe exactly like a finding about the
+    caller's unit, so a lane read another unit's FOLDED-ADDEND recipe as its own diagnosis.
+  * `body_sweep` reported the EFFECTIVE compiler/flags in place of the requested cell, making
+    two distinct cells look identical and a mis-requested cell impossible to reproduce.
+"""
+from __future__ import annotations
+
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+
+import handlers.permute as P  # noqa: E402
+import reuse  # noqa: E402
+
+
+def _con():
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=120)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=120000")
+    return con
+
+
+def _own_source(unit: str) -> str:
+    """The best stored source that actually defines the unit's own function."""
+    con = _con()
+    try:
+        own = reuse._func_names(
+            __import__("match").unit_paths(*reuse._split(unit))["retail"])
+        for row in con.execute("SELECT src, pct FROM w_cand_src WHERE unit=? "
+                               "ORDER BY pct DESC LIMIT 20", (unit,)):
+            if reuse._defines_function(row["src"] or "", own):
+                return row["src"]
+    finally:
+        con.close()
+    return ""
+
+
+def check_shape_open_uses_the_units_own_body():
+    unit = "m9:fn_12_25C74"
+    source = _own_source(unit)
+    assert source, "the fixture unit lost its own body"
+    expected = P._shape_hash(P._shape_of(source))
+    reuse.shape_open()
+    con = _con()
+    try:
+        row = con.execute("SELECT shape_hash, kind FROM unit_shape WHERE unit=?",
+                          (unit,)).fetchone()
+    finally:
+        con.close()
+    assert row is not None, "no shape registered for an open unit with a real body"
+    assert row["kind"] == "candidate"
+    assert row["shape_hash"] == expected, (
+        f"shape came from a different body: {row['shape_hash']} != {expected}")
+
+
+def check_shape_match_answers_from_unit_shape():
+    unit = "m9:fn_12_25C74"
+    out = P.shape_match(unit=unit)
+    assert out.get("shape_source", "").startswith("unit_shape:"), out
+    assert out.get("shape_hash"), out
+    assert out.get("siblings"), "the unit's own candidate row should be the sibling set"
+
+
+def check_body_report_reports_verdict_reasons():
+    import handlers.protofast as PF
+
+    unit = "main:fn_80169B54"
+    src = "src/GF7E01/fn_80169B54.c"
+    out = PF.body_report(unit, src)
+    assert out.get("built") is True, out
+    reasons = " ".join(out.get("not_installable") or [])
+    assert "verdict unavailable" not in reasons, reasons
+    assert out.get("installable") is True, out.get("not_installable")
+
+
+def check_diagnose_labels_module_wide_evidence():
+    import handlers.prototyping as PT
+
+    guesses = PT._diagnose("m9", "fn_12_25C74", "semantic", 0x10,
+                           "addi r3,r3,4", "addi r3,r3,8", limit=8)
+    labels = [g.get("source") for g in guesses]
+    wave = [x for x in labels if x and x.startswith("wave_finding/")]
+    assert wave, labels
+    for label in wave:
+        assert label.endswith("@fn_12_25C74") or label.endswith("@module-wide"), label
+        assert "@" in label, "a wave finding must say which unit it is about"
+
+
+def check_body_sweep_keeps_the_requested_cell():
+    import body_sweep
+
+    out = body_sweep.sweep("main:fn_80169B54", src=["src/GF7E01/fn_80169B54.c"],
+                           compilers="GC/1.3,GC/2.6",
+                           flags=["-O4,p", "-O4,s"], top=8, jobs=2, record=False)
+    rows = out.get("ranked") or []
+    assert len(rows) == 4, out.get("cells")
+    cells = set()
+    for row in rows:
+        cell = (row.get("compiler"), tuple(row.get("flags") or []))
+        assert cell[0] in ("GC/1.3", "GC/2.6"), cell
+        assert cell not in cells, f"duplicate cell in ranked rows: {cell}"
+        cells.add(cell)
+        assert row.get("effective_compiler") or row.get("built") is False, row

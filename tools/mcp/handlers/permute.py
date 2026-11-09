@@ -651,11 +651,32 @@ def shape_extract(unit: str | None = None, src: str | None = None) -> dict:
 
 
 def shape_match(unit: str | None = None, src: str | None = None) -> dict:
-    """Sibling units with the same shape and the transforms that closed them."""
+    """Sibling units with the same shape and the transforms that closed them.
+
+    A unit with no installed source but a registered shape (an open unit whose candidate body
+    was shaped) is answered from `unit_shape`: asking for `src` there made the tool unusable
+    for exactly the units the shape layer was backfilled for, while `family_lookup` answered
+    the same unit from the same table.
+    """
     text = _source_text(unit, src)
-    if text is None:
-        return {"error": "need src (or an installed unit with a source)"}
-    h = _shape_hash(_shape_of(text))
+    shape_source = "body"
+    if text is not None:
+        h = _shape_hash(_shape_of(text))
+    else:
+        if not unit:
+            return {"error": "need src (or a unit with a source or a registered shape)"}
+        resolved = paths.resolve_unit(unit)
+        full = f"{resolved['module']}:{resolved['unit']}"
+        probe = _connect()
+        try:
+            row = probe.execute("SELECT shape_hash, kind FROM unit_shape WHERE unit=?",
+                                (full,)).fetchone()
+        finally:
+            probe.close()
+        if not row:
+            return {"error": "need src (or a unit with a source or a registered shape)"}
+        h = row["shape_hash"]
+        shape_source = f"unit_shape:{row['kind']}"
     con = _connect()
     try:
         fixes = [dict(r) for r in con.execute(
@@ -669,7 +690,7 @@ def shape_match(unit: str | None = None, src: str | None = None) -> dict:
             (h,))]
     finally:
         con.close()
-    return {"shape_hash": h, "siblings": units, "fixes": fixes}
+    return {"shape_hash": h, "shape_source": shape_source, "siblings": units, "fixes": fixes}
 
 
 

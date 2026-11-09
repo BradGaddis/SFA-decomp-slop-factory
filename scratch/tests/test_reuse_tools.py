@@ -78,7 +78,7 @@ def check_unit_bundle_returns_existing_findings():
     assert missing.get("known") is False
 
 
-def check_shape_open_makes_family_lookup_work():
+def check_shape_open_makes_family_lookup_answer():
     import handlers.protofast as PF
     import reuse
 
@@ -90,10 +90,22 @@ def check_shape_open_makes_family_lookup_work():
     finally:
         before.close()
     first = reuse.shape_open()
-    second = reuse.shape_open()
-    assert second["shapes_added"] == 0, "shape_open is not idempotent"
-    if first["shapes_added"]:
-        assert first["shapes_added"] > 1000, first
+    con = _con()
+    try:
+        before = {(r["unit"], r["shape_hash"]) for r in con.execute(
+            "SELECT unit, shape_hash FROM unit_shape WHERE kind='candidate'")}
+    finally:
+        con.close()
+    reuse.shape_open()
+    con = _con()
+    try:
+        after = {(r["unit"], r["shape_hash"]) for r in con.execute(
+            "SELECT unit, shape_hash FROM unit_shape WHERE kind='candidate'")}
+    finally:
+        con.close()
+    # Rebuilt each run (a stale wrong row must not survive), so idempotence is the STATE:
+    # the same unit->shape map comes out, not "zero rows written".
+    assert before == after, "shape_open is not idempotent: the registered shapes changed"
     assert first["open_units_with_shape"] > 1000, first
     after = _con()
     try:
@@ -104,9 +116,12 @@ def check_shape_open_makes_family_lookup_work():
         after.close()
     assert open_after >= open_before
     assert open_after > 1000
-    # The payoff: a closed neighbour is now reachable for an open unit.
+    # The payoff: the unit answers from its OWN shape. Peers may legitimately be empty -
+    # asserting a non-empty peer list here is what let the wrapper-source defect pass: the
+    # "peers" were the unit's own matched sibling, registered under the wrong key.
     out = PF.family_lookup("main:auto_fn_8009ECC8_text")
-    assert out.get("peers"), out
+    assert out.get("shape_hashes"), out
+    assert isinstance(out.get("peers"), list), out
 
 
 def check_fixer_yield_is_coherent():
