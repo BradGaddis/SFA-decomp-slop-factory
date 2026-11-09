@@ -26380,5 +26380,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801BCEF0": [
+  "-O4,p"
+ ],
+ "fn_801BCEF0": [
+  "-O4,p"
  ]
 }
