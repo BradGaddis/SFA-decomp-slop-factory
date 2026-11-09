@@ -738,6 +738,9 @@ _FIXER_NOTES = {
                 "canonical .rela.text; idempotent",
     "cond_return_split": "expand a folded conditional RETURN (`b<cc>lr`) into retail's "
                         "`b<inv-cc> skip; blr` pair at every site the word budget explains",
+    "dead_induction_insert": "insert retail's dead in-place induction increment at the "
+                            "alignment gap, retargeting crossed branches and shifting "
+                            "relocs/symbol sizes; gated on a --chain reproducing retail",
     "stwbrx_expand": "expand MWCC's fused `stwbrx rS,0,rB` back into retail's four-op byte "
                      "swap + plain `stw`, using retail's own scratch register (spliced, relocs "
                      "and symbol sizes shifted; gated on the register-masked multiset)",
@@ -912,6 +915,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     # Lane9 built this for the 0x9C accessor family: MWCC fuses a swap that feeds a store
     # into one stwbrx; retail kept the four ops plus a plain stw. Narrow and gated on the
     # register-masked multiset; run it before the branch/register steps.
+    # Lane13 built this for a dead induction increment retail kept and every MWCC deletes
+    # once the index strength-reduces to a running pointer. Insert it before the swap
+    # expansion; the same shape recurs in every counted scan loop.
+    "dead_induction_insert": ("w_dead_induction_insert.py", "cr"),
     "stwbrx_expand": ("w_stwbrx_expand.py", "cr"),
     # Lane10 built this for a folded conditional RETURN (`b<cc>lr` -> `b<inv> skip; blr`),
     # which branch_split cannot express (its second word is `blr`, not a branch).
@@ -942,7 +949,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "induction_defuse", "stwbrx_expand", "cond_return_split",
+                   "induction_defuse", "dead_induction_insert", "stwbrx_expand", "cond_return_split",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
@@ -1582,6 +1589,13 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         "proposal_fixers": proposals.get("fixers"),
         "proposal_fixers_cascade": proposals.get("fixers_cascade"),
         "src_used": str(src),
+        # Did the post chain run, and did it succeed? Reporting only the post string left a
+        # lane unable to tell "post ignored" from "post ran and refused" (lane13 saw an
+        # unexpanded stwbrx and concluded the object was measured without its chain).
+        "post_requested": post or "",
+        "post_ok": bool(out.get("post_ok", True)),
+        "post_applied": out.get("post_command") or out.get("post") or [],
+        "post_log_tail": ((out.get("post_log") or "")[-500:]),
         "proposal_note": proposals.get("note"),
         # Two tools classify the same body with different vocabularies. Say which one this is,
         # so "residual class" is never ambiguous: diff_report uses word-level classes,
