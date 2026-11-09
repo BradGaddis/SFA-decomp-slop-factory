@@ -792,7 +792,7 @@ _FIXER_NOTES = {
     "slot_perm": "permute r1 stack-slot displacements (lwz/stw/addi/...) onto retail's slots, "
                  "gated on a bijection of equal-width slots and the rest of the chain "
                  "reproducing retail",
-    "fuse_split": "cancel a relocated `addi`/`mr` fuse against an `lha` split (size-neutral)",
+    "fuse_split": "cancel a relocated `addi`/`mr` fuse against an `lha` split (size-neutral); a fuse-only deletion also moves the .text FUNC st_size/st_value and chains pool_sym + extab_len for the private pool symbol and stale function-length word",
     "data_split": "split MWCC's merged .data into retail's separate input sections",
     "pool_sym": "point pool constants at retail's symbols (needs retail object)",
     "jumptable_sym": "retarget a private jump table to retail's table symbol",
@@ -2016,6 +2016,28 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
     expires = now + leash
     con = _claims_conn()
     granted, denied, renewed, reclaimed, stolen = [], [], [], [], []
+    # A TYPO WAS GRANTED. `main:fn_801DF4C0X` held a lane slot and would have been dispatched
+    # as real work; the claim table does not validate against the unit census. Refuse an
+    # unknown unit here and name the nearest real one.
+    try:
+        import difflib  # noqa: PLC0415
+        known = {f"{r[0]}:{r[1]}" for r in con.execute("SELECT module, name FROM unit")}
+        if any(u not in known for u in units):
+            kept = []
+            for u in units:
+                if u in known:
+                    kept.append(u)
+                    continue
+                near = difflib.get_close_matches(u, known, n=3, cutoff=0.8)
+                denied.append({"unit": u, "verdict": "unknown-unit",
+                               **({"similar": near} if near else {})})
+            units = kept
+            if not units:
+                return {"lane": lane, "granted": [], "renewed": [], "reclaimed": [],
+                        "stolen": [], "denied": denied, "ttl_minutes": ttl_minutes,
+                        "error": "no claimed unit exists in the unit census"}
+    except Exception:  # noqa: BLE001 - validation must not block a legitimate claim
+        pass
     try:
         for u in units:
             row = _row(con, u)
