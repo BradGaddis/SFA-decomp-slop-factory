@@ -392,6 +392,58 @@ def _definitions(text: str) -> set[str]:
                           text, re.M))
 
 
+def _declared_param_types(text: str) -> dict[str, list[str]]:
+    """Raw parameter types of the declarations m2c already emitted."""
+    out: dict[str, list[str]] = {}
+    for m in re.finditer(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(([^;]*?)\)\s*;",
+                         text):
+        name, raw = m.group(1), m.group(2).strip()
+        if not raw or raw == "void":
+            out[name] = []
+            continue
+        out[name] = [p.strip() for p in _split_args(raw)]
+    return out
+
+
+def _coerce_void_to_pointer(text: str, name: str, params: list[str]) -> str:
+    """Cast a `void *` value passed to a declared pointer parameter to that type.
+
+    C++ forbids the implicit void* -> int** that C allows, and m2c writes
+    `f(M2C_FIELD(x, void **, 4))` against `f(int **)`.  Only an argument that is a
+    pointer VALUE (a field read or a void* local) is cast, and to the exact declared
+    type; numeric arguments are left alone because casting them changed codegen on the
+    REL units, which extern_c exists to catch.
+    """
+    if not any("*" in p for p in params):
+        return text
+    spans = []
+    for m in re.finditer(r"\b" + re.escape(name) + r"\s*\(", text):
+        i, depth, start = m.end(), 1, m.end()
+        while i < len(text) and depth:
+            ch = text[i]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        if depth:
+            continue
+        spans.append((start, i))
+    for start, end in reversed(spans):
+        args = _split_args(text[start:end])
+        if len(args) != len(params):
+            continue
+        fixed = list(args)
+        for idx, (arg, want) in enumerate(zip(args, params)):
+            if "*" in want and _arg_type(arg) == "void *":
+                fixed[idx] = "(%s)(%s)" % (want, arg.strip())
+        if fixed != args:
+            text = text[:start] + ",".join(fixed) + text[end:]
+    return text
+
+
 def _declared(text: str) -> set[str]:
     return set(re.findall(r"\b(?:extern|static)\b[^;]*?\b([A-Za-z_]\w*)\s*\(", text))
 
@@ -550,6 +602,17 @@ def _callee_decl(text: str, name: str) -> str:
     return 'extern "C" M2C_UNK %s(%s);' % (name, ", ".join(types))
 
 
+def _extern_c_declarations(text: str) -> str:
+    """Prefix every top-level `extern` declaration with "C".
+
+    In a `.cp` file a plain `extern void f(int);` declares a C++-linkage function, so
+    the call site references a MANGLED name and the install predicate refuses the
+    object on relocations.  The project's own .cp units wrap declarations in
+    `extern "C"` for exactly this reason.
+    """
+    return re.sub(r"(?m)^extern\s+(?!\")(?=[A-Za-z_])", 'extern "C" ', text)
+
+
 def _extern_c_definition(text: str) -> str:
     """`void fn_...(args) {` -> `extern "C" void fn_...(args) {`.
 
@@ -576,8 +639,13 @@ def _insert_after_includes(text: str, lines: list[str]) -> str:
 def _cpp_guard(text: str) -> str:
     """Make a C body legal C++ with the retail symbol: prologue + extern "C" definition."""
     text = _extern_c_definition(text)
+    text = _extern_c_declarations(text)
     missing = sorted(_called(text) - _definitions(text) - _declared(text))
     lines = list(CPP_PROLOGUE)
+    for n, plist in _declared_param_types(text).items():
+        if n in _definitions(text):
+            continue
+        text = _coerce_void_to_pointer(text, n, plist)
     for n in missing:
         decl = _callee_decl(text, n)
         lines.append(decl)
