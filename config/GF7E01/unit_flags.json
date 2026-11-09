@@ -18901,12 +18901,12 @@
  ],
  "m9:fn_12_C5E0": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "nocse,noloop"
  ],
  "m9:fn_12_D458": [
   "-O4,p"
@@ -24829,5 +24829,14 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "fn_12_C5E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
  ]
 }
