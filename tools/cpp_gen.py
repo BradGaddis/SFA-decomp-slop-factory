@@ -408,7 +408,7 @@ def _declared_params(text: str) -> dict[str, list[str]]:
         plist = []
         for part in raw.split(","):
             plist.append("void *" if "*" in part else
-                         "f32" if re.search(r"\bf64?\b", part) else "M2C_UNK")
+                         "f32" if re.search(r"\bf(?:32|64)\b", part) else "M2C_UNK")
         out[name] = plist
     return out
 
@@ -468,10 +468,15 @@ def _arg_type(expr: str) -> str:
                 ftype = ftype[:-1].strip()
             if "*" in ftype:
                 return "void *"
-            if re.search(r"\bf64?\b", ftype):
+            if re.search(r"\bf(?:32|64)\b", ftype):
                 return "f32"
             return "M2C_UNK"
     if re.search(r"\(\s*(?:void|u8|u16|u32|s8|s16|s32|f32|f64|lbl_\w+)\s*\*\)", expr):
+        return "void *"
+    if re.search(r"(?:->|\.)f[0-9A-Fa-f]{2,}\b", expr):
+        # A layout field: its width is known but its pointer-ness is not tracked here,
+        # so treat it as a 4-byte pointer and let the call coercion cast the odd int
+        # argument.  Both are the same word in the ABI.
         return "void *"
     if re.search(r"\bf32\b|\bfarg\d|\d+\.\d+|f$", expr):
         return "f32"
@@ -999,6 +1004,17 @@ def self_test() -> int:
         failures.append(f"layout fields: {layout}")
     if "f34" not in layout.get("struct", ""):
         failures.append("the field offset was not materialised")
+    # Type inference: the macro dereferences its type, so `u32 *` is a u32 value.
+    cases = {"M2C_FIELD(x, u32 *, 4)": "M2C_UNK",
+             "M2C_FIELD(x, void **, 4)": "void *",
+             "M2C_FIELD(x, f32 *, 4)": "f32",
+             "(u8 *) p": "void *",
+             "((CObj *)(x))->f04": "void *",
+             "0x10": "M2C_UNK"}
+    for expr, want in cases.items():
+        got = _arg_type(expr)
+        if got != want:
+            failures.append(f"_arg_type({expr!r}) = {got}, want {want}")
     wrapped = _cpp_guard(base)
     if 'extern "C"' not in wrapped:
         failures.append("extern \"C\" wrapper missing (the symbol would mangle)")
