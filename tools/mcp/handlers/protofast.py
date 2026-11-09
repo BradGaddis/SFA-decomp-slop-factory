@@ -229,6 +229,8 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     if cached is not None:
         hit = {k2: v2 for k2, v2 in cached.items() if not k2.startswith("_")}
         hit.update(label=label, cached=True)
+        # Older cached rows predate the `src` field; the caller still needs the body path.
+        hit.setdefault("src", str(path))
         if diagnose > 0 and hit.get("built"):
             obj_p, ret_p = cached.get("_obj"), cached.get("_retail")
             if obj_p and ret_p:
@@ -257,7 +259,7 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
                  "equal": len(cw) == len(rw)},
         "size_cand": len(cw) // 4, "size_retail": len(rw) // 4,
-        "compiler": comp, "flags": fl, "post": po,
+        "compiler": comp, "flags": fl, "post": po, "src": str(path),
         "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
         "reloc_equal": score.get("reloc_equal"),
         "sections_match": all(vv == "ok" for k2, vv in
@@ -366,6 +368,31 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
 def _lab(name: str):
     import importlib  # noqa: PLC0415
     return importlib.import_module(name)
+
+
+def _default_source(module: str, name: str) -> str:
+    """A source for a per-unit call that did not pass one: best stored body, else installed."""
+    import cand_store  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+    import reuse  # noqa: PLC0415
+    full = f"{module}:{name}"
+    try:
+        own = reuse._func_names(M.unit_paths(module, name)["retail"])
+        for row in cand_store.get(full, min_pct=0.0):
+            if not reuse._defines_function(row.get("src") or "", own):
+                continue
+            out_dir = paths.ROOT / "scratch" / "work" / "w_diff" / name
+            out_dir.mkdir(parents=True, exist_ok=True)
+            path = out_dir / (row["sha1"][:10] + (row.get("suffix") or ".c"))
+            path.write_text(row["src"])
+            return str(path.relative_to(paths.ROOT))
+    except Exception:  # noqa: BLE001 - fall through to the installed source
+        pass
+    installed = M.unit_paths(module, name)["src"]
+    if installed.is_file():
+        return str(installed.relative_to(paths.ROOT))
+    raise ValueError("pass src: no stored body defines this unit and it has no installed "
+                     "source")
 
 
 def _flag_tokens(flags) -> list[str]:
@@ -1133,7 +1160,7 @@ def recipe_register(unit: str, compiler: str | None = None, flags=None,
 
 # ---------------------------------------------------------------- diff_report
 
-def diff_report(unit: str, src: str, compiler: str | None = None,
+def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                 flags: list[str] | None = None, post: str = "",
                 diagnose: int = 6, limit: int = 20, lane: str | None = None) -> dict:
     """One call for the three questions a residual raises: what class, what fixer, what history.
@@ -1152,6 +1179,9 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
+    if not src:
+        # Documented as a per-unit call but it required src; resolve the best stored body.
+        src = _default_source(module, name)
     out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
         return {"unit": unit, "built": False,
@@ -1200,6 +1230,7 @@ def diff_report(unit: str, src: str, compiler: str | None = None,
         "proposal_classes": proposals.get("classes"),
         "proposal_fixers": proposals.get("fixers"),
         "proposal_fixers_cascade": proposals.get("fixers_cascade"),
+        "src_used": str(src),
         "proposal_note": proposals.get("note"),
         # Two tools classify the same body with different vocabularies. Say which one this is,
         # so "residual class" is never ambiguous: diff_report uses word-level classes,

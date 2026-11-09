@@ -473,3 +473,29 @@ def check_wall_advisor_ranks_regressions_last_and_shows_the_measured_seq():
     levers = out.get("levers") or []
     flags = [bool(l.get("regression")) for l in levers]
     assert flags == sorted(flags), levers
+
+
+def check_near_twin_reports_truncation():
+    import near_twin
+
+    out = near_twin.families(limit=2)
+    assert out["count"] <= 2
+    assert out.get("total", 0) >= out["count"], out
+    assert out.get("truncated") is (out["total"] > out["count"]), out
+    assert "constants" in out["note"], out["note"]
+
+
+def check_diff_report_finds_a_source_when_none_is_passed():
+    import handlers.protofast as PF
+
+    out = PF.diff_report("main:fn_80169B54", diagnose=0)
+    assert out.get("src_used"), out
+    assert out.get("built") is True, out
+    assert out["size"]["equal"] is True, out["size"]
+
+
+def check_probe_body_success_reports_the_source():
+    import handlers.protofast as PF
+
+    out = PF.probe_body("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c", jobs=1)
+    assert out["results"][0].get("src"), out["results"][0]

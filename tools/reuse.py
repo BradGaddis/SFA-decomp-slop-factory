@@ -434,7 +434,13 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
                 "sib_redundant_bytes": base.get("sib_redundant"),
                 "tu_members": base.get("tu_n"), "shape_peers": base.get("n_shape_peers"),
             },
-            "findings": findings, "bodies": bodies, "twins": twins, "sibs": sibs,
+            "findings": findings,
+            # `size_cand`/`size_retail` are WORD counts; `text_size` on the unit is BYTES.
+            # A lane read 48 next to 192 and had to infer the units. Both are named now.
+            "bodies": [{**b, "words_cand": b.get("size_cand"),
+                        "words_retail": b.get("size_retail"),
+                        "size_unit": "words"} for b in bodies],
+            "text_size_unit": "bytes", "twins": twins, "sibs": sibs,
             "tu_peers": tu_peers, "shape_peers": shape_peers,
             "transplant": transplant,
             "stale": stale, "stale_reason": stale_reason,

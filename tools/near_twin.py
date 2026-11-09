@@ -91,7 +91,7 @@ def build() -> dict:
     return {"families": written, "open_units": len(rows)}
 
 
-def families(limit: int = 20, min_members: int = 2, module: str | None = None) -> dict:
+def families(limit: int = 50, min_members: int = 2, module: str | None = None) -> dict:
     con = _connect()
     try:
         if con.execute("SELECT COUNT(*) FROM near_twin").fetchone()[0] == 0:
@@ -101,6 +101,10 @@ def families(limit: int = 20, min_members: int = 2, module: str | None = None) -
         if module:
             query += " AND (',' || modules || ',') LIKE ?"
             params.append(f"%,{module},%")
+        total = con.execute("SELECT COUNT(*) FROM near_twin WHERE open_units >= ?"
+                            + (" AND (',' || modules || ',') LIKE ?" if module else ""),
+                            ([max(2, min_members)] + ([f"%,{module},%"] if module else []))
+                            ).fetchone()[0]
         query += " ORDER BY open_bytes DESC, open_units DESC LIMIT ?"
         params.append(max(1, limit))
         out = []
@@ -113,9 +117,13 @@ def families(limit: int = 20, min_members: int = 2, module: str | None = None) -
                         "modules": r["modules"].split(","), "insns": r["insns"]})
     finally:
         con.close()
-    return {"families": out, "count": len(out),
-            "note": ("the same opcode stream with different operands: one written body "
-                     "installs for every member, so cost is one reconstruction")}
+    return {"families": out, "count": len(out), "total": total,
+            "truncated": total > len(out),
+            "limit": limit,
+            "note": ("the same OPCODE stream with operands/immediates discarded: one "
+                     "reconstruction, but members may differ in constants and need a "
+                     "constant edit each (this pair did). 'truncated' means more families "
+                     "exist than were returned - raise limit.")}
 
 
 def main(argv: list[str]) -> int:

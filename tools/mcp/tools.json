@@ -2859,7 +2859,7 @@
    "impl": "handlers.protofast:diff_report",
    "side_effect": "compute",
    "timeout_s": 180,
-   "description": "One call for the three questions a residual raises - class, fixer, history. Compiles ONCE and returns classes (sequence-aligned, cascades folded), the verdict, per-word residues with `guesses`, and per-word fixer proposals (mr_addi/zero_copy/mul2/sched_swap/del_word/ins_word/stw_addr/...) plus .text size. Replaces the probe -> residual_class -> word_repair_propose -> region_diff chain. `diagnose` is a budget: -1 all displayed, 0 off, N first N structural residues.",
+   "description": "One call for the three questions a residual raises - class, fixer, history. Compiles ONCE and returns classes (sequence-aligned, cascades folded), the verdict, per-word residues with `guesses`, and per-word fixer proposals (mr_addi/zero_copy/mul2/sched_swap/del_word/ins_word/stw_addr/...) plus .text size. Replaces the probe -> residual_class -> word_repair_propose -> region_diff chain. `diagnose` is a budget: -1 all displayed, 0 off, N first N structural residues. With no src, the best stored body that defines the unit is measured.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2893,8 +2893,7 @@
      }
     },
     "required": [
-     "unit",
-     "src"
+     "unit"
     ],
     "additionalProperties": false
    }

@@ -91,9 +91,11 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "unit": full,
         "status": info.get("status"),
         "text_size": info.get("text_size"),
+        "text_size_unit": "bytes",
         "wall": info.get("wall"),
         "recipe": recipe,
-        "best_measured": info.get("best_measured_recipe"),
+        "best_measured": ({**(info.get("best_measured_recipe") or {}), "size_unit": "words"}
+                          if info.get("best_measured_recipe") else None),
         "next_action": nxt,
         "next_steps": steps[:4],
         "bodies": materialised,
