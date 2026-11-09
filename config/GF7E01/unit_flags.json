@@ -1413,8 +1413,7 @@
   "on"
  ],
  "auto_fn_8000EBAC_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "auto_fn_8000EC70_text": [
   "-Cpp_exceptions",
@@ -25188,6 +25187,9 @@
   "-O4,p"
  ],
  "fn_801AD398": [
+  "-O4,p"
+ ],
+ "main:auto_fn_8000EBAC_text": [
   "-O4,p"
  ]
 }

@@ -4176,5 +4176,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:fn_801AD398": "GC/2.6",
- "fn_801AD398": "GC/2.6"
+ "fn_801AD398": "GC/2.6",
+ "main:auto_fn_8000EBAC_text": "GC/2.6",
+ "auto_fn_8000EBAC_text": "GC/2.6"
 }
