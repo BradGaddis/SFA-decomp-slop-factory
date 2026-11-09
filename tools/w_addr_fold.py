@@ -98,6 +98,12 @@ from w_addr_unfold import (  # noqa: E402
 )
 
 
+# Plain (non-update) stores, opcode table order: stw stb sth stfs stfd.
+# The update forms are excluded: `stwu`/`stbu` also write the base register,
+# so folding one into an `@l(rA)` displacement would change what it writes.
+STORE_OPS = {36, 38, 44, 52, 54}
+
+
 def mask_regs(w: int) -> int:
     return _wmask(w, 0)
 
@@ -190,18 +196,24 @@ def main(argv: list[str]) -> int:
             continue  # renamed private pool group; never a site
         for (ro, _ra), (co, _ca) in zip(rlist, clist):
             rword, cword = rw[ro // 4], cw[co // 4]
-            if (cword >> 26) != 14 or (rword >> 26) not in LOAD_OPS:
+            # The consumer retail folds the low half into is a load OR a plain
+            # store (`lwz rZ,S@l(rY)` / `stw rZ,S@l(rY)`); both use rA at
+            # bits 16-20 and read the base, so the rewrite below is identical.
+            if (cword >> 26) != 14 or (rword >> 26) not in (LOAD_OPS | STORE_OPS):
                 continue
             rD = (cword >> 21) & 31
             rA = (cword >> 16) & 31
-            # find the consuming load: nearest later load with base rD, no write to rD first
+            # find the consuming access: nearest later load/store with base rD,
+            # with no write to rD first (a store's rS field is a READ, not a def)
             load_idx = None
             for j in range(co // 4 + 1, len(cw)):
                 wj = cw[j]
-                if ((wj >> 21) & 31) == rD and (wj >> 26) not in LOAD_OPS \
-                        and (wj >> 26) not in (14, 15) and (wj >> 26) != 24:
-                    break  # rD overwritten before any load used it
-                if (wj >> 26) in LOAD_OPS and ((wj >> 16) & 31) == rD:
+                opj = wj >> 26
+                if ((wj >> 21) & 31) == rD and opj not in LOAD_OPS \
+                        and opj not in STORE_OPS \
+                        and opj not in (14, 15) and opj != 24:
+                    break  # rD overwritten before any access used it
+                if opj in (LOAD_OPS | STORE_OPS) and ((wj >> 16) & 31) == rD:
                     load_idx = j
                     break
             if load_idx is None:

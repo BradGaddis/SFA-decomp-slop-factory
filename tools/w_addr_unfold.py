@@ -83,6 +83,11 @@ import w_ins_word_fix as W  # noqa: E402
 R_PPC_ADDR16_HA = 6
 R_PPC_ADDR16_LO = 4
 LOAD_OPS = {32, 33, 34, 35, 40, 41, 42, 43, 48, 49, 50, 51}
+# Plain (non-update) stores: stw stb sth stfs stfd.  Retail materialises the
+# symbol address for these exactly as it does for a load; MWCC folds the low
+# half into the store's D-form displacement.  Update forms are excluded because
+# they also write the base register.
+STORE_OPS = {36, 38, 44, 52, 54}
 BRANCH_OPS = (16, 18)
 
 
@@ -155,7 +160,10 @@ def main(argv: list[str]) -> int:
             continue  # renamed private pool group (@120 / @122); never a site
         for (ro, _ra), (co, _ca) in zip(rlist, clist):
             rword, cword = rw[ro // 4], cw[co // 4]
-            if (rword >> 26) != 14 or (cword >> 26) not in LOAD_OPS:
+            # The access retail materialises the address for is a load OR a
+            # plain store; both carry rA at bits 16-20, so the producer search
+            # and the splice below are identical.
+            if (rword >> 26) != 14 or (cword >> 26) not in (LOAD_OPS | STORE_OPS):
                 continue
             base = (cword >> 16) & 31
             lis_idx = None
