@@ -97,7 +97,13 @@ def audit_registry() -> dict:
     missing = sorted(name for name, spec in fixers.items()
                      if not (ROOT / "tools" / spec[0]).is_file())
     walled = {f for fixes in wall_map.values() for f in fixes}
-    unreachable = sorted(name for name in fixers if name not in walled)
+    # These are packaging steps every unit runs (symbol renames, section drops, the build's own
+    # chain): they are not a "wall" and the priors do not recommend them.
+    packaging = {"link_alias", "reloc_offset_alias", "autopost", "data_extern", "drop_data",
+                 "pool_sym", "jumptable_sym", "local_sym_alias", "extab_len",
+                 "reloc_addend", "pool_rename"}
+    unreachable = sorted(name for name in fixers
+                         if name not in walled and name not in packaging)
     return {"registered_fixers": len(fixers),
             "post_scripts_referenced": len(refs),
             "unregistered_lane_scripts": {
