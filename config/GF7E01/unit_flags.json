@@ -25047,5 +25047,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m8:fn_11_1FCEC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
+ ],
+ "fn_11_1FCEC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
  ]
 }
