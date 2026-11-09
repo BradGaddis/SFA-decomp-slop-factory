@@ -1304,3 +1304,27 @@ def check_a_compile_failure_keeps_the_result_shape():
     assert row.get("built") is False
     for key in ("size", "seq_exact", "folded_exact", "pct"):
         assert key in row, (key, list(row))
+
+
+def check_unit_score_carries_the_aligned_metrics():
+    import handlers.lanes as L
+
+    out = L.unit_score("main:fn_80169B54", "src/GF7E01/fn_80169B54.c")
+    assert out.get("size"), list(out)
+    assert out.get("seq_exact") is not None, list(out)
+    assert "positional" in (out.get("pct_means") or ""), out
+
+
+def check_lane_claim_accepts_a_singular_unit():
+    import handlers.protofast as PF
+
+    out = PF.lane_claim(lane="test_probe_singular", unit="main:fn_80169B54",
+                        ttl_minutes=0.01)
+    got = out.get("granted") or []
+    assert "main:fn_80169B54" in got, out
+    # release what the probe took
+    import sqlite3
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
+    con.execute("DELETE FROM lane_claim WHERE lane='test_probe_singular'")
+    con.commit()
+    con.close()

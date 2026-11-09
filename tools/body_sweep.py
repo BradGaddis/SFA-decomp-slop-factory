@@ -93,6 +93,14 @@ def one(job) -> dict:
         blocks = sum(1 for tag, *_ in _dl.SequenceMatcher(a=_a, b=_b,
                                                           autojunk=False).get_opcodes()
                      if tag != "equal")
+        # A register-masked count is what a lane quoting a hand-rolled differ sees; report
+        # both so inherited numbers stay comparable.
+        import re as _re  # noqa: PLC0415
+        def _mask(text: str) -> str:
+            return _re.sub(r"\br\d+\b", "rN", text)
+        blocks_masked = sum(1 for tag, *_ in _dl.SequenceMatcher(
+            a=[_mask(x) for x in _a], b=[_mask(x) for x in _b],
+            autojunk=False).get_opcodes() if tag != "equal")
     except Exception:  # noqa: BLE001
         blocks = None
     # installable is THE install predicate (tools/unit_sections.verdict: relocations, symbol
@@ -141,7 +149,7 @@ def one(job) -> dict:
     return {"unit": unit, "src": src, "obj_sha": obj_sha, "compiler": compiler,
             "flags": flags,
             "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
-            "residual_blocks": blocks,
+            "residual_blocks": blocks, "residual_blocks_masked": blocks_masked,
             "built": True,
             "size_equal": m["size_equal"], "seq_exact": m["seq_exact"],
             "folded_exact": m["folded_exact"], "multiset_equal": m["multiset_equal"],

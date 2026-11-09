@@ -2498,7 +2498,6 @@
      }
     },
     "required": [
-     "units",
      "lane"
     ],
     "additionalProperties": false

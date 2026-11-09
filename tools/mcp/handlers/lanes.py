@@ -744,6 +744,11 @@ def unit_score(unit: str, source: str, compiler: str | None = None,
         # post_command, which read as a contradiction.
         "post_mode": "registered" if not post else "explicit",
         "post_command": out.get("post_command", ""), "pct": score.get("pct"),
+        # prepare_candidate already attached these; unit_score dropped them, so a caller
+        # comparing bodies on its `pct` alone read a good form as a regression (big11).
+        "size": out.get("size"), "seq_exact": out.get("seq_exact"),
+        "folded_exact": out.get("folded_exact"),
+        "pct_means": "positional; rank on seq_exact/folded_exact",
         "ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
               and not (cpp.get("missing_exports") or []),
         "reloc_equal": score.get("reloc_equal"),
