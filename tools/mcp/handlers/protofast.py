@@ -939,8 +939,12 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
         result["steps"] = _post_steps(module, name, src, compiler, flags, command)
     except Exception as exc:  # noqa: BLE001 - attribution must not break the chain result
         result["steps_error"] = f"{type(exc).__name__}: {exc}"
+    # `applied` means the step exited 0 and was not skipped; `changed_object` is the
+    # stronger fact a lane cares about ("did this fixer touch the object").
     result["applied_fixers"] = [s["fixer"] for s in result["steps"]
                                 if s.get("applied") and s.get("fixer")]
+    result["changed_fixers"] = [s["fixer"] for s in result["steps"]
+                                if s.get("changed_object") and s.get("fixer")]
     result["skipped_fixers"] = [s["fixer"] for s in result["steps"] if s.get("skipped")]
     result["failed_fixers"] = [s["fixer"] for s in result["steps"]
                                if s.get("rc") not in (0, None) and not s.get("skipped")]
@@ -1310,7 +1314,19 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         cmd = (part.replace("$python", sys.executable)
                    .replace(f"{base}/{name}.o", str(cand))
                    .replace(f"{obj_base}/{name}.o", str(retail)))
+        before_hash = None
+        try:
+            import hashlib as _h  # noqa: PLC0415
+            before_hash = _h.sha1(Path(cand).read_bytes()).hexdigest()
+        except OSError:
+            before_hash = None
         proc = subprocess.run(cmd, shell=True, cwd=paths.ROOT, capture_output=True, text=True)
+        try:
+            import hashlib as _h2  # noqa: PLC0415
+            after_hash = _h2.sha1(Path(cand).read_bytes()).hexdigest()
+        except OSError:
+            after_hash = None
+        changed_object = bool(before_hash and after_hash and before_hash != after_hash)
         text = (proc.stdout or "") + (proc.stderr or "")
         tail = text.strip().splitlines()
         name_match = re.search(r"--name (\w+)", part)
@@ -1323,6 +1339,7 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
                                       f"unchanged" in text)
         steps.append({"step": i, "cmd": part[:120], "cmd_full": part,
                       "rc": proc.returncode, "fixer": fixer, "skipped": skipped,
+                      "changed_object": changed_object,
                       "applied": proc.returncode == 0 and not skipped,
                       "log_tail": tail[-1][:300] if tail else ""})
         if proc.returncode != 0:
@@ -1458,9 +1475,11 @@ def _row(con, unit: str):
         "FROM lane_claim WHERE unit=?", (unit,)).fetchone()
 
 
-def lane_claim(units: list[str], lane: str, token: str | None = None,
+def lane_claim(units: list[str] | None = None, lane: str = "",
+               token: str | None = None,
                ttl_minutes: float = LEASE_MINUTES, force: bool = False,
-               steal: bool = False, ttl_hours: float | None = None) -> dict:
+               steal: bool = False, ttl_hours: float | None = None,
+               unit: str | None = None) -> dict:
     """Claim units as a LEASE. Renews your own lease; reclaims an expired one you still hold.
 
     - same `token` and nobody stole it -> expiry is undone at the SAME fence (your work stays
@@ -1468,7 +1487,16 @@ def lane_claim(units: list[str], lane: str, token: str | None = None,
     - another lane holds a LIVE lease -> denied unless `force`/`steal`; a steal increments the
       fence and queues a notice to the previous holder.
     - expired + free -> granted at the same fence (a returning lane loses nothing).
+
+    `unit` is accepted as a singular alias for `units`; the schema only advertised the
+    plural, so `{lane, unit}` failed with "units: Missing key" and dropped the unit.
     """
+    if not lane:
+        raise ValueError("lane is required")
+    if unit and not units:
+        units = [unit]
+    if not units:
+        raise ValueError("units (or unit) is required: the schema uses 'units'")
     if ttl_hours is not None:
         # The pre-lease schema advertised ttl_hours; keep the alias so an older caller (and
         # the MCP selftest's schema/signature check) still works. Minutes wins when both are

@@ -276,6 +276,19 @@ def report(unit: str, candidate: Path, retail: Path, pct: float | None = None,
     """`compare` plus the installer's positional number, so one call answers both."""
     out = compare(candidate, retail, limit)
     out["unit"] = unit
+    # `seq_ratio` folds register names. A body at seq 100 can still have different .text
+    # bytes (f1 vs f31, r4 vs r30); `register_only:false` reads as the opposite. Say which
+    # equality this is.
+    try:
+        cw = M.section_bytes(candidate).get(".text", b"")
+        rw = M.section_bytes(retail).get(".text", b"")
+        out["raw_identical"] = cw == rw
+        if cw != rw and (out.get("seq_ratio") or 0) >= 99.999:
+            out["folded_identical"] = True
+            out["note"] = ("seq_ratio folds register names: the raw .text differs (see "
+                           "unit_sections / insn_diff for the words)")
+    except Exception:  # noqa: BLE001
+        pass
     if pct is not None:
         out["pos_pct"] = round(pct, 2)
     words = len(M.section_bytes(retail).get(".text", b"")) // 4

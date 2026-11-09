@@ -696,3 +696,22 @@ def check_manifest_check_validates_a_manifest_only_directory():
     assert out.get("manifest") is not None, out
     assert out.get("harvested") == 0, out
     assert "references" in (out.get("note") or ""), out
+
+
+def check_insn_seq_says_when_only_folding_matches():
+    import match as M
+    import insn_seq
+
+    retail = M.unit_paths("main", "fn_80169B54")["retail"]
+    out = insn_seq.report("main:fn_80169B54", retail, retail, pct=100.0)
+    assert out.get("raw_identical") is True, out
+
+
+def check_post_chain_reports_which_fixers_changed_the_object():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_801D9EB4",
+                        "scratch/work/w_fixer16/kit/fn_801D9EB4/a075777541.c",
+                        ["reg_split"], order="canonical")
+    assert out.get("changed_fixers"), out.get("steps")
+    assert "reg_split" in out["changed_fixers"], out["changed_fixers"]

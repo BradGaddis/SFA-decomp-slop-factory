@@ -2485,6 +2485,10 @@
      },
      "steal": {
       "type": "boolean"
+     },
+     "unit": {
+      "type": "string",
+      "description": "Singular alias for units (one unit)."
      }
     },
     "required": [
