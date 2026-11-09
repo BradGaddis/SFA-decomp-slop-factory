@@ -796,10 +796,20 @@ def _audit_shape(client: Client) -> None:
 def _invalidate_is_read(client: Client) -> None:
     one = _data(client, "factory_invalidate", {"dry_run": True, "blocker": "text"})
     two = _data(client, "factory_invalidate", {"dry_run": True, "blocker": "text"})
-    if one.get("would_invalidate") != two.get("would_invalidate"):
-        raise RuntimeError("a dry run changed the number of rows it would invalidate")
-    if one.get("invalidated"):
+    # A dry run must never invalidate anything - that is the invariant, and it holds whether
+    # or not the factory is running.
+    if one.get("invalidated") or two.get("invalidated"):
         raise RuntimeError("dry_run reported invalidated rows")
+    # The COUNT is only stable when nobody is writing. With the factory loop running, its
+    # candidate rows land between the two calls, so equal counts is not an invariant of a
+    # dry run and asserting it made the suite fail against a healthy tree.
+    if one.get("would_invalidate") != two.get("would_invalidate"):
+        hb = _data(client, "factory_heartbeat", {})
+        phase = str((hb.get("heartbeat") or hb).get("phase") or "")
+        if phase != "running":
+            raise RuntimeError("a dry run changed the number of rows it would invalidate "
+                               f"({one.get('would_invalidate')} -> "
+                               f"{two.get('would_invalidate')}) with no factory pass running")
 
 
 def _defect_roundtrip(client: Client) -> None:
