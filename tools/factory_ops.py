@@ -228,10 +228,12 @@ def audit(verify_installable: int = 0) -> dict:
                  if r["started"] and now - r["started"] > PASS_STALE_S
                  and r["wave"] != live_wave]
         if stuck:
+            names = ", ".join(r["wave"] for r in stuck[:3])
             add("passes-finish", "warn",
-                f"{len(stuck)} wave(s) have no end; newest {stuck[0]['wave']} started "
+                f"{len(stuck)} wave(s) have no end ({names}); newest started "
                 f"{(now - stuck[0]['started']) / 60:.0f} min ago",
-                "resume it (factory_resume) instead of starting another pass")
+                f"factory_resume <wave> to finish one, or factory_invalidate "
+                f"--topic waves --wave <prefix> to close waves that will never run again")
         else:
             add("passes-finish", "ok", "no wave has been open longer than the pass budget")
 
