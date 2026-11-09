@@ -25065,5 +25065,9 @@
   "0",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_80106DE0_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
