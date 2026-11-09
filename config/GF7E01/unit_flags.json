@@ -20813,6 +20813,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8001C924_text": [
+  "-Cpp_exceptions",
+  "on",
+  "-O4,p"
+ ],
  "main:auto_fn_8001CA04_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -27255,10 +27260,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_8001C924_text": [
-  "-Cpp_exceptions",
-  "on",
-  "-O4,p"
  ]
 }
