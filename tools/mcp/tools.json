@@ -1043,7 +1043,7 @@
    "impl": "handlers.units:unit_sections",
    "side_effect": "compute",
    "timeout_s": 120,
-   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image. Also returns cpp_mode (retail_extab, converted, missing_exports): a .c body with C++-only syntax is compiled as a .cp copy, and a .cp body that omits extern \"C\" is refused because it does not define retail's symbol. Also returns symtab_equal + symtab_diff (full nm comparison, local symbols included) and folds it into ok; image=true adds the image-hash proof (image_safe).",
+   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image. Also returns cpp_mode (retail_extab, converted, missing_exports): a .c body with C++-only syntax is compiled as a .cp copy, and a .cp body that omits extern \"C\" is refused because it does not define retail's symbol. Also returns symtab_equal + symtab_diff (full nm comparison, local symbols included) and folds it into ok; image=true adds the image-hash proof (image_safe). `post` takes a shell command; a bare registered fixer name (e.g. 'reg_split') is expanded. With image=true it STAGES the candidate into src/ and writes the unit's recipe entries, then restores; a failed image proof is retried once because a concurrent lane can flip it.",
    "inputSchema": {
     "type": "object",
     "properties": {

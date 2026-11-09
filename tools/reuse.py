@@ -421,6 +421,9 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
             "wall": base.get("wall"), "next": action,
             "best_measured_recipe": ({
                 "sha1": (bodies[0].get("sha1") if bodies else None),
+                "words_cand": (bodies[0].get("words_cand") if bodies else None),
+                "words_retail": (bodies[0].get("words_retail") if bodies else None),
+                "size_unit": "words",
                 "compiler": (bodies[0].get("compiler") if bodies else None),
                 "flags": (bodies[0].get("flags") if bodies else None),
                 "post": (bodies[0].get("post") if bodies else None),

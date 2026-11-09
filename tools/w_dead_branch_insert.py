@@ -62,7 +62,12 @@ DESCRIBE_B = "b"
 
 def main(argv: list[str]) -> int:
     args: list[str] = []
-    dry = gate = False
+    # GATE BY DEFAULT. Without it the tool inserted six words that were the LIVE second half
+    # of a split branch pair and exited 0 on a body that was otherwise wrong (8412 -> 8436),
+    # which looked like progress. The gate runs addr_form/reg_split on a temp copy and
+    # refuses; `--no-gate` is for a caller that has its own final proof.
+    dry = False
+    gate = True
     max_ins = 3
     it = iter(argv)
     for a in it:
@@ -70,6 +75,8 @@ def main(argv: list[str]) -> int:
             dry = True
         elif a == "--gate":
             gate = True
+        elif a == "--no-gate":
+            gate = False
         elif a in ("--max-ins",):
             v = next(it, None)
             if v is None or not v.lstrip("-").isdigit():
@@ -86,7 +93,7 @@ def main(argv: list[str]) -> int:
             args.append(a)
     if len(args) < 2:
         sys.exit("usage: w_dead_branch_insert.py <candidate.o> <retail.o> "
-                 "[--dry-run] [--max-ins N] [--gate]")
+                 "[--dry-run] [--max-ins N] [--gate|--no-gate] (gate is the default)")
     cand_path, retail_path = Path(args[0]), Path(args[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")

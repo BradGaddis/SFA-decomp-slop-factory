@@ -935,6 +935,30 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
             ok_units.add(stripped.split()[-1])
     per_file = file_units(provenance, ok_units)
     matched = matched_keys()
+    # A unit the installer printed as "installed" must still be matched with its source on
+    # disk once the drain ends. Two mid2 units were reported installed and then vanished from
+    # the tree (recorded as a deletion by the next install commit), and the board silently
+    # lost them. Catch that here instead of on the scoreboard.
+    lost: list[str] = []
+    for key in sorted(ok_units):
+        module, _, stem = key.partition(":")
+        if not stem:
+            module, stem = "main", module
+        row = conn.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                           (module, stem)).fetchone()
+        base = Path("src") / VERSION / ("" if module == "main" else module)
+        present = any((ROOT / base / f"{stem}{suffix}").is_file()
+                      for suffix in (".c", ".cp"))
+        if row is None or row[0] != "matched" or not present:
+            lost.append(f"{key} (status={row[0] if row else 'missing'}, "
+                        f"source={'yes' if present else 'MISSING'})")
+    if lost:
+        message = ("ROLLBACK-DETECTED: the drain reported these units installed but they are "
+                   "not matched in the tree afterwards: " + "; ".join(lost[:6]))
+        logs.append(message)
+        LOG.write_text("\n".join(logs) + "\n")
+        print(message, file=sys.stderr, flush=True)
+        verdict = "failed"
     known = known_keys()
     for path in files:
         units = per_file.get(path.name, [])

@@ -38,7 +38,9 @@ LO/HA form counts), the candidate cluster is rewritten to retail's form:
                   paired word is an update-form load (`lwzu`, `lhau`, ...) emit that
                   opcode instead of a plain `lwz`, so the multiset keeps retail's
                   update form
-    FOLD -> MAT   insert retail's addi, move S@l off the load onto it
+    FOLD -> MAT   insert retail's addi, move S@l off the load onto it, and
+                  demote a candidate update-form consumer (`lfsu`/`lwzu`) to the
+                  plain opcode that retail's addi-based form implies
     FOLD (missing)  insert retail's lis and move S@l onto the candidate load
     MAT (missing)  retail's LO rides an `addi rD,rA,S@l` with no candidate
                   counterpart: splice in retail's `lis` (HA) + `addi` (LO)
@@ -802,6 +804,14 @@ def main(argv: list[str]) -> int:
             aw = (aw & ~(31 << 16)) | (((cw[p.lis] >> 21) & 31) << 16)
             inserts.setdefault(p.load, []).append((n, "ins", aw))
             w = cw[p.load]
+            op = w >> 26
+            # Retail materialises the base with an `addi` and loads through it, so
+            # its consumer is the PLAIN form.  A candidate update-form load
+            # (`lfsu`/`lwzu`/...) must be demoted to that plain opcode; otherwise
+            # the post-rewrite multiset keeps the update form retail does not have.
+            if op in UPDATE_OPS:
+                op = next(k for k, v in UPDATE_OF.items() if v == op)
+                w = (w & 0x03FFFFFF) | (op << 26)
             modifies[p.load] = (w & 0xFFFF0000) | (((aw >> 21) & 31) << 16)
             move_of[id(p.reloc)] = (n, "ins")
         elif p.kind == "missing":
