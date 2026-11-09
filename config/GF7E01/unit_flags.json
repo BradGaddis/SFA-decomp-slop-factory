@@ -11814,6 +11814,11 @@
  "fn_801ADC90": [
   "-O4,p"
  ],
+ "fn_801ADFD0": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "fn_801AF2DC": [
   "-O4,p",
   "-sdata",
@@ -12168,6 +12173,9 @@
  "fn_801DE194": [
   "-O4,p"
  ],
+ "fn_801DE568": [
+  "-O4,p"
+ ],
  "fn_801DE8D0": [
   "-O4,p"
  ],
@@ -12325,6 +12333,9 @@
   "-O4,p"
  ],
  "fn_801EC0BC": [
+  "-O4,p"
+ ],
+ "fn_801EC140": [
   "-O4,p"
  ],
  "fn_801ED3F8": [
@@ -22074,6 +22085,11 @@
  "main:fn_801AD520": [
   "-O4,p"
  ],
+ "main:fn_801ADFD0": [
+  "-O4,p",
+  "-opt",
+  "nopeephole"
+ ],
  "main:fn_801AF2DC": [
   "-O4,p",
   "-sdata",
@@ -22302,6 +22318,9 @@
  "main:fn_801DE194": [
   "-O4,p"
  ],
+ "main:fn_801DE568": [
+  "-O4,p"
+ ],
  "main:fn_801DE8D0": [
   "-O4,p"
  ],
@@ -22429,6 +22448,9 @@
   "-O4,p"
  ],
  "main:fn_801EC0BC": [
+  "-O4,p"
+ ],
+ "main:fn_801EC140": [
   "-O4,p"
  ],
  "main:fn_801EDC18": [
@@ -26048,27 +26070,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801ADFD0": [
-  "-O4,p",
-  "-opt",
-  "nopeephole"
- ],
- "fn_801ADFD0": [
-  "-O4,p",
-  "-opt",
-  "nopeephole"
- ],
- "main:fn_801EC140": [
-  "-O4,p"
- ],
- "fn_801EC140": [
-  "-O4,p"
- ],
- "main:fn_801DE568": [
-  "-O4,p"
- ],
- "fn_801DE568": [
-  "-O4,p"
  ]
 }
