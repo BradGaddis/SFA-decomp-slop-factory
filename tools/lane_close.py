@@ -72,15 +72,26 @@ def land(manifest: str) -> dict:
     res = run([PY, "tools/land_manifest.py", str(out), "--confirm",
                "--wave", f"{src.parent.name}", "--chunk", str(max(1, min(6, len(fix))))],
               timeout=5400)
-    landed = []
+    # Ask the DATABASE which rows are matched now, rather than scraping the installer's
+    # stdout. The scrape read `"landed": [` and closed the bracket at the first `]` inside
+    # the nested history, so a successful 4-unit land was reported as `landed: []` (every
+    # close this session). The status is the fact the land was trying to change.
+    landed, still_open = [], []
     try:
-        i = res["out"].rfind('"landed"')
-        if i != -1:
-            landed = json.loads(res["out"][i:].split("]", 1)[0] + "]").get("landed") or []
-    except ValueError:
-        landed = []
+        import sqlite3
+        con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=60)
+        try:
+            for r in fix:
+                mod, _, nm = r["unit"].partition(":")
+                row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                                  (mod or "main", nm or r["unit"])).fetchone()
+                (landed if row and row[0] == "matched" else still_open).append(r["unit"])
+        finally:
+            con.close()
+    except sqlite3.Error:
+        still_open = [r["unit"] for r in fix]
     return {"ok": res["rc"] == 0, "rows": len(fix), "landed": landed,
-            "rc": res["rc"], "out": res["out"][-1500:]}
+            "still_open": still_open, "rc": res["rc"], "out": res["out"][-800:]}
 
 
 def lanes_live() -> list[str]:
