@@ -462,8 +462,25 @@ def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
             raise ValueError(
                 f"dtk_run: {token!r} is neither in the project nor under /tmp; allowed roots: "
                 f"the project tree and /tmp") from None
+    # `dtk elf disasm <obj> <out>` REQUIRES an out path, so the natural one-shot call
+    # ["elf","disasm",obj] failed with "Required positional arguments not provided: out"
+    # (lane56, lane51). Supply a scratch out and return the text, so reading a disassembly is
+    # one call instead of two.
+    one_shot: Path | None = None
+    if path[:2] == ("elf", "disasm"):
+        positional = [a for a in argv[2:] if not a.startswith("-")]
+        if len(positional) == 1:
+            one_shot = (paths.ROOT / "scratch" / "tmp"
+                        / f"dtk_disasm_{Path(positional[0]).stem}.s")
+            one_shot.parent.mkdir(parents=True, exist_ok=True)
+            argv = [*argv, str(one_shot)]
     if not 1 <= timeout_s <= 600:
         raise ValueError("timeout_s must be 1..600")
     result = _run([_binary(), *argv], timeout=timeout_s)
     result["subcommand"] = " ".join(path)
+    if one_shot is not None and one_shot.is_file():
+        text = one_shot.read_text(errors="ignore")
+        result["out"] = str(one_shot.relative_to(paths.ROOT))
+        result["disasm"] = text[:MAX_CHARS]
+        result["lines"] = text.count("\n")
     return result

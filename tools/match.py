@@ -890,6 +890,55 @@ def build_like_install(cpath: Path, obj: Path, mw_version: str,
     return ok, log, extra
 
 
+def dol_read(addr: int, n: int) -> bytes | None:
+    """Read `n` retail bytes at an ABSOLUTE address from the DOL that ships in this tree.
+
+    A split unit object has NOBITS sections with sh_addr 0, so a symbol's absolute address
+    (0x80386B48) can never be resolved inside it; the linked image can.  Addresses in the
+    DOL's BSS range are zero-filled, which IS the retail file content.
+    """
+    import struct  # noqa: PLC0415
+    cand = [ROOT / "build" / "GF7E01" / "main.dol", ROOT / "orig" / "GF7E01" / "sys" / "main.dol"]
+    path = next((c for c in cand if c.exists()), None)
+    if path is None:
+        return None
+    d = path.read_bytes()
+    hdr = d[:0x100]
+    if len(hdr) < 0x100:
+        return None
+    offs = struct.unpack_from(">7I", hdr, 0x00) + struct.unpack_from(">11I", hdr, 0x1C)
+    addrs = struct.unpack_from(">7I", hdr, 0x48) + struct.unpack_from(">11I", hdr, 0x64)
+    sizes = struct.unpack_from(">7I", hdr, 0x90) + struct.unpack_from(">11I", hdr, 0xAC)
+    for off, base, size in zip(offs, addrs, sizes):
+        if size and base <= addr and addr + n <= base + size:
+            start = off + (addr - base)
+            return d[start:start + n]
+    bss_addr, bss_size = struct.unpack_from(">2I", hdr, 0xD8)
+    if bss_size and bss_addr <= addr and addr + n <= bss_addr + bss_size:
+        return b"\0" * n
+    return None
+
+
+def section_addrs(obj: Path) -> dict[str, int]:
+    """name -> sh_addr for every allocatable section, NOBITS included.
+
+    `data_peek` needs it to turn an absolute symbol address (DOL `symbols.txt` entries are
+    absolute) into a section-relative offset.  REL sections all have sh_addr 0, so the same
+    subtraction is a no-op there.
+    """
+    out: dict[str, int] = {}
+    hdr = run([str(BIN / "powerpc-eabi-readelf"), "-SW", str(obj)])
+    for line in hdr.stdout.splitlines():
+        m = re.match(r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+"
+                     r"([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s+[0-9A-Fa-f]+\s+(\S*)", line)
+        if not m:
+            continue
+        name, _typ, addr, _off, _size, flags = m.groups()
+        if "A" in flags:
+            out[name] = int(addr, 16)
+    return out
+
+
 def section_bytes(obj: Path) -> dict[str, bytes]:
     """name -> bytes for every allocatable section with file contents."""
     out: dict[str, bytes] = {}

@@ -1122,14 +1122,40 @@ def data_peek(unit: str | None = None, symbol: str | None = None,
         return {**out, "unit": unit, "sections": sorted(secs),
                 "error": f"section {section} not in {unit}'s object"}
     data = secs[section]
+    # A DOL symbol's address in symbols.txt is ABSOLUTE (0x80386B48), so it is larger than
+    # the section length and the old check refused to decode the symbol it had just located
+    # (lane57, twice). Subtract the section's sh_addr; REL has sh_addr 0 and is unchanged.
+    try:
+        sh_addr = M.section_addrs(obj).get(section, 0)
+    except Exception:  # noqa: BLE001 - a readelf hiccup must not stop a peek
+        sh_addr = 0
     if offset is not None:
         base = offset
-    elif symbol and addr <= len(data):
-        base = addr            # REL symbol addresses are section-relative
+    elif symbol:
+        rel = addr - sh_addr
+        if not (0 <= rel < max(len(data), 1)) and 0 <= addr < max(len(data), 1):
+            rel = addr         # section is section-relative already
+        if 0 <= rel < max(len(data), 1):
+            base = rel
+        else:
+            # The unit object cannot answer for this symbol: split objects carry NOBITS
+            # sections at sh_addr 0, so `lbl_80386B48` in .sbss is unreachable there. Read
+            # the retail IMAGE at the absolute address instead.
+            code0, w0 = _FORMATS[fmt]
+            raw = M.dol_read(addr, count * w0)
+            if raw is not None:
+                vals = [struct.unpack_from(code0, raw, i * w0)[0]
+                        for i in range(len(raw) // w0)]
+                return {**out, "unit": unit, "section": section, "offset": hex(addr),
+                        "fmt": fmt, "values": vals, "source": "retail-image",
+                        "note": "decoded from build/GF7E01/main.dol at the absolute address"}
+            return {**out, "unit": unit, "section": section, "section_addr": hex(sh_addr),
+                    "error": (f"address 0x{addr:X} is not inside {section} "
+                              f"(sh_addr 0x{sh_addr:X}, size 0x{len(data):X}) and the retail "
+                              f"image does not map it; pass offset=")}
     else:
         return {**out, "unit": unit, "section": section,
-                "error": "address is absolute or beyond this section; pass offset= "
-                         "(section-relative offset) to read it"}
+                "error": "pass a symbol or offset="}
     vals = []
     code, w = _FORMATS[fmt]
     for i in range(count):
