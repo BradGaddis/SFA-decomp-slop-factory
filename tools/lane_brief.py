@@ -98,8 +98,11 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
     steps = []
     nxt = info.get("next") or ""
     if materialised and "src" in materialised[0]:
-        steps.append(f"measure {materialised[0]['src']} with the registered recipe "
-                     f"(body_sweep / measure_batch); it is the best stored body")
+        _b0 = materialised[0]
+        steps.append(f"measure {_b0['src']} with the registered recipe (body_sweep / "
+                     f"measure_batch); it has the highest stored seq_exact among the stored "
+                     f"bodies (seq {_b0.get('seq_exact')}, positional "
+                     f"{_b0.get('pct')}) - check its size delta before trusting it")
     if info.get("transplant", {}).get("available"):
         steps.append("reuse_transplant: a matched unit has byte-identical .text")
     elif info.get("transplant", {}).get("open_twins"):

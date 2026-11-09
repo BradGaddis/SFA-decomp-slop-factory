@@ -593,6 +593,8 @@ _FIXER_NOTES = {
     "reloc_offset_alias": "rewrite `sym+off` relocations to the split label at that address",
     "reloc_addend": "rewrite an ADDR16 addend to the split label at that address (run AFTER "
                     "reg_split: it pairs the whole .rela stream by offset)",
+    "pool_rename": "rename the compiler's private pool symbol (@NNN) to the retail name "
+                   "BEFORE the structural fixers: `pool_rename lbl_N_rodata_XXX`",
     "autopost": "structural retargets (pool, jumptable, local aliases) in one pass",
     "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0`",
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
@@ -825,6 +827,8 @@ FIXERS: dict[str, tuple[str, str]] = {
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
     "addr_form_pre": ("w_addr_form_fix.py", "cr", ["--allow-reorder"]),
     "reloc_addend": ("reloc_addend.py", "cr"),
+    # takes "c" (object only); the new symbol name arrives as a per-call flag.
+    "pool_rename": ("w_pool_sym_rename.py", "c"),
     "base_mat": ("w_base_materialise_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
@@ -852,9 +856,12 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "local_sym_alias", "stack_subobj", "addr_form_pre",
+                   "slot_perm", "stack_subobj", "addr_form_pre",
                    "mr_copy_insert", "base_mat", "addr_fold_pre",
-                   "del_dup_const_pre", "reg_split", "extab_len"]
+                   "del_dup_const_pre", "reg_split", "extab_len",
+                   # local_sym_alias gates on section bytes equal to retail, so it must run
+                   # AFTER every size-changing fixer (extab_len can grow .extabindex).
+                   "local_sym_alias"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
@@ -1044,8 +1051,9 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     if blocking:
         result["first_blocking_reason"] = blocking
     elif result.get("steps"):
-        first = next((st for st in result["steps"] if st.get("skipped") and st.get("log_tail")),
-                     None)
+        first = next((st for st in result["steps"]
+                      if st.get("skipped") and st.get("log_tail")
+                      and "no change" not in st["log_tail"]), None)
         if first:
             line = first["log_tail"].splitlines()[0]
             # "post_step: ins_word skipped (no change; exit 1) - <the fixer's own reason>"
@@ -1423,21 +1431,28 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         cmd = (part.replace("$python", sys.executable)
                    .replace(f"{base}/{name}.o", str(cand))
                    .replace(f"{obj_base}/{name}.o", str(retail)))
-        before_hash = None
-        try:
-            import hashlib as _h  # noqa: PLC0415
-            before_hash = _h.sha1(Path(cand).read_bytes()).hexdigest()
-        except OSError:
-            before_hash = None
+        # "Changed" means the .text or .rela.text changed, not that the FILE bytes changed: a
+        # fixer that repacks an object it did not edit (or writes it back identical in
+        # content) produced a new file but not a new object, and a lane was told
+        # addr_form_pre had applied when its own log said "no address rewrite was needed".
+        def _sig(p):
+            try:
+                secs = M.section_bytes(Path(p)) or {}
+                rel = M.relocations(Path(p)) or {}
+                return (secs.get(".text"),
+                        tuple(sorted((k, tuple(v)) for k, v in rel.items())))
+            except Exception:  # noqa: BLE001
+                return None
+
+        before_sig = _sig(cand)
         proc = subprocess.run(cmd, shell=True, cwd=paths.ROOT, capture_output=True, text=True)
-        try:
-            import hashlib as _h2  # noqa: PLC0415
-            after_hash = _h2.sha1(Path(cand).read_bytes()).hexdigest()
-        except OSError:
-            after_hash = None
-        changed_object = bool(before_hash and after_hash and before_hash != after_hash)
+        after_sig = _sig(cand)
+        changed_object = bool(before_sig is not None and after_sig is not None
+                              and before_sig != after_sig)
         text = (proc.stdout or "") + (proc.stderr or "")
         tail = text.strip().splitlines()
+        if "no address rewrite was needed" in text or "already reproduces retail" in text:
+            changed_object = False
         name_match = re.search(r"--name (\w+)", part)
         fixer = name_match.group(1) if name_match else ""
         # post_step reports a no-op refusal as "skipped"; it exits 0 so the chain continues.
@@ -2005,18 +2020,44 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
     used = {"body_source": "given"}
+    stored_post = ""
     if text is None and src is None:
         import handlers.prototyping as PT  # noqa: PLC0415
-        stored = PT.candidate_body(unit, min_pct=0.0, limit=1)
+        stored = PT.candidate_body(unit, min_pct=0.0, limit=8)
         cands = stored.get("candidates") or []
         if not cands:
             return {"unit": unit, "verified": False,
                     "note": "no stored body and none given; use candidate_body/body_skeleton"}
-        best = cands[0]
+        # cand_store is ordered by POSITIONAL pct, so rank-1 can be the worse body: auto_close
+        # reported a 6 % state for a unit whose frontier body is at 69 % seq (big5). Rank by
+        # body_measure.seq_exact when it has the sha1.
+        seq_by_sha: dict[str, float] = {}
+        post_by_sha: dict[str, str] = {}
+        try:
+            import reuse as _R  # noqa: PLC0415
+            _con = _R.connect()
+            try:
+                for sha, sq, po in _con.execute(
+                        "SELECT sha1, MAX(seq_exact), MAX(post) FROM body_measure "
+                        "WHERE unit=? GROUP BY sha1", (unit,)):
+                    if sha:
+                        if sq is not None:
+                            seq_by_sha[sha] = sq
+                        if po:
+                            post_by_sha[sha] = po
+            finally:
+                _con.close()
+        except Exception:  # noqa: BLE001
+            pass
+        best = max(cands, key=lambda c: (seq_by_sha.get(c.get("sha1"), -1),
+                                         c.get("pct") or -1))
         text = best["src"]
         compiler = compiler or best.get("compiler")
         flags = flags or best.get("flags")
+        stored_post = post_by_sha.get(best.get("sha1"), "")
         used = {"body_source": "cand_store", "stored_pct": best.get("pct"),
+                "stored_seq_exact": seq_by_sha.get(best.get("sha1")),
+                "stored_post": stored_post,
                 "stored_suffix": best.get("suffix")}
     body_src = src
     if text is not None:
@@ -2027,7 +2068,7 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
         return {"unit": unit, "verified": False, "probe": probe, **used}
     plan = post_plan(unit, src=body_src, compiler=compiler, flags=flags,
                      diagnose=diagnose)
-    post = plan.get("command") or ""
+    post = plan.get("command") or stored_post
     if post:
         chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags,
                            diagnose=diagnose, renames=renames)

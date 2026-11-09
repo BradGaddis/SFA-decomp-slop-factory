@@ -654,6 +654,18 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     is_code = bool((M.section_bytes(retail) or {}).get(".text")) if retail.is_file() else False
     sym = _L.symtab_diff(cand, retail) if is_code else {"equal": None}
     symtab_equal = sym.get("equal") if is_code else None
+    symtab_note = ""
+    if is_code and symtab_equal is False:
+        # The INSTALL path maps the compiler's local extab labels (@etb_/@eti_) positionally;
+        # a measurement that compares names literally reports them as missing symbols
+        # (near2). Say so instead of letting a lane chase a link failure that cannot happen.
+        diffs = [str(x) for key in ("extra", "missing", "changed")
+                 for x in (sym.get(key) or [])]
+        labels = ("@etb_", "@eti_")
+        if diffs and all(any(lbl in d for lbl in labels) for d in diffs):
+            symtab_note = ("the only symbol differences are compiler-local extab labels "
+                           "(@etb_/@eti_): the install path maps them positionally. Run "
+                           "local_sym_alias AFTER extab_len to make the mapping explicit.")
     # `ok` is the acceptance bar, so a failed manifest post cannot leave it green: the post
     # is the step that makes some units exact, and scoring the object without it measured a
     # different object than an install would build (match_score already folded post_ok in).
@@ -740,6 +752,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 "post_chain_used": registered_entry,
                 "post_note": registered_note} if registered_note else {}),
             "pct": score.get("pct"), "ok": ok,
+            **({"symtab_note": symtab_note} if symtab_note else {}),
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,

@@ -124,7 +124,7 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
         return {ra, rb}, {rd}
     if op == 30:                                   # rlwnm
         return {rd, rb}, {ra}
-    if op in (32, 33, 34, 35):                     # lwz lwzu lbz lbzu
+    if op in (32, 33, 34, 35, 42, 43):             # lwz lwzu lbz lbzu lha lhau
         return ({ra} if ra else set()), {rd}
     if op in (36, 37, 38, 39, 40, 41):             # stores (value in rd)
         return {ra, rd}, set()
@@ -618,11 +618,18 @@ def main(argv: list[str]) -> int:
                 for k in range(c + 1, min(len(cw), c + 16)):
                     wk = cw[k]
                     uk = ud(wk)
-                    if uk is None or (wk >> 26) in (16, 18, 19) or rtg in uk[1]:
+                    if uk is None or (wk >> 26) in (16, 18, 19):
                         break
+                    # Test the consumer BEFORE the rtg-clobber break: the folded
+                    # consumer retail has here loads into rtg itself
+                    # (`add rT,rB,rIdx; lwz rT,K+d(rT)`), so its own definition of
+                    # rtg is the match, not the end of the search (m2:fn_6_6918
+                    # retail 0x1C2C/0x1D10/0x2260: "has no candidate add").
                     if (wk >> 26) == op0 and ((wk >> 26) in DFORM) and \
                             ((wk >> 16) & 31) == rtg and disp_of(wk) == K + d0:
                         hit = k
+                        break
+                    if rtg in uk[1]:
                         break
                 if hit is not None and hit not in used:
                     best = (c, base, idxr, hit)
@@ -852,10 +859,14 @@ def main(argv: list[str]) -> int:
         rmr = sum(1 for w in rw if (w >> 26) == 31 and ((w >> 1) & 0x3FF) == 444)
         if len(rw) - len(new) == 1 and rmr == cmr + 1:
             extra = (" - exactly one coalesced `mr` is missing: run w_mr_copy_insert.py first")
+        nins = sum(len(v) for v in inserts.values())
         print(f"w_base_materialise_fix: after the edits the body has {len(new)} words; "
-              f"retail has {len(rw)}{extra}. If the difference is not one word, compare the "
-              f"callee-saved window and frame (`unit_frame`): a prologue form difference is a "
-              f"source-shape blocker, not a count edit.", file=sys.stderr)
+              f"retail has {len(rw)}{extra}. Plan: direct={len(plans)} "
+              f"addend={len(addend_plans)} indexed={len(indexed_plans)}, inserts={nins}, "
+              f"deletes={len(deletes)} (net {nins - len(deletes):+d}). If the difference is "
+              f"not one word, compare the callee-saved window and frame (`unit_frame`): a "
+              f"prologue form difference is a source-shape blocker, not a count edit.",
+              file=sys.stderr)
         return 1
 
     for i, w in enumerate(cw):

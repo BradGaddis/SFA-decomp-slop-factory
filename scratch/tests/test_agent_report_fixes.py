@@ -858,9 +858,14 @@ def check_a_pure_reorder_is_classified_as_reorder():
 def check_near_twin_scopes_to_one_unit():
     import near_twin
 
-    out = near_twin.families(unit="mbg1:fn_20_79C0")
-    assert out.get("count") == 1, out
-    assert all("mbg1:fn_20_79C0" in f["members"] for f in out["families"]), out
+    # Use an OPEN member: once every member of a family is matched, `families` no longer
+    # counts it (open_units), and the scoped answer is legitimately empty.
+    fams = near_twin.families(limit=3).get("families") or []
+    assert fams, "no near-twin families indexed"
+    member = fams[0]["members"][0]
+    out = near_twin.families(unit=member)
+    assert out.get("count") == 1, (member, out)
+    assert member in out["families"][0]["members"], out
 
 
 def check_post_chain_steps_carry_name_and_changed():
@@ -1065,3 +1070,22 @@ def check_lane_finish_refuses_an_unknown_lane():
     out = K.lane_finish("no_such_lane_probe")
     assert out.get("ok") is False, out
     assert "not a claimed lane" in (out.get("error") or ""), out
+
+
+def check_post_chain_changed_means_bytes_changed():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("m3:fn_7_9424", "scratch/work/w_mid14/fn_7_9424.c",
+                        compiler="GC/1.3.2", flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
+    for step in out.get("steps") or []:
+        tail = step.get("log_tail") or ""
+        if "no address rewrite was needed" in tail or "already reproduces retail" in tail:
+            assert step.get("changed_object") is False, step
+
+
+def check_canonical_order_puts_local_sym_alias_last():
+    import handlers.protofast as PF
+
+    order = PF.CANONICAL_ORDER
+    assert order[-1] == "local_sym_alias", order[-3:]
+    assert order.index("extab_len") < order.index("local_sym_alias")

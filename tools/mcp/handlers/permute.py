@@ -703,7 +703,26 @@ def shape_match(unit: str | None = None, src: str | None = None) -> dict:
             (h,))]
     finally:
         con.close()
-    return {"shape_hash": h, "shape_source": shape_source, "siblings": units, "fixes": fixes}
+    out = {"shape_hash": h, "shape_source": shape_source, "siblings": units, "fixes": fixes}
+    if unit and len(units) <= 1:
+        # Only the unit itself: the exact-shape table is built from candidate bodies, so a
+        # matched sibling (whose source is installed, not shaped) is missing from it and the
+        # answer looked empty for a unit with four known structural siblings.
+        try:
+            import near_twin  # noqa: PLC0415
+            fam = near_twin.families(unit=unit)
+            peers = []
+            for family in fam.get("families") or []:
+                for member in family.get("members") or []:
+                    if member and member != unit:
+                        peers.append({"unit": member, "family": family.get("signature")})
+            if peers:
+                out["near_siblings"] = peers[:12]
+                out["near_siblings_note"] = ("opcode-shape family members from near_twin; the "
+                                             "exact-body shape index has no other member")
+        except Exception as exc:  # noqa: BLE001
+            out["near_siblings_error"] = f"{type(exc).__name__}: {exc}"
+    return out
 
 
 
