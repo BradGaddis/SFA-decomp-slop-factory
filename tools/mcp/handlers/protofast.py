@@ -490,6 +490,10 @@ _FIXER_NOTES = {
     "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0`",
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
     "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
+    "branch_split": "expand ONE folded conditional branch into retail's "
+                    "`b<inv-cc> fallthrough; b target` pair at every site the word budget "
+                    "explains, rebasing the crossed branches and shifting relocs/symbol "
+                    "sizes, gated on the rest of the chain reproducing retail",
     "stb_index": "`add; stb` -> retail `addi; stbx`",
     "stw_addr": "`addi; stwx` -> retail `add; stw` (word form of stb_index, plus the index shift it owned)",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
@@ -567,7 +571,7 @@ _CLASS_FIXERS = {
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "addr_fold_pre",
                    "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
-    "branch": ["branch_canon", "reg_split"],
+    "branch": ["branch_canon", "branch_split", "reg_split"],
     "fold": ["stack_subobj", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
@@ -653,6 +657,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "mr_addi": ("w_mr_addi_fix.py", "cr"),
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
+    "branch_split": ("w_branch_split_fix.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
     "stw_addr": ("w_stw_addr_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
@@ -680,7 +685,8 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr",
+                   "mr_addi", "cmp_zero", "branch_canon", "branch_split",
+                   "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "del_dup_const", "ins_word", "insdel_word",
                    "addr_unfold",
                    "sched_swap", "mul2",
