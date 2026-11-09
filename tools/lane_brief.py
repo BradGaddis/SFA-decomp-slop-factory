@@ -177,6 +177,27 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
     if not steps:
         steps.append("read the findings below; the unit may be exhausted")
     best = info.get("best_measured_recipe") or {}
+    # The indexed best is keyed by the index's own ordering and can be BELOW a stored
+    # body_measure row (mid31: brief 69.72 while body_measure held 70.65). Take the max from
+    # the measurement table itself.
+    try:
+        import sqlite3 as _sqb  # noqa: PLC0415
+        from reuse import connect as _rcb  # noqa: PLC0415
+        _cb = _rcb()
+        try:
+            row = _cb.execute(
+                "SELECT sha1, seq_exact, folded_exact, compiler, flags, post, pct "
+                "FROM body_measure WHERE unit=? AND seq_exact IS NOT NULL "
+                "ORDER BY seq_exact DESC LIMIT 1", (full,)).fetchone()
+        finally:
+            _cb.close()
+        if row and (row["seq_exact"] or 0) > ((best or {}).get("seq_exact") or -1):
+            best = {"sha1": row["sha1"], "seq_exact": row["seq_exact"],
+                    "folded_exact": row["folded_exact"], "compiler": row["compiler"],
+                    "flags": row["flags"], "post": row["post"], "pct": row["pct"],
+                    "size_unit": "words"}
+    except Exception:  # noqa: BLE001
+        pass
     if best and not info.get("stale"):
         # A body_measure row can carry empty compiler/flags while the body compiles at the
         # recipe in `recipe` below; leaving them empty read as "no recipe" for a unit with a

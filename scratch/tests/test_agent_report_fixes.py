@@ -1448,3 +1448,19 @@ def check_diff_report_offset_frame_says_bytes():
 
     out = PF.diff_report("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c")
     assert "byte offset" in (out.get("offset_frame") or ""), out.get("offset_frame")
+
+
+def check_lane_brief_best_measured_is_the_max_seq_row():
+    import sqlite3
+
+    import lane_brief
+
+    out = lane_brief.brief("m9:fn_12_2153C", bodies=1)
+    best = out.get("best_measured") or {}
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=60)
+    try:
+        row = con.execute("SELECT MAX(seq_exact) FROM body_measure WHERE unit=?",
+                          ("m9:fn_12_2153C",)).fetchone()
+    finally:
+        con.close()
+    assert best.get("seq_exact") == row[0], (best.get("seq_exact"), row[0])

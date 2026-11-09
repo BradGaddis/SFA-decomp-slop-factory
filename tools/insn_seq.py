@@ -293,6 +293,9 @@ def report(unit: str, candidate: Path, retail: Path, pct: float | None = None,
         out["pos_pct"] = round(pct, 2)
     words = len(M.section_bytes(retail).get(".text", b"")) // 4
     cand_words = len(M.section_bytes(candidate).get(".text", b"")) // 4
+    out["metric_note"] = ("seq_ratio here is the LCS-based aligned ratio, a DIFFERENT metric "
+                          "from body_report.seq_exact; compare deltas within one tool, grade "
+                          "with body_report/unit_sections")
     out["retail_words"] = words
     out["candidate_words"] = cand_words
     if pct is not None:
