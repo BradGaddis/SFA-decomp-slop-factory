@@ -524,6 +524,16 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "base_mat": "materialise a constant base retail builds at each case entry "
+                "(`addi rD,rB,K` feeding one or more D-form consumers) where MWCC folded K "
+                "into the consumer displacements: choose a provably dead scratch register, "
+                "insert the materialisation, rewrite every consumer to `d(rD)`, align the "
+                "symbol-address forms (a retail LO on a load/store vs a candidate "
+                "`lis`+`addi`, or a retail `addi sym@l` vs a folded load) that move the word "
+                "count with it, rebase the crossed branches/relocations/symbol sizes, and "
+                "gate on the register-masked multiset, branch condition multiset and "
+                "per-symbol relocation pairing before adopting retail's word order and "
+                "canonical .rela.text; idempotent",
     "stack_subobj": "materialise a nested stack sub-object base the way retail does: insert "
                     "retail's `addi rD,r1,K`, rewrite the candidate's folded "
                     "`addi rE,r1,K+d0` to `addi rE,rD,d0` and its `(K+d0+d)(r1)` consumers "
@@ -567,12 +577,13 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
-    "missing-word": ["ins_word", "insdel_word", "addr_unfold", "stack_subobj", "addr_form_pre"],
+    "missing-word": ["ins_word", "insdel_word", "addr_unfold", "stack_subobj", "base_mat",
+                     "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "addr_fold_pre",
                    "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "branch_split", "reg_split"],
-    "fold": ["stack_subobj", "addr_form_pre"],
+    "fold": ["stack_subobj", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
     "body": [],
@@ -671,6 +682,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
     "addr_form_pre": ("w_addr_form_fix.py", "cr"),
+    "base_mat": ("w_base_materialise_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
@@ -694,7 +706,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "data_split", "pool_sym",
                    "jumptable_sym",
                    "slot_perm", "local_sym_alias", "stack_subobj", "addr_form_pre",
-                   "addr_fold_pre",
+                   "base_mat", "addr_fold_pre",
                    "del_dup_const_pre", "reg_split"]
 
 
