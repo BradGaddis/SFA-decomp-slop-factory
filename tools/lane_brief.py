@@ -97,6 +97,13 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "next_action": nxt,
         "next_steps": steps[:4],
         "bodies": materialised,
+        "bodies_note": ("each body's `pct` is its stored score under the recipe in that row; "
+                        "`best_measured` is the best body_measure row and can be a different "
+                        "recipe - measure the body you use with the registered recipe"),
+        "best_measured_matches_body": bool(
+            materialised and materialised[0].get("sha1")
+            and (info.get("best_measured_recipe") or {}).get("sha1")
+            == materialised[0]["sha1"]),
         "evidence": info.get("evidence"),
         "dead_end": {k: dead.get(k) for k in
                      ("measurements", "compilers_tried", "compilers_untried",

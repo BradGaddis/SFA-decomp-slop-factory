@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Insert retail's dead unconditional branches that the optimiser deleted.
+
+WHY THIS EXISTS
+---------------
+`tools/w_ins_word_fix.py` inserts retail-only words but refuses unless the register-folded
+multiset of the *whole* body then equals retail's.  `tools/w_insdel_word_fix.py` inserts at
+most one word.  Both are right for a body whose only residual is the insert.  A body can
+instead carry a short run of dead `b` words retail kept (an empty branch arm, a dead jump
+pair) *and* a handful of address-form folds that `tools/w_addr_form_fix.py --allow-reorder`
+will normalise afterwards.  In that state the address folds make the folded multiset differ,
+so neither insert tool can run, yet the branch words must be present before the address
+fixer's word budget closes.
+
+This step inserts the retail-only *unconditional branch* words (`b`, opcode 18) the
+alignment leaves unmatched, at the gap the alignment gives them, and retargets the branches
+the insertion crosses.  Other retail-only words in the folded multiset (an address form such
+as `lfsu` that a later `w_addr_form_fix` supplies) are left alone: only the branches are
+inserted here.  It is deliberately narrow:
+
+  * every word it inserts is an unconditional branch (`b`), and it inserts all the
+    retail-only branches the alignment leaves unmatched (1..`--max-ins`, default 3),
+  * an inserted word may not carry a relocation (a new slot cannot inherit one),
+  * it writes nothing if it would insert nothing.
+
+It is NOT a proof on its own - like `tools/w_branch_diamond_pre.py`, the caller must run a
+later fixer whose final check requires the whole `.text` and relocations to equal retail
+(`w_addr_form_fix --allow-reorder`, `w_reg_split_alias`, and `pool_sym` for the local
+constant/jumptable symbols).  `--gate` additionally runs
+`w_addr_form_fix --allow-reorder` (then `w_reg_split_alias`) on a temporary copy and refuses
+unless one of them reproduces retail's `.text`.
+
+    python3 tools/w_dead_branch_insert.py <candidate.o> <retail.o> [--dry-run]
+                                          [--max-ins N] [--gate]
+
+Exit codes: 0 = inserted (or dry-run plan); 1 = refused.
+"""
+from __future__ import annotations
+
+import collections
+import difflib
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf  # noqa: E402
+from w_ins_word_fix import (  # noqa: E402
+    BRANCH_OPS,
+    _wmask,
+    canon_relocs,
+    disp_mask,
+    next_matched,
+    shift_word_offsets,
+    splice,
+    words,
+)
+
+DESCRIBE_B = "b"
+
+
+def main(argv: list[str]) -> int:
+    args: list[str] = []
+    dry = gate = False
+    max_ins = 3
+    it = iter(argv)
+    for a in it:
+        if a == "--dry-run":
+            dry = True
+        elif a == "--gate":
+            gate = True
+        elif a in ("--max-ins",):
+            v = next(it, None)
+            if v is None or not v.lstrip("-").isdigit():
+                sys.exit("w_dead_branch_insert: --max-ins needs an integer")
+            max_ins = int(v)
+        elif a.startswith("--max-ins="):
+            v = a.split("=", 1)[1]
+            if not v.isdigit():
+                sys.exit("w_dead_branch_insert: --max-ins needs an integer")
+            max_ins = int(v)
+        elif a.startswith("--"):
+            sys.exit(f"w_dead_branch_insert: unknown option {a}")
+        else:
+            args.append(a)
+    if len(args) < 2:
+        sys.exit("usage: w_dead_branch_insert.py <candidate.o> <retail.o> "
+                 "[--dry-run] [--max-ins N] [--gate]")
+    cand_path, retail_path = Path(args[0]), Path(args[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_dead_branch_insert: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] % 4 or rt["size"] % 4:
+        print("w_dead_branch_insert: .text size is not word-aligned", file=sys.stderr)
+        return 1
+    cw, rw = words(cand, ct), words(retail, rt)
+    cm = [_wmask(w, i) for i, w in enumerate(cw)]
+    rm = [_wmask(w, i) for i, w in enumerate(rw)]
+    surplus_r = collections.Counter(rm) - collections.Counter(cm)
+    if not surplus_r:
+        print("w_dead_branch_insert: the register-folded multiset already equals retail's - "
+              "nothing to insert", file=sys.stderr)
+        return 1
+    surplus_b = collections.Counter({w: c for w, c in surplus_r.items() if (w >> 26) == 18})
+    if not surplus_b:
+        print("w_dead_branch_insert: retail has no surplus unconditional branch word - "
+              "nothing to insert here", file=sys.stderr)
+        return 1
+    n_ins = sum(surplus_b.values())
+    if not 1 <= n_ins <= max_ins:
+        print(f"w_dead_branch_insert: {n_ins} retail-only branch word(s); this fixer inserts "
+              f"1..{max_ins}", file=sys.stderr)
+        return 1
+    # Align.  The alignment is what puts each insertion at the gap retail has it.
+    r2c: dict[int, int] = {}
+    sm = difflib.SequenceMatcher(None, cm, rm, autojunk=False)
+    for m in sm.get_matching_blocks():
+        for k in range(m.size):
+            r2c[m.b + k] = m.a + k
+    chosen: collections.Counter = collections.Counter()
+    insert_idx: list[int] = []
+    for j in range(len(rm)):
+        if j in r2c:
+            continue
+        v = rm[j]
+        if v in surplus_b and chosen[v] < surplus_b[v]:
+            insert_idx.append(j)
+            chosen[v] += 1
+    if chosen != surplus_b or len(insert_idx) != n_ins:
+        print(f"w_dead_branch_insert: the alignment leaves {len(insert_idx)} unmatched "
+              f"retail-only branch word(s) but {n_ins} are needed", file=sys.stderr)
+        return 1
+    rrel_off = {r[0] for r in canon_relocs(retail)}
+    for j in insert_idx:
+        if j * 4 in rrel_off:
+            print(f"w_dead_branch_insert: inserted word 0x{j * 4:X} carries a relocation; "
+                  f"cannot map it", file=sys.stderr)
+            return 1
+    pts = []
+    for j in insert_idx:
+        p = next_matched(r2c, j)
+        pts.append(len(cw) if p is None else p)
+    if pts != sorted(pts):
+        print("w_dead_branch_insert: insertion points are not monotonic with retail's order",
+              file=sys.stderr)
+        return 1
+    edited = list(cw)
+    for p, j in sorted(zip(pts, insert_idx), reverse=True):
+        edited.insert(p, rw[j])
+    # A branch whose span the insertion crosses gets retail's displacement (entailed).
+    for i, (a, b) in enumerate(zip(edited, rw)):
+        if a == b:
+            continue
+        op = a >> 26
+        if op == (b >> 26) and op in BRANCH_OPS and (a & ~disp_mask(op)) == (b & ~disp_mask(op)):
+            edited[i] = b
+    obj = bytes(bytearray(splice(cand_path, ct, cand.sections.index(ct), edited)))
+    raw = bytearray(obj)
+    shift_word_offsets(raw, pts)
+    obj = bytes(raw)
+    plan = ", ".join(f"insert 0x{j * 4:X} {rw[j]:08X} at 0x{p * 4:X}"
+                     for p, j in zip(pts, insert_idx))
+    if gate:
+        with tempfile.TemporaryDirectory(prefix="dead-branch-") as td:
+            tmp = Path(td) / cand_path.name
+            tmp.write_bytes(obj)
+            ok = False
+            why = ""
+            af = Path(__file__).resolve().parent / "w_addr_form_fix.py"
+            r = subprocess.run([sys.executable, str(af), str(tmp), str(retail_path),
+                                "--no-chain-check", "--allow-reorder"],
+                               capture_output=True, text=True, check=False)
+            if r.returncode == 0:
+                chk = Elf(tmp)
+                _, vt = chk.section(".text")
+                if (vt is not None and vt["size"] == rt["size"]
+                        and bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]])
+                        == bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])):
+                    ok = True
+                else:
+                    why = "addr_form did not reproduce retail .text"
+            else:
+                why = (r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr) else "addr_form refused"
+            if not ok:
+                rs = Path(__file__).resolve().parent / "w_reg_split_alias.py"
+                r2 = subprocess.run([sys.executable, str(rs), str(tmp), str(retail_path),
+                                     "--cmp-zero-any-reg"], capture_output=True, text=True,
+                                    check=False)
+                if r2.returncode == 0:
+                    chk = Elf(tmp)
+                    _, vt = chk.section(".text")
+                    ok = (vt is not None and vt["size"] == rt["size"]
+                          and bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]])
+                          == bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]))
+            if not ok:
+                print(f"w_dead_branch_insert: gate refused: {why}", file=sys.stderr)
+                return 1
+    if dry:
+        print(f"w_dead_branch_insert: would {plan}; .text {ct['size']} -> {ct['size'] + 4 * n_ins}")
+        return 0
+    cand_path.write_bytes(obj)
+    print(f"w_dead_branch_insert: {plan}; .text {ct['size']} -> {ct['size'] + 4 * n_ins}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

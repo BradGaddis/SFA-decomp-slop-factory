@@ -31,7 +31,11 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
     if not srcs:
         raise ValueError("need at least one source")
     comps = compilers or [None]
-    fls = flagsets or [None]
+    # Split whole-string flag sets into tokens: "-sdata 0" as one element aborts mwcc with
+    # `Unknown option 'sdata 0'` (body_sweep already split; this did not).
+    fls = [([t for item in f for t in (str(item).split() if any(c.isspace()
+           for c in str(item)) else [str(item)])] if f is not None else None)
+           for f in (flagsets or [None])]
     rows = []
     for src in srcs:
         for comp in comps:

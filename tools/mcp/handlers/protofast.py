@@ -368,6 +368,25 @@ def _lab(name: str):
     return importlib.import_module(name)
 
 
+def _flag_tokens(flags) -> list[str]:
+    """Normalise a flag argument to compiler TOKENS.
+
+    The tools disagreed: `body_sweep` documents whole-string flag sets ("-sdata 0" is split),
+    `body_report`/`measure_batch` treated every element as one token, so a caller that passed
+    "-sdata 0" as a single element got `Unknown option 'sdata 0'`. Split any element that
+    carries whitespace; leave real tokens alone.
+    """
+    if flags is None:
+        return []
+    if isinstance(flags, str):
+        return flags.split()
+    out: list[str] = []
+    for item in flags:
+        text = str(item)
+        out.extend(text.split() if any(ch.isspace() for ch in text) else [text])
+    return out
+
+
 def body_report(unit: str, src: str, compiler: str | None = None,
                 flags=None, post: str = "", lane: str | None = None,
                 diagnose: int = 0) -> dict:
@@ -377,7 +396,7 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     equality and falls when a correction relocates a block, so it is reported but not a
     target.
     """
-    fl = flags.split() if isinstance(flags, str) else flags
+    fl = _flag_tokens(flags)
     out = _lab("body_report").report(unit, src, compiler, fl, post)
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
     if obj_p and ret_p:
@@ -434,7 +453,7 @@ def word_repair_propose(unit: str, src: str, compiler: str | None = None,
     Aligns candidate and retail on the register-folded stream first, so a relocated block
     does not read as thousands of new instructions.
     """
-    fl = flags.split() if isinstance(flags, str) else flags
+    fl = _flag_tokens(flags)
     out = _lab("word_repair_propose").propose(unit, src, compiler, fl, post,
                                               limit=limit, diagnose=diagnose)
     if lane:
@@ -577,6 +596,11 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "dead_branch_insert": "insert retail's dead unconditional-branch words (`b`) that the "
+                          "optimiser deleted, at the alignment gap, retargeting crossed "
+                          "branches and refusing a relocated insert; it is not a proof on its "
+                          "own - the caller's later addr_form/reg_split/pool_sym steps still "
+                          "require the whole .text and relocations to equal retail",
     "mr_copy_insert": "insert the ONE `mr` retail keeps and MWCC's copy propagation deletes: "
                       "requires retail to carry exactly one more `mr` than the candidate, an "
                       "unambiguous insertion gap from a shape alignment, rebases crossed "
@@ -740,6 +764,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
     "branch_split": ("w_branch_split_fix.py", "cr"),
+    "dead_branch_insert": ("w_dead_branch_insert.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
     "stw_addr": ("w_stw_addr_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
@@ -772,6 +797,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
+                   "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "del_dup_const", "ins_word", "insdel_word",
                    "dup_const_split",
@@ -878,6 +904,12 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     result["failed_fixers"] = [s["fixer"] for s in result["steps"]
                                if s.get("rc") not in (0, None) and not s.get("skipped")]
     result["chain_changed_pct"] = (result.get("before_pct") != result.get("after_pct"))
+    # `post_ok` only says the chain executed: every step applied or was skipped as not
+    # applicable. It is NOT the install verdict - a lane read `post_ok: true` with
+    # `after_ok: false` as a contradiction. Say what each field means.
+    result["post_ok_means"] = ("the chain executed (applied or skipped each step); "
+                               "`after_ok` is the install verdict")
+    result["after_ok_means"] = "the four install facts hold after the chain"
     if after.get("built"):
         try:
             body_text = Path(paths.input_path(src)).read_text(errors="replace")

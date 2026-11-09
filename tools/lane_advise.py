@@ -190,8 +190,20 @@ def wall(unit: str) -> dict:
         con.execute(LEVER_SCHEMA)
         if con.execute("SELECT COUNT(*) FROM lever").fetchone()[0] == 0:
             _seed(con)
-        row = con.execute("SELECT wall, classes, seq_exact, size_equal, next_action "
+        row = con.execute("SELECT wall, classes, seq_exact, size_equal, next_action, best_ts "
                           "FROM reuse_index WHERE unit=?", (full,)).fetchone()
+        # The index is a snapshot. A lane that measures a NEW body and then asks for advice
+        # gets the old verdict ("asm transcription, needs a real C body" for a unit that now
+        # compiles) unless it is told the snapshot is older than its measurement.
+        index_ts = con.execute("SELECT MAX(ts) FROM reuse_index").fetchone()[0]
+        newest = con.execute("SELECT seq_exact, ts FROM body_measure WHERE unit=? "
+                             "ORDER BY ts DESC LIMIT 1", (full,)).fetchone()
+        stale = bool(row and newest and index_ts and newest["ts"] > index_ts + 60)
+        stale_reason = ""
+        if stale:
+            stale_reason = (f"the index was built at {index_ts:.0f}; a measurement at "
+                            f"{newest['ts']:.0f} (seq {newest['seq_exact']}) is newer - run "
+                            f"reuse_build before trusting next_action/status")
         wall_name = row["wall"] if row else None
         levers = [dict(r) for r in con.execute(
             "SELECT lever, tool, evidence_unit, closed_units, mean_seq_gain, source FROM lever "
@@ -215,6 +227,9 @@ def wall(unit: str) -> dict:
     finally:
         con.close()
     advice = []
+    if index_ts:
+        advice.append(f"verdict source: reuse_index snapshot built at {index_ts:.0f}; "
+                      f"run reuse_build after measuring a new body")
     if wall_name:
         advice.append(f"wall: {wall_name}")
     if row and row["next_action"]:
@@ -232,6 +247,8 @@ def wall(unit: str) -> dict:
     return {"unit": full, "wall": wall_name,
             "classes": (row["classes"] if row else None),
             "seq_exact": (row["seq_exact"] if row else None),
+            "stale": stale, "stale_reason": stale_reason,
+            "index_built_at": index_ts,
             "levers": levers, "findings": findings, "advice": advice}
 
 

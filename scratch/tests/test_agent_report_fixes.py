@@ -346,7 +346,9 @@ def check_callee_signature_counts_only_real_arguments():
 def check_unit_build_flags_flags_a_placeholder_recipe():
     import handlers.units as U
 
-    out = U.unit_build_flags("m9:fn_12_C5E0")
+    # C5E0 was installed after this check was written; use a unit that still carries the
+    # -opt off placeholder.
+    out = U.unit_build_flags("main:fn_8016110C")
     assert out.get("placeholder_recipe") is True, out
     assert out.get("would_use") is None, out
     assert out.get("sibling_recipe"), out
@@ -438,3 +440,14 @@ def check_unit_post_config_has_no_empty_entries():
     empty = [k for k, v in data.items() if not str(v or "").strip()]
     # An empty post is rendered as `... &&  && ...` by the build and fails the shell.
     assert not empty, empty
+
+
+def check_flag_strings_are_split_into_tokens():
+    import handlers.protofast as PF
+    import measure_batch
+
+    assert PF._flag_tokens(["-sdata 0", "-sdata2 0", "-O4,p"]) == [
+        "-sdata", "0", "-sdata2", "0", "-O4,p"]
+    out = measure_batch.measure("main:fn_80169B54", ["src/GF7E01/fn_80169B54.c"],
+                                compilers=["GC/2.6"], flagsets=[["-O4,p -sdata 0 -sdata2 0"]])
+    assert out["built_count"] == 1, out.get("failures")

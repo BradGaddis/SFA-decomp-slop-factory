@@ -207,6 +207,29 @@ def _guess(source: str, note: str, confidence: str = "low") -> dict:
     return {"source": source, "note": note, "confidence": confidence}
 
 
+def _retail_insn_at(module: str, unit: str, byte_off: int) -> str:
+    """The retail instruction at a section-relative byte offset, from the split asm."""
+    try:
+        path = M.unit_paths(module, unit)["asm"]
+        if not path.is_file():
+            return ""
+        base = None
+        target = None
+        for line in path.read_text(errors="ignore").splitlines():
+            m = re.match(r"/\* ([0-9A-Fa-f]{8}) [0-9A-Fa-f]{8}\s+[0-9A-Fa-f ]+\*/\s+(.*)", line)
+            if not m:
+                continue
+            va = int(m.group(1), 16)
+            if base is None:
+                base = va
+            if va - base == byte_off:
+                target = m.group(2).strip()
+                break
+        return target or ""
+    except Exception:  # noqa: BLE001 - the guess is optional
+        return ""
+
+
 def _diagnose(module: str, unit: str, klass: str, off: int,
               retail: str, cand: str, limit: int = 4) -> list[dict]:
     """Database-backed guesses for ONE bad word. Never raises; empty list on any failure."""
@@ -247,9 +270,22 @@ def _diagnose(module: str, unit: str, klass: str, off: int,
             except (TypeError, ValueError):
                 near = False
             if near and row["retail_insn"]:
-                out.append(_guess(
-                    "wall_atlas_unit.diff",
-                    f"atlas recorded this spot: {row['retail_insn']} vs {row['cand_insn']}"))
+                # The atlas is a measurement from an earlier body. A lane was handed a
+                # stored row claiming retail word 18 is `creqv 6,6,6` when the retail object
+                # has `crclr` there. Check the recorded word against the ASM before
+                # presenting it, and demote a mismatch instead of calling it medium.
+                actual = _retail_insn_at(module, unit, off)
+                stale = bool(actual and not str(row["retail_insn"]).strip().startswith(
+                    actual.split()[0] if actual.split() else "\0"))
+                g = _guess(
+                    "wall_atlas_unit.diff" + (".stale" if stale else ""),
+                    (f"atlas is STALE at this spot: it recorded {row['retail_insn']}, the "
+                     f"retail asm now has {actual}" if stale else
+                     f"atlas recorded this spot: {row['retail_insn']} vs {row['cand_insn']}"),
+                    "low" if stale else "medium")
+                if stale:
+                    g["stale"] = True
+                out.append(g)
 
     def phantom():
         callee = retail.split()[1] if retail.startswith("bl ") else None

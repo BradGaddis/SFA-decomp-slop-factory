@@ -513,7 +513,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True, help="module:unit whose retail object is the target")
     ap.add_argument("--source", required=True, help="candidate C source to search from")
     ap.add_argument("--compiler", default=None)
-    ap.add_argument("--flags", nargs="*", default=None)
+    # REMAINDER, because a flag list starts with a dash (`-O4,p`), which argparse reads as
+    # another option; nargs="*" rejected the whole call.
+    ap.add_argument("--flags", nargs=argparse.REMAINDER, default=None)
     ap.add_argument("--post", default="")
     ap.add_argument("--budget", type=int, default=40, help="max compile+score operations")
     ap.add_argument("--only", nargs="*", default=None, help="restrict to these transforms")
