@@ -8647,6 +8647,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_12_C5E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop"
+ ],
  "fn_14_2B1C": [
   "-O4,p",
   "-sdata",
@@ -24829,14 +24838,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "fn_12_C5E0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse,noloop"
  ]
 }
