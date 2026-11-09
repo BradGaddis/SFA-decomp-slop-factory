@@ -1450,7 +1450,7 @@ def check_diff_report_offset_frame_says_bytes():
     assert "byte offset" in (out.get("offset_frame") or ""), out.get("offset_frame")
 
 
-def check_lane_brief_best_measured_is_the_max_seq_row():
+def check_lane_brief_best_measured_comes_from_body_measure():
     import sqlite3
 
     import lane_brief
@@ -1459,11 +1459,16 @@ def check_lane_brief_best_measured_is_the_max_seq_row():
     best = out.get("best_measured") or {}
     con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=60)
     try:
-        row = con.execute("SELECT MAX(seq_exact) FROM body_measure WHERE unit=?",
-                          ("m9:fn_12_2153C",)).fetchone()
+        rows = {r[0]: r[1] for r in con.execute(
+            "SELECT sha1, seq_exact FROM body_measure WHERE unit=? AND seq_exact IS NOT NULL",
+            ("m9:fn_12_2153C",))}
     finally:
         con.close()
-    assert best.get("seq_exact") == row[0], (best.get("seq_exact"), row[0])
+    # best_measured prefers the most-complete body, so it is a stored row, not necessarily
+    # the max-ratio one, and it names the ordering it used.
+    assert best.get("sha1") in rows, best
+    assert best.get("seq_exact") == rows[best["sha1"]], best
+    assert best.get("ranked_by"), best
 
 
 def check_demand_explains_withheld_units():

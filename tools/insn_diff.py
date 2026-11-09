@@ -39,7 +39,12 @@ def _text(obj: Path) -> bytes:
 
 
 def _capstone(code: bytes) -> list[str]:
-    md = Cs(CS_ARCH_PPC, CS_MODE_32 | CS_MODE_BIG_ENDIAN)
+    mode = CS_MODE_32 | CS_MODE_BIG_ENDIAN
+    # Paired-single opcodes (psq_l/psq_st/ps_*) are only decoded with the PS extension;
+    # without it capstone reports VMX128 mnemonics (xxsel/xvtstdcdp) for retail's psq_st,
+    # which classified a real match as 'semantic' (mid35).
+    mode |= getattr(__import__("capstone"), "CS_MODE_PS", 0)
+    md = Cs(CS_ARCH_PPC, mode)
     md.detail = False
     md.skipdata = True
     return [f"{i.mnemonic} {i.op_str}".strip() for i in md.disasm(code, 0)]

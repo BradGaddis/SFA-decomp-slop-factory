@@ -248,8 +248,6 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
         key = (r.get("src"), r.get("effective_compiler"),
                tuple(r.get("effective_flags") or ()), r.get("post", ""))
         r["same_compile_as_other_cells"] = by_effective.get(key, 0) > 1
-        by_obj_n = by_obj.get(r.get("obj_sha"), [])
-        r["same_object_as_other_cells"] = len(by_obj_n) > 1 and bool(r.get("obj_sha"))
     # Two different sources can compile to the SAME object. Say so: a lane passed four
     # sources, got three rows and could not tell why one vanished.
     by_obj: dict[str, list[str]] = {}
@@ -261,6 +259,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     # as well so a caller can tell "same bytes" from "same name".
     duplicate_object_groups = [{"obj_sha": sha, "sources": names}
                                for sha, names in by_obj.items() if len(names) > 1]
+    # Same COMMAND ("same_compile_as_other_cells") is not the same as same BYTES: two
+    # compilers can emit an identical object. Say the byte fact separately.
+    for r in rows:
+        if r.get("built"):
+            r["same_object_as_other_cells"] = len(by_obj.get(r.get("obj_sha"), [])) > 1
     failed = [r for r in rows if not r.get("built")]
     scored = _rank([r for r in rows if r.get("built")
                     and (r.get("folded_exact") or 0) >= floor])
