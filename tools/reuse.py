@@ -325,7 +325,8 @@ def _next_action(status: str, partner: str | None, has_sib: bool, best: dict,
     if partner:
         return f"transplant from {partner}"
     if best.get("size_equal") and not classes:
-        return "fixer chain (size equal, multiset equal)"
+        return ("fixer chain (size equal, multiset equal); if every fixer skips, the "
+                "residual is a scheduler/placement wall - see wall_advisor")
     if best.get("size_equal"):
         return "diff_report: residual classes on the size-equal body"
     if best.get("seq_exact") is not None:

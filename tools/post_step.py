@@ -64,8 +64,11 @@ def main(argv: list[str]) -> int:
     if proc.returncode == 0:
         return 0
     if before == after:
-        print(f"post_step: {ours.name} skipped (no change; exit {proc.returncode}) - "
-              f"not applicable to this body, continuing", file=sys.stderr)
+        reason = next((line.strip() for line in reversed(out.splitlines())
+                       if line.strip() and not line.startswith("post_step:")), "")
+        print(f"post_step: {ours.name} skipped (no change; exit {proc.returncode})"
+              + (f" - {reason[:200]}" if reason else " - not applicable to this body")
+              + ", continuing", file=sys.stderr)
         return 0
     print(f"post_step: {ours.name} FAILED after changing the object (exit "
           f"{proc.returncode}) - stopping the chain", file=sys.stderr)

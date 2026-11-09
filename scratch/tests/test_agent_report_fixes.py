@@ -507,3 +507,43 @@ def check_unit_score_names_the_post_mode():
     out = L.unit_score("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", post="")
     assert out.get("post_mode") == "registered", out
     assert out.get("post"), out
+
+
+def check_post_chain_flags_an_all_skipped_chain_and_reports_seq():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_80169B54", "src/GF7E01/fn_80169B54.c",
+                        ["slot_perm"], order="canonical")
+    assert out.get("all_skipped") is True, out.get("steps")
+    assert out.get("after_seq_exact") is not None, out
+    assert "POSITIONAL" in (out.get("pct_means") or ""), out.get("pct_means")
+
+
+def check_db_query_column_error_names_columns():
+    import handlers.database as DB
+
+    try:
+        DB.db_query("SELECT unit FROM finding LIMIT 1")
+    except ValueError as exc:
+        msg = str(exc)
+        assert "columns of the referenced tables" in msg, msg
+        assert "finding(" in msg, msg
+        return
+    raise AssertionError("a wrong column was accepted")
+
+
+def check_wall_advisor_does_not_contradict_a_compiling_body():
+    import lane_advise
+
+    out = lane_advise.wall("main:fn_80176218")
+    if out.get("atlas_wall") == "no-compiling-body" and (out.get("seq_exact_measured") or {}).get("seq_exact"):
+        assert out.get("wall") is None, out
+        assert any("stale" in a for a in out.get("advice") or []), out["advice"]
+
+
+def check_reg_split_accepts_the_flag_before_the_paths():
+    import match as M
+    import w_reg_split_alias as R
+
+    retail = M.unit_paths("main", "fn_80169B54")["retail"]
+    assert R.main(["--dry-run", str(retail), str(retail)]) == 0

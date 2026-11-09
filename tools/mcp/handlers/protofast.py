@@ -931,6 +931,26 @@ def post_chain(unit: str, src: str, fixes: list[str], compiler: str | None = Non
     result["failed_fixers"] = [s["fixer"] for s in result["steps"]
                                if s.get("rc") not in (0, None) and not s.get("skipped")]
     result["chain_changed_pct"] = (result.get("before_pct") != result.get("after_pct"))
+    result["all_skipped"] = bool(result["skipped_fixers"] and not result["applied_fixers"]
+                                 and not result["failed_fixers"])
+    # `before_pct`/`after_pct` are POSITIONAL percentages, which fall when a correction
+    # relocates a block; the project's own body_report warns against ranking on them. Report
+    # the aligned sequence metric beside them so "68.18 -> 56.99 while seq rose" is legible.
+    try:
+        import body_report as BR  # noqa: PLC0415
+        from pathlib import Path as _P  # noqa: PLC0415
+        if raw_ok:
+            bm = BR.metrics(_P(raw_obj), _P(retail))
+            result["before_seq_exact"] = bm["seq_exact"]
+            result["before_folded_exact"] = bm["folded_exact"]
+        if after.get("built"):
+            am = BR.metrics(_P(after["obj"]), _P(after["retail"]))
+            result["after_seq_exact"] = am["seq_exact"]
+            result["after_folded_exact"] = am["folded_exact"]
+    except Exception:  # noqa: BLE001 - attribution must not break the chain result
+        pass
+    result["pct_means"] = ("before_pct/after_pct are POSITIONAL; before_seq_exact/"
+                           "after_seq_exact are the aligned measures")
     # `post_ok` only says the chain executed: every step applied or was skipped as not
     # applicable. It is NOT the install verdict - a lane read `post_ok: true` with
     # `after_ok: false` as a contradiction. Say what each field means.

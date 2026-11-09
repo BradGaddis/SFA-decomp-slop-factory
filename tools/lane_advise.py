@@ -256,6 +256,15 @@ def wall(unit: str, seq_exact: float | None = None) -> dict:
     if index_ts:
         advice.append(f"verdict source: reuse_index snapshot built at {index_ts:.0f}; "
                       f"run reuse_build after measuring a new body")
+    if (wall_name == "no-compiling-body" and seq_measured
+            and (seq_measured.get("seq_exact") or 0) > 0):
+        # The atlas label says nothing compiles; a stored body measured above zero says
+        # otherwise. Do not present a contradicting wall.
+        advice.append(f"atlas wall 'no-compiling-body' is stale: a stored body measures "
+                      f"{seq_measured['seq_exact']:.2f}% seq, so the unit DOES compile")
+        atlas_wall, wall_name = wall_name, None
+    else:
+        atlas_wall = wall_name
     if wall_name:
         advice.append(f"wall: {wall_name}")
     if row and row["next_action"]:

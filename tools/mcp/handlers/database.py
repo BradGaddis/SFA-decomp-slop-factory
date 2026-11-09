@@ -84,6 +84,23 @@ def db_query(sql: str, limit: int = 200) -> dict:
         # A wrong column or table is a normal query mistake, not a server fault: raising it
         # as a bare sqlite3.OperationalError sent the whole Python traceback (with absolute
         # paths) back as the tool error, while every other bad argument is one clean line.
+        msg = str(exc)
+        if "no such column" in msg:
+            # Listing ~400 table names for a COLUMN mistake dumped thousands of tokens and
+            # still did not answer the question. Name the columns of the referenced tables.
+            refs = sorted(set(re.findall(r"\b(?:from|join)\s+([A-Za-z_][\w]*)", statement,
+                                        re.IGNORECASE)))
+            detail = []
+            for table in refs[:6]:
+                try:
+                    cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
+                except sqlite3.Error:
+                    continue
+                if cols:
+                    detail.append(f"{table}({', '.join(cols[:14])}"
+                                  f"{', ...' if len(cols) > 14 else ''})")
+            raise ValueError(f"{msg}; columns of the referenced tables: "
+                             + ("; ".join(detail) if detail else "none resolved")) from None
         tables = ", ".join(sorted(t[0] for t in conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")))
         raise ValueError(f"{exc}; available tables: {tables}") from None

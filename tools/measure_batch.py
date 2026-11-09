@@ -83,12 +83,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True)
     ap.add_argument("--src", action="append", required=True)
     ap.add_argument("--compilers")
-    ap.add_argument("--flags", action="append")
+    # REMAINDER: a flag value starts with a dash (`-O4,p`), which argparse reads as an
+    # option; the documented `--flags "-O4,p"` invocation failed with "expected one
+    # argument".
+    ap.add_argument("--flags", nargs=argparse.REMAINDER)
     ap.add_argument("--post", default="")
     a = ap.parse_args(argv)
     out = measure(a.unit, a.src,
                   [c for c in (a.compilers or "").split(",") if c] or None,
-                  [f.split() for f in a.flags] if a.flags else None, a.post)
+                  [a.flags] if a.flags else None, a.post)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out["installable"] else 1
 

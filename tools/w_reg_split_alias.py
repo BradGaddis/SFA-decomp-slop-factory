@@ -83,7 +83,11 @@ def _wmask(word: int, idx: int) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
+    # Flags may appear anywhere. Taking argv[0]/argv[1] blindly made
+    # `--dry-run cand retail` open the literal path "--dry-run" and die with a raw
+    # FileNotFoundError traceback in place of a usage error.
+    args = [a for a in argv if not a.startswith("--")]
+    if len(args) < 2:
         sys.exit("usage: w_reg_split_alias.py <candidate.o> <retail.o> [--dry-run]")
     dry = "--dry-run" in argv
     # Opt-in: also normalise the EQ-zero compare encoding (`cmpwi rX,0` vs
@@ -100,7 +104,7 @@ def main(argv: list[str]) -> int:
     # auto_fn_800F8840_text). Default keeps the stricter symbol-keyed identity that
     # closed m4:fn_8_49698.
     allow_symbol_swap = "--allow-symbol-swap" in argv
-    cand_path, retail_path = Path(argv[0]), Path(argv[1])
+    cand_path, retail_path = Path(args[0]), Path(args[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")
     _, rt = retail.section(".text")
