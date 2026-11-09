@@ -109,6 +109,23 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
     return post
 
 
+def expand_chain(post: str | None, unit: str) -> str | None:
+    """Expand a bare fixer name in EVERY `&&` segment of a chain.
+
+    `expand_fixer` only handled a single name, so a lane that wrote
+    "dead_branch_insert && reg_split" (exactly how the registry lists them) had the whole
+    string run as one shell command: `dead_branch_insert: not found`, post_ok false, and the
+    unit was measured without its chain.
+    """
+    if not post:
+        return post
+    text = str(post).strip()
+    if "&&" not in text:
+        return expand_fixer(text, unit)
+    parts = [p.strip() for p in text.split("&&") if p.strip()]
+    return " && ".join(expand_fixer(p, unit) or p for p in parts)
+
+
 def register(unit: str, compiler: str | None = None, flags: list[str] | None = None,
              post: str | None = None, commit: bool = False) -> dict:
     if ":" not in unit:

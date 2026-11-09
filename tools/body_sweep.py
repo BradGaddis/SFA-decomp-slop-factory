@@ -287,7 +287,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
               "duplicate_objects": duplicate_objects,
               "duplicate_objects_means": ("source file names that compiled to the same "
                                           "object; duplicate_object_groups carries the sha1"),
-              "duplicate_object_groups": duplicate_object_groups,
+              # The full list can be 14 groups of 2-12 identical sources and dominated the
+              # payload while `ranked` was truncated. Keep the first groups, count the rest.
+              "duplicate_object_groups": duplicate_object_groups[:5],
+              "duplicate_group_count": len(duplicate_object_groups),
+              "duplicate_source_count": sum(len(g) for g in duplicate_object_groups),
               "failed_cells": len(failed),
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}

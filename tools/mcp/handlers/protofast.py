@@ -464,13 +464,16 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         out["offset_frame"] = ".text-relative word offset (first_structural.off)"
         # A manifest post that did nothing is a frequent dead end; the log is the only way to
         # see why (mid19 had no field at all).
-        out["post_used"] = (out.get("post") or "")
-        if not out["post_used"]:
-            # An empty `post` means the unit's REGISTERED chain ran (or there is none); the
-            # body is not raw. Saying "" read as "nothing ran" (mid30 saw a 100% "raw" body).
-            out["post_used"] = ("registered unit_post chain"
-                                if out.get("post_command") or out.get("post")
-                                else "none (raw body)")
+        # Name the post that produced the object. `out` here is body_report.report(), whose
+        # prepare_candidate result now carries post_command/post_ran; reading out["post"]
+        # always yielded "" and labelled a post-fixed body "none (raw body)".
+        out["post_used"] = (out.get("post_command")
+                            or (out.get("post_requested") or "")
+                            or ("registered unit_post chain"
+                                if out.get("post_ran") else "none (raw body)"))
+        if out.get("post_ran"):
+            out["post_ran"] = out["post_ran"]
+        out["post_ok"] = out.get("post_ok", True)
         out["post_log"] = (out.get("post_log") or "")[-1200:]
         if isinstance(out.get("size"), dict) and "unit" not in out["size"]:
             out["size"]["unit"] = "words (.text)"
@@ -1775,7 +1778,14 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
     if unit and not units:
         units = [unit]
     if not units:
-        raise ValueError("units (or unit) is required: the schema uses 'units'")
+        # The published schema requires only `lane`, so a lane-only call is legal. Answer it
+        # with the caller's current leases instead of raising: the lane learns its fences and
+        # notices without having to guess that the schema and the handler disagree.
+        return {"lane": lane, "granted": [], "renewed": [], "reclaimed": [], "stolen": [],
+                "denied": [], "ttl_minutes": ttl_minutes,
+                "note": "no units named: nothing claimed; pass units=[...] to claim",
+                "held": [c["unit"] for c in lane_claims(lane)["claims"]
+                         if c["lane"] == lane and c["verdict"] == "live"]}
     if ttl_hours is not None:
         # The pre-lease schema advertised ttl_hours; keep the alias so an older caller (and
         # the MCP selftest's schema/signature check) still works. Minutes wins when both are

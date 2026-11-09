@@ -1793,3 +1793,21 @@ def check_submit_supersedes_a_stale_entry_for_the_same_unit():
         assert "w_reg_split_alias" in queued[0]["post"], queued[0]
     finally:
         IG.PENDING = real
+
+
+def check_a_chain_of_bare_fixers_is_expanded_segment_by_segment():
+    """A manifest naming "dead_branch_insert && reg_split" ran it as one shell command.
+
+    `expand_fixer` only handled a single name, so the whole chain became
+    `dead_branch_insert: not found`, post_ok false, and the unit was measured without its
+    chain (lane6 lost two units to it before writing the full command by hand).
+    """
+    import register_recipe as RR
+
+    cmd = RR.expand_chain("dead_branch_insert && reg_split", "main:fn_801DE680")
+    assert "post_step.py" in cmd and cmd.count("&&") == 1, cmd
+    assert "w_dead_branch_insert.py" in cmd and "w_reg_split_alias.py" in cmd, cmd
+    # A full chain is left alone.
+    full = ("$python tools/w_dead_branch_insert.py a.o b.o && "
+            "$python tools/w_reg_split_alias.py a.o b.o")
+    assert RR.expand_chain(full, "main:x") == full

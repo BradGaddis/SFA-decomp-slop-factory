@@ -74,7 +74,7 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # unit was dropped at 65% after the lane had measured it at 100%.
     import register_recipe as _RR  # noqa: PLC0415
     for row in rows:
-        row["post"] = _RR.expand_fixer(row.get("post"), row["unit"]) or ""
+        row["post"] = _RR.expand_chain(row.get("post"), row["unit"]) or ""
     verified, refused = [], []
     for row in rows:
         # One transient refusal must not silently drop a unit: retry once before refusing.

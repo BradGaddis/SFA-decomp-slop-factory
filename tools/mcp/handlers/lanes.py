@@ -587,11 +587,12 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # use - ran it as a shell command, so the same row measured two different objects
     # (mid21's mb01a:fn_14_1434 verified at 100% and was refused at land). Expand it here,
     # the single path every tool shares.
-    if post and " " not in post.strip() and "/" not in post and "&&" not in post:
+    if post:
+        # A chain of bare names ("dead_branch_insert && reg_split") is the registry spelling
+        # a lane naturally writes; each segment needs the full command.
         try:
-            import handlers.protofast as _PF  # noqa: PLC0415
-            if post.strip() in _PF.FIXERS:
-                post = _PF._post_command(module, name, [post.strip()])
+            import register_recipe as _RR  # noqa: PLC0415
+            post = _RR.expand_chain(post, f"{module}:{name}") or post
         except Exception:  # noqa: BLE001 - leave the caller's string alone
             pass
     # Content-addressed cache: the same source against the same retail object with the same
