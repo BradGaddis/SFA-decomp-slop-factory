@@ -673,6 +673,10 @@ def unit_score(unit: str, source: str, compiler: str | None = None,
     result = {
         "unit": out["unit"], "module": out["module"], "compiler": out["compiler"],
         "flags": out["flags"], "post": out["post"], "post_ok": out.get("post_ok"),
+        # An empty `post` argument means "run the REGISTERED chain", not "no post". The field
+        # reported the registered steps back (unit_post, link_alias, ...) beside a blank
+        # post_command, which read as a contradiction.
+        "post_mode": "registered" if not post else "explicit",
         "post_command": out.get("post_command", ""), "pct": score.get("pct"),
         "ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
               and not (cpp.get("missing_exports") or []),

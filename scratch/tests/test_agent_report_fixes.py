@@ -499,3 +499,11 @@ def check_probe_body_success_reports_the_source():
 
     out = PF.probe_body("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c", jobs=1)
     assert out["results"][0].get("src"), out["results"][0]
+
+
+def check_unit_score_names_the_post_mode():
+    import handlers.lanes as L
+
+    out = L.unit_score("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", post="")
+    assert out.get("post_mode") == "registered", out
+    assert out.get("post"), out
