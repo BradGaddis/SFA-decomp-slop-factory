@@ -71,6 +71,20 @@ CREATE TABLE IF NOT EXISTS class_evidence (
     PRIMARY KEY (unit, class)
 );
 CREATE INDEX IF NOT EXISTS class_evidence_class ON class_evidence(class);
+-- The full C++ lexicon the map carries, including names the map repeats.  A repeated
+-- name is the map's fill for unnamed neighbours (the bytes at those addresses differ),
+-- so it is stored as a lexicon entry with confidence low and NEVER used to attribute a
+-- unit; it is still useful for a human or a class-name suggestion.
+CREATE TABLE IF NOT EXISTS name_pool (
+    name        TEXT PRIMARY KEY,
+    class       TEXT NOT NULL DEFAULT '',
+    kind        TEXT NOT NULL DEFAULT 'function',
+    occurrences INTEGER NOT NULL DEFAULT 1,
+    size        INTEGER,
+    confidence  TEXT NOT NULL DEFAULT 'high',
+    source      TEXT NOT NULL DEFAULT 'map',
+    ts          REAL NOT NULL
+);
 """
 
 
@@ -128,11 +142,9 @@ def populate_map(con, units: Units) -> dict:
     dup = {r["name"] for r in con.execute(
         "SELECT name FROM map_symbol WHERE is_dup=1")}
     now = time.time()
-    added = skipped_dup = outside = 0
+    added = duplicate = outside = 0
     for row in rows:
-        if row["name"] in dup:
-            skipped_dup += 1
-            continue
+        confidence = "low" if row["name"] in dup else "high"
         hit = units.at(row["address"])
         if not hit:
             outside += 1
@@ -143,20 +155,38 @@ def populate_map(con, units: Units) -> dict:
         con.execute(
             "INSERT OR REPLACE INTO symbol_name(unit, address, name, kind, source, "
             "confidence, evidence, ts) VALUES (?,?,?,?,?,?,?,?)",
-            (full, row["address"], row["name"], kind, "map", "high",
-             f"unique map symbol at {row['address']:#x}"
+            (full, row["address"], row["name"], kind, "map", confidence,
+             (f"unique map symbol at {row['address']:#x}" if confidence == "high"
+              else f"map repeats this name ({row['name']!r} occurs more than once); "
+                   f"treated as fill, not attribution")
              + (" (unit start)" if row["address"] == start else ""), now))
-        added += 1
+        if confidence == "high":
+            added += 1
+        else:
+            duplicate += 1
+    # The lexicon: every distinct map name with its occurrence count and size.
+    for name, n, size in con.execute(
+            "SELECT name, COUNT(*), MAX(size) FROM map_symbol WHERE name <> '' "
+            "GROUP BY name"):
+        con.execute(
+            "INSERT OR REPLACE INTO name_pool(name, class, kind, occurrences, size, "
+            "confidence, source, ts) VALUES (?,?,?,?,?,?,?,?)",
+            (name, name.split("::", 1)[0] if "::" in name else "", 
+             "method" if "::" in name else "function", n, size,
+             "high" if n == 1 else "low", "map", now))
     con.commit()
-    return {"source": "map", "stored": added, "skipped_duplicate": skipped_dup,
-            "outside_any_unit": outside, "distinct_duplicate_names": len(dup)}
+    return {"source": "map", "stored_high": added, "stored_low": duplicate,
+            "outside_any_unit": outside, "distinct_duplicate_names": len(dup),
+            "pool": con.execute("SELECT COUNT(*) FROM name_pool").fetchone()[0]}
 
 
 def populate_refs(con, units: Units) -> dict:
     """Class context from each open unit's own relocations against named addresses."""
     import match as M  # noqa: PLC0415
+    # HIGH confidence only: a repeated map name is fill, and using it here is what
+    # produced the false cPlayer hints the first loose scan reported.
     named = {r[0]: r[1] for r in con.execute(
-        "SELECT address, name FROM symbol_name WHERE kind='method'")}
+        "SELECT address, name FROM symbol_name WHERE kind='method' AND confidence='high'")}
     if not named:
         return {"source": "reloc", "stored": 0, "note": "no method names stored yet"}
     sym2cls = {}
@@ -248,14 +278,25 @@ def report(limit: int = 15) -> dict:
             "SELECT class, COUNT(DISTINCT unit) units, SUM(n_refs) refs "
             "FROM class_evidence GROUP BY class ORDER BY units DESC, refs DESC LIMIT ?",
             (limit,))]
+        pool = [dict(r) for r in con.execute(
+            "SELECT confidence, kind, COUNT(*) n FROM name_pool GROUP BY 1,2 "
+            "ORDER BY 3 DESC")]
         named_units = con.execute(
-            "SELECT COUNT(DISTINCT unit) FROM symbol_name").fetchone()[0]
+            "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE confidence='high'"
+        ).fetchone()[0]
         cpp_units = con.execute(
-            "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE kind='method'").fetchone()[0]
+            "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE kind='method' "
+            "AND confidence='high'").fetchone()[0]
+        low_units = con.execute(
+            "SELECT COUNT(DISTINCT unit) FROM symbol_name WHERE confidence='low'"
+        ).fetchone()[0]
     finally:
         con.close()
-    return {"by_source_and_kind": by_kind, "units_with_a_name": named_units,
-            "units_with_a_method_name": cpp_units, "top_classes": classes}
+    return {"by_source_and_kind": by_kind,
+            "units_with_a_high_confidence_name": named_units,
+            "units_with_a_low_confidence_name_only": low_units,
+            "units_with_a_method_name": cpp_units, "name_pool": pool,
+            "top_classes": classes}
 
 
 def unit_evidence(unit: str) -> dict:
