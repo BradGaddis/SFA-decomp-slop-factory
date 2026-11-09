@@ -474,11 +474,13 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it.
-    if post and " " not in post and "/" not in post:
+    if post:
+        # Expand EVERY segment of a bare chain ("cmp_zero && reg_split"). The old single-name
+        # check left the chain alone, _wrap_chain then wrapped each bare name as a shell
+        # command, and step 0 died with `cmp_zero: No such file or directory`.
         try:
-            import handlers.protofast as _PF  # noqa: PLC0415
-            if post in _PF.FIXERS:
-                post = _PF._post_command(module, name, [post])
+            import register_recipe as _RR  # noqa: PLC0415
+            post = _RR.expand_chain(post, f"{module}:{name}") or post
         except Exception:  # noqa: BLE001
             pass
     post = _wrap_chain(post, module, name)

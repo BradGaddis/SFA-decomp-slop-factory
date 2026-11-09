@@ -726,6 +726,8 @@ _FIXER_NOTES = {
                 "gate on the register-masked multiset, branch condition multiset and "
                 "per-symbol relocation pairing before adopting retail's word order and "
                 "canonical .rela.text; idempotent",
+    "cond_return_split": "expand a folded conditional RETURN (`b<cc>lr`) into retail's "
+                        "`b<inv-cc> skip; blr` pair at every site the word budget explains",
     "stwbrx_expand": "expand MWCC's fused `stwbrx rS,0,rB` back into retail's four-op byte "
                      "swap + plain `stw`, using retail's own scratch register (spliced, relocs "
                      "and symbol sizes shifted; gated on the register-masked multiset)",
@@ -786,7 +788,8 @@ _CLASS_FIXERS = {
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
                    "addr_fold_pre", "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
-    "branch": ["branch_canon", "branch_split", "dup_const_split", "reg_split"],
+    "branch": ["branch_canon", "branch_split", "cond_return_split", "dup_const_split",
+               "reg_split"],
     "fold": ["stack_subobj", "reg_subobj", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
@@ -900,6 +903,9 @@ FIXERS: dict[str, tuple[str, str]] = {
     # into one stwbrx; retail kept the four ops plus a plain stw. Narrow and gated on the
     # register-masked multiset; run it before the branch/register steps.
     "stwbrx_expand": ("w_stwbrx_expand.py", "cr"),
+    # Lane10 built this for a folded conditional RETURN (`b<cc>lr` -> `b<inv> skip; blr`),
+    # which branch_split cannot express (its second word is `blr`, not a branch).
+    "cond_return_split": ("w_cond_return_split.py", "cr"),
     # `--allow-reorder` by default: the fixer still proves the final .text and canonical
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
@@ -926,7 +932,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "induction_defuse", "stwbrx_expand",
+                   "induction_defuse", "stwbrx_expand", "cond_return_split",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",

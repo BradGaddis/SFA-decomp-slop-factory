@@ -538,7 +538,9 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     vp = []
     for i, v in enumerate(variants):
         label = (v.get("label") if isinstance(v, dict) else None) or f"v{i}"
-        if isinstance(v, dict) and v.get("text"):
+        # `text: ""` used to fall through to the src branch and crash on paths.input_path(None):
+        # an empty inline body is a compile error to report, not a missing file.
+        if isinstance(v, dict) and v.get("text") is not None:
             suffix = v.get("suffix", "c")
             clean = re.sub(r"\W", "", label)
             p = store / f"{name}-{clean}.{suffix}"
@@ -546,6 +548,9 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
             vp.append((label, str(p)))
         else:
             src = v.get("src") if isinstance(v, dict) else v
+            if not src:
+                vp.append((label, None))
+                continue
             p = paths.input_path(src)
             if not p.is_file():
                 vp.append((label, None))
