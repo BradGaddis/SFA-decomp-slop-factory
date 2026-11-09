@@ -248,6 +248,8 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
         key = (r.get("src"), r.get("effective_compiler"),
                tuple(r.get("effective_flags") or ()), r.get("post", ""))
         r["same_compile_as_other_cells"] = by_effective.get(key, 0) > 1
+        by_obj_n = by_obj.get(r.get("obj_sha"), [])
+        r["same_object_as_other_cells"] = len(by_obj_n) > 1 and bool(r.get("obj_sha"))
     # Two different sources can compile to the SAME object. Say so: a lane passed four
     # sources, got three rows and could not tell why one vanished.
     by_obj: dict[str, list[str]] = {}

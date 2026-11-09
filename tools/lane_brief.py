@@ -196,6 +196,33 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                     "folded_exact": row["folded_exact"], "compiler": row["compiler"],
                     "flags": row["flags"], "post": row["post"], "pct": row["pct"],
                     "size_unit": "words"}
+        # seq_exact is a ratio over the aligned stream, so a body MISSING a whole block can
+        # outrank a nearly-complete one (86.99 on a 2065/2106-word body vs 80.91 on 2101).
+        # For "where do I start", the most-complete body wins: size_equal first, then folded.
+        try:
+            _cb2 = _rcb()
+            try:
+                roww = _cb2.execute(
+                    "SELECT sha1, seq_exact, folded_exact, compiler, flags, post, pct, "
+                    "size_equal, size_cand, size_retail FROM body_measure WHERE unit=? "
+                    "ORDER BY size_equal DESC, folded_exact DESC, seq_exact DESC LIMIT 1",
+                    (full,)).fetchone()
+            finally:
+                _cb2.close()
+            if roww:
+                best = dict(best or {})
+                best.update({"sha1": roww["sha1"], "seq_exact": roww["seq_exact"],
+                             "folded_exact": roww["folded_exact"],
+                             "compiler": roww["compiler"], "flags": roww["flags"],
+                             "post": roww["post"], "pct": roww["pct"],
+                             "size_equal": bool(roww["size_equal"]),
+                             "size_cand": roww["size_cand"],
+                             "size_retail": roww["size_retail"],
+                             "ranked_by": "size_equal, then folded_exact, then seq_exact "
+                                          "(most-complete body, not the highest ratio)",
+                             "size_unit": "words"})
+        except Exception:  # noqa: BLE001
+            pass
     except Exception:  # noqa: BLE001
         pass
     if best and not info.get("stale"):

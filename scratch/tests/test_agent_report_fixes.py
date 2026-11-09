@@ -1491,3 +1491,21 @@ def check_demand_largest_free_excludes_installed_units():
     out = reuse.demand()
     offered = {r["unit"] for r in out.get("largest_free") or []}
     assert not (offered & matched), sorted(offered & matched)[:5]
+
+
+def check_lane_brief_prefers_a_size_equal_body():
+    import lane_brief
+
+    best = (lane_brief.brief("mb05:fn_17_87C", bodies=1).get("best_measured") or {})
+    assert best.get("size_equal") is True, best
+    assert best.get("ranked_by"), best
+
+
+def check_body_sweep_distinguishes_same_object_from_same_command():
+    import body_sweep
+
+    out = body_sweep.sweep("m8:fn_11_1E01C", src=["scratch/work/w_mid18/src/fn_11_1E01C.c"],
+                           compilers="GC/1.3,GC/1.3.2", flags=["-O4,p -sdata 0 -sdata2 0"],
+                           top=4, jobs=2, record=False)
+    rows = out.get("ranked") or []
+    assert rows and all("same_object_as_other_cells" in r for r in rows), rows[:1]
