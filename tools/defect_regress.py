@@ -330,6 +330,90 @@ def d10() -> str:
             f"old failure; REL units have a base")
 
 
+def _text_symbol_sizes(path: Path) -> dict[str, int]:
+    """{name: st_size} for every FUNC in .text of a relocatable ELF32 big-endian object."""
+    raw = path.read_bytes()
+    e_shoff = struct.unpack(">I", raw[0x20:0x24])[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack(">HHH", raw[0x2E:0x34])
+    hdrs = [list(struct.unpack(">IIIIIIIIII", raw[e_shoff + i * e_shentsize:
+                                                e_shoff + (i + 1) * e_shentsize]))
+            for i in range(e_shnum)]
+    shstr = hdrs[e_shstrndx]
+
+    def nm(off: int) -> str:
+        end = raw.index(b"\0", shstr[4] + off)
+        return raw[shstr[4] + off:end].decode()
+
+    text = next(i for i, h in enumerate(hdrs) if nm(h[0]) == ".text")
+    symtab = next(h for h in hdrs if h[1] == 2)          # SHT_SYMTAB
+    strtab = hdrs[symtab[6]]
+    out: dict[str, int] = {}
+    for off in range(0, symtab[5], 16):
+        nameoff, _val, size, info, _o, shndx = struct.unpack(
+            ">IIIBBH", raw[symtab[4] + off:symtab[4] + off + 16])
+        if shndx != text or info & 0x0F != 2 or not size:   # STT_FUNC, sized
+            continue
+        end = raw.index(b"\0", strtab[4] + nameoff)
+        out[raw[strtab[4] + nameoff:end].decode()] = size
+    return out
+
+
+@check("d11-insert-sizes-only-the-containing-symbol")
+def d11() -> str:
+    """A word insertion grows the symbol whose range holds it and nobody else.
+
+    `shift_word_offsets` added `4 * len(insert_points)` to EVERY sized .text symbol.
+    main:auto_03_80109F3C_text has a 4-byte `fn_80109F3C` in front of a 152-byte
+    `fn_80109F40`; inserting two words inflated the 4-byte neighbour to the inserted-word
+    count and the symtab stopped matching retail.
+    """
+    src = ROOT / "scratch" / "work" / "w_lane22" / "src" / "f40_f.c"
+    retail = ROOT / "build" / "GF7E01" / "obj" / "auto_03_80109F3C_text.o"
+    if not (src.is_file() and retail.is_file()):
+        return "skipped: candidate source or retail object absent"
+    import match as M
+    with tempfile.TemporaryDirectory() as td:
+        obj = Path(td) / retail.name
+        ok, log = M.build(src, obj, "GC/2.6", ["-O4,p"])
+        assert ok, log[-300:]
+        before = _text_symbol_sizes(obj)
+        assert before.get("fn_80109F3C") == 4, before
+        assert before.get("fn_80109F40") == 152, before
+        for tool in ("link_alias.py", "reloc_offset_alias.py", "autopost.py"):
+            subprocess.run([sys.executable, str(ROOT / "tools" / tool), str(obj), str(retail)],
+                           capture_output=True, check=False)
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_cond_return_split.py"),
+                            str(obj), str(retail), "--no-chain-check"],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-300:]
+        after = _text_symbol_sizes(obj)
+        assert after == _text_symbol_sizes(retail), (after, _text_symbol_sizes(retail))
+    return "2 inserted words: fn_80109F3C stays 4 B, fn_80109F40 grows 152 -> 160 B"
+
+
+@check("d12-addr-form-noop-keeps-symbol-sizes")
+def d12() -> str:
+    """addr_form_pre on an object that already reproduces retail must not touch sizes.
+
+    `repack` stamped `len(new_words) * 4` on every sized .text symbol, so a rewrite that
+    changed nothing still turned the 4-byte neighbour into a 164-byte symbol and the
+    install verdict failed on symtab equality.
+    """
+    retail = ROOT / "build" / "GF7E01" / "obj" / "auto_03_80109F3C_text.o"
+    if not retail.is_file():
+        return "skipped: retail object absent"
+    want = _text_symbol_sizes(retail)
+    with tempfile.TemporaryDirectory() as td:
+        obj = Path(td) / retail.name
+        obj.write_bytes(retail.read_bytes())
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_addr_form_fix.py"),
+                            str(obj), str(retail), "--allow-reorder"],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-300:]
+        assert _text_symbol_sizes(obj) == want, (_text_symbol_sizes(obj), want)
+    return "a no-op address rewrite leaves every .text symbol size at retail's"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

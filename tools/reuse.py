@@ -107,12 +107,12 @@ WALL_FIXERS = {
                       "prologue_move", "cond_return_split", "stwbrx_expand",
                       "dead_induction_insert", "dup_const_split", "ins_word",
                       "dead_branch_insert", "stb_index", "stw_addr", "lwz_addr",
-                      "mr_addi", "slot_perm", "base_split"],
+                      "mr_addi", "slot_perm", "base_split", "frame_grow"],
     "no-compiling-body": ["base_mat", "base_split", "prologue_move", "addr_unfold",
                           "stack_subobj", "insdel_word", "reg_subobj", "ins_word",
                           "data_split", "fuse_split"],
     "form-other": ["addr_form_pre", "addr_fold_pre", "addr_fold_adopt", "stack_subobj",
-                   "reg_subobj", "base_split", "stwbrx_expand"],
+                   "reg_subobj", "base_split", "frame_grow", "stwbrx_expand"],
     "asm-block": [],
 }
 

@@ -261,7 +261,12 @@ def shift_word_offsets(raw: bytearray, insert_points: list[int]) -> None:
             if shndx != text_idx or size == 0:
                 continue
             struct.pack_into(">I", raw, here + 4, shift(val))
-            struct.pack_into(">I", raw, here + 8, size + 4 * len(insert_points))
+            # Only a symbol whose own range contains an insertion grows. A preceding
+            # small function (`fn_80109F3C`, 4 B before a 152 B neighbour) must keep its
+            # size; adding every inserted word to every .text symbol inflated it to the
+            # inserted count and broke the symtab equality the install verdict needs.
+            grown = 4 * sum(1 for p in insert_points if val <= p * 4 < val + size)
+            struct.pack_into(">I", raw, here + 8, size + grown)
 
 
 def use_def(word: int) -> tuple[set[int], set[int]] | None:

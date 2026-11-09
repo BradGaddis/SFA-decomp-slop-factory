@@ -1143,7 +1143,18 @@ def repack(cand: Elf, ct: dict, new_words: list[int], relocs, old2new: dict[int,
         if size == 0 and val:
             struct.pack_into(">I", sym, off + 4, old2new.get(val // 4, val // 4) * 4)
         elif size:
-            struct.pack_into(">I", sym, off + 8, len(new_words) * 4)
+            # An address-form rewrite is word-count neutral, and `old2new` carries a
+            # mapping for every old word index (plus the exclusive end), so the size is
+            # the distance between the mapped start and the mapped end. Stamping
+            # `len(new_words) * 4` on every sized .text symbol gave a 4-byte stand-alone
+            # function the length of the whole section and broke symtab equality
+            # (main:auto_03_80109F3C_text: fn_80109F3C 4 -> 164 on a no-op rewrite).
+            start = val // 4
+            end = (val + size) // 4
+            new_start = old2new.get(start, start)
+            new_end = old2new.get(end, new_start + (end - start))
+            struct.pack_into(">II", sym, off + 4, new_start * 4,
+                             (new_end - new_start) * 4)
 
     out = bytearray(b"\0" * 52)
     for s in secs:

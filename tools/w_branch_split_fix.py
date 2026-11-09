@@ -72,6 +72,10 @@ THEN_SCRIPTS = {
     "reg_split_any": ("w_reg_split_alias.py", ["--cmp-zero-any-reg"]),
     "addr_form_pre": ("w_addr_form_fix.py", []),
     "pool_sym": ("pool_sym.py", []),
+    # cmp_zero runs early in the canonical chain (before branch work) because a
+    # signed/unsigned compare against zero is a semantic residual that no
+    # register or displacement fix can absorb.
+    "cmp_zero": ("w_cmp_zero_fix.py", []),
 }
 
 

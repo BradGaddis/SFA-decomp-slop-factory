@@ -688,6 +688,10 @@ _FIXER_NOTES = {
                          "branch displacements the deletion crosses, and gate on "
                          "`reg_split --cmp-zero-any-reg` reproducing retail exactly; runs "
                          "immediately before reg_split",
+    "frame_grow": "grow a leaf frame by one 8-byte temp slot when the candidate reused the "
+                  "fctiwz staging slot (retail stwu -0x20 with stfd@0x10 vs candidate -0x10 "
+                  "with stfd@8); gated on every other word equalling retail with register "
+                  "fields masked, then reg_split finishes the colouring",
     "addr_fold_pre": "delete `lis`/`addi sym@l`/`load 0(rD)` materialisations where retail folds "
                      "the low half into the load (`load sym@l(rA)`), move the ADDR16_LO "
                      "relocation onto the consuming load, remove the surplus constant/duplicate "
@@ -925,6 +929,11 @@ FIXERS: dict[str, tuple[str, str]] = {
     "del_word": ("w_del_word_fix.py", "cr"),
     "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
     "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
+    # Grow a leaf frame by one 8-byte temp slot when MWCC reused the fctiwz staging slot:
+    # the gate proves the four differing words are the frame itself (lifted from
+    # mbg2:fn_21_7CC0, whose 8-byte slot every archived compiler reuses). It is a no-op
+    # unless the gate holds, and lane36 asked for it immediately BEFORE addr_form_pre.
+    "frame_grow": ("w_frame_grow.py", "cr"),
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     # Same fold, but in w_addr_fold's DEFAULT mode: it proves register-masked multiset,
     # branch keys and relocation pairing, then ADOPTS retail's word order and rebases the
@@ -1002,7 +1011,8 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
-                   "slot_perm", "stack_subobj", "reg_subobj", "base_split", "addr_form_pre",
+                   "slot_perm", "stack_subobj", "reg_subobj", "base_split", "frame_grow",
+                   "addr_form_pre",
                    "mr_copy_insert", "base_mat", "addr_fold_pre", "addr_fold_adopt",
                    "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
                    # local_sym_alias gates on section bytes equal to retail, so it must run

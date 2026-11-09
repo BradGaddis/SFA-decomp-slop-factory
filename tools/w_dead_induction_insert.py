@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Insert retail's dead INDUCTION INCREMENT (`addi rX,rX,1`) that MWCC deleted.
+
+WHY THIS EXISTS
+---------------
+A counted loop retail compiled as
+
+    mtctr r0
+  .L: ... ; addi r8,r8,0x80 ; addi r7,r7,1 ; bdnz .L
+
+keeps BOTH the pointer advance and the source's `i++`, because the front end emitted the
+increment and the address strength-reduction removed only its *uses*.  Every installed MWCC
+(GC/1.0 .. GC/3.0a5) then dead-code-eliminates the now-dead increment, so the body is one
+word short of retail forever and every downstream fixer refuses:
+
+  * `w_stwbrx_expand` gates on the register-masked multiset (the missing `addi` breaks it),
+  * `w_ins_word_fix` / `w_insdel_word_fix` cap at 1..2 words and the gap here is larger,
+  * `w_zero_copy` / `w_mr_addi` gate on size equality, which is exactly what is missing.
+
+This step inserts the retail-only in-place increment words (`opcode 14`, `rD == rA`,
+`1 <= simm <= 8`) that the alignment leaves unmatched, at the gap the alignment gives them,
+retargets the branches the insertion crosses and shifts the relocations/symbol sizes.
+It deliberately ignores every other surplus word (the swap the encoding fixer owns, the dead
+branches `w_dead_branch_insert` owns): only in-place increments are inserted here.
+
+It is NOT a proof on its own.  Pass `--chain` with the fixers that follow it and it runs them
+on a temporary copy and refuses unless the result reproduces retail's `.text` AND canonical
+`.rela.text`.  Without `--chain` it only runs its own insert (and prints what it did), so a
+caller that has its own final proof can use `--no-gate`.
+
+    python3 tools/w_dead_induction_insert.py <candidate.o> <retail.o> [--dry-run]
+        [--max-ins N] [--chain "w_stwbrx_expand,w_dead_branch_insert --no-gate,w_reg_split_alias"]
+        [--no-gate]
+
+Exit codes: 0 = inserted (or dry-run plan); 1 = refused.
+"""
+from __future__ import annotations
+
+import collections
+import difflib
+import shlex
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf  # noqa: E402
+from w_ins_word_fix import (  # noqa: E402
+    BRANCH_OPS,
+    _wmask,
+    canon_relocs,
+    disp_mask,
+    next_matched,
+    shift_word_offsets,
+    splice,
+    words,
+)
+
+TOOL = "w_dead_induction_insert"
+
+
+def is_induction_increment(word: int) -> bool:
+    """`addi rX,rX,K` with a small positive K - the dead-source `i++` shape."""
+    if (word >> 26) != 14:
+        return False
+    rd = (word >> 21) & 31
+    ra = (word >> 16) & 31
+    simm = word & 0xFFFF
+    if simm & 0x8000:  # negative
+        return False
+    return rd == ra and 1 <= simm <= 8
+
+
+def main(argv: list[str]) -> int:
+    dry = False
+    gate = True
+    chain: str | None = None
+    max_ins = 8
+    args: list[str] = []
+    it = iter(argv)
+    for a in it:
+        if a == "--dry-run":
+            dry = True
+        elif a == "--no-gate":
+            gate = False
+        elif a in ("--chain", "--max-ins"):
+            v = next(it, None)
+            if v is None:
+                sys.exit(f"{TOOL}: {a} needs a value")
+            if a == "--chain":
+                chain = v
+            else:
+                if not v.lstrip("-").isdigit():
+                    sys.exit(f"{TOOL}: --max-ins needs an integer")
+                max_ins = int(v)
+        elif a.startswith("--chain="):
+            chain = a.split("=", 1)[1]
+        elif a.startswith("--max-ins="):
+            v = a.split("=", 1)[1]
+            if not v.isdigit():
+                sys.exit(f"{TOOL}: --max-ins needs an integer")
+            max_ins = int(v)
+        elif a.startswith("--"):
+            sys.exit(f"{TOOL}: unknown option {a}")
+        else:
+            args.append(a)
+    if len(args) < 2:
+        sys.exit(f"{TOOL}: usage: {TOOL}.py <candidate.o> <retail.o> [--dry-run] "
+                 f"[--max-ins N] [--chain \"a,b --flag\"] [--no-gate]")
+    cand_path, retail_path = Path(args[0]), Path(args[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print(f"{TOOL}: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] % 4 or rt["size"] % 4:
+        print(f"{TOOL}: .text size is not word-aligned", file=sys.stderr)
+        return 1
+    cw, rw = words(cand, ct), words(retail, rt)
+    cm = [_wmask(w, i) for i, w in enumerate(cw)]
+    rm = [_wmask(w, i) for i, w in enumerate(rw)]
+    surplus_r = collections.Counter(rm) - collections.Counter(cm)
+    if not surplus_r:
+        print(f"{TOOL}: the register-folded multiset already equals retail's - nothing to "
+              f"insert", file=sys.stderr)
+        return 1
+
+    # Only in-place increments, filtered on the RAW word (the masked word cannot tell
+    # `addi rXd,rXd,1` from `addi rXd,rXs,1`, and _wmask rewrites `mr` to `addi Rd,Rs,0`).
+    want: collections.Counter = collections.Counter()
+    raw_of: dict[int, int] = {}
+    left = collections.Counter(surplus_r)
+    for j, w in enumerate(rw):
+        m = rm[j]
+        if left.get(m, 0) > 0 and is_induction_increment(w):
+            want[m] += 1
+            left[m] -= 1
+            raw_of.setdefault(m, w)
+    if not want:
+        print(f"{TOOL}: retail has no surplus in-place increment word - nothing to insert "
+              f"here", file=sys.stderr)
+        return 1
+    n_ins = sum(want.values())
+    if not 1 <= n_ins <= max_ins:
+        print(f"{TOOL}: {n_ins} retail-only increment word(s); this fixer inserts 1..{max_ins}",
+              file=sys.stderr)
+        return 1
+
+    r2c: dict[int, int] = {}
+    sm = difflib.SequenceMatcher(None, cm, rm, autojunk=False)
+    for m in sm.get_matching_blocks():
+        for k in range(m.size):
+            r2c[m.b + k] = m.a + k
+    chosen: collections.Counter = collections.Counter()
+    insert_idx: list[int] = []
+    for j in range(len(rm)):
+        if j in r2c:
+            continue
+        v = rm[j]
+        if v in want and chosen[v] < want[v]:
+            insert_idx.append(j)
+            chosen[v] += 1
+    if chosen != want or len(insert_idx) != n_ins:
+        print(f"{TOOL}: the alignment leaves {len(insert_idx)} unmatched retail-only "
+              f"increment word(s) but {n_ins} are needed", file=sys.stderr)
+        return 1
+    rrel_off = {r[0] for r in canon_relocs(retail)}
+    for j in insert_idx:
+        if j * 4 in rrel_off:
+            print(f"{TOOL}: inserted word 0x{j * 4:X} carries a relocation; cannot map it",
+                  file=sys.stderr)
+            return 1
+    pts = []
+    for j in insert_idx:
+        p = next_matched(r2c, j)
+        pts.append(len(cw) if p is None else p)
+    if pts != sorted(pts):
+        print(f"{TOOL}: insertion points are not monotonic with retail's order", file=sys.stderr)
+        return 1
+    edited = list(cw)
+    for p, j in sorted(zip(pts, insert_idx), reverse=True):
+        edited.insert(p, rw[j])
+    # A branch whose span the insertion crosses gets retail's displacement (entailed).
+    for i, (a, b) in enumerate(zip(edited, rw)):
+        if a == b:
+            continue
+        op = a >> 26
+        if op == (b >> 26) and op in BRANCH_OPS and (a & ~disp_mask(op)) == (b & ~disp_mask(op)):
+            edited[i] = b
+    obj = bytes(bytearray(splice(cand_path, ct, cand.sections.index(ct), edited)))
+    raw = bytearray(obj)
+    shift_word_offsets(raw, pts)
+    obj = bytes(raw)
+    landed, shift = [], 0
+    for p, j in sorted(zip(pts, insert_idx)):
+        landed.append(f"insert 0x{j * 4:X} {rw[j]:08X} at 0x{(p + shift) * 4:X}")
+        shift += 1
+    plan = ", ".join(landed)
+
+    if gate and chain:
+        with tempfile.TemporaryDirectory(prefix="dead-induction-") as td:
+            tmp = Path(td) / cand_path.name
+            tmp.write_bytes(obj)
+            ok = True
+            why = ""
+            for step in chain.split(","):
+                step = step.strip()
+                if not step:
+                    continue
+                toks = shlex.split(step)
+                if not toks[0].endswith(".py"):
+                    toks[0] = toks[0] + ".py"
+                r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / toks[0]),
+                                    str(tmp), str(retail_path), *toks[1:]],
+                                   capture_output=True, text=True, check=False)
+                if r.returncode != 0:
+                    ok = False
+                    why = (r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr) else toks[0]
+                    break
+            if ok:
+                chk = Elf(tmp)
+                _, vt = chk.section(".text")
+                same_text = (vt is not None and vt["size"] == rt["size"]
+                             and bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]])
+                             == bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]))
+                same_rel = canon_relocs(chk) == canon_relocs(retail)
+                ok = same_text and same_rel
+                if not ok:
+                    why = ("chain ran but .text differs" if not same_text
+                           else "chain ran but .rela.text differs")
+            if not ok:
+                print(f"{TOOL}: gate refused: {why}", file=sys.stderr)
+                return 1
+    if dry:
+        print(f"{TOOL}: would {plan}; .text {ct['size']} -> {ct['size'] + 4 * n_ins}")
+        return 0
+    cand_path.write_bytes(obj)
+    print(f"{TOOL}: {plan}; .text {ct['size']} -> {ct['size'] + 4 * n_ins}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
