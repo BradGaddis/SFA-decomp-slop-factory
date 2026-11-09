@@ -27022,5 +27022,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:TRKInitializeSerialHandler": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "TRKInitializeSerialHandler": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ]
 }
