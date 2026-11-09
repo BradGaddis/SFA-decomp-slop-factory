@@ -89,6 +89,11 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
                            "write the real C body before repairing packaging")
         elif cand.get("next_lever"):
             out["next"] = f"repair lever: {cand['next_lever']} (blocker: {cand['blocker']})"
+            if (out.get("cpp") or {}).get("needed") and cand["blocker"] in (
+                    "text", "bag", "compile", "sections"):
+                out["next"] += (" | this unit dispatches through a vtable "
+                                f"(slots {out['cpp']['slots']}): run cpp_matrix before "
+                                "spending edits on the C body")
         else:
             out["next"] = "inspect the residual with word_repair_propose"
         out["body_path"] = cand.get("path")
@@ -101,6 +106,19 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
         out["rank_means"] = ("(size_equal, multiset_equal, seq_exact, folded_exact); "
                              "positional_pct is NOT the rank - it falls when a fix "
                              "relocates a block")
+        # C++ is a different search space, and the brief is where an agent decides.
+        # Profiling is one asm read; a two-load dispatch means the C body cannot match
+        # no matter how it is edited.
+        try:
+            import cpp_gen as CG  # noqa: PLC0415
+            prof = CG.profile(full)
+            out["cpp"] = {"needed": bool(prof.get("two_load") and prof.get("vtable_calls")),
+                          "two_load": prof.get("two_load"),
+                          "slots": prof.get("vtable_calls"),
+                          "extab": (prof.get("extab") or {}).get("present"),
+                          "call": "cpp_matrix" if prof.get("two_load") else None}
+        except Exception:  # noqa: BLE001 - the profile is advisory
+            out["cpp"] = {"needed": False}
         out["tu"] = {"cluster": cand.get("tu_cluster"),
                      "members": cand.get("tu_members") or 0,
                      "ready": cand.get("tu_ready") or 0,
