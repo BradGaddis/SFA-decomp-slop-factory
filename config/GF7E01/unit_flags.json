@@ -589,6 +589,9 @@
  "TRKInterruptHandlerEnableInterrupts": [
   "-O2,p"
  ],
+ "TRKLoadContext": [
+  "-O4,p"
+ ],
  "TRKNubWelcome": [
   "-O4,p"
  ],
@@ -12311,6 +12314,9 @@
  "fn_801E95B0": [
   "-O4,p"
  ],
+ "fn_801E9D3C": [
+  "-O4,p"
+ ],
  "fn_801E9F3C": [
   "-O3,p",
   "-opt",
@@ -19956,6 +19962,9 @@
  "main:TRKInterruptHandler": [
   "-O4,p"
  ],
+ "main:TRKLoadContext": [
+  "-O4,p"
+ ],
  "main:TRKTargetInterrupt": [
   "-O4,p"
  ],
@@ -20523,6 +20532,11 @@
  ],
  "main:auto_fn_800A6ED8_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800A8F88_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -22427,6 +22441,9 @@
   "nopropagation"
  ],
  "main:fn_801E95B0": [
+  "-O4,p"
+ ],
+ "main:fn_801E9D3C": [
   "-O4,p"
  ],
  "main:fn_801E9F3C": [
@@ -26069,20 +26086,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_800A8F88_text": [
-  "-O4,s"
- ],
- "main:fn_801E9D3C": [
-  "-O4,p"
- ],
- "fn_801E9D3C": [
-  "-O4,p"
- ],
- "main:TRKLoadContext": [
-  "-O4,p"
- ],
- "TRKLoadContext": [
-  "-O4,p"
  ]
 }
