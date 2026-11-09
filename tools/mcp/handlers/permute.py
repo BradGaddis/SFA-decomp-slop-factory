@@ -1014,7 +1014,12 @@ def _spelling_template(rep: str) -> str:
 
 def _spelling_compile(params: dict):
     pattern = (params or {}).get("pattern") or ""
+    # Both spellings of the replacement key have been required at different times; a lane
+    # that guessed `replace` was told "a spelling needs 'pattern' and 'replacement'" although
+    # it had supplied a replacement (lane65). Accept either.
     replacement = (params or {}).get("replacement")
+    if replacement is None:
+        replacement = (params or {}).get("replace")
     if not pattern or replacement is None:
         raise ValueError("a spelling needs 'pattern' and 'replacement'")
     # The tool's description tells agents to use NAMED groups and shows `(?<v>...)`, but Python

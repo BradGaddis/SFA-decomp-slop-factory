@@ -1402,7 +1402,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         wanted = set(fields)
         alias = {"ok": "after_ok", "pct": "after_pct", "seq_exact": "after_seq_exact",
                  "folded_exact": "after_folded_exact", "verdict": "after_verdict",
-                 "changed_fixers": "changed_fixers", "steps": "steps_summary"}
+                 "changed_fixers": "changed_fixers", "steps": "steps"}
         wanted_extra = {alias.get(k, k) for k in wanted}
         narrowed = {k: v for k, v in result.items() if k in wanted_extra or k == "unit"}
         missing = sorted(k for k in wanted_extra if k not in result)

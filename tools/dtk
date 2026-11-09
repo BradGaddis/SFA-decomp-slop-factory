@@ -1,5 +1,24 @@
 #!/bin/sh
 # dtk from inside the project: `build/tools/dtk` is not on PATH, so a lane script that shells
-# out to `dtk elf disasm ...` got "command not found" (lane25, lane28). Use `$(git rev-parse
-# --show-toplevel)/tools/dtk` or put tools/ on PATH.
-exec "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/build/tools/bin/dtk" "$@"
+# out to `dtk elf disasm ...` got "command not found" (lane25, lane28). Use
+# `$(git rev-parse --show-toplevel)/tools/dtk` or put tools/ on PATH.
+#
+# `dtk elf disasm <obj>` REQUIRES an output path, so the natural one-shot call failed with
+# "Required positional arguments not provided: out" for every lane that tried it (lane56,
+# lane63, lane65). With exactly one positional argument the output goes to a scratch file that
+# is printed and removed, so reading a disassembly is one command.
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ "$1" = "elf" ] && [ "$2" = "disasm" ] && [ "$#" -eq 3 ]; then
+    out="${TMPDIR:-/tmp}/opencode/dtk-disasm-$$.s"
+    mkdir -p "$(dirname -- "$out")" || exit 1
+    if ! "$root/build/tools/bin/dtk" "$@" "$out" >&2; then
+        rc=$?
+        rm -f "$out"
+        exit "$rc"
+    fi
+    cat "$out"
+    rc=$?
+    rm -f "$out"
+    exit "$rc"
+fi
+exec "$root/build/tools/bin/dtk" "$@"
