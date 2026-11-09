@@ -38,13 +38,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def retail_for(obj: Path) -> Path | None:
-    """build/<mod>/src/<unit>.o -> build/<mod>/obj/<unit>.o (main included)."""
+    """build/<mod>/src/<unit>.o -> build/<mod>/obj/<unit>.o (main included).
+
+    A unit whose NAME carries a source suffix produces `<unit>.cpp.o`, while its split object
+    is `<stem>.o` (main:__init_cpp_exceptions.cpp). Deriving the path literally then failed
+    with "no retail object" and the whole build stopped, so the unit could never be screened.
+    Fall back to the name's first component when the literal path is missing.
+    """
     parts = list(obj.parts)
     for i in range(len(parts) - 1, -1, -1):
         if parts[i] == "src":
             parts[i] = "obj"
             cand = Path(*parts)
-            return cand if cand.is_file() else None
+            if cand.is_file():
+                return cand
+            stem = cand.stem.split(".")[0]
+            alt = cand.with_name(f"{stem}.o")
+            if alt.is_file():
+                return alt
+            return None
     return None
 
 
