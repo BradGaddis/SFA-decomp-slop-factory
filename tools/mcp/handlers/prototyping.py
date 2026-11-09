@@ -151,6 +151,9 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
         for c, k2 in sub.items():
             classes[c] = classes.get(c, 0) + k2
     classes = {k: v for k, v in classes.items() if v}
+    # A BLOCK is one non-equal alignment opcode: the unit a lane ranks by, because an edit
+    # can add words (lower seq) while merging blocks (more correct).
+    blocks = sum(1 for tag, *_ in sm.get_opcodes() if tag != "equal")
     raw = ID.diff(cand_obj, retail_obj, limit=1)
     raw_diffs = raw["difference_count"]
     aligned = sum(classes.values())
@@ -163,6 +166,7 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
         DG.annotate(residues, module, unit, budget=diagnose,
                     off_key="retail_off", class_key="class")
     return {"difference_count": raw_diffs, "aligned_diffs": aligned,
+            "residual_blocks": blocks, "net_words": net_words,
             "cascade_shifted_words": cascade, "classes": classes,
             "residues": residues, "words": words, "verdict": verdict,
             "guesses_caveat": GUESS_CAVEAT,
@@ -1154,8 +1158,13 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
             row["class"] = _classify_pair(row["candidate"], row["retail"]) or "semantic"
     DG.annotate([r for r in rows if not r["same"]], out["module"], out["unit"],
                 budget=diagnose, skip=())
+    diffs_here = [r["off"] for r in rows if not r["same"]]
     return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
             "offset_unit": "bytes (offset is divided by 4; a word index is offset*4)",
+            "differences_in_window": diffs_here,
+            **({"window_note": "no differing word in this window; widen `window` or pass the "
+                               "offset of a listed difference"}
+               if not diffs_here else {}),
             "window": window, "rows": rows, "cpp_mode": out.get("cpp_mode") or {},
             "guesses_caveat": GUESS_CAVEAT}
 

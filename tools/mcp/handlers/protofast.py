@@ -453,6 +453,10 @@ def body_report(unit: str, src: str, compiler: str | None = None,
             out["recipe_warning"] = note
     if out.get("built"):
         out["offset_frame"] = ".text-relative word offset (first_structural.off)"
+        out["obj_note"] = ("`obj` is a TEMP compile. build/GF7E01/<module>/src/<unit>.o is "
+                           "only refreshed by prepare_candidate/unit_sections/install, so do "
+                           "not run a fixer by hand against the build-path object after this "
+                           "call - it is stale (big6 lost three compiles to that).")
     if out.get("built") and obj_p and ret_p:
         # A 100% text score is not installable: an asm transcription, a wrong reloc target or
         # an extra extab all read 100% here. Ask the install predicate and say so.
@@ -1267,6 +1271,31 @@ def recipe_register(unit: str, compiler: str | None = None, flags=None,
     """
     fl = flags.split() if isinstance(flags, str) else flags
     _lab("register_recipe")  # fail fast if the implementation is missing
+    # A recipe registered for an OPEN unit is not the orchestrator's: a lane's manifest row
+    # carries compiler/flags/post and tools/land_manifest.py registers them at land time. An
+    # uncommitted entry for an open unit is exactly what the drain reverts (wave_doctor
+    # reports it as config-drift), so refuse it and say where the recipe belongs.
+    import handlers.units as _U  # noqa: PLC0415
+    resolved = paths.resolve_unit(unit)
+    key = f"{resolved['module']}:{resolved['unit']}"
+    try:
+        import sqlite3  # noqa: PLC0415
+        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                          (resolved["module"], resolved["unit"])).fetchone()
+        con.close()
+        status = row[0] if row else None
+    except Exception:  # noqa: BLE001
+        status = None
+    if status and status != "matched":
+        # Unconditionally: the orchestrator registers through tools/land_manifest.py, which
+        # calls register_recipe directly, so the MCP path is never the way an open unit gets
+        # a recipe. Every such entry in the tree is drift the drain reverts.
+        return {"unit": key, "registered": False,
+                "error": ("refusing to register a recipe for an OPEN unit: put "
+                          "compiler/flags/post in the lane manifest row; land_manifest "
+                          "registers them at land time. An uncommitted entry here is exactly "
+                          "what the drain reverts (wave_doctor calls it config-drift).")}
     import register_recipe as RR  # noqa: PLC0415
     out = RR.register(unit, compiler, fl, post, commit)
     # The hint is the other half: record the same recipe as the measured hint so unit_brief
@@ -1367,6 +1396,8 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                  "equal": len(cw) == len(rw), "unit": "words",
                  "bytes": {"cand": len(cw), "retail": len(rw)}},
         "classes": res.get("classes"),
+        "residual_blocks": res.get("residual_blocks"),
+        "net_words": res.get("net_words"),
         **({"classes_means": ("extra-word/missing-word are ALIGNMENT residues after the "
                               "cascade, not the net instruction delta; the net is "
                               "size.cand - size.retail (words)")}
@@ -2069,12 +2100,20 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     plan = post_plan(unit, src=body_src, compiler=compiler, flags=flags,
                      diagnose=diagnose)
     post = plan.get("command") or stored_post
+    post_source = "plan" if plan.get("command") else ("stored" if stored_post else "none")
     if post:
         chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags,
                            diagnose=diagnose, renames=renames)
         post = chain.get("command") or post
     sections = U_sections(unit, body_src, compiler, flags, post)
     verified = bool(sections.get("ok"))
+    if post_source == "none":
+        # An empty post is not stable across calls in the presence of a REGISTERED chain:
+        # unit_sections with post="" runs the registered recipe's chain, so "verified with no
+        # post" means the registered chain (or a raw match). Say which, so two identical calls
+        # returning different `post` values are interpretable (near3 hit this).
+        post_source = ("registered chain" if sections.get("registered_post")
+                       else "raw (no chain)")
     # A residual class the plan does not map (a reorder that only addr_form_pre/adopt-order
     # fixes, a pool retarget) is exactly what the full canonical chain is for. Try it before
     # reporting failure: auto_close said verified:false for units the canonical chain closes.
@@ -2097,6 +2136,7 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     else:
         proof = None
     return {"unit": unit, "verified": verified, "body_source": used,
+            "post_used": post, "post_source": post_source,
             "probe": {"pct": probe.get("pct"), "classes": probe.get("classes"),
                       "symtab_equal": probe.get("symtab_equal"),
                       **({"word_guesses": probe["word_guesses"]}

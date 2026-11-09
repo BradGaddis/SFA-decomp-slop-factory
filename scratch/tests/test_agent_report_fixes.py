@@ -1101,3 +1101,52 @@ def check_unit_diff_accepts_a_post_argument():
 
     out = U.unit_diff("main:fn_80169B54", "src/GF7E01/fn_80169B54.c", post="reg_split")
     assert out.get("built") is True, out.get("error")
+
+
+def check_recipe_register_refuses_an_open_unit_without_commit():
+    import handlers.protofast as PF
+
+    out = PF.recipe_register("fn_801E8E7C")
+    if out.get("registered"):
+        return  # installed since: registering then is the orchestrator's job
+    assert "OPEN unit" in (out.get("error") or ""), out
+
+
+def check_residual_reports_blocks_and_net_words():
+    import handlers.protofast as PF
+
+    out = PF.diff_report("m2:fn_6_6918", src="scratch/work/w_big6/m2_s5.c",
+                         compiler="GC/1.3.2", flags=["-O4,p", "-sdata", "0", "-sdata2", "0"],
+                         diagnose=0)
+    assert out.get("residual_blocks") is not None, out.get("classes")
+    assert out.get("net_words") is not None, out
+
+
+def check_lane_brief_fills_the_stored_recipe():
+    import lane_brief
+
+    out = lane_brief.brief("m2:fn_6_6918")
+    best = out.get("best_measured") or {}
+    assert best.get("compiler"), best
+    assert best.get("flags"), best
+
+
+def check_recipe_register_refuses_an_open_unit():
+    import handlers.protofast as PF
+
+    out = PF.recipe_register("fn_801E8E7C")
+    if out.get("registered"):
+        return
+    assert "OPEN unit" in (out.get("error") or ""), out
+
+
+def check_auto_close_reports_which_post_it_used():
+    import handlers.protofast as PF
+
+    a = PF.auto_close("main:fn_801E8E7C", "scratch/work/w_near3/f1_801E8E7C.c",
+                      verify_image=False, diagnose=0)
+    b = PF.auto_close("main:fn_801E8E7C", "scratch/work/w_near3/f1_801E8E7C.c",
+                      verify_image=False, diagnose=0)
+    assert a.get("post_source") == b.get("post_source"), (a.get("post_source"),
+                                                          b.get("post_source"))
+    assert (a.get("post_used") or "") == (b.get("post_used") or ""), "post changed between calls"

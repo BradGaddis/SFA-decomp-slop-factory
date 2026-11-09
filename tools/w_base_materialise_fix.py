@@ -779,8 +779,26 @@ def main(argv: list[str]) -> int:
     # ---- 4. symbol-address forms that move the word count -----------------
     c_lo, r_lo = group_lo(crel), group_lo(rrel)
     if set(c_lo) != set(r_lo) or any(len(c_lo[n]) != len(r_lo[n]) for n in c_lo):
-        print("w_base_materialise_fix: a symbol's ADDR16_LO sites do not pair with retail",
-              file=sys.stderr)
+        # Name the symbols and the counts: the usual cause is the compiler's LOCAL jumptable
+        # numbering (@843/@844 vs retail's @845/@846), which shifts on every body edit and is
+        # fixed by renaming the private symbol before this fixer.
+        only_c = sorted(set(c_lo) - set(r_lo))
+        only_r = sorted(set(r_lo) - set(c_lo))
+        counts = [(n, len(c_lo.get(n, [])), len(r_lo.get(n, [])))
+                  for n in sorted(set(c_lo) & set(r_lo))
+                  if len(c_lo[n]) != len(r_lo[n])]
+        detail = []
+        if only_c:
+            detail.append("candidate-only: " + ", ".join(only_c[:4]))
+        if only_r:
+            detail.append("retail-only: " + ", ".join(only_r[:4]))
+        if counts:
+            detail.append("count mismatch: " + ", ".join(f"{n} {a} vs {b}"
+                                                         for n, a, b in counts[:4]))
+        print("w_base_materialise_fix: a symbol's ADDR16_LO sites do not pair with retail ("
+              + "; ".join(detail) + "). If the names are the compiler's private @NNN labels, "
+              "rename them to the retail split names BEFORE this fixer "
+              "(pool_rename / jumptable_sym).", file=sys.stderr)
         return 1
     for name in sorted(c_lo):
         for cr, rr in zip(sorted(c_lo[name], key=lambda r: r["offset"]),

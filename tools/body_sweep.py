@@ -83,6 +83,18 @@ def one(job) -> dict:
         return {"unit": unit, "src": src, "compiler": compiler, "flags": flags,
                 "built": False, "error": (out.get("error") or "")[-600:]}
     m = BR.metrics(P(out["obj"]), P(out["retail"]))
+    # A block is one non-equal alignment opcode; ranking without it can prefer a body with
+    # MORE blocks because it scores higher on seq (big6).
+    try:
+        import difflib as _dl  # noqa: PLC0415
+        import insn_diff as _ID  # noqa: PLC0415
+        _a = _ID.instructions(P(out["obj"]))
+        _b = _ID.instructions(P(out["retail"]))
+        blocks = sum(1 for tag, *_ in _dl.SequenceMatcher(a=_a, b=_b,
+                                                          autojunk=False).get_opcodes()
+                     if tag != "equal")
+    except Exception:  # noqa: BLE001
+        blocks = None
     # installable is THE install predicate (tools/unit_sections.verdict: relocations, symbol
     # table, extra sections, ownership, asm transcripts), not "the text looks right". The old
     # size+multiset+seq test passed objects whose .data/relocations/symtab differ, and
@@ -129,6 +141,7 @@ def one(job) -> dict:
     return {"unit": unit, "src": src, "obj_sha": obj_sha, "compiler": compiler,
             "flags": flags,
             "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
+            "residual_blocks": blocks,
             "built": True,
             "size_equal": m["size_equal"], "seq_exact": m["seq_exact"],
             "folded_exact": m["folded_exact"], "multiset_equal": m["multiset_equal"],
@@ -143,6 +156,9 @@ def one(job) -> dict:
 def _rank(rows: list[dict]) -> list[dict]:
     def key(r):
         return (0 if r.get("size_equal") else 1,
+                # Fewer residual BLOCKS first: an edit can add a word and lower seq while
+                # merging blocks, which is the more-correct body (big6's prologue).
+                r.get("residual_blocks") if r.get("residual_blocks") is not None else 10 ** 6,
                 -(r.get("seq_exact") or -1),
                 -(r.get("folded_exact") or -1),
                 -(r.get("positional_pct") or 0))

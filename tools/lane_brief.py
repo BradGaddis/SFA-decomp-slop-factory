@@ -124,9 +124,25 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         steps.append("untried compilers: " + ", ".join(dead["compilers_untried"][:4]))
     if not steps:
         steps.append("read the findings below; the unit may be exhausted")
+    best = info.get("best_measured_recipe") or {}
+    if best and not info.get("stale"):
+        # A body_measure row can carry empty compiler/flags while the body compiles at the
+        # recipe in `recipe` below; leaving them empty read as "no recipe" for a unit with a
+        # 3,086-word body at 84 seq (big6).
+        best = dict(best)
+        best.setdefault("compiler", recipe.get("compiler"))
+        best.setdefault("flags", recipe.get("flags"))
+        if not best.get("compiler"):
+            best["compiler"] = recipe.get("compiler")
+        if not best.get("flags"):
+            best["flags"] = recipe.get("flags")
+        best["compiler_source"] = "body_measure" if (info.get("best_measured_recipe") or {}).get(
+            "compiler") else "registered recipe default"
     return {
         "unit": full,
         "status": info.get("status"),
+        "wall_source": ("reuse_index (a recorded wall is a statement about an earlier "
+                        "toolchain; a body that compiles now makes it stale)"),
         "text_size": info.get("text_size"),
         "text_size_unit": "bytes",
         "wall": info.get("wall"),
@@ -134,10 +150,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "stored_post": stored_post,
         "stored_post_means": ("the chain the best stored measurement used; differs from "
                               "recipe.post when the unit has no registered recipe"),
-        "best_measured": (None if info.get("stale") else
-                          ({**(info.get("best_measured_recipe") or {}),
-                            "size_unit": "words"}
-                           if info.get("best_measured_recipe") else None)),
+        "best_measured": (None if info.get("stale") else (best or None)),
         "stale_best_measured": (info.get("best_measured_recipe")
                                 if info.get("stale") else None),
         "next_action": nxt,

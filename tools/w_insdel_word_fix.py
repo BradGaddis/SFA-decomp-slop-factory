@@ -430,7 +430,13 @@ def main(argv: list[str]) -> int:
                 print(f"w_insdel_word_fix: post-write verification failed: {why}",
                       file=sys.stderr)
                 return 1
-            print("w_insdel_word_fix: " + " and ".join(action) + "; .text equals retail")
+            # Say what was proved: this fixer proves the WORD COUNT (and often the text), but
+            # the chain that runs after it may still find word ORDER or colouring wrong, so a
+            # bare ".text equals retail" read as "the unit matches" (near3 saw this beside
+            # post_chain's after_ok:false).
+            print("w_insdel_word_fix: " + " and ".join(action)
+                  + "; .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to "
+                    "order/colour it - check post_chain's after_ok)")
             return 0
     print("w_insdel_word_fix: no plan reproduces retail", file=sys.stderr)
     if verbose and tried:
