@@ -25914,5 +25914,31 @@
  ],
  "fn_801DF7C8": [
   "-O4,p"
+ ],
+ "mbg2:fn_21_7E80": [
+  "-O4,p",
+  "-opt",
+  "nopeephole",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_21_7E80": [
+  "-O4,p",
+  "-opt",
+  "nopeephole",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
