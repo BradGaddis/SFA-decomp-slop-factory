@@ -493,6 +493,18 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
     result["post_ok"] = out.get("post_ok")
     result["pct"] = out["score"].get("pct")
     result["reloc_equal"] = out["score"].get("reloc_equal")
+    # unit_score's consumers read size/seq_exact/folded_exact; unit_diff is used as a
+    # replacement for it and answered only text_pct/first_differences, so a caller that pulled
+    # `folded_exact` from the diff silently got nothing (lane29). Same numbers, one shape.
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        _m = _BR.metrics(Path(obj), Path(retail))
+        result["seq_exact"] = _m["seq_exact"]
+        result["folded_exact"] = _m["folded_exact"]
+        result["size"] = _m.get("size") or {}   # words, as unit_score reports them
+        result["size_equal"] = bool(_m.get("size_equal"))
+    except Exception:  # noqa: BLE001 - the diff is the product, the tuple is extra
+        pass
     # `installable` is the verdict, so it has to include the chain that was supposed to make
     # the object exact. A failed manifest post left `installable: true` beside a body the
     # post was meant to repair, which is a green light for the wrong object.

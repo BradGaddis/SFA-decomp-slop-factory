@@ -94,8 +94,15 @@ def check_flags(extra: list[str]) -> list[str]:
             for word in extra[i + 1].split(","):
                 sub, _, val = word.partition("=")
                 if sub not in OPT_SUBOPTIONS:
-                    problems.append(f"-opt {extra[i + 1]}: {sub!r} is not a Metrowerks option "
-                                    f"(the compiler prints 'Unknown option' and exits 0)")
+                    # Naming the neighbours is the difference between a typo and a guess:
+                    # lane29 tried "-opt noscheduling" and had no way to ask what the valid
+                    # spellings are (the answer is noschedule).
+                    near = sorted(x for x in OPT_SUBOPTIONS
+                                  if x.startswith(sub[:4]) or sub.startswith(x[:4]))
+                    problems.append(
+                        f"-opt {extra[i + 1]}: {sub!r} is not a Metrowerks option "
+                        f"(the compiler prints 'Unknown option' and exits 0)"
+                        + (f"; did you mean {', '.join(near[:4])}?" if near else ""))
                 elif sub == "level" and val and val not in OPT_LEVELS:
                     problems.append(f"-opt {extra[i + 1]}: level must be 0-4, not {val!r}")
     if problems:

@@ -631,7 +631,17 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                                  "broke": json.loads(c["broke_json"] or "[]"),
                                  "asm_blocks": asm["asm_blocks"]})
                     continue
-                out = prepare_candidate(f"{module}:{name}", path, comp, fl, "")
+                try:
+                    out = prepare_candidate(f"{module}:{name}", path, comp, fl, "")
+                except Exception as exc:  # noqa: BLE001 - one bad CELL, not a lost batch
+                    # An invalid flag set ("-opt noscheduling") raised out of
+                    # resolve_recipe and killed every other trial in the call (lane29 had to
+                    # probe flag sets one at a time). A rejected recipe is a row.
+                    rows.append({"label": label, "compiler": comp, "flags": fl,
+                                 "built": False,
+                                 "error": f"{type(exc).__name__}: {exc}"[-500:],
+                                 **asm})
+                    continue
                 if not out.get("built"):
                     rows.append({"label": label, "compiler": out.get("compiler"),
                                  "flags": out.get("flags"), "built": False,
