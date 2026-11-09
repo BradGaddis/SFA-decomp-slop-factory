@@ -4389,5 +4389,7 @@
  "main:fn_8018AA20": "GC/2.6",
  "fn_8018AA20": "GC/2.6",
  "main:fn_801ACD20": "GC/2.6",
- "fn_801ACD20": "GC/2.6"
+ "fn_801ACD20": "GC/2.6",
+ "main:fn_801BCFC8": "GC/2.6",
+ "fn_801BCFC8": "GC/2.6"
 }

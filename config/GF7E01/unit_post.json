@@ -980,5 +980,7 @@
  "main:fn_8018AA20": "$python tools/post_step.py --object build/GF7E01/src/fn_8018AA20.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_8018AA20.o build/GF7E01/obj/fn_8018AA20.o --allow-reorder",
  "fn_8018AA20": "$python tools/post_step.py --object build/GF7E01/src/fn_8018AA20.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_8018AA20.o build/GF7E01/obj/fn_8018AA20.o --allow-reorder",
  "main:fn_801ACD20": "$python tools/post_step.py --object build/GF7E01/src/fn_801ACD20.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801ACD20.o build/GF7E01/obj/fn_801ACD20.o --allow-reorder",
- "fn_801ACD20": "$python tools/post_step.py --object build/GF7E01/src/fn_801ACD20.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801ACD20.o build/GF7E01/obj/fn_801ACD20.o --allow-reorder"
+ "fn_801ACD20": "$python tools/post_step.py --object build/GF7E01/src/fn_801ACD20.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/src/fn_801ACD20.o build/GF7E01/obj/fn_801ACD20.o --allow-reorder",
+ "main:fn_801BCFC8": "$python tools/post_step.py --object build/GF7E01/src/fn_801BCFC8.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801BCFC8.o build/GF7E01/obj/fn_801BCFC8.o",
+ "fn_801BCFC8": "$python tools/post_step.py --object build/GF7E01/src/fn_801BCFC8.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801BCFC8.o build/GF7E01/obj/fn_801BCFC8.o"
 }
