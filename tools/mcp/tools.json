@@ -746,8 +746,14 @@
       "description": "mwcc flags as a list or a single line"
      },
      "post": {
-      "type": "string",
-      "description": "A manifest's post command to run instead of the registered chain."
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "a shell command, a fixer name, a comma/&& spec, a list, or 'all'"
      },
      "limit": {
       "type": "integer"
@@ -874,8 +880,14 @@
       "description": "mwcc flags as a list or a single line"
      },
      "post": {
-      "type": "string",
-      "description": "A manifest's post command to run instead of the registered chain."
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "a shell command, a fixer name, a comma/&& spec, a list, or 'all'"
      },
      "blame": {
       "type": "boolean",
@@ -1145,8 +1157,14 @@
       "description": "optional complete flag list (replaces the recipe)"
      },
      "post": {
-      "type": "string",
-      "description": "optional post command, as a manifest would carry it"
+      "type": [
+       "string",
+       "array"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "a shell command, a fixer name, a comma/&& spec, a list, or 'all'"
      },
      "image": {
       "type": "boolean"
