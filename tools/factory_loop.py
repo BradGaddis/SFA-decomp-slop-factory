@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Run the candidate factory in a loop, restarting whenever the database learned something new.
+
+WHY THIS EXISTS
+---------------
+The factory reads accumulated evidence (wall priors, measured fixer and strategy yield, atlas
+and prior-wave bodies). A single wave therefore only benefits from knowledge that existed when
+it started: a lane that closes a unit mid-wave, a new finding, a mined rule or a new fixer is
+invisible until someone restarts the run by hand. This supervisor does that automatically.
+
+WHAT COUNTS AS "NEW INFORMATION"
+--------------------------------
+A watermark over the tables the factory's decisions are made from:
+  * finding_unit     - a lane recorded a wall / recipe / dead end
+  * body_measure     - a body was measured with a new tuple
+  * permute_strategy - a rule was mined/registered
+  * wall_atlas_unit  - the atlas learned a best body
+  * fixer registry   - a new named fixer (tools/mcp/handlers/protofast.py FIXERS)
+plus the count of candidate rows (a wave's own output, so a wave that produced rows counts as
+progress and immediately earns another pass).
+
+Each pass:
+  1. take the watermark;
+  2. run `candidate_factory --wave <prefix>_<stamp> --limit 0 ... --land` (its own freshness
+     window skips units it searched recently, so a pass continues the frontier);
+  3. if the watermark moved since step 1, run again at once; otherwise sleep `--interval`
+     seconds and re-check (a lane finding or a new rule wakes it).
+
+USAGE
+    python3 tools/factory_loop.py --prefix auto --workers 6 --budget-seconds 60
+    python3 tools/factory_loop.py --once          # one pass, then exit
+    python3 tools/factory_loop.py --status        # watermark + last pass, no run
+
+The loop holds `build/scratch/queue/factory.loop.lock` so two supervisors cannot run at once.
+It never installs directly: each pass lands through `land_manifest` at the end of its wave.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "scratch" / "data" / "project.db"
+PY = sys.executable
+LOCK = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
+STATE = ROOT / "scratch" / "data" / "factory_loop.json"
+
+
+def _con() -> sqlite3.Connection:
+    con = sqlite3.connect(DB, timeout=120)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=120000")
+    return con
+
+
+def watermark() -> dict:
+    """Everything whose change means the next pass could make a different decision."""
+    out: dict = {}
+    con = _con()
+    try:
+        for name, sql in (
+                ("findings", "SELECT COUNT(*) FROM finding_unit"),
+                ("findings_ts", "SELECT COALESCE(MAX(ts),0) FROM finding_unit"),
+                ("measures", "SELECT COUNT(*) FROM body_measure"),
+                ("strategies", "SELECT COUNT(*) FROM permute_strategy"),
+                ("atlas", "SELECT COUNT(*) FROM wall_atlas_unit"),
+                ("candidates", "SELECT COUNT(*) FROM candidate"),
+                ("waves", "SELECT COUNT(*) FROM candidate_wave")):
+            try:
+                out[name] = con.execute(sql).fetchone()[0]
+            except sqlite3.Error:
+                out[name] = 0
+    finally:
+        con.close()
+    try:
+        sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        from handlers import protofast as PF  # noqa: PLC0415
+        out["fixers"] = len(PF.FIXERS)
+    except Exception:  # noqa: BLE001
+        out["fixers"] = 0
+    return out
+
+
+def _lock() -> bool:
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    if LOCK.is_file():
+        try:
+            pid = int(LOCK.read_text().strip() or 0)
+        except (OSError, ValueError):
+            pid = 0
+        if pid and Path(f"/proc/{pid}").exists():
+            return False
+        LOCK.unlink(missing_ok=True)
+    LOCK.write_text(str(os.getpid()))
+    return True
+
+
+def _unlock() -> None:
+    try:
+        if LOCK.is_file() and LOCK.read_text().strip() == str(os.getpid()):
+            LOCK.unlink()
+    except OSError:
+        pass
+
+
+def one_pass(a, index: int) -> dict:
+    stamp = time.strftime("%H%M%S")
+    wave = f"{a.prefix}_{stamp}"
+    started = time.time()
+    before = watermark()
+    cmd = [PY, "tools/candidate_factory.py", "--wave", wave, "--limit", str(a.limit),
+           "--workers", str(a.workers), "--budget-seconds", str(a.budget_seconds),
+           "--rounds", str(a.rounds), "--order", a.order]
+    if a.land:
+        cmd.append("--land")
+    proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+    after = watermark()
+    changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
+    con = _con()
+    try:
+        n, exact = con.execute(
+            "SELECT COUNT(*), COALESCE(SUM(installable),0) FROM candidate WHERE wave=?",
+            (wave,)).fetchone()
+    finally:
+        con.close()
+    row = {"pass": index, "wave": wave, "rc": proc.returncode,
+           "seconds": round(time.time() - started, 1), "units": int(n or 0),
+           "installable": int(exact or 0), "changed": changed,
+           "log_tail": (proc.stdout or "")[-400:] + (proc.stderr or "")[-200:]}
+    try:
+        STATE.write_text(json.dumps({"last": row, "watermark": after}, indent=1) + "\n")
+    except OSError:
+        pass
+    return row
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--prefix", default="auto")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--budget-seconds", type=float, default=60.0)
+    ap.add_argument("--rounds", type=str, default="1")
+    ap.add_argument("--order", default="size-asc",
+                    choices=["size-asc", "size-desc", "value", "sample"])
+    ap.add_argument("--interval", type=float, default=120.0)
+    ap.add_argument("--land", action="store_true", default=True)
+    ap.add_argument("--no-land", dest="land", action="store_false")
+    ap.add_argument("--once", action="store_true")
+    ap.add_argument("--status", action="store_true")
+    ap.add_argument("--max-passes", type=int, default=0)
+    a = ap.parse_args(argv)
+
+    if a.status:
+        wm = watermark()
+        last = None
+        try:
+            last = json.loads(STATE.read_text()).get("last")
+        except (OSError, ValueError):
+            pass
+        print(json.dumps({"watermark": wm, "last_pass": last}, indent=1))
+        return 0
+
+    if not _lock():
+        print(json.dumps({"error": "another factory supervisor holds the lock",
+                          "lock": str(LOCK)}, indent=1))
+        return 1
+    try:
+        index = 0
+        while True:
+            index += 1
+            row = one_pass(a, index)
+            print(json.dumps(row, indent=1), flush=True)
+            if a.once or (a.max_passes and index >= a.max_passes):
+                return 0
+            if row["changed"]:
+                continue          # the database moved: another pass is worth it at once
+            # Nothing new yet; wake as soon as a lane writes a finding, a rule or a measure.
+            baseline = watermark()
+            slept = 0.0
+            while slept < a.interval:
+                time.sleep(min(10.0, a.interval - slept))
+                slept += 10.0
+                if watermark() != baseline:
+                    break
+            if watermark() == baseline:
+                # Still nothing: one more pass is still useful (the frontier moves), but only
+                # at the requested interval rather than in a tight loop.
+                continue
+    finally:
+        _unlock()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
