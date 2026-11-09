@@ -1072,11 +1072,14 @@
      },
      "image": {
       "type": "boolean"
+     },
+     "src": {
+      "type": "string",
+      "description": "Alias for source (sibling tools use src)."
      }
     },
     "required": [
-     "unit",
-     "source"
+     "unit"
     ]
    }
   },

@@ -60,6 +60,15 @@ def _ranked_bodies(unit: str) -> list[dict]:
     except Exception:  # noqa: BLE001
         MEMO = None
     rows = cand_store.get(unit, min_pct=0.0)
+    # `cand_store` can hold the same body under two sha1 values with identical recipe/pct
+    # (re-saved). Dedupe by sha1 and keep the newest so a lane is not shown duplicates and
+    # asked to choose between identical rows.
+    newest: dict[str, dict] = {}
+    for row in rows:
+        prev = newest.get(row["sha1"])
+        if prev is None or (row.get("ts") or 0) > (prev.get("ts") or 0):
+            newest[row["sha1"]] = row
+    rows = list(newest.values())
 
     def key(r):
         m = (MEMO.best_for(unit, r["sha1"]) if MEMO else None) or {}
@@ -128,7 +137,8 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
     for row in rows[:max(1, bodies)]:
         path = _materialise(full, row, out)
         kits.append({"src": path, "sha1": row["sha1"], "pct": row.get("pct"),
-                     "compiler": row.get("compiler"), "flags": row.get("flags")})
+                     "compiler": row.get("compiler"), "flags": row.get("flags"),
+                     "ts": row.get("ts")})
     kit = {"unit": full, "status": (resolved["row"] or {}).get("status"),
            "text_size": (resolved["row"] or {}).get("text_size"),
            "recipe": {"compiler": compiler, "flags": flags, "post": post},

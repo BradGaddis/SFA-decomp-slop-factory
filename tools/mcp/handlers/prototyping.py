@@ -775,7 +775,10 @@ def body_skeleton(unit: str, include_asm: bool = False) -> dict:
     skel = {
         "unit": f"{module}:{name}", "frame_size": f"0x{frame:02X}" if frame else "0 (leaf)",
         "slot_map": kind_notes,
-        "prologue_moves": fmap.get("reg_moves", [])[:12],
+        # These are `mr` copies anywhere in the body, not only the prologue: an `mr r8,r28`
+        # at .text+0xBC was reported as a prologue home and misled a lane.
+        "register_moves": fmap.get("reg_moves", [])[:12],
+        "prologue_moves": [],
         "save_windows": fmap.get("save_windows", []),
         "calls": calls,
         "symbol_externs": symbols,

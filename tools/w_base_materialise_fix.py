@@ -759,8 +759,20 @@ def main(argv: list[str]) -> int:
     old2new[len(cw)] = len(new)
     first_new[len(cw)] = len(new)
     if len(new) != len(rw):
+        # Say what the count difference also implies. A one-word gap can be the coalesced
+        # `mr` (w_mr_copy_insert owns it) and a wider gap is often the callee-saved window:
+        # retail's 4-register `_savegpr_28` prologue cannot be reached from a 2-register body,
+        # and no count edit fixes that. Naming the class stops the next lane re-running the
+        # count loop.
+        extra = ""
+        cmr = sum(1 for w in cw if (w >> 26) == 31 and ((w >> 1) & 0x3FF) == 444)
+        rmr = sum(1 for w in rw if (w >> 26) == 31 and ((w >> 1) & 0x3FF) == 444)
+        if len(rw) - len(new) == 1 and rmr == cmr + 1:
+            extra = (" - exactly one coalesced `mr` is missing: run w_mr_copy_insert.py first")
         print(f"w_base_materialise_fix: after the edits the body has {len(new)} words; "
-              f"retail has {len(rw)}", file=sys.stderr)
+              f"retail has {len(rw)}{extra}. If the difference is not one word, compare the "
+              f"callee-saved window and frame (`unit_frame`): a prologue form difference is a "
+              f"source-shape blocker, not a count edit.", file=sys.stderr)
         return 1
 
     for i, w in enumerate(cw):

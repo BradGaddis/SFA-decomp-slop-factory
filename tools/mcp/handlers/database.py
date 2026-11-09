@@ -7,7 +7,10 @@ import sqlite3
 
 import db
 
-READ_ONLY = re.compile(r"^\s*(select|with)\b", re.IGNORECASE)
+READ_ONLY = re.compile(
+    r"^\s*(select|with|explain\s+select|pragma\s+(table_info|table_list|index_list|"
+    r"index_info|foreign_key_list|database_list|compile_options)\s*\()",
+    re.IGNORECASE)
 FORBIDDEN = re.compile(
     r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|vacuum|pragma)\b",
     re.IGNORECASE,
@@ -55,11 +58,19 @@ def db_query(sql: str, limit: int = 200) -> dict:
     """Run one SELECT/WITH statement. Writes are refused, not attempted."""
     statement = sql.strip().rstrip(";")
     if not READ_ONLY.match(statement):
-        raise ValueError("read-only tool: the statement must start with SELECT or WITH")
+        # Schema introspection is a read. `PRAGMA table_info(x)` was refused, so a lane
+        # could not discover a table's columns without shell access. Only the introspection
+        # pragmas are allowed; anything that sets a pragma is still refused.
+        raise ValueError("read-only tool: the statement must start with SELECT, WITH, or an "
+                         "introspection PRAGMA (table_info/table_list/index_list/index_info/"
+                         "foreign_key_list/database_list/compile_options)")
     # The scalar function replace(x, a, b) is a read. The statement has already been required
     # to start with SELECT/WITH, so a `replace` followed by `(` cannot be a write statement;
     # blanking it before the keyword scan is what lets a normal analysis query through.
     scanned = re.sub(r"\breplace\s*\(", " ", _without_literals(statement), flags=re.IGNORECASE)
+    # The leading introspection PRAGMA is the read; drop it before the keyword scan, which
+    # refuses the word "pragma" outright.
+    scanned = re.sub(r"^\s*pragma\s+\w+", " ", scanned, flags=re.IGNORECASE)
     if FORBIDDEN.search(scanned):
         raise ValueError("read-only tool: write/DDL keywords are not allowed")
     if limit < 1 or limit > 5000:

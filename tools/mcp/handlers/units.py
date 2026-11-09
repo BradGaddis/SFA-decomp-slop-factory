@@ -268,7 +268,26 @@ def unit_build_flags(unit: str) -> dict:
                         sibling = {"flags": list(best), "used_by": picks[best]}
                 except Exception:  # noqa: BLE001 - the suggestion is optional
                     sibling = None
+            observed = None
+            try:
+                import sqlite3 as _sq  # noqa: PLC0415
+                _c = _sq.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+                _row = _c.execute(
+                    "SELECT compiler, flags, seq_exact FROM body_measure WHERE unit=? "
+                    "ORDER BY size_equal DESC, seq_exact DESC LIMIT 1",
+                    (f"{module}:{name}",)).fetchone()
+                _c.close()
+                if _row:
+                    observed = {"compiler": _row[0], "flags": (_row[1] or "").split(),
+                                "seq_exact": _row[2]}
+            except Exception:  # noqa: BLE001
+                observed = None
+            mismatch = bool(observed and observed.get("compiler")
+                            and observed.get("flags") and
+                            (observed["compiler"] != comp or observed["flags"] != list(fl)))
             return {"unit": name, "module": module, "found": False, "installed": False,
+                    "observed_recipe": observed,
+                    "recipe_disagreement": mismatch,
                     "reason": ("no compile rule yet (unit not installed); the registered "
                                "recipe is a PLACEHOLDER (-opt off) and cannot match"
                                if placeholder else
@@ -500,9 +519,9 @@ def dead_code(unit: str) -> dict:
     return result
 
 
-def unit_sections(unit: str, source: str, compiler: str | None = None,
+def unit_sections(unit: str, source: str | None = None, compiler: str | None = None,
                   flags: list[str] | None = None, post: str = "",
-                  image: bool = False) -> dict:
+                  image: bool = False, src: str | None = None) -> dict:
     """The acceptance check: does the candidate match its split object in EVERY section?
 
     `unit_score` compares .text and relocations and says nothing about the other allocatable
@@ -511,6 +530,11 @@ def unit_sections(unit: str, source: str, compiler: str | None = None,
     check that predicts the gate, so a wave should run it before every submit.
     """
     import tempfile  # noqa: PLC0415
+    # Sibling tools take `src`; unit_sections took `source` and cost a round trip every time
+    # a lane copied a call across. Accept both, prefer the explicit one.
+    source = source or src
+    if not source:
+        raise ValueError("unit_sections: pass source (or src)")
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     import handlers.lanes as _L  # noqa: PLC0415
     resolved = paths.resolve_unit(unit)

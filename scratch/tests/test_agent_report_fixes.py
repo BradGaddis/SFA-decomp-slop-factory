@@ -350,3 +350,43 @@ def check_unit_build_flags_flags_a_placeholder_recipe():
     assert out.get("placeholder_recipe") is True, out
     assert out.get("would_use") is None, out
     assert out.get("sibling_recipe"), out
+
+
+def check_db_query_allows_schema_introspection_only():
+    import handlers.database as DB
+
+    out = DB.db_query("PRAGMA table_info(attempt)", limit=5)
+    assert out["columns"], out
+    assert any(r["name"] == "unit" for r in out["rows"]), out
+    try:
+        DB.db_query("PRAGMA journal_mode=WAL")
+    except ValueError:
+        return
+    raise AssertionError("a write-capable PRAGMA was accepted")
+
+
+def check_unit_sections_accepts_the_src_alias():
+    import handlers.units as U
+
+    try:
+        U.unit_sections("main:fn_80169B54")
+    except ValueError as exc:
+        assert "source" in str(exc) and "src" in str(exc), exc
+        return
+    raise AssertionError("unit_sections accepted a call with no source")
+
+
+def check_close_kit_bodies_are_unique_by_sha():
+    import handlers.kit as K
+
+    rows = K._ranked_bodies("mbg1:fn_20_8340")
+    shas = [r["sha1"] for r in rows]
+    assert len(shas) == len(set(shas)), shas
+
+
+def check_body_skeleton_calls_register_moves_not_prologue_moves():
+    import handlers.prototyping as PT
+
+    out = PT.body_skeleton("mbg1:fn_20_8340")
+    assert "register_moves" in out, list(out)
+    assert out["prologue_moves"] == [], out["prologue_moves"]

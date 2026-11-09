@@ -577,6 +577,12 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "mr_copy_insert": "insert the ONE `mr` retail keeps and MWCC's copy propagation deletes: "
+                      "requires retail to carry exactly one more `mr` than the candidate, an "
+                      "unambiguous insertion gap from a shape alignment, rebases crossed "
+                      "branches and every relocation/symbol offset, and refuses otherwise "
+                      "(the coalesced-copy family that base_mat cannot express because it "
+                      "skips K=0 and needs the word count to reach retail's first)",
     "extab_len": "repair the `.extabindex` function-length word(s) after a size-changing fixer: "
                  "the compiler wrote them from the body it emitted, and every fixer that edits "
                  ".text updates sizes, offsets, relocations and .text symbol value/size but not "
@@ -758,6 +764,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "jumptable_sym": ("jumptable_sym.py", "cr"),
     "local_sym_alias": ("local_sym_alias.py", "cr"),
     "reg_split": ("w_reg_split_alias.py", "cr"),
+    "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
 }
 
@@ -774,7 +781,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "data_split", "pool_sym",
                    "jumptable_sym",
                    "slot_perm", "local_sym_alias", "stack_subobj", "addr_form_pre",
-                   "base_mat", "addr_fold_pre",
+                   "mr_copy_insert", "base_mat", "addr_fold_pre",
                    "del_dup_const_pre", "reg_split", "extab_len"]
 
 
