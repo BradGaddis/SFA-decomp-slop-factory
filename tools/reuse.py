@@ -877,10 +877,53 @@ def demand(limit: int = 30) -> dict:
                             "files": (r["files"] or "")[:200]})
         except sqlite3.OperationalError:
             dup = []
+        # The replacement queue for the standing dispatch policy: one call answers "what
+        # should the next lane take", excluding units another lane already holds.
+        held = {r[0] for r in con.execute("SELECT unit FROM lane_claim")}
+        try:
+            import unit_sections as _US  # noqa: PLC0415
+            held |= set(_US.KNOWN_BUILD_BREAKING)      # cannot install whatever the body says
+        except Exception:  # noqa: BLE001
+            pass
+        # A "potentially exhausted" finding means a lane already hit the wall without a new
+        # lever; the standing policy forbids re-dispatching it blind.
+        for (u,) in con.execute("SELECT DISTINCT module || ':' || unit FROM finding_unit "
+                                "WHERE claim LIKE '%otentially exhausted%'"):
+            held.add(u)
+        rank = {
+            "fixer chain (size equal, multiset equal)": 0,
+            "diff_report: residual classes on the size-equal body": 1,
+            "finish the stored body (size differs)": 3,
+            "hand-finish a stored candidate source (never measured)": 4,
+            "cold lift (sibling windows exist)": 5,
+            "cold lift": 6,
+        }
+        next_units = []
+        for row in con.execute(
+                "SELECT unit, module, status, text_size, seq_exact, size_equal, "
+                "next_action, twin_partner, sib_redundant FROM reuse_index "
+                "WHERE status != 'matched' ORDER BY text_size DESC"):
+            if row["unit"] in held:
+                continue
+            action = row["next_action"] or ""
+            if action.startswith("asm transcription"):
+                bucket = 7
+            elif row["twin_partner"]:
+                bucket = 2
+            else:
+                bucket = rank.get(action, 6)
+            if row["status"] == "needs-tu":
+                bucket += 10     # reconstructable, but cannot install until the TU is joined
+            next_units.append({"unit": row["unit"], "bucket": bucket,
+                               "text_size": row["text_size"],
+                               "seq_exact": row["seq_exact"],
+                               "action": action, "twin_partner": row["twin_partner"]})
+        next_units.sort(key=lambda r: (r["bucket"], -(r["seq_exact"] or -1),
+                                       -r["text_size"]))
         total_tools = con.execute("SELECT COUNT(*) FROM tool").fetchone()[0]
         files = len(list((ROOT / "tools").glob("*.py")))
         return {"walls": walls, "duplicate_tool_groups": dup,
-                "duplicate_group_count": len(dup),
+                "duplicate_group_count": len(dup), "next_units": next_units[:20],
                 "tool_rows": total_tools, "tool_files": files}
     finally:
         con.close()

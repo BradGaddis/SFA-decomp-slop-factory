@@ -279,3 +279,23 @@ def check_manifest_info_does_not_report_a_bare_manifest_as_dirty():
     assert out["manifest"], out
     assert out["clean_rows"] == out["rows"] >= 2, out
     assert out.get("clean_note"), out
+
+
+def check_demand_replacement_queue_is_dispatchable():
+    import sqlite3
+
+    import reuse
+
+    out = reuse.demand()
+    queue = out.get("next_units") or []
+    assert queue, "the dispatch queue is empty"
+    units = [r["unit"] for r in queue]
+    assert "main:auto_03_801ED3EC_text" not in units, "a build-breaking unit is dispatchable"
+    buckets = [r["bucket"] for r in queue]
+    assert buckets == sorted(buckets), buckets
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=60)
+    try:
+        held = {r[0] for r in con.execute("SELECT unit FROM lane_claim")}
+    finally:
+        con.close()
+    assert not (set(units) & held), set(units) & held
