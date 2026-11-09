@@ -339,15 +339,17 @@ def _prune_stale_lane_dirs(max_age_s: int = 600) -> int:
     import time
     removed = 0
     try:
-        tmp = Path(tempfile.gettempdir())
-        for d in tmp.glob("lane-*"):
-            try:
-                if not d.is_dir() or time.time() - d.stat().st_mtime < max_age_s:
+        # prune both the in-tree probe dirs and any older /tmp ones
+        roots = [paths.ROOT / "scratch" / "tmp", Path(tempfile.gettempdir())]
+        for tmp in roots:
+            for d in tmp.glob("lane-*"):
+                try:
+                    if not d.is_dir() or time.time() - d.stat().st_mtime < max_age_s:
+                        continue
+                    shutil.rmtree(d, ignore_errors=True)
+                    removed += 1
+                except OSError:
                     continue
-                shutil.rmtree(d, ignore_errors=True)
-                removed += 1
-            except OSError:
-                continue
     except OSError:
         pass
     return removed
@@ -614,7 +616,12 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # here - but the directories from earlier runs can, and pruning them at entry keeps the
     # tree from growing without bound.
     _prune_stale_lane_dirs()
-    obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
+    # Under scratch/tmp, not /tmp: the object is the artefact a lane disassembles next, and
+    # dtk_run (like every project reader) only accepts paths inside the tree or an exchange
+    # directory. A /tmp/lane-* path was unreadable, so probe_body's own output was unreachable.
+    _scratch_tmp = paths.ROOT / "scratch" / "tmp"
+    _scratch_tmp.mkdir(parents=True, exist_ok=True)
+    obj = Path(tempfile.mkdtemp(prefix="lane-", dir=_scratch_tmp)) / f"{name}.o"
     if cache_hit is not None:
         try:
             import object_cache as _OC2  # noqa: PLC0415

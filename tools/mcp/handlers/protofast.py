@@ -233,6 +233,11 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         # the same entry; always report the path this call used, and say when the entry
         # predates the seq metrics.
         hit["src"] = str(path)
+        # A lane needs the object it was scored on (disassembly, dtk_run, diffing). The cache
+        # kept it as `_obj` but stripped it from the public row, so the only way to reach the
+        # artefact was a private DB read.
+        if cached.get("_obj"):
+            hit["obj"] = cached["_obj"]
         if "seq_exact" not in hit:
             hit["cached_legacy"] = True
         if diagnose > 0 and hit.get("built"):
@@ -289,6 +294,7 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         "score_ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
                     and not (cpp.get("missing_exports") or []),
         "post_ok": out.get("post_ok"),
+        "obj": str(obj), "retail_obj": str(retail),
     }
     _memo_record(unit, body, comp, fl, po or "", obj, retail)
     _cache_put(unit, key, {k2: row[k2] for k2 in row
@@ -1056,6 +1062,9 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                     # The failure line is at the END; the head slice above is for reading the
                     # chain from its start.
                     "post_log_tail": (after.get("post_log") or "")[-600:],
+                    # The object the chain produced, so a lane can disassemble it instead of
+                    # racing other lanes for `ls -dt build/scratch/postchain-*`.
+                    "obj": after.get("obj"), "retail_obj": after.get("retail"),
                     "steps": []}
     try:
         result["steps"] = _post_steps(module, name, src, compiler, flags, command)

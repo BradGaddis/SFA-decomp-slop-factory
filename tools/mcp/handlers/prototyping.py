@@ -737,7 +737,11 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
             row.update({k: delta.get(k) for k in ("fixed", "broke", "promoted")})
         except Exception as exc:  # noqa: BLE001 - a ledger write must not fail the trial
             row["ledger_error"] = str(exc)[:200]
-    flat.sort(key=lambda r: (not r.get("installable"), -(r.get("pct") or 0)))
+    # Deterministic tiebreak: rows that tie on the verdict must not shuffle between calls
+    # (a lane could not identify which compiler produced the winning row).
+    flat.sort(key=lambda r: (not r.get("installable"), -(r.get("pct") or 0),
+                             str(r.get("label") or ""), str(r.get("compiler") or ""),
+                             " ".join(r.get("flags") or [])))
     return {"unit": f"{module}:{name}", "variants": len(vp), "trials": len(flat),
             "base_label": base_label,
             "results": flat}
@@ -1199,7 +1203,7 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
                 budget=diagnose, skip=())
     diffs_here = [r["off"] for r in rows if not r["same"]]
     return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
-            "offset_unit": "bytes (offset is divided by 4; a word index is offset*4)",
+            "offset_unit": "bytes; pass word_index * 4 (the value is divided by 4 internally)",
             "requested_offset": str(offset),
             "first_row_off": rows[0]["off"] if rows else "",
             "differences_in_window": diffs_here,

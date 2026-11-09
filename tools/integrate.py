@@ -181,27 +181,68 @@ def submit(path: Path, wave: str, lane: str | None = None,
     # already - and each copy costs a preflight measurement plus a line in every later audit. A
     # *different* source for the same unit is kept, because newest-wins is how a repair supersedes
     # an earlier attempt.
-    seen: set[tuple[str, str]] = set()
-    for old in PENDING.glob("*.json"):
-        try:
-            for e in json.loads(old.read_text()):
-                unit = e.get("unit", "")
-                key = unit if ":" in unit else f"{e.get('module', 'main')}:{unit}"
-                if e.get("src"):
-                    seen.add((key, Path(e["src"]).name))
-        except (OSError, ValueError):
-            continue
-    unique = []
-    for e in entries:
+    def _rec_key(e: dict) -> tuple:
+        # Key on the UNIT, not on the pinned source copy: every submission copies its body to
+        # PENDING/src/<digest>-<name>, so the filename always differs and a stale entry for the
+        # same unit could never be superseded. The queue holds at most one entry per unit.
         unit = e.get("unit", "")
         key = unit if ":" in unit else f"{e.get('module', 'main')}:{unit}"
-        if (key, Path(e["src"]).name) in seen:
+        return (key,)
+
+    def _recipe(e: dict) -> tuple:
+        return (e.get("post") or "", e.get("compiler") or "",
+                tuple(e.get("flags") or []))
+
+    # An entry is a duplicate only when it is the SAME RECIPE too. A resubmission that fixes a
+    # broken post was previously dropped as "already queued" because the source bytes matched,
+    # so the stale entry (post="reg_split", a shell command that does not exist) kept failing
+    # while the corrected manifest never reached the queue. Newest wins for the same unit.
+    seen: dict[tuple, tuple] = {}
+    for old in PENDING.glob("*.json"):
+        try:
+            data = json.loads(old.read_text())
+        except (OSError, ValueError):
             continue
+        for e in data:
+            k = _rec_key(e)
+            if k[0]:
+                seen[k] = _recipe(e)
+    unique = []
+    replaced = 0
+    drop_from: dict[Path, set[tuple]] = {}
+    for e in entries:
+        k = _rec_key(e)
+        recipes = {rk: rv for rk, rv in ((kk, vv) for kk, vv in seen.items() if kk[0] == k[0])}
+        if k in seen and seen[k] == _recipe(e):
+            continue
+        if recipes:
+            # same unit queued with a different recipe: the new one supersedes it
+            replaced += 1
+            for old in PENDING.glob("*.json"):
+                try:
+                    data = json.loads(old.read_text())
+                except (OSError, ValueError):
+                    continue
+                hit = [x for x in data if _rec_key(x)[0] == k[0]]
+                if hit:
+                    drop_from.setdefault(old, set()).update(_rec_key(x) for x in hit)
         unique.append(e)
     duplicates = len(entries) - len(unique)
     entries = unique
+    # Rewrite the files that held superseded entries, then delete any that became empty.
+    for old, keys in drop_from.items():
+        try:
+            data = json.loads(old.read_text())
+        except (OSError, ValueError):
+            continue
+        rest = [x for x in data if _rec_key(x) not in keys]
+        if rest:
+            old.write_text(json.dumps(rest, indent=1) + "\n")
+        else:
+            old.unlink(missing_ok=True)
     if not entries:
-        return {"queued": None, "units": 0, "already_queued": duplicates}
+        return {"queued": None, "units": 0, "already_queued": duplicates,
+                "replaced": replaced}
     PENDING.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = f"{stamp}-{wave or path.stem}.json"
@@ -214,7 +255,7 @@ def submit(path: Path, wave: str, lane: str | None = None,
                  (time.time(), wave, str(path), len(entries), 0, "submitted", name))
     conn.commit()
     return {"queued": str(PENDING / name), "units": len(entries),
-            "already_queued": duplicates}
+            "already_queued": duplicates, "replaced": replaced}
 
 
 def pending() -> list[Path]:

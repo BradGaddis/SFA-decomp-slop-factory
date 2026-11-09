@@ -1754,3 +1754,42 @@ def check_land_expands_a_bare_fixer_before_the_queue():
     # A full command is passed through untouched.
     cmd = "$python tools/w_reg_split_alias.py a.o b.o"
     assert RR.expand_fixer(cmd, "main:fn_801E95B0") == cmd
+
+
+def check_submit_supersedes_a_stale_entry_for_the_same_unit():
+    """A resubmission with a FIXED post was dropped as "already queued" because the bytes matched.
+
+    The stale entry (`post: "reg_split"`, a shell command that does not exist) therefore kept
+    failing every drain while the corrected manifest never reached the queue: mid1's three
+    exact units were rejected three times.
+    """
+    import json
+    import shutil
+
+    import integrate as IG
+
+    tmp = ROOT / "scratch" / "tmp" / "tests" / "submit_supersede"
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "src").mkdir(parents=True)
+    src = tmp / "body.c"
+    src.write_text("int fn_X(void){return 0;}\n")
+    pending = tmp / "pending"
+    pending.mkdir(parents=True, exist_ok=True)
+    stale = pending / "stale.json"
+    stale.write_text(json.dumps([{"unit": "main:__test_submit_supersede", "src": str(src),
+                                  "compiler": "GC/2.6", "flags": ["-O4,p"],
+                                  "post": "reg_split"}]))
+    fresh = tmp / "fresh.json"
+    fresh.write_text(json.dumps([{"unit": "main:__test_submit_supersede", "src": str(src),
+                                  "compiler": "GC/2.6", "flags": ["-O4,p"],
+                                  "post": "$python tools/w_reg_split_alias.py a.o b.o"}]))
+    real = IG.PENDING
+    IG.PENDING = pending
+    try:
+        out = IG.submit(fresh, "test_supersede")
+        assert out.get("replaced") == 1, out
+        queued = [json.loads(p.read_text())[0] for p in IG.PENDING.glob("*.json")]
+        assert len(queued) == 1, queued
+        assert "w_reg_split_alias" in queued[0]["post"], queued[0]
+    finally:
+        IG.PENDING = real

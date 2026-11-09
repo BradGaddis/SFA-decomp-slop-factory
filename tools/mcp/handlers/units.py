@@ -719,8 +719,14 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
         except Exception as exc:  # noqa: BLE001
             image_safe = None
             verdict += f" | image proof failed to run: {exc}"
+    # `image=true` asks for the image proof, so its ABSENCE is not a pass: a red baseline or a
+    # crash left image_safe null while ok stayed true, and lane4 read that as evidence of a
+    # match (it had to gate on image_safe explicitly to be safe).
     ok = (bool(score.get("ok")) and post_ok and not missing
-          and (symtab_equal is not False) and (image_safe is not False))
+          and (symtab_equal is not False) and (image_safe is not False)
+          and (image_safe is True if image else True))
+    if image and image_safe is None:
+        verdict += " | image proof did not run (no image verdict): not installable until it does"
     if image and image_safe is False:
         verdict += (" | image proof failed: the object changes the built image "
                     "(the section verdict above is not the install verdict)")

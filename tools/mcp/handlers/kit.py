@@ -109,7 +109,11 @@ def _asm_info(text: str, unit: str) -> dict:
         ok = "*" in permitted or name in permitted
         blocks.append({"name": name, "line": line, "allowed": ok})
     return {"asm_block": bool(blocks), "blocks": blocks,
-            "allow_listed": all(b["allowed"] for b in blocks) if blocks else True}
+            # None (not True) when there is no block: "allow-listed" read as "asm is fine
+            # here" on units whose original was plainly C.
+            "allow_listed": (all(b["allowed"] for b in blocks) if blocks else None),
+            "allow_listed_means": ("the config permits these blocks; it is NOT proof the "
+                                   "original was assembly - faithful.py owns that judgement")}
 
 
 # ------------------------------------------------------------------ close_kit
@@ -266,9 +270,11 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
         # by three or four lanes each.
         return {"ok": False, "held": held, "without_finding": unnoted,
                 "error": ("refusing to finish: these held units have no finding: "
-                          + ", ".join(unnoted) + ". Write a klass+claim+evidence row for "
-                          "each, then call again (force=true only if a unit genuinely needs "
-                          "no note)."),
+                          + ", ".join(unnoted) + ". Pass findings=[{unit, klass, claim, "
+                          "evidence, confidence}] with one row per held unit (klass is the "
+                          "blocker class, claim the one-sentence result, evidence the measured "
+                          "tuple/command), then call again. force=true only if a unit genuinely "
+                          "needs no note."),
                 "manifest": _manifest_info(lane)}
     # A lane's manifest row that did NOT verify still carries the best body it produced. The
     # next lane used to reconstruct from a stale brief body because nothing stored it

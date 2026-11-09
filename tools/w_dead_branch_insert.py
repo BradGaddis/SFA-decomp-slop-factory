@@ -172,8 +172,13 @@ def main(argv: list[str]) -> int:
     raw = bytearray(obj)
     shift_word_offsets(raw, pts)
     obj = bytes(raw)
-    plan = ", ".join(f"insert 0x{j * 4:X} {rw[j]:08X} at 0x{p * 4:X}"
-                     for p, j in zip(pts, insert_idx))
+    # Report the offsets the inserts ACTUALLY land at: two inserts at one source point shift
+    # each other, so printing the same destination twice was misleading (the result was right).
+    landed, shift = [], 0
+    for p, j in sorted(zip(pts, insert_idx)):
+        landed.append(f"insert 0x{j * 4:X} {rw[j]:08X} at 0x{(p + shift) * 4:X}")
+        shift += 1
+    plan = ", ".join(landed)
     if gate:
         with tempfile.TemporaryDirectory(prefix="dead-branch-") as td:
             tmp = Path(td) / cand_path.name
