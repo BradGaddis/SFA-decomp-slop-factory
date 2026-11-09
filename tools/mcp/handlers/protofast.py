@@ -694,6 +694,10 @@ _FIXER_NOTES = {
                      "addi the fold leaves behind, rewrite the branch displacements the deletions "
                      "cross, and gate on `reg_split --cmp-zero-any-reg` reproducing retail's .text "
                      "and canonical .rela.text exactly; runs immediately before reg_split",
+    "addr_fold_adopt": "the addr_fold fold in w_addr_fold's adopt-retail-order mode: after "
+                       "proving register-masked multiset, branch keys and relocation pairing it "
+                       "takes retail's word order and rebases the relocations; use it when "
+                       "addr_fold_pre's reg_split gate rejects the residue",
     "ins_word": "insert ONE OR TWO words retail has and the candidate lacks (plus the folded "
                 "duplicate MWCC merged away), gated on the rest of the chain reproducing retail",
     "insdel_word": "insert one retail word and/or delete one candidate word in one pass, "
@@ -819,7 +823,7 @@ _CLASS_FIXERS = {
     "missing-word": ["ins_word", "insdel_word", "dup_const_split", "addr_unfold", "stack_subobj",
                      "base_mat", "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
-                   "addr_fold_pre", "addr_form_pre", "reg_split"],
+                   "addr_fold_pre", "addr_fold_adopt", "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
     "branch": ["branch_canon", "branch_split", "cond_return_split", "dup_const_split",
                "reg_split"],
@@ -922,6 +926,14 @@ FIXERS: dict[str, tuple[str, str]] = {
     "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
     "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
+    # Same fold, but in w_addr_fold's DEFAULT mode: it proves register-masked multiset,
+    # branch keys and relocation pairing, then ADOPTS retail's word order and rebases the
+    # relocations. `addr_fold_pre` hands the folded body to a reg_split gate, and on the
+    # mbg0:fn_19_7900 family that gate rejects the only residue (a 2-word move:
+    # `clrlwi.` crossing both `neg` and `stb`), so the pre-colour form refused while the
+    # default mode was exact (lane31). Without this name the whole class needed a
+    # hand-written post string.
+    "addr_fold_adopt": ("w_addr_fold.py", "cr"),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "insdel_word": ("w_insdel_word_fix.py", "cr"),
     "dup_const_split": ("w_dup_const_split_fix.py", "cr"),
@@ -991,7 +1003,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "data_split", "pool_sym",
                    "jumptable_sym",
                    "slot_perm", "stack_subobj", "reg_subobj", "base_split", "addr_form_pre",
-                   "mr_copy_insert", "base_mat", "addr_fold_pre",
+                   "mr_copy_insert", "base_mat", "addr_fold_pre", "addr_fold_adopt",
                    "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
                    # AFTER every size-changing fixer (extab_len can grow .extabindex).

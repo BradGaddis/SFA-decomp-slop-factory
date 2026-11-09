@@ -576,6 +576,11 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     base_res = _P._measure(f"{module}:{name}", base_path, comps[0], fsets[0]) if base_path else None
     base_words = (base_res or {}).get("words", {})
     texts = {}
+    # per-variant post chain (see _run_variant)
+    v_post = {}
+    for i, v in enumerate(variants):
+        if isinstance(v, dict) and v.get("post"):
+            v_post[(v.get("label") if isinstance(v, dict) else None) or f"v{i}"] = v["post"]
     for label, path in vp:
         if path:
             try:
@@ -602,12 +607,12 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         if path is None:
             return {"label": label, "built": False, "error": "source missing"}
         try:
-            return _run_variant(label, path)
+            return _run_variant(label, path, v_post.get(label, ""))
         except Exception as exc:  # noqa: BLE001 - a bad variant is a row, not a lost row
             return {"label": label, "built": False,
                     "error": f"{type(exc).__name__}: {exc}"[-500:]}
 
-    def _run_variant(label, path):
+    def _run_variant(label, path, post=""):
         asm = _asm_report(path, name)
         bad_asm = bool(asm["asm_blocks"]) and not asm["asm_allowed"]
         rows = []
@@ -632,7 +637,10 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                                  "asm_blocks": asm["asm_blocks"]})
                     continue
                 try:
-                    out = prepare_candidate(f"{module}:{name}", path, comp, fl, "")
+                    # A per-variant `post` was accepted by the schema and then DROPPED here -
+                    # the metrics and object were identical to the no-post trial with no
+                    # applied/refused report (lane31). The chain is part of the trial.
+                    out = prepare_candidate(f"{module}:{name}", path, comp, fl, post)
                 except Exception as exc:  # noqa: BLE001 - one bad CELL, not a lost batch
                     # An invalid flag set ("-opt noscheduling") raised out of
                     # resolve_recipe and killed every other trial in the call (lane29 had to

@@ -68,6 +68,8 @@ FIXER_SCRIPTS = {
     "w_lwz_addr_fix.py": "lwz_addr", "w_zero_copy_alias.py": "zero_copy",
     "w_del_word_fix.py": "del_word", "w_del_dup_const_fix.py": "del_dup_const",
     "w_addr_fold.py": "addr_fold_pre", "w_ins_word_fix.py": "ins_word",
+    # same script, adopt-retail-order mode; the priors select by fixer NAME
+    "w_addr_fold_adopt.py": "addr_fold_adopt",
     "w_insdel_word_fix.py": "insdel_word", "w_addr_unfold.py": "addr_unfold",
     "w_stack_subobj_fix.py": "stack_subobj", "w_addr_form_fix.py": "addr_form_pre",
     "w_base_materialise_fix.py": "base_mat", "w_base_split_fix.py": "base_split", "w_prologue_move_fix.py": "prologue_move",
@@ -96,7 +98,7 @@ WALL_FIXERS = {
                            "del_dup_const_pre", "mr_addi", "mr_copy_insert",
                            "slot_perm", "reg_split"],
     "folded-base": ["base_mat", "base_split", "addr_form_pre", "addr_fold_pre",
-                    "reg_subobj"],
+                    "addr_fold_adopt", "reg_subobj"],
     "fpr-homes": ["reg_split", "sched_swap", "addr_form_pre"],
     "empty-then-branch-layout": ["branch_split", "branch_canon", "cmp_zero",
                                  "cond_return_split"],
@@ -109,8 +111,8 @@ WALL_FIXERS = {
     "no-compiling-body": ["base_mat", "base_split", "prologue_move", "addr_unfold",
                           "stack_subobj", "insdel_word", "reg_subobj", "ins_word",
                           "data_split", "fuse_split"],
-    "form-other": ["addr_form_pre", "addr_fold_pre", "stack_subobj", "reg_subobj",
-                   "base_split", "stwbrx_expand"],
+    "form-other": ["addr_form_pre", "addr_fold_pre", "addr_fold_adopt", "stack_subobj",
+                   "reg_subobj", "base_split", "stwbrx_expand"],
     "asm-block": [],
 }
 

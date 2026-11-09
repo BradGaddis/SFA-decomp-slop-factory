@@ -625,7 +625,35 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     # a lane copied a call across. Accept both, prefer the explicit one.
     source = source or src
     if not source:
-        raise ValueError("unit_sections: pass source (or src)")
+        # A lane that wants "does the best body I already have reproduce retail?" had to
+        # materialise the path by hand every time (lane25, lane31). Use the best stored body,
+        # and say which one was used so the answer is attributable.
+        try:
+            import cand_store  # noqa: PLC0415
+            import tempfile  # noqa: PLC0415
+            resolved0 = paths.resolve_unit(unit)
+            full = f"{resolved0['module']}:{resolved0['unit']}"
+            for row in cand_store.get(full, min_pct=0.0, limit=1):
+                body = row.get("src") or ""
+                if not body:
+                    continue
+                if "\n" not in body and len(body) < 4096 and Path(body).is_file():
+                    source = body
+                else:
+                    # cand_store keeps the BODY TEXT, not a path (lane25/31 saw "source
+                    # missing" for a unit that had stored bodies).
+                    d = Path(tempfile.mkdtemp(prefix="sections-",
+                                              dir=paths.ROOT / "build" / "scratch"))
+                    suffix = ".cp" if row.get("suffix") == ".cp" else ".c"
+                    p = d / f"{resolved0['unit']}{suffix}"
+                    p.write_text(body)
+                    source = str(p)
+                break
+        except Exception:  # noqa: BLE001 - fall through to the error
+            pass
+    if not source:
+        raise ValueError("unit_sections: pass source (or src); no stored body is available "
+                         "for this unit")
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     import handlers.lanes as _L  # noqa: PLC0415
     resolved = paths.resolve_unit(unit)
