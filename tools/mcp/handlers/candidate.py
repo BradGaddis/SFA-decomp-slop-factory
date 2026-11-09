@@ -124,11 +124,16 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
         try:
             import recover_names as RN  # noqa: PLC0415
             ev = RN.unit_evidence(full)
-            if ev["names"] or ev["classes"]:
+            if ev["names"] or ev["classes"] or ev.get("strings"):
                 out["names"] = {
                     "symbols": [n["name"] for n in ev["names"]],
                     "classes": [c["class"] for c in ev["classes"]],
                     "methods": [m for c in ev["classes"] for m in c["methods"][:4]],
+                    "strings": [s["text"] for s in (ev.get("strings") or [])][:8],
+                    # Canonical symbol and the map's hand-written annotation for this
+                    # unit, from the complete store (symbol table).
+                    "unit_symbols": [r["name"] for r in (ev.get("symbols") or [])
+                                     if r["kind"] in ("function", "annotation")][:8],
                 }
         except Exception:  # noqa: BLE001 - names are advisory
             pass
