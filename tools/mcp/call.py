@@ -25,6 +25,10 @@ import registry  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
+    if not argv:
+        print("usage: python3 tools/mcp/call.py TOOL '{\"arg\": ...}'\n"
+              "       python3 tools/mcp/call.py --list   (tool names)", file=sys.stderr)
+        return 2
     if not argv or argv[0] in ("-l", "--list", "list"):
         for tool in registry.tools():
             kind = "job" if tool.get("job") else ""

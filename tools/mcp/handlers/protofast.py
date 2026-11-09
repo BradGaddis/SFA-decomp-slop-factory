@@ -453,6 +453,14 @@ def body_report(unit: str, src: str, compiler: str | None = None,
             out["recipe_warning"] = note
     if out.get("built"):
         out["offset_frame"] = ".text-relative word offset (first_structural.off)"
+        # A manifest post that did nothing is a frequent dead end; the log is the only way to
+        # see why (mid19 had no field at all).
+        out["post_used"] = out.get("post") or ""
+        out["post_log"] = (out.get("post_log") or "")[-1200:]
+        out["pct_means"] = ("`pct` is POSITIONAL; rank on seq_exact/folded_exact (a body at "
+                            "pct 5.05 can be 74.26 seq)")
+        if out.get("first_structural"):
+            out["first_structural"]["off_unit"] = ".text byte offset, hex"
         out["obj_note"] = ("`obj` is a TEMP compile. build/GF7E01/<module>/src/<unit>.o is "
                            "only refreshed by prepare_candidate/unit_sections/install, so do "
                            "not run a fixer by hand against the build-path object after this "
@@ -1043,18 +1051,24 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     # tail of the log sees that instead of the step that actually blocked the chain. Name the
     # first step whose own log reports a refusal/difference.
     blocking = None
-    for st in result.get("steps") or []:
+    for st in ([] if result.get("after_ok") else (result.get("steps") or [])):
         tail = (st.get("log_tail") or "")
+        # A skip line embeds the fixer's own refusal ("skipped (no change) - refused: ..."),
+        # so look for the refusal BEFORE discarding a "no change" line: otherwise the real
+        # reason was dropped and the generic "every fixer skipped" won (mid18).
+        informative = any(k in tail for k in ("refus", "differs", "no candidate", "not shorter",
+                                              "cannot", "no anchor", "budget", "is not a"))
+        if informative:
+            reason = tail.splitlines()[0] if tail else ""
+            if " - " in reason:
+                reason = reason.split(" - ", 1)[1]
+            blocking = {"fixer": st.get("fixer"), "reason": reason[:300]}
+            break
         if "no change" in tail or "applied but the object is unchanged" in tail:
             continue
-        if any(k in tail for k in ("refus", "differs", "no candidate", "not shorter",
-                                   "cannot", "no anchor", "budget", "is not a")):
-            blocking = {"fixer": st.get("fixer"), "reason": tail.splitlines()[0][:300]
-                        if tail else ""}
-            break
     if blocking:
         result["first_blocking_reason"] = blocking
-    elif result.get("steps"):
+    elif not result.get("after_ok") and result.get("steps"):
         first = next((st for st in result["steps"]
                       if st.get("skipped") and st.get("log_tail")
                       and "no change" not in st["log_tail"]), None)

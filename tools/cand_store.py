@@ -86,8 +86,10 @@ def _text(src) -> str:
 
 
 def connect(path: Path | str | None = None) -> sqlite3.Connection:
-    conn = sqlite3.connect(path or DB, timeout=30)
-    conn.execute("PRAGMA busy_timeout=5000")
+    # Several lanes + a drain write this table; 5 s lost rows with "database is locked" while
+    # a body was still returned (big8's relift).
+    conn = sqlite3.connect(path or DB, timeout=60)
+    conn.execute("PRAGMA busy_timeout=60000")
     conn.executescript(SCHEMA)
     have = {r[1] for r in conn.execute("PRAGMA table_info(w_cand_src)")}
     for col, decl in _ADDED.items():

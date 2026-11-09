@@ -527,9 +527,34 @@ def _linkage_gap(retail: Path, obj: Path) -> list[str]:
     if not rb.get(".text"):
         return []
     try:
-        return sorted(set(defined_globals(retail)) - set(defined_globals(obj)))
+        missing = sorted(set(defined_globals(retail)) - set(defined_globals(obj)))
     except Exception:  # noqa: BLE001
         return []
+    if not missing:
+        return []
+    # A candidate can define the same data under the compiler's LOCAL name (`@42` for a
+    # switch table retail calls jumptable_...). nm's value column settles it: if some
+    # candidate symbol sits at retail's address, the object does define it.
+    rv, cv = _symbol_values(retail), _symbol_values(obj)
+    return [name for name in missing if rv.get(name) not in cv.values()]
+
+
+def _symbol_values(obj: Path) -> dict[str, int]:
+    """name -> value for every defined symbol, locals included (an @NNN table counts)."""
+    try:
+        out = M.run([str(M.BIN / "powerpc-eabi-nm"), "--defined-only", "--format=posix",
+                     str(obj)]).stdout
+    except Exception:  # noqa: BLE001
+        return {}
+    values: dict[str, int] = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3:
+            try:
+                values[parts[0]] = int(parts[2], 16)
+            except ValueError:
+                continue
+    return values
 
 
 def _attach_metrics(out: dict, obj, retail) -> None:

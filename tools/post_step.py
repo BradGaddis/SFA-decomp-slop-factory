@@ -33,6 +33,20 @@ import subprocess
 import sys
 
 
+# A step that failed to START looks identical to a step that found nothing to do, because
+# neither changes the object. These markers mean the command itself was wrong.
+_USAGE_MARKERS = (
+    "usage:", "unrecognized arguments", "the following arguments are required",
+    "unknown option", "invalid arguments", "error: argument", "expected one argument",
+    "no such option", "missing required", "takes ", "required:", "argument ",
+)
+
+
+def _usage_error(out: str) -> bool:
+    text = (out or "").lower()
+    return any(marker in text for marker in _USAGE_MARKERS)
+
+
 def _sha(path: str) -> str | None:
     try:
         with open(path, "rb") as handle:
@@ -56,7 +70,13 @@ def main(argv: list[str]) -> int:
         print(f"post_step: {ours.name}: no command after --", file=sys.stderr)
         return 2
     before = _sha(ours.object)
-    proc = subprocess.run(command, capture_output=True, text=True, env=os.environ.copy())
+    try:
+        proc = subprocess.run(command, capture_output=True, text=True,
+                              env=os.environ.copy())
+    except OSError as exc:
+        print(f"post_step: {ours.name} could not start: {exc} - stopping the chain",
+              file=sys.stderr)
+        return 2
     out = (proc.stdout or "") + (proc.stderr or "")
     after = _sha(ours.object)
     if out.strip():
@@ -71,6 +91,14 @@ def main(argv: list[str]) -> int:
     if before == after:
         reason = next((line.strip() for line in reversed(out.splitlines())
                        if line.strip() and not line.startswith("post_step:")), "")
+        if _usage_error(out):
+            # A command that never ran (missing argument, unknown option) also leaves the
+            # object unchanged, but it is a BROKEN STEP, not "not applicable". Skipping it
+            # silently let a chain report post_ok:true while a fixer had never executed
+            # (mid19's reg_split without its retail argument).
+            print(f"post_step: {ours.name} did not run: {reason[:300]} - stopping the chain",
+                  file=sys.stderr)
+            return 2
         print(f"post_step: {ours.name} skipped (no change; exit {proc.returncode})"
               + (f" - {reason[:200]}" if reason else " - not applicable to this body")
               + ", continuing", file=sys.stderr)

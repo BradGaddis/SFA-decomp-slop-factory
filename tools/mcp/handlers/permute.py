@@ -846,7 +846,11 @@ def _gen_strategy(con, text: str, strategy: str, budget: int, name: str | None =
     row = con.execute("SELECT kind, params FROM permute_strategy WHERE name=?",
                       (strategy,)).fetchone()
     if not row:
-        raise ValueError(f"unknown strategy {strategy!r}")
+        names = [r["name"] for r in con.execute("SELECT name FROM permute_strategy "
+                                                "ORDER BY name")][:20]
+        raise ValueError(f"unknown strategy {strategy!r}: pass a REGISTERED strategy NAME "
+                         f"(decl_insert/decl_order are KINDS, not names). Registered: "
+                         + ", ".join(names))
     kind, params = row["kind"], json.loads(row["params"] or "{}")
     if kind == "decl_order":
         return _gen_decl_order(text, budget, name)

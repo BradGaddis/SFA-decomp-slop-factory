@@ -1228,3 +1228,48 @@ def check_pool_foreign_is_a_note_not_a_blocker():
     out = knowledge.screen("auto_fn_800369CC_text", "main")
     kinds = [k for k, _ in out["blocked"]]
     assert "pool-foreign" not in kinds, kinds
+
+
+def check_post_step_fails_when_a_fixer_never_ran():
+    import subprocess
+    import sys as _sys
+
+    obj = "build/GF7E01/src/fn_8017A97C.o"
+    out = subprocess.run([_sys.executable, "tools/post_step.py", "--object", obj,
+                          "--name", "reg_split", "--", _sys.executable,
+                          "tools/w_reg_split_alias.py", obj],
+                         capture_output=True, text=True)
+    assert out.returncode == 2, (out.returncode, out.stderr[-300:])
+    assert "did not run" in out.stderr, out.stderr[-300:]
+
+
+def check_body_report_carries_the_post_log():
+    import handlers.protofast as PF
+
+    out = PF.body_report("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c")
+    assert "post_log" in out and "post_used" in out, list(out)
+
+
+def check_post_chain_blocking_names_a_refusal_inside_a_skip_line():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("m8:fn_11_1E01C", "scratch/work/w_mid18/src/fn_11_1E01C.c",
+                        ["addr_form_pre", "reg_split"], compiler="GC/1.3.2",
+                        flags=["-O4,p", "-sdata", "0", "-sdata2", "0"])
+    if out.get("after_ok"):
+        return
+    reason = (out.get("first_blocking_reason") or {}).get("reason") or ""
+    assert reason and "every fixer skipped" not in reason, reason
+
+
+def check_permute_names_registered_strategies():
+    import handlers.permute as P
+
+    con = P._connect()
+    try:
+        try:
+            P._gen_strategy(con, "int x;", "decl_insert", 4, "f")
+        except ValueError as exc:
+            assert "REGISTERED strategy NAME" in str(exc), exc
+    finally:
+        con.close()
