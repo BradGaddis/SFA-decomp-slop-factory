@@ -4493,5 +4493,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:auto_fn_800D3814_text": "GC/1.3",
- "auto_fn_800D3814_text": "GC/1.3"
+ "auto_fn_800D3814_text": "GC/1.3",
+ "main:auto_03_801EF7D0_text": "GC/2.6",
+ "auto_03_801EF7D0_text": "GC/2.6"
 }
