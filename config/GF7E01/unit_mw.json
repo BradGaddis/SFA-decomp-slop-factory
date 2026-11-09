@@ -4583,5 +4583,7 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3"
+ "vprintf": "GC/1.3",
+ "main:auto_fn_800FAF9C_text": "GC/3.0a5",
+ "auto_fn_800FAF9C_text": "GC/3.0a5"
 }
