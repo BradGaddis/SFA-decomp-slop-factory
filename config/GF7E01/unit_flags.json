@@ -6714,6 +6714,7 @@
   "on"
  ],
  "auto_fn_800E8940_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -26180,5 +26181,10 @@
  ],
  "fn_80189A30": [
   "-O4,s"
+ ],
+ "main:auto_fn_800E8940_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
