@@ -278,7 +278,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--rounds", type=str, default="1")
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
-    ap.add_argument("--interval", type=float, default=120.0)
+    ap.add_argument("--interval", type=float, default=60.0)
     ap.add_argument("--land", action="store_true", default=True)
     ap.add_argument("--no-land", dest="land", action="store_false")
     ap.add_argument("--once", action="store_true")
@@ -331,19 +331,21 @@ def main(argv: list[str]) -> int:
                 return 0
             if row["changed"]:
                 continue          # the database moved: another pass is worth it at once
-            # Nothing new yet; wake as soon as a lane writes a finding, a rule or a measure.
+            # Nothing new yet. Sleep `--interval` (default 60 s) and then run ANOTHER pass
+            # anyway: even with no new rows, leases expire, the freshness window rolls over and
+            # new units become free, so the loop keeps trying to lift more. A lane writing a
+            # finding wakes it early.
             baseline = watermark()
             slept = 0.0
             while slept < a.interval:
-                beat("sleeping", index, "", "waiting for new database information")
-                time.sleep(min(10.0, a.interval - slept))
-                slept += 10.0
+                beat("sleeping", index, "",
+                     f"no new database information; next pass in {a.interval - slept:.0f}s")
+                time.sleep(min(5.0, a.interval - slept))
+                slept += 5.0
                 if watermark() != baseline:
+                    beat("waking", index, "", "new database information arrived")
                     break
-            if watermark() == baseline:
-                # Still nothing: one more pass is still useful (the frontier moves), but only
-                # at the requested interval rather than in a tight loop.
-                continue
+            continue
     finally:
         _unlock()
 
