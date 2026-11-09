@@ -190,6 +190,7 @@
  "__init_cpp": "GC/1.2.5n",
  "__init_user": "GC/1.0",
  "__register_fragment": "GC/1.0",
+ "__va_arg": "GC/2.6",
  "auto_03_8001197C_text": "GC/1.3",
  "auto_03_80013160_text": "GC/2.0",
  "auto_03_80015884_text": "GC/2.0",
@@ -1607,6 +1608,7 @@
  "fn_801A894C": "GC/1.3",
  "fn_801A993C": "GC/1.3",
  "fn_801AA83C": "GC/1.0",
+ "fn_801AA9D4": "GC/2.6",
  "fn_801AAA9C": "GC/2.6",
  "fn_801AAB54": "GC/2.6",
  "fn_801AABE4": "GC/2.6",
@@ -3323,6 +3325,7 @@
  "main:__flush_buffer": "GC/2.6",
  "main:__init_cpp": "GC/1.2.5n",
  "main:__init_user": "GC/1.0",
+ "main:__va_arg": "GC/2.6",
  "main:auto_03_80015884_text": "GC/2.0",
  "main:auto_03_800198B8_text": "GC/1.3",
  "main:auto_03_8001AF34_text": "GC/2.6",
@@ -3896,6 +3899,7 @@
  "main:fn_801A88A8": "GC/1.3",
  "main:fn_801A894C": "GC/1.3",
  "main:fn_801A993C": "GC/1.3",
+ "main:fn_801AA9D4": "GC/2.6",
  "main:fn_801AAA9C": "GC/2.6",
  "main:fn_801AAB54": "GC/2.6",
  "main:fn_801AABE4": "GC/2.6",
@@ -4627,9 +4631,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:fn_801AA9D4": "GC/2.6",
- "fn_801AA9D4": "GC/2.6",
- "main:__va_arg": "GC/2.6",
- "__va_arg": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
