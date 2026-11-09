@@ -24569,5 +24569,15 @@
   "-O4,s",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:fn_8019B464": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_8019B464": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
