@@ -24813,5 +24813,9 @@
  "main:auto_fn_800E1184_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_800E5730_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
