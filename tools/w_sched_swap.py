@@ -226,8 +226,10 @@ def main(argv: list[str]) -> int:
         first = next((i for i in range(n) if cw[i] != rw[i]), None)
         if first is None:
             return 0
-        print(f"w_sched_swap: no adjacent independent swap yields retail "
-              f"(first residual word {first}: {cw[first]:08X} vs {rw[first]:08X})",
+        print(f"w_sched_swap: tried every adjacent transposition ({n - 1} pairs); none "
+              f"reproduces retail. First residual is word {first}: {cw[first]:08X} vs "
+              f"{rw[first]:08X} - a locator, not the only site. A move longer than one word, "
+              f"or a register difference at the first residual, is not a scheduling swap.",
               file=sys.stderr)
         return 1
     if cw != rw:

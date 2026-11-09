@@ -79,12 +79,17 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
     if kind == "relocations":
         if not retail.is_file():
             raise ValueError(f"no retail object: {paths.relative(retail)}")
+        relocs = M.relocations(retail)
         return {
             "unit": name,
             "module": module,
             "kind": kind,
-            "relocations": M.relocations(retail),
+            "relocations": relocs,
             "reloc_types": M.reloc_types(retail),
+            # Every kind returns `text` so a caller can print or grep one field uniformly;
+            # `symbols` used to omit it and `r.text` threw on a valid call.
+            "text": "\n".join(f".rela{sec} {line}"
+                             for sec, lines in sorted(relocs.items()) for line in lines),
         }
     if kind == "symbols":
         # The module table is 15,134 names for main. Returning all of it ignored the unit
@@ -122,10 +127,14 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
                     "defined_in_unit": inside,
                 }
         symbols = dict(sorted(picked.items())[:limit])
+        text = "\n".join(
+            f"{v['address']} {v['section']:10s} {v['size']:5d} {v['kind']:8s} {sym}"
+            for sym, v in symbols.items())
         return {
             "unit": name,
             "module": module,
             "kind": kind,
+            "text": text,
             "count": len(symbols),
             "total": len(picked),
             "truncated": len(picked) > limit,

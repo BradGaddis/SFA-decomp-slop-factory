@@ -241,11 +241,24 @@ def _retarget_post(command: str, module: str, name: str, obj: Path,
     the measurement then scored an unmodified candidate (and rewrote the build's own
     object). All four spellings are rewritten here.
     """
-    cmd = command
-    for staged in (f"build/GF7E01/src/{name}.o", f"build/GF7E01/{name}.o",
-                   f"build/GF7E01/{module}/src/{name}.o",
-                   f"build/GF7E01/{module}/{name}.o"):
-        cmd = cmd.replace(staged, str(obj))
+    # ONE pass, longest pattern first. Sequential str.replace over these patterns re-matched
+    # inside the absolute path it had just inserted (the retail path ends with the REL retail
+    # pattern), producing `ROOT/ROOT/build/...` - the FileNotFoundError a lane reported.
+    pairs = {
+        f"build/GF7E01/src/{name}.o": str(obj),
+        f"build/GF7E01/{name}.o": str(obj),
+        f"build/GF7E01/{module}/src/{name}.o": str(obj),
+        f"build/GF7E01/{module}/{name}.o": str(obj),
+        # The RETAIL argument is rewritten too. A lane that copied a main-module post onto a
+        # REL unit left `build/GF7E01/obj/<name>.o` in the command; only the candidate path
+        # was retargeted, so the fixer opened a file that does not exist for this module.
+        f"build/GF7E01/obj/{name}.o": str(retail),
+        f"build/GF7E01/{module}/obj/{name}.o": str(retail),
+    }
+    import re as _re  # noqa: PLC0415
+    keys = sorted(pairs, key=len, reverse=True)
+    pattern = _re.compile("|".join(_re.escape(k) for k in keys))
+    cmd = pattern.sub(lambda m: pairs[m.group(0)], command)
     # Per segment, not per command. A chained post that merely *mentions* autopost.py used to get
     # the retail path appended to the whole string, so it became `relign.o <obj> <retail> <retail>`
     # and died: a wave's chained repair could never be measured even though it would have installed.

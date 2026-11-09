@@ -183,6 +183,22 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
             "fork" if "fork" in multiprocessing.get_all_start_methods() else "spawn")
         with ProcessPoolExecutor(max_workers=min(jobs, len(work)), mp_context=ctx) as ex:
             rows = list(ex.map(one, work))
+    # Two requested cells can normalise to the same effective command (module memory model,
+    # exceptions retry). Keep both rows - the caller asked for both - but say they are the
+    # same compile, so repeated numbers do not read as a ranking bug.
+    by_effective: dict[tuple, int] = {}
+    for r in rows:
+        if not r.get("built"):
+            continue
+        key = (r.get("src"), r.get("effective_compiler"),
+               tuple(r.get("effective_flags") or ()), r.get("post", ""))
+        by_effective[key] = by_effective.get(key, 0) + 1
+    for r in rows:
+        if not r.get("built"):
+            continue
+        key = (r.get("src"), r.get("effective_compiler"),
+               tuple(r.get("effective_flags") or ()), r.get("post", ""))
+        r["same_compile_as_other_cells"] = by_effective.get(key, 0) > 1
     failed = [r for r in rows if not r.get("built")]
     scored = _rank([r for r in rows if r.get("built")
                     and (r.get("folded_exact") or 0) >= floor])

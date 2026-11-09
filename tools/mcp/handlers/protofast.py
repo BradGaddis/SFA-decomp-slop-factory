@@ -750,7 +750,12 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
         cmd = f"$python tools/{script} {obj}" + (f" {retail}" if takes == "cr" else "")
         if extra:
             cmd += " " + " ".join(extra[0])
-        parts.append(cmd)
+        # A fixer that is simply not applicable exits non-zero with "no ... differs". With a
+        # plain `&&` that aborted every later fixer (slot_perm sits before reg_split in
+        # canonical order), so a unit whose only residual was a register home never reached
+        # the fixer that closes it. post_step skips the no-change case and still stops on a
+        # partial edit.
+        parts.append(f'$python tools/post_step.py --object {obj} --name {fix} -- {cmd}')
     return " && ".join(parts)
 
 
@@ -1566,7 +1571,13 @@ def lane_dispatch(limit: int = 5, module: str | None = None,
 
 # ---------------------------------------------------------------- manifest_lint
 
-KNOWN_BAD = {"main:auto_03_801ED3EC_text"}
+# One list, one reason: `unit_sections.verdict` refuses these too, so a lane can no longer be
+# told "image_safe: true" by one gate and "known link-unfaithful" by the next.
+try:
+    from unit_sections import KNOWN_BUILD_BREAKING as _KBB
+    KNOWN_BAD = set(_KBB)
+except Exception:  # noqa: BLE001
+    KNOWN_BAD = {"main:auto_03_801ED3EC_text"}
 
 
 def manifest_lint(manifest: str, lane: str | None = None) -> dict:
@@ -1579,9 +1590,20 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
     p = Path(manifest)
     if not p.is_absolute():
         p = paths.ROOT / p
-    rows = json.loads(p.read_text())
+    data = json.loads(p.read_text())
+    # Lane manifests on disk are not uniform: most are a flat list, but several (including
+    # w_near134) are `{"closed": [...]}` / `{"units": [...]}`. Lint refused the documented
+    # object shape with "manifest must be a JSON list", which is a schema the lane never saw.
+    if isinstance(data, dict):
+        rows = data.get("units")
+        if rows is None:
+            rows = data.get("closed")
+        if rows is None:
+            raise ValueError("manifest object must carry a 'units' or 'closed' array")
+    else:
+        rows = data
     if not isinstance(rows, list):
-        raise ValueError("manifest must be a JSON list")
+        raise ValueError("manifest must be a JSON list or an object with a units/closed array")
     now = time.time()
     con = _claims_conn()
     try:
@@ -1611,7 +1633,13 @@ def manifest_lint(manifest: str, lane: str | None = None) -> dict:
         if unit in matched:
             warnings.append({"unit": unit, "reason": "already matched (preflight will drop it)"})
         if unit in KNOWN_BAD:
-            errors.append({"unit": unit, "reason": "known link-unfaithful / stale unit"})
+            why = ""
+            try:
+                why = _KBB[unit]
+            except Exception:  # noqa: BLE001
+                pass
+            errors.append({"unit": unit,
+                           "reason": "known build-breaking unit" + (f": {why}" if why else "")})
             continue
         if not e.get("src") and not e.get("text"):
             errors.append({"unit": unit, "reason": "no src"})

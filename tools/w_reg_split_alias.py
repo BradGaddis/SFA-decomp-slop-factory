@@ -250,9 +250,11 @@ def main(argv: list[str]) -> int:
             win, pairs = _scan("content")
             content_used = win is not None
         if win is None:
-            print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a register, "
-                  f"displacement or pure-reorder difference - the body still differs",
-                  file=sys.stderr)
+            print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a "
+                  f"register, displacement or pure-reorder difference. If the block around it "
+                  f"holds the same instructions in another order with different registers, "
+                  f"that is a MOVE+RENAME residual: this tool only recolours in place, so it "
+                  f"needs a combined move+rename pass or a source change.", file=sys.stderr)
             return 1
         lo, hi, cm, rm = win
         if content_used:

@@ -139,7 +139,11 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
         import body_report as BR  # noqa: PLC0415
         import unit_sections as US  # noqa: PLC0415
         try:
-            out = L.prepare_candidate(full, best, None, None, "")
+            # Pass the recipe this kit PRINTS. `None, None` re-resolved it, and a lane that
+            # compared `measured` with a body_sweep under the printed recipe got two answers
+            # (the body's stored recipe differed from the unit's registered one). The
+            # effective compiler/flags are reported with the tuple so the pair is provable.
+            out = L.prepare_candidate(full, best, compiler or None, flags or None, post)
         except Exception as exc:  # noqa: BLE001 - a body that cannot be measured is data
             out = {"built": False, "error": f"{type(exc).__name__}: {exc}"}
         if out.get("built"):
@@ -160,6 +164,9 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
                 "opcode_bag": dict(list((m.get("opcode_bag") or {}).items())[:8]),
                 "opcode_bag_retail_only": dict(
                     list((m.get("opcode_bag_retail_only") or {}).items())[:8]),
+                "recipe": {"compiler": out.get("compiler"), "flags": out.get("flags"),
+                           "post": post},
+                "source": str(best),
             }
             kit["installable"] = bool(ok)
             kit["not_installable"] = reasons[:6]

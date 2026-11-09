@@ -120,3 +120,72 @@ def check_body_sweep_keeps_the_requested_cell():
         assert cell not in cells, f"duplicate cell in ranked rows: {cell}"
         cells.add(cell)
         assert row.get("effective_compiler") or row.get("built") is False, row
+
+
+def check_post_step_skips_no_op_and_stops_on_a_partial_edit():
+    """A fixer that is not applicable must not abort the chain; a partial edit must."""
+    import post_step
+
+    scratch = ROOT / "scratch" / "tmp" / "tests" / "post_step"
+    scratch.mkdir(parents=True, exist_ok=True)
+    obj = scratch / "probe.o"
+    obj.write_bytes(b"original")
+
+    no_op = post_step.main(["--object", str(obj), "--name", "slot_perm", "--",
+                            sys.executable, "-c", "import sys; sys.exit(1)"])
+    assert no_op == 0, "a fixer that changed nothing must be skipped, not abort the chain"
+    assert obj.read_bytes() == b"original"
+
+    edit_fail = post_step.main([
+        "--object", str(obj), "--name", "broken", "--", sys.executable, "-c",
+        "import sys; open(sys.argv[1], 'ab').write(b'x'); sys.exit(1)", str(obj)])
+    assert edit_fail != 0, "a fixer that changed the object and failed must stop the chain"
+
+
+def check_retarget_post_rewrites_both_arguments_once():
+    import handlers.lanes as lanes
+    import match as M
+
+    retail = M.unit_paths("m4", "fn_8_513BC")["retail"]
+    command = (f"$python tools/w_reg_split_alias.py build/GF7E01/src/fn_8_513BC.o "
+               f"build/GF7E01/obj/fn_8_513BC.o")
+    out = lanes._retarget_post(command, "m4", "fn_8_513BC", Path("/tmp/staged.o"), retail)
+    assert str(retail) in out
+    assert out.count(str(retail)) == 1, out
+    assert f"{ROOT}/var/" not in out and "//var" not in out, out
+
+
+def check_manifest_lint_accepts_object_manifests():
+    import json
+
+    import handlers.protofast as PF
+
+    scratch = ROOT / "scratch" / "tmp" / "tests" / "manifest_objects"
+    scratch.mkdir(parents=True, exist_ok=True)
+    path = scratch / "m.json"
+    path.write_text(json.dumps({"units": [{
+        "unit": "main:fn_80169B54", "src": "src/GF7E01/fn_80169B54.c",
+        "compiler": "GC/2.6", "flags": ["-O4,p"], "post": ""}]}))
+    out = PF.manifest_lint(str(path))
+    assert "error" not in out, out
+    assert any("matched" in (w.get("reason") or "") for w in out.get("warnings") or []), out
+
+
+def check_artifact_symbols_returns_text():
+    import handlers.artifacts as A
+
+    out = A.artifact("main:fn_80169B54", kind="symbols", limit=5)
+    assert isinstance(out.get("text"), str) and out["text"], out
+    rel = A.artifact("main:fn_80169B54", kind="relocations")
+    assert isinstance(rel.get("text"), str), rel
+
+
+def check_close_kit_measures_the_recipe_it_prints():
+    import handlers.kit as K
+
+    out = K.close_kit("main:fn_801D9EB4", bodies=1)
+    printed = out.get("recipe") or {}
+    measured = (out.get("measured") or {}).get("recipe") or {}
+    assert measured, out.get("measured")
+    assert measured.get("compiler") == printed.get("compiler"), (measured, printed)
+    assert list(measured.get("flags") or []) == list(printed.get("flags") or []), (measured, printed)

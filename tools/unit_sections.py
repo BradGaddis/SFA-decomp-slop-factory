@@ -289,6 +289,19 @@ def _ignored_extension(source: str) -> str | None:
     return None if suff in _C_SOURCE_SUFFIXES else (suff or None)
 
 
+#: Units whose body passes every section check and which the drain still refuses for a
+#: build-configuration reason ("breaks the build"). The install bar is the drain's, so a
+#: measurement tool that reports these as installable is disagreeing with the gate that
+#: decides - which is exactly how a lane was told "image_safe: true" and then had its row
+#: dropped. Evidence is kept with the reason, not as a bare set.
+KNOWN_BUILD_BREAKING: dict[str, str] = {
+    "main:auto_03_801ED3EC_text":
+        "passes sections/relocations/symbols but the drain refuses it with 'breaks the "
+        "build': a 4-byte .text blob declared as a translation unit (build configuration, "
+        "not a body defect). Finding topic w_bulk_small-gap-unit-breaks-the-build.",
+}
+
+
 def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, list[str]]:
     """THE installability predicate, for a body that has already been compiled.
 
@@ -301,6 +314,9 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
     Returns (ok, reasons). `out` is what handlers.lanes.prepare_candidate returned.
     """
     import match as M  # noqa: PLC0415
+    full = unit if ":" in unit else f"main:{unit}"
+    if full in KNOWN_BUILD_BREAKING:
+        return False, [f"known build-breaking unit: {KNOWN_BUILD_BREAKING[full]}"]
     module, _, stem = unit.rpartition(":")
     if not stem:
         module, stem = "main", unit
