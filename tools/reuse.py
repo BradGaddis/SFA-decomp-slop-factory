@@ -86,18 +86,23 @@ COMPILERS = ["GC/1.0", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n", "GC/1.3", "GC/1.3.2"
 # vocabularies, which is why looking the wall straight into `_CLASS_FIXERS` returned no
 # candidates for every wall in the atlas.
 WALL_FIXERS = {
-    "instruction-placement": ["insdel_word", "sched_swap", "branch_split", "reg_split"],
+    "instruction-placement": ["insdel_word", "sched_swap", "branch_split", "reg_split",
+                              "cond_return_split", "stwbrx_expand",
+                              "dead_induction_insert", "induction_defuse"],
     "allocator-temp-reg": ["reg_split", "zero_copy", "del_word", "del_dup_const",
                            "reg_split"],
-    "folded-base": ["base_mat", "addr_form_pre", "addr_fold_pre"],
+    "folded-base": ["base_mat", "addr_form_pre", "addr_fold_pre", "reg_subobj"],
     "fpr-homes": ["reg_split", "sched_swap", "addr_form_pre"],
-    "empty-then-branch-layout": ["branch_split", "branch_canon", "cmp_zero"],
+    "empty-then-branch-layout": ["branch_split", "branch_canon", "cmp_zero",
+                                 "cond_return_split"],
     "compare-form": ["cmp_zero", "branch_canon"],
     "body-mismatch": ["branch_split", "base_mat", "insdel_word", "del_word",
-                      "prologue_move"],
+                      "prologue_move", "cond_return_split", "stwbrx_expand",
+                      "dead_induction_insert", "dup_const_split"],
     "no-compiling-body": ["base_mat", "prologue_move", "addr_unfold", "stack_subobj",
-                          "insdel_word"],
-    "form-other": ["addr_form_pre", "addr_fold_pre", "stack_subobj", "reg_subobj"],
+                          "insdel_word", "reg_subobj"],
+    "form-other": ["addr_form_pre", "addr_fold_pre", "stack_subobj", "reg_subobj",
+                   "stwbrx_expand"],
     "asm-block": [],
 }
 
