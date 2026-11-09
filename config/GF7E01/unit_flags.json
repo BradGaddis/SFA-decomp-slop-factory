@@ -26156,5 +26156,11 @@
  "main:auto_fn_80061EE4_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801FEF90": [
+  "-O4,p"
+ ],
+ "fn_801FEF90": [
+  "-O4,p"
  ]
 }
