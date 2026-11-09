@@ -768,5 +768,7 @@
  "main:fn_801AF44C": "$python tools/w_dead_branch_insert.py build/GF7E01/src/fn_801AF44C.o build/GF7E01/obj/fn_801AF44C.o && $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801AF44C.o build/GF7E01/obj/fn_801AF44C.o",
  "fn_801AF44C": "$python tools/w_dead_branch_insert.py build/GF7E01/src/fn_801AF44C.o build/GF7E01/obj/fn_801AF44C.o && $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801AF44C.o build/GF7E01/obj/fn_801AF44C.o",
  "m8:fn_11_3DE30": "$python tools/w_mr_copy_insert.py build/GF7E01/m8/src/fn_11_3DE30.o build/GF7E01/m8/obj/fn_11_3DE30.o && $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_3DE30.o build/GF7E01/m8/obj/fn_11_3DE30.o",
- "fn_11_3DE30": "$python tools/w_mr_copy_insert.py build/GF7E01/m8/src/fn_11_3DE30.o build/GF7E01/m8/obj/fn_11_3DE30.o && $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_3DE30.o build/GF7E01/m8/obj/fn_11_3DE30.o"
+ "fn_11_3DE30": "$python tools/w_mr_copy_insert.py build/GF7E01/m8/src/fn_11_3DE30.o build/GF7E01/m8/obj/fn_11_3DE30.o && $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_3DE30.o build/GF7E01/m8/obj/fn_11_3DE30.o",
+ "mb01b:fn_15_39F4": "$python tools/w_reg_split_alias.py build/GF7E01/mb01b/src/fn_15_39F4.o build/GF7E01/mb01b/obj/fn_15_39F4.o",
+ "fn_15_39F4": "$python tools/w_reg_split_alias.py build/GF7E01/mb01b/src/fn_15_39F4.o build/GF7E01/mb01b/obj/fn_15_39F4.o"
 }
