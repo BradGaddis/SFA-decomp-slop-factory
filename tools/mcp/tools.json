@@ -3832,6 +3832,10 @@
      "bodies": {
       "type": "integer",
       "minimum": 1
+     },
+     "lane": {
+      "type": "string",
+      "description": "Lane id (returns notices / renews the lease)."
      }
     },
     "required": [

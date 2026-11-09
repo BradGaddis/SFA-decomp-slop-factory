@@ -38,7 +38,8 @@ def _conf_for(module: str, name: str) -> tuple[str, list, str]:
         return "", [], ""
 
 
-def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
+def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
+          lane: str | None = None) -> dict:
     import reuse  # noqa: PLC0415
 
     module, name = _split(unit)

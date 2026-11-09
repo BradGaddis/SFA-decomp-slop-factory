@@ -458,7 +458,13 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         out["offset_frame"] = ".text-relative word offset (first_structural.off)"
         # A manifest post that did nothing is a frequent dead end; the log is the only way to
         # see why (mid19 had no field at all).
-        out["post_used"] = out.get("post") or ""
+        out["post_used"] = (out.get("post") or "")
+        if not out["post_used"]:
+            # An empty `post` means the unit's REGISTERED chain ran (or there is none); the
+            # body is not raw. Saying "" read as "nothing ran" (mid30 saw a 100% "raw" body).
+            out["post_used"] = ("registered unit_post chain"
+                                if out.get("post_command") or out.get("post")
+                                else "none (raw body)")
         out["post_log"] = (out.get("post_log") or "")[-1200:]
         if isinstance(out.get("size"), dict) and "unit" not in out["size"]:
             out["size"]["unit"] = "words (.text)"

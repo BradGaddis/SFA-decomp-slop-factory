@@ -1416,3 +1416,19 @@ def check_region_diff_accepts_a_lane():
     out = PT.region_diff("m2:fn_6_6918", "scratch/work/w_big12/m2_vS.c", 3464,
                          compiler="GC/1.3.2", window=4, diagnose=0, lane="test")
     assert out.get("built") is True, out
+
+
+def check_lane_brief_accepts_a_lane():
+    import lane_brief
+
+    out = lane_brief.brief("m9:fn_12_2153C", bodies=1, lane="test")
+    assert out.get("unit") == "m9:fn_12_2153C", out
+
+
+def check_body_report_says_a_registered_chain_ran():
+    import handlers.protofast as PF
+
+    out = PF.body_report("main:fn_801DE034", src="src/GF7E01/fn_801DE034.c")
+    used = out.get("post_used") or ""
+    assert used, list(out)
+    assert used != "", used
