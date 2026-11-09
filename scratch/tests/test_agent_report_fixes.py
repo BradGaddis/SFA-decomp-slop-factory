@@ -824,3 +824,22 @@ def check_region_diff_names_the_offset_unit():
     out = PT.region_diff("m9:fn_12_5CE0", "scratch/work/w_mid11/fn_8_37AB8.c", 0xF0, window=2)
     assert out.get("offset") == "0x0F0", out.get("offset")
     assert "bytes" in (out.get("offset_unit") or ""), out
+
+
+def check_a_pure_reorder_is_classified_as_reorder():
+    import handlers.lanes as L
+    import handlers.prototyping as PT
+
+    d = ROOT / "scratch" / "tmp" / "tests"
+    d.mkdir(parents=True, exist_ok=True)
+    a, b = d / "reorder_a.c", d / "reorder_b.c"
+    a.write_text("typedef unsigned int u32;\n"
+                 "void fn_80169B54(u32 *p, u32 x, u32 y) { p[0] = x; p[1] = y; }\n")
+    b.write_text("typedef unsigned int u32;\n"
+                 "void fn_80169B54(u32 *p, u32 x, u32 y) { p[1] = y; p[0] = x; }\n")
+    oa = L.prepare_candidate("main:fn_80169B54", str(a), None, None, "")
+    ob = L.prepare_candidate("main:fn_80169B54", str(b), None, None, "")
+    assert oa.get("built") and ob.get("built")
+    res = PT._resid(Path(oa["obj"]), Path(ob["obj"]), limit=8)
+    assert res["classes"] == {"reorder": 2}, res["classes"]
+    assert "REORDER" in res["verdict"], res["verdict"]

@@ -9,6 +9,7 @@ let you try many bodies per call.
 """
 from __future__ import annotations
 
+import collections
 import concurrent.futures
 import difflib
 import hashlib
@@ -72,7 +73,28 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
     classes: dict[str, int] = {}
     residues: list[dict] = []
     words: dict[int, tuple] = {}  # full per-offset map, independent of the display limit
+    # Whole-function reorder: the SAME instruction multiset in another order. SequenceMatcher
+    # splits this into insert/delete pairs of unequal size and every word was labelled
+    # semantic, so the lane was told to change the source when the fix is a scheduler fixer.
+    whole_reorder = ia != ib and collections.Counter(ia) == collections.Counter(ib)
+    if whole_reorder:
+        moved = [k for k in range(max(len(ia), len(ib)))
+                 if k >= len(ia) or k >= len(ib) or ia[k] != ib[k]]
+        for k in moved:
+            words[k * 4] = (ib[k] if k < len(ib) else "",
+                            ia[k] if k < len(ia) else "", "reorder")
+            if len(residues) < limit:
+                residues.append({
+                    "retail_off": f"0x{k * 4:03X}", "class": "reorder",
+                    "retail": ib[k] if k < len(ib) else "",
+                    "candidate": ia[k] if k < len(ia) else "",
+                    "note": "same instruction multiset as retail, different order "
+                            "(no source change implied)",
+                })
+        classes["reorder"] = len(moved)
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if whole_reorder:
+            break
         if tag == "equal":
             continue
         if tag in ("insert", "delete"):
@@ -93,6 +115,23 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
                              if tag == "insert" else "retail emits this word; candidate does not"),
                 })
             continue
+        # A window that holds the SAME instructions in another order is a reorder, not a
+        # semantic difference. Pairing such a window word-by-word labelled every word
+        # "semantic/register", which sends a lane looking for a source change when the fix is
+        # reg_split/slot_perm/addr_form. Compare the multisets first.
+        if (i2 - i1) == (j2 - j1) and (i2 - i1) > 1 and \
+                collections.Counter(ia[i1:i2]) == collections.Counter(ib[j1:j2]):
+            for k in range(i2 - i1):
+                words[(j1 + k) * 4] = (ib[j1 + k], ia[i1 + k], "reorder")
+                if len(residues) < limit:
+                    residues.append({
+                        "retail_off": f"0x{(j1 + k) * 4:03X}", "class": "reorder",
+                        "retail": ib[j1 + k], "candidate": ia[i1 + k],
+                        "note": "same instructions in the other order "
+                                "(multiset equal over this window)",
+                    })
+            classes["reorder"] = classes.get("reorder", 0) + (i2 - i1)
+            continue
         # replace: pair what lines up, classify each pair
         n = min(i2 - i1, j2 - j1)
         sub = {}
@@ -111,6 +150,7 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
             sub["missing-word"] = sub.get("missing-word", 0) + (j2 - j1 - n)
         for c, k2 in sub.items():
             classes[c] = classes.get(c, 0) + k2
+    classes = {k: v for k, v in classes.items() if v}
     raw = ID.diff(cand_obj, retail_obj, limit=1)
     raw_diffs = raw["difference_count"]
     aligned = sum(classes.values())
@@ -135,6 +175,9 @@ def _verdict(classes: dict, cascade: int, raw: int, net_words: int | None = None
     if not classes:
         return "instruction streams align; any remaining word diffs are pure displacement"
     parts = []
+    if classes.get("reorder") and set(classes) == {"reorder"}:
+        return (f"REORDER: {classes['reorder']} word(s) hold the same instructions in another "
+                f"order; no source change is implied (try reg_split/slot_perm/addr_form)")
     # The direction must come from the class counts, not from one class in isolation: a body
     # ONE WORD SHORT was told "SINGLE EXTRA WORD" because extra-word was 1 while missing-word
     # was 3.
