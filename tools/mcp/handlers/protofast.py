@@ -236,8 +236,13 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         # A lane needs the object it was scored on (disassembly, dtk_run, diffing). The cache
         # kept it as `_obj` but stripped it from the public row, so the only way to reach the
         # artefact was a private DB read.
-        if cached.get("_obj"):
+        # Only report an object that still exists: cache entries from before probe temp dirs
+        # moved under scratch/tmp point at /tmp/lane-* paths that dtk_run refuses (and that the
+        # pruner may have removed).
+        if cached.get("_obj") and Path(cached["_obj"]).is_file():
             hit["obj"] = cached["_obj"]
+        else:
+            hit.pop("obj", None)
         if "seq_exact" not in hit:
             hit["cached_legacy"] = True
         if diagnose > 0 and hit.get("built"):
@@ -1097,6 +1102,12 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                                 if s.get("changed_object") and s.get("fixer")]
     result["skipped_fixers"] = [s.get("fixer") for s in result["steps"]
                                 if s.get("skipped") and s.get("fixer")]
+    # A fixer that RAN and REFUSED is not a skip: post_step turns an unchanged object into a
+    # "skipped" line, so a refused transform (addr_form on a multiset mismatch) looked like
+    # "not applicable" and a lane trusted skipped_fixers.
+    result["refused_fixers"] = [
+        s.get("fixer") for s in result["steps"]
+        if s.get("fixer") and "refus" in ((s.get("log_tail") or "").lower())]
     result["failed_fixers"] = [s.get("fixer") for s in result["steps"]
                                if s.get("fixer") and s.get("rc") not in (0, None)
                                and not s.get("skipped")]
