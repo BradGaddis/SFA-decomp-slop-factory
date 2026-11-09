@@ -585,7 +585,7 @@ def dead_end(unit: str, limit: int = 40) -> dict:
             "fixers_tried": sorted(tried_fixers),
             "attempts": attempts,
             "error_log_rows": len(names),
-            "rows": rows,
+            "rows": [{**r, "size_unit": "words"} for r in rows],
         }
     finally:
         con.close()

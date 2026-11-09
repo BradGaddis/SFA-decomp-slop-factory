@@ -1090,6 +1090,21 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
         p = paths.ROOT / p
     files = sorted({p for p in p.rglob("*.c")} | {p for p in p.rglob("*.cp")}
                    | {p for p in p.rglob("*.cpp")})
+    # A lane keeps its sources outside the mandated manifest-only directory. Harvesting that
+    # directory found nothing and said "passed nothing", which reads as a failure. If a
+    # manifest is there, validate the paths it references instead.
+    manifest = p / "manifest.json"
+    lint = None
+    if manifest.is_file():
+        try:
+            from handlers.protofast import manifest_lint as _lint  # noqa: PLC0415
+            lint = _lint(str(manifest))
+        except Exception as exc:  # noqa: BLE001
+            lint = {"error": f"{type(exc).__name__}: {exc}"}
+    if not files:
+        return {"harvested": 0, "files": 0, "manifest": lint,
+                "note": ("no source files in this directory; validated the manifest it "
+                         "references instead" if lint else "no sources and no manifest")}
     db = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db")
     # sqlite connections are thread-bound; a shared connection across the pool raises
     # ProgrammingError from every worker except the creator. Read the unit rows once.

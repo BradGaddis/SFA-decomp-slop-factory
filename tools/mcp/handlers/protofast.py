@@ -816,7 +816,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     "dup_const_split": ("w_dup_const_split_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
-    "addr_form_pre": ("w_addr_form_fix.py", "cr"),
+    # `--allow-reorder` by default: the fixer still proves the final .text and canonical
+    # .rela.text, and without it the canonical step refused every body whose address form
+    # also needs retail's word order (m8:fn_11_18D38 closes with it).
+    "addr_form_pre": ("w_addr_form_fix.py", "cr", ["--allow-reorder"]),
     "base_mat": ("w_base_materialise_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),

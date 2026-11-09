@@ -671,3 +671,27 @@ def check_probe_body_reports_aligned_metrics():
     assert row.get("seq_exact") is not None, row
     assert row.get("folded_exact") is not None, row
     assert row.get("src", "").endswith("200b254838.c"), row
+
+
+def check_addr_form_pre_uses_allow_reorder():
+    import handlers.protofast as PF
+
+    script, takes, *extra = PF.FIXERS["addr_form_pre"]
+    assert extra and "--allow-reorder" in extra[0], PF.FIXERS["addr_form_pre"]
+
+
+def check_dead_end_labels_word_sizes():
+    import reuse
+
+    out = reuse.dead_end("m9:fn_12_18C1C", limit=1)
+    if out.get("rows"):
+        assert out["rows"][0].get("size_unit") == "words", out["rows"][0]
+
+
+def check_manifest_check_validates_a_manifest_only_directory():
+    import handlers.prototyping as PT
+
+    out = PT.manifest_check("scratch/work/w_m8m4")
+    assert out.get("manifest") is not None, out
+    assert out.get("harvested") == 0, out
+    assert "references" in (out.get("note") or ""), out
