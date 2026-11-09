@@ -164,6 +164,46 @@ def notify_installable(index: int, wave: str) -> list[str]:
     return found
 
 
+# The tools whose code the loop's decisions depend on. A pass started before one of them
+# changed is running stale logic; `--audit` reports it and the loop restart is warranted.
+WATCH = ("tools/candidate_factory.py", "tools/cand_search.py", "tools/reuse.py",
+         "tools/permute.py", "tools/body_sweep.py", "tools/db.py",
+         "tools/mcp/handlers/protofast.py", "tools/mcp/handlers/permute.py",
+         "tools/mcp/handlers/lanes.py")
+
+
+def coverage() -> dict:
+    """Matched / total code bytes and open units: the loop's real stopping condition."""
+    con = _con()
+    try:
+        row = con.execute(
+            "SELECT COALESCE(SUM(text_size+data_size),0) total, "
+            "COALESCE(SUM(CASE WHEN status='matched' THEN text_size+data_size ELSE 0 END),0) "
+            "matched, SUM(CASE WHEN status!='matched' AND text_size>0 THEN 1 ELSE 0 END) open "
+            "FROM unit").fetchone()
+    finally:
+        con.close()
+    total, matched, open_units = int(row[0] or 0), int(row[1] or 0), int(row[2] or 0)
+    return {"total_bytes": total, "matched_bytes": matched,
+            "pct": round(100.0 * matched / total, 4) if total else 100.0,
+            "open_units": open_units,
+            "complete": bool(total) and matched >= total}
+
+
+def code_freshness(since_ts: float | None = None) -> dict:
+    """Which watched tool files are newer than `since_ts` (a pass start)."""
+    changed = []
+    for rel in WATCH:
+        p = ROOT / rel
+        try:
+            if p.is_file() and since_ts is not None and p.stat().st_mtime > since_ts:
+                changed.append(rel)
+        except OSError:
+            continue
+    return {"watched": len(WATCH), "newer_than_pass": changed,
+            "stale": bool(changed)}
+
+
 def watermark() -> dict:
     """Everything whose change means the next pass could make a different decision."""
     out: dict = {}
@@ -259,7 +299,7 @@ def one_pass(a, index: int) -> dict:
             (wave,)).fetchone()
     finally:
         con.close()
-    row = {"pass": index, "wave": wave, "rc": proc.returncode,
+    row = {"pass": index, "wave": wave, "rc": proc.returncode, "started": started,
            "seconds": round(time.time() - started, 1), "units": int(n or 0),
            "installable": int(exact or 0), "changed": changed, "log_tail": tail}
     try:
@@ -286,7 +326,29 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--max-passes", type=int, default=0)
     ap.add_argument("--db-wait", type=float, default=120.0,
                     help="seconds to wait for a writable database before a pass")
+    ap.add_argument("--audit", action="store_true",
+                    help="report coverage, heartbeat, and whether the running pass is stale")
+    ap.add_argument("--forever", action="store_true",
+                    help="ignore the matched-bytes stopping condition")
     a = ap.parse_args(argv)
+
+    if a.audit:
+        state = {}
+        try:
+            state = json.loads(STATE.read_text())
+        except (OSError, ValueError):
+            state = {}
+        last = state.get("last") or {}
+        fresh = code_freshness(last.get("started"))
+        cov = coverage()
+        hb = state.get("heartbeat_ts")
+        out = {"coverage": cov, "code_freshness": fresh,
+               "heartbeat_age_s": round(time.time() - hb, 1) if hb else None,
+               "last_pass": {k: last.get(k) for k in ("pass", "wave", "units",
+                                                       "installable", "started", "seconds")},
+               "watermark": watermark()}
+        print(json.dumps(out, indent=1))
+        return 0 if not fresh["stale"] else 1
 
     if a.status:
         wm = watermark()
@@ -323,6 +385,11 @@ def main(argv: list[str]) -> int:
     try:
         index = 0
         while True:
+            cov = coverage()
+            if not a.forever and cov["complete"]:
+                print(json.dumps({"stop": "every byte of code is matched", **cov}, indent=1),
+                      flush=True)
+                return 0
             index += 1
             beat("starting", index, "", "pass starting")
             row = one_pass(a, index)
