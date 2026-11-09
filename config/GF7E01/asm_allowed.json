@@ -65,7 +65,8 @@
   "*"
  ],
  "OSSync": [
-  "SystemCallVector"
+  "SystemCallVector",
+  "fn_80135C1C"
  ],
  "PPCArch": [
   "*"
