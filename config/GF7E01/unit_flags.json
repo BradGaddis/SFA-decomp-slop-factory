@@ -26716,5 +26716,9 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_80124664_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
