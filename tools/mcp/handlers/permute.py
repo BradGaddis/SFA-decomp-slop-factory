@@ -1017,6 +1017,10 @@ def _spelling_compile(params: dict):
     replacement = (params or {}).get("replacement")
     if not pattern or replacement is None:
         raise ValueError("a spelling needs 'pattern' and 'replacement'")
+    # The tool's description tells agents to use NAMED groups and shows `(?<v>...)`, but Python
+    # spells that `(?P<v>...)` and re.compile raised "unknown extension ?<v at position 1"
+    # (lane52). Accept the documented spelling by translating it.
+    pattern = re.sub(r"\(\?<([A-Za-z_]\w*)>", r"(?P<\1>", pattern)
     return re.compile(pattern, _spelling_flags((params or {}).get("flags") or "")), replacement
 
 

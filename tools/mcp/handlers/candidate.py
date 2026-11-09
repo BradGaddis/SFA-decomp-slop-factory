@@ -387,9 +387,11 @@ def untried(unit: str, limit: int = MAX_LIST) -> dict:
                      "the wrong family")}
 
 
-def experiment(unit: str, trials: list[dict], base: str | None = None,
+def experiment(unit: str, trials: list[dict] | None = None, base: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
-               wave: str | None = None, post: str = "") -> dict:
+               wave: str | None = None, post: str = "",
+               src: str | None = None, text: str | None = None,
+               name: str | None = None) -> dict:
     """Score a list of hand-written bodies/edits in one call and return the delta.
 
     Each trial is `{label, text}`, `{label, find, replace}`, or
@@ -402,9 +404,20 @@ def experiment(unit: str, trials: list[dict], base: str | None = None,
     import body_sweep  # noqa: PLC0415
     import cand_search as CS  # noqa: PLC0415
 
+    # ONE-TRIAL form: `{unit, src|text, name}` answered "trials: Missing key" and a lane had to
+    # drive score_unit.py by hand (lane52). `name` is the trial's label here, not the unit.
+    if not trials:
+        label = name or "base"
+        if text is not None:
+            trials = [{"label": label, "text": text}]
+        elif src:
+            trials = [{"label": label, "src": src}]
+        else:
+            raise ValueError("experiment: pass trials=[...] or a single src/text")
     resolved = paths.resolve_unit(unit)
-    module, name = resolved["module"], resolved["unit"]
-    full = f"{module}:{name}"
+    module, unit_name = resolved["module"], resolved["unit"]
+    full = f"{module}:{unit_name}"
+    name = unit_name
     if not compiler:
         try:
             from handlers.lanes import resolve_recipe  # noqa: PLC0415

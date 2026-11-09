@@ -4269,9 +4269,9 @@
      "trials": {
       "type": "array",
       "items": {
-       "type": "object",
-       "additionalProperties": true
-      }
+       "type": "object"
+      },
+      "description": "trials; omit when passing a single src/text + name"
      },
      "compiler": {
       "type": "string"
@@ -4288,11 +4288,22 @@
      "wave": {
       "type": "string",
       "description": "Optional: record the trials in candidate_try under this wave."
+     },
+     "src": {
+      "type": "string",
+      "description": "single-trial source"
+     },
+     "text": {
+      "type": "string",
+      "description": "single-trial inline body"
+     },
+     "name": {
+      "type": "string",
+      "description": "single-trial label"
      }
     },
     "required": [
-     "unit",
-     "trials"
+     "unit"
     ],
     "additionalProperties": false
    }
