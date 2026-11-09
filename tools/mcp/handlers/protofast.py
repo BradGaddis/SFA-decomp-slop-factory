@@ -940,6 +940,25 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
     return " && ".join(parts)
 
 
+def canonical_fixer_names(fixes: list[str]) -> list[str]:
+    """Map script spellings (w_reg_split_alias, w_reg_split_alias.py) to registry steps.
+
+    A manifest and a stored recipe name the SCRIPT; the registry names the STEP. post_chain
+    refused the spelling every manifest already contains, so a lane had to translate by hand.
+    """
+    alias: dict[str, str] = {}
+    for name, spec in FIXERS.items():
+        script = spec[0]
+        alias[script] = name
+        if script.endswith(".py"):
+            alias[script[:-3]] = name
+    out: list[str] = []
+    for f in fixes:
+        head, *rest = f.split()
+        out.append(" ".join([alias.get(head, head), *rest]))
+    return out
+
+
 def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
@@ -958,6 +977,7 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     # hand-maintain the 30+ fixer order.
     if not fixes or fixes == ["all"]:
         fixes = list(CANONICAL_ORDER)
+    fixes = canonical_fixer_names(fixes)
     unknown = [f for f in fixes if not f or f.split()[0] not in FIXERS]
     if unknown:
         raise ValueError(f"unknown fixer(s): {unknown}; known: {sorted(FIXERS)}")

@@ -1060,8 +1060,15 @@ def verify(units: list[dict]) -> list[dict]:
                 cmd = cmd.replace(f"{mod_prefix}{stem}.o", str(obj))
             cmd = cmd.replace("$python", sys.executable)
             cmd = _retail_post_args(cmd, M.unit_paths(module, stem)["retail"])
-            subprocess.run(cmd, shell=True, capture_output=True, check=False,
-                           cwd=ROOT)
+            # A manifest post that fails leaves the object WITHOUT the edits the manifest
+            # claims, so the score describes a different body. It used to be ignored, and a
+            # bare "reg_split" (command not found) cost three exact units a whole drain.
+            done = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=ROOT)
+            if done.returncode != 0:
+                detail = (done.stderr or done.stdout).strip().splitlines()
+                print(f"  drop {u['unit']}: manifest post failed (rc={done.returncode}): "
+                      f"{detail[-1] if detail else cmd[:120]}", flush=True)
+                continue
         if __import__("re").match(r"auto_\d+_[0-9A-Fa-f]+_(data|sdata|sdata2|rodata)$", stem):
             tool = ROOT / "tools" / "data_fix.py"
             if tool.is_file():

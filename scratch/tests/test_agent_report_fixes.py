@@ -1723,3 +1723,34 @@ def check_stale_source_sweep_fails_closed():
         assert IU.sweep_stale_sources([]) == 0
     finally:
         IU.subprocess = real
+
+
+def check_post_chain_accepts_a_script_name_as_a_fixer():
+    """Manifests name the script (w_reg_split_alias); post_chain knew only the step name.
+
+    mid2 passed the fixer exactly as its stored recipe spelled it and got
+    "unknown fixer(s): ['w_reg_split_alias']".
+    """
+    from handlers import protofast as PF
+
+    assert PF.canonical_fixer_names(["w_reg_split_alias"]) == ["reg_split"]
+    assert PF.canonical_fixer_names(["w_reg_split_alias.py"]) == ["reg_split"]
+    assert PF.canonical_fixer_names(
+        ["w_dup_const_split_fix --dry-run", "reg_split"]) == [
+            "dup_const_split --dry-run", "reg_split"]
+    assert PF.canonical_fixer_names(["not_a_fixer"]) == ["not_a_fixer"]
+
+
+def check_land_expands_a_bare_fixer_before_the_queue():
+    """A queue entry kept `post: "reg_split"`; install_units ran it as a shell command.
+
+    "reg_split: not found" was ignored, verify scored the raw body (65.38% for a unit the lane
+    measured at 100%), and three exact units were dropped by one drain.
+    """
+    import register_recipe as RR
+
+    post = RR.expand_fixer("reg_split", "main:fn_801E95B0")
+    assert post and "post_step.py" in post and "w_reg_split_alias.py" in post, post
+    # A full command is passed through untouched.
+    cmd = "$python tools/w_reg_split_alias.py a.o b.o"
+    assert RR.expand_fixer(cmd, "main:fn_801E95B0") == cmd

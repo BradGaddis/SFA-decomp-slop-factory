@@ -68,6 +68,13 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     import body_sweep as BS  # noqa: PLC0415
     import handlers.protofast as PF  # noqa: PLC0415
 
+    # Expand a bare fixer name ONCE, before verify/proof/register/submit. The verify path
+    # (body_sweep -> prepare_candidate) expands it, but the queue entry kept the bare name and
+    # install_units.verify ran it as a shell command: "reg_split: not found", ignored, and the
+    # unit was dropped at 65% after the lane had measured it at 100%.
+    import register_recipe as _RR  # noqa: PLC0415
+    for row in rows:
+        row["post"] = _RR.expand_fixer(row.get("post"), row["unit"]) or ""
     verified, refused = [], []
     for row in rows:
         # One transient refusal must not silently drop a unit: retry once before refusing.
