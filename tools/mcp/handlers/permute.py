@@ -337,7 +337,11 @@ def source_hint(payload: str) -> str:
 _DECL = re.compile(r"^\s+(?:(?:const|volatile|static)\s+)*"
                    r"(?:unsigned\s+|signed\s+)?(?:char|short|int|long|float|double|"
                    r"u8|s8|u16|s16|u32|s32|f32|f64|void|struct\s+\w+|[A-Z]\w*)"
-                   r"[\w\s\*\[\]]+;\s*$")
+                   # An INITIALISED declaration (`u32 newsize = req + 0x20;`) used to break
+                   # the block: the tail class excluded `=`, so the first line failed and the
+                   # whole decl_order strategy generated nothing (lane43 hand-built 24 orders
+                   # because of it).
+                   r"[\w\s\*\[\]]+(?:=[^;]*)?;\s*$")
 
 
 def _decl_block(text: str, name: str | None = None) -> tuple[int, int, list[str]] | None:
@@ -1422,9 +1426,27 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                     "SELECT name FROM permute_strategy ORDER BY name")]
         variants = []
         per = max(2, budget // max(1, len(names) or 1))
+        # A named strategy that generates NOTHING is invisible otherwise: lane43 asked for
+        # decl_order among seven names, got 8 trials, none of them decl_order, and had to
+        # generate the 24 declaration orders by hand. Count per-strategy yield and report the
+        # empty and unknown names.
+        known = {r[0] for r in con.execute("SELECT name FROM permute_strategy")}
+        strategy_yield: dict[str, int] = {}
+        strategy_errors: dict[str, str] = {}
         for s in names:
-            for label, t in _gen_strategy(con, text, s, per, fn_name):
+            made = 0
+            try:
+                gen = list(_gen_strategy(con, text, s, per, fn_name))
+            except Exception as exc:  # noqa: BLE001 - one bad name must not lose the run
+                # `_gen_strategy` raises for an unregistered name; that used to abort the
+                # whole call, so one typo cost every other strategy's trials (lane43 class).
+                strategy_errors[s] = f"{type(exc).__name__}: {exc}"[:200]
+                strategy_yield[s] = 0
+                continue
+            for label, t in gen:
                 variants.append((f"{s}:{label}", t))
+                made += 1
+            strategy_yield[s] = made
         # pairwise combinations of single-edit strategies
         edits = []
         for s in names:
@@ -1446,7 +1468,17 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
     exhausted = len(rows) < budget
     rows.sort(key=lambda r: ((r.get("seq_exact") if r.get("seq_exact") is not None else -1),
                              r.get("ok") or False, r.get("pct") or -1), reverse=True)
+    empty_strategies = [k for k, v in strategy_yield.items() if v == 0]
+    unknown_strategies = [k for k in names if k not in known]
     return {"unit": unit, "strategies": names, "trials": len(rows),
+            "strategy_yield": strategy_yield,
+            "empty_strategies": empty_strategies,
+            "unknown_strategies": unknown_strategies,
+            **({"strategy_errors": strategy_errors} if strategy_errors else {}),
+            **({"strategy_note": (
+                "these names produced no variant for THIS body: the generator found no "
+                "matching pattern (an unknown name is listed separately) - not evidence the "
+                "strategy was tried")} if empty_strategies else {}),
             "ranked_by": "seq_exact when present (positional pct only breaks ties)",
             "budget": budget, "budget_met": not exhausted,
             "budget_note": (f"strategies were EXHAUSTED after {len(rows)} variant(s); the "
