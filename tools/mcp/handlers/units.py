@@ -523,6 +523,22 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
         _DG.annotate(rows, out.get("module") or "", out.get("unit") or "",
                      budget=diagnose, off_key="offset")
         result["guesses_caveat"] = _DG.GUESS_CAVEAT
+        # One module-wide recall was repeated verbatim on 30-50 rows, burying the diff
+        # (lane34). Keep the first occurrence and say how many rows share it.
+        seen: dict[str, str] = {}
+        for row in rows:
+            guesses = row.get("guesses")
+            if not guesses:
+                continue
+            sig = str(guesses)
+            if sig in seen:
+                row["guesses_same_as_offset"] = seen[sig]
+                row["guesses"] = "(same as the earlier row)"
+                row["guesses_repeated"] = True
+            else:
+                seen[sig] = row.get(out.get("off_key") or "offset")
+        if seen:
+            result["distinct_guess_sets"] = len(seen)
     except Exception:  # noqa: BLE001 - diagnostics must never break a diff
         pass
     return result

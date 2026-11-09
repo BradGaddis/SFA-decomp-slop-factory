@@ -1068,7 +1068,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                flags: list[str] | None = None, verify_image: bool = False,
                order: str = "canonical", renames: dict[str, str] | None = None,
                diagnose: int = 0, lane: str | None = None,
-               source: str | None = None) -> dict:
+               source: str | None = None, compact: bool = False) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -1198,6 +1198,18 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                     "steps": []}
     try:
         result["steps"] = _post_steps(module, name, src, compiler, flags, command)
+        if compact:
+            # A 41-step no-op chain returned ~60 KB of cmd_full/log_tail and hid the verdict
+            # (lane34). Compact keeps the per-step verdict and drops the transcripts.
+            result["steps"] = [{"step": st.get("step"), "fixer": st.get("fixer"),
+                                "ok": st.get("ok"), "reason": st.get("reason"),
+                                "changed": st.get("changed")} for st in result["steps"]]
+        result["steps_summary"] = {
+            "total": len(result["steps"]),
+            "applied": sum(1 for st in result["steps"] if st.get("applied")),
+            "changed": sum(1 for st in result["steps"] if st.get("changed")),
+            "refused": sum(1 for st in result["steps"] if st.get("skipped")),
+        }
     except Exception as exc:  # noqa: BLE001 - attribution must not break the chain result
         result["steps_error"] = f"{type(exc).__name__}: {exc}"
     # `applied` means the step exited 0 and was not skipped; `changed_object` is the

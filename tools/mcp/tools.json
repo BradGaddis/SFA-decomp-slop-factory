@@ -2398,6 +2398,10 @@
      "source": {
       "type": "string",
       "description": "alias of src"
+     },
+     "compact": {
+      "type": "boolean",
+      "description": "drop per-step cmd_full/log_tail transcripts (verdict, reason and steps_summary remain)"
      }
     },
     "required": [
