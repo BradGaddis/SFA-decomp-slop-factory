@@ -4579,5 +4579,7 @@
  "main:gdev_cc_write": "GC/2.6",
  "gdev_cc_write": "GC/2.6",
  "main:auto_fn_800F27C4_text": "GC/2.6",
- "auto_fn_800F27C4_text": "GC/2.6"
+ "auto_fn_800F27C4_text": "GC/2.6",
+ "main:fn_801FAA44": "GC/2.6",
+ "fn_801FAA44": "GC/2.6"
 }

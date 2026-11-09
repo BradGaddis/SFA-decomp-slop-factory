@@ -26784,5 +26784,11 @@
  "main:auto_fn_800F27C4_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801FAA44": [
+  "-O4,p"
+ ],
+ "fn_801FAA44": [
+  "-O4,p"
  ]
 }
