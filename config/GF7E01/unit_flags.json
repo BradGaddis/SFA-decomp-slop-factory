@@ -26614,5 +26614,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:TRKGetNextEvent": [
+  "-O4,p"
+ ],
+ "TRKGetNextEvent": [
+  "-O4,p"
  ]
 }
