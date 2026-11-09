@@ -43,6 +43,24 @@ after writing the fused/split stream the tool invokes tools/w_reg_split_alias.py
 which owns the window-mask/pairing machinery, exactly as the established lane
 does.
 
+TWO PIECES OF BOOKKEEPING THE REORDER DOES NOT OWN
+--------------------------------------------------
+A fuse-only rewrite (one deletion, no split) shrinks `.text`, so the owning FUNC
+symbol's `st_value`/`st_size` must move with the words: the word map built above
+is applied to every `.text` symbol.  Without it the body is byte-identical and
+the object is still uninstallable (main:auto_fn_800F5414_text carried st_size
+0xC4 over a 0xC0 section).
+
+A relocated `addi reg,base,sym@l` can also be the only reference to a compiler
+*pool* entry (`li r4, @13@sda21`), which retail names with the module symbol it
+resolved to (`lbl_80389B48`).  That rename is tools/pool_sym.py's job, not this
+tool's: after `w_reg_split_alias` has made `.text` equal, a residual that differs
+only in the symbols of the relocation stream is handed to pool_sym.  The
+`.extabindex` function-length word is then repaired by extab_len (the compiler
+wrote it from the pre-fuse body).  Both are the project's own fixers, called in
+their documented order; this tool only chains them once `.text` and the
+relocation offsets already match.
+
 GATE (paranoid, like tools/w_del_word_fix.py)
   * after the rewrites the .text word count must equal retail's (net delta);
   * every rewrite is constructed from register/immediate fields, never by copying
@@ -144,6 +162,37 @@ def rela_section(elf: Elf):
     return None
 
 
+def _remap_text_symbols(elf: Elf, raw: bytearray, text_index: int,
+                        starts: list[int], old_words: int) -> None:
+    """Move every `.text` symbol with the words `build` kept/deleted/split.
+
+    `starts[k]` is the new word index at which old word boundary k begins, so a
+    symbol's value is its own start boundary and its size is the difference
+    between its end and start boundaries.  A deleted word contributes 0, a kept
+    word 1 and a split word 2, which is exactly how the enclosing FUNC's size
+    must move (a fuse-only rewrite shrinks it; a cancelled fuse/split keeps it).
+    """
+    _, tab = elf.section(".symtab")
+    if tab is None:
+        return
+    for off in range(0, tab["size"], 16):
+        at = tab["offset"] + off
+        name, value, size, info, _other, shndx = struct.unpack(
+            ">IIIBBH", raw[at:at + 16])
+        if shndx != text_index:
+            continue
+        sw = value // 4
+        if sw < 0 or sw > old_words:
+            continue
+        new_value = starts[sw] * 4 + (value & 3)
+        new_size = size
+        if size > 0:
+            ew = min(old_words, (value + size + 3) // 4)
+            new_size = max(0, starts[ew] * 4 - new_value)
+        struct.pack_into(">I", raw, at + 4, new_value)
+        struct.pack_into(">I", raw, at + 8, new_size)
+
+
 # ---- fold detection ------------------------------------------------------------
 
 def find_fuses(cw: list[int], reloc_words: set[int]):
@@ -219,16 +268,17 @@ def build(cw: list[int], rw: list[int], crel, rrel, fuses, splits):
     split_reloc_word = {p: v[3] for p, v in splits.items()}
 
     new_words: list[int] = []
-    old_to_new: dict[int, int] = {}
+    old_to_new: dict[int, int | None] = {}
     split_addi_new: dict[int, int] = {}
     for idx in range(len(cw)):
         if idx in fuse_mr:
+            old_to_new[idx] = None
             continue
         if idx in split_at:
             rx, K, nd = split_at[idx]
             rd, rb, _ = is_lha(cw[idx])
             split_addi_new[idx] = len(new_words)
-            old_to_new[idx] = len(new_words) + 1
+            old_to_new[idx] = len(new_words)
             new_words.append(enc_addi(rx, rb, K))
             new_words.append(enc_lha(rd, rx, nd))
         else:
@@ -239,12 +289,25 @@ def build(cw: list[int], rw: list[int], crel, rrel, fuses, splits):
             old_to_new[idx] = len(new_words)
             new_words.append(w)
 
+    # Start map for symbols: the new word index at which each old word boundary
+    # begins.  A deleted word starts where the next surviving word starts; the
+    # end boundary is the new section size.  `starts[i+1] - starts[i]` is the
+    # number of new words the old word i became (0 deleted, 1 kept, 2 split).
+    starts = [0] * (len(cw) + 1)
+    nxt = len(new_words)
+    for idx in range(len(cw) - 1, -1, -1):
+        mapped = old_to_new.get(idx)
+        if mapped is not None:
+            nxt = mapped
+        starts[idx] = nxt
+    starts[len(cw)] = len(new_words)
+
     # Relocation offsets: every kept word maps through old_to_new; a relocation on
     # a split lha word moves to the new addi that now carries it.
     new_rel = []
     for r in crel:
         oi = r["offset"] // 4
-        if oi not in old_to_new:
+        if oi not in old_to_new or old_to_new[oi] is None:
             return None, "relocation on a deleted word"
         if oi in split_reloc_word and oi in split_addi_new and \
                 r["offset"] & ~3 == oi * 4:
@@ -253,7 +316,7 @@ def build(cw: list[int], rw: list[int], crel, rrel, fuses, splits):
             base = old_to_new[oi]
         new_rel.append({"from": r, "offset": base * 4 + (r["offset"] & 3)})
     new_rel.sort(key=lambda x: x["offset"])
-    return (new_words, new_rel), None
+    return (new_words, new_rel, starts), None
 
 
 def apply_transform(cand: Elf, retail: Elf, cand_path: Path, dry: bool) -> int:
@@ -296,7 +359,7 @@ def apply_transform(cand: Elf, retail: Elf, cand_path: Path, dry: bool) -> int:
     if built is None:
         print(f"w_fuse_split_fix: {err}", file=sys.stderr)
         return 1
-    new_words, new_rel = built
+    new_words, new_rel, starts = built
     if len(new_words) != m:
         print(f"w_fuse_split_fix: .text would be {len(new_words) * 4} bytes, retail is "
               f"{m * 4} (net delta not neutral)", file=sys.stderr)
@@ -321,6 +384,7 @@ def apply_transform(cand: Elf, retail: Elf, cand_path: Path, dry: bool) -> int:
         raw[off:off + len(new_words) * 4] = struct.pack(f">{len(new_words)}I", *new_words)
         base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize
         struct.pack_into(">I", raw, base + 20, len(new_words) * 4)
+        _remap_text_symbols(cand, raw, cand.sections.index(ct), starts, len(cw))
         target.write_bytes(raw)
 
         # The residual after the folds is pure ordering; w_reg_split_alias owns it.
@@ -338,6 +402,31 @@ def apply_transform(cand: Elf, retail: Elf, cand_path: Path, dry: bool) -> int:
                and bytes(check.raw[vt["offset"]:vt["offset"] + vt["size"]])
                == bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]))
         rcanon, rrcanon = canon(check), canon(retail)
+        if wok and rcanon != rrcanon:
+            # The only residual this tool delegates is a private pool symbol the
+            # retail object names with a module symbol; pool_sym owns that rename.
+            import pool_sym
+            prc = pool_sym.main([str(target), str(retail.path)])
+            if prc != 0:
+                if not dry:
+                    target.write_bytes(cand.raw)
+                print("w_fuse_split_fix: .text is retail but the relocation stream "
+                      "still differs and pool_sym refused - not a pool-symbol residual",
+                      file=sys.stderr)
+                return 1
+            check = Elf(target)
+            rcanon, rrcanon = canon(check), canon(retail)
+        if wok:
+            # A fuse-only rewrite shrinks the body; the compiler wrote the
+            # .extabindex function length from the pre-fuse size.
+            import w_extab_len_fix as E
+            erc = E.main([str(target), str(retail.path)])
+            if erc != 0:
+                if not dry:
+                    target.write_bytes(cand.raw)
+                print("w_fuse_split_fix: .text/relocs equal retail but extab_len "
+                      "refused", file=sys.stderr)
+                return 1
         if not wok or rcanon != rrcanon:
             if not dry:
                 target.write_bytes(cand.raw)
