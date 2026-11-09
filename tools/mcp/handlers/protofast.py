@@ -244,7 +244,10 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     out = L.prepare_candidate(unit, str(path), comp, fl, po or "")
     if not out.get("built"):
         return {"label": label, "built": False, "compiler": comp, "flags": fl, "post": po,
-                "src": str(path), "error": (out.get("error") or "")[-600:]}
+                "src": str(path), "error": (out.get("error") or "")[-600:],
+                # Keep the shape a caller composes: a missing key returned `{}` silently.
+                "size": None, "seq_exact": None, "folded_exact": None, "pct": None,
+                "classes": None, "verdict": None}
     obj, retail = Path(out["obj"]), Path(out["retail"])
     res = _residual(obj, retail)
     # Symbol-table equality is a CODE-unit check. A data unit's split object carries dtk's
@@ -1086,8 +1089,14 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
                 "reason": ("every fixer skipped with no change: no fixer in the canonical "
                            "chain applies to this residual, so the remaining difference needs "
                            "a source change")}
-    result["post_ok_means"] = ("the chain executed (applied or skipped each step); "
-                               "`after_ok` is the install verdict")
+    # `post_ok` only says the pipeline ran. A chain in which NO fixer changed the object is a
+    # different fact and used to read as success (big9).
+    result["chain_changed_object"] = bool(result["changed_fixers"])
+    if result["post_ok"] and not result["changed_fixers"]:
+        result["chain_did_nothing"] = True
+    result["post_ok_means"] = ("the chain executed (applied or skipped each step) - NOT that a "
+                               "fixer changed anything; see chain_changed_object / "
+                               "changed_fixers. `after_ok` is the install verdict")
     result["after_ok_means"] = "the four install facts hold after the chain"
     if after.get("built"):
         try:
@@ -1423,6 +1432,8 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     return {
         "unit": unit, "built": True,
         "offset_frame": ".text-relative word offset (all off/retail_off fields)",
+        "opcode_bag_means": ("opcode_bag is the CANDIDATE-ONLY delta (only nonzero "
+                             "differences); opcode_bag_retail_only is the other side"),
         "pct": (out.get("score") or {}).get("pct"),
         "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
                  "equal": len(cw) == len(rw), "unit": "words",

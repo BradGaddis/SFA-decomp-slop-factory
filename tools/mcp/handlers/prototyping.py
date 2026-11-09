@@ -186,9 +186,15 @@ def _verdict(classes: dict, cascade: int, raw: int, net_words: int | None = None
     # ONE WORD SHORT was told "SINGLE EXTRA WORD" because extra-word was 1 while missing-word
     # was 3.
     if classes.get("extra-word") and classes.get("missing-word"):
-        parts.append(f"MIXED insert/delete: {classes['extra-word']} extra, "
-                     f"{classes['missing-word']} missing - the net size delta decides the "
-                     f"direction ({cascade} cascade diffs)")
+        if net_words == 0:
+            parts.append(f"net .text size is EQUAL: the {classes['extra-word']} extra / "
+                         f"{classes['missing-word']} missing words are alignment residues, not "
+                         f"a size change - rank on residual block count, not this line "
+                         f"({cascade} cascade diffs)")
+        else:
+            parts.append(f"MIXED insert/delete: {classes['extra-word']} extra, "
+                         f"{classes['missing-word']} missing - the net size delta "
+                         f"({net_words:+d}) decides the direction ({cascade} cascade diffs)")
     elif classes.get("extra-word") == 1 and cascade > 4:
         parts.append("SINGLE EXTRA WORD: removing it re-aligns the tail "
                      f"({cascade} of {raw} positional diffs are cascade, not content)")

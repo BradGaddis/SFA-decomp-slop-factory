@@ -84,6 +84,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
             row["seq_exact"] = seq_by_sha.get(row.get("sha1"))
         rows.sort(key=lambda r: ((r.get("seq_exact") if r.get("seq_exact") is not None
                                   else -1), r.get("pct") or -1), reverse=True)
+        if not any(r.get("seq_exact") is not None for r in rows):
+            bodies_note_rank = ("no stored body has an aligned measurement, so this list is "
+                                "ranked by POSITIONAL pct (do not use it as a target)")
+        else:
+            bodies_note_rank = ("ranked by stored seq_exact where available, then positional "
+                                "pct")
         for row in rows:
             if not reuse._defines_function(row.get("src") or "", own):
                 continue
@@ -189,6 +195,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
         "next_action": nxt,
         "next_steps": steps[:4],
         "bodies": materialised,
+        "bodies_rank": bodies_note_rank,
         "bodies_note": ("each body's `pct` is its stored score under the recipe in that row; "
                         "`best_measured` is the best body_measure row and can be a different "
                         "recipe - measure the body you use with the registered recipe"),

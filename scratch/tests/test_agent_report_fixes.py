@@ -1284,3 +1284,23 @@ def check_unit_triage_flags_a_stale_atlas():
         if (out["atlas"].get("wall") or "").startswith("no-compiling"):
             assert out.get("atlas_stale") is True, out.get("atlas")
     assert "findings_total" in out and "findings_returned" in out, list(out)
+
+
+def check_post_chain_says_when_no_fixer_changed_anything():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_80169B54", "src/GF7E01/fn_80169B54.c",
+                        ["slot_perm", "cmp_zero"])
+    assert out.get("after_ok") is True
+    assert out.get("chain_did_nothing") is True, out.get("changed_fixers")
+    assert out.get("chain_changed_object") is False
+
+
+def check_a_compile_failure_keeps_the_result_shape():
+    import handlers.protofast as PF
+
+    out = PF.probe_body("main:fn_80169B54", text="void fn_80169B54(void) { syntax error }")
+    row = out["results"][0]
+    assert row.get("built") is False
+    for key in ("size", "seq_exact", "folded_exact", "pct"):
+        assert key in row, (key, list(row))
