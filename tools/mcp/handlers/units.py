@@ -446,9 +446,10 @@ def joined_score(units: list[str], source: str, compiler: str = "",
     }
 
 
-def unit_diff(unit: str, source: str, compiler: str | None = None,
+def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
               flags: list[str] | None = None, limit: int = 25,
-              post: str = "", diagnose: int = -1) -> dict:
+              post: str = "", diagnose: int = -1,
+              src: str | None = None) -> dict:
     """Where the candidate and retail instructions diverge, with both sides side by side.
 
     A percentage says how much is wrong; this says which instruction. The unit's registered
@@ -474,6 +475,30 @@ def unit_diff(unit: str, source: str, compiler: str | None = None,
         except Exception:
             pass
     from handlers.lanes import prepare_candidate  # noqa: PLC0415 - one shared chain
+    source = source or src
+    if not source:
+        # unit_sections falls back to the best stored body; unit_diff is its sibling and
+        # answered with a hard `source: Missing key` (lane37).
+        try:
+            import cand_store  # noqa: PLC0415
+            import tempfile  # noqa: PLC0415
+            for row in cand_store.get(f"{module}:{name}", min_pct=0.0, limit=1):
+                body = row.get("src") or ""
+                if not body:
+                    continue
+                if "\n" not in body and len(body) < 4096 and Path(body).is_file():
+                    source = body
+                else:
+                    d = Path(tempfile.mkdtemp(prefix="diff-", dir=paths.ROOT / "build" / "scratch"))
+                    suffix = ".cp" if row.get("suffix") == ".cp" else ".c"
+                    fp = d / f"{name}{suffix}"
+                    fp.write_text(body)
+                    source = str(fp)
+                break
+        except Exception:  # noqa: BLE001
+            pass
+    if not source:
+        raise ValueError("unit_diff: pass source (or src); no stored body is available")
 
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered

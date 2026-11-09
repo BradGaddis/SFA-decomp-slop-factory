@@ -750,11 +750,14 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "src": {
+      "type": "string",
+      "description": "alias of source"
      }
     },
     "required": [
-     "unit",
-     "source"
+     "unit"
     ],
     "additionalProperties": false
    }
@@ -1603,7 +1606,9 @@
       "type": "integer"
      },
      "rewrite": {
-      "type": "boolean"
+      "type": "boolean",
+      "default": false,
+      "description": "write the verified manifest (merges by unit; default false = read-only validation)"
      }
     },
     "required": [
@@ -4099,6 +4104,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."
+     },
+     "resume": {
+      "type": "boolean",
+      "description": "Continue an existing wave: only units it has not written are selected."
      }
     },
     "required": [
@@ -4421,6 +4430,335 @@
       "description": "Block until the job finishes instead of returning a job id."
      }
     },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "factory_heartbeat",
+   "impl": "handlers.factory:factory_heartbeat",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Is the candidate-factory loop alive, how far through the code is it, what is the current pass doing, and which installable rows still need landing. One call replaces reading the heartbeat table, the reported queue and the coverage query.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "factory_audit",
+   "impl": "handlers.factory:factory_audit",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Audit the running factory and return every way it can be silently wrong, each with the call that fixes it: heartbeat/lock, unfinished passes, recipe-config drift since the newest wave, frontier rows for already-matched units, invalidated rows waiting, stage rows with no cost, candidate paths outside scratch, asm transcripts marked installable, and installable rows the gate would now refuse (set verify_installable>0).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "verify_installable": {
+      "type": "integer",
+      "description": "Also re-run the install predicate on this many installable rows (default 0)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "factory_invalidate",
+   "impl": "handlers.factory:factory_invalidate",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "Mark candidate rows stale so the next pass re-searches them FIRST while still walking ascending size. Use it when knowledge changes (a finding, a new fixer, a mined rule, an edited recipe). topic='matched' instead prunes frontier rows for units that are already matched. Dry-run when the selection is broad.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Explicit module:name units."
+     },
+     "blocker": {
+      "type": "string",
+      "description": "Only rows with this blocker, e.g. text."
+     },
+     "class_": {
+      "type": "string",
+      "description": "Census class, e.g. ordinary-c or needs-tu."
+     },
+     "wave": {
+      "type": "string"
+     },
+     "topic": {
+      "type": "string",
+      "description": "'matched' prunes the frontier; otherwise a label for the reason."
+     },
+     "reason": {
+      "type": "string"
+     },
+     "dry_run": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "factory_resume",
+   "impl": "handlers.factory:factory_resume",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 3600,
+   "description": "Continue an unfinished wave: only the units it has NOT written are selected, and the freshness window is not applied. A pass killed at unit 900 of 1000 resumes instead of restarting under a new wave name. Returns a job id; poll with job_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "workers": {
+      "type": "integer"
+     },
+     "rounds": {
+      "type": "integer"
+     },
+     "budget_seconds": {
+      "type": "number"
+     },
+     "order": {
+      "type": "string",
+      "enum": [
+       "size-asc",
+       "size-desc",
+       "value",
+       "sample"
+      ]
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the job finishes instead of returning a job id."
+     }
+    },
+    "required": [
+     "wave"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "installable_ready",
+   "impl": "handlers.factory:installable_ready",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Installable candidate rows that are not yet matched, newest first, shaped as a land_manifest manifest. Run installable_verify before landing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Default 50."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "installable_verify",
+   "impl": "handlers.factory:installable_verify",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Re-run the install predicate on rows the factory called installable. A refusal means the measurement is stale (config or fixer moved), so the unit should be invalidated, not written off.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Rows to check (default 20)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "factory_calibration",
+   "impl": "handlers.factory:factory_calibration",
+   "side_effect": "compute",
+   "job": true,
+   "timeout_s": 3600,
+   "description": "Measure what a per-unit budget BUYS on one fixed sample: built, size-equal, mean seq, CPU cost and the marginal gain of each larger budget. Use it to choose the loop's budget from evidence instead of defaulting to the cheapest. Runs as a job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sample": {
+      "type": "integer",
+      "description": "Units in the fixed sample (default 6)."
+     },
+     "budgets": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Default [60,180,600]."
+     },
+     "class_": {
+      "type": "string"
+     },
+     "order": {
+      "type": "string",
+      "enum": [
+       "sample",
+       "size-asc",
+       "size-desc",
+       "value"
+      ]
+     },
+     "workers": {
+      "type": "integer"
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the job finishes instead of returning a job id."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "body_twin",
+   "impl": "handlers.factory:body_twin",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Open units whose freshest candidate body is the same body modulo the unit's own symbol, register temporaries and constants. Finishing one body finishes every member. Different from near_twin (retail instruction shape) and reuse_transplant (byte-identical retail .text).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string",
+      "description": "Restrict to one wave (default: freshest body per unit, last 48h)."
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "min_units": {
+      "type": "integer",
+      "description": "Default 2."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "rule_revalidate",
+   "impl": "handlers.factory:rule_revalidate",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "Retire registered edit/spelling/transform rules whose recorded evidence is net negative (broke >= ratio x fixed over >= min_tries). Retirement is reversible: the scope becomes __retired__, which the library reader already skips. apply=false only reports.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "apply": {
+      "type": "boolean"
+     },
+     "min_tries": {
+      "type": "integer"
+     },
+     "ratio": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "defect_add",
+   "impl": "handlers.factory:defect_add",
+   "side_effect": "mutate",
+   "timeout_s": 30,
+   "description": "Record a broken tool in its own ledger, separate from matching knowledge, so the orchestrator can fix defects in a batch. Include the failing unit and a one-line reproduction.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tool": {
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "warn",
+       "error"
+      ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "wave": {
+      "type": "string"
+     },
+     "repro": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "tool",
+     "detail"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "defect_list",
+   "impl": "handlers.factory:defect_list",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "The tool-defect ledger, newest first, grouped by tool, so the orchestrator fixes the tool with the most errors first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "open_only": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "defect_fix",
+   "impl": "handlers.factory:defect_fix",
+   "side_effect": "mutate",
+   "timeout_s": 30,
+   "description": "Close one defect after the tool is fixed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
     "additionalProperties": false
    }
   }

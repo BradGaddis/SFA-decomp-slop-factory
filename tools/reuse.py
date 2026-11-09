@@ -962,8 +962,9 @@ def demand(limit: int = 30) -> dict:
                 "SELECT r.unit, r.module, COALESCE(u.status, r.status) AS status, "
                 "r.text_size, r.seq_exact, r.size_equal, r.next_action, r.twin_partner, "
                 "r.sib_redundant FROM reuse_index r "
-                "LEFT JOIN unit u ON (u.module || ':' || u.name) = r.unit "
-                "WHERE COALESCE(u.status, r.status) != 'matched' ORDER BY r.text_size DESC"):
+                "JOIN unit u ON (u.module || ':' || u.name) = r.unit "
+                "WHERE u.status != 'matched' AND r.text_size > 0 "
+                "ORDER BY r.text_size DESC"):
             if row["unit"] in held:
                 continue
             action = row["next_action"] or ""

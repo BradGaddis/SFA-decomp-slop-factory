@@ -1241,7 +1241,7 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
 
 
 def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
-                   rewrite: bool = True) -> dict:
+                   rewrite: bool = False) -> dict:
     """Harvest a wave dir after a crash: score every source, write the passing manifest.
 
     A lane that dies mid-grind leaves .c/.cp files on disk and no manifest - the harvest
@@ -1378,10 +1378,32 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
                     "note": (f"kept the existing manifest ({existing_rows} rows): this scan "
                              f"passed nothing, which is not evidence the claims are false"),
                     "results": results}
-        manifest = [{"unit": r["unit"], "src": paths.relative(Path(r["src"])),
-                     "compiler": r["compiler"], "flags": list(r["flags"]),
-                     "notes": "manifest_check harvest: unit_sections ok"} for r in passed]
-        (p / "manifest.json").write_text(json.dumps(manifest, indent=1))
+        # A harvest row carries five keys; a LANE row carries the recipe, size, post chain,
+        # evidence and next steps. Writing the five-key form over a lane manifest destroyed
+        # the only durable record of the wave (lane37). Merge by unit instead: the harvest
+        # refreshes src/compiler/flags and leaves every other field alone.
+        existing = []
+        if (p / "manifest.json").is_file():
+            try:
+                loaded = json.loads((p / "manifest.json").read_text())
+                existing = loaded if isinstance(loaded, list) else (loaded.get("units") or [])
+            except (OSError, ValueError):
+                existing = []
+        by_unit = {str(r.get("unit") or "").split(":")[-1]: dict(r) for r in existing
+                   if isinstance(r, dict)}
+        merged = []
+        for r in passed:
+            stem = str(r["unit"]).split(":")[-1]
+            prior = by_unit.pop(stem, None)
+            row = dict(prior) if prior else {}
+            row.update({"unit": r["unit"], "src": paths.relative(Path(r["src"])),
+                        "compiler": r["compiler"], "flags": list(r["flags"])})
+            row.setdefault("notes", "manifest_check harvest: unit_sections ok")
+            merged.append(row)
+        # Rows the harvest could not verify stay in the file: a lane may still be working them,
+        # and dropping them silently is how a half-finished wave lost its record.
+        merged.extend(by_unit.values())
+        (p / "manifest.json").write_text(json.dumps(merged, indent=1))
     return {"directory": str(p), "sources": len(files), "passed": len(passed),
             "manifest": (paths.relative(p / "manifest.json") if rewrite and passed else None),
             "results": [{k: r.get(k) for k in
