@@ -1078,7 +1078,8 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                flags: list[str] | None = None, verify_image: bool = False,
                order: str = "canonical", renames: dict[str, str] | None = None,
                diagnose: int = 0, lane: str | None = None,
-               source: str | None = None, compact: bool = False) -> dict:
+               source: str | None = None, compact: bool = False,
+               fields: list[str] | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -1359,6 +1360,11 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         # accepted no `lane`, so lane_notify's promise ("any call that carries lane") held for
         # probe_body/body_report/lane_beat but not for the two tools a unit-focused lane lives in.
         result["notices"] = _lane_touch(lane)
+    if fields:
+        # A lane's per-unit loop wants four keys, not a 20 KB document it must re-read with a
+        # second call that recompiles (lane41). Projection is free.
+        wanted = set(fields)
+        result = {k: v for k, v in result.items() if k in wanted or k == "unit"}
     return result
 
 
@@ -2494,8 +2500,17 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
         verified = not proof.get("bad")
     else:
         proof = None
+    # A manifest row must carry a recipe the installer can reproduce. `entry.compiler` was
+    # null and `entry.flags` [] when the caller left them defaulted, so the row could not be
+    # pasted into a manifest (lane36).
+    try:
+        from handlers.lanes import resolve_recipe as _rr  # noqa: PLC0415
+        entry_comp, entry_flags = _rr(module, name, compiler, flags)
+    except Exception:  # noqa: BLE001
+        entry_comp, entry_flags = compiler, flags or []
     return {"unit": unit, "verified": verified, "body_source": used,
             "post_used": post, "post_source": post_source,
+            "recipe": {"compiler": entry_comp, "flags": list(entry_flags or [])},
             "probe": {"pct": probe.get("pct"), "classes": probe.get("classes"),
                       "symtab_equal": probe.get("symtab_equal"),
                       **({"word_guesses": probe["word_guesses"]}
@@ -2506,7 +2521,8 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
             "sections": {k: sections.get(k) for k in
                          ("ok", "pct", "sections_match", "reloc_equal", "symtab_equal")},
             "image": proof,
-            "entry": ({"unit": unit, "compiler": compiler, "flags": flags or [],
+            "entry": ({"unit": unit, "compiler": entry_comp,
+                       "flags": list(entry_flags or []),
                        "post": post,
                        "text": (Path(body_src).read_text(errors="replace")
                                 if Path(body_src).is_file() else text)}

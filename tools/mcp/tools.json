@@ -736,10 +736,14 @@
       "type": "string"
      },
      "flags": {
-      "type": "array",
+      "type": [
+       "array",
+       "string"
+      ],
       "items": {
        "type": "string"
-      }
+      },
+      "description": "mwcc flags as a list or a single line"
      },
      "post": {
       "type": "string",
@@ -2407,6 +2411,13 @@
      "compact": {
       "type": "boolean",
       "description": "drop per-step cmd_full/log_tail transcripts (verdict, reason and steps_summary remain)"
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "return only these result keys (plus unit)"
      }
     },
     "required": [

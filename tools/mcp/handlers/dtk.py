@@ -427,6 +427,22 @@ def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
         looks_like_file = "/" in token or "." in token
         if not looks_like_file:
             continue
+        # A split object lives at build/<ver>/obj/<unit>.o with NO module subdirectory, even
+        # for main; a lane that wrote .../obj/main/<unit>.o got "not found" with no hint
+        # (lane41). If the literal path is missing, try the split tree by basename before
+        # giving up, and say which path was used.
+        candidate_path = Path(token)
+        if not candidate_path.is_absolute():
+            candidate_path = paths.ROOT / candidate_path
+        if not candidate_path.exists() and token.endswith(".o"):
+            stem = Path(token).stem
+            for guess in (paths.ROOT / "build" / "GF7E01" / "obj" / f"{stem}.o",
+                          *(paths.ROOT / "build" / "GF7E01").glob(f"*/obj/{stem}.o")):
+                if guess.is_file():
+                    argv[argv.index(token)] = str(guess)
+                    token = str(guess)
+                    resolved_hint = paths.relative(guess)
+                    break
         try:
             paths.input_path(token)
         except ValueError:

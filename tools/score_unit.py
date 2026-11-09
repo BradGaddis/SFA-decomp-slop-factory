@@ -53,6 +53,34 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--json", action="store_true")
     from argvutil import parse as _parse  # --flag -O4,p: mwcc flags start with a dash
     args = _parse(ap, argv, names=("--flag", "--compiler"))
+    # `--flag "-O4,p -sdata 0"` is how a lane naturally pastes a flag LINE; mwcc needs it as
+    # separate argv tokens, and passing it as one token made the compiler abort with no
+    # diagnostic (lane42). Split on whitespace, keeping `-opt a,b` as two correct tokens.
+    _expanded: list[str] = []
+    for f in args.flag or []:
+        _expanded.extend(f.split())
+    args.flag = _expanded
+    # A compiler id that does not exist under build/tools made single-run mode print nothing
+    # and exit non-zero (lane41); say which compilers exist instead of failing silently.
+    from pathlib import Path as _P
+    _root = _P(__file__).resolve().parents[1]
+    _comp_root = _root / "build" / "tools" / "compilers"
+    if _comp_root.is_dir():
+        import sys as _sys
+        _family, _, _ver = args.compiler.partition("/")
+        _fam_dir = _comp_root / _family
+        if _fam_dir.is_dir():
+            _have = sorted(p.name for p in _fam_dir.iterdir() if p.is_dir())
+            _label = f"{_family}/{_ver}"
+            if _ver and _ver not in _have:
+                print(f"score_unit: no compiler {args.compiler!r}; installed {_family} "
+                      f"versions: {', '.join(_have)}", file=_sys.stderr)
+                return 2
+        else:
+            _have = sorted(p.name for p in _comp_root.iterdir() if p.is_dir())
+            print(f"score_unit: no compiler family {_family!r}; installed families: "
+                  f"{', '.join(_have)}", file=_sys.stderr)
+            return 2
 
     module, _, stem = args.unit.rpartition(":")
     if not stem:

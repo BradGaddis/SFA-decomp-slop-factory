@@ -447,7 +447,7 @@ def joined_score(units: list[str], source: str, compiler: str = "",
 
 
 def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
-              flags: list[str] | None = None, limit: int = 25,
+              flags: list[str] | str | None = None, limit: int = 25,
               post: str = "", diagnose: int = -1,
               src: str | None = None) -> dict:
     """Where the candidate and retail instructions diverge, with both sides side by side.
@@ -476,6 +476,10 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
             pass
     from handlers.lanes import prepare_candidate  # noqa: PLC0415 - one shared chain
     source = source or src
+    if isinstance(flags, str):
+        # A lane pasted a flag line; every sibling tool takes a list. Split it rather than
+        # rejecting the call (lane42).
+        flags = flags.split() or None
     if not source:
         # unit_sections falls back to the best stored body; unit_diff is its sibling and
         # answered with a hard `source: Missing key` (lane37).
