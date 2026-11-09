@@ -70,11 +70,17 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
 
     verified, refused = [], []
     for row in rows:
-        result = BS.one((row["unit"], row["src"], row.get("compiler"), row.get("flags"),
-                         row.get("post") or ""))
-        summary = {"unit": row["unit"], "ok": bool(result.get("installable")),
-                   "size": result.get("size"), "seq_exact": result.get("seq_exact"),
-                   "not_installable": (result.get("not_installable") or [])[:3]}
+        # One transient refusal must not silently drop a unit: retry once before refusing.
+        summary = None
+        for attempt in (1, 2):
+            result = BS.one((row["unit"], row["src"], row.get("compiler"), row.get("flags"),
+                             row.get("post") or ""))
+            summary = {"unit": row["unit"], "ok": bool(result.get("installable")),
+                       "size": result.get("size"), "seq_exact": result.get("seq_exact"),
+                       "not_installable": (result.get("not_installable") or [])[:3],
+                       "attempts": attempt}
+            if summary["ok"]:
+                break
         (verified if summary["ok"] else refused).append(summary)
     out = {"manifest": str(path.relative_to(ROOT)) if ROOT in path.parents else str(path),
            "wave": wave, "rows": len(rows), "verified": verified, "refused": refused,
@@ -113,8 +119,23 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     drained = _run([sys.executable, "tools/integrate.py", "--drain", "--chunk", str(chunk),
                     "--gate-each"], timeout=3600)
     out["drain"] = {"rc": drained["rc"], "out": drained["out"][-2500:]}
-    out["landed"] = [v["unit"] for v in verified]
-    out["ok"] = drained["rc"] == 0
+    # `landed` must be what the tree now holds, not what passed verification: a refused row
+    # used to be listed as landed, and a rollback showed nothing.
+    import sqlite3  # noqa: PLC0415
+    landed, missing = [], []
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=120)
+    try:
+        for unit in sorted(safe):
+            module, _, name = unit.partition(":")
+            row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                              (module or "main", name or unit)).fetchone()
+            (landed if row and row[0] == "matched" else missing).append(unit)
+    finally:
+        con.close()
+    out["landed"] = landed
+    if missing:
+        out["submitted_not_matched"] = missing
+    out["ok"] = drained["rc"] == 0 and not missing
     return out
 
 

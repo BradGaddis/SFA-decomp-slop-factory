@@ -588,7 +588,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         for comp in comps:
             for fl in fsets:
                 key = (label, comp or "", " ".join(fl or []))
-                if key in cached:
+                if key in cached and cached[key].get("seq_exact") is not None:
                     c = cached[key]
                     rows.append({"label": label, "compiler": c["compiler"],
                                  "flags": c["flags"], "built": True,

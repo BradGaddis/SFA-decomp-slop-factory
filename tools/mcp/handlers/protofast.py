@@ -1936,13 +1936,18 @@ except Exception:  # noqa: BLE001
     KNOWN_BAD = {"main:auto_03_801ED3EC_text"}
 
 
-def manifest_lint(manifest: str, lane: str | None = None) -> dict:
+def manifest_lint(manifest: str | None = None, lane: str | None = None,
+                  path: str | None = None) -> dict:
     """Check a manifest before it costs a screen: duplicates, stale rows, claims, bad units.
 
     Every issue names the unit and the reason. `ok` is false when at least one row must be
     removed; warnings (another lane's claim) are reported separately.
     """
     import link_screen as LS  # noqa: PLC0415
+    # `path` is what the sibling manifest tools call this argument; accept both.
+    manifest = manifest or path
+    if not manifest:
+        raise ValueError("manifest_lint: pass manifest (or path)")
     p = Path(manifest)
     if not p.is_absolute():
         p = paths.ROOT / p

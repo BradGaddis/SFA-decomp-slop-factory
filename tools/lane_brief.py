@@ -34,7 +34,15 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2) -> dict:
     full = f"{module}:{name}"
     info = reuse.unit(full)
     if info.get("known") is False:
-        raise ValueError(info.get("error") or "unknown unit")
+        # The reuse index is a cache. Refusing a real unit because the cache is stale sent a
+        # lane to close_kit (mid15); build it once and retry.
+        try:
+            reuse.build()
+        except Exception:  # noqa: BLE001 - the retry below reports the original reason
+            pass
+        info = reuse.unit(full)
+        if info.get("known") is False:
+            raise ValueError(info.get("error") or "unknown unit")
     dead = reuse.dead_end(full, limit=20)
     try:
         import handlers.lanes as L  # noqa: PLC0415

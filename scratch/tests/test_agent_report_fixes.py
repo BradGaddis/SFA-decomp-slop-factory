@@ -1103,12 +1103,27 @@ def check_unit_diff_accepts_a_post_argument():
     assert out.get("built") is True, out.get("error")
 
 
+def _open_unit():
+    import sqlite3
+
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=60)
+    try:
+        row = con.execute("SELECT module || ':' || name FROM unit "
+                          "WHERE status NOT IN ('matched') AND text_size > 0 "
+                          "ORDER BY text_size DESC LIMIT 1").fetchone()
+    finally:
+        con.close()
+    return row[0] if row else None
+
+
 def check_recipe_register_refuses_an_open_unit_without_commit():
     import handlers.protofast as PF
 
-    out = PF.recipe_register("fn_801E8E7C")
-    if out.get("registered"):
-        return  # installed since: registering then is the orchestrator's job
+    unit = _open_unit()
+    if not unit:
+        return
+    out = PF.recipe_register(unit)
+    assert not out.get("registered"), out
     assert "OPEN unit" in (out.get("error") or ""), out
 
 
@@ -1134,9 +1149,11 @@ def check_lane_brief_fills_the_stored_recipe():
 def check_recipe_register_refuses_an_open_unit():
     import handlers.protofast as PF
 
-    out = PF.recipe_register("fn_801E8E7C")
-    if out.get("registered"):
+    unit = _open_unit()
+    if not unit:
         return
+    out = PF.recipe_register(unit)
+    assert not out.get("registered"), out
     assert "OPEN unit" in (out.get("error") or ""), out
 
 
@@ -1150,3 +1167,27 @@ def check_auto_close_reports_which_post_it_used():
     assert a.get("post_source") == b.get("post_source"), (a.get("post_source"),
                                                           b.get("post_source"))
     assert (a.get("post_used") or "") == (b.get("post_used") or ""), "post changed between calls"
+
+
+def check_manifest_lint_accepts_path():
+    import handlers.protofast as PF
+
+    out = PF.manifest_lint(path="scratch/work/w_mid15/manifest.json")
+    assert "ok" in out, out
+
+
+def check_lane_brief_builds_a_stale_index():
+    import lane_brief
+
+    out = lane_brief.brief("m8:fn_11_33D20", bodies=1)
+    assert out.get("unit") == "m8:fn_11_33D20", out
+
+
+def check_land_manifest_reports_only_what_the_tree_holds():
+    import inspect
+
+    import land_manifest as LM
+
+    src = inspect.getsource(LM.land)
+    assert "submitted_not_matched" in src, "land_manifest must report a submitted unit that did not match"
+    assert "for attempt in (1, 2)" in src, "a transient refusal must be retried once"

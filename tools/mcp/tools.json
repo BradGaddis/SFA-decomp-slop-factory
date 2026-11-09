@@ -2556,11 +2556,13 @@
      },
      "lane": {
       "type": "string"
+     },
+     "path": {
+      "type": "string",
+      "description": "Alias for manifest."
      }
     },
-    "required": [
-     "manifest"
-    ],
+    "required": [],
     "additionalProperties": false
    }
   },

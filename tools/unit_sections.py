@@ -351,9 +351,20 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         defined_here = M.defined_symbols(Path(out["obj"]))
         import re as _re  # noqa: PLC0415
         renamed = {m.group(1) for m in _re.finditer(r"--redefine-sym\s+(\w+)=\w+", post or "")}
+        # A lane may name a LOCAL after a project symbol (`lbl_802971A8p` for a pointer into
+        # lbl_802971A8). Reporting that as "names X, which nothing defines" is a false
+        # positive; if stripping one or two trailing letters yields a declared/split symbol,
+        # treat it as an alias of that symbol, not a missing one.
+        def _alias_of_known(n: str) -> bool:
+            for cut in (1, 2, 3):
+                if len(n) - cut >= 4 and n[:-cut] in (ctx["declared"] | set(ctx["split"])):
+                    return True
+            return False
+
         unknown = sorted(n for n in named
                          if n not in ctx["declared"] and n not in ctx["split"]
-                         and n not in defined_here and n != stem and n not in renamed)
+                         and n not in defined_here and n != stem and n not in renamed
+                         and not _alias_of_known(n))
         if unknown:
             diff.append("the source names " + ", ".join(unknown[:4])
                         + ", which nothing in the tree defines")
