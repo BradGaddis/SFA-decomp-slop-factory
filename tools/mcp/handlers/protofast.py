@@ -521,6 +521,13 @@ _FIXER_NOTES = {
                    "at the alignment gap, retargets entailed branch displacements, remaps "
                    "relocations/symbol sizes, and refuses unless the rest of the chain "
                    "reproduces retail .text and canonical .rela.text",
+    "dup_const_split": "size-EQUAL trade: delete candidate-only redundant `li`/`lis` constant "
+                       "loads and expand the folded conditional branches retail keeps split "
+                       "(`b<inv-cc> fallthrough; b target`) so the edits cancel word for word; "
+                       "matches on a branch-sense-canonical, register-masked stream, requires "
+                       "one deletion per split site, remaps relocations/symbol values and "
+                       "refuses unless reg_split then reproduces retail .text and canonical "
+                       ".rela.text",
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
@@ -533,7 +540,12 @@ _FIXER_NOTES = {
     "base_mat": "materialise a constant base retail builds at each case entry "
                 "(`addi rD,rB,K` feeding one or more D-form consumers) where MWCC folded K "
                 "into the consumer displacements: choose a provably dead scratch register, "
-                "insert the materialisation, rewrite every consumer to `d(rD)`, align the "
+                "insert the materialisation, rewrite every consumer to `d(rD)`; also handles "
+                "the two folded shapes that are not plain D-form consumers - a base added to an "
+                "index register (`addi; add rT,rD,rX; d(rT)` vs `add rT,rB,rX; K+d(rT)`, +1 "
+                "word) and a base used by X-form indexed accesses (`addi; stbX/lbzX` vs "
+                "`add; stb/stbu K` + `lbz 0`, size-neutral opcode conversion); consumers may "
+                "cross branches, and a callee-saved base (r13+) also crosses calls; aligns the "
                 "symbol-address forms (a retail LO on a load/store vs a candidate "
                 "`lis`+`addi`, or a retail `addi sym@l` vs a folded load) that move the word "
                 "count with it, rebase the crossed branches/relocations/symbol sizes, and "
@@ -583,12 +595,12 @@ def list_fixers() -> dict:
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
                  "sched_swap", "mul2"],
-    "missing-word": ["ins_word", "insdel_word", "addr_unfold", "stack_subobj", "base_mat",
-                     "addr_form_pre"],
-    "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "addr_fold_pre",
-                   "addr_form_pre", "reg_split"],
+    "missing-word": ["ins_word", "insdel_word", "dup_const_split", "addr_unfold", "stack_subobj",
+                     "base_mat", "addr_form_pre"],
+    "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
+                   "addr_fold_pre", "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
-    "branch": ["branch_canon", "branch_split", "reg_split"],
+    "branch": ["branch_canon", "branch_split", "dup_const_split", "reg_split"],
     "fold": ["stack_subobj", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
@@ -686,6 +698,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "insdel_word": ("w_insdel_word_fix.py", "cr"),
+    "dup_const_split": ("w_dup_const_split_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
     "addr_form_pre": ("w_addr_form_fix.py", "cr"),
@@ -708,6 +721,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
                    "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "del_dup_const", "ins_word", "insdel_word",
+                   "dup_const_split",
                    "addr_unfold",
                    "sched_swap", "mul2",
                    "fuse_split",

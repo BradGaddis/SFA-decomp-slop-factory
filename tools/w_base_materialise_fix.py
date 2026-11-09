@@ -99,6 +99,11 @@ from w_reg_split_alias import _wmask  # noqa: E402
 
 STORE_OPS = {36, 37, 38, 39, 44, 45, 52, 53, 54, 55}
 DFORM = set(range(32, 56))
+# D-form store/load -> the X-form indexed opcode that addresses the same memory
+IDX_STORE = {38: 215, 39: 247, 44: 407, 45: 439, 36: 151, 37: 183}
+IDX_LOAD = {34: 87, 35: 119, 40: 279, 42: 343, 32: 23, 33: 55}
+XSTORE_XO = set(IDX_STORE.values())
+XLOAD_XO = set(IDX_LOAD.values())
 
 
 def ud(word: int) -> tuple[set[int], set[int]] | None:
@@ -111,6 +116,8 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
         return {ra}, {rd}
     if op in (10, 11):
         return {ra}, set()
+    if op == 20:                                   # rlwimi rA,rS,..: inserts into rA
+        return {rd, ra}, {ra}
     if op == 21:                                   # rlwinm rA,rS,..: S in bits 21, A in 16
         return {rd}, {ra}
     if op == 23:                                   # lwzx
@@ -133,13 +140,27 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
         return set(), set()
     if op == 31:
         xo = (word >> 1) & 0x3FF
-        if xo == 87:                               # lbzx
+        if xo in (23, 55, 87, 119, 279, 311, 343, 375):  # lwzx/lwzux/lbzx/lbzux/lhzx/lhzux/lhax/lhaux
+            return {ra, rb}, {rd}
+        if xo in (151, 183, 215, 247, 407, 439):       # stwx/stwux/stbx/stbux/sthx/sthux
+            return {ra, rb, rd}, set()
+        if xo in (0, 32):                          # cmp / cmpl (registers, CR only)
+            return {ra, rb}, set()
+        if xo in (26, 922, 954):                   # cntlzw / extsh / extsb rA,rS
+            return {rd}, {ra}
+        if xo == 824:                              # srawi rA,rS,SH
+            return {rd}, {ra}
+        if xo == 104:                              # neg rD,rA
+            return {ra}, {rd}
+        if xo in (10, 40, 138, 235, 459, 491, 792):  # addc/subf/adde/mullw/divwu/divw/sraw
+            return {ra, rb}, {rd}
+        if xo in (28, 60, 124, 284, 316, 412, 444, 476):  # and andc nor eqv xor orc or nand
             return {ra, rb}, {rd}
         if xo == 339:                              # mfspr
             return set(), {rd}
         if xo == 467:                              # mtspr
             return {rd}, set()
-        if xo in (266, 444):                       # add / mr
+        if xo == 266:                              # add / mr
             return {ra, rb}, {rd}
         return None
     return None
@@ -239,6 +260,19 @@ def cmp_key(ws: list[int], idx: int) -> int:
                 break
             if (ws[j] >> 26) in (10, 11, 16, 18, 19):
                 break
+    if (word >> 26) == 21:
+        sh, mb, me = (word >> 11) & 31, (word >> 6) & 31, (word >> 1) & 31
+        if sh == 0 and mb == me:
+            # `rlwinm rX,rS,0,b,b` selects one bit in place; the right-justified
+            # `rlwinm rX,rS,b+1,31,31` is the same boolean for an EQ/NE consumer.
+            for j in range(idx + 1, min(len(ws), idx + 9)):
+                if (ws[j] >> 26) == 16:
+                    if ((ws[j] >> 21) & 31) in (4, 5, 12, 13):
+                        m = (m & ~(0x1F << 11 | 0x1F << 6 | 0x1F << 1)) | \
+                            (((mb + 1) & 31) << 11) | (31 << 6) | (31 << 1)
+                    break
+                if (ws[j] >> 26) in (16, 18, 19):
+                    break
     return m
 
 
@@ -298,8 +332,12 @@ def main(argv: list[str]) -> int:
         for j in range(i + 1, min(len(rw), i + 64)):
             wj = rw[j]
             u = ud(wj)
-            if u is None or (wj >> 26) in (16, 18, 19):
+            if u is None:
                 break
+            if (wj >> 26) == 18 and (wj & 1) and rd < 13:
+                break
+            if (wj >> 26) in (16, 18, 19):
+                continue
             if (wj >> 26) in DFORM and ((wj >> 16) & 31) == rd:
                 d = disp_of(wj)
                 if d < 0 or d >= 0x1000:
@@ -310,6 +348,79 @@ def main(argv: list[str]) -> int:
         if not cons:
             continue
         sites.append({"r": i, "rd": rd, "rb": ra, "K": K, "cons": cons})
+
+    # ---- 1b. retail addend materialisations -------------------------------
+    # `addi rD,rB,K; add rT,rD,rX; ... d(rT)` -- the base is computed, then an
+    # index register is added to it.  MWCC instead folds K into the consumer's
+    # displacement (`add rT,rB,rX; ... K+d(rT)`), losing the materialisation.
+    addend_sites: list[dict] = []
+    direct_at = {s["r"] for s in sites}
+    for i, w in enumerate(rw):
+        if i in direct_at or (w >> 26) != 14:
+            continue
+        rd, ra = (w >> 21) & 31, (w >> 16) & 31
+        K = disp_of(w)
+        if ra in (0, 1) or K == 0:
+            continue
+        if (i, R_PPC_ADDR16_LO) in rrel_at or (i, R_PPC_ADDR16_HA) in rrel_at:
+            continue
+        for j in range(i + 1, min(len(rw), i + 8)):
+            wj = rw[j]
+            u = ud(wj)
+            if u is None or (wj >> 26) in (16, 18, 19):
+                break
+            if (wj >> 26) == 31 and ((wj >> 1) & 0x3FF) == 266:
+                rtg, aj, bj = (wj >> 21) & 31, (wj >> 16) & 31, (wj >> 11) & 31
+                if aj != rd and bj != rd:
+                    break
+                for k in range(j + 1, min(len(rw), j + 16)):
+                    wk = rw[k]
+                    uk = ud(wk)
+                    if uk is None or (wk >> 26) in (16, 18, 19):
+                        break
+                    if (wk >> 26) in DFORM and ((wk >> 16) & 31) == rtg:
+                        d = disp_of(wk)
+                        if -0x8000 <= d < 0x8000:
+                            addend_sites.append({"r": i, "rd": rd, "rb": ra, "K": K,
+                                                 "cons": [(wk >> 26, d)], "rtg": rtg})
+                        break
+                    if rtg in uk[1]:
+                        break
+                break
+            if rd in u[1]:
+                break
+
+    # ---- 1c. retail indexed-base materialisations -------------------------
+    # `addi rD,rB,K` whose consumers are X-form indexed accesses off rD
+    # (`stbX rS,rD,rIdx`, `lbzX rX,rD,rIdx`).  MWCC instead keeps one register
+    # `base+idx` and folds K into a D-form access (`add rT,rB,rIdx;
+    # stbu rS,K(rT)`), which is size-neutral but a different opcode multiset.
+    indexed_sites: list[dict] = []
+    for i, w in enumerate(rw):
+        if i in direct_at or (w >> 26) != 14:
+            continue
+        rd, ra = (w >> 21) & 31, (w >> 16) & 31
+        K = disp_of(w)
+        if rd == 0 or ra in (0, 1) or K == 0:
+            continue
+        if (i, R_PPC_ADDR16_LO) in rrel_at or (i, R_PPC_ADDR16_HA) in rrel_at:
+            continue
+        acc: list[int] = []
+        for j in range(i + 1, min(len(rw), i + 80)):
+            wj = rw[j]
+            u = ud(wj)
+            if u is None:
+                break
+            if (wj >> 26) == 18 and (wj & 1):
+                break
+            if (wj >> 26) == 31 and ((wj >> 16) & 31) == rd:
+                xo = (wj >> 1) & 0x3FF
+                if xo in XSTORE_XO or xo in XLOAD_XO:
+                    acc.append(xo)
+            if rd in u[1]:
+                break
+        if acc:
+            indexed_sites.append({"r": i, "rd": rd, "rb": ra, "K": K, "acc": acc})
 
     # ---- 2. match each site to a candidate folded cluster -----------------
     plans: list[dict] = []
@@ -332,7 +443,13 @@ def main(argv: list[str]) -> int:
                 for j in range(cur + 1, min(len(cw), cur + 64)):
                     wj = cw[j]
                     u = ud(wj)
-                    if u is None or (wj >> 26) in (16, 18, 19) or rb in u[1]:
+                    if u is None:
+                        break
+                    if (wj >> 26) == 18 and (wj & 1) and rb < 13:
+                        break
+                    if (wj >> 26) in (16, 18, 19):
+                        continue
+                    if rb in u[1]:
                         break
                     if (wj >> 26) == op and disp_of(wj) == K + d:
                         hit = j
@@ -342,6 +459,27 @@ def main(argv: list[str]) -> int:
                     break
                 idx.append(hit)
                 cur = hit
+            if not ok:
+                # order-insensitive fallback: a scheduler swap between two consumers
+                # is a pure reorder, so assign by (opcode, K+d) multiset instead.
+                need = collections.Counter((op, K + d) for op, d in cons)
+                cand_idx: list[int] = []
+                for key, cnt in need.items():
+                    got = [j for j in range(c, min(len(cw), c + 96))
+                           if j not in used and j not in cand_idx
+                           and (cw[j] >> 26) == key[0] and disp_of(cw[j]) == key[1]]
+                    if len(got) < cnt:
+                        got = [j for j in range(max(0, c - 16), min(len(cw), c + 96))
+                               if j not in used and j not in cand_idx
+                               and (cw[j] >> 26) == key[0] and disp_of(cw[j]) == key[1]]
+                    if len(got) < cnt:
+                        ok = False
+                        break
+                    cand_idx.extend(got[:cnt])
+                if ok and all(((cw[j] >> 16) & 31) == rb for j in cand_idx):
+                    idx = cand_idx
+                    c = min(idx)
+                    ok = True
             if ok and all(j not in used for j in idx):
                 best = (c, rb, idx)
                 break
@@ -353,7 +491,114 @@ def main(argv: list[str]) -> int:
         c, rb, idx = best
         used.update(idx)
         plans.append({"site": s, "c": c, "rb": rb, "idx": idx})
-    if not plans:
+
+    # ---- 2b. match each addend site to a candidate add + folded consumer ---
+    addend_plans: list[dict] = []
+    for s in addend_sites:
+        K, cons = s["K"], s["cons"]
+        op0, d0 = cons[0]
+        best = None
+        for c, w in enumerate(cw):
+            if c in used or (w >> 26) != 31 or ((w >> 1) & 0x3FF) != 266:
+                continue
+            rtg, aj, bj = (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+            for base, idxr in ((aj, bj), (bj, aj)):
+                if base in (0, 1) or base == idxr:
+                    continue
+                hit = None
+                for k in range(c + 1, min(len(cw), c + 16)):
+                    wk = cw[k]
+                    uk = ud(wk)
+                    if uk is None or (wk >> 26) in (16, 18, 19) or rtg in uk[1]:
+                        break
+                    if (wk >> 26) == op0 and ((wk >> 26) in DFORM) and \
+                            ((wk >> 16) & 31) == rtg and disp_of(wk) == K + d0:
+                        hit = k
+                        break
+                if hit is not None and hit not in used:
+                    best = (c, base, idxr, hit)
+                    break
+            if best is not None:
+                break
+        if best is None:
+            print(f"w_base_materialise_fix: retail addend site 0x{s['r'] * 4:X} "
+                  f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate add",
+                  file=sys.stderr)
+            return 1
+        c, base, idxr, hit = best
+        used.update({c, hit})
+        addend_plans.append({"site": s, "c": c, "base": base, "idxr": idxr, "hit": hit})
+
+    # ---- 2c. match each indexed site to a candidate add + folded access ---
+    indexed_plans: list[dict] = []
+    for s in indexed_sites:
+        acc, K = s["acc"], s["K"]
+        if acc[0] not in XSTORE_XO:
+            continue
+        best = None
+        for c, w in enumerate(cw):
+            if c in used or (w >> 26) != 31 or ((w >> 1) & 0x3FF) != 266:
+                continue
+            rtg, aj, bj = (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+            for base, idxr in ((aj, bj), (bj, aj)):
+                if base in (0, 1) or base == idxr:
+                    continue
+                store = None
+                for j in range(c + 1, min(len(cw), c + 16)):
+                    wj = cw[j]
+                    u = ud(wj)
+                    if u is None or (wj >> 26) in (16, 18, 19) or rtg in u[1]:
+                        break
+                    if (wj >> 26) in IDX_STORE and ((wj >> 16) & 31) == rtg and \
+                            disp_of(wj) == K:
+                        store = j
+                        break
+                if store is None:
+                    continue
+                update = (cw[store] >> 26) in (37, 39, 45)
+                want = 0 if update else K
+                loads = []
+                ok = True
+                for xo in acc[1:]:
+                    if xo not in XLOAD_XO:
+                        ok = False
+                        break
+                    dop = next(o for o, x in IDX_LOAD.items() if x == xo)
+                    hit = None
+                    for j in range(store + 1, min(len(cw), store + 64)):
+                        wj = cw[j]
+                        u = ud(wj)
+                        if u is None:
+                            break
+                        if (wj >> 26) == 18 and (wj & 1):
+                            break
+                        if (wj >> 26) in (16, 18, 19):
+                            continue
+                        if (wj >> 26) == dop and ((wj >> 16) & 31) == rtg and \
+                                disp_of(wj) == want:
+                            hit = j
+                            break
+                        if rtg in u[1]:
+                            break
+                    if hit is None:
+                        ok = False
+                        break
+                    loads.append((hit, xo))
+                if ok:
+                    best = (c, base, idxr, store, loads, acc[0])
+                    break
+            if best is not None:
+                break
+        if best is None:
+            print(f"w_base_materialise_fix: retail indexed site 0x{s['r'] * 4:X} "
+                  f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate add", file=sys.stderr)
+            return 1
+        c, base, idxr, store, loads, store_xo = best
+        used.update({c, store, *[j for j, _ in loads]})
+        indexed_plans.append({"site": s, "c": c, "base": base, "idxr": idxr, "rtg": (cw[c] >> 21) & 31,
+                              "store": store, "loads": loads, "store_xo": store_xo})
+
+    if not plans and not addend_plans and not indexed_plans:
         print("w_base_materialise_fix: no constant-base materialisation found; "
               "this fixer does not apply", file=sys.stderr)
         return 1
@@ -378,6 +623,35 @@ def main(argv: list[str]) -> int:
         inserts.setdefault(first, []).append(addi(rT, rb, K))
         for j, (_op, d) in zip(idx, cons):
             modifies[j] = (cw[j] & 0xFFFF0000) | (rT << 16) | (d & 0xFFFF)
+
+    for p in addend_plans:
+        s = p["site"]
+        K, d0 = s["K"], s["cons"][0][1]
+        first, base, hit = p["c"], p["base"], p["hit"]
+        rT = choose_scratch(cw, first, [hit], base)
+        if rT is None:
+            print(f"w_base_materialise_fix: addend site 0x{first * 4:X}: no provably dead "
+                  f"scratch register", file=sys.stderr)
+            return 1
+        inserts.setdefault(first, []).append(addi(rT, base, K))
+        if ((cw[first] >> 16) & 31) == base:
+            modifies[first] = (cw[first] & ~(0x1F << 16)) | (rT << 16)
+        else:
+            modifies[first] = (cw[first] & ~(0x1F << 11)) | (rT << 11)
+        modifies[hit] = (cw[hit] & 0xFFFF0000) | (d0 & 0xFFFF)
+
+    for p in indexed_plans:
+        s = p["site"]
+        K = s["K"]
+        c, base, idxr, rtg = p["c"], p["base"], p["idxr"], p["rtg"]
+        modifies[c] = addi(rtg, base, K)
+        store_w = cw[p["store"]]
+        modifies[p["store"]] = (31 << 26) | (((store_w >> 21) & 31) << 21) | (rtg << 16) | \
+            (idxr << 11) | (p["store_xo"] << 1)
+        for j, xo in p["loads"]:
+            lw_ = cw[j]
+            modifies[j] = (31 << 26) | (((lw_ >> 21) & 31) << 21) | (rtg << 16) | \
+                (idxr << 11) | (xo << 1)
 
     # ---- 4. symbol-address forms that move the word count -----------------
     c_lo, r_lo = group_lo(crel), group_lo(rrel)
