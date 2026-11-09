@@ -638,6 +638,11 @@ def self_test(a) -> int:
             got = cand_search._blocker(row, status)
             if got != want:
                 failures.append(f"blocker {row} -> {got}, want {want}")
+        counters = new_counts()
+        for key in ("done", "built", "installable", "new_installable", "failed",
+                    "cost_s", "compiles", "skipped_claimed"):
+            if key not in counters:
+                failures.append(f"wave counter missing: {key}")
         note = tu_note({}, 5, 5, "main:x")
         if "assemble" not in note:
             failures.append(f"tu_note complete: {note}")
@@ -670,6 +675,17 @@ def self_test(a) -> int:
     print(json.dumps({"self_test": "fail" if failures else "ok", "failures": failures},
                      indent=1))
     return 1 if failures else 0
+
+
+def new_counts() -> dict:
+    """The wave counters, in one place: a key added here cannot miss an initialiser.
+
+    The first version of `new_installable` was added to the increments and the summary
+    but not to the dict literal, so a wave that did all its work crashed at the summary
+    with KeyError after persisting every row.
+    """
+    return {"done": 0, "built": 0, "installable": 0, "new_installable": 0,
+            "failed": 0, "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0}
 
 
 def report(wave: str) -> dict:
@@ -899,8 +915,7 @@ def main(argv: list[str]) -> int:
     print(json.dumps({"wave": a.wave, "selected": len(units), "workers": a.workers,
                       "order": a.order}), flush=True)
 
-    counts = {"done": 0, "built": 0, "installable": 0, "failed": 0, "cost_s": 0.0,
-              "compiles": 0, "skipped_claimed": 0}
+    counts = new_counts()
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=a.workers) as pool:
         futures = {pool.submit(worker, j): j for j in jobs}
