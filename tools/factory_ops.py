@@ -495,6 +495,27 @@ def installable_verify(wave: str | None = None, limit: int = 20,
 
 # -------------------------------------------------------------------------- calibration
 
+def _calibration_job(pair) -> dict:
+    """One (budget, unit) cell.  Module level so the process pool can pickle it."""
+    import cand_search as CS  # noqa: PLC0415
+    budget, unit = pair
+    try:
+        out = CS.run_unit(unit, wave=f"cal-{int(budget)}", budget_s=budget,
+                          shape_budget=max(8, int(budget / 8)),
+                          spell_budget=max(4, int(budget / 16)), rounds=2, jobs=2)
+        best = out.get("best") or {}
+        return {"budget_s": budget, "unit": unit, "built": bool(out.get("built")),
+                "size_equal": 1 if best.get("size_equal") else 0,
+                "multiset_equal": 1 if best.get("multiset_equal") else 0,
+                "seq_exact": best.get("seq_exact"),
+                "folded_exact": best.get("folded_exact"),
+                "compiles": out.get("compiles") or 0,
+                "cost_s": out.get("cost_s") or 0.0}
+    except Exception as exc:  # noqa: BLE001 - one cell must not kill the calibration
+        return {"budget_s": budget, "unit": unit, "built": False,
+                "error": f"{type(exc).__name__}: {exc}"[:200]}
+
+
 def calibration(sample: int = 6, budgets: list[float] | None = None,
                 class_: str | None = "ordinary-c", order: str = "sample",
                 workers: int = 4) -> dict:
@@ -506,7 +527,6 @@ def calibration(sample: int = 6, budgets: list[float] | None = None,
     """
     import argparse  # noqa: PLC0415
     from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
-    import cand_search as CS  # noqa: PLC0415
     import candidate_factory as CF  # noqa: PLC0415
 
     budgets = [float(b) for b in (budgets or [60, 180, 600])]
@@ -521,27 +541,9 @@ def calibration(sample: int = 6, budgets: list[float] | None = None,
     if not units:
         return {"error": "no units selected", "budgets": budgets}
 
-    def job(pair):
-        budget, unit = pair
-        try:
-            out = CS.run_unit(unit, wave=f"cal-{int(budget)}", budget_s=budget,
-                              shape_budget=max(8, int(budget / 8)),
-                              spell_budget=max(4, int(budget / 16)), rounds=2, jobs=2)
-            best = out.get("best") or {}
-            return {"budget_s": budget, "unit": unit, "built": bool(out.get("built")),
-                    "size_equal": 1 if best.get("size_equal") else 0,
-                    "multiset_equal": 1 if best.get("multiset_equal") else 0,
-                    "seq_exact": best.get("seq_exact"),
-                    "folded_exact": best.get("folded_exact"),
-                    "compiles": out.get("compiles") or 0,
-                    "cost_s": out.get("cost_s") or 0.0}
-        except Exception as exc:  # noqa: BLE001
-            return {"budget_s": budget, "unit": unit, "built": False, "error":
-                    f"{type(exc).__name__}: {exc}"[:200]}
-
     pairs = [(b, u) for b in budgets for u in units]
     with ProcessPoolExecutor(max_workers=max(1, min(int(workers), 8))) as pool:
-        rows = list(pool.map(job, pairs))
+        rows = list(pool.map(_calibration_job, pairs))
     con = connect()
     try:
         now = time.time()

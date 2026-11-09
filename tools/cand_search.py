@@ -422,6 +422,7 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
         tried.add(digest)
         if compiles is not None:
             compiles[0] += 1
+        stage_t0 = time.time()
         try:
             # Measure under the recipe that produced the base body: a variant of a
             # GC/1.2.5n body scored with the default GC/2.6 is a different cell.
@@ -430,7 +431,8 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
             ledger.append({"stage": stage, "strategy": path.name, "built": False,
                            "objective": [], "improved": False, "installable": False,
                            "verdict": f"{type(exc).__name__}: {exc}"[:300],
-                           "cost_s": 0.0, "src_sha1": digest})
+                           "cost_s": round(time.time() - stage_t0, 2),
+                           "src_sha1": digest})
             continue
         improved = _better(row, best)
         if improved:
@@ -440,7 +442,7 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
                        "installable": _is_exact(row),
                        "verdict": ("installable" if _is_exact(row)
                                    else "; ".join((row.get("not_installable") or [])[:2])),
-                       "cost_s": 0.0, "src_sha1": digest})
+                       "cost_s": round(time.time() - stage_t0, 2), "src_sha1": digest})
         if _is_exact(best):
             break
     return best
@@ -626,7 +628,20 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         compiles[0] += 1
         return measure(unit, src, compiler, flags, post)
 
-    def _note(stage: str, strategy: str, row: dict, improved: bool, digest: str) -> None:
+    last_note = [started]
+
+    def _note(stage: str, strategy: str, row: dict, improved: bool, digest: str,
+              cost: float | None = None) -> None:
+        # The report's stage yield had no cost at all (82,941 rows at 0.0), so a budget
+        # decision could not be made from it.  The gap since the previous note is the
+        # time this stage just spent; attributing it here costs nothing and needs no
+        # per-stage plumbing.
+        now = time.time()
+        elapsed = round(now - last_note[0], 2)
+        last_note[0] = now
+        # A stage that measured its own cells (the lift matrix does) reports the real
+        # per-cell cost; otherwise the gap since the previous note is this stage's time.
+        cost = elapsed if cost is None else round(float(cost), 2)
         # A failed compile has its reason in `error`, not `not_installable`; dropping it
         # left fifteen pilot rows saying only "compile" with no diagnostic at all.
         err = (row.get("error") or "").strip()
@@ -636,7 +651,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                        "verdict": ("installable" if _is_exact(row) else
                                    (err[-300:] if err else
                                     "; ".join((row.get("not_installable") or [])[:2]))),
-                       "cost_s": 0.0, "src_sha1": digest})
+                       "cost_s": cost, "src_sha1": digest})
 
     # Only a needs-tu member closes through a join; a standalone unit's TU row is noise.
     cluster = _tu_cluster(unit) if unit_status == "needs-tu" else None
@@ -707,7 +722,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if improved:
                 best = row
                 source_kind = f"lift:{row.get('mode')}"
-            _note("lift", f"m2c:{row.get('mode')}", row, improved, digest)
+            _note("lift", f"m2c:{row.get('mode')}", row, improved, digest,
+                  cost=row.get("cost_s"))
             if _is_exact(best):
                 break
 
