@@ -84,6 +84,31 @@ def _write_scoped(name: str, unit: str, stem: str) -> list[str]:
     return sorted(others)[:10]
 
 
+def expand_fixer(post: str | None, unit: str) -> str | None:
+    """A manifest may name ONE fixer ("addr_form_pre"); the build needs the full command.
+
+    A bare name in unit_post.json is run as a shell command and fails with "command not
+    found", which the link screen reports as LINK-BAD (mid21's mb01a:fn_14_1434 verified at
+    100% and could not be proved). Expand it here, where both the stager and the register
+    path pass through.
+    """
+    if not post:
+        return post
+    text = str(post).strip()
+    if not text or " " in text or "/" in text or "&&" in text:
+        return post
+    try:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp"))
+        from handlers import protofast as PF  # noqa: PLC0415
+        if text in PF.FIXERS:
+            module, _, name = unit.partition(":")
+            return PF._post_command(module or "main", name or unit, [text])
+    except Exception:  # noqa: BLE001 - leave an unknown string alone
+        pass
+    return post
+
+
 def register(unit: str, compiler: str | None = None, flags: list[str] | None = None,
              post: str | None = None, commit: bool = False) -> dict:
     if ":" not in unit:
@@ -134,6 +159,7 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
         _save("unit_flags.json", fl)
         changed.append(f"flags={len(clean)} tokens")
     if post is not None:
+        post = expand_fixer(post, unit)
         po = _load("unit_post.json")
         # An EMPTY post is the absence of a post, and writing "" is not equivalent: the build
         # renders `<compile> -o ... && $post && link_alias ...`, so "" produced

@@ -189,7 +189,13 @@ def stage(units: list[dict], check: bool) -> list[str]:
             # install. One normalisation, applied to both consumers.
             u["flags"] = staged_flags
         if u.get("post"):
-            fixed = _post_paths(u["post"], module if module not in ("", "main") else "", stem)
+            try:
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                import register_recipe as _RR  # noqa: PLC0415
+                _post = _RR.expand_fixer(u["post"], u["unit"])
+            except Exception:  # noqa: BLE001
+                _post = u["post"]
+            fixed = _post_paths(_post, module if module not in ("", "main") else "", stem)
             for key in keys:
                 post[key] = fixed
         if u.get("post_after"):

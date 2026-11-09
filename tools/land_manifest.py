@@ -125,13 +125,22 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # used to be listed as landed, and a rollback showed nothing.
     import sqlite3  # noqa: PLC0415
     landed, missing = [], []
+    import time as _time  # noqa: PLC0415
     con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=120)
     try:
-        for unit in sorted(safe):
-            module, _, name = unit.partition(":")
-            row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
-                              (module or "main", name or unit)).fetchone()
-            (landed if row and row[0] == "matched" else missing).append(unit)
+        # The drain's DB sync can lag the build by a moment; one slow re-check avoids a
+        # false "submitted_not_matched" on a batch that did install (mid23 reported ok:false
+        # with both units matched).
+        for attempt in (1, 2, 3):
+            landed, missing = [], []
+            for unit in sorted(safe):
+                module, _, name = unit.partition(":")
+                row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                                  (module or "main", name or unit)).fetchone()
+                (landed if row and row[0] == "matched" else missing).append(unit)
+            if not missing:
+                break
+            _time.sleep(2.0)
     finally:
         con.close()
     out["landed"] = landed

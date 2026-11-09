@@ -1179,9 +1179,12 @@ def unit_triage(unit: str, attempts: int = 8) -> dict:
             measured = best.get("seq_exact") or best.get("pct") or 0
             if measured and measured > atlas_pct + 1:
                 out["atlas_stale"] = True
-                out["atlas_note"] = (f"wall_atlas says best_pct {atlas_pct} but body_measure "
-                                     f"has a body at {measured} (seq {best.get('seq_exact')}): "
-                                     f"ignore the atlas wall")
+                out["atlas_stale_wall"] = out["atlas"].get("wall")
+                out["atlas"] = None
+                out["atlas_note"] = (f"wall_atlas said best_pct {atlas_pct} (wall "
+                                     f"{out.get('atlas_stale_wall')}) but body_measure has a "
+                                     f"body at {measured} (seq {best.get('seq_exact')}): the "
+                                     f"atlas block was suppressed")
         claim = con.execute("SELECT lane, ts, ttl FROM lane_claim WHERE unit=?",
                             (full,)).fetchone()
         out["claim"] = dict(claim) if claim else None
@@ -1513,8 +1516,14 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
             try:
                 secs = M.section_bytes(Path(p)) or {}
                 rel = M.relocations(Path(p)) or {}
+                # The SYMBOL TABLE matters: local_sym_alias renames @etb_/@eti_ labels without
+                # touching .text, and `changed_fixers` used to omit it (mid23).
+                try:
+                    syms = tuple(sorted(M.defined_symbols(Path(p))))
+                except Exception:  # noqa: BLE001
+                    syms = ()
                 return (secs.get(".text"),
-                        tuple(sorted((k, tuple(v)) for k, v in rel.items())))
+                        tuple(sorted((k, tuple(v)) for k, v in rel.items())), syms)
             except Exception:  # noqa: BLE001
                 return None
 

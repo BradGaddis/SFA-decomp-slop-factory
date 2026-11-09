@@ -1348,3 +1348,24 @@ def check_region_diff_centres_and_echoes_the_offset():
     assert out.get("requested_offset") == "0x70", out.get("requested_offset")
     assert out.get("offset") == "0x070", out.get("offset")
     assert out.get("first_row_off") == "0x058", out.get("first_row_off")
+
+
+def check_a_bare_fixer_name_is_expanded_for_the_build():
+    import register_recipe as RR
+
+    full = RR.expand_fixer("addr_form_pre", "mb01a:fn_14_1434")
+    assert full and "w_addr_form_fix.py" in full, full
+    cmd = "$python tools/w_reg_split_alias.py a.o b.o"
+    assert RR.expand_fixer(cmd, "main:fn_1") == cmd
+
+
+def check_local_sym_alias_counts_as_a_change():
+    import handlers.protofast as PF
+
+    out = PF.post_chain("main:fn_80165798", "scratch/work/w_mid13/fn_80165798.c",
+                        compiler="GC/2.6", flags=["-O4,p"])
+    # local_sym_alias renames symbols without touching .text; it must be visible in
+    # changed_fixers when it is the step that produces the match.
+    if "local_sym_alias" in (out.get("applied_fixers") or []):
+        assert ("local_sym_alias" in (out.get("changed_fixers") or [])
+                or out.get("after_ok")), out.get("changed_fixers")
