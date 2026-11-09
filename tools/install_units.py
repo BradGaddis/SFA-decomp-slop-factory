@@ -2556,8 +2556,13 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             # proved; it must not contain anything else.
             batch_paths: set[str] = set()
             for u in verified:
-                mod = u.get("module") or "main"
-                stem = u["unit"].rpartition(":")[2] or u["unit"]
+                # A manifest row often carries no `module`: derive it from the unit key.
+                # Defaulting to "main" computed src/GF7E01/<stem>.c for a REL unit, the path
+                # did not exist, the source was never committed, and a later checkout dropped
+                # it (mid2's two units were matched with no source on disk).
+                key = u["unit"]
+                mod = (key.partition(":")[0] if ":" in key else (u.get("module") or "main"))
+                stem = key.rpartition(":")[2] or key
                 rel = Path("src") / VERSION / ("" if mod == "main" else mod)
                 for suffix in (".c", ".cp", ".cpp", ".cc"):
                     candidate = ROOT / rel / f"{stem}{suffix}"
