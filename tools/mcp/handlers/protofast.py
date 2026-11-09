@@ -1037,7 +1037,10 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
     unit = f"{module}:{name}"
     # `fixes` omitted (or ["all"]) means the canonical chain: a caller should not have to
     # hand-maintain the 30+ fixer order.
-    if not fixes or fixes == ["all"]:
+    # None (omitted) means the canonical chain; an EMPTY LIST means "no fixers, just compile
+    # and measure". Both used to mean canonical, so a caller asking for a bare compile got a
+    # 40-step chain and had to read steps[] to notice (lane15).
+    if fixes is None or fixes == ["all"]:
         fixes = list(CANONICAL_ORDER)
     fixes = canonical_fixer_names(fixes)
     unknown = [f for f in fixes if not f or f.split()[0] not in FIXERS]

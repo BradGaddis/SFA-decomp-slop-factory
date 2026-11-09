@@ -163,7 +163,7 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
         # classes can be non-empty while no residue was appended (all in a window the
         # classifier folded). Show the remaining words rather than a silent [].
         for off, (retail_w, cand_w, klass) in sorted(words.items())[:limit]:
-            residues.append({"retail_off": f"0x{off:03X}", "class": klass,
+            residues.append({"off": f"0x{off:03X}", "retail_off": f"0x{off:03X}", "class": klass,
                              "retail": retail_w, "candidate": cand_w,
                              "note": "listed from the word map (no separate residue row)"})
     verdict = _verdict(classes, cascade, raw_diffs, net_words)

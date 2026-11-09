@@ -301,6 +301,10 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
                                   "note": "byte-exact asm transcription - not installable"}
                                  for r in transcribed],
               "installable": exact, "ranked": scored[:top],
+              # Say when ranked is a slice: 32 scored cells with top=12 looked like only 12
+              # were built (lane15 read the omission as missing compilers).
+              "ranked_total": len(scored),
+              "ranked_truncated": len(scored) > top,
               "grading": ("rank by (size_equal, seq_exact, folded_exact); composed by "
                           "lanes.prepare_candidate so the cell is the install object")}
     if failed:
