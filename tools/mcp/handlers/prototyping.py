@@ -1084,6 +1084,7 @@ def region_diff(unit: str, source: str, offset: int, compiler: str | None = None
     DG.annotate([r for r in rows if not r["same"]], out["module"], out["unit"],
                 budget=diagnose, skip=())
     return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
+            "offset_unit": "bytes (offset is divided by 4; a word index is offset*4)",
             "window": window, "rows": rows, "cpp_mode": out.get("cpp_mode") or {},
             "guesses_caveat": GUESS_CAVEAT}
 

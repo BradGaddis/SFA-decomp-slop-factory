@@ -32,12 +32,35 @@ class CaptureTimeout(Exception):
     pass
 
 
+# The same idea under two names across tools: `body_report` takes `src` while
+# `unit_sections`/`diff_report` take `source`, `artifact` takes `kind` while the lane briefs
+# said `what`, and `relocations` was written `relocs` in a brief. Accept the alias when the
+# tool advertises only the canonical name, so a correct call is never rejected on a name.
+ALIASES = {
+    "src": "source",
+    "source": "source",
+    "what": "kind",
+    "relocs": "relocations",
+}
+
+
 def validate_args(args: dict, schema: dict) -> dict:
     """Reject unknown/ill-typed arguments; fill nothing, default nothing."""
     props = schema.get("properties", {})
     required = schema.get("required", [])
     if not isinstance(args, dict):
         raise ValueError("arguments must be an object")
+    if not schema.get("additionalProperties", False) is False:
+        pass
+    else:
+        for key in list(args):
+            target = ALIASES.get(key)
+            if target and key not in props and target in props and target not in args:
+                value = args.pop(key)
+                if target == "kind" and isinstance(value, str) and \
+                        value in ("relocs", "reloc", "relocation"):
+                    value = "relocations"
+                args[target] = value
     unknown = sorted(set(args) - set(props))
     if unknown and schema.get("additionalProperties", False) is False:
         known = ", ".join(sorted(props)) or "(none)"

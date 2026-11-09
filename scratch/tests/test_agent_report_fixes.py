@@ -788,3 +788,39 @@ def check_diff_report_names_the_size_unit():
     size = out.get("size") or {}
     assert size.get("unit") == "words", size
     assert (size.get("bytes") or {}).get("retail"), size
+
+
+def check_argument_aliases_are_accepted():
+    from capture import validate_args
+
+    schema = {"properties": {"source": {"type": "string"},
+                             "kind": {"type": "string"}}, "required": ["source"]}
+    got = validate_args({"src": "x.c"}, schema)
+    assert got == {"source": "x.c"}, got
+    got = validate_args({"what": "relocs"}, {"properties": {"kind": {"type": "string"}}})
+    assert got == {"kind": "relocations"}, got
+
+
+def check_ins_word_names_the_instruction():
+    import w_ins_word_fix as W
+
+    text = W.describe(0x8004000C)
+    assert "0x8004000C" in text and "lwz" in text, text
+
+
+def check_addr_form_says_a_missing_word_belongs_to_ins_word():
+    from pathlib import Path as _P
+    import subprocess
+
+    out = subprocess.run([sys.executable, "tools/w_addr_form_fix.py",
+                          "/tmp/opencode/e3664.o", "build/GF7E01/obj/fn_801E3664.o"],
+                         capture_output=True, text=True).stderr
+    assert "w_ins_word_fix" in out, out
+
+
+def check_region_diff_names_the_offset_unit():
+    import handlers.prototyping as PT
+
+    out = PT.region_diff("m9:fn_12_5CE0", "scratch/work/w_mid11/fn_8_37AB8.c", 0xF0, window=2)
+    assert out.get("offset") == "0x0F0", out.get("offset")
+    assert "bytes" in (out.get("offset_unit") or ""), out

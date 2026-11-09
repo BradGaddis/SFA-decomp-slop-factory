@@ -711,7 +711,21 @@ def main(argv: list[str]) -> int:
     need_collapse = net - delta  # >0 means that many copies must be deleted
     collapses: list[Plan] = []
     if need_collapse < 0:
-        raise Refuse(f"address rewrites overshoot by {-need_collapse} word(s)")
+        kinds = ", ".join(f"{p.kind}@" + "/".join(
+            f"0x{getattr(p, k) * 4:X}" for k in ("addi", "load", "lis", "const", "producer",
+                                                "consumer") if hasattr(p, k))
+            for p in plans)
+        if not plans:
+            raise Refuse(
+                f"no address rewrite was planned, but the candidate is {-delta} word(s) "
+                f"SHORTER than retail ({len(cw)} vs {len(rw)}). A missing word is not an "
+                f"address materialisation; this is w_ins_word_fix's case, not this fixer's. "
+                f"Nothing was written.")
+        raise Refuse(
+            f"the planned rewrites net {net:+d} word(s) but retail allows {delta:+d} "
+            f"(candidate {len(cw)} words, retail {len(rw)}; plans: {kinds}). The surplus is "
+            f"not an LO-relocated materialisation, so the LO-keyed matcher cannot pair and "
+            f"collapse it. Nothing was written.")
     if need_collapse and allow_reorder:
         # Prefer deleting a redundant constant materialisation over collapsing a real
         # register copy: the allocator, not the source, decided to load the constant

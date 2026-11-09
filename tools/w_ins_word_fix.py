@@ -164,8 +164,9 @@ def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
                 best = (score, (ci, rj), chosen)
     if best is None:
         ci = cand_slots[0]
-        return None, None, (f"word 0x{ci * 4:X}: candidate-only {cm[ci]:08X} has no retail "
-                            f"counterpart with the same shape")
+        return None, None, (f"word 0x{ci * 4:X}: candidate-only {describe(cw[ci])} "
+                            f"(masked {cm[ci]:08X}) has no retail counterpart with the same "
+                            f"shape")
     return best[1], best[2], None
 
 
@@ -410,20 +411,43 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[boo
     return True, ""
 
 
+_DFORM = {32: "lwz", 33: "lwzu", 34: "lbz", 35: "lbzu", 36: "stw", 37: "stwu",
+          38: "stb", 39: "stbu", 40: "lhz", 41: "lhzu", 42: "lha", 43: "lhau",
+          44: "sth", 45: "sthu", 46: "lmw", 47: "stmw", 48: "lfs", 49: "lfsu",
+          50: "lfd", 51: "lfdu", 52: "stfs", 53: "stfsu", 54: "stfd", 55: "stfdu"}
+
+
 def describe(word: int) -> str:
+    """`0x8004000C (lwz r0,0xc(r4))` -- the INSTRUCTION, not its register-masked form.
+
+    The refusal used to print only the masked word (`8000000C`), which names no mnemonic and
+    no operands, so a lane could not tell which load was offending (mid10).
+    """
+    raw = f"0x{word:08X}"
+    try:
+        from capstone import (Cs, CS_ARCH_PPC, CS_MODE_32,  # noqa: PLC0415
+                              CS_MODE_BIG_ENDIAN)
+        md = Cs(CS_ARCH_PPC, CS_MODE_32 | CS_MODE_BIG_ENDIAN)
+        ins = list(md.disasm(struct.pack(">I", word & 0xFFFFFFFF), 0))
+        if ins:
+            return f"{raw} ({ins[0].mnemonic} {ins[0].op_str})"
+    except Exception:  # noqa: BLE001
+        pass
     op = word >> 26
     rd, ra, imm = (word >> 21) & 31, (word >> 16) & 31, word & 0xFFFF
     if imm & 0x8000:
         imm -= 0x10000
+    if op in _DFORM:
+        return f"{raw} ({_DFORM[op]} r{rd},{imm}(r{ra}))"
     if op == 14:
-        return f"addi r{rd},r{ra},{imm}"
+        return f"{raw} (addi r{rd},r{ra},{imm})"
     if op == 15:
-        return f"addis r{rd},r{ra},{imm}"
+        return f"{raw} (addis r{rd},r{ra},{imm})"
     if op == 7:
-        return f"mulli r{rd},r{ra},{imm}"
+        return f"{raw} (mulli r{rd},r{ra},{imm})"
     if op == 8:
-        return f"subfic r{rd},r{ra},{imm}"
-    return f"op{op} {word:08X}"
+        return f"{raw} (subfic r{rd},r{ra},{imm})"
+    return f"{raw} (op{op})"
 
 
 def main(argv: list[str]) -> int:

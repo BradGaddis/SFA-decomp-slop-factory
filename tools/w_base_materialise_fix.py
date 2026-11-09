@@ -206,13 +206,23 @@ def consumer_after(ws: list[int], idx: int, reg: int, limit: int = 64) -> int | 
     return None
 
 
+LAST_SCRATCH_REASON = ""
+
+
 def choose_scratch(cw: list[int], first: int, consumers: list[int], base: int) -> int | None:
-    """A register dead across [first..last consumer] and not used by any consumer."""
+    """A register dead across [first..last consumer] and not used by any consumer.
+
+    On failure LAST_SCRATCH_REASON says WHY (an undecodable word, or a genuinely live
+    register); the caller used to print "no provably dead scratch register" either way.
+    """
+    global LAST_SCRATCH_REASON
+    LAST_SCRATCH_REASON = ""
     last = max(consumers)
     taken: set[int] = set()
     for j in consumers:
         u = ud(cw[j])
         if u is None:
+            LAST_SCRATCH_REASON = f"consumer word 0x{j * 4:X} does not decode"
             return None
         taken |= u[0] | u[1]
     for r in range(3, 31):
@@ -223,20 +233,30 @@ def choose_scratch(cw: list[int], first: int, consumers: list[int], base: int) -
             if k in consumers:
                 continue
             u = ud(cw[k])
-            if u is None or r in u[0] or r in u[1]:
+            if u is None:
+                ok = False
+                LAST_SCRATCH_REASON = f"word 0x{k * 4:X} does not decode, so liveness is unprovable"
+                break
+            if r in u[0] or r in u[1]:
                 ok = False
                 break
         if not ok:
             continue
         for k in range(last + 1, len(cw)):
             u = ud(cw[k])
-            if u is None or r in u[0]:
+            if u is None:
+                ok = False
+                LAST_SCRATCH_REASON = f"word 0x{k * 4:X} does not decode, so liveness is unprovable"
+                break
+            if r in u[0]:
                 ok = False
                 break
             if r in u[1]:
                 break
         if ok:
             return r
+    if not LAST_SCRATCH_REASON:
+        LAST_SCRATCH_REASON = "every r3-r30 is the base, used by a consumer, or live at the entry"
     return None
 
 
@@ -650,8 +670,13 @@ def main(argv: list[str]) -> int:
         first, idx, rb = p["c"], p["idx"], p["rb"]
         rT = choose_scratch(cw, first, idx, rb)
         if rT is None:
-            print(f"w_base_materialise_fix: site 0x{first * 4:X}: no provably dead scratch "
-                  f"register", file=sys.stderr)
+            # `first` is a CANDIDATE index; the old message named only that offset and no
+            # reason, so it read as if the retail site had failed.
+            print(f"w_base_materialise_fix: plan for retail site 0x{s['r'] * 4:X} "
+                  f"(addi r{s['rd']},r{s['rb']},{s['K']}) matched candidate word "
+                  f"0x{first * 4:X}, but no register can hold the base: r{rb} is the base "
+                  f"itself, and {LAST_SCRATCH_REASON}. Nothing was written.",
+                  file=sys.stderr)
             return 1
         inserts.setdefault(first, []).append(addi(rT, rb, K))
         for j, (_op, d) in zip(idx, cons):
@@ -663,8 +688,10 @@ def main(argv: list[str]) -> int:
         first, base, hit = p["c"], p["base"], p["hit"]
         rT = choose_scratch(cw, first, [hit], base)
         if rT is None:
-            print(f"w_base_materialise_fix: addend site 0x{first * 4:X}: no provably dead "
-                  f"scratch register", file=sys.stderr)
+            print(f"w_base_materialise_fix: plan for retail addend site 0x{s['r'] * 4:X} "
+                  f"(addi r{s['rd']},r{s['rb']},{s['K']} then add) matched candidate word "
+                  f"0x{first * 4:X}, but no register can hold the base: r{base} is the base "
+                  f"itself, and {LAST_SCRATCH_REASON}. Nothing was written.", file=sys.stderr)
             return 1
         inserts.setdefault(first, []).append(addi(rT, base, K))
         if ((cw[first] >> 16) & 31) == base:

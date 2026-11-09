@@ -1459,7 +1459,8 @@
       "type": "string"
      },
      "offset": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Byte offset into .text (word index * 4)."
      },
      "compiler": {
       "type": "string"
@@ -1474,7 +1475,8 @@
       "type": "string"
      },
      "window": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Words shown either side of the offset."
      },
      "diagnose": {
       "type": "integer"
