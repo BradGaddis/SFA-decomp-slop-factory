@@ -1384,12 +1384,22 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         # second call that recompiles (lane41). Projection is free - but a projection whose
         # names match NOTHING returned only {"unit":...}, which read as an empty result
         # (lane47). Ignore a projection that would discard the verdict.
+        # Lanes ask for the names they know from the BRIEF (`ok`, `pct`, `seq_exact`,
+        # `verdict`) but this tool's keys are prefixed (`after_ok`, `after_pct`, ...), so a
+        # projection matched nothing and returned {"unit": ...} beside a 20 KB body (lane51,
+        # lane55, lane57 all lost a call to it). Map the obvious aliases, keep the projection
+        # when it has anything, and otherwise say which keys DO exist.
         wanted = set(fields)
-        narrowed = {k: v for k, v in result.items() if k in wanted or k == "unit"}
+        alias = {"ok": "after_ok", "pct": "after_pct", "seq_exact": "after_seq_exact",
+                 "folded_exact": "after_folded_exact", "verdict": "after_verdict",
+                 "changed_fixers": "changed_fixers", "steps": "steps_summary"}
+        wanted_extra = {alias.get(k, k) for k in wanted}
+        narrowed = {k: v for k, v in result.items() if k in wanted_extra or k == "unit"}
         if len(narrowed) > 2:
             result = narrowed
         else:
-            result["fields_ignored"] = sorted(wanted)
+            result["fields_missing"] = sorted(k for k in wanted_extra if k not in result)
+            result["available_fields"] = sorted(result)
     return result
 
 
