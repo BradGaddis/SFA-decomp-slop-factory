@@ -286,6 +286,7 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
 def probe_body(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                post: str | None = None, variants: list[dict] | None = None,
+               compilers: list[str] | None = None, flags_sets: list[list[str]] | None = None,
                use_cache: bool = True, jobs: int = 1,
                lane: str | None = None, diagnose: int = 0) -> dict:
     """Compile bodies, score them, classify residuals and compare symbol tables.
@@ -312,7 +313,21 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     for i, v in enumerate(entries):
         v = dict(v)
         v.setdefault("label", "base" if i == 0 else f"v{i}")
-        labled.append(v)
+        # `compilers`/`flags_sets` expand the grid. Without this the arguments were accepted
+        # by the schema for try_body but silently dropped here, so a lane that asked for six
+        # compilers got one row with compiler null.
+        if compilers or flags_sets:
+            for comp in (compilers or [v.get("compiler") or compiler]):
+                for fl in (flags_sets or [v.get("flags") or flags]):
+                    cell = dict(v)
+                    cell["compiler"] = comp
+                    cell["flags"] = fl
+                    tag = comp or "reg"
+                    cell["label"] = f"{v['label']}@{tag}" + (
+                        "" if not fl else "[" + " ".join(fl) + "]")
+                    labled.append(cell)
+        else:
+            labled.append(v)
     if jobs > 1 and len(labled) > 1:
         import concurrent.futures  # noqa: PLC0415
         def _safe(v):
@@ -332,6 +347,8 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                 results.append({"label": v.get("label"), "built": False,
                                 "error": f"{type(exc).__name__}: {exc}"})
     out = {"unit": unit, "count": len(results), "results": results,
+           "grid": {"compilers": compilers or [compiler], "flags_sets": flags_sets or [flags],
+                    "cells": len(labled)},
            "taxonomy": "probe_body: body/encoding/fold/register/operand "
                        "(diff_report uses word-level classes: "
                        "extra-word/missing-word/semantic/displacement/register-home)"}

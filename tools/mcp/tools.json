@@ -2209,6 +2209,23 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Expand each variant over these compilers (previously swallowed silently)."
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "description": "Expand each variant over these flag sets."
      }
     },
     "required": [
@@ -3436,6 +3453,407 @@
     },
     "required": [
      "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tu_plan",
+   "impl": "handlers.lane_tools:tu_plan",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Joinable translation-unit clusters ranked cheapest-first (few open members, then open bytes), with pool/jump-table edges and the recorded residual. 464 plans cover ~1.74 MB of open text; a lane can see the TU it belongs to and price the join.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "module": {
+      "type": "string"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tu_cluster",
+   "impl": "handlers.lane_tools:tu_cluster",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "One TU cluster: members with status and bytes, text range/gaps, pool and jump-table edges, residual class, and the next step. Use it on a needs-tu unit to see what must be reconstructed together.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cluster": {
+      "type": "string",
+      "description": "Cluster id, e.g. 'main:fn_801BE2FC'."
+     }
+    },
+    "required": [
+     "cluster"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tu_verify",
+   "impl": "handlers.lane_tools:tu_verify",
+   "side_effect": "read",
+   "timeout_s": 1800,
+   "description": "Pre-submit check for a joined-TU manifest: compiles each entry and compares every member's .text, sections, relocations and symbols against the concatenation of the members' retail objects. Run before submitting a joined TU.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "manifest"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tu_join",
+   "impl": "handlers.lane_tools:tu_join",
+   "side_effect": "mutate",
+   "timeout_s": 900,
+   "description": "Merge a cluster's split blocks into one unit. Preview by default (write=false); write=true edits splits.txt and is byte-neutral or refused. Refuses when a non-member owns a byte inside the merged range.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "name": {
+      "type": "string"
+     },
+     "write": {
+      "type": "boolean"
+     },
+     "take_foreign": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "units"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tu_score",
+   "impl": "handlers.lane_tools:tu_score",
+   "side_effect": "compute",
+   "timeout_s": 1800,
+   "description": "Compile one source for a whole TU and report the per-member .text split: which members are byte-exact, the cluster total, and any extra sections the candidate emits. This is how a joined reconstruction is priced.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "source": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "units",
+     "source",
+     "compiler"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lift_context",
+   "impl": "handlers.lane_tools:lift_context",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Whole-unit lift context in one call: the unit's measured signature (gpr/fpr/stack/varargs/ret), every call it makes with the audited arity and set-argument registers, whether the arity audit agrees, the callee's own unit/status/size, and how many other callers each callee has. Covers every open unit (relift_sig), which no tool exposed before.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "callers_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Caller rows returned per callee (default 6)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lift_callers",
+   "impl": "handlers.lane_tools:lift_callers",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Reverse lookup: every lifted caller of a callee, with the argument-register count and return type, plus the arity histogram and the callee's own unit status. This is how an unknown prototype is inferred.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "callee": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "callee"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "savereg_advise",
+   "impl": "handlers.lane_tools:savereg_advise",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Prologue / callee-saved advice from measured rescore data: retail vs candidate save counts, the delta, prologue equality, the retail save window, and the named action (keep more values live, or shorten a live range). 282 open units have rescore rows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "variant_rank",
+   "impl": "handlers.lane_tools:variant_rank",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Stored permuter variants ranked by relocation equality, then |size - retail|, then diff_words - not by positional pct. Each row names the one operand home it changed (op/cast/offset/site), so a spelling permutation family is visible.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wall_advisor",
+   "impl": "handlers.lane_tools:wall_advisor",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "The lever for a residual: the unit's wall, the fixers measured to close that wall (with unit counts and mean seq gain), the documented ordering for pool pairs (objcopy rename -> reg_split -> pool_sym), and prior findings from the same wall class.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "object_cache",
+   "impl": "handlers.lane_tools:object_cache_stats",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Statistics for the content-addressed compile cache: stored objects, bytes, hits, hit rate, and the units with the most hits. A hit means the same source/retail/recipe/fixer code already produced that object.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "object_cache_purge",
+   "impl": "handlers.lane_tools:object_cache_purge",
+   "side_effect": "mutate",
+   "timeout_s": 300,
+   "description": "Delete cached objects that were never re-used (hits <= keep_hits) older than N days. Safe: a miss recompiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "number"
+     },
+     "keep_hits": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "measure_batch",
+   "impl": "handlers.lane_tools:measure_batch",
+   "side_effect": "compute",
+   "timeout_s": 1800,
+   "description": "N bodies x M recipes in one call through the install path and the compile cache: one row per cell with size, seq/folded exactness, relocation equality, the install predicate, and the reason when it refuses. Always records, so the next call is cheaper.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "srcs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flagsets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "post": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit",
+     "srcs"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "lane_brief",
+   "impl": "handlers.lane_tools:lane_brief",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "One call that replaces a lane's opening sequence: registered recipe, best stored body written to a path, its measured tuple with the recipe and age behind it, dead-ends already tried, twins/transplant options, prior findings, and four concrete next steps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, 'module:unit' for a REL module."
+     },
+     "out_dir": {
+      "type": "string"
+     },
+     "bodies": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "near_twin",
+   "impl": "handlers.lane_tools:near_twin",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Open units whose whole .text has the same instruction SHAPE (opcodes only, operands and immediates discarded): the AAB quartet and the 8340 trio, ranked by open bytes. One written body installs for every member.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "min_members": {
+      "type": "integer",
+      "minimum": 2
+     },
+     "module": {
+      "type": "string"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "land_manifest",
+   "impl": "handlers.lane_tools:land_manifest",
+   "side_effect": "mutate",
+   "timeout_s": 3600,
+   "description": "Orchestrator-only: land a lane manifest end to end - verify every row with the install predicate, image-proof the safe subset, register scoped recipes, submit, drain with the gate - and refuse anything not installable. confirm=false stops after verification and proof (a safe dry run).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "manifest": {
+      "type": "string"
+     },
+     "wave": {
+      "type": "string"
+     },
+     "chunk": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "required": [
+     "manifest"
     ],
     "additionalProperties": false
    }

@@ -157,7 +157,17 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     ap = argparse.Namespace(src=src, dir=directory)
     sources = _sources(ap)
     if compilers and flags:
-        comps, flagsets = [c for c in compilers.split(",") if c], [f.split() for f in flags]
+        comps = [c for c in compilers.split(",") if c]
+        flagsets = [f.split() for f in flags]
+        # Validate the recipe before compiling anything. `check_flags` raises on an unknown
+        # `-opt` suboption inside build_like_install, which surfaced as N anonymous failed
+        # cells instead of the one-line reason.
+        try:
+            import match as _M  # noqa: PLC0415
+            for fl in flagsets:
+                _M.check_flags(fl)
+        except Exception as exc:  # noqa: BLE001 - report the recipe error, do not compile
+            raise ValueError(f"invalid flags {flags}: {exc}") from exc
     elif not compilers and not flags:
         comps, flagsets = [None], [None]
     else:

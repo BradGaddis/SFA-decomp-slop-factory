@@ -299,3 +299,27 @@ def check_demand_replacement_queue_is_dispatchable():
     finally:
         con.close()
     assert not (set(units) & held), set(units) & held
+
+
+def check_probe_body_expands_the_compiler_grid():
+    """`compilers` was accepted but silently ignored by probe_body."""
+    import handlers.protofast as PF
+
+    out = PF.probe_body("main:fn_80169B54", src="src/GF7E01/fn_80169B54.c",
+                        compilers=["GC/1.3", "GC/2.6"], flags_sets=[["-O4,p"]], jobs=2)
+    assert out["grid"]["cells"] == 2, out["grid"]
+    assert len(out["results"]) == 2, out["results"]
+    assert {r.get("compiler") for r in out["results"]} == {"GC/1.3", "GC/2.6"}
+
+
+def check_body_sweep_rejects_an_invalid_opt_suboption():
+    import body_sweep
+
+    try:
+        body_sweep.sweep("main:fn_80169B54", src=["src/GF7E01/fn_80169B54.c"],
+                         compilers="GC/2.6", flags=["-opt noreadonly"], top=1, jobs=1,
+                         record=False)
+    except ValueError as exc:
+        assert "noreadonly" in str(exc), exc
+        return
+    raise AssertionError("an unknown -opt suboption was not rejected before compiling")

@@ -525,6 +525,22 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         raise ValueError(f"source does not exist: {paths.relative(src)}")
     comp, opts = resolve_recipe(module, name, compiler, flags)
     retail = M.unit_paths(module, name)["retail"]
+    # Content-addressed cache: the same source against the same retail object with the same
+    # recipe and fixer code already produced this object. 8,411 stored measurements covered
+    # only 2,989 distinct bodies, so this is the difference between recompiling and copying.
+    cache_key = None
+    cache_hit = None
+    effective_post = post
+    try:
+        import object_cache as _OC  # noqa: PLC0415
+        if not effective_post:
+            _mw, _fl, _posts = _conf()
+            effective_post = _posts.get(f"{module}:{name}") or _posts.get(name) or ""
+        cache_key = _OC.key(src.read_text(errors="replace"), retail.read_bytes(), comp, opts,
+                            effective_post)
+        cache_hit = _OC.get(cache_key)
+    except Exception:  # noqa: BLE001 - a cache miss must never fail a measurement
+        cache_key, cache_hit = None, None
     # Every measurement made a fresh lane-* directory and never removed it: one wave filled
     # the 16 GB /tmp tmpfs with 262,000 of them and every compile after that failed ENOSPC.
     # The object is returned to the caller (`blame` re-reads it), so it cannot be deleted
@@ -532,6 +548,38 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # tree from growing without bound.
     _prune_stale_lane_dirs()
     obj = Path(tempfile.mkdtemp(prefix="lane-")) / f"{name}.o"
+    if cache_hit is not None:
+        try:
+            import object_cache as _OC2  # noqa: PLC0415
+            if _OC2.fetch(cache_key, obj):
+                meta = cache_hit.get("meta") or {}
+                cpp = dict(meta.get("cpp_mode") or {})
+                score = M.score(module, name, obj)
+                M.record(score, "mcp lane cache", "mcp")
+                missing = _linkage_gap(retail, obj)
+                cpp["missing_exports"] = missing
+                if missing and cpp.get("language") == "c++" and not cpp.get("converted"):
+                    cpp["linkage_hint"] = (
+                        "the candidate does not define retail's global symbol(s) "
+                        f"{missing[:4]}; wrap the exported definition(s) in extern \"C\" "
+                        "(MWCC mangles every .cp definition)")
+                try:
+                    import cand_store  # noqa: PLC0415
+                    cand_store.save(name, src, meta.get("compiler") or comp,
+                                    meta.get("flags") or opts, score.get("pct") or 0.0,
+                                    module=module)
+                except Exception:  # noqa: BLE001
+                    pass
+                return {"built": True, "cached": True, "unit": name, "module": module,
+                        "compiler": meta.get("compiler") or comp,
+                        "flags": meta.get("flags") or opts,
+                        "post": meta.get("ran") or [], "post_ok": meta.get("post_ok", True),
+                        "post_log": (meta.get("post_log") or "")[-1500:],
+                        "post_command": meta.get("post_command", effective_post),
+                        "obj": str(obj), "retail": str(retail), "score": score,
+                        "cpp_mode": cpp}
+        except Exception:  # noqa: BLE001 - fall through to a real compile
+            pass
     effective, cpp = _cpp_mode(src, retail, obj, name)
     ok, log, used = M.build_like_install(effective, obj, comp, opts, retail)
     if not ok:
@@ -583,6 +631,15 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         cpp["linkage_hint"] = ("the candidate does not define retail's global symbol(s) "
                                f"{missing[:4]}; wrap the exported definition(s) in extern \"C\" "
                                "(MWCC mangles every .cp definition)")
+    if cache_key:
+        try:
+            import object_cache as _OC3  # noqa: PLC0415
+            _OC3.put(cache_key, obj, unit, comp, used, effective_post,
+                     {"compiler": comp, "flags": used, "ran": ran,
+                      "post_command": post_command, "post_ok": post_ok,
+                      "post_log": (post_log or "")[-1500:], "cpp_mode": cpp})
+        except Exception:  # noqa: BLE001 - the cache is not the product
+            pass
     # The score tables keep the residual; this keeps the body that produced it. A lane
     # object lives in a `lane-*` temp directory that is pruned on the next call.
     try:

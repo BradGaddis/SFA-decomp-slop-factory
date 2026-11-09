@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Three advisory reads over evidence the project already measured but never exposed.
+
+`savereg_advise`  -- prologue / callee-saved set: retail vs candidate, and the registers to
+                     add or drop. 282 open units have rescore rows; the prologue wall shows
+                     up in almost every lane report.
+`variant_rank`    -- stored variants ranked by relocation equality, size and DIFF WORDS (not
+                     by positional pct, which is what misled the m4 family).
+`wall_advisor`    -- the lever for a residual: measured fixer yield, the wall's known fixers,
+                     the documented order, and prior findings from the same wall class.
+
+    python3 tools/lane_advise.py savereg m9:fn_12_156AC
+    python3 tools/lane_advise.py variants m4:fn_8_42A3C
+    python3 tools/lane_advise.py wall main:fn_801DAABC
+    python3 tools/lane_advise.py seed
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+DB = ROOT / "scratch" / "data" / "project.db"
+
+LEVER_SCHEMA = """CREATE TABLE IF NOT EXISTS lever (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    wall TEXT NOT NULL, signature TEXT, lever TEXT NOT NULL, tool TEXT,
+    evidence_unit TEXT, closed_units INTEGER, mean_seq_gain REAL,
+    source TEXT, ts REAL, UNIQUE(wall, lever, evidence_unit))"""
+
+
+def connect() -> sqlite3.Connection:
+    con = sqlite3.connect(DB, timeout=60)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=60000")
+    return con
+
+
+def _split(key: str) -> tuple[str, str]:
+    module, _, name = key.partition(":")
+    return (module, name) if name else ("main", module)
+
+
+# ------------------------------------------------------------------ savereg
+
+def savereg(unit: str) -> dict:
+    module, name = _split(unit)
+    full = f"{module}:{name}"
+    con = connect()
+    try:
+        best = con.execute(
+            "SELECT * FROM savereg_rescore WHERE unit=? "
+            "ORDER BY exact DESC, prologue_eq DESC, pct DESC, ts DESC LIMIT 1",
+            (full,)).fetchone()
+        if best is None:
+            best = con.execute(
+                "SELECT * FROM savereg_rescore WHERE unit=? ORDER BY ts DESC LIMIT 1",
+                (name,)).fetchone()
+        latest = con.execute("SELECT * FROM savereg_pop WHERE unit=? ORDER BY ts DESC LIMIT 1",
+                             (name,)).fetchone()
+        from collections import Counter
+        profiles: dict[str, list] = {}
+        for row in con.execute("SELECT profile, pct, delta, prologue_eq FROM savereg_rescore "
+                               "WHERE unit=? ORDER BY pct DESC LIMIT 40", (full,)):
+            profiles.setdefault(row["profile"], []).append(dict(row))
+    finally:
+        con.close()
+    if best is None and latest is None:
+        return {"unit": full, "error": "no saved-register measurement recorded"}
+    window = None
+    try:
+        import handlers.units as U  # noqa: PLC0415
+        import match as M  # noqa: PLC0415
+        frame = U._parse(M.unit_paths(module, name)["asm"].read_text(errors="ignore"))
+        window = frame.get("save_windows") or None
+    except Exception:  # noqa: BLE001 - the advice below does not depend on the asm
+        window = None
+    row = dict(best) if best else (dict(latest) if latest else {})
+    retail = row.get("retail_saves")
+    cand = row.get("cand_saves")
+    delta = row.get("delta")
+    advice = []
+    if delta is None:
+        advice.append("no saved-register delta recorded; compile a candidate first")
+    elif delta < 0:
+        advice.append(f"the candidate saves {abs(delta)} FEWER callee-saved register(s) than "
+                      f"retail: keep {abs(delta)} more value(s) live across a call, or use a "
+                      f"local the compiler cannot fold")
+    elif delta > 0:
+        advice.append(f"the candidate saves {delta} MORE register(s) than retail: shorten a "
+                      f"live range or recompute instead of holding")
+    else:
+        advice.append("saved-register count matches retail")
+    if row.get("prologue_eq") == 0:
+        advice.append("the prologue differs even where the count matches: check the save "
+                      "window's starting register and the frame size (`unit_frame`)")
+    if window:
+        advice.append("retail save window: " + "; ".join(
+            f"{w['mnemonic']} r{w['first']}..r31 at {w['base_off']}" for w in window))
+    best_profile = max(profiles.items(), key=lambda kv: max(p["pct"] or 0 for p in kv[1])
+                       ) [0] if profiles else None
+    return {"unit": full, "measurement": row,
+            "retail_saves": retail, "candidate_saves": cand, "delta": delta,
+            "prologue_equal": row.get("prologue_eq"),
+            "profile": row.get("profile"), "best_profile": best_profile,
+            "save_window": window, "advice": advice}
+
+
+# ------------------------------------------------------------------ variants
+
+def variants(unit: str, limit: int = 15) -> dict:
+    module, name = _split(unit)
+    full = f"{module}:{name}"
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT stem, compiler, flags, homes, diff_words, bytes, retail_bytes, reloc_ok, "
+            "source, ts FROM variant_home WHERE unit=? OR stem=? ORDER BY ts DESC LIMIT 400",
+            (full, name))]
+    finally:
+        con.close()
+    if not rows:
+        return {"unit": full, "variants": [],
+                "error": "no variant_home rows; the permuter has not measured this unit"}
+    def score(row):
+        return (0 if row["reloc_ok"] else 1,
+                abs((row["bytes"] or 0) - (row["retail_bytes"] or 0)),
+                row["diff_words"] if row["diff_words"] is not None else 10 ** 6)
+    rows.sort(key=score)
+    seen = set()
+    picked = []
+    for row in rows:
+        key = (row["stem"], row["compiler"], row["flags"])
+        if key in seen:
+            continue
+        seen.add(key)
+        picked.append(row)
+        if len(picked) >= limit:
+            break
+    return {"unit": full, "count": len(picked), "of_rows": len(rows), "variants": picked,
+            "ranking": "relocation equality, then |size - retail|, then diff_words - not pct",
+            "note": "`homes` names the ONE operand-home the variant changed (op/cast/offset/"
+                    "site); a family that differs only there is a spelling permutation"}
+
+
+# ------------------------------------------------------------------ wall
+
+def _seed(con: sqlite3.Connection) -> int:
+    import reuse  # noqa: PLC0415
+    con.execute(LEVER_SCHEMA)
+    posts = reuse._recipes()
+    yield_rows = {r["fixer"]: r for r in reuse.fixer_yield()["fixers"]}
+    script_of = {fixer: script for script, fixer in reuse.FIXER_SCRIPTS.items()}
+    evidence: dict[str, list[tuple[str, str]]] = {}
+    for key, post in posts.items():
+        fixers = reuse._fixers_in(post)
+        for fixer in fixers:
+            evidence.setdefault(fixer, []).append((key, post))
+    walls = {f"{m}:{u}": w for m, u, w in con.execute(
+        "SELECT module, unit, wall FROM wall_atlas_unit")}
+    added = 0
+    now = time.time()
+    for fixer, rows in evidence.items():
+        rows.sort(key=lambda kr: kr[0])
+        for unit, _post in rows[:3]:
+            wall = walls.get(unit) or "unknown"
+            y = yield_rows.get(fixer) or {}
+            con.execute(
+                "INSERT OR IGNORE INTO lever(wall, signature, lever, tool, evidence_unit, "
+                "closed_units, mean_seq_gain, source, ts) VALUES (?,?,?,?,?,?,?,?,?)",
+                (wall, "", fixer, f"tools/{script_of.get(fixer, '')}", unit,
+                 y.get("units_improved"), y.get("mean_seq_gain"),
+                 "registered post chain", now))
+            added += 1
+    con.commit()
+    return added
+
+
+def wall(unit: str) -> dict:
+    module, name = _split(unit)
+    full = f"{module}:{name}"
+    import reuse  # noqa: PLC0415
+    con = connect()
+    try:
+        con.execute(LEVER_SCHEMA)
+        if con.execute("SELECT COUNT(*) FROM lever").fetchone()[0] == 0:
+            _seed(con)
+        row = con.execute("SELECT wall, classes, seq_exact, size_equal, next_action "
+                          "FROM reuse_index WHERE unit=?", (full,)).fetchone()
+        wall_name = row["wall"] if row else None
+        levers = [dict(r) for r in con.execute(
+            "SELECT lever, tool, evidence_unit, closed_units, mean_seq_gain, source FROM lever "
+            "WHERE wall=? ORDER BY closed_units DESC, mean_seq_gain DESC LIMIT 8",
+            (wall_name,))] if wall_name else []
+        known = reuse.WALL_FIXERS.get(wall_name or "", [])
+        yield_rows = {r["fixer"]: r for r in reuse.fixer_yield()["fixers"]}
+        for fixer in known:
+            if not any(l["lever"] == fixer for l in levers):
+                y = yield_rows.get(fixer) or {}
+                levers.append({"lever": fixer, "tool": None, "evidence_unit": None,
+                               "closed_units": y.get("units_improved"),
+                               "mean_seq_gain": y.get("mean_seq_gain"),
+                               "source": "wall map"})
+        findings = [dict(r) for r in con.execute(
+            "SELECT klass, claim, evidence, confidence, wave FROM finding_unit "
+            "WHERE (module=? AND unit=?) OR (module=? AND unit='' AND klass=?) "
+            "ORDER BY (unit=?) DESC, ts DESC LIMIT 4",
+            (module, name, module, (row["classes"] and "wall") or "wall",
+             full))]
+    finally:
+        con.close()
+    advice = []
+    if wall_name:
+        advice.append(f"wall: {wall_name}")
+    if row and row["next_action"]:
+        advice.append(f"next action: {row['next_action']}")
+    if levers:
+        top = [l for l in levers if l.get("closed_units")]
+        if top:
+            best = top[0]
+            advice.append(f"measured lever: {best['lever']} improved {best['closed_units']} "
+                          f"unit(s) (mean seq gain {best['mean_seq_gain']}); evidence "
+                          f"{best['evidence_unit']}")
+    if wall_name == "instruction-placement":
+        advice.append("order matters for a pool pair: objcopy rename the private symbol -> "
+                      "reg_split -> pool_sym (pool_sym refuses while .text differs)")
+    return {"unit": full, "wall": wall_name,
+            "classes": (row["classes"] if row else None),
+            "seq_exact": (row["seq_exact"] if row else None),
+            "levers": levers, "findings": findings, "advice": advice}
+
+
+# ------------------------------------------------------------------ CLI
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("savereg"); s.add_argument("unit")
+    v = sub.add_parser("variants"); v.add_argument("unit"); v.add_argument("--limit", type=int, default=15)
+    w = sub.add_parser("wall"); w.add_argument("unit")
+    sub.add_parser("seed")
+    a = ap.parse_args(argv)
+    if a.cmd == "savereg":
+        out = savereg(a.unit)
+    elif a.cmd == "variants":
+        out = variants(a.unit, a.limit)
+    elif a.cmd == "wall":
+        out = wall(a.unit)
+    else:
+        con = connect()
+        try:
+            out = {"levers_added": _seed(con)}
+        finally:
+            con.close()
+    print(json.dumps(out, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

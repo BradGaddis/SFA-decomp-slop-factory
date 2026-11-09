@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Land a lane manifest end to end: verify, prove, register, submit, drain.
+
+WHY THIS EXISTS
+---------------
+Only the orchestrator installs, and the sequence was manual: verify every row with
+`body_sweep`, register each recipe, `image_proof`, `integrate --submit`, `integrate --drain`,
+then check the gate. Each lane return cost that whole cycle before its replacement could be
+dispatched, and the manual steps produced real mistakes: a bare `m8:` key, a `pgrep` pattern
+that matched its own shell, a `needs-tu` row that verified and then was dropped.
+
+This runs the same checks in the same order and refuses anything not installable. `confirm`
+is false by default: without it the pipeline stops after verification and reports what WOULD
+be landed, which is safe to call from a test.
+
+    python3 tools/land_manifest.py scratch/work/w_x/manifest.json            # dry run
+    python3 tools/land_manifest.py scratch/work/w_x/manifest.json --confirm  # land it
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+
+
+def _load(path: Path) -> list[dict]:
+    data = json.loads(path.read_text())
+    if isinstance(data, dict):
+        data = data.get("units") or data.get("closed") or []
+    if not isinstance(data, list):
+        raise ValueError("manifest must be a list or an object with units/closed")
+    rows = []
+    for entry in data:
+        if not isinstance(entry, dict) or not entry.get("unit"):
+            continue
+        row = dict(entry)
+        if ":" not in row["unit"]:
+            row["unit"] = f"{row.get('module') or 'main'}:{row['unit']}"
+        rows.append(row)
+    return rows
+
+
+def _run(command: list[str], timeout: int = 2400) -> dict:
+    proc = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True,
+                          timeout=timeout)
+    return {"rc": proc.returncode,
+            "out": ((proc.stdout or "") + (proc.stderr or ""))[-4000:]}
+
+
+def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool = False,
+         limit: int | None = None) -> dict:
+    path = Path(manifest)
+    if not path.is_absolute():
+        path = ROOT / path
+    rows = _load(path)
+    if limit:
+        rows = rows[:limit]
+    if not rows:
+        return {"manifest": str(path), "rows": 0, "landed": [], "refused": [],
+                "note": "nothing to land"}
+    wave = wave or f"land_{path.parent.name}"
+    import body_sweep as BS  # noqa: PLC0415
+    import handlers.protofast as PF  # noqa: PLC0415
+
+    verified, refused = [], []
+    for row in rows:
+        result = BS.one((row["unit"], row["src"], row.get("compiler"), row.get("flags"),
+                         row.get("post") or ""))
+        summary = {"unit": row["unit"], "ok": bool(result.get("installable")),
+                   "size": result.get("size"), "seq_exact": result.get("seq_exact"),
+                   "not_installable": (result.get("not_installable") or [])[:3]}
+        (verified if summary["ok"] else refused).append(summary)
+    out = {"manifest": str(path.relative_to(ROOT)) if ROOT in path.parents else str(path),
+           "wave": wave, "rows": len(rows), "verified": verified, "refused": refused,
+           "confirm": bool(confirm)}
+    if not verified:
+        out["note"] = "no row passed the install predicate; nothing submitted"
+        return out
+    clean = [row for row in rows
+             if any(v["unit"] == row["unit"] and v["ok"] for v in verified)]
+    clean_path = path.with_name("manifest.land.json")
+    clean_path.write_text(json.dumps(clean, indent=1))
+    out["clean_manifest"] = str(clean_path.relative_to(ROOT))
+    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True)
+    safe = set(out["proof"].get("safe") or [])
+    if not safe:
+        out["note"] = "image_proof rejected every row; nothing submitted"
+        return out
+    clean = [row for row in clean if row["unit"] in safe]
+    clean_path.write_text(json.dumps(clean, indent=1))
+    out["safe"] = sorted(safe)
+    if not confirm:
+        out["note"] = ("dry run: passed verification and image proof; re-run with "
+                       "confirm=true to register, submit and drain")
+        return out
+    import register_recipe as RR  # noqa: PLC0415
+    for row in clean:
+        RR.register(row["unit"], compiler=row.get("compiler"), flags=row.get("flags"),
+                    post=row.get("post"), commit=True)
+    out["registered"] = [row["unit"] for row in clean]
+    submit = _run([sys.executable, "tools/integrate.py", "--submit", str(clean_path),
+                   "--wave", wave, "--lane", "orchestrator"], timeout=600)
+    out["submit"] = {"rc": submit["rc"], "out": submit["out"][-1500:]}
+    if submit["rc"] != 0:
+        out["note"] = "submit failed; nothing drained"
+        return out
+    drained = _run([sys.executable, "tools/integrate.py", "--drain", "--chunk", str(chunk),
+                    "--gate-each"], timeout=3600)
+    out["drain"] = {"rc": drained["rc"], "out": drained["out"][-2500:]}
+    out["landed"] = [v["unit"] for v in verified]
+    out["ok"] = drained["rc"] == 0
+    return out
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("manifest")
+    ap.add_argument("--wave")
+    ap.add_argument("--chunk", type=int, default=10)
+    ap.add_argument("--limit", type=int)
+    ap.add_argument("--confirm", action="store_true")
+    a = ap.parse_args(argv)
+    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit)
+    print(json.dumps(out, indent=1, default=str))
+    return 0 if out.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
