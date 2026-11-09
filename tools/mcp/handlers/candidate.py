@@ -119,6 +119,19 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
                           "call": "cpp_matrix" if prof.get("two_load") else None}
         except Exception:  # noqa: BLE001 - the profile is advisory
             out["cpp"] = {"needed": False}
+        # Recovered identity: the map's unique name for this unit, and the classes its
+        # object references.  Stored in symbol_name/class_evidence, not re-derived here.
+        try:
+            import recover_names as RN  # noqa: PLC0415
+            ev = RN.unit_evidence(full)
+            if ev["names"] or ev["classes"]:
+                out["names"] = {
+                    "symbols": [n["name"] for n in ev["names"]],
+                    "classes": [c["class"] for c in ev["classes"]],
+                    "methods": [m for c in ev["classes"] for m in c["methods"][:4]],
+                }
+        except Exception:  # noqa: BLE001 - names are advisory
+            pass
         out["tu"] = {"cluster": cand.get("tu_cluster"),
                      "members": cand.get("tu_members") or 0,
                      "ready": cand.get("tu_ready") or 0,

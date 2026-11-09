@@ -278,6 +278,8 @@ def _suite(client: Client, loaded: dict) -> None:
         ("rule_revalidate", {}),
         ("defect_list", {"limit": 2}),
         ("cpp_profile", {"unit": unit}),
+        ("unit_names", {"unit": unit}),
+        ("name_report", {}),
     ]
     if census_unit:
         calls.append(("unit_class_row", {"unit": census_unit}))

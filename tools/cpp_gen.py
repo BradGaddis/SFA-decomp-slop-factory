@@ -102,6 +102,119 @@ TYPE_SIZE = [
 ]
 
 
+RELOC_SYM = re.compile(r"R_PPC_\w+\s+(\S+?)\+")
+
+
+def named_refs(unit: str) -> dict:
+    """Named C++ methods this unit references, from its retail object's relocations.
+
+    The map gives names to ADDRESSES; a unit's relocations give addresses.  Joining the
+    two is how a class becomes knowable without a per-unit address match: a unit whose
+    object calls `cPlayer::PostPhysicsUpdate` lives in cPlayer's world, and a data unit
+    whose table points at `IChooseCaptain::NameComponent::SetSidekickName` IS that
+    class's dispatch table.
+    """
+    from paths import resolve_unit  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+    try:
+        resolved = resolve_unit(unit)
+        retail = M.unit_paths(resolved["module"], resolved["unit"])["retail"]
+    except Exception:  # noqa: BLE001
+        return {}
+    con = connect()
+    try:
+        names = {r[0]: r[1] for r in con.execute(
+            "SELECT address, name FROM map_symbol WHERE name LIKE '%::%'")}
+    except Exception:  # noqa: BLE001
+        names = {}
+    finally:
+        con.close()
+    if not names:
+        return {}
+    out: dict[str, set[str]] = {}
+    try:
+        rel = M.relocations(retail) or {}
+    except Exception:  # noqa: BLE001
+        return {}
+    for _site, targets in rel.items():
+        for target in targets or []:
+            m = RELOC_SYM.search(str(target))
+            if not m:
+                continue
+            sym = m.group(1)
+            if not sym.startswith("fn_"):
+                continue
+            try:
+                addr = int(sym[3:], 16)
+            except ValueError:
+                continue
+            name = names.get(addr)
+            if name:
+                cls = name.split("::", 1)[0]
+                out.setdefault(cls, set()).add(name)
+    return {cls: sorted(methods) for cls, methods in out.items()}
+
+
+# Middleware names are real but generic: when a unit references both a game class and
+# homebutton/std, the game class is the one that names the unit.
+MIDDLEWARE = ("homebutton", "std", "nw4hbm", "swg", "J3D", "JAS", "NuSound", "stx", "nl")
+
+
+def class_hint(unit: str, live: bool = False) -> dict:
+    """The class the unit most likely belongs to, from the stored evidence.
+
+    Reads `class_evidence` (populated by `recover_names`), not the live map: the live
+    scan cannot tell a unique name from the map's fill, and a fill name produced a
+    false `cPlayer` hint on units whose only reference was a duplicated map entry.
+    """
+    from paths import resolve_unit  # noqa: PLC0415
+    try:
+        resolved = resolve_unit(unit)
+        full = f"{resolved['module']}:{resolved['unit']}"
+    except Exception:  # noqa: BLE001
+        full = unit
+    con = connect()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT class, methods, n_refs, source FROM class_evidence WHERE unit=? "
+            "ORDER BY n_refs DESC", (full,))]
+    except Exception:  # noqa: BLE001 - the table may not exist yet
+        rows = []
+    finally:
+        con.close()
+    if not rows and live:
+        return class_hint_live(unit)
+    if not rows:
+        return {"class": None, "refs": {}, "source": "none",
+                "why": "no stored class evidence for this unit (run recover_names)"}
+    def middleware(name: str) -> bool:
+        return any(name.startswith(m) for m in MIDDLEWARE)
+    rows.sort(key=lambda r: (middleware(r["class"]), -r["n_refs"], r["class"]))
+    best = rows[0]
+    try:
+        methods = json.loads(best["methods"])
+    except (TypeError, ValueError):
+        methods = []
+    return {"class": best["class"], "methods": methods, "source": best["source"],
+            "refs": {r["class"]: json.loads(r["methods"] or "[]") for r in rows},
+            "why": f"{best['n_refs']} named C++ method(s) of {best['class']} are "
+                   f"referenced by this unit's object",
+            "conflict": len(rows) > 1}
+
+
+def class_hint_live(unit: str) -> dict:
+    """Unfiltered live scan.  Only for diagnostics: it cannot reject map fill."""
+    refs = named_refs(unit)
+    if not refs:
+        return {"class": None, "refs": {}, "source": "live",
+                "why": "no named C++ reference in the unit"}
+    ranked = sorted(refs.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    cls, methods = ranked[0]
+    return {"class": cls, "methods": methods, "source": "live", "refs": refs,
+            "why": f"{len(methods)} named C++ method(s) of {cls} are referenced",
+            "conflict": len(ranked) > 1}
+
+
 def connect():
     import db  # noqa: PLC0415
     con = db.connect()
@@ -230,7 +343,7 @@ def _vtable_object(expr: str, params: set[str] | None = None) -> str | None:
     return args[0].strip()
 
 
-def rewrite_virtual_calls(text: str) -> tuple[str, dict]:
+def rewrite_virtual_calls(text: str, class_name: str = "CUnit") -> tuple[str, dict]:
     """`M2C_FIELD(*obj, RET (**)(ARGS), OFF)(call)` -> `((CUnit *)obj)->vK(call)`.
 
     Only the DEREFERENCED form is a vtable call: `*obj` is the vtable pointer, which is
@@ -290,17 +403,17 @@ def rewrite_virtual_calls(text: str) -> tuple[str, dict]:
                 plist = _split_args(params)
                 params = ", ".join(plist[1:]) if len(plist) > 1 else ""
         decls.setdefault(slot, {"ret": ret, "params": params})
-        replacement = f"((CUnit *)({obj}))->v{slot}({','.join(args)})"
+        replacement = f"(({class_name} *)({obj}))->v{slot}({','.join(args)})"
         edits.append((start, k + 1, replacement))
     for start, end, replacement in sorted(edits, reverse=True):
         text = text[:start] + replacement + text[end:]
     return text, decls
 
 
-def class_text(decls: dict) -> str:
+def class_text(decls: dict, name: str = "CUnit") -> str:
     """A class whose virtual order puts each call at the offset retail uses."""
     top = max(decls) if decls else -1
-    lines = ["class CUnit {", "public:"]
+    lines = [f"class {name} {{", "public:"]
     for slot in range(top + 1):
         d = decls.get(slot)
         if d:
@@ -815,18 +928,20 @@ def repair_cpp(text: str, unit: str, compiler: str, flags: list[str],
     return text, max_rounds, log or "repair did not converge"
 
 
-def body(unit: str, base_text: str, mode: str) -> dict:
+def body(unit: str, base_text: str, mode: str, class_name: str | None = None) -> dict:
     """One generated body for `mode`.  Returns the text and what was rewritten."""
-    info = {"unit": unit, "mode": mode, "vtables": 0, "fields": 0}
+    name = class_name or "CUnit"
+    info = {"unit": unit, "mode": mode, "vtables": 0, "fields": 0,
+            "class_name": name}
     if mode == "extern_c":
         text = _cpp_guard(base_text)
         info["text"] = text
         return info
-    text, decls = rewrite_virtual_calls(base_text)
+    text, decls = rewrite_virtual_calls(base_text, class_name=name)
     info["vtables"] = len(decls)
     parts = []
     if decls:
-        parts.append(class_text(decls))
+        parts.append(class_text(decls, name))
     if mode == "virtual_layout":
         obj = _source_object(text)
         if obj:
@@ -878,7 +993,9 @@ def profile(unit: str) -> dict:
                         break
     except Exception:  # noqa: BLE001 - a missing asm is "no profile"
         pass
+    hint = class_hint(unit)
     return {"unit": scan["unit"], "extab": scan["extab"],
+            "class_hint": hint,
             "mangled": scan["symbols"]["mangled"],
             "mangled_refs": scan["mangled_refs"][:8],
             "this_fields": scan["this_field_offsets"][:16],
@@ -929,12 +1046,13 @@ def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
         except Exception as exc:  # noqa: BLE001
             return {"unit": full, "error": f"no base body and lift failed: {exc}"[:200]}
 
+    hint = class_hint(full)
     out_dir = CAND / wave / module
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     started = time.time()
     for mode in wanted:
-        info = body(full, base_text, mode["name"])
+        info = body(full, base_text, mode["name"], class_name=hint.get("class"))
         text = info.pop("text", "")
         path = out_dir / f"{name}.{mode['name']}.cp"
         path.write_text(text)
@@ -980,7 +1098,7 @@ def matrix(unit: str, modes: list[str] | None = None, wave: str = "cpp",
         finally:
             con.close()
     return {"unit": full, "compiler": compiler, "flags": flags,
-            "base": base_path, "rows": rows,
+            "class_hint": hint, "base": base_path, "rows": rows,
             "best": {k: best.get(k) for k in
                      ("mode", "path", "best_path", "built", "size_equal", "multiset_equal",
                       "seq_exact", "folded_exact", "installable", "vtables", "verdict")}

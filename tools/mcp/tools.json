@@ -4887,6 +4887,49 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "unit_names",
+   "impl": "handlers.names:unit_names",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Every recovered name for one unit: the address-level symbol when the map names it uniquely, and the classes its object references with the named methods. Backed by the symbol_name and class_evidence tables, not a live scan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "name_report",
+   "impl": "handlers.names:name_report",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "How much of the tree is named, by channel (map / reloc / strings), and the classes with the most unit coverage. Use it to see whether a name recovery run is worth it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "names_recover",
+   "impl": "handlers.names:names_recover",
+   "side_effect": "mutate",
+   "timeout_s": 1800,
+   "description": "Re-derive the name store from the project's artifacts (unique map names, relocation class evidence, embedded class strings) and write it to the database. Idempotent; never edits the tree.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
