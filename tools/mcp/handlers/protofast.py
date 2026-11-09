@@ -1438,6 +1438,7 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         "opcode_bag_means": ("opcode_bag is the CANDIDATE-ONLY delta (only nonzero "
                              "differences); opcode_bag_retail_only is the other side"),
         "pct": (out.get("score") or {}).get("pct"),
+        "pct_means": "positional (fixed-offset); rank on seq_exact/folded_exact",
         "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
                  "equal": len(cw) == len(rw), "unit": "words",
                  "bytes": {"cand": len(cw), "retail": len(rw)}},

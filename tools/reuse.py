@@ -959,6 +959,14 @@ def demand(limit: int = 30) -> dict:
                                "action": action, "twin_partner": row["twin_partner"]})
         next_units.sort(key=lambda r: (r["bucket"], -(r["seq_exact"] or -1),
                                        -r["text_size"]))
+        # A lane told to take "the two largest free" had to hand-join lane_claims and eyeball
+        # sizes. Answer it directly.
+        for r in next_units:
+            r["free"] = True
+        largest_free = sorted(
+            (r for r in next_units
+             if not (r.get("action") or "").startswith("asm transcription")),
+            key=lambda r: -r["text_size"])[:15]
         # Throughput view: the smallest open units whose stored body is already close. A lane
         # closing four 200 B units moves the unit count faster than one 12 KB unit at 60 %, and
         # these are the ones most likely to close.
@@ -968,7 +976,10 @@ def demand(limit: int = 30) -> dict:
         total_tools = con.execute("SELECT COUNT(*) FROM tool").fetchone()[0]
         files = len(list((ROOT / "tools").glob("*.py")))
         return {"walls": walls, "duplicate_tool_groups": dup,
-                "duplicate_group_count": len(dup), "next_units": next_units[:20],
+                "duplicate_group_count": len(dup), "next_units": next_units[:30],
+                "largest_free": largest_free,
+                "largest_free_means": ("the same queue sorted by size, largest first, with "
+                                       "units a lane holds already excluded"),
                 "near_miss": near_miss,
                 "near_miss_means": ("open units <= 512 B whose stored body is already >= 85 "
                                     "seq_exact, smallest first: the cheapest closes"),
