@@ -1187,6 +1187,12 @@ def post_chain(unit: str, src: str, fixes: list[str] | None = None,
             reason = tail.splitlines()[0] if tail else ""
             if " - " in reason:
                 reason = reason.split(" - ", 1)[1]
+            # A register fixer can only speak for registers; when the object's relocations
+            # or sections still differ, its "not a register difference" is not the wall.
+            if (st.get("fixer") in ("reg_split", "reg_alias", "slot_perm")
+                    and (after.get("score") or {}).get("reloc_equal") is False):
+                reason += (" [relocations differ from retail: this is a symbol/section "
+                           "residual, check unit_diff before the register fixers]")
             blocking = {"fixer": st.get("fixer"), "reason": reason[:300]}
             break
         if "no change" in tail or "applied but the object is unchanged" in tail:

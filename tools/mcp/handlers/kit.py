@@ -140,13 +140,50 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
     kits = []
     for row in rows[:max(1, bodies)]:
         path = _materialise(full, row, out)
-        kits.append({"src": path, "sha1": row["sha1"], "pct": row.get("pct"),
+        kits.append({"src": path, "sha1": row["sha1"],
+                     # Label the measure: `pct` here is POSITIONAL (fixed-offset) and a lane
+                     # read 86.76 as "the stored body is worse than the brief's 89.71 seq".
+                     "pct": row.get("pct"), "positional_pct": row.get("pct"),
+                     "pct_kind": "positional (not seq_exact)",
+                     "seq_exact": row.get("seq_exact"),
+                     "folded_exact": row.get("folded_exact"),
                      "compiler": row.get("compiler"), "flags": row.get("flags"),
                      "ts": row.get("ts")})
+    # The factory may already hold a better body than cand_store does; surface it rather than
+    # telling a lane to start from the pct-worst stored file (lane14 chased a "better stored
+    # body" that did not exist while the frontier body sat in `candidate`).
+    frontier = None
+    try:
+        import sqlite3 as _sq  # noqa: PLC0415
+        con = _sq.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+        row = con.execute(
+            "SELECT wave, path, seq_exact, folded_exact, residual_class, next_lever FROM "
+            "candidate WHERE unit=? ORDER BY size_equal DESC, folded_exact DESC, ts DESC "
+            "LIMIT 1", (full,)).fetchone()
+        con.close()
+        if row and row[1]:
+            frontier = {"wave": row[0], "src": row[1], "seq_exact": row[2],
+                        "folded_exact": row[3], "residual_class": row[4],
+                        "next_lever": row[5]}
+            for k in kits:
+                if k["src"] == row[1]:
+                    frontier = None      # already the first stored body
+                    break
+    except Exception:  # noqa: BLE001 - the frontier is advisory
+        frontier = None
+    if frontier:
+        kits.insert(0, {"src": frontier["src"], "sha1": "",
+                        "pct": None, "positional_pct": None,
+                        "pct_kind": "factory frontier row (see seq_exact)",
+                        "seq_exact": frontier.get("seq_exact"),
+                        "folded_exact": frontier.get("folded_exact"),
+                        "compiler": None, "flags": None, "ts": None,
+                        "source": "candidate", "wave": frontier.get("wave")})
     kit = {"unit": full, "status": (resolved["row"] or {}).get("status"),
            "text_size": (resolved["row"] or {}).get("text_size"),
            "recipe": {"compiler": compiler, "flags": flags, "post": post},
-           "bodies": kits, "measured": None, "arm": None, "installable": False,
+           "bodies": kits, "frontier": frontier,
+           "measured": None, "arm": None, "installable": False,
            "not_installable": []}
     if kits and measure:
         best = kits[0]["src"]
