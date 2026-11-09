@@ -497,13 +497,15 @@ def _arg_type(expr: str, pvars: dict[str, str] | None = None) -> str:
             return "void *"
     if expr.startswith("&") or expr.startswith('"') or re.match(r"lbl_", expr):
         return "void *"
-    if expr.startswith("M2C_FIELD("):
-        calls = [c for c in _field_calls(expr) if c[0] == 0 and c[1] == len(expr)]
-        if len(calls) == 1 and len(calls[0][2]) == 3:
+    if "M2C_FIELD(" in expr:
+        # The whole expression, or any sub-expression, may be a field access:
+        # `M2C_FIELD(x, u8 **, 0xC) + 0x70` is pointer arithmetic and stays a pointer.
+        sub = [c for c in _field_calls(expr) if len(c[2]) == 3]
+        if len(sub) == 1 and sub[0][0] == 0 and sub[0][1] == len(expr):
             # `M2C_FIELD(x, u32 *, off)` is `*(u32 **)(x + off)`: the macro DEREFERENCES
             # the type it is given, so the value's type is the type text minus one star.
             # Reading a `u32 *` field yields a u32, and a `void **` field yields void*.
-            ftype = calls[0][2][1].strip()
+            ftype = sub[0][2][1].strip()
             if ftype.endswith("*"):
                 ftype = ftype[:-1].strip()
             if "*" in ftype:
@@ -511,6 +513,12 @@ def _arg_type(expr: str, pvars: dict[str, str] | None = None) -> str:
             if re.search(r"\bf(?:32|64)\b", ftype):
                 return "f32"
             return "M2C_UNK"
+        for c in sub:
+            ftype = c[2][1].strip()
+            if ftype.endswith("*"):
+                ftype = ftype[:-1].strip()
+            if "*" in ftype:
+                return "void *"
     if re.search(r"\(\s*(?:void|u8|u16|u32|s8|s16|s32|f32|f64|lbl_\w+)\s*\*\)", expr):
         return "void *"
     if re.search(r"(?:->|\.)f[0-9A-Fa-f]{2,}\b", expr):
@@ -535,6 +543,10 @@ def _coerce_calls(text: str, name: str, params: list[str]) -> str:
         return text
     spans = []
     for m in re.finditer(r"\b" + re.escape(name) + r"\s*\(", text):
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        prefix = text[line_start:m.start()]
+        if re.search(r"\bextern\b", prefix):
+            continue  # a declaration, not a call: casting its parameters is a syntax error
         i, depth, start = m.end(), 1, m.end()
         while i < len(text) and depth:
             ch = text[i]
@@ -774,19 +786,23 @@ def repair_cpp(text: str, unit: str, compiler: str, flags: list[str],
     obj = work.with_suffix(".o")
     path.parent.mkdir(parents=True, exist_ok=True)
     log = ""
+    prev_log = None
     text = _prepatch_nulls(text)
     for round_no in range(1, max_rounds + 1):
         path.write_text(text)
         ok, log = M.build(path, obj, compiler, list(flags))
-        repair_cpp._last = log
         if ok:
             return text, round_no - 1, ""
+        # The SAME diagnostic twice in a row means the patch did not address it; a
+        # different one means progress.  (Comparing against this round's own log made
+        # every unit stop after one repair.)
+        if log == prev_log:
+            return text, round_no - 1, log
+        prev_log = log
         patched = _patch_diagnostic(text, log)
         if not patched or patched == text:
             return text, round_no - 1, log
         text = patched
-        if getattr(repair_cpp, "_last", None) == log:
-            return text, round_no, log  # the same diagnostic: the patch is not working
     return text, max_rounds, log or "repair did not converge"
 
 
