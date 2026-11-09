@@ -4433,5 +4433,7 @@
  "main:fn_8017EB58": "GC/2.6",
  "fn_8017EB58": "GC/2.6",
  "main:fn_8017EE04": "GC/2.6",
- "fn_8017EE04": "GC/2.6"
+ "fn_8017EE04": "GC/2.6",
+ "main:auto_fn_80125028_text": "GC/2.6",
+ "auto_fn_80125028_text": "GC/2.6"
 }
