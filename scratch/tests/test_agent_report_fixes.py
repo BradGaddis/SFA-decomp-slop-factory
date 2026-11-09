@@ -1836,3 +1836,19 @@ def check_unstage_never_deletes_a_committed_source():
         assert IU.source_is_tracked(IU.ROOT / "src/GF7E01/__not_a_source__.c") is True
     finally:
         IU._TRACKED_CACHE, IU.subprocess = real_cache, real_sub
+
+
+def check_a_fixer_with_a_flag_expands_as_a_fixer():
+    """"addr_form_pre --allow-reorder" was left bare and step0 died: not found.
+
+    A segment with a space is only a shell command when its head is not a registered fixer.
+    """
+    import register_recipe as RR
+
+    cmd = RR.expand_chain("autopost && addr_form_pre --allow-reorder", "main:fn_8017AB90")
+    assert cmd.count("post_step.py") == 2, cmd
+    assert "--allow-reorder" in cmd, cmd
+    assert "&&" in cmd, cmd
+    # A real shell command is untouched.
+    full = "$python tools/w_addr_form_fix.py a.o b.o --allow-reorder"
+    assert RR.expand_fixer(full, "main:x") == full

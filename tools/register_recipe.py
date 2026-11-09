@@ -95,7 +95,22 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
     if not post:
         return post
     text = str(post).strip()
-    if not text or " " in text or "/" in text or "&&" in text:
+    if not text or "/" in text or "&&" in text:
+        return post
+    # "name --flag" is a single fixer WITH a flag, not a shell command: `addr_form_pre
+    # --allow-reorder` was left bare and step0 died with "not found" (lane16). A segment with
+    # a space is only left alone when its head is not a registered fixer.
+    head = text.split()[0]
+    if " " in text:
+        try:
+            import sys
+            sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp"))
+            from handlers import protofast as PF  # noqa: PLC0415
+            if head in PF.FIXERS:
+                module, _, name = unit.partition(":")
+                return PF._post_command(module or "main", name or unit, [text])
+        except Exception:  # noqa: BLE001 - leave an unknown string alone
+            pass
         return post
     try:
         import sys
