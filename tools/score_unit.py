@@ -51,7 +51,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=12)
     ap.add_argument("--blame", action="store_true")
     ap.add_argument("--json", action="store_true")
-    args = ap.parse_args(argv)
+    from argvutil import parse as _parse  # --flag -O4,p: mwcc flags start with a dash
+    args = _parse(ap, argv, names=("--flag", "--compiler"))
 
     module, _, stem = args.unit.rpartition(":")
     if not stem:

@@ -495,7 +495,8 @@ def _sub(a, b) -> tuple:
 
 def tournament(unit: str, base: str | None = None, rounds: int = 2, beam: int = 3,
                strategies: list[str] | None = None, budget: int = 12,
-               wave: str | None = None) -> dict:
+               wave: str | None = None, compiler: str | None = None,
+               flags: list[str] | None = None) -> dict:
     """Beam search over the registered shape library, with no agent in the loop.
 
     `cand_search` re-runs rounds on its single winner, which is how a search settles
@@ -512,11 +513,15 @@ def tournament(unit: str, base: str | None = None, rounds: int = 2, beam: int = 
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     full = f"{module}:{name}"
+    # A unit can close only under a NON-registered recipe (lane33's auto_fn_80019C7C_text
+    # needs GC/3.0a3), so the search has to accept one. Before this the tournament always
+    # measured the registered recipe and its objectives looked contradictory beside
+    # unit_score under another compiler.
     try:
         from handlers.lanes import resolve_recipe  # noqa: PLC0415
-        compiler, flags = resolve_recipe(module, name)
+        compiler, flags = resolve_recipe(module, name, compiler, flags)
     except Exception:  # noqa: BLE001
-        compiler, flags = "GC/2.6", ["-O4,p"]
+        compiler, flags = compiler or "GC/2.6", flags or ["-O4,p"]
 
     out_dir = paths.ROOT / "scratch" / "cand" / (wave or "tournament") / module
     out_dir.mkdir(parents=True, exist_ok=True)

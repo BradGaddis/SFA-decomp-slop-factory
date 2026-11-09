@@ -4302,6 +4302,17 @@
      },
      "wave": {
       "type": "string"
+     },
+     "compiler": {
+      "type": "string",
+      "description": "compiler to search under (default: registered)"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "flags to search under (default: registered)"
      }
     },
     "required": [

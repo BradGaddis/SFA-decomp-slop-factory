@@ -425,8 +425,23 @@ def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
         if token.startswith("-"):
             continue
         looks_like_file = "/" in token or "." in token
-        if looks_like_file:
+        if not looks_like_file:
+            continue
+        try:
             paths.input_path(token)
+        except ValueError:
+            # /tmp is the project's declared output area (`elf disasm <obj> /tmp/x.s` is a
+            # natural call), and a lane lost the round trip to a gate that named no allowed
+            # root (lane33). Disassembly output is read-only with respect to the tree.
+            resolved = Path(token).expanduser()
+            if not resolved.is_absolute():
+                raise
+            resolved = resolved.resolve()
+            if str(resolved).startswith(("/tmp/", "/var/tmp/")):
+                continue
+            raise ValueError(
+                f"dtk_run: {token!r} is neither in the project nor under /tmp; allowed roots: "
+                f"the project tree and /tmp") from None
     if not 1 <= timeout_s <= 600:
         raise ValueError("timeout_s must be 1..600")
     result = _run([_binary(), *argv], timeout=timeout_s)
