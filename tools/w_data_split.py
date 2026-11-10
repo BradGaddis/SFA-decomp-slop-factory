@@ -315,6 +315,22 @@ def run(cand_path: Path, retail_path: Path, report_only: bool) -> int:
             return 2
         plans.append((name, c[0], [s.size for s in r]))
     if not plans:
+        # A section the candidate OWNS and retail does not have at all is not packaging: it is a
+        # blob retail references externally (a synthesised switch table, a pool entry). Saying
+        # "already match" there hid the only path that can alias it (lane153 #416:
+        # main:fn_801C69C4 had .data 0x400 + .rodata 8 B against a .text-only retail object,
+        # whose 256-entry dispatch table retail reaches through jumptable_80297D38).
+        extra = []
+        for name in (".data", ".rodata", ".sdata", ".sdata2", ".bss", ".sbss"):
+            c, r = cand.named(name), retail.named(name)
+            if c and not r:
+                extra.append(f"{name} {sum(x.size for x in c):#x} B (retail has no {name})")
+        if extra:
+            print(f"w_data_split: {cand_path.name}: the candidate owns "
+                  f"{'; '.join(extra)} - that is an external blob/table retail reaches by symbol, "
+                  f"not a section split: use jumptable_sym / w_pool_sym_rename / drop_blob",
+                  file=sys.stderr)
+            return 2
         print(f"w_data_split: {cand_path.name}: sections already match retail's packaging",
               file=sys.stderr)
         return 0
