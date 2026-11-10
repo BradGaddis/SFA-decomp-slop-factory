@@ -576,6 +576,13 @@ def main(argv: list[str]) -> int:
 
     mapping: dict[int, int] = {}
     used: set[int] = set()
+    # Relocations whose retail addend is not `candidate addend + off`: the `_off` alias
+    # constant lives in the SYMBOL NAME, and `objcopy --redefine-sym` cannot carry an
+    # addend, so a renamed alias arrives with addend 0 where retail has the offset. The
+    # group still pairs (same symbols, same types, one constant shift), and the addend is
+    # written at rebase time. Without this the fold produced retail's exact .text and then
+    # refused on four relocation addends (lane134, m9:fn_12_14ADC).
+    addend_fix: dict[int, int] = {}
     for name, lst in by_name_c.items():
         a = sorted(lst, key=lambda z: z["offset"])
         b = sorted(by_name_r.get(name, []), key=lambda z: z["offset"])
@@ -591,11 +598,18 @@ def main(argv: list[str]) -> int:
                     b = sorted(cand, key=lambda z: z["offset"])
                 else:
                     split = _alias_split(stem)
-        if len(a) != len(b) or any(x["type"] != y["type"] or x["addend"] + off != y["addend"]
-                                   for x, y in zip(a, b)):
+        if len(a) != len(b) or any(x["type"] != y["type"] for x, y in zip(a, b)):
             print(f"w_addr_fold: relocation group {name} does not pair with retail "
                   f"({len(a)} vs {len(b)})", file=sys.stderr)
             return 1
+        if any(x["addend"] + off != y["addend"] for x, y in zip(a, b)):
+            deltas = {y["addend"] - (x["addend"] + off) for x, y in zip(a, b)}
+            if len(deltas) != 1:
+                print(f"w_addr_fold: relocation group {name} addends differ by "
+                      f"{sorted(deltas)} - not one constant", file=sys.stderr)
+                return 1
+            for x, y in zip(a, b):
+                addend_fix[id(x)] = y["addend"]
         for x, y in zip(a, b):
             mapping[id(x)] = y["offset"]
             used.add(id(y))
@@ -625,6 +639,9 @@ def main(argv: list[str]) -> int:
     raw = bytearray(ins_obj.raw)
     for x in irel:
         struct.pack_into(">I", raw, x["at"], mapping[id(x)])
+    for x in irel:
+        if id(x) in addend_fix:
+            struct.pack_into(">I", raw, x["at"] + 8, addend_fix[id(x)])
     for s in ins_obj.sections:
         if s["type"] == 4 and s["info"] == ins_obj.section(".text")[0]:
             chunks = [bytes(raw[s["offset"] + o:s["offset"] + o + 12])

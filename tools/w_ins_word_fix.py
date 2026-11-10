@@ -555,8 +555,13 @@ def main(argv: list[str]) -> int:
         print("w_ins_word_fix: .text size is not word-aligned", file=sys.stderr)
         return 1
     delta = (rt["size"] - ct["size"]) // 4
-    if not 1 <= delta <= max_ins:
-        print(f"w_ins_word_fix: size delta is {delta} word(s); this fixer inserts 1..{max_ins}",
+    # delta == 0 is a legitimate shape: a size-EQUAL body can still need N in-place
+    # substitutions (retyping `lbz`->`lbzu`, `mr`->`addi`) and the substitution planner
+    # below already handles it (no insertions, `_search` requires the leftovers to be the
+    # size delta, which is 0). Refusing here made the advertised --max-sub==3 case
+    # unreachable for every size-equal unit (lane134 #331).
+    if not 0 <= delta <= max_ins:
+        print(f"w_ins_word_fix: size delta is {delta} word(s); this fixer inserts 0..{max_ins}",
               file=sys.stderr)
         return 1
     cw, rw = words(cand, ct), words(retail, rt)
