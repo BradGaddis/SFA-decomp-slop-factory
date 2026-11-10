@@ -5152,6 +5152,10 @@
      "wave": {
       "type": "string",
       "description": "scratch dir label; no DB rows are written"
+     },
+     "record": {
+      "type": "boolean",
+      "description": "record each cell in the measurement memo (default false: a fanout should not contend with the running factory for the write lock)"
      }
     },
     "required": [
