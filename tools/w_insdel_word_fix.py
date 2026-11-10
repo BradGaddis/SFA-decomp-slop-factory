@@ -470,9 +470,23 @@ def main(argv: list[str]) -> int:
             # the chain that runs after it may still find word ORDER or colouring wrong, so a
             # bare ".text equals retail" read as "the unit matches" (near3 saw this beside
             # post_chain's after_ok:false).
+            # Say which equality was proved. The bytes may still differ (the write under
+            # --no-chain-check is register-folded/sequence-aligned only), and "EQUALS RETAIL"
+            # read as byte equality (lane143 #379).
+            same_bytes = False
+            try:
+                from w_jt5_reg_alias import Elf as _Elf  # noqa: PLC0415
+                _c, _r = _Elf(cand_path), _Elf(retail_path)
+                _, _ct = _c.section(".text")
+                _, _rt = _r.section(".text")
+                same_bytes = (bytes(_c.raw[_ct["offset"]:_ct["offset"] + _ct["size"]])
+                              == bytes(_r.raw[_rt["offset"]:_rt["offset"] + _rt["size"]]))
+            except Exception:  # noqa: BLE001 - the note is advisory
+                same_bytes = False
             print("w_insdel_word_fix: " + " and ".join(action)
-                  + "; .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to "
-                    "order/colour it - check post_chain's after_ok)")
+                  + ("; .text BYTES now equal retail" if same_bytes else
+                     "; the register-folded .text equals retail but the BYTES still differ - "
+                     "later steps owe the order/colouring (check post_chain's after_ok)"))
             return 0
     print("w_insdel_word_fix: no plan reproduces retail", file=sys.stderr)
     if verbose and tried:
