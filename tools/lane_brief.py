@@ -38,6 +38,21 @@ def _conf_for(module: str, name: str) -> tuple[str, list, str]:
         return "", [], ""
 
 
+def _compiler_family(module: str, name: str) -> dict | None:
+    """Which compiler family built this unit's retail object (see tools/comment_version.py)."""
+    try:
+        import comment_version as CV  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return None
+    base = ROOT / "build" / "GF7E01" / ("obj" if module in ("", "main") else f"{module}/obj")
+    obj = base / f"{name}.o"
+    if not obj.is_file():
+        return None
+    out = CV.classify(obj)
+    return {"family": out.get("family"), "try": out.get("candidates") or [],
+            "note": out.get("note")}
+
+
 def _residual_class_for(sha1: str) -> str:
     """The ledger's residual class for a stored body, by sha1.
 
@@ -449,6 +464,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "text_size_unit": "bytes",
         "wall": info.get("wall"),
         "recipe": recipe,
+        # The .comment header identifies the compiler FAMILY that built retail (tools/
+        # comment_version.py). Every main retail object is the gc-1.x family, yet most stored
+        # recipes use 2.6/1.3 substitutes - so a unit stuck behind an inlining/LICM wall should
+        # be tried on GC/1.2.5n before an `-opt noloop` workaround is invented (defect #354).
+        "retail_compiler_family": _compiler_family(full.partition(":")[0],
+                                                  full.partition(":")[2]),
         "stored_post": stored_post,
         "stored_post_means": ("the chain the best stored measurement used; differs from "
                               "recipe.post when the unit has no registered recipe"),
