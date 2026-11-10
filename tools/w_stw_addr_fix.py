@@ -75,6 +75,28 @@ def is_stwx(w: int) -> tuple[int, int, int] | None:
     return (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
 
 
+# The same two encodings exist for the halfword load: `lha rT,d(rX)` (opcode 42)
+# vs `lhax rT,rB,rD` (opcode 31, XO 343).  main:auto_fn_80044AD0_text compiles
+# `addi r0,r3,0x264; lhax r0,r4,r0` where retail has `add r3,r6,r0;
+# lha r0,0x264(r3)` - the identical algebra, so the pair is handled here rather
+# than in a second near-duplicate script.
+def is_lha(w: int) -> tuple[int, int, int] | None:
+    if (w >> 26) != 42:
+        return None
+    d = w & 0xFFFF
+    if d & 0x8000:
+        d -= 0x10000
+    return (w >> 21) & 31, (w >> 16) & 31, d
+
+
+def is_lhax(w: int) -> tuple[int, int, int] | None:
+    if (w >> 26) != 31 or (w & 1):
+        return None
+    if ((w >> 1) & 0x3FF) != 343:
+        return None
+    return (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+
+
 def is_slwi(w: int) -> tuple[int, int, int, int, int] | None:
     """rlwinm rD,rS,sh,mb,me with the slwi shape (SH<<27 style fields)."""
     if (w >> 26) != 21:
@@ -130,6 +152,9 @@ def main(argv: list[str]) -> int:
                 continue
             stwx = is_stwx(cw[j])
             stw = is_stw(rw[j])
+            if not (stwx and stw):
+                stwx = is_lhax(cw[j])
+                stw = is_lha(rw[j])
             if not (stwx and stw):
                 continue
             if stwx[0] != stw[0]:      # stored value
