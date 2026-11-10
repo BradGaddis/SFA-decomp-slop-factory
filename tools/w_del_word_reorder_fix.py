@@ -23,7 +23,10 @@ WHAT IT PROVES BEFORE WRITING
     branch displacements ignored because the branch word is taken from retail);
   * no mismatch window is longer than --max-window words, and the total number of
     differing words is at most --max-diff;
-  * the .rela.text table with every offset >= the deletion shifted by -4 equals retail's;
+  * the .rela.text table with every offset >= the deletion shifted by -4 equals retail's,
+    and a relocation that rides a word inside the reordered run is re-pointed through the
+    same word permutation (a plain -4 shift is wrong for the hoisted `addi rD,rS,sym@l`
+    that used to make this fixer refuse);
   * after writing retail's words, the object's .text is byte-identical to retail's and
     the canonical relocation table matches, or the object is left untouched.
 
@@ -66,6 +69,29 @@ def mask_key(word: int) -> tuple:
 
 def window_ok(keys_c, keys_r, a, b) -> bool:
     return sorted(keys_c[a:b]) == sorted(keys_r[a:b])
+
+
+def order_map(kc, kr, windows):
+    """Position in the post-deletion candidate -> position in retail, for every word.
+
+    Outside a permutation window a word keeps its slot; inside one the words are matched
+    on `mask_key`.  A relocation rides its word, so the same map re-points the .rela.text
+    offsets - a plain -4 shift is wrong whenever the reordered run carries a relocation
+    (the case that used to refuse: `addi rD,rS,sym@l` hoisted past the scheduler's order).
+    Returns None if a window cannot be matched unambiguously.
+    """
+    perm = list(range(len(kc)))
+    for a, b in windows:
+        pool = list(range(a, b))
+        for j in range(a, b):
+            for k in pool:
+                if kc[j] == kr[k]:
+                    perm[j] = k
+                    pool.remove(k)
+                    break
+            else:
+                return None
+    return perm
 
 
 def analyse(cw, rw, i, max_window, max_diff, max_gap=4):
@@ -128,13 +154,30 @@ def main(argv=None) -> int:
     crel, rrel = canon(cand), canon(retail)
 
     target = None
+    perm_used = None
     for i in range(n):
-        if analyse(cw, rw, i, args.max_window, args.max_diff) is None:
+        windows = analyse(cw, rw, i, args.max_window, args.max_diff)
+        if windows is None:
             continue
-        shifted = [(r[0] - 4 if r[0] >= (i + 1) * 4 else r[0],) + r[1:] for r in crel]
-        if shifted != rrel:
+        body = cw[:i] + cw[i + 1:]
+        perm = order_map([mask_key(w) for w in body], [mask_key(w) for w in rw], windows)
+        if perm is None:
+            continue
+        remapped = []
+        for r in crel:
+            w, d = divmod(r[0], 4)
+            if w == i:
+                remapped = None
+                break
+            bw = w - 1 if w > i else w
+            if not 0 <= bw < len(perm):
+                remapped = None
+                break
+            remapped.append((perm[bw] * 4 + d,) + r[1:])
+        if remapped is None or remapped != rrel:
             continue
         target = i
+        perm_used = perm
         break
     if target is None:
         print("w_del_word_reorder_fix: no single-word deletion leaves retail's masked "
@@ -151,8 +194,9 @@ def main(argv=None) -> int:
         for off in range(0, sect["size"], 12):
             here = sect["offset"] + off
             r_off = struct.unpack(">I", cand.raw[here:here + 4])[0]
-            if r_off >= (target + 1) * 4:
-                struct.pack_into(">I", cand.raw, here, r_off - 4)
+            w, d = divmod(r_off, 4)
+            bw = w - 1 if w > target else w
+            struct.pack_into(">I", cand.raw, here, perm_used[bw] * 4 + d)
 
     cand.raw[ct["offset"]:ct["offset"] + rt["size"]] = struct.pack(">%dI" % len(rw), *rw)
     base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize

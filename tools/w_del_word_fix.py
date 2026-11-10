@@ -176,8 +176,24 @@ def main(argv: list[str]) -> int:
         target, new_words = i, words
         break
     if target is None:
-        print("w_del_word_fix: no single-word deletion yields retail's .text and relocations",
-              file=sys.stderr)
+        # Classify a relocation residual that differs ONLY by a symbol name. Every fixer that
+        # could rename a compiler-private pool/jumptable symbol refuses until .text matches, so
+        # the caller had to guess that w_pool_sym_rename.py is the prerequisite (lane143 #378).
+        hint = ""
+        try:
+            same_shape = [(r[0], r[1], r[3]) for r in crel] == [(r[0], r[1], r[3]) for r in rrel]
+            if same_shape:
+                changed = [f"{a[2]} -> {b[2]}" for a, b in zip(crel, rrel) if a[2] != b[2]]
+                if changed:
+                    hint = ("\n  the only relocation difference is a SYMBOL NAME (offset, type "
+                            "and addend all pair): " + ", ".join(changed[:3]) +
+                            "\n  rename first: python3 tools/w_pool_sym_rename.py <obj> "
+                            "<retail name>, or post_chain(renames={...}) - then re-run this "
+                            "fixer")
+        except Exception:  # noqa: BLE001 - the hint is advisory
+            hint = ""
+        print("w_del_word_fix: no single-word deletion yields retail's .text and relocations"
+              + hint, file=sys.stderr)
         return 1
     if dry:
         print(f"w_del_word_fix: would delete 0x{target * 4:X} -> .text "
