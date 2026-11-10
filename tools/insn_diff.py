@@ -116,10 +116,15 @@ def measure_source(unit: str, source: str, compiler: str | None, flags: list[str
 def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
     """Word-aligned comparison; returns every diverging index with both sides.
 
+    Paths may be `str`: the CLI and every other tool pass strings, so `diff()` raising
+    `AttributeError: 'str' object has no attribute 'read_bytes'` on the obvious call was a
+    harness defect, not a refusal (lane161 #452).
+
     `text_pct` is a diagnostic, never a verdict. `installable` is the verdict: identical
     `.text`, same size, equal relocations and an identical section map (NOBITS size and
     layout included). A tool whose 100 % does not mean that is a tool that lies to a drain.
     """
+    candidate, retail = Path(candidate), Path(retail)
     a, b = _text(candidate), _text(retail)
     ia, ib = instructions(candidate), instructions(retail)
     # The denominator is the LONGER side, and a word with no counterpart on the other side
