@@ -589,33 +589,104 @@ def main(argv: list[str]) -> int:
         print("w_ins_word_fix: insertion points are not monotonic with the retail order",
               file=sys.stderr)
         return 1
-    # Build the edited word list: substitutions in place, then insertions in cand coordinates.
-    edited = list(cw)
-    if sub is not None:
-        edited[sub[0]] = rw[sub[1]]
-    for p, j in sorted(zip(insert_points, ins_idx), reverse=True):
-        edited.insert(p, rw[j])
-    # A branch whose span the insertions cross gets retail's displacement (entailed, not new).
-    retargeted = []
-    for i, (a, b) in enumerate(zip(edited, rw)):
-        if a == b:
-            continue
-        op = a >> 26
-        if op == b >> 26 and op in BRANCH_OPS and (a & ~disp_mask(op)) == (b & ~disp_mask(op)):
-            edited[i] = b
-            retargeted.append(i)
-    # Structural precondition: the register-folded multiset must now be retail's. That is
-    # exactly the property reg_split requires, and it is what proves the insertions are the
-    # only structural change.
-    if collections.Counter(_wmask(w, i) for i, w in enumerate(edited)) != rc:
-        miss = collections.Counter(_wmask(w, i) for i, w in enumerate(edited)) - rc
-        extra = rc - collections.Counter(_wmask(w, i) for i, w in enumerate(edited))
-        first = next((i for i in range(min(len(edited), len(rw))) if _wmask(edited[i], i) != rm[i]), 0)
-        print(f"w_ins_word_fix: word 0x{first * 4:X} still differs structurally "
-              f"(inserted unique={dict(miss)}, retail unique={dict(extra)})", file=sys.stderr)
-        return 1
-    # Inserted words must not carry a relocation: a new slot cannot inherit one.
+    # Build the edited word list for a candidate placement of the insertions.
     rrel = canon_relocs(retail)
+
+    def build(points: list[int]):
+        edited = list(cw)
+        if sub is not None:
+            edited[sub[0]] = rw[sub[1]]
+        for p, j in sorted(zip(points, ins_idx), reverse=True):
+            edited.insert(p, rw[j])
+        # A branch whose span the insertions cross gets retail's displacement (entailed).
+        retargeted = []
+        for i, (a, b) in enumerate(zip(edited, rw)):
+            if a == b:
+                continue
+            op = a >> 26
+            if op == b >> 26 and op in BRANCH_OPS and (a & ~disp_mask(op)) == (b & ~disp_mask(op)):
+                edited[i] = b
+                retargeted.append(i)
+        # Structural precondition: the register-folded multiset must now be retail's. That is
+        # exactly the property reg_split requires, and it is what proves the insertions are the
+        # only structural change.
+        if collections.Counter(_wmask(w, i) for i, w in enumerate(edited)) != rc:
+            miss = collections.Counter(_wmask(w, i) for i, w in enumerate(edited)) - rc
+            extra = rc - collections.Counter(_wmask(w, i) for i, w in enumerate(edited))
+            first = next((i for i in range(min(len(edited), len(rw)))
+                          if _wmask(edited[i], i) != rm[i]), 0)
+            return None, (f"word 0x{first * 4:X} still differs structurally "
+                          f"(inserted unique={dict(miss)}, retail unique={dict(extra)})"), None, edited
+        obj = splice(cand_path, ct, cand.sections.index(ct), edited)
+        raw = bytearray(obj)
+        shift_word_offsets(raw, points)
+        return bytes(raw), None, retargeted, edited
+
+    # The gap the alignment gives an insertion is only one way to keep retail's word ORDER: a
+    # surplus word that sits between two matched words can go before or after the nearer one,
+    # and the .rela.text offsets decide which. `next_matched` picks one, and when that pick puts
+    # the word on the wrong side of a relocated instruction the shifted table disagrees with
+    # retail and the insert was refused although the words were right (lane113 #41/#45:
+    # "relocation at 0x60 is (96,...) but retail has (100,...)"). Try the neighbouring gaps and
+    # keep the first placement whose shifted relocations ARE retail's - proof, not a guess.
+    variants = [insert_points]
+    for i, p in enumerate(insert_points):
+        for delta in (-1, 1, -2, 2):
+            q = list(insert_points)
+            q[i] = p + delta
+            if (q[i] < 0 or q[i] > len(cw) or q[i] == p
+                    or q != sorted(q) or any(x == q[i] for k, x in enumerate(q) if k != i)):
+                continue
+            if q not in variants:
+                variants.append(q)
+    obj_bytes = None
+    retargeted = []
+    chosen = list(insert_points)
+    first_refusal = None
+    last_edited = []
+    with tempfile.TemporaryDirectory(prefix="insword-") as td:
+        tmp = Path(td) / cand_path.name
+        for points in variants:
+            got, why, retargeted, last_edited = build(points)
+            if got is None:
+                first_refusal = first_refusal or why
+                continue
+            tmp.write_bytes(got)
+            chk = Elf(tmp)
+            if canon_relocs(chk) == rrel:
+                obj_bytes, chosen = got, list(points)
+                break
+            if first_refusal is None:
+                for a, b in zip(canon_relocs(chk), rrel):
+                    if a != b:
+                        first_refusal = (f"relocation at 0x{a[0]:X} is {a} but retail has {b}")
+                        break
+                else:
+                    first_refusal = (f"relocation count differs ({len(canon_relocs(chk))} vs "
+                                     f"{len(rrel)})")
+    if obj_bytes is None:
+        # Distinguish "the words are right but their ORDER is not" (a scheduling/colouring
+        # residual that only sched_swap/reg_split can move) from a genuine relocation gap.
+        # The masked multiset matching while the sequence does not is exactly that case, and
+        # saying so stops a lane re-running ins_word on a moved block (lane113 #41/#45).
+        seq_bad = next((i for i in range(min(len(last_edited), len(rw)))
+                        if _wmask(last_edited[i], i) != rm[i]), None)
+        if seq_bad is not None:
+            print(f"w_ins_word_fix: the folded words are present but their ORDER differs from "
+                  f"retail at 0x{seq_bad * 4:X} (candidate {describe(last_edited[seq_bad])}, "
+                  f"retail {describe(rw[seq_bad])}); insertion cannot move a block - use "
+                  f"sched_swap/reg_split for this unit", file=sys.stderr)
+            return 1
+        print(f"w_ins_word_fix: no placement of the inserted word(s) reproduces retail's "
+              f"relocations ({first_refusal}); tried {len(variants)} placement(s) around "
+              f"{[p * 4 for p in insert_points]} - the body differs beyond the insertion",
+              file=sys.stderr)
+        return 1
+    if chosen != insert_points:
+        print(f"w_ins_word_fix: moved the insertion point(s) {[p * 4 for p in insert_points]} -> "
+              f"{[p * 4 for p in chosen]} to match retail's relocation slots")
+        insert_points = chosen
+    # Inserted words must not carry a relocation: a new slot cannot inherit one.
     rrel_off = {r[0] for r in rrel}
     if strict:
         ok, why = dead_proof(rw, ins_idx, rrel_off)
@@ -627,29 +698,10 @@ def main(argv: list[str]) -> int:
             print(f"w_ins_word_fix: inserted word 0x{j * 4:X} ({describe(rw[j])}) carries a "
                   f"relocation; cannot map it", file=sys.stderr)
             return 1
-    obj_bytes = splice(cand_path, ct, cand.sections.index(ct), edited)
-    raw = bytearray(obj_bytes)
-    shift_word_offsets(raw, insert_points)
-    obj_bytes = bytes(raw)
     if not no_chain:
         ok, why = run_chain(obj_bytes, retail_path, cand_path)
         if not ok:
             print(f"w_ins_word_fix: the chain does not reproduce retail: {why}", file=sys.stderr)
-            return 1
-    # Verify the relocated table on the spliced object itself.
-    with tempfile.TemporaryDirectory(prefix="insword-") as td:
-        tmp = Path(td) / cand_path.name
-        tmp.write_bytes(obj_bytes)
-        chk = Elf(tmp)
-        if canon_relocs(chk) != rrel:
-            for a, b in zip(canon_relocs(chk), rrel):
-                if a != b:
-                    print(f"w_ins_word_fix: relocation at 0x{a[0]:X} is {a} but retail has {b}",
-                          file=sys.stderr)
-                    break
-            else:
-                print(f"w_ins_word_fix: relocation count differs ({len(canon_relocs(chk))} vs "
-                      f"{len(rrel)})", file=sys.stderr)
             return 1
     plan = ", ".join(f"insert 0x{j * 4:X} {describe(rw[j])} at 0x{p * 4:X}"
                      for p, j in zip(insert_points, ins_idx))

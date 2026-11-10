@@ -410,8 +410,14 @@ def d13() -> str:
                             "subprocess.*ninja")
             if tok in src]
     assert not hits, f"the factory references the build driver: {hits}"
-    assert 'ap.add_argument("--land", action="store_true", default=False)' in src, \
+    # The argparse call is one statement over several lines, so match it with a regex rather
+    # than a single-line literal: the old literal stopped matching after the call was
+    # reformatted and reported a regression that was not there.
+    import re as _re  # noqa: PLC0415
+    assert _re.search(r'add_argument\(\s*"--land"[^)]*?default\s*=\s*False', src), \
         "factory_loop must default --land to OFF"
+    assert '"--no-land"' in src and "landing removed from the factory" in src, \
+        "--land must be a hard error, not a silent landing path"
     return "factory never references configure/ninja/link_screen; --land defaults OFF"
 
 
