@@ -27661,5 +27661,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:gdev_cc_read": [
+  "-O4,p"
+ ],
+ "gdev_cc_read": [
+  "-O4,p"
  ]
 }
