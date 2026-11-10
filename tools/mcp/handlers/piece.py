@@ -377,7 +377,17 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
             "classes": piece["classes"], "registers": piece["registers"],
             "instructions": piece["instructions"][:6],
         })
-    out.sort(key=lambda p: (p["start"], p["line"] or 0))
+    out.sort(key=lambda p: (p["start"], p["line"] or 0, -p["words"]))
+    # A source line's instructions are NOT contiguous: MWCC reorders them, so one line can own
+    # 0x0..0x34 while the next owns 0x8..0x38. Emitting each line's own extent made the piece
+    # ranges overlap and stop meeting (`piece range 0x0-0x34 does not meet 0x8`, selftest
+    # "every instruction belongs to one line range"). The RANGES are therefore the partition
+    # [start, next_start); `words` still counts the instructions the line actually owns, which
+    # is why a piece may report more words than its range is long.
+    for i, piece in enumerate(out):
+        piece["end"] = out[i + 1]["start"] if i + 1 < len(out) else text_size
+        if piece["end"] < piece["start"]:
+            piece["end"] = piece["start"]
     # A residual on the prologue line is a frame/register-save question, not a body edit;
     # rank body lines first so the hottest line is usually the one worth rewriting.
     # `focus=register` is the question "which line chooses this register": it ranks lines by
