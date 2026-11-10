@@ -147,6 +147,8 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
             rows.append({
                 "offset": f"0x{i * 4:03X}",
                 "retail": ib[i] if i < len(ib) else "",
+                "offset_space": "retail",
+                "candidate_offset": f"0x{i * 4:03X}",
                 "candidate": ia[i] if i < len(ia) else "",
                 "retail_bytes": b[i * 4:i * 4 + 4].hex(),
                 "candidate_bytes": a[i * 4:i * 4 + 4].hex(),
@@ -165,10 +167,19 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
             if tag == "equal":
                 continue
             if tag == "replace":
-                for k in range(max(i2 - i1, j2 - j1)):
+                # A replace block can have DIFFERENT lengths on the two sides. Walking
+                # `max(i2-i1, j2-j1)` therefore ran past the block's own retail range and
+                # emitted offsets that belong to the NEXT opcode, so one retail offset named
+                # two candidate words and a consumer keying rows by offset lost one (lane162
+                # #456: 0x18C and 0x190 each appeared twice, with different candidates). Only
+                # the paired part is a substitution; the leftovers are one-sided rows.
+                paired = min(i2 - i1, j2 - j1)
+                for k in range(paired):
                     ci, ri = i1 + k, j1 + k
                     rows.append({
                         "offset": f"0x{ri * 4:03X}",
+                        "offset_space": "retail",
+                        "candidate_offset": f"0x{ci * 4:03X}",
                         "retail": ib[ri] if ri < len(ib) else "",
                         "candidate": ia[ci] if ci < len(ia) else "",
                         "retail_bytes": bw[ri].hex() if ri < len(bw) else "",
@@ -177,9 +188,30 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
                     })
                     if len(rows) >= limit:
                         break
+                for k in range(paired, i2 - i1):     # extra candidate words
+                    ci = i1 + k
+                    rows.append({"offset": f"0x{ci * 4:03X}", "offset_space": "candidate",
+                                 "candidate_offset": f"0x{ci * 4:03X}", "retail": "",
+                                 "candidate": ia[ci] if ci < len(ia) else "",
+                                 "retail_bytes": "", "candidate_bytes": aw[ci].hex(),
+                                 "kind": "candidate-only"})
+                for k in range(paired, j2 - j1):     # extra retail words
+                    ri = j1 + k
+                    rows.append({"offset": f"0x{ri * 4:03X}", "offset_space": "retail",
+                                 "candidate_offset": None,
+                                 "retail": ib[ri] if ri < len(ib) else "",
+                                 "candidate": "", "retail_bytes": bw[ri].hex(),
+                                 "candidate_bytes": "", "kind": "retail-only"})
             elif tag == "delete":       # candidate-only words
                 for k in range(i1, i2):
-                    rows.append({"offset": f"0x{k * 4:03X}", "retail": "",
+                    # The two listing passes use DIFFERENT coordinate spaces: a substituted
+                    # word is named by its RETAIL offset, a candidate-only word by its
+                    # CANDIDATE offset. Writing both into `offset` made one number name two
+                    # instructions, so a consumer keying rows by offset silently lost one
+                    # (lane162 #456: 0x18C and 0x190 each appeared twice). `offset_space`
+                    # says which space an offset is in.
+                    rows.append({"offset": f"0x{k * 4:03X}", "offset_space": "candidate",
+                                 "candidate_offset": f"0x{k * 4:03X}", "retail": "",
                                  "candidate": ia[k] if k < len(ia) else "",
                                  "retail_bytes": "", "candidate_bytes": aw[k].hex(),
                                  "kind": "candidate-only"})
@@ -187,7 +219,8 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
                         break
             else:                        # retail-only words (an insertion)
                 for k in range(j1, j2):
-                    rows.append({"offset": f"0x{k * 4:03X}",
+                    rows.append({"offset": f"0x{k * 4:03X}", "offset_space": "retail",
+                                 "candidate_offset": None,
                                  "retail": ib[k] if k < len(ib) else "",
                                  "candidate": "", "retail_bytes": bw[k].hex(),
                                  "candidate_bytes": "", "kind": "retail-only"})
@@ -215,6 +248,11 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
         "installable": bool(size_match and not bad and reloc_equal and sections_equal),
         "first_differences": rows,
         "pairing": pairing,
+        "offsets_means": ("`offset` is in the space named by `offset_space`: retail for a "
+                          "substituted/retail-only word, candidate for a candidate-only word "
+                          "(they are different address spaces; the same number can name an "
+                          "instruction in each, so key rows by (offset_space, offset))"),
+        "row_key": "(offset_space, offset)",
         "relocation_deltas": rel_delta[:limit],
         "notes": [] if Cs is not None else ["capstone is not installed; operands come from objdump"],
     }
