@@ -197,6 +197,58 @@ def _rewrite_shrink(cand: Elf, retail: Elf, ct, edited, delete) -> bytes:
     return bytes(raw)
 
 
+
+def _adopt_rela_text(raw: bytearray, cand: Elf, retail: Elf) -> bool:
+    """Give the candidate retail's `.rela.text` entry list, appended at EOF.
+
+    An inserted word may carry a RELOCATION - retail's `lis r4,lbl@sda21` keeps its
+    R_PPC_ADDR16_HA - and a new slot cannot inherit one from anywhere. The final gate already
+    requires the candidate's canonical `.rela.text` to equal retail's, so the sound thing to
+    write is exactly retail's entry list, with retail's symbol indices mapped to the
+    candidate's by NAME (raw r_info carries an index, and the two symbol tables are not the
+    same order).
+
+    The section is re-pointed at a fresh copy at EOF, so no other section has to move: every
+    section offset is absolute. Returns False when the candidate has no `.rela.text` for its
+    own .text (adding a section header is a larger edit than this fixer should make) or a
+    retail symbol is missing from the candidate.
+    """
+    text_idx = cand.sections.index(cand.section(".text")[1])
+    rtext = retail.sections.index(retail.section(".text")[1])
+    rela = next((s for s in cand.sections
+                 if s["type"] == SHT_RELA and s["info"] == text_idx), None)
+    rrela = next((s for s in retail.sections
+                  if s["type"] == SHT_RELA and s["info"] == rtext), None)
+    if rela is None or rrela is None:
+        return False
+    rnames = [x["name"] for x in retail.symbols()]
+    by_name = {}
+    for i, x in enumerate(cand.symbols()):
+        by_name.setdefault(x["name"], i)
+    out = bytearray()
+    for off in range(0, rrela["size"], 12):
+        here = rrela["offset"] + off
+        r_off, r_info, r_add = struct.unpack(">III", retail.raw[here:here + 12])
+        sym, kind = r_info >> 8, r_info & 0xFF
+        name = rnames[sym] if sym < len(rnames) else ""
+        if name not in by_name:
+            return False
+        out += struct.pack(">III", r_off, (by_name[name] << 8) | kind, r_add)
+    at = (len(raw) + 3) & ~3
+    raw.extend(b"\0" * (at - len(raw)))
+    raw.extend(out)
+    # `splice()` REBUILDS the file - .text grew, so every later section moved and the section
+    # header table itself moved with them. `cand.e_shoff` is the PRE-splice offset, so using
+    # it wrote the new offset/size into some other section's header (the readback showed
+    # .rela.text pointing into .text). Read the table's position out of the spliced bytes.
+    e_shoff = struct.unpack(">I", raw[0x20:0x24])[0]
+    e_shentsize = struct.unpack(">H", raw[0x2E:0x30])[0] or cand.e_shentsize
+    base = e_shoff + cand.sections.index(rela) * e_shentsize
+    struct.pack_into(">I", raw, base + 16, at)          # sh_offset
+    struct.pack_into(">I", raw, base + 20, len(out))    # sh_size
+    return True
+
+
 def _run_chain(obj_bytes: bytes, cand_path: Path, retail_path: Path) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory(prefix="insdel-") as td:
         tmp = Path(td) / cand_path.name
@@ -369,15 +421,23 @@ def main(argv: list[str]) -> int:
             print(f"w_insdel_word_fix: word 0x{insert * 4:X} "
                   f"({INS.describe(rw[insert])}) is not a retail-only word", file=sys.stderr)
             return 1
-        if insert in _reloc_words(retail):
-            print(f"w_insdel_word_fix: inserted word 0x{insert * 4:X} "
-                  f"({INS.describe(rw[insert])}) carries a relocation", file=sys.stderr)
-            return 1
+        # An inserted word MAY carry a relocation: retail's own `lis r4,label@ha` keeps its
+        # R_PPC_ADDR16_HA, and refusing meant the last word of a body could never be
+        # restored (lane160 #446). The final gate requires canonical `.rela.text` to equal
+        # retail's anyway, so the entry list is adopted wholesale (symbol indices mapped by
+        # name) - `_adopt_rela_text` refuses rather than guessing when it cannot.
+        carries_reloc = insert in _reloc_words(retail)
         built = _build_edited(cw, rw, None, insert, r2c)
         edited, insert_pos = built
         _retarget_branches(edited, rw)
         raw = bytearray(INS.splice(cand_path, ct, cand.sections.index(ct), edited))
         INS.shift_word_offsets(raw, [insert_pos])
+        if carries_reloc and not _adopt_rela_text(raw, cand, retail):
+            print(f"w_insdel_word_fix: inserted word 0x{insert * 4:X} "
+                  f"({INS.describe(rw[insert])}) carries a relocation and the candidate's "
+                  f".rela.text cannot be rebuilt from retail's (no such section, or a retail "
+                  f"symbol is missing from the candidate)", file=sys.stderr)
+            return 1
         obj = bytes(raw)
         if not no_chain:
             ok, why = _run_then_chain(obj, cand_path, retail_path, then_spec)
