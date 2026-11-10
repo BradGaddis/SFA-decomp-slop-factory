@@ -763,9 +763,13 @@ def main(argv: list[str]) -> int:
                 f"Nothing was written.")
         raise Refuse(
             f"the planned rewrites net {net:+d} word(s) but retail allows {delta:+d} "
-            f"(candidate {len(cw)} words, retail {len(rw)}; plans: {kinds}). The surplus is "
-            f"not an LO-relocated materialisation, so the LO-keyed matcher cannot pair and "
-            f"collapse it. Nothing was written.")
+            f"(candidate {len(cw)} words, retail {len(rw)}; plans: {kinds}). This fixer "
+            f"writes a SIZE-EXACT stream, so it cannot under-fill: the other "
+            f"{-need_collapse} word(s) belong to a different fixer (an insert or a dead "
+            f"branch). Compose them explicitly - the measured path is to write the dead "
+            f"body in the source so only the branch is owed, then let dead_branch_insert "
+            f"add it and re-run addr_form_pre on the result - or run the inserting fixer "
+            f"first and this one after. Nothing was written.")
     if need_collapse and allow_reorder:
         # Prefer deleting a redundant constant materialisation over collapsing a real
         # register copy: the allocator, not the source, decided to load the constant
