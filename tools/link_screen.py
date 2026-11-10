@@ -202,9 +202,17 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         # say WHY: a suppressed ninja error leaves the operator with an image-hash mismatch
         # and no cause (measured: main:auto_fn_8012706C_text).
         if rc != 0:
-            tail = (proc.stdout + proc.stderr).strip().splitlines()[-14:]
+            # The tail alone is not a diagnosis: mwldeppc prints FORCEACTIVE warnings first and
+            # the real error above them, so 14 lines showed "Link failed" with no cause
+            # (main:fn_8017A708). Keep the tail inline AND write the whole output, naming it.
+            full = (proc.stdout + proc.stderr)
+            log = ROOT / "build" / "scratch" / "link_screen" / "last_build_failure.log"
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_text(f"# ninja -j3 {target}  rc={rc}\n" + full)
+            tail = full.strip().splitlines()[-14:]
             build_error["msg"] = (f"build failed (ninja rc={rc}) for {target}: "
-                                  + " | ".join(line.strip() for line in tail if line.strip()))
+                                  + " | ".join(line.strip() for line in tail if line.strip())
+                                  + f" | full log: {log.relative_to(ROOT)}")
             print("  " + build_error["msg"], flush=True)
             return ""
         p = ROOT / target
