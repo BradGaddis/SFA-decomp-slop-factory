@@ -5981,6 +5981,10 @@
      },
      "limit": {
       "type": "integer"
+     },
+     "record": {
+      "type": "boolean",
+      "description": "record a tool_suggestion row for each action and return suggestion_id (default false: the brief/plan stays read-only)"
      }
     },
     "required": [
@@ -6109,6 +6113,10 @@
      },
      "top": {
       "type": "integer"
+     },
+     "suggestion_id": {
+      "type": "integer",
+      "description": "record the best outcome against this tool_suggestion id"
      }
     },
     "required": [
@@ -6215,6 +6223,138 @@
     "required": [
      "unit"
     ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "suggestion_add",
+   "impl": "handlers.efficacy:suggestion_add",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "Record a tool proposal (tool, unit, action, expected gain, cost) and return its id. A suggesting tool calls this; the OUTCOME is written by the oracle, never by the suggester. This is the provenance edge of the efficacy loop.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tool": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string"
+     },
+     "payload": {
+      "type": "object"
+     },
+     "expected_gain": {
+      "type": "number"
+     },
+     "cost": {
+      "type": "number"
+     },
+     "wave": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "tool"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "suggestion_list",
+   "impl": "handlers.efficacy:suggestion_list",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Recent tool suggestions, optionally with their measured outcomes. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "tool": {
+      "type": "string"
+     },
+     "with_outcome": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "outcome_record",
+   "impl": "handlers.efficacy:outcome_record",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "Record the ORACLE's measurement for a suggestion: objective tuple, delta vs the base, closed (install verdict), improved. Refuses an unknown suggestion id so no orphan efficacy exists.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "suggestion_id": {
+      "type": "integer"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "measured_by": {
+      "type": "string"
+     },
+     "objective": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "delta": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "closed": {
+      "type": "boolean"
+     },
+     "path": {
+      "type": "string"
+     },
+     "improved": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "suggestion_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tool_effect",
+   "impl": "handlers.efficacy:tool_effect",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Per (tool, action): suggestions, followed, improved, closed, improve/close rate and a UCB. Use it to fund the tools that work and retire the cells with followed>5 and improved=0. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tool": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
     "additionalProperties": false
    }
   }

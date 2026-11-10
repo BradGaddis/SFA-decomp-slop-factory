@@ -71,6 +71,10 @@ def one(job) -> dict:
     """
     unit, src, compiler, flags, post = job[:5]
     record = job[5] if len(job) > 5 else True
+    # Efficacy loop: a caller that recorded a tool_suggestion passes its id (and optionally
+    # the base tuple) here; the ORACLE writes the outcome, never the suggesting tool.
+    suggestion_id = job[6] if len(job) > 6 else None
+    base_objective = job[7] if len(job) > 7 else None
     # A manifest row writes flags the way the brief prints them ("-O4,p -Cpp_exceptions on");
     # land_manifest passes that through unchanged, prepare_candidate then treats the whole
     # string as ONE flag and the cell fails with size null, so a lane's byte-exact rows were
@@ -173,6 +177,31 @@ def one(job) -> dict:
         obj_sha = _h.sha1(repr(sig).encode()).hexdigest()
     except OSError:
         obj_sha = ""
+    if suggestion_id:
+        try:
+            import db as _db  # noqa: PLC0415
+            import json as _json  # noqa: PLC0415
+            import time as _t  # noqa: PLC0415
+            obj = [1 if m["size_equal"] else 0, 1 if m["multiset_equal"] else 0,
+                   m["seq_exact"], m["folded_exact"]]
+            delta = None
+            improved = None
+            if isinstance(base_objective, (list, tuple)) and len(base_objective) == 4:
+                delta = [(a or 0) - (b or 0) for a, b in zip(obj, base_objective)]
+                improved = any((d or 0) > 0 for d in delta)
+            con = _db.connect()
+            try:
+                con.execute(
+                    "INSERT INTO tool_outcome(suggestion_id, ts, measured_by, unit, "
+                    "objective, delta, improved, closed, path) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (int(suggestion_id), _t.time(), "body_sweep.one", unit,
+                     _json.dumps(obj), _json.dumps(delta) if delta is not None else None,
+                     1 if improved else 0, 1 if ok else 0, str(src)))
+                con.commit()
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - efficacy must never fail a measurement
+            pass
     return {"unit": unit, "src": src, "obj_sha": obj_sha, "compiler": compiler,
             "flags": flags,
             "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),

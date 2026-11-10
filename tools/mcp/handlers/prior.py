@@ -533,7 +533,7 @@ def variant_value(klass: str | None = None, module: str | None = None,
                      "improved is dead weight" if out else "no trials for that filter")}
 
 
-def search_plan(unit: str, limit: int = 12) -> dict:
+def search_plan(unit: str, limit: int = 12, record: bool = False) -> dict:
     """The ranked next actions for one unit, built from every prior-work view.
 
     Pure SQL (it calls the other prior tools, which are SQL): no compile, no build.  Each
@@ -611,6 +611,15 @@ def search_plan(unit: str, limit: int = 12) -> dict:
     for a in actions:
         a["value"] = round(float(a.get("expected_gain") or 0) / max(float(a.get("cost") or 1), 1), 2)
     actions.sort(key=lambda a: -a["value"])
+    if record:
+        try:
+            from handlers.efficacy import suggestion_add  # noqa: PLC0415
+            for a in actions[:max(1, min(int(limit), 40))]:
+                s = suggestion_add("search_plan", full, f"{a['kind']}:{a['name']}", a,
+                                   a.get("expected_gain") or 0, a.get("cost") or 1)
+                a["suggestion_id"] = s["suggestion_id"]
+        except Exception:  # noqa: BLE001 - provenance is advisory
+            pass
     return {"unit": full, "module": module, "name": name,
             "candidate": {k: cand.get(k) for k in
                           ("wave", "residual_class", "size_equal", "seq_exact",

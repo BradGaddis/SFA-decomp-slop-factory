@@ -320,6 +320,36 @@ CREATE TABLE IF NOT EXISTS mcp_call (
 );
 CREATE INDEX IF NOT EXISTS mcp_call_ts ON mcp_call(ts DESC);
 CREATE INDEX IF NOT EXISTS mcp_call_tool ON mcp_call(tool, ts DESC);
+-- The efficacy loop: a tool proposes an action, and the INDEPENDENT oracle records what
+-- happened.  A tool never grades its own suggestion; body_sweep.one / unit_sections write
+-- the outcome.
+CREATE TABLE IF NOT EXISTS tool_suggestion (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts            REAL NOT NULL,
+    tool          TEXT NOT NULL,
+    unit          TEXT,
+    action        TEXT,
+    payload       TEXT NOT NULL DEFAULT '{}',
+    expected_gain REAL NOT NULL DEFAULT 0,
+    cost          REAL NOT NULL DEFAULT 1,
+    wave          TEXT
+);
+CREATE INDEX IF NOT EXISTS tool_suggestion_tool ON tool_suggestion(tool, ts DESC);
+CREATE INDEX IF NOT EXISTS tool_suggestion_unit ON tool_suggestion(unit, ts DESC);
+CREATE TABLE IF NOT EXISTS tool_outcome (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    suggestion_id INTEGER NOT NULL,
+    ts            REAL NOT NULL,
+    measured_by   TEXT,
+    unit          TEXT,
+    objective     TEXT NOT NULL DEFAULT '[]',
+    delta         TEXT,
+    improved      INTEGER NOT NULL DEFAULT 0,
+    closed        INTEGER NOT NULL DEFAULT 0,
+    path          TEXT
+);
+CREATE INDEX IF NOT EXISTS tool_outcome_sugg ON tool_outcome(suggestion_id);
+CREATE INDEX IF NOT EXISTS tool_outcome_unit ON tool_outcome(unit, ts DESC);
 """
 
 

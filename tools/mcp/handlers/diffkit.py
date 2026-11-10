@@ -687,7 +687,8 @@ def transfer_edit(from_unit: str, to_unit: str, src: str | None = None,
 def edit_beam(unit: str, base: str | None = None, bodies: list[str] | None = None,
               text: str | None = None, depth: int = 2, budget: int = 12,
               compiler: str | None = None, flags: list[str] | None = None,
-              post: str = "", suffix: str | None = None, top: int = 10) -> dict:
+              post: str = "", suffix: str | None = None, top: int = 10,
+              suggestion_id: int | None = None) -> dict:
     """N-way recombination: apply hunks from 2..depth winners with conflict detection.
 
     `body_recombine` is pairwise; this composes more winners when their line hunks remain
@@ -763,6 +764,17 @@ def edit_beam(unit: str, base: str | None = None, bodies: list[str] | None = Non
             row["objective"] = list(_objective(row))
             results.append(row)
     built = _best_built(results)
+    if suggestion_id:
+        try:
+            from handlers.efficacy import outcome_record  # noqa: PLC0415
+            best = built[0] if built else None
+            outcome_record(int(suggestion_id), unit=full, measured_by="edit_beam",
+                           objective=(best or {}).get("objective"),
+                           delta=(_sub(best["objective"], base_obj) if best else None),
+                           closed=bool((best or {}).get("installable")),
+                           path=(best or {}).get("path"))
+        except Exception:  # noqa: BLE001 - efficacy is advisory
+            pass
     return {"unit": full, "base": {"path": str(base_path.relative_to(ROOT)),
                                    "objective": list(base_obj)},
             "bodies": [p.name for p in paths_in], "combos": len(combos),
