@@ -5100,5 +5100,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "mbg1:fn_20_7900": "GC/1.3.2",
- "fn_20_7900": "GC/1.3.2"
+ "fn_20_7900": "GC/1.3.2",
+ "main:auto_fn_800D8FF0_text": "GC/1.3",
+ "auto_fn_800D8FF0_text": "GC/1.3"
 }
