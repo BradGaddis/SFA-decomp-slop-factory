@@ -361,6 +361,7 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
     # this number nobody can tell whether the re-pull rule is being followed or whether it
     # would even have helped. Measured, not asserted.
     factory_since_claim = _factory_since_claim(lane, held)
+    rederived = _rederived_bodies(lane, held, findings)
     released = PF.lane_release(lane=lane) if release else {"released": 0}
     after = PF.lane_status(lane)
     return {"ok": True, "lane": lane, "findings_recorded": recorded,
@@ -368,11 +369,69 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
             "still_held": [u.get("unit") for u in after.get("units", [])],
             "manifest": _manifest_info(lane),
             "factory_since_claim": factory_since_claim,
+            "rederived_without_note": rederived,
+            **({"rederived_note": (
+                "these units carry a body that is NOT the factory's best stored body and no "
+                "finding says why it was re-derived: the factory exists to lift code so a lane "
+                "does not rewrite it - edit its body, or record rederived_reason=<why>")}
+               if rederived else {}),
             **({"factory_since_claim_note": (
                 f"{len(factory_since_claim)} held unit(s) had a BETTER body lifted by the "
                 f"factory after this lane claimed them - check the lane used the newest body "
                 f"(lane_brief since_ts) before releasing")} if factory_since_claim else {}),
             "pending_notices": _pending_notices(lane)}
+
+
+def _rederived_bodies(lane: str, held: list[str], findings: list[dict]) -> list[dict]:
+    """Held units whose manifest body is not the factory's best stored body, with no note.
+
+    Advisory, not a gate: a lane may legitimately write its own body (the factory's best is a
+    dead end for that unit), but then the finding should say so. This is the measurement that
+    tells us whether lanes are building on the factory's lifts at all.
+    """
+    import hashlib  # noqa: PLC0415
+    import json as _json  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+
+    man = paths.ROOT / "scratch" / "work" / f"w_{lane}" / "manifest.json"
+    try:
+        rows = _json.loads(man.read_text())
+    except (OSError, ValueError):
+        return []
+    if isinstance(rows, dict):
+        rows = rows.get("units") or rows.get("closed") or []
+    noted = {(f.get("unit") or "").strip() for f in findings
+             if (f.get("rederived_reason") or "").strip()
+             or "rederive" in (f.get("claim") or "").lower()}
+    out = []
+    con = sqlite3.connect(DB, timeout=60)
+    con.execute("PRAGMA busy_timeout=60000")
+    try:
+        for row in rows:
+            if not isinstance(row, dict) or not row.get("src"):
+                continue
+            unit = (row.get("unit") or "").strip()
+            if ":" not in unit:
+                unit = f"{row.get('module') or 'main'}:{unit}"
+            if unit not in held or unit in noted:
+                continue
+            path = _P(row["src"])
+            if not path.is_absolute():
+                path = paths.ROOT / path
+            try:
+                lane_sha = hashlib.sha1(path.read_bytes()).hexdigest()
+            except OSError:
+                continue
+            best = con.execute("SELECT sha1 FROM w_cand_src WHERE unit=? ORDER BY ts DESC "
+                               "LIMIT 1", (unit,)).fetchone()
+            if best and best[0] and best[0] != lane_sha:
+                out.append({"unit": unit, "lane_src": str(row["src"]),
+                            "factory_best_sha1": best[0]})
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
+    return out
 
 
 def _factory_since_claim(lane: str, held: list[str]) -> list[dict]:

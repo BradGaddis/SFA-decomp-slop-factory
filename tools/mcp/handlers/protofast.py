@@ -2252,6 +2252,7 @@ def lane_beat(lane: str, units: list[str] | None = None,
                 "UPDATE lane_claim SET beat=?, expires_at=? WHERE lane=?",
                 (now, now + leash, lane))
         con.commit()
+        _factory_lift_notices(con, lane)
         notices = _drain_notices(con, lane)
         return {"lane": lane, "extended": cur.rowcount, "notices": notices}
     finally:
@@ -2303,6 +2304,55 @@ def lane_status(lane: str) -> dict:
     return {"lane": lane, "units": units, "notices": notices}
 
 
+def _factory_lift_notices(con, lane: str) -> int:
+    """Tell a lane when the factory lifted a BETTER body for one of its held units.
+
+    The factory exists to lift code so lanes do not re-derive it, but there is no push channel:
+    a lane pulls its body once at t=0. Any tool call that carries `lane` now checks, per held
+    unit, whether a candidate appears after the claim that beats the pre-claim best, and queues
+    one notice saying where the body is. Deduplicated per (unit, wave) so a beat loop cannot
+    spam it.
+    """
+    queued = 0
+    try:
+        held = [r[0] for r in con.execute(
+            "SELECT DISTINCT unit FROM lane_claim WHERE lane=?", (lane,)).fetchall()]
+    except Exception:  # noqa: BLE001 - a notice must never break the call it rides on
+        return 0
+    for unit in held:
+        try:
+            row = con.execute("SELECT MIN(ts) FROM lane_claim WHERE lane=? AND unit=?",
+                              (lane, unit)).fetchone()
+            claimed = row[0] if row and row[0] else None
+            if not claimed:
+                continue
+            before = con.execute("SELECT MAX(folded_exact) FROM candidate "
+                                 "WHERE unit=? AND ts < ?", (unit, claimed)).fetchone()[0]
+            after = con.execute("SELECT wave, path, folded_exact, seq_exact, MAX(ts) "
+                                "FROM candidate WHERE unit=? AND ts >= ? "
+                                "GROUP BY wave ORDER BY folded_exact DESC LIMIT 1",
+                                (unit, claimed)).fetchone()
+            if not after or after[2] is None:
+                continue
+            if before is not None and after[2] <= before + 0.01:
+                continue
+            wave, path, folded, seq, _ts = after
+            seen = con.execute(
+                "SELECT 1 FROM lane_notice WHERE lane=? AND unit=? AND kind='factory-lift' "
+                "AND message LIKE ?", (lane, unit, f"%{wave}%")).fetchone()
+            if seen:
+                continue
+            msg = (f"factory lifted a better body for {unit} (wave {wave}): folded {folded} "
+                   f"seq {seq} vs your best {before if before is not None else 'none'}; "
+                   f"body {path} - edit that body before writing more source "
+                   f"(lane_brief unit=... since_ts=... lists everything newer)")
+            _notice(con, lane, "factory-lift", unit, msg)
+            queued += 1
+        except Exception:  # noqa: BLE001
+            continue
+    return queued
+
+
 def _drain_notices(con, lane: str) -> list[dict]:
     rows = con.execute(
         "SELECT id, ts, kind, unit, message FROM lane_notice "
@@ -2324,6 +2374,7 @@ def _lane_touch(lane: str) -> list[dict]:
         con.execute("UPDATE lane_claim SET beat=?, expires_at=? WHERE lane=?",
                     (now, now + lease, lane))
         con.commit()
+        _factory_lift_notices(con, lane)
         return _drain_notices(con, lane)
     finally:
         con.close()
