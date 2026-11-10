@@ -9020,6 +9020,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_11_3D9D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs"
+ ],
  "fn_11_3DE30": [
   "-O4,p",
   "-sdata",
@@ -19312,6 +19321,15 @@
  "m8:fn_11_3D8F8": [
   "-O4,p"
  ],
+ "m8:fn_11_3D9D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs"
+ ],
  "m8:fn_11_3DC0C": [
   "-O4,p",
   "-sdata",
@@ -21895,6 +21913,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80092358_text": [
+  "-Cpp_exceptions",
+  "on",
+  "-O4,p"
  ],
  "main:auto_fn_800930D8_text": [
   "-O4,p",
@@ -28341,28 +28364,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_80092358_text": [
-  "-Cpp_exceptions",
-  "on",
-  "-O4,p"
- ],
- "m8:fn_11_3D9D8": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocommonsubs"
- ],
- "fn_11_3D9D8": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocommonsubs"
  ]
 }
