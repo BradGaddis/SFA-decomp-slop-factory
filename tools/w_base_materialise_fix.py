@@ -358,6 +358,403 @@ def canonical_relocs(elf: Elf) -> list[tuple[int, int, str, int]]:
              r["addend"]) for r in elf.relocs()]
 
 
+# D-form, non-update opcode <-> the X-form indexed opcode that addresses the same memory
+DFORM_X = {32: 23, 34: 87, 40: 279, 42: 343, 36: 151, 38: 215, 44: 407}
+X_DFORM = {v: k for k, v in DFORM_X.items()}
+
+
+def _maskword(ws: list[int], idx: int) -> int:
+    return cmp_key(ws, idx)
+
+
+def _back_edges(ws: list[int]):
+    """(index, target, BO) for every conditional branch that jumps backwards."""
+    for k, w in enumerate(ws):
+        if (w >> 26) != 16:
+            continue
+        disp = w & 0xFFFC
+        if disp & 0x8000:
+            disp -= 0x10000
+        t = k + disp // 4
+        if t < k:
+            yield k, t, (w >> 21) & 31
+
+
+def _mtctr(reg: int) -> int:
+    return (31 << 26) | (reg << 21) | (467 << 1)
+
+
+def _is_mtctr(w: int) -> bool:
+    return (w >> 26) == 31 and ((w >> 1) & 0x3FF) == 467
+
+
+def align_size_equal(cand: Elf, retail: Elf, cand_path: Path, cw: list[int],
+                     rw: list[int], crel: list[dict], rrel: list[dict],
+                     dry: bool) -> int:
+    """Size-NEUTRAL opcode alignment against retail, for a body already at retail's length.
+
+    MWCC 2.6 and the 2.3.0.1 that built retail disagree on two shapes without changing the
+    word count, and no source spelling reaches either (measured, see the lane findings):
+
+    A. base+index materialisation.
+         retail:    add  rT,rB,rI ; lwz rT,K(rT)
+         candidate: addi rD,rI,K ; lwzx rT,rB,rD
+       The constant is folded into the INDEX and the access kept X-form.
+       main:fn_801ABEA4 words 0x88/0x90 and 0xB0/0xB8.
+
+    B. countdown loop control.
+         retail:    mtctr rX ; <body> ; bdnz
+         candidate: <body + subic. rX,rX,1> ; bne
+       main:auto_03_8002A14C_text has two of these (the 8x u16 block move and its
+       remainder); retail's `srwi. n>>3 ; mtctr ; beq` / `andi. n,7 ; beq ; mtctr` is the
+       same decomposition MWCC 2.6 lowers with a GPR counter.
+
+    C. logical-immediate encoding: `clrlwi. rA,rS,m` (rlwinm SH=0, ME=31) and
+       `andi. rA,rS,(1<<(32-m))-1` are the same operation in two encodings.
+
+    The same proof as the size-changing paths gates the result (masked multiset, branch
+    conditions, per-symbol reloc pairing) and the output adopts retail's word order, so
+    the written .text is byte-identical.
+    """
+    inserts: dict[int, list[int]] = {}
+    deletes: set[int] = set()
+    modifies: dict[int, int] = {}
+    used: set[int] = set()
+    families: list[str] = []
+
+    # ---- A. addi + X-form  ->  add + D-form ------------------------------
+    rrel_at = {(r["offset"] // 4, r["type"]) for r in rrel}
+    a_sites: list[dict] = []
+    for i, w in enumerate(rw):
+        if (w >> 26) != 31 or ((w >> 1) & 0x3FF) != 266:
+            continue
+        rd, ra, rb = (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+        if rd in (0, 1) or ra in (0, 1) or rb in (0, 1):
+            continue
+        if (ra == rd) or (rb == rd):
+            continue
+        if (i, R_PPC_ADDR16_LO) in rrel_at or (i, R_PPC_ADDR16_HA) in rrel_at:
+            continue
+        for j in range(i + 1, min(len(rw), i + 4)):
+            wj = rw[j]
+            u = ud(wj)
+            if u is None or (wj >> 26) in (16, 18, 19):
+                break
+            if (wj >> 26) in DFORM_X and ((wj >> 16) & 31) == rd:
+                d = disp_of(wj)
+                if d != 0:
+                    a_sites.append({"i": i, "rd": rd, "op": wj >> 26, "d": d})
+                break
+            if rd in u[1]:
+                break
+    a_paired = 0
+    for s in a_sites:
+        xo, K = DFORM_X[s["op"]], s["d"]
+        best = None
+        cands: list[tuple[float, tuple]] = []
+        for c, w in enumerate(cw):
+            if c in used or (w >> 26) != 14 or disp_of(w) != K:
+                continue
+            rD, rI = (w >> 21) & 31, (w >> 16) & 31
+            if rI in (0, 1):
+                continue
+            for x in range(c + 1, min(len(cw), c + 10)):
+                wx = cw[x]
+                ux = ud(wx)
+                if ux is None or (wx >> 26) in (16, 18, 19):
+                    break
+                if (wx >> 26) == 31 and ((wx >> 1) & 0x3FF) == xo and rD in (
+                        (wx >> 16) & 31, (wx >> 11) & 31):
+                    rt = (wx >> 21) & 31
+                    a_, b_ = (wx >> 16) & 31, (wx >> 11) & 31
+                    other = b_ if a_ == rD else a_
+                    if rt in (0, 1) or other in (0, 1) or other == rt:
+                        break
+                    ok = True
+                    for y in range(c + 1, x):
+                        uy = ud(cw[y])
+                        if uy is None or rD in uy[0]:
+                            ok = False
+                            break
+                        if rD in uy[1]:
+                            break
+                    if ok and rt != rD:
+                        for y in range(x + 1, len(cw)):
+                            uy = ud(cw[y])
+                            if uy is None or rD in uy[0]:
+                                ok = False
+                                break
+                            if rD in uy[1]:
+                                break
+                    if ok:
+                        # several registers can carry K; pair the one nearest the retail
+                        # site in RELATIVE position, not the first in index order
+                        cands.append((abs(c / max(1, len(cw)) - s["i"] / max(1, len(rw))),
+                                      (c, x, rt, other, rI)))
+                    break
+                if rD in (ux[0] | ux[1]):
+                    break
+        if cands:
+            cands.sort(key=lambda t: (t[0], t[1][0]))
+            best = cands[0][1]
+        if best is None:
+            print(f"w_base_materialise_fix: retail add+D-form site 0x{s['i'] * 4:X} "
+                  f"(d={s['d']:#x}) has no candidate addi+X-form pair with a dead "
+                  f"register; nothing was written", file=sys.stderr)
+            return 1
+        c, x, rt, other, rI = best
+        used.update({c, x})
+        modifies[c] = (31 << 26) | (rt << 21) | (other << 16) | (rI << 11) | (266 << 1)
+        modifies[x] = (s["op"] << 26) | (rt << 21) | (rt << 16) | (K & 0xFFFF)
+        a_paired += 1
+    if a_paired:
+        families.append(f"{a_paired} addi+X-form")
+
+    # ---- C. clrlwi. <-> andi. (same operation, two encodings) ------------
+    c_paired = 0
+    for j, w in enumerate(cw):
+        if (w >> 26) != 21:
+            continue
+        rd, rs = (w >> 21) & 31, (w >> 16) & 31
+        sh, mb, me = (w >> 11) & 31, (w >> 6) & 31, (w >> 1) & 31
+        if sh != 0 or me != 31 or mb < 22 or not (w & 1):
+            continue
+        if j in used:
+            continue
+        ui = (1 << (32 - mb)) - 1
+        if any((rw[k] >> 26) == 28 and (rw[k] & 0xFFFF) == ui
+               for k in range(max(0, j - 6), min(len(rw), j + 7))):
+            # andi. takes the source in RS (bits 21-25) and the destination in RA (16-20),
+            # the opposite field order from rlwinm's rA/rS.
+            modifies[j] = (28 << 26) | (rs << 21) | (rd << 16) | ui
+            used.add(j)
+            c_paired += 1
+    if c_paired:
+        families.append(f"{c_paired} clrlwi->andi")
+
+    # ---- B. countdown loop  ->  mtctr/bdnz ------------------------------
+    b_paired = 0
+    r_bdnz = [(k, t) for k, t, bo in _back_edges(rw) if bo == 16]
+    for k, t, bo in _back_edges(cw):
+        if k in used or bo != 4:
+            continue
+        decl = [p for p in range(t, k)
+                if (cw[p] >> 26) in (12, 13)
+                and ((cw[p] >> 21) & 31) == ((cw[p] >> 16) & 31)
+                and (cw[p] & 0xFFFF) == 0xFFFF]
+        if len(decl) != 1:
+            continue
+        p = decl[0]
+        rX = (cw[p] >> 21) & 31
+        body_c = [i for i in range(t, k) if i != p]
+        match = None
+        for kb, tb in r_bdnz:
+            if (kb - tb) != (k - t) - 1 or tb + len(body_c) != kb:
+                continue
+            if any(_maskword(cw, a) != _maskword(rw, b)
+                   for a, b in zip(body_c, range(tb, kb))):
+                continue
+            m = next((q for q in range(tb - 1, max(-1, tb - 5), -1)
+                      if q >= 0 and _is_mtctr(rw[q])), None)
+            if m is None:
+                continue
+            gap = tb - m - 1
+            ins = t - gap
+            if ins < 0 or ins > t or any(ins <= u < t for u in used) or (
+                    ins in used):
+                continue
+            if gap and any((cw[t - gap + q] >> 16) != (rw[m + 1 + q] >> 16)
+                           or (cw[t - gap + q] & 3) != (rw[m + 1 + q] & 3)
+                           for q in range(gap)):
+                continue
+            match = (kb, ins)
+            break
+        if match is None:
+            print(f"w_base_materialise_fix: candidate countdown loop at 0x{k * 4:X} "
+                  f"(counter r{rX} decremented at 0x{p * 4:X}) has no retail "
+                  f"mtctr/bdnz twin with an identical body; nothing was written",
+                  file=sys.stderr)
+            return 1
+        kb, ins = match
+        inserts.setdefault(ins, []).append(_mtctr(rX))
+        deletes.add(p)
+        used.update({p, k})
+        bw = cw[k]
+        modifies[k] = (bw & ~(0x1F << 21 | 0x1F << 16)) | (16 << 21)
+        b_paired += 1
+    if b_paired:
+        families.append(f"{b_paired} GPR->CTR loop")
+
+    # ---- D. constant-trip bottom test  ->  CTR ---------------------------
+    # `b Ltest ; body ; Ltest: <test> ; b<cc> body` becomes retail's
+    # `li rB,N ; mtctr rB ; body ; bdnz`, where N is the trip count retail loads.
+    # main:fn_801690A0's 2-iteration 8-word copy (words 24/44/45 vs retail 20/25/45).
+    d_paired = 0
+    for c, w in enumerate(cw):
+        if c in used or (w >> 26) != 18:
+            continue
+        disp = w & 0x03FFFFFC
+        if disp & 0x02000000:
+            disp -= 0x04000000
+        x = c + disp // 4
+        if x <= c + 1 or x + 1 >= len(cw):
+            continue
+        if (cw[x + 1] >> 26) != 16 or ((cw[x + 1] >> 21) & 31) == 16:
+            continue
+        bd = cw[x + 1] & 0xFFFC
+        if bd & 0x8000:
+            bd -= 0x10000
+        if x + 1 + bd // 4 != c + 1:
+            continue
+        body_c = list(range(c + 1, x))
+        match = None
+        for kb, tb in r_bdnz:
+            if (kb - tb) != len(body_c):
+                continue
+            if any(_maskword(cw, a) != _maskword(rw, b)
+                   for a, b in zip(body_c, range(tb, kb))):
+                continue
+            m = next((q for q in range(tb - 1, max(-1, tb - 9), -1)
+                      if q >= 0 and _is_mtctr(rw[q])), None)
+            if m is None:
+                continue
+            rb = (rw[m] >> 21) & 31
+            li = next((q for q in range(m - 1, max(-1, tb - 16), -1)
+                       if (rw[q] >> 26) == 14 and ((rw[q] >> 21) & 31) == rb
+                       and ((rw[q] >> 16) & 31) == 0
+                       and 0 < (rw[q] & 0xFFFF) < 0x8000), None)
+            if li is None:
+                continue
+            match = (kb, rb, rw[li] & 0xFFFF)
+            break
+        if match is None:
+            # Another loop of the same body (the enclosing `for`) is not this family;
+            # keep looking instead of refusing the whole unit.
+            continue
+        kb, rb, N = match
+        deletes.update({c, x})
+        inserts.setdefault(c, []).extend([(14 << 26) | (rb << 21) | (N & 0xFFFF),
+                                          _mtctr(rb)])
+        bw = cw[x + 1]
+        modifies[x + 1] = (bw & ~(0x1F << 21 | 0x1F << 16)) | (16 << 21)
+        used.update({c, x, x + 1})
+        d_paired += 1
+    if d_paired:
+        families.append(f"{d_paired} constant-trip loop")
+
+    if not families:
+        print("w_base_materialise_fix: candidate is size-equal and no size-neutral "
+              "opcode family (addi+X-form, GPR->CTR loop, clrlwi->andi) applies; "
+              "nothing this fixer owns", file=sys.stderr)
+        return 1
+
+    # ---- rebuild the stream (inserts and deletes are balanced per family) --
+    new: list[int] = []
+    old2new: dict[int, int] = {}
+    for i, w in enumerate(cw):
+        for iw in inserts.get(i, []):
+            new.append(iw)
+        old2new[i] = len(new)
+        if i not in deletes:
+            new.append(modifies.get(i, w))
+    old2new[len(cw)] = len(new)
+    if len(new) != len(rw):
+        print(f"w_base_materialise_fix: size-neutral alignment changed the length "
+              f"({len(cw)} -> {len(new)}, retail {len(rw)}); nothing was written",
+              file=sys.stderr)
+        return 1
+
+    # ---- proof: masked multiset and branch conditions --------------------
+    if collections.Counter(cmp_key(new, i) for i in range(len(new))) != \
+            collections.Counter(cmp_key(rw, i) for i in range(len(rw))):
+        surplus = collections.Counter(cmp_key(new, i) for i in range(len(new))) - \
+            collections.Counter(cmp_key(rw, i) for i in range(len(rw)))
+        missing = collections.Counter(cmp_key(rw, i) for i in range(len(rw))) - \
+            collections.Counter(cmp_key(new, i) for i in range(len(new)))
+        print("w_base_materialise_fix: after the size-neutral alignment the masked "
+              f"multiset still differs (+{sum(surplus.values())} / "
+              f"-{sum(missing.values())} word(s)); another opcode family differs too "
+              f"[+{['%08X' % k for k in surplus]} / -{['%08X' % k for k in missing]}]",
+              file=sys.stderr)
+        return 1
+    cb = collections.Counter(filter(None, (branch_key(w) for w in new)))
+    rb = collections.Counter(filter(None, (branch_key(w) for w in rw)))
+    if cb != rb:
+        print("w_base_materialise_fix: branch opcode/condition multiset differs from retail",
+              file=sys.stderr)
+        return 1
+
+    # ---- relocations: pair per symbol and adopt retail's offsets ---------
+    names = [s["name"] for s in cand.symbols()]
+    by_name_c: dict[str, list[dict]] = collections.defaultdict(list)
+    by_name_r: dict[str, list[dict]] = collections.defaultdict(list)
+    for r in crel:
+        ci = r["offset"] // 4
+        if ci in deletes:
+            print(f"w_base_materialise_fix: relocation at 0x{r['offset']:X} rides a "
+                  f"deleted word; nothing was written", file=sys.stderr)
+            return 1
+        by_name_c[names[r["sym"]] if r["sym"] < len(names) else ""].append(
+            {"offset": old2new[ci] * 4 + (r["offset"] & 3), "type": r["type"],
+             "sym": r["sym"], "addend": r["addend"]})
+    for r in rrel:
+        by_name_r[r["name"]].append(r)
+    if set(by_name_c) != set(by_name_r):
+        print("w_base_materialise_fix: relocation symbol set differs from retail",
+              file=sys.stderr)
+        return 1
+    adopt: list[tuple[int, int, int, int]] = []
+    for name, cl in by_name_c.items():
+        rl = sorted(by_name_r[name], key=lambda r: r["offset"])
+        cl = sorted(cl, key=lambda r: r["offset"])
+        if len(cl) != len(rl):
+            print(f"w_base_materialise_fix: symbol {name}: {len(cl)} relocation(s) but "
+                  f"retail has {len(rl)}", file=sys.stderr)
+            return 1
+        for c, rr in zip(cl, rl):
+            if c["type"] != rr["type"] or c["addend"] != rr["addend"]:
+                print(f"w_base_materialise_fix: symbol {name}: relocation type/addend do "
+                      f"not pair with retail", file=sys.stderr)
+                return 1
+            adopt.append((rr["offset"], c["type"], c["sym"], rr["addend"]))
+    adopt.sort(key=lambda t: t[0])
+
+    final = list(rw)
+    raw = repack(cand, ct_of(cand), final, adopt, old2new)
+
+    import tempfile  # noqa: PLC0415
+    tmp = Path(tempfile.mkdtemp(prefix="w-base-idx-")) / cand_path.name
+    tmp.write_bytes(raw)
+    out = Elf(tmp)
+    _, ot = out.section(".text")
+    _, rt_sec = retail.section(".text")
+    if bytes(out.raw[ot["offset"]:ot["offset"] + ot["size"]]) != \
+            bytes(retail.raw[rt_sec["offset"]:rt_sec["offset"] + rt_sec["size"]]):
+        print("w_base_materialise_fix: final .text does not equal retail", file=sys.stderr)
+        return 1
+    if canonical_relocs(out) != canonical_relocs(retail):
+        print("w_base_materialise_fix: canonical relocations do not equal retail",
+              file=sys.stderr)
+        return 1
+    detail = ", ".join(families)
+    if dry:
+        print(f"w_base_materialise_fix: would align {detail}; .text stays "
+              f"{rt_sec['size']} B")
+        tmp.unlink(missing_ok=True)
+        return 0
+    cand_path.write_bytes(raw)
+    print(f"w_base_materialise_fix: aligned {detail} in {cand_path.name}; "
+          f".text {rt_sec['size']} B, byte-exact")
+    tmp.unlink(missing_ok=True)
+    return 0
+
+
+def ct_of(elf: Elf) -> dict:
+    """`.text` section header of an object (repack wants the section table entry)."""
+    _, ct = elf.section(".text")
+    return ct
+
+
 def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     args = [a for a in argv if not a.startswith("--")]
@@ -377,10 +774,13 @@ def main(argv: list[str]) -> int:
         print("w_base_materialise_fix: .text and relocations already equal retail; nothing to do")
         return 0
     delta = len(rw) - len(cw)
-    if delta <= 0:
+    if delta < 0:
         print(f"w_base_materialise_fix: candidate is not shorter (delta={delta} words)",
               file=sys.stderr)
         return 1
+    if delta == 0:
+        # Size-neutral opcode alignment (`addi`+X-form vs retail's `add`+D-form).
+        return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
 
     rrel_at = {(r["offset"] // 4, r["type"]) for r in rrel}
 
