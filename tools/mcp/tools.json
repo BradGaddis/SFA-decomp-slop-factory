@@ -2864,7 +2864,7 @@
    "impl": "handlers.protofast:body_report",
    "side_effect": "compute",
    "timeout_s": 180,
-   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft). Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep.",
+   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft). Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep. `post` IS honoured: an empty post runs the registered unit_post chain, a given one runs that chain instead (`post_used` names which ran).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3209,7 +3209,7 @@
    "impl": "handlers.body_sweep:sweep",
    "side_effect": "compute",
    "timeout_s": 900,
-   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures.",
+   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures. Pass `budget_s` (e.g. 600) for a large sweep: it returns the cells measured so far plus `remaining_cells` instead of being killed at the 900 s capture limit.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3260,6 +3260,10 @@
      "record": {
       "type": "boolean",
       "description": "Write the memo (default true)."
+     },
+     "budget_s": {
+      "type": "number",
+      "description": "Wall-clock seconds for the whole sweep (default 0 = unlimited). When it is reached the call returns the cells already measured plus `remaining_cells` instead of being killed at the capture limit."
      }
     },
     "required": [

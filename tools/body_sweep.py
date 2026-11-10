@@ -202,7 +202,8 @@ def _rank(rows: list[dict]) -> list[dict]:
 
 def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None = None,
           compilers: str | None = None, flags: list[str] | None = None, post: str = "",
-          floor: float = 0.0, top: int = 10, jobs: int = 6, record: bool = True) -> dict:
+          floor: float = 0.0, top: int = 10, jobs: int = 6, record: bool = True,
+          budget_s: float = 0.0) -> dict:
     """Sweep bodies x recipes for ONE unit. Returns ranked rows and the installable subset.
 
     With no `compilers`/`flags` the unit's REGISTERED recipe is used - the one the link will
@@ -251,7 +252,22 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
                 seen_cells.add(cell)
                 work.append((unit, src_path, c, f, post, record))
     os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "body_sweep" / "tmp"))
-    if jobs <= 1 or len(work) == 1:
+    # A 5-body sweep exceeded the MCP capture limit (900 s) and the caller got NOTHING back,
+    # losing every measured cell (lane97 defect #175, lane98 #177). With `budget_s` the sweep
+    # measures cells one at a time and stops cleanly at the deadline, returning what it has
+    # plus the cells that remain - a partial answer beats a killed handler, and each finished
+    # cell is still recorded.
+    truncated_cells: list[str] = []
+    if budget_s and budget_s > 0:
+        import time as _time  # noqa: PLC0415
+        deadline = _time.monotonic() + float(budget_s)
+        rows = []
+        for idx, w in enumerate(work):
+            if rows and _time.monotonic() >= deadline:
+                truncated_cells = [str(w2[1]) for w2 in work[idx:]]
+                break
+            rows.append(one(w))
+    elif jobs <= 1 or len(work) == 1:
         rows = [one(w) for w in work]
     else:
         import multiprocessing  # noqa: PLC0415
@@ -308,6 +324,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
                    if r.get("asm_block") and r.get("size_equal")
                    and r.get("seq_exact") == 100.0]
     result = {"unit": unit, "recipe": recipe, "cell_count": len(work),
+              "measured_cells": len(rows),
+              "truncated": bool(truncated_cells),
+              "remaining_cells": truncated_cells,
+              **({"next": ("budget_s reached: re-run with these remaining sources, or raise "
+                           "budget_s")} if truncated_cells else {}),
               "cells_means": "`cells` is a COUNT; the scored rows are in `ranked`",
               "cells": len(work),
               "duplicate_objects": duplicate_objects,
