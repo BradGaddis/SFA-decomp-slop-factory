@@ -100,21 +100,42 @@ def lock_key(tool: str, args: dict) -> str | None:
     return None
 
 
-def acquire_lock(key: str | None) -> None:
+def acquire_lock(key: str | None, wait_s: float | None = None) -> None:
+    """Take the tool lock, WAITING for a live holder instead of failing at once.
+
+    `unit_sections image=true` reuses the job lock key "build" because it stages a candidate
+    into src/ and rebuilds the linked image. With LOCK_NB a lane whose screen landed while
+    another screen (or a drain) held the lock got `ValueError ... build is already running
+    (pid N)` and had NO way to get a verdict on a busy tree: lane105 retried six times over
+    ~40 minutes against six different holders. Waiting is what the lane did by hand; do it
+    here, bounded, and still name the holder if the wait expires.
+    """
     if not key:
         return
+    import time as _time  # noqa: PLC0415
+    budget = float(wait_s if wait_s is not None else os.environ.get("SFA_LOCK_WAIT_S", 1800))
     LOCKS.mkdir(parents=True, exist_ok=True)
     path = LOCKS / f"{key}.lock"
     handle = open(path, "a+", encoding="utf-8")  # noqa: SIM115 - held for process lifetime
-    try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        handle.seek(0)
-        holder = handle.read().strip() or "unknown"
-        handle.close()
-        raise RuntimeError(
-            f"{key} is already running (pid {holder}); wait for it or cancel it"
-        ) from None
+    deadline = _time.time() + budget
+    announced = False
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            handle.seek(0)
+            holder = handle.read().strip() or "unknown"
+            if _time.time() >= deadline:
+                handle.close()
+                raise RuntimeError(
+                    f"{key} is still held by pid {holder} after waiting {int(budget)}s; "
+                    f"retry later or cancel that job (SFA_LOCK_WAIT_S raises the wait)"
+                ) from None
+            if not announced:
+                print(f"waiting for the {key} lock (pid {holder})", file=sys.stderr, flush=True)
+                announced = True
+            _time.sleep(3.0)
     handle.seek(0)
     handle.truncate()
     handle.write(str(os.getpid()))
