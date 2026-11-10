@@ -246,8 +246,16 @@ def _track_child(proc) -> None:
     _CHILD = proc
 
 
-def _wait_for_other_child(wave: str, max_wait: float) -> float:
-    """Seconds waited for a candidate_factory already running `wave` (never kills it)."""
+def _wait_for_other_child(wave: str, max_wait: float, index: int = 0) -> float:
+    """Seconds waited for a candidate_factory ALREADY running `wave` (never kills it).
+
+    Only the real driver process counts.  A candidate_factory's persistent forkserver server
+    embeds the same command line (`... from multiprocessing.forkserver import main ... tools/
+    candidate_factory.py --wave X ...`) and survives long after its parent exits, so matching
+    on the command line alone made a restarted supervisor wait on a dead run's worker server
+    for the whole --adopt-wait window (measured: a 14-minute stall with a stale heartbeat).
+    A shell wrapper that merely mentions the command is excluded the same way.
+    """
     import glob  # noqa: PLC0415
     needle = f"candidate_factory.py --wave {wave} "
     t0 = time.time()
@@ -259,14 +267,23 @@ def _wait_for_other_child(wave: str, max_wait: float) -> float:
                     cmd = fh.read().replace(b"\x00", b" ").decode(errors="replace")
             except OSError:
                 continue
-            if needle in cmd and "factory_loop.py" not in cmd:
-                others.append(path.split("/")[2])
+            if needle not in cmd or "factory_loop.py" in cmd:
+                continue
+            # forkserver servers, shells and `python -c` wrappers are not the driver.
+            if "forkserver" in cmd or " -c " in cmd or "python3 -c" in cmd:
+                continue
+            if "/bin/bash" in cmd or "/bin/sh" in cmd:
+                continue
+            others.append(path.split("/")[2])
         if not others:
             return time.time() - t0
         if time.time() - t0 >= max_wait:
             print(json.dumps({"adopt_wait_timeout": max_wait,
                               "still_running": others[:4]}), flush=True)
             return time.time() - t0
+        # A legitimate wait must still look alive: the audit reads the heartbeat, and a
+        # silent 30-minute sleep is indistinguishable from a wedged supervisor.
+        beat("running", index, wave, f"waiting for an existing child on {wave}")
         time.sleep(5.0)
 
 
@@ -413,7 +430,7 @@ def one_pass(a, index: int) -> dict:
     # on auto_182814, double the WAL churn).  Never kill another instance - wait for it, then
     # continue from where its writes left the wave.  The wait is bounded so a stuck orphan
     # cannot stall the supervisor forever.
-    waited = _wait_for_other_child(wave, a.adopt_wait)
+    waited = _wait_for_other_child(wave, a.adopt_wait, index)
     if waited:
         beat("running", index, wave, f"waited {waited:.0f}s for an existing child on {wave}")
     proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE,
