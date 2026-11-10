@@ -59,7 +59,29 @@ def disasm(obj: Path) -> list[tuple[int, str]]:
     return out
 
 
+
+def _join_dash_flags(argv: list[str], names=("--flags",)) -> list[str]:
+    """Rewrite `--flags -O4,p` to `--flags=-O4,p` before argparse sees it.
+
+    argparse reads a leading `-` as the next OPTION, so
+    `asm_side.py <unit> body.c --flags -O4,p` died with "argument --flags: expected one
+    argument" while every JSON-argument tool accepts the same text (lane163 #461). The value
+    is unambiguous: the token after `--flags` belongs to it whatever it starts with.
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok in names and i + 1 < len(argv):
+            out.append(f"{tok}={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(tok)
+        i += 1
+    return out
+
 def main(argv: list[str]) -> int:
+    argv = _join_dash_flags(list(argv))
     ap = argparse.ArgumentParser()
     ap.add_argument("unit")
     ap.add_argument("source")
