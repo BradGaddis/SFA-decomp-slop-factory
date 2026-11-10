@@ -58,6 +58,53 @@ STACK_SLOT = re.compile(
 REG_BASE = re.compile(r"^sp$|^saved_reg_r\d+$")
 
 
+FLOAT_DECL = re.compile(r"^\s*(?:register\s+)?(?:f32|float|double)(?:\s*\*+\s*|\s+)([^;]+);",
+                        re.MULTILINE)
+INT_DECL = re.compile(r"^\s*(?:register\s+)?(?:s32|u32|s16|u16|s8|u8|int|unsigned|signed)"
+                      r"(?:\s*\*+\s*|\s+)([^;]+);", re.MULTILINE)
+BITWISE = re.compile(r"M2C_BITWISE\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*"
+                     r"([A-Za-z_][A-Za-z0-9_]*)\s*\)")
+
+
+def _declared_names(pattern: re.Pattern, text: str) -> set[str]:
+    names: set[str] = set()
+    for m in pattern.finditer(text):
+        for part in m.group(1).split(","):
+            name = part.split("=")[0].split("[")[0].strip().lstrip("*").strip()
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name or ""):
+                names.add(name)
+    return names
+
+
+def reinterpret_float_bitwise(text: str) -> tuple[str, bool]:
+    """`M2C_BITWISE(T, x)` on a NON-matching scalar type is a bit reinterpret, not a cast.
+
+    m2c prints the helper for a bitwise operation whose operand type differs, so
+    `M2C_BITWISE(s32, spC)` on a float slot means "the IEEE bits of spC", and the helper's
+    `((type)(expr))` silently emits an FP->int CONVERSION instead: `fctiwz`/`stfd`/`lwz`
+    where retail has `stfs`/`lwz`, i.e. a different VALUE in a body that still scores 84 %
+    because everything around it is byte-identical (lane159 #429). Rewriting to
+    `(*((T *) &(x)))` is the reinterpret the helper is standing for.
+
+    Only rewrites an operand that is a PLAIN LOCAL declared with the other classification,
+    so an `M2C_BITWISE(f32, call(...))` (a genuine numeric conversion) is left alone.
+    """
+    floats = _declared_names(FLOAT_DECL, text)
+    ints = _declared_names(INT_DECL, text)
+
+    def sub(m: re.Match) -> str:
+        tgt, name = m.group(1), m.group(2)
+        if tgt in ("f32", "float", "double"):
+            if name not in ints:
+                return m.group(0)
+        elif name not in floats:
+            return m.group(0)
+        return f"(*(({tgt} *) &({name})))"
+
+    new = BITWISE.sub(sub, text)
+    return new, new != text
+
+
 def strip_m2c_error(text: str) -> tuple[str, bool]:
     """`M2C_ERROR(/* why */)` -> `0`, and drop the now-dangling argument separators.
 
@@ -184,6 +231,11 @@ def repair(text: str, compiler: str = "GC/2.6",
 
     applied: list[str] = []
     current = text
+    # A VALUE repair, applied first: it does not change compilation, only which value the
+    # body computes, so it must not wait for a compile error that it cannot cause (#429).
+    current, bitw = reinterpret_float_bitwise(current)
+    if bitw:
+        applied.append("M2C_BITWISE->reinterpret")
     work = Path(work) if work is not None else ROOT / "build" / "scratch" / "_m2c_repair"
     work.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(rounds):
