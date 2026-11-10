@@ -28549,5 +28549,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801B5D38": [
+  "-O3,p",
+  "-opt",
+  "nocse"
+ ],
+ "fn_801B5D38": [
+  "-O3,p",
+  "-opt",
+  "nocse"
  ]
 }
