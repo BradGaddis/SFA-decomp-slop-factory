@@ -634,7 +634,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # object is `stwu r1,-0x50` + `stmw r23,44(r1)` = 9 (lane160 #448). A lane that followed
         # it added a register and moved further away, so every claim is labelled and the
         # instruction to re-derive it travels with it.
-        "findings": [_label_claim(f) for f in info.get("findings", [])[:3]],
+        "findings": [_label_claim(f) for f in _latest_claims(info.get("findings") or [])],
         "findings_note": ("`findings` are previous lanes' CLAIMS. Measure the prologue, the "
                           "constant or the argument in obj/<unit>.o before acting - a replayed "
                           "finding has already been inverted once (retail saves 9 GPRs, not 7)."),
@@ -644,6 +644,34 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "best_measured_stale": bool(info.get("stale")),
         "stale_reason": info.get("stale_reason"),
     }
+
+
+def _latest_claims(findings, limit: int = 3) -> list:
+    """Keep the NEWEST claim per class; a later finding supersedes an earlier one.
+
+    lane_brief replayed lane155's "retail saves 7 GPRs" beside lane160's later correction to 9,
+    and replayed a defect (#446) that had already been fixed, so a lane that trusted the brief
+    started from a wrong fact (lane166 #470). There is no supersedes link in the table, but a
+    correction is always the LATER row for the same class, so one row per class is the honest
+    summary - and the dropped count is reported rather than hidden.
+    """
+
+    def key(f):
+        if isinstance(f, dict):
+            return (f.get("klass") or "", f.get("ts") or 0)
+        return ("", 0)
+    newest: dict[str, dict] = {}
+    plain: list = []
+    for f in findings:
+        if isinstance(f, dict):
+            klass = f.get("klass") or "_"
+            cur = newest.get(klass)
+            if cur is None or (f.get("ts") or 0) >= (cur.get("ts") or 0):
+                newest[klass] = f
+        else:
+            plain.append(f)
+    ordered = sorted(newest.values(), key=lambda f: -(f.get("ts") or 0))
+    return [*ordered, *plain][:limit]
 
 
 def _label_claim(f):

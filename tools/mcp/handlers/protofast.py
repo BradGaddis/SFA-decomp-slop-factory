@@ -2782,6 +2782,35 @@ except Exception:  # noqa: BLE001
     KNOWN_BAD = {"main:auto_03_801ED3EC_text"}
 
 
+def _row_backed(row: dict, unit: str) -> bool:
+    """Does a recorded measurement exist for this row's exact body and recipe?
+
+    Not a verdict - lint stays advisory - but a green row with no measurement anywhere is an
+    assertion, not a result (lane166 #469).
+    """
+    import hashlib as _h  # noqa: PLC0415
+    try:
+        src = Path(row.get("src") or "")
+        if not src.is_absolute():
+            src = paths.ROOT / src
+        if not src.is_file():
+            return False
+        sha = _h.sha1(src.read_bytes()).hexdigest()
+        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        try:
+            hit = con.execute("SELECT 1 FROM body_measure WHERE unit=? AND sha1=? LIMIT 1",
+                              (unit, sha)).fetchone()
+            if hit:
+                return True
+            hit = con.execute("SELECT 1 FROM candidate WHERE unit=? AND sha1=? LIMIT 1",
+                              (unit, sha)).fetchone()
+            return bool(hit)
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - a missing DB must not fail lint
+        return True
+
+
 def manifest_lint(manifest: str | None = None, lane: str | None = None,
                   path: str | None = None) -> dict:
     """Check a manifest before it costs a screen: duplicates, stale rows, claims, bad units.
@@ -2910,6 +2939,22 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
                              "reason": "flags is a STRING; pass a list, e.g. "
                                        "[\"-O4,p\"]. Most consumers treat the whole string "
                                        "as ONE flag and the row then fails with no size"})
+        # `ok` is the row's own claim. Lint used to copy everything into clean_rows, so a
+        # green row for a body whose object was never verified passed lint and only
+        # install_manifest caught it (lane166 #469). Ask for the measurement that backs the
+        # claim; a row that says ok:false is reported too, because it is not installable.
+        if e.get("ok") is False:
+            warnings.append({"unit": unit,
+                             "reason": "row says ok:false - not installable; keep it out of "
+                                       "the manifest or mark exact:false with the measured "
+                                       "tuple"})
+            continue
+        if e.get("ok") is True and not _row_backed(e, unit):
+            warnings.append({"unit": unit,
+                             "reason": "row says ok:true but NO measurement of this exact "
+                                       "(src, compiler, flags, post) is recorded - verify it "
+                                       "with unit_sections first (install_manifest will "
+                                       "refuse an unproven row)"})
         clean.append(e)
     return {"manifest": str(p), "rows": len(rows), "ok": not errors,
             "errors": errors, "warnings": warnings,

@@ -430,6 +430,31 @@ def main(argv: list[str]) -> int:
         built = _build_edited(cw, rw, None, insert, r2c)
         edited, insert_pos = built
         _retarget_branches(edited, rw)
+        # `--at` is the caller's guess and it can be wrong. A wrong slot shifts every word
+        # after it, so the object ends the right SIZE with a structurally worse .text, and
+        # `--no-chain-check` made that final (lane166 #471: the inserted `lis r4` landed in
+        # front of the body's own `li r4,0`). The plan must move the body CLOSER to retail:
+        # require the number of exact positional matches to increase.
+        # A slot is only meaningful at the FRONTIER: everything before it must already be
+        # retail's word. Inserting inside a region that already differs shifts a body that is
+        # not yet right into a same-size object with a worse layout, and `--no-chain-check`
+        # made that final (lane166 #471: the body's first difference is at 0x58 but `--at
+        # 0xC4` was accepted and stacked the new `lis r4` in front of the body's own
+        # `li r4,0`).
+        _first = next((i for i in range(min(len(cw), len(rw))) if cw[i] != rw[i]), None)
+        if _first is not None and _first < insert:
+            print(f"w_insdel_word_fix: --insert-only --at 0x{insert * 4:X} is inside a region "
+                  f"that is not retail's yet (the body already differs at 0x{_first * 4:X}); "
+                  f"fix the earlier difference first - an insert is only meaningful where "
+                  f"every preceding word matches retail", file=sys.stderr)
+            return 1
+        _before = sum(1 for x, y in zip(cw, rw) if x == y)
+        _after = sum(1 for x, y in zip(edited, rw) if x == y)
+        if _after <= _before:
+            print(f"w_insdel_word_fix: --insert-only --at 0x{insert * 4:X} would move the body "
+                  f"away from retail ({_before} -> {_after} exact words); that slot is not "
+                  f"where retail's word belongs", file=sys.stderr)
+            return 1
         raw = bytearray(INS.splice(cand_path, ct, cand.sections.index(ct), edited))
         INS.shift_word_offsets(raw, [insert_pos])
         if carries_reloc and not _adopt_rela_text(raw, cand, retail):
