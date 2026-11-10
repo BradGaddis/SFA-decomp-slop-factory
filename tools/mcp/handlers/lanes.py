@@ -582,6 +582,19 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         raise ValueError(f"source does not exist: {paths.relative(src)}")
     comp, opts = resolve_recipe(module, name, compiler, flags)
     retail = M.unit_paths(module, name)["retail"]
+    # The INSTALL path must make the same `-Cpp_exceptions` inference as unit_sections: a .cp
+    # body with no exceptions flag and a retail object that owns no .extab was compiled with the
+    # default retry (`-Cpp_exceptions on`), which CREATES 8 B .extab + 12 B .extabindex retail
+    # does not have, and the unit was refused although unit_sections called it 100 % (lane73's
+    # fn_8_3258C, and lane56's four units before it).
+    try:
+        if str(src.suffix).lower() in (".cp", ".cpp", ".cc", ".cxx", ".c++") and \
+                not any("Cpp_exceptions" in str(f) for f in (opts or [])):
+            _have = M.section_bytes(retail) if retail.is_file() else {}
+            opts = [*(opts or []), "-Cpp_exceptions",
+                    "on" if ("extab" in _have or "extabindex" in _have) else "off"]
+    except Exception:  # noqa: BLE001 - inference must never block a measurement
+        pass
     # A manifest row may name ONE fixer ("addr_form_pre") instead of a full command.
     # unit_sections expanded that, but prepare_candidate - which the installer and body_sweep
     # use - ran it as a shell command, so the same row measured two different objects
