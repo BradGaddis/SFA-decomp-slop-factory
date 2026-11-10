@@ -36,6 +36,7 @@ sys.path.insert(0, str(paths.TOOLS))
 import db  # noqa: E402
 import protocol  # noqa: E402
 import registry  # noqa: E402
+import selftest_granular  # noqa: E402
 
 FAILURES: list[str] = []
 CHECKS = [0]
@@ -400,6 +401,13 @@ def _suite(client: Client, loaded: dict) -> None:
               lambda: _recipe_is_build_recipe())
         check("lane_census scopes every block to the modules asked for",
               lambda: _lane_census_scoped(client, matched["module"]))
+
+    # The granular diff tools make claims (zero compiles on the object path, honest
+    # truncation, lexicographic deltas, .cp staging) that an agent will act on; prove them
+    # every run instead of once by hand.
+    battery = check("granular battle battery loads", selftest_granular.checks)
+    for name, fn in battery or []:
+        check(name, fn)
 
     check("db_query reads a keyword inside a literal",
           lambda: _db_query_literal(client))

@@ -60,7 +60,10 @@ def _base_text(source, text, full):
     if source:
         try:
             return paths.input_path(source).read_text(errors="replace")
-        except OSError:
+        except (OSError, ValueError):
+            # A path outside the project (or a missing file) is a bad argument, not a crash:
+            # paths.input_path raises ValueError for it and the caller must get the same
+            # "no body" refusal every other missing-input path returns.
             return None
     try:
         import db  # noqa: PLC0415
@@ -121,7 +124,12 @@ def _objects(unit: str, source=None, text=None, object=None, compiler=None,
             diag["error"] = (out.get("error") or "compile failed")[:400]
             return None, retail, None, diag
         obj = Path(out["obj"])
-        diag.update({"compiled": True, "object": str(obj), "compiler": comp, "flags": fl,
+        # prepare_candidate is content-addressed: an identical body already measured returns
+        # the stored object without compiling.  Saying "compiled" for that was a false claim
+        # in the one diagnostic a caller uses to know how much work a diff cost.
+        cached = bool(out.get("cached"))
+        diag.update({"compiled": not cached, "cached": cached, "object": str(obj),
+                     "compiler": comp, "flags": fl,
                      "source": str(stage.relative_to(ROOT))})
     try:
         m = BR.metrics(obj, retail)
@@ -725,7 +733,7 @@ def diff_session_start(unit: str, source: str | None = None, text: str | None = 
         con.close()
     first = _diff_level(level, full, str(stable), feedback, False)
     return {"tool": "diff_session_start", "session_id": sid, "unit": full, "level": level,
-            "tuple": tup, "diagnostics": {**diag, **(first.get("diagnostics") or {})},
+            "tuple": tup, "diagnostics": {**(first.get("diagnostics") or {}), **diag},
             "feedback": first.get("feedback") or [], "summary": first.get("summary"),
             "next": "edit, then diff_session_step(session_id, source=...); each step is one compile"}
 
@@ -780,7 +788,7 @@ def diff_session_step(session_id: int, source: str | None = None, text: str | No
     improved = bool(delta and next((x > 0 for x in delta if x), False))
     return {"tool": "diff_session_step", "session_id": session_id, "step": step,
             "tuple": tup, "delta": delta, "improved": improved,
-            "diagnostics": {**diag, **(d.get("diagnostics") or {})},
+            "diagnostics": {**(d.get("diagnostics") or {}), **diag},
             "feedback": d.get("feedback") or [], "summary": d.get("summary"),
             "next": ("improved: keep the body and take the next lever" if improved
                      else "no improvement: use the diagnostics to change the construct")}
@@ -796,14 +804,24 @@ def diff_session_status(session_id: int) -> dict:
         if row is None:
             return {"error": f"no session {session_id}"}
         steps = [dict(r) for r in con.execute(
-            "SELECT step, ts, obj, tuple, delta FROM diff_step WHERE session_id=? "
-            "ORDER BY step", (int(session_id),))]
+            "SELECT step, ts, obj, tuple, delta, summary, diagnostics FROM diff_step "
+            "WHERE session_id=? ORDER BY step", (int(session_id),))]
+        # The columns are JSON text; a caller comparing tuples should not have to parse the
+        # session's own storage format.
+        for entry in steps:
+            for key in ("tuple", "delta", "summary", "diagnostics"):
+                if isinstance(entry.get(key), str):
+                    try:
+                        entry[key] = json.loads(entry[key])
+                    except (TypeError, ValueError):
+                        pass
     finally:
         con.close()
     best = None
     for s in steps:
+        tup = s.get("tuple")
         try:
-            t = tuple(json.loads(s.get("tuple") or "[]"))
+            t = tuple(tup if isinstance(tup, (list, tuple)) else json.loads(tup or "[]"))
         except (TypeError, ValueError):
             continue
         if len(t) == 4 and (best is None or t > best[0]):
