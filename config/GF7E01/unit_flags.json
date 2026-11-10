@@ -28579,5 +28579,27 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "mbg0:fn_19_8D00": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
+ ],
+ "fn_19_8D00": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ]
 }
