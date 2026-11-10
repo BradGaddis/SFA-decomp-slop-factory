@@ -9135,6 +9135,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_11_3F3F4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,nopropagation"
+ ],
  "fn_11_3FB1C": [
   "-O4,p",
   "-sdata",
@@ -9143,6 +9152,13 @@
   "0"
  ],
  "fn_11_4C04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_11_66B4": [
   "-O4,p",
   "-sdata",
   "0",
@@ -13144,6 +13160,9 @@
  "fn_801DD5F0": [
   "-O4,p"
  ],
+ "fn_801DD778": [
+  "-O4,p"
+ ],
  "fn_801DDD8C": [
   "-O4,p"
  ],
@@ -13390,6 +13409,13 @@
  ],
  "fn_801ECEBC": [
   "-O4,p"
+ ],
+ "fn_801ECFFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "fn_801ED3F8": [
   "-O4,p"
@@ -19741,6 +19767,15 @@
  "m8:fn_11_3F38": [
   "-O4,p"
  ],
+ "m8:fn_11_3F3F4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,nopropagation"
+ ],
  "m8:fn_11_3F60": [
   "-O4,p"
  ],
@@ -20071,6 +20106,13 @@
   "0",
   "-opt",
   "nopropagation"
+ ],
+ "m8:fn_11_66B4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m8:fn_11_69FC": [
   "-O4,p"
@@ -25054,6 +25096,9 @@
  "main:fn_801DD5F0": [
   "-O4,p"
  ],
+ "main:fn_801DD778": [
+  "-O4,p"
+ ],
  "main:fn_801DDD8C": [
   "-O4,p"
  ],
@@ -25270,6 +25315,13 @@
  ],
  "main:fn_801ECEBC": [
   "-O4,p"
+ ],
+ "main:fn_801ECFFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "main:fn_801EDC18": [
   "-O4,p"
@@ -29091,57 +29143,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801DD778": [
-  "-O4,p"
- ],
- "fn_801DD778": [
-  "-O4,p"
- ],
- "m8:fn_11_3F3F4": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse,nopropagation"
- ],
- "fn_11_3F3F4": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse,nopropagation"
- ],
- "main:fn_801ECFFC": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_801ECFFC": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "m8:fn_11_66B4": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_11_66B4": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
