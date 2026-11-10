@@ -364,8 +364,15 @@ def main(argv: list[str]) -> int:
     check = Elf(cand_path)
     _, vt = check.section(".text")
     if vt["size"] != rt["size"]:
-        print("w_branch_split_fix: post-write section size is wrong", file=sys.stderr)
-        return 1
+        if partial:
+            # With --partial the object is SHORT BY DESIGN (a later fixer supplies the rest).
+            # Reporting it as "post-write section size is wrong" read as a refusal and made a
+            # lane discard a correct 412-byte edit (lane119 #284).
+            print(f"w_branch_split_fix: --partial: wrote {vt['size']} B, retail is "
+                  f"{rt['size']} B; the remaining word(s) belong to a later fixer")
+        else:
+            print("w_branch_split_fix: post-write section size is wrong", file=sys.stderr)
+            return 1
     if not no_chain:
         ok, why = run_chain(cand_path.read_bytes(), retail_path, cand_path, then)
         if not ok:
