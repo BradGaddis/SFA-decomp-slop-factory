@@ -21,7 +21,6 @@ Exit codes: 0 = the chain reproduces retail, 1 = refused.
 from __future__ import annotations
 
 import difflib
-import subprocess
 import sys
 from pathlib import Path
 
@@ -82,23 +81,23 @@ def main(argv: list[str]) -> int:
                   f"({INS.describe(prev)})", file=sys.stderr)
             return 1
         fpr = (word >> 21) & 31
-        if fpr != ((prev >> 21) & 31) or _disp(word) != _disp(prev) + 8:
-            print(f"w_fpr_save_pair: psq_st at 0x{j * 4:X} does not pair with "
+        # psq_st encodes its displacement as a 12-bit DQ, not the D-form 16-bit field, so the
+        # pairing proof is the register and the preceding store, not `disp == disp+8`.
+        if fpr != ((prev >> 21) & 31):
+            print(f"w_fpr_save_pair: psq_st at 0x{j * 4:X} does not save the FPR of "
                   f"{INS.describe(prev)}", file=sys.stderr)
             return 1
         pairs.append((j, fpr))
-    cmd = [sys.executable, str(HERE / "w_ins_word_fix.py"), args[0], args[1],
-           "--max-ins", str(delta), "--max-sub", "0"]
-    if dry:
-        cmd.append("--dry-run")
-    if no_chain:
-        cmd.append("--no-chain-check")
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    out = ((proc.stdout or "") + (proc.stderr or "")).strip()
-    for line in out.splitlines():
-        print(line.replace("w_ins_word_fix:", "w_fpr_save_pair:"),
-              file=sys.stderr if proc.returncode else sys.stdout)
-    return proc.returncode
+    # The precheck above proved every missing word is an FPR save half; the insertion itself
+    # uses the exact-alignment planner (a masked alignment can place one `psq_st` where
+    # another belongs, and every psq_st of the same FPR looks identical when masked).
+    import w_block_insert as BI  # noqa: PLC0415
+    new, err = BI.insertion_plan(cw, rw)
+    if new is None:
+        print(f"w_fpr_save_pair: refused, {err}", file=sys.stderr)
+        return 1
+    return BI.apply_insertion(Path(args[0]), Path(args[1]), new, cand, retail, dry,
+                              no_chain, "w_fpr_save_pair")
 
 
 if __name__ == "__main__":

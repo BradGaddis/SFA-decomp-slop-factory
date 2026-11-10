@@ -65,8 +65,10 @@ def _key(words: list[int], index: int):
         dform = _XO_TO_D.get(xo)
         if dform and dform not in _UPDATE and rb == 0 and ra:
             return ("ldst", xo, rd, ra)
-        if (word & 0x7FE) == 0x378 and ra == rb:      # mr rd,rs == or rd,rs,rs
-            return ("copy", rd, ra)
+        # `or rA,rS,rS`: bits 21..25 are the SOURCE (rS), bits 16..20 the DESTINATION (rA),
+        # bits 11..15 the repeated source. `mr rD,rS` is this with rA=rD and RB=rS.
+        if (word & 0x7FE) == 0x378 and rb == rd:
+            return ("copy", ra, rb)
     if op == 14 and (word & 0xFFFF) == 0:             # addi rd,rs,0
         return ("copy", rd, ra)
     if op in (10, 11) and (word & 0xFFFF) == 0:

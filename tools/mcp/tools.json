@@ -7276,6 +7276,29 @@
     "required": [],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "fixer_gaps",
+   "impl": "handlers.fixergap:fixer_gaps",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Rank the fixer gaps the factory is actually hitting: post refusal clusters per fixer/wave, unmatched units within N residual blocks of retail, and the residual classes those near misses carry with the lever (if any) for each class. Read-only; no compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     },
+     "days": {
+      "type": "number"
+     },
+     "near": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

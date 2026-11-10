@@ -1424,6 +1424,27 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                           f"{(raw_log or '').strip().splitlines()[-1] if raw_log else 'no log'}"),
                 "next": ("fix the source/compiler/flags first; a post chain cannot repair a "
                          "body that never built")}
+    # A fixer whose trigger is absent always refuses; the canonical chain ran stwbrx_expand on
+    # every unit and 12,497 refusals in one week said "0 stwbrx site(s)". Prune those steps
+    # from the COMMAND (not just report them) so a pass does not pay for them.
+    skipped_noop: list[str] = []
+    if ordered:
+        try:
+            import struct as _struct  # noqa: PLC0415
+            from w_jt5_reg_alias import Elf as _Elf  # noqa: PLC0415
+            _elf = _Elf(raw_obj)
+            _idx, _text = _elf.section(".text")
+            _words = _struct.unpack(f">{_text['size'] // 4}I",
+                                    bytes(_elf.raw[_text["offset"]:
+                                                   _text["offset"] + _text["size"]]))
+            has_stwbrx = any((w >> 26) == 31 and ((w >> 1) & 0x3FF) == 662 for w in _words)
+            if not has_stwbrx:
+                kept = [f for f in ordered if f.split()[0] != "stwbrx_expand"]
+                if len(kept) != len(ordered):
+                    skipped_noop.append("stwbrx_expand")
+                    ordered = kept
+        except Exception:  # noqa: BLE001 - pruning is an optimisation, never a gate
+            pass
     command = split_command or _cmd(ordered)
     after = L.prepare_candidate(unit, src, compiler, flags, command)
     retried = None
@@ -1454,6 +1475,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     except Exception:  # noqa: BLE001 - a symtab check must not break the chain result
         after_sym_ok = None
     result: dict = {"unit": unit, "fixes": ordered, "reordered": moved,
+                    "skipped_noop": skipped_noop,
                     "unknown_fixers": unknown,
                     **({"retried": retried} if retried else {}),
                     "renames": renames or {},
