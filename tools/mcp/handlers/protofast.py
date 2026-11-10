@@ -722,6 +722,9 @@ _FIXER_NOTES = {
     "del_word_reorder": ("delete one redundant word AND adopt retail's reordered block in one "
                          "gated plan; breaks the del_word/sched_swap/reg_split size+multiset "
                          "deadlock"),
+    "word_move": ("move ONE instruction to retail's slot ACROSS a branch (a live move, so "
+                  "sched_move/insdel_word/del_word_reorder all refuse) and re-base the "
+                  "relocations and the .extab PC addresses it moves with it"),
     "del_dup_const": "delete redundant `li`/`lis` constant loads whose constant is still "
                      "live in another register, gated on the rest of the chain reproducing "
                      "retail",
@@ -1088,6 +1091,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     # reg_split: delete one redundant word AND adopt retail's reordered block in one gated plan
     # (defect #351). It runs where del_word does, before reg_split.
     "del_word_reorder": ("w_del_word_reorder_fix.py", "cr"),
+    "word_move": ("w_word_move_fix.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
     "fuse_split": ("w_fuse_split_fix.py", "cr"),
@@ -1111,7 +1115,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "induction_defuse", "dead_induction_insert", "stwbrx_expand", "cond_return_split",
+                   "induction_defuse", "dead_induction_insert", "stwbrx_expand", "cond_return_split", "word_move",
                    "mr_addi", "cmp_zero", "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
                    # in the old position (step 38) branch_split had already measured the body

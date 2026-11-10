@@ -78,6 +78,8 @@ FIXER_SCRIPTS = {
     "jumptable_sym.py": "jumptable_sym", "data_split.py": "data_split",
     "link_alias.py": "link_alias", "autopost.py": "autopost",
     "w_sched_swap_fix.py": "sched_swap", "local_sym_alias.py": "local_sym_alias",
+    # rebase one instruction retail placed elsewhere ACROSS a branch (a move, not a delete):
+    "w_word_move_fix.py": "word_move",
 }
 
 COMPILERS = ["GC/1.0", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n", "GC/1.3", "GC/1.3.2",
