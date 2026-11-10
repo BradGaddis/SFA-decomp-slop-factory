@@ -70,7 +70,10 @@ def unit_compiler(unit: str):
 def disasm(obj: Path) -> list[str]:
     """objdump -d the .text of one object; [] when it is empty."""
     out = subprocess.run(
-        [str(M.BIN / "powerpc-eabi-objdump"), "-d", "-j", ".text",
+        # `-M gekko`: without it GNU objdump decodes the Gekko paired-single opcode 0xF3 as
+        # AltiVec/VSX (`xxsel vs31,vs1,vs0,vs33` for `psq_st f31,120(r1),0,0`), so the FPR
+        # save pairs every float-heavy prologue carries read as garbage (lane172 #514).
+        [str(M.BIN / "powerpc-eabi-objdump"), "-d", "-j", ".text", "-M", "gekko",
          "-EB", "--adjust-vma=0", str(obj)],
         capture_output=True, text=True).stdout
     lines = []

@@ -2957,7 +2957,7 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
         dbc.close()
     except Exception:  # noqa: BLE001
         pass
-    errors, warnings = [], []
+    errors, warnings, notes = [], [], []
     seen = set()
     clean = []
     for e in rows:
@@ -3031,10 +3031,13 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
         # install_manifest caught it (lane166 #469). Ask for the measurement that backs the
         # claim; a row that says ok:false is reported too, because it is not installable.
         if e.get("ok") is False:
-            warnings.append({"unit": unit,
-                             "reason": "row says ok:false - not installable; keep it out of "
-                                       "the manifest or mark exact:false with the measured "
-                                       "tuple"})
+            # A lane is REQUIRED to publish an improved-but-unclosed body as ok:false, so
+            # warning on the documented shape left no warning-free manifest (lane172 #515).
+            # It is still kept out of clean_rows (not installable); the disclosure is a note.
+            notes.append({"unit": unit,
+                          "reason": "row says ok:false - not installable (kept out of "
+                                    "clean_rows); publish it as a handoff with its measured "
+                                    "tuple"})
             continue
         if e.get("ok") is True and not _row_backed(e, unit):
             warnings.append({"unit": unit,
@@ -3043,7 +3046,7 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
                                        "with unit_sections first (install_manifest will "
                                        "refuse an unproven row)"})
         clean.append(e)
-    return {"manifest": str(p), "rows": len(rows), "ok": not errors,
+    return {"manifest": str(p), "rows": len(rows), "ok": not errors, "notes": notes,
             "errors": errors, "warnings": warnings,
             "clean_rows": clean}
 
@@ -3115,10 +3118,12 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
                      diagnose=diagnose)
     post = plan.get("command") or stored_post
     post_source = "plan" if plan.get("command") else ("stored" if stored_post else "none")
+    chain_steps = None
     if post:
         chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags,
                            diagnose=diagnose, renames=renames)
         post = chain.get("command") or post
+        chain_steps = chain.get("steps")
     sections = U_sections(unit, body_src, compiler, flags, post)
     verified = bool(sections.get("ok"))
     if post_source == "none":
@@ -3177,6 +3182,15 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
                       **({"word_guesses": probe["word_guesses"]}
                          if probe.get("word_guesses") else {})},
             "planned_fixers": plan.get("planned_fixers"),
+            # An empty plan used to return verified:false with no steps and no reason, which
+            # reads like a silent fall-through rather than "the classifier had nothing to
+            # propose" (lane175 #511). Say which it is on every response.
+            **({"nothing_planned_because": (
+                "post_plan proposed no fixer for this residual class; the canonical chain was "
+                "tried and did not verify - read `probe.classes`/`sections` and treat this as a "
+                "source problem, not a missing step")}
+               if not plan.get("planned_fixers") else {}),
+            "chain_steps": chain_steps,
             "canonical_fallback": canonical_fallback,
             "post": post,
             "sections": {k: sections.get(k) for k in
