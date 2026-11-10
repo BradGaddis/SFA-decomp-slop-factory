@@ -508,6 +508,33 @@ def d15() -> str:
     return "pool-only --section retargets its single symbol; two locals refuse by name"
 
 
+@check("d16-flag-provenance-visible")
+def d16() -> str:
+    """A recipe the tool augments must say so, instead of echoing one merged list.
+
+    Passing a module's real cflags returned a `flags` array containing `-sdata 0 -sdata2 0`
+    that the caller never passed, so a "measured with the build's exact flags" claim was
+    silently false (lane167 #486).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.lanes import _flag_delta, _flag_provenance  # noqa: PLC0415
+
+    assert _flag_delta(None, ["-sdata", "0"]) == []
+    assert _flag_delta(["-O4,p"], ["-O4,p", "-sdata", "0", "-sdata2", "0"]) == \
+        ["-sdata", "0", "-sdata2", "0"]
+    # a token the caller DID state is not reported as added, even when repeated
+    assert _flag_delta(["-O4,p", "-sdata", "0"],
+                       ["-O4,p", "-sdata", "0", "-sdata2", "0"]) == ["-sdata2", "0"]
+    prov = _flag_provenance(["-O4,p"], ["-O4,p", "-sdata", "0"])
+    assert prov["flags_requested"] == ["-O4,p"]
+    assert prov["flags_augmented"] == ["-sdata", "0"]
+    assert "EFFECTIVE" in prov["flags_note"]
+    assert _flag_provenance(None, ["-O4,p"]) == {}
+    return "effective vs requested vs augmented flags are reported separately"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

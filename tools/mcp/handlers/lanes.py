@@ -440,6 +440,41 @@ def _prune_stale_lane_dirs(max_age_s: int = 600) -> int:
     return removed
 
 
+def _flag_delta(requested: list[str] | None, effective: list[str]) -> list[str]:
+    """Tokens the recipe added that the caller did not state (multiset difference)."""
+    if requested is None:
+        return []
+    import collections as _col  # noqa: PLC0415
+    left = _col.Counter(requested)
+    added: list[str] = []
+    for tok in effective:
+        if left[tok] > 0:
+            left[tok] -= 1
+        else:
+            added.append(tok)
+    return added
+
+
+def _flag_provenance(requested: list[str] | None, effective: list[str],
+                     added: list[str] | None = None) -> dict:
+    """Report the requested flags, the effective ones, and what the recipe added.
+
+    `flags` stays the EFFECTIVE list (it is what built the object), so every score keeps
+    meaning the same thing; `flags_requested` and `flags_augmented` make the difference
+    visible instead of leaving a caller to believe its own list was used verbatim.
+    """
+    if requested is None:
+        return {}
+    add = _flag_delta(requested, effective) if added is None else list(added)
+    return {
+        "flags_requested": list(requested),
+        "flags_augmented": add,
+        "flags_note": ("`flags` is the EFFECTIVE list the compiler received; the entries in "
+                       "`flags_augmented` are the module/recipe facts it added to your "
+                       "`flags_requested`"),
+    }
+
+
 def resolve_recipe(module: str, name: str, compiler: str | None = None,
                    flags: list[str] | None = None) -> tuple[str, list[str]]:
     """The exact (compiler, flags) a scoring call will use, without compiling.
@@ -748,7 +783,13 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                 src = _staged
     except Exception:  # noqa: BLE001 - staging must never block a measurement
         pass
+    # What the caller ASKED for, kept apart from what the compiler really received. The two
+    # were echoed as one list, so passing a module's real cflags produced a `flags` array
+    # ending in `-sdata 0 -sdata2 0` the caller never passed and a "measured with the build's
+    # exact flags" claim was silently false (lane167 #486).
+    _requested = _flatten_flags(flags) if flags else None
     comp, opts = resolve_recipe(module, name, compiler, flags)
+    _augmented = _flag_delta(_requested, opts)
     retail = M.unit_paths(module, name)["retail"]
     # The INSTALL path must make the same `-Cpp_exceptions` inference as unit_sections: a .cp
     # body with no exceptions flag and a retail object that owns no .extab was compiled with the
@@ -840,7 +881,8 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                                     module=module)
                 except Exception:  # noqa: BLE001
                     pass
-                cached_out = {"built": True, "cached": True, "unit": name, "module": module,
+                cached_out = {**_flag_provenance(_requested, meta.get("flags") or opts),
+                              "built": True, "cached": True, "unit": name, "module": module,
                               "compiler": meta.get("compiler") or comp,
                               "flags": meta.get("flags") or opts,
                               "post": meta.get("ran") or [],
@@ -964,6 +1006,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # `score` got only pct, so a hand-written build step saw size [null, null] and seq null
     # (big7). body_report computes them from the same two objects.
     out = {"built": True, "unit": name, "module": module, "compiler": comp,
+           **_flag_provenance(_requested, used, _augmented),
            "flags": used, "effective_flags": eff_flags,
            "post": ran, "post_ok": post_ok, "post_log": post_log,
            **({"post_steps": post_steps} if post_steps else {}),
@@ -1002,6 +1045,10 @@ def unit_score(unit: str, source: str | None = None, compiler: str | None = None
     result = {
         "unit": out["unit"], "module": out["module"], "compiler": out["compiler"],
         "flags": out["flags"], "post": out["post"], "post_ok": out.get("post_ok"),
+        # Flag provenance: `flags` is what built the object, `flags_augmented` is what the
+        # recipe added to the caller's list (lane167 #486).
+        **{k: out[k] for k in ("flags_requested", "flags_augmented", "flags_note")
+           if k in out},
         # An empty `post` argument means "run the REGISTERED chain", not "no post". The field
         # reported the registered steps back (unit_post, link_alias, ...) beside a blank
         # post_command, which read as a contradiction.
