@@ -135,7 +135,28 @@ def words(obj: Path) -> bytes:
     return M.section_bytes(obj).get(".text", b"")
 
 
+
+def _join_dash_flags(argv: list[str], names=("--flags", "--compiler")) -> list[str]:
+    """Rewrite `--flags -O4,p` to `--flags=-O4,p` before argparse sees it.
+
+    argparse reads a leading `-` as the next OPTION, so the documented invocation
+    `cc_show.py x.c --unit U --flags -O4,p` died with "argument --flags: expected one argument"
+    while every JSON-argument tool accepts the same text (lane168 #479).
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok in names and i + 1 < len(argv):
+            out.append(f"{tok}={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(tok)
+        i += 1
+    return out
+
 def main(argv=None) -> int:
+    argv = _join_dash_flags(list(sys.argv[1:] if argv is None else argv))
     ap = argparse.ArgumentParser()
     ap.add_argument("src", type=Path)
     ap.add_argument("--unit", required=True)

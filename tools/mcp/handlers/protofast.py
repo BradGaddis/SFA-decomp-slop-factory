@@ -1702,6 +1702,18 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     result["post_ok_means"] = ("the chain executed (applied or skipped each step) - NOT that a "
                                "fixer changed anything; see chain_changed_object / "
                                "changed_fixers. `after_ok` is the install verdict")
+    # A chain where every step refused used to say only `all_skipped`/`chain_did_nothing`, so a
+    # lane had to re-read the 40-step transcript to learn WHY (lane168 #477: every fixer
+    # refused on a size mismatch). Name the first refusal reasons here, in the summary.
+    if (result.get("all_skipped") or result.get("chain_did_nothing")) and result.get("steps"):
+        _why = []
+        for st in result["steps"]:
+            r = str(st.get("reason") or "").strip()
+            f = st.get("fixer")
+            if f and r and r.lower().startswith(("refused", "skipped", "no change")):
+                _why.append(f"{f}: {r[:160]}")
+        if _why:
+            result["nothing_applied_because"] = _why[:6]
     result["after_ok_means"] = "the four install facts hold after the chain"
     if after.get("built"):
         try:
@@ -2087,10 +2099,35 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         pass
     cw = (M.section_bytes(obj) or {}).get(".text", b"")
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
+    # The residual list is a POSITIONAL cascade at 100+ diffs: one inserted word makes every
+    # later pair "differ", so the list is unreadable exactly when a lane needs it most. The
+    # register-masked INSTRUCTION MULTISET is the to-do list at that size (lane168 #478): it
+    # says which operations are missing or extra without caring where they sit.
+    multiset = None
+    try:
+        import collections as _col  # noqa: PLC0415
+        from w_reg_split_alias import _wmask as _wm  # noqa: PLC0415
+        import w_ins_word_fix as _INS  # noqa: PLC0415
+        ca = [int.from_bytes(cw[k:k + 4], "big") for k in range(0, len(cw) - 3, 4)]
+        ra = [int.from_bytes(rw[k:k + 4], "big") for k in range(0, len(rw) - 3, 4)]
+        ck = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ca))
+        rk = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ra))
+        multiset = {
+            "equal": ck == rk,
+            "candidate_only": {k: v for k, v in (ck - rk).most_common(40)},
+            "retail_only": {k: v for k, v in (rk - ck).most_common(40)},
+            "candidate_words": len(ca), "retail_words": len(ra),
+            "means": ("registers masked (and `mr`/`addi 0` canonicalised, branch "
+                      "displacements dropped): the instruction multiset delta is the "
+                      "edit list when the positional residue is a cascade"),
+        }
+    except Exception:  # noqa: BLE001 - a multiset hint must never break the report
+        multiset = None
     return {
         "unit": unit, "built": True,
         "offset_frame": ".text byte offset (all off/retail_off fields; divide by 4 for a word "
                         "index)",
+        **({"multiset": multiset} if multiset else {}),
         "opcode_bag_means": ("opcode_bag is the CANDIDATE-ONLY delta (only nonzero "
                              "differences); opcode_bag_retail_only is the other side"),
         "pct": (out.get("score") or {}).get("pct"),
