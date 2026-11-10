@@ -178,8 +178,20 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
         import handlers.diagnose as DG  # noqa: PLC0415
         DG.annotate(residues, module, unit, budget=diagnose,
                     off_key="retail_off", class_key="class")
+    _net_cls = (classes.get("extra-word", 0) - classes.get("missing-word", 0)) \
+        if classes else 0
+    _note = ""
+    if classes and _net_cls != net_words:
+        # `classes` counts ALIGNMENT residues, not the size change: a shifted tail contributes
+        # residues on both sides. Say the two numbers and where the difference sits, so the
+        # bucket counts cannot be read as a size contradiction (defects #266/#274).
+        _note = (f"classes imply {_net_cls:+d} word(s) but .text is {net_words:+d}; the "
+                 f"difference ({_net_cls - net_words:+d}) is residue inside shifted/reordered "
+                 f"windows, not a size change - rank on net_words and residual_blocks")
     return {"difference_count": raw_diffs, "aligned_diffs": aligned,
             "residual_blocks": blocks, "net_words": net_words,
+            "classes_net_words": _net_cls,
+            **({"classes_note": _note} if _note else {}),
             "cascade_shifted_words": cascade, "classes": classes,
             "residues": residues, "words": words, "verdict": verdict,
             "guesses_caveat": GUESS_CAVEAT,
