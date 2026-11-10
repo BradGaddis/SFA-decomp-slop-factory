@@ -175,6 +175,10 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
             # reported "none (raw body)" for a body whose post had run).
             "post_requested": post or "",
             "post_command": out.get("post_command") or "",
+            # Per-fixer outcome of a caller-supplied --post chain: name, status and whether the
+            # object changed. Without it a fixer that applied was indistinguishable from one
+            # never invoked (lane115 #271).
+            "post_steps": out.get("post_steps") or [],
             "post_ran": out.get("post") or [],
             "post_ok": out.get("post_ok", True),
             **m,

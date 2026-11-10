@@ -709,6 +709,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                               "compiler": meta.get("compiler") or comp,
                               "flags": meta.get("flags") or opts,
                               "post": meta.get("ran") or [],
+                              "post_steps": meta.get("post_steps") or [],
                               "post_ok": meta.get("post_ok", True),
                               "post_log": (meta.get("post_log") or "")[-1500:],
                               "post_command": meta.get("post_command", effective_post),
@@ -751,15 +752,41 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # makes them exact lived in the manifest, not in unit_post.json.
     post_ok, post_log = True, ""
     post_command = ""
+    post_steps: list[dict] = []
     if post:
         # A manifest's own post is the chain that makes some units exact (data_extern, an
         # objcopy rename). A failure here must be visible: silently scoring without it is
         # what reported 100 % in a wave and then dropped the unit in the install preflight.
         post_command = _retarget_post(post, module, name, obj, retail)
-        proc = run_bounded(post_command, CHAIN_TIMEOUT, shell=True)
-        post_ok = proc.returncode == 0
-        post_log = ((proc.stdout or "") + (proc.stderr or ""))[-1500:]
-        ran = ["manifest_post"]
+        # Run the chain step by step. A single `&&` string recorded only "manifest_post", so a
+        # fixer that ran and refused was indistinguishable from one never invoked, and a fixer
+        # that DID apply was invisible (lane115 #271). Each step now reports its name and
+        # whether the object changed, which is the same answer post_chain's applied_fixers give.
+        import hashlib as _hl  # noqa: PLC0415
+        import re as _re  # noqa: PLC0415
+        post_ok = True
+        logs: list[str] = []
+        ran = []
+        for segment in [x for x in post_command.split(" && ") if x.strip()]:
+            before = _hl.sha1(obj.read_bytes()).hexdigest() if obj.is_file() else ""
+            proc = run_bounded(segment, CHAIN_TIMEOUT, shell=True)
+            after = _hl.sha1(obj.read_bytes()).hexdigest() if obj.is_file() else ""
+            logs.append((proc.stdout or "") + (proc.stderr or ""))
+            # Every registered fixer runs through `post_step.py --name <fixer> -- <command>`;
+            # name the FIXER, not the wrapper.
+            m = _re.search(r"--name\s+(\S+)", segment) or \
+                _re.search(r"tools[/\\]([\w.]+?)\.py", segment)
+            step_name = (m.group(1) if m else segment.split()[0].rsplit("/", 1)[-1])
+            step_name = step_name.replace("tools/", "").removesuffix(".py")
+            status = ("ok" if proc.returncode == 0 else f"failed({proc.returncode})")
+            post_steps.append({"step": step_name, "status": status,
+                               "applied": before != after})
+            ran.append(f"manifest_post:{step_name}"
+                       + ("" if before != after else ":no-change"))
+            if proc.returncode != 0:
+                post_ok = False
+                break
+        post_log = "".join(logs)[-1500:]
         # install_units runs the build's own chain after a manifest post, always: a unit that
         # fixes a runtime-helper name still needs the build's rename and structural retargets.
         # Not doing it here made a post-carrying unit measure differently from how it installs.
@@ -783,6 +810,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             import object_cache as _OC3  # noqa: PLC0415
             _OC3.put(cache_key, obj, unit, comp, used, effective_post,
                      {"compiler": comp, "flags": used, "ran": ran,
+                      "post_steps": post_steps,
                       "post_command": post_command, "post_ok": post_ok,
                       "post_log": (post_log or "")[-1500:], "cpp_mode": cpp})
         except Exception:  # noqa: BLE001 - the cache is not the product
@@ -800,6 +828,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     out = {"built": True, "unit": name, "module": module, "compiler": comp,
            "flags": used, "effective_flags": eff_flags,
            "post": ran, "post_ok": post_ok, "post_log": post_log,
+           **({"post_steps": post_steps} if post_steps else {}),
            "post_command": post_command, "obj": str(obj), "retail": str(retail),
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
