@@ -215,8 +215,35 @@ def main(argv: list[str]) -> int:
                 if gain > i and (best is None or gain > best[0]):
                     best = (gain, src, dst)
         if best is None:
-            break
-        _gain, src, dst = best
+            # No SINGLE move improves the prefix, but two can together (a prologue that needs
+            # three words moved stalled after the first; lane146 #397). Look one move ahead: for
+            # each admissible move, plan the best follow-up and keep the pair that gains most.
+            pair = None
+            for j in range(i + 1, min(n, i + WINDOW + 1)):
+                for src, dst in ((j, i), (i, j)):
+                    if not try_move(cw, src, dst)[0]:
+                        continue
+                    trial = cw[:src] + cw[src + 1:]
+                    trial.insert(dst, cw[src])
+                    k2 = prefix(trial)
+                    if k2 <= i:
+                        continue
+                    for j2 in range(k2 + 1, min(n, k2 + WINDOW + 1)):
+                        for src2, dst2 in ((j2, k2), (k2, j2)):
+                            if not try_move(trial, src2, dst2)[0]:
+                                continue
+                            t2 = trial[:src2] + trial[src2 + 1:]
+                            t2.insert(dst2, trial[src2])
+                            g2 = prefix(t2)
+                            if g2 > k2 and (pair is None or g2 > pair[0]):
+                                pair = (g2, src, dst, src2, dst2)
+            if pair is not None:
+                # Apply the first move of the pair; the loop re-plans from the new state.
+                _g, src, dst, _s2, _d2 = pair
+            else:
+                break
+        else:
+            _gain, src, dst = best
         moved_relocs = by_word.pop(src, [])
         if src < dst:
             for k in range(src, dst):
