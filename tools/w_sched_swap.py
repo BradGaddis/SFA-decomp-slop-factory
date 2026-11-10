@@ -288,6 +288,12 @@ def main(argv: list[str]) -> int:
             or bytes(check.raw[vt["offset"]:vt["offset"] + vt["size"]])
             != bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])
             or sorted(canon(check)) != rrel):
+        if partial and swaps:
+            # --partial WROTE a schedule on purpose; the residual is a later fixer's. Reporting
+            # the deliberate partial state as a failure made post_step abort the chain right
+            # after the swap it was supposed to keep (lane140, auto_fn_8009789C_text).
+            print(f"w_sched_swap: --partial: kept {swaps} swap(s); a later fixer owes the rest")
+            return 0
         print("w_sched_swap: post-write verification failed", file=sys.stderr)
         return 1
     return 0

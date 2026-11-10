@@ -832,6 +832,11 @@ _FIXER_NOTES = {
                      "reproducing retail .text and canonical .rela.text exactly",
     "sched_swap": "swap adjacent independent instructions into retail's order (refuses any pair "
                   "that does not reproduce retail exactly)",
+    "sched_move": "move ONE instruction to retail's slot across a window of independent "
+                  "instructions (a scheduler hoist longer than sched_swap's adjacent swap or "
+                  "three-word rotation can reach); refuses a branch, a branch target inside the "
+                  "window, and a store crossed by a non-stack access, and writes only when the "
+                  "whole .text equals retail (--partial hands the colouring to reg_split)",
     "slot_perm": "permute r1 stack-slot displacements (lwz/stw/addi/...) onto retail's slots, "
                  "gated on a bijection of equal-width slots and the rest of the chain "
                  "reproducing retail",
@@ -874,7 +879,7 @@ def list_fixers() -> dict:
 
 _CLASS_FIXERS = {
     "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
-                 "induction_defuse", "stwbrx_expand", "sched_swap", "mul2"],
+                 "induction_defuse", "stwbrx_expand", "sched_swap", "sched_move", "mul2"],
     "missing-word": ["ins_word", "insdel_word", "dup_const_split", "addr_unfold", "stack_subobj",
                      "base_mat", "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
@@ -1074,6 +1079,11 @@ FIXERS: dict[str, tuple[str, str]] = {
     # folded consumers and adopts retail's frame in one gated plan.
     "base_split": ("w_base_split_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
+    # lane140: sched_swap only exchanges ADJACENT words (and a three-word rotation), so a
+    # scheduler hoist of a load four words earlier had no fixer at all; main:auto_fn_8009789C_text
+    # sat at folded 97.47 with exactly that residual. This one deletes a word and re-inserts it
+    # at retail's slot, gated on the whole .text.
+    "sched_move": ("w_sched_move.py", "cr"),
     # lane136 built this to break the size+multiset deadlock between del_word, sched_swap and
     # reg_split: delete one redundant word AND adopt retail's reordered block in one gated plan
     # (defect #351). It runs where del_word does, before reg_split.
@@ -1110,7 +1120,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "gap_trim",
                    "dup_const_split",
                    "addr_unfold",
-                   "sched_swap", "mul2",
+                   "sched_swap", "sched_move", "mul2",
                    "fuse_split",
                    "data_split", "pool_sym",
                    "jumptable_sym",
