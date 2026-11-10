@@ -330,10 +330,20 @@ def main(argv: list[str]) -> int:
         # 88 vs 86 words), because folding registers makes distinct words collide. Saying
         # "already equals retail's" then reads as "your body is right" when the sizes prove
         # it is not (lane113 #260).
-        print(f"w_insdel_word_fix: the register-folded multiset matches retail's but the sizes "
-              f"differ ({len(cw)} vs {len(rw)} words, delta {-gap:+d}); folding hid the "
-              f"difference, so this fixer has no single word to insert or delete - use "
-              f"insn_diff/region_diff to locate the divergent range", file=sys.stderr)
+        if len(cw) != len(rw):
+            print(f"w_insdel_word_fix: the register-folded multiset matches retail's but the "
+                  f"sizes differ ({len(cw)} vs {len(rw)} words, delta {-gap:+d}); folding hid "
+                  f"the difference, so this fixer has no single word to insert or delete - use "
+                  f"insn_diff/region_diff to locate the divergent range", file=sys.stderr)
+        else:
+            # Equal sizes + equal folded multiset means there is nothing to insert or delete:
+            # the difference is ORDER or COLOURING. The old message said "the sizes differ
+            # (67 vs 67, delta +0)", which reads as a contradiction and sent a lane looking for
+            # a missing word (lane138 #393).
+            print(f"w_insdel_word_fix: the register-folded multiset equals retail's AND the "
+                  f"sizes agree ({len(cw)} words), so there is no word to insert or delete: "
+                  f"the remaining difference is ORDER or COLOURING - run reg_split (or "
+                  f"w_sched_move for a one-word hoist)", file=sys.stderr)
         return 1
     r2c = _alignment(cm, rm)
     matched_r = set(r2c)
