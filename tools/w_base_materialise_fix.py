@@ -144,6 +144,13 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
             return {ra, rb}, {rd}
         if xo in (151, 183, 215, 247, 407, 439):       # stwx/stwux/stbx/stbux/sthx/sthux
             return {ra, rb, rd}, set()
+        if xo in (663, 695):                       # stfsx/stfsux: FPR source, index+base
+            # Without this the consumer scan stops at the very next word and the whole
+            # site is invisible (main:auto_fn_800D6254_text: retail `addi r6,r4,4` is
+            # followed by `stfsx f0,r7,r5` before its `lfs 0(r6)` consumer).
+            return {ra, rb}, set()
+        if xo in (535, 567):                       # lfsx/lfsux: FPR dest, index+base
+            return {ra, rb}, set()
         if xo in (0, 32):                          # cmp / cmpl (registers, CR only)
             return {ra, rb}, set()
         if xo in (26, 922, 954):                   # cntlzw / extsh / extsb rA,rS
@@ -513,6 +520,9 @@ def main(argv: list[str]) -> int:
 
     # ---- 2. match each site to a candidate folded cluster -----------------
     plans: list[dict] = []
+    rebase_plans: list[dict] = []
+    chain_plans: list[dict] = []
+    chain_of: dict[int, tuple[int, int, int]] = {}
     used: set[int] = set()
     skipped_satisfied = 0
     for s in sites:
@@ -520,11 +530,58 @@ def main(argv: list[str]) -> int:
             skipped_satisfied += 1
             continue
         K, cons = s["K"], s["cons"]
+        # A retail CHAIN (`addi rD,rA,K` then `addi rD,rD,J`, consumers `d(rD)`) folds in
+        # the candidate into base+K+d and base+K+J+d, so a chain link's consumers live at
+        # the accumulated displacement off the chain ROOT base, not off its own register
+        # (main:auto_fn_800D6254_text: `addi r6,r4,4; addi r6,r6,4` -> lfs 4(r4) / 8(r4)).
+        # Only a SELF-add (`addi rD,rD,J`) extends a chain: retail writes links that way,
+        # and treating any site whose base happens to name an earlier materialised
+        # register as a link would mis-root an unrelated site.
+        chain = chain_of.get(s["rb"]) if s["rd"] == s["rb"] else None
+        root_rb = chain[0] if chain else s["rb"]
+        Ktot = (chain[1] + K) if chain else K
         op0, d0 = cons[0]
+        # A site whose base the CANDIDATE already materialises in retail's OWN register
+        # needs only its consumers re-based, and that rewrite is size-NEUTRAL: the base
+        # addi retail charges here is already in the candidate, it is just used by a
+        # different consumer (main:auto_fn_800167FC_text: retail builds
+        # `addi r7,r31,0x290` and stores 0x20(r7)/0x40(r7); the candidate carries the
+        # same addi because r7 is also the 5th call argument, but folds the two stores
+        # to 0x2b0/0x2d0(r31)). Planning a second insert double-charged the site and
+        # refused a body whose true delta is +1, not +2.
+        existing = None
+        for c, w in enumerate(cw):
+            if chain is not None:
+                break
+            if (w >> 26) != 14:
+                continue
+            rd, ra = (w >> 21) & 31, (w >> 16) & 31
+            if rd == s["rd"] and ra == s["rb"] and disp_of(w) == K:
+                existing = c
+                break
+        if existing is not None:
+            need = collections.Counter((op, K + d) for op, d in cons)
+            cand_idx: list[int] = []
+            ok = True
+            for key, cnt in need.items():
+                got = [j for j in range(existing, min(len(cw), existing + 96))
+                       if j not in used and j not in cand_idx
+                       and (cw[j] >> 26) == key[0] and disp_of(cw[j]) == key[1]
+                       and ((cw[j] >> 16) & 31) == s["rb"]]
+                if len(got) < cnt:
+                    ok = False
+                    break
+                cand_idx.extend(got[:cnt])
+            if ok and cand_idx:
+                used.update(cand_idx)
+                used.add(existing)
+                rebase_plans.append({"site": s, "idx": cand_idx, "rd": s["rd"],
+                                     "K": K, "existing": existing})
+                continue
         best = None
         cands: list = []
         for c, w in enumerate(cw):
-            if c in used or (w >> 26) != op0 or disp_of(w) != K + d0:
+            if c in used or (w >> 26) != op0 or disp_of(w) != Ktot + d0:
                 continue
             rb = (w >> 16) & 31
             if rb in (0, 1):
@@ -545,7 +602,7 @@ def main(argv: list[str]) -> int:
                         continue
                     if rb in u[1]:
                         break
-                    if (wj >> 26) == op and disp_of(wj) == K + d:
+                    if (wj >> 26) == op and disp_of(wj) == Ktot + d:
                         hit = j
                         break
                 if hit is None:
@@ -556,7 +613,7 @@ def main(argv: list[str]) -> int:
             if not ok:
                 # order-insensitive fallback: a scheduler swap between two consumers
                 # is a pure reorder, so assign by (opcode, K+d) multiset instead.
-                need = collections.Counter((op, K + d) for op, d in cons)
+                need = collections.Counter((op, Ktot + d) for op, d in cons)
                 cand_idx: list[int] = []
                 for key, cnt in need.items():
                     got = [j for j in range(c, min(len(cw), c + 96))
@@ -575,6 +632,9 @@ def main(argv: list[str]) -> int:
                     c = min(idx)
                     ok = True
             if ok and all(j not in used for j in idx):
+                if chain is not None and not all(((cw[j] >> 16) & 31) == root_rb for j in idx):
+                    ok = False
+                    continue
                 # Collect EVERY valid cluster and pick the one nearest the retail site in
                 # RELATIVE position. Taking the first hit in index order matched an early
                 # prologue load that merely shared (opcode, displacement) with retail's
@@ -585,7 +645,7 @@ def main(argv: list[str]) -> int:
         if not cands:
             print(f"w_base_materialise_fix: retail site 0x{s['r'] * 4:X} "
                   f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate folded cluster: no "
-                  f"candidate word has opcode {op0} with displacement {K + d0} at this site. "
+                  f"candidate word has opcode {op0} with displacement {Ktot + d0} at this site. "
                   f"If the only difference at that word is the REGISTER field (e.g. r24 vs "
                   f"r22), nothing is missing to materialise and the difference belongs to "
                   f"reg_split, not to this fixer.", file=sys.stderr)
@@ -593,7 +653,14 @@ def main(argv: list[str]) -> int:
         cands.sort(key=lambda x: (x[0], x[1]))
         _, c, rb, idx = cands[0]
         used.update(idx)
-        plans.append({"site": s, "c": c, "rb": rb, "idx": idx})
+        if chain is not None:
+            chain_plans.append({"site": s, "c": c, "idx": idx, "rd": chain[2],
+                                "K": K, "root_rb": root_rb})
+            chain_of[s["rd"]] = (root_rb, Ktot, chain[2])
+            continue
+        plan = {"site": s, "c": c, "rb": rb, "idx": idx}
+        plans.append(plan)
+        chain_of[s["rd"]] = (root_rb, Ktot, None)
 
     # ---- 2b. match each addend site to a candidate add + folded consumer ---
     addend_plans: list[dict] = []
@@ -714,7 +781,7 @@ def main(argv: list[str]) -> int:
         indexed_plans.append({"site": s, "c": c, "base": base, "idxr": idxr, "rtg": (cw[c] >> 21) & 31,
                               "store": store, "loads": loads, "store_xo": store_xo})
 
-    if not plans and not addend_plans and not indexed_plans:
+    if not plans and not addend_plans and not indexed_plans and not rebase_plans:
         print("w_base_materialise_fix: no constant-base materialisation found; "
               "this fixer does not apply", file=sys.stderr)
         return 1
@@ -742,7 +809,23 @@ def main(argv: list[str]) -> int:
                   file=sys.stderr)
             return 1
         inserts.setdefault(first, []).append(addi(rT, rb, K))
+        ent = chain_of.get(s["rd"])
+        if ent is not None:
+            chain_of[s["rd"]] = (ent[0], ent[1], rT)
         for j, (_op, d) in zip(idx, cons):
+            modifies[j] = (cw[j] & 0xFFFF0000) | (rT << 16) | (d & 0xFFFF)
+
+    for p in chain_plans:
+        s = p["site"]
+        K = p["K"]
+        Ktot = chain_of[s["rd"]][1]
+        rT = chain_of[s["rb"]][2]
+        # rT already holds root_base+Ktot (the link above it); this link makes it
+        # root_base+Ktot+K, so the consumers drop the accumulated displacement.
+        first = min(p["idx"])
+        inserts.setdefault(first, []).append(addi(rT, rT, K))
+        for j in p["idx"]:
+            d = disp_of(cw[j]) - Ktot
             modifies[j] = (cw[j] & 0xFFFF0000) | (rT << 16) | (d & 0xFFFF)
 
     for p in addend_plans:
@@ -775,6 +858,13 @@ def main(argv: list[str]) -> int:
             lw_ = cw[j]
             modifies[j] = (31 << 26) | (((lw_ >> 21) & 31) << 21) | (rtg << 16) | \
                 (idxr << 11) | (xo << 1)
+
+    for p in rebase_plans:
+        s = p["site"]
+        K, rd = s["K"], s["rd"]
+        for j in p["idx"]:
+            d = disp_of(cw[j]) - K
+            modifies[j] = (cw[j] & 0xFFFF0000) | (rd << 16) | (d & 0xFFFF)
 
     # ---- 4. symbol-address forms that move the word count -----------------
     c_lo, r_lo = group_lo(crel), group_lo(rrel)
@@ -880,6 +970,7 @@ def main(argv: list[str]) -> int:
         nins = sum(len(v) for v in inserts.values())
         print(f"w_base_materialise_fix: after the edits the body has {len(new)} words; "
               f"retail has {len(rw)}{extra}. Plan: direct={len(plans)} "
+              f"rebase={len(rebase_plans)} "
               f"addend={len(addend_plans)} indexed={len(indexed_plans)}, inserts={nins}, "
               f"deletes={len(deletes)} (net {nins - len(deletes):+d}). If the difference is "
               f"not one word, compare the callee-saved window and frame (`unit_frame`): a "
