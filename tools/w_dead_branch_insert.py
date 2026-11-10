@@ -245,15 +245,24 @@ def main(argv: list[str]) -> int:
                 # defect was the dead branches unreachable by any fixer (lane152 #412).
                 landed_ok = all(j < len(edited) and edited[j] == rw[j] for j in insert_idx)
                 if landed_ok and len(edited) != len(rw):
-                    # The words land right but the RESULT is not retail's size: this body also
-                    # needs a deletion, so inserting now overshoots by len(edited) - len(rw).
+                    # The inserted words are retail's at retail's indices, but the RESULT is not
+                    # retail's size. Refusing here was wrong for the case this fixer exists for:
+                    # the surplus is a word a LATER fixer deletes (del_word / del_dup_const /
+                    # del_word_reorder run after this one in CANONICAL_ORDER), and a body that
+                    # also owes an insertion is short rather than long, so ins_word owes the
+                    # rest (lane155 #422: m9:fn_12_12B94 owes {b:2, lis:1}; #426:
+                    # main:auto_fn_8001A71C_text is size-equal and needs insert-1-then-delete-1,
+                    # the one chain that reproduces retail byte-for-byte). The fixer's OWN
+                    # contract is narrower and fully checkable - every word it inserted sits at
+                    # retail's index with retail's value - so write it and say what is owed.
                     print(f"w_dead_branch_insert: the {n_ins} branch word(s) all land at retail's "
-                          f"indices, but the result is {len(edited)} words against retail's "
-                          f"{len(rw)} - a duplicate elsewhere must be deleted first "
-                          f"(del_word / del_dup_const / del_word_reorder), then re-run this "
-                          f"fixer", file=sys.stderr)
-                    return 1
-                if landed_ok:
+                          f"indices; .text becomes {len(edited)} words against retail's "
+                          f"{len(rw)}, so this body owes "
+                          f"{'a deletion' if len(edited) > len(rw) else 'an insertion'} too "
+                          f"(del_word / del_dup_const / del_word_reorder after this step, or "
+                          f"ins_word) - writing the insert, the chain owes the rest",
+                          file=sys.stderr)
+                elif landed_ok:
                     print(f"w_dead_branch_insert: the chain does not close yet ({why}), but "
                           f"all {n_ins} inserted word(s) are retail's at retail's indices - "
                           f"writing the insert; a later fixer owes the rest", file=sys.stderr)
