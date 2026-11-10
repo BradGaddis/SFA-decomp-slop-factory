@@ -192,9 +192,14 @@ def fix(cand_path: Path, retail_path: Path, dry: bool, verbose: bool) -> int:
         print("w_dispatch_tree_fix: missing .text", file=sys.stderr)
         return 1
     nc, nr = ct["size"] // 4, rt["size"] // 4
-    if nc <= nr:
-        print(f"w_dispatch_tree_fix: candidate .text is not longer ({nc} vs {nr} words)",
-              file=sys.stderr)
+    # Either direction: MWCC emits the COMPACT node (5 words, no unconditional `b`) where retail
+    # keeps a 7-word tree with two, so the candidate is normally SHORTER and the fixer was
+    # unreachable for exactly its own residual (lane177 #517). The rebuild below is signed
+    # (shift = nc - nr), so a negative delta inserts retail's longer region instead of
+    # removing words.
+    if nc == nr:
+        print(f"w_dispatch_tree_fix: .text sizes are equal ({nc} words); a tree-shape-only "
+              f"rewrite is not this fixer's contract", file=sys.stderr)
         return 1
     cw = list(struct.unpack(f">{nc}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
     rw = list(struct.unpack(f">{nr}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
