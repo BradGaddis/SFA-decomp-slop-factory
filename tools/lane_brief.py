@@ -458,7 +458,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("unit")
     ap.add_argument("--out-dir")
     ap.add_argument("--bodies", type=int, default=2)
-    ap.add_argument("--since-ts", type=float, default=None,
+    ap.add_argument("--since_ts", "--since-ts", dest="since_ts", type=float, default=None,
                     help="only report factory bodies lifted at/after this epoch time")
     a = ap.parse_args(argv)
     print(json.dumps(brief(a.unit, a.out_dir, a.bodies, since_ts=a.since_ts),

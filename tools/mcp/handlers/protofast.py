@@ -1139,13 +1139,19 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                chain: list[str] | str | None = None,
                diagnose: int = 0, lane: str | None = None,
                source: str | None = None, compact: bool = False,
-               fields: list[str] | None = None, owner: str | None = None) -> dict:
+               fields: list[str] | None = None, owner: str | None = None,
+               steps: list[str] | str | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
-    Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
-    the difference between 86% and 100% on the m4 posts). `verify_image` runs the drain's own
-    link_screen on the result.
+    `steps` is the spelling the signatures of the sibling planning tools use, and a caller that
+    wrote it was silently measured with the default chain (lane101 #224); it is an alias of
+    `fixes`.
     """
+    if fixes is None and steps is not None:
+        fixes = steps
+    # Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
+    # the difference between 86% and 100% on the m4 posts). `verify_image` runs the drain's own
+    # link_screen on the result.
     # `unit_sections`/`probe_body` call this argument `source`; a lane that copied a call
     # across got "src: Missing key" (lane30). Accept both rather than answering with a
     # schema error for the obvious spelling.
@@ -1850,6 +1856,10 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         "size": {"cand": len(cw) // 4, "retail": len(rw) // 4,
                  "equal": len(cw) == len(rw), "unit": "words",
                  "bytes": {"cand": len(cw), "retail": len(rw)}},
+        "size_means": ("measured on the POST-APPLIED object, the same object `classes` "
+                       "describes; a nonzero missing-word/extra-word count with size.equal "
+                       "true is alignment residue (words matched elsewhere), not a size "
+                       "contradiction - see net_words"),
         "classes": res.get("classes"),
         "residual_blocks": res.get("residual_blocks"),
         "net_words": res.get("net_words"),

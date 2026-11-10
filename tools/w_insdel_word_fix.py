@@ -285,9 +285,13 @@ def main(argv: list[str]) -> int:
     if ct["size"] % 4 or rt["size"] % 4:
         print("w_insdel_word_fix: .text size is not word-aligned", file=sys.stderr)
         return 1
-    delta = (rt["size"] - ct["size"]) // 4
-    if delta not in (-1, 0, 1):
-        print(f"w_insdel_word_fix: size delta is {delta} word(s); this fixer handles -1..+1",
+    # `gap` is retail-minus-candidate. Every other tool in the tree prints the delta as
+    # candidate-minus-retail, and the two signs read as different defects (lane112 #255), so the
+    # variable is named for what it is and the messages print the candidate's delta.
+    gap = (rt["size"] - ct["size"]) // 4
+    if gap not in (-1, 0, 1):
+        print(f"w_insdel_word_fix: candidate {len(cw)} vs retail {len(rw)} words "
+              f"(delta {-gap:+d}); this fixer handles one word of difference",
               file=sys.stderr)
         return 1
     cw = INS.words(cand, ct)
@@ -301,9 +305,9 @@ def main(argv: list[str]) -> int:
         print(f"w_insdel_word_fix: {n_r} retail-only and {n_c} candidate-only word(s); this "
               "fixer is limited to one of each", file=sys.stderr)
         return 1
-    if not insert_only and n_r - n_c != delta:
+    if not insert_only and n_r - n_c != gap:
         print(f"w_insdel_word_fix: multiset difference ({n_r} in, {n_c} out) does not explain "
-              f"the size delta {delta}", file=sys.stderr)
+              f"the size gap ({gap})", file=sys.stderr)
         return 1
     if n_r == 0 and n_c == 0:
         # The masked multiset can agree while the two bodies are DIFFERENT SIZES (fn_801F1BF4:
@@ -311,7 +315,7 @@ def main(argv: list[str]) -> int:
         # "already equals retail's" then reads as "your body is right" when the sizes prove
         # it is not (lane113 #260).
         print(f"w_insdel_word_fix: the register-folded multiset matches retail's but the sizes "
-              f"differ ({len(cw)} vs {len(rw)} words, delta {delta:+d}); folding hid the "
+              f"differ ({len(cw)} vs {len(rw)} words, delta {-gap:+d}); folding hid the "
               f"difference, so this fixer has no single word to insert or delete - use "
               f"insn_diff/region_diff to locate the divergent range", file=sys.stderr)
         return 1
@@ -402,12 +406,12 @@ def main(argv: list[str]) -> int:
                           file=sys.stderr)
                 continue
             try:
-                if delta == 1:
+                if gap == 1:
                     raw = INS.splice(cand_path, ct, cand.sections.index(ct), edited)
                     raw = bytearray(raw)
                     INS.shift_word_offsets(raw, [insert_pos])
                     obj = bytes(raw)
-                elif delta == 0:
+                elif gap == 0:
                     obj = _rewrite_equal(cand, retail, ct, edited, delete, insert_pos)
                 else:
                     obj = _rewrite_shrink(cand, retail, ct, edited, delete)
