@@ -284,27 +284,48 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # and the brief then pointed a lane at the worse body (finish8). Order by the
         # sequence-aligned measure when body_measure has it for the same sha1.
         seq_by_sha = {}
+        fold_by_sha = {}
+        size_by_sha = {}
         try:
             import sqlite3  # noqa: PLC0415
 
             from reuse import connect as _rc  # noqa: PLC0415
             con = _rc()
             try:
-                for sha, sq in con.execute("SELECT sha1, MAX(seq_exact) FROM body_measure "
-                                           "WHERE unit=? GROUP BY sha1", (full,)):
-                    if sha and sq is not None:
+                for sha, sq, fo, se in con.execute(
+                        "SELECT sha1, MAX(seq_exact), MAX(folded_exact), MAX(size_equal) "
+                        "FROM body_measure WHERE unit=? GROUP BY sha1", (full,)):
+                    if not sha:
+                        continue
+                    if sq is not None:
                         seq_by_sha[sha] = sq
+                    if fo is not None:
+                        fold_by_sha[sha] = fo
+                    if se is not None:
+                        size_by_sha[sha] = se
             finally:
                 con.close()
         except Exception:  # noqa: BLE001
             seq_by_sha = {}
         for row in rows:
             row["seq_exact"] = seq_by_sha.get(row.get("sha1"))
+            # `body_measure` carries the folded/size tuple too, and a body measured by a LANE
+            # (not the factory) has no `candidate` row at all - so a 95.98-folded body with
+            # folded_exact None ranked BELOW a 70.37 body under the tuple sort and the brief
+            # handed the lane the worse one while the better body sat in the same list
+            # (lane161 #451). Fill from body_measure when the candidate row is missing.
+            if row.get("folded_exact") is None:
+                row["folded_exact"] = fold_by_sha.get(row.get("sha1"))
+                row["folded_source"] = "body_measure"
+            if row.get("size_equal") is None and row.get("sha1") in size_by_sha:
+                row["size_equal"] = bool(size_by_sha[row["sha1"]])
+                row["size_equal_note"] = row.get("size_equal_note") or (
+                    "size_equal comes from body_measure for this body, not from a factory row")
         # Rank by the tuple the factory ranks by: a size-equal, folded-exact body beats a
         # body with a prettier positional pct (lane103 had to discover this by hand).
         # Order by the RECORDED tuple (the only signal there is) but never present a value we
         # could not re-attribute as trustworthy: `size_equal` carries the verdict and the note.
-        rows.sort(key=lambda r: (r.get("size_equal_recorded") or 0,
+        rows.sort(key=lambda r: (bool(r.get("size_equal")) or bool(r.get("size_equal_recorded")),
                                  r.get("folded_exact") if r.get("folded_exact") is not None
                                  else -1,
                                  r.get("seq_exact") if r.get("seq_exact") is not None else -1,
