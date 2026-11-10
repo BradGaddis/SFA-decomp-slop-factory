@@ -287,6 +287,8 @@ def _suite(client: Client, loaded: dict) -> None:
           lambda: _lane_coverage(loaded["tools"]))
     check("job tools declare wait",
           lambda: _jobs_declare_wait(listed["tools"]))
+    check("long compiles are jobs", _long_compiles_are_jobs)
+    check("jobs lock the tree they write", _job_locks_cover_shared_tree)
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
@@ -417,12 +419,14 @@ def _suite(client: Client, loaded: dict) -> None:
         check("job reaches a terminal state", lambda: _await_job(client, job_id))
         check("job result names the failure", lambda: _job_failure(client, job_id))
         check("job log is readable", lambda: _job_log(client, job_id))
+        check("a finished job leaves no zombie", lambda: _job_leaves_no_zombie(client))
         # The fixture job is evidence for this run, not for the next one: 20 selftest runs
         # had left 20 records in front of every real job a wave asked job_list for.
         check("job fixture is cleaned up", lambda: _cleanup_job(job_id))
 
     check("a finished job reports the handler's answer",
           lambda: _job_result_payload(client))
+    check("a waited job returns the failure", lambda: _waited_job_fails(client))
     check("install_manifest reports a pre-flight refusal",
           lambda: _install_refusal(client))
 
@@ -777,6 +781,73 @@ def _jobs_declare_wait(tools: list) -> None:
                 raise RuntimeError(f"{tool['name']}: job tool without a wait argument")
 
 
+def _long_compiles_are_jobs() -> None:
+    """The two tools that hold the compute lane for minutes must be jobs.
+
+    unit_sections averages 61 s and has taken 725 s; body_sweep hit its 900 s capture
+    ceiling twice. As calls they block every other compile for that long; as jobs they
+    cost one spawn and can be stopped.
+    """
+    import registry  # noqa: PLC0415
+
+    registry.load()
+    for name in ("unit_sections", "body_sweep"):
+        tool = registry.tool(name)
+        if not tool.get("job"):
+            raise RuntimeError(f"{name} still runs inline on the compute lane")
+        if "wait" not in tool["inputSchema"].get("properties", {}):
+            raise RuntimeError(f"{name}: job tool without a wait argument")
+
+
+def _job_locks_cover_shared_tree() -> None:
+    """A job runs in its own process group, so exclusion has to be declared.
+
+    The single compute worker used to serialise these; a job does not. An image proof
+    stages into src/ and rebuilds the linked image, and two sweeps of one unit write the
+    same body_measure rows.
+    """
+    import jobs  # noqa: PLC0415
+
+    cases = [
+        ("unit_sections", {"unit": "main:x", "image": True}, "build"),
+        ("unit_sections", {"unit": "main:x"}, None),
+        ("body_sweep", {"unit": "main:fn_1"}, "sweep__main_fn_1"),
+        ("match_sweep", {"unit": "main:fn_1", "source": "x"}, "sweep__main_fn_1"),
+        ("body_report", {"unit": "main:fn_1"}, None),
+    ]
+    for tool, args, want in cases:
+        got = jobs.lock_key(tool, args)
+        if got != want:
+            raise RuntimeError(f"{tool}{tuple(args)}: lock {got!r}, expected {want!r}")
+
+
+JOB_ID_RE = re.compile(r"\d{8}-\d{6}-\d+-[0-9a-f]{4,}")
+
+
+def _waited_job_fails(client: Client) -> None:
+    """`wait: true` must return the failure, not a handle, and still leave a record.
+
+    The point of waiting on a job rather than in a thread is that the work stays
+    killable: the same failure has to arrive as an error, and the job id it names must
+    address a real record (this cleans it up so selftest leaves no fixtures behind).
+    """
+    reply = client.call("match_sweep", {"unit": "selftest_missing_unit",
+                                        "source": "README", "wait": True})
+    if not reply.get("isError"):
+        raise RuntimeError("a job that failed while waited returned "
+                           f"{reply.get('structuredContent')!r}")
+    text = _text(reply)
+    if "failed" not in text.lower():
+        raise RuntimeError(f"the waited job error does not name the failure: {text[:300]}")
+    match = JOB_ID_RE.search(text)
+    if not match:
+        raise RuntimeError(f"the waited job error names no job id: {text[:300]}")
+    state = client.call("job_status", {"id": match.group(0)})["structuredContent"]["state"]
+    if state != "failed":
+        raise RuntimeError(f"waited job {match.group(0)} is {state!r}, expected failed")
+    _cleanup_job(match.group(0))
+
+
 def _expect_result(client: Client, name: str, arguments: dict) -> None:
     reply = client.call(name, arguments)
     if reply.get("isError"):
@@ -870,6 +941,30 @@ def _cleanup_job(job_id: str) -> None:
         shutil.rmtree(directory)
     if directory.exists():
         raise RuntimeError(f"job fixture {job_id} still on disk")
+
+
+def _job_leaves_no_zombie(client: Client) -> None:
+    """A job outlives its call, so nothing waits for it: the server has to reap it.
+
+    Un-reaped, every finished job stays a zombie under the server (measured: one
+    <defunct> python3 after a cancelled sweep). Zombies hide real process leaks and make
+    `ps` count a job twice.
+    """
+    ppid = client.proc.pid
+    try:
+        kids = Path(f"/proc/{ppid}/task/{ppid}/children").read_text().split()
+    except OSError:
+        return  # not Linux; nothing to assert
+    zombies = []
+    for pid in kids:
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().split()[2]
+        except OSError:
+            continue
+        if state == "Z":
+            zombies.append(pid)
+    if zombies:
+        raise RuntimeError(f"the server is holding zombie children: {zombies}")
 
 
 def _data(client: Client, name: str, arguments: dict) -> dict:
@@ -1141,7 +1236,9 @@ def _post_failure_blocks(client: Client, matched: dict) -> None:
     unit whose exactness lived in its post step reported `ok`/`installable` true anyway.
     """
     arguments = {"unit": matched["unit"], "source": matched["source"], "post": "false"}
-    sections = _data(client, "unit_sections", arguments)
+    # unit_sections is a job tool now: wait=True keeps the synchronous answer this check
+    # reads, while the work still runs in its own process group.
+    sections = _data(client, "unit_sections", dict(arguments, wait=True))
     if sections.get("post_ok") is not False:
         raise RuntimeError(f"unit_sections post_ok {sections.get('post_ok')!r}")
     if sections.get("ok") or sections.get("verdict") == "sections match":

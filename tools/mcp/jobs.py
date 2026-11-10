@@ -27,6 +27,18 @@ JOBS = paths.STATE / "jobs"
 LOCKS = paths.STATE / "locks"
 ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _HELD: list = []
+# Popen objects for children we do not wait on. A job outlives the call that started it,
+# so nothing calls waitpid: without this the finished child stays a zombie under the
+# server until the NEXT subprocess is created. Reaping here keeps `ps` honest.
+_CHILDREN: list = []
+
+
+def _reap_children() -> None:
+    alive = []
+    for proc in _CHILDREN:
+        if proc.poll() is None:
+            alive.append(proc)
+    _CHILDREN[:] = alive
 
 
 def _write(path: Path, data: dict) -> None:
@@ -66,10 +78,17 @@ def _alive(pid: int | None) -> bool:
 
 def lock_key(tool: str, args: dict) -> str | None:
     """Which exclusive lock a tool needs: per unit for sweeps, global for builds."""
-    if tool == "match_sweep":
+    if tool in ("match_sweep", "body_sweep"):
+        # Two sweeps of the same unit write the same body_measure rows from different
+        # processes; per-unit exclusion keeps the last writer honest.
         unit = str(args.get("unit", "")).replace(":", "_").replace("/", "_")
         return f"sweep__{unit}"
     if tool == "verify":
+        return "build"
+    if tool == "unit_sections" and args.get("image"):
+        # The image proof STAGES the candidate into src/ and rebuilds the linked image -
+        # the same shared tree the drain builds. The single compute worker used to
+        # serialise this; a job needs to say so, or two lanes can stage at once.
         return "build"
     return None
 
@@ -98,6 +117,7 @@ def acquire_lock(key: str | None) -> None:
 
 def start(tool: str, args: dict, note: str = "") -> dict:
     """Spawn one handler in its own process group and return its job record."""
+    _reap_children()
     JOBS.mkdir(parents=True, exist_ok=True)
     now = time.time()
     job_id = f"{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}-{os.getpid()}-{os.urandom(2).hex()}"
@@ -134,6 +154,7 @@ def start(tool: str, args: dict, note: str = "") -> dict:
     if current.get("state") == "starting":
         current.update({"pid": proc.pid, "state": "running"})
         _write(directory / "meta.json", current)
+    _CHILDREN.append(proc)
     return current
 
 
@@ -169,6 +190,7 @@ def _summary(result: dict | None) -> dict:
 
 def status(job_id: str, log_tail: int = 0) -> dict:
     directory = _dir(job_id)
+    _reap_children()
     meta = _read(directory / "meta.json")
     result = _result(directory)
     state = meta.get("state", "unknown")
@@ -198,6 +220,44 @@ def log(job_id: str, tail: int = 40) -> dict:
     return {"id": job_id, "tail": tail, "text": _tail(directory / "log", tail)}
 
 
+TERMINAL = ("done", "failed", "cancelled", "lost")
+
+
+def wait(job_id: str, timeout_s: float | None = None, poll: float = 0.2
+         ) -> tuple[object, str]:
+    """Block until a job reaches a terminal state; return (handler result, stdout).
+
+    This is what a job tool's `wait: true` means: the caller gets the handler's answer,
+    but the work still happens in its own process group. That matters here - a Python
+    thread cannot be killed, so an in-process wait could only be abandoned at its
+    deadline, which is how six forked compiler workers were once left behind. A wait on
+    a job can be killed: at the deadline the whole group is stopped and the call says so.
+    """
+    deadline = None if timeout_s is None else time.monotonic() + timeout_s
+    while True:
+        state = status(job_id).get("state")
+        if state == "done":
+            result = _result(_dir(job_id)) or {}
+            if not result.get("ok"):
+                raise RuntimeError(f"{job_id}: recorded done without an ok result")
+            return result.get("result"), (result.get("stdout") or "")
+        if state == "failed":
+            result = _result(_dir(job_id)) or {}
+            error = result.get("error") or "failed without a recorded error"
+            detail = result.get("traceback") or ""
+            raise RuntimeError(f"{job_id} failed: {error}" + (f"\n{detail}" if detail else ""))
+        if state in ("cancelled", "lost"):
+            raise RuntimeError(f"{job_id} was {state} before it produced a result")
+        if state not in ("starting", "running"):
+            raise RuntimeError(f"{job_id} is in an unreadable state: {state!r}")
+        if deadline is not None and time.monotonic() >= deadline:
+            cancel(job_id)
+            raise RuntimeError(
+                f"{job_id} exceeded its {timeout_s:.0f}s wait and was killed; raise "
+                "timeout_s, or start it without wait and poll job_status")
+        time.sleep(poll)
+
+
 def cancel(job_id: str) -> dict:
     directory = _dir(job_id)
     meta = _read(directory / "meta.json")
@@ -210,6 +270,9 @@ def cancel(job_id: str) -> dict:
     except ProcessLookupError:
         pass
     for _ in range(30):
+        # A killed child is a zombie until something wait()s for it, and os.kill(pid, 0)
+        # succeeds on a zombie - so poll the Popen we started, not just the pid.
+        _reap_children()
         if not _alive(pid):
             break
         time.sleep(0.1)

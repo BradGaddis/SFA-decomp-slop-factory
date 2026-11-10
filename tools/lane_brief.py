@@ -177,7 +177,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
     if materialised and "src" in materialised[0]:
         _b0 = materialised[0]
         steps.append(f"measure {_b0['src']} with the registered recipe (body_sweep / "
-                     f"measure_batch); it has the highest stored seq_exact among the stored "
+                     f"measure_batch); body_sweep is a JOB now, so it returns an id - poll "
+                     f"job_status, or pass wait=true to block for the rows. It has the "
+                     f"highest stored seq_exact among the stored "
                      f"bodies (seq {_b0.get('seq_exact')}, positional "
                      f"{_b0.get('pct')}) - check its size delta, and prefer a NEWER "
                      f"handoff under scratch/work/w_*/ if one exists (the index only holds "

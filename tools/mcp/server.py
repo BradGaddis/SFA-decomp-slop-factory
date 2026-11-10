@@ -15,11 +15,15 @@ Invariants a maintainer has to keep:
   3. A handler returns a dict; it never prints. Its stdout is captured and
      returned as a second content block, so the information is not lost.
   4. Long work is a job (tools.json "job": true). The call returns a job id
-     immediately; job_status/job_log/job_cancel address it afterwards.
-  5. Reads run concurrently (SFA_MCP_WORKERS, default 8); compute/mutate handlers
-     run one at a time. One agent's slow call must not queue every other agent's
-     call behind it. Every call is timed into the `mcp_call` ledger so the queue
-     is a number (see tools/mcp/metrics.py).
+     immediately; job_status/job_log/job_cancel address it afterwards. `wait: true`
+     blocks for the same answer but still runs the work in its own process group,
+     so the deadline is a killpg rather than an abandoned thread.
+  5. Reads run concurrently (SFA_MCP_WORKERS, default 8); database-only mutations have
+     their own pool (SFA_MCP_DB_WORKERS, default 4); a waiting job gets
+     SFA_MCP_WAIT_WORKERS (default 4); compute/mutate handlers run one at a time.
+     One agent's slow call must not queue every other agent's call behind it. Every
+     call is timed into the `mcp_call` ledger so the queue is a number (see
+     tools/mcp/metrics.py).
 """
 from __future__ import annotations
 
@@ -54,6 +58,10 @@ WORKERS = max(1, int(os.environ.get("SFA_MCP_WORKERS") or 8))
 # queue behind a compile: measured on the ledger, `lane_claim` waited 884s for 0.0s of work
 # because it shared the one compute worker with a 900s sweep.
 DB_WORKERS = max(1, int(os.environ.get("SFA_MCP_DB_WORKERS") or 4))
+# A job call that asks to wait is only polling a child process, but it holds its worker
+# for the whole sweep. On the read lane that would consume the capacity other calls need
+# for the few milliseconds they actually take, so waits get their own small pool.
+WAIT_WORKERS = max(1, int(os.environ.get("SFA_MCP_WAIT_WORKERS") or 4))
 
 _WIRE_LOCK = threading.Lock()
 
@@ -107,6 +115,14 @@ def _lane(tool: dict) -> str:
     return "compute"
 
 
+def _waiting(tool: dict, msg: dict) -> bool:
+    """A job tool called with `wait` has already spawned its child; it is only polling."""
+    if not tool.get("job"):
+        return False
+    args = (msg.get("params") or {}).get("arguments") or {}
+    return bool(args.get("wait"))
+
+
 def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
     tool = tool or registry.tool(name)
     args = dict(args or {})
@@ -115,13 +131,26 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
     # typo in an argument name or an unknown lane, and the caller would have to poll
     # for the answer it already had. The failure belongs at the call, not in a log.
     validated = capture.validate_args(args, tool["inputSchema"])
-    if tool.get("job") and not wait:
+    if tool.get("job"):
         meta = jobs.start(name, validated)
-        return _content(
-            {"job": meta.get("id"), "state": meta.get("state"), "tool": name,
-             "note": "poll with job_status, read with job_log, stop with job_cancel"},
-            "",
-        )
+        if not wait:
+            return _content(
+                {"job": meta.get("id"), "state": meta.get("state"), "tool": name,
+                 "note": "poll with job_status, read with job_log, stop with job_cancel"},
+                "",
+            )
+        # `wait: true` means "give me the answer", not "run it in this thread": the work
+        # still happens in its own process group, so the deadline is a real killpg and no
+        # worker is abandoned mid-compile. A job that overran its answer used to be a
+        # 900 s call that could not be stopped.
+        try:
+            data, captured = jobs.wait(meta.get("id"), tool.get("timeout_s") or 3600)
+        except RuntimeError as exc:
+            # The job record already holds the traceback; the call only needs the reason.
+            raise ValueError(str(exc)) from None
+        if data is None:
+            raise ValueError(f"{name}: job returned no result (None)")
+        return _content(data, captured)
     try:
         data, captured = capture.call(
             tool["fn"], validated, tool.get("timeout_s") or 3600,
@@ -245,10 +274,13 @@ class Dispatcher:
     of them would starve the reads it is not even competing with.
     """
 
-    def __init__(self, workers: int, db_workers: int = DB_WORKERS) -> None:
+    def __init__(self, workers: int, db_workers: int = DB_WORKERS,
+                 wait_workers: int = WAIT_WORKERS) -> None:
         self.workers = workers
         self.reads = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="mcp-read")
         self.db = ThreadPoolExecutor(max_workers=db_workers, thread_name_prefix="mcp-db")
+        self.waits = ThreadPoolExecutor(max_workers=wait_workers,
+                                        thread_name_prefix="mcp-wait")
         self.writes = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mcp-write")
         self.stopping = threading.Event()
         self._cancel_lock = threading.Lock()
@@ -268,9 +300,11 @@ class Dispatcher:
         return False
 
     # --- dispatch -----------------------------------------------------------
-    def pool_for(self, tool: dict):
+    def pool_for(self, tool: dict, msg: dict):
         # A job call only spawns a process and returns its id, so it costs a read slot
         # even when the job itself will mutate: the work happens in its own session.
+        if _waiting(tool, msg):
+            return self.waits
         lane = _lane(tool)
         if lane == "read":
             return self.reads
@@ -280,8 +314,10 @@ class Dispatcher:
             return self.db
         return self.writes
 
-    def _width(self, tool: dict) -> int:
+    def _width(self, tool: dict, msg: dict) -> int:
         """The lane's width, recorded with every call so the ledger explains a wait."""
+        if _waiting(tool, msg):
+            return WAIT_WORKERS
         lane = _lane(tool)
         if lane == "read":
             return self.workers
@@ -290,7 +326,7 @@ class Dispatcher:
         return 1
 
     def submit(self, msg: dict, tool: dict | None, received: float) -> None:
-        pool = self.reads if tool is None else self.pool_for(tool)
+        pool = self.reads if tool is None else self.pool_for(tool, msg)
         pool.submit(self._run, msg, tool, received)
 
     def _run(self, msg: dict, tool: dict | None, received: float) -> None:
@@ -314,7 +350,7 @@ class Dispatcher:
         if reply is not None:
             send(reply)
         if tool is not None:
-            metrics.record(name, tool.get("side_effect") or "", self._width(tool),
+            metrics.record(name, tool.get("side_effect") or "", self._width(tool, msg),
                            queued_ms, ran_ms, not _failed(reply),
                            None if not _failed(reply) else _first_line(reply))
 
@@ -322,6 +358,7 @@ class Dispatcher:
         self.stopping.set()
         self.reads.shutdown(wait=False, cancel_futures=True)
         self.db.shutdown(wait=False, cancel_futures=True)
+        self.waits.shutdown(wait=False, cancel_futures=True)
         self.writes.shutdown(wait=False, cancel_futures=True)
 
 
@@ -378,8 +415,8 @@ def main() -> int:
     # dispatch path: a request must never wait for a reload (it used to wedge the server).
     registry.start_reloader()
     print(f"sfa: {len(loaded['tools'])} tools, {len(loaded['resources'])} resources, "
-          f"{WORKERS} read + {DB_WORKERS} db worker(s), 1 compute, root {paths.ROOT}",
-          file=sys.stderr)
+          f"{WORKERS} read + {DB_WORKERS} db + {WAIT_WORKERS} waiting job worker(s), "
+          f"1 compute, root {paths.ROOT}", file=sys.stderr)
     if WORKERS <= 1:
         # SFA_MCP_WORKERS=1 reproduces the original strictly serial server exactly; it is
         # the rollback and the control for any measurement.

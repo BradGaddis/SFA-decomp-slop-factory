@@ -9,6 +9,9 @@ is the same function the server would call — no second implementation to drift
     python3 tools/mcp/call.py project_status
     python3 tools/mcp/call.py unit_info '{"unit": "main:fn_8015B408"}'
     python3 tools/mcp/call.py --list
+
+Job tools (unit_sections, body_sweep, ...) run inline here: a shell wants the answer, not
+a handle to poll, and this process is not the server that has to stay responsive.
 """
 from __future__ import annotations
 

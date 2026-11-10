@@ -1160,8 +1160,9 @@
    "name": "unit_sections",
    "impl": "handlers.units:unit_sections",
    "side_effect": "compute",
+   "job": true,
    "timeout_s": 900,
-   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image. Also returns cpp_mode (retail_extab, converted, missing_exports): a .c body with C++-only syntax is compiled as a .cp copy, and a .cp body that omits extern \"C\" is refused because it does not define retail's symbol. Also returns symtab_equal + symtab_diff (full nm comparison, local symbols included) and folds it into ok; image=true adds the image-hash proof (image_safe). `post` takes a shell command; a bare registered fixer name (e.g. 'reg_split') is expanded. With image=true it STAGES the candidate into src/ and writes the unit's recipe entries, then restores; a failed image proof is retried once because a concurrent lane can flip it.",
+   "description": "Does a candidate object match its split object in EVERY allocatable section (name, size, bytes, NOBITS included)? This is the check that predicts the 23-file hash gate; unit_score alone has passed 115 units that then moved the linked image. Also returns cpp_mode (retail_extab, converted, missing_exports): a .c body with C++-only syntax is compiled as a .cp copy, and a .cp body that omits extern \"C\" is refused because it does not define retail's symbol. Also returns symtab_equal + symtab_diff (full nm comparison, local symbols included) and folds it into ok; image=true adds the image-hash proof (image_safe). `post` takes a shell command; a bare registered fixer name (e.g. 'reg_split') is expanded. With image=true it STAGES the candidate into src/ and writes the unit's recipe entries, then restores; a failed image proof is retried once because a concurrent lane can flip it. Averages 61 s and has taken 725 s, so it returns a JOB ID immediately: poll with job_status, stop with job_cancel. Set wait=true only for a deliberately blocking call.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1204,6 +1205,10 @@
      "lane": {
       "type": "string",
       "description": "Lane id; returns pending notices."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the check finishes and return its answer instead of a job id. The work still runs in its own process group, so timeout_s kills it."
      }
     },
     "required": [
@@ -3218,8 +3223,9 @@
    "name": "body_sweep",
    "impl": "handlers.body_sweep:sweep",
    "side_effect": "compute",
+   "job": true,
    "timeout_s": 900,
-   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures. Pass `budget_s` (e.g. 600) for a large sweep: it returns the cells measured so far plus `remaining_cells` instead of being killed at the 900 s capture limit.",
+   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures. Returns a JOB ID immediately (long sweeps used to hit the 900 s capture ceiling): poll with job_status, stop with job_cancel, or pass wait=true to block for the rows. `budget_s` still bounds a sweep and returns the cells measured so far plus `remaining_cells`.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3274,6 +3280,10 @@
      "budget_s": {
       "type": "number",
       "description": "Wall-clock seconds for the whole sweep (default 0 = unlimited). When it is reached the call returns the cells already measured plus `remaining_cells` instead of being killed at the capture limit."
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block until the sweep finishes and return its rows instead of a job id. The sweep still runs in its own process group, so timeout_s kills it."
      }
     },
     "required": [
