@@ -480,6 +480,31 @@
    }
   },
   {
+   "name": "mcp_latency",
+   "impl": "handlers.jobs:mcp_latency",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Measured MCP queue wait and handler time per tool over a window. queue_p95_ms is time spent waiting for a worker: a fast tool with a high queue p95 means the server is throttling, not that the tool is slow. Also reports calls/minute, the worker count and a healthy/throttled verdict.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "minutes": {
+      "type": "number",
+      "description": "Window in minutes (default 60)."
+     },
+     "reset": {
+      "type": "boolean",
+      "description": "Delete the ledger rows in the window and report how many; use before a measurement run."
+     },
+     "series": {
+      "type": "boolean",
+      "description": "Include the queue p95 per equal time bucket, to see the shape of a stall."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "install_manifest",
    "impl": "handlers.install:install_manifest",
    "side_effect": "mutate",

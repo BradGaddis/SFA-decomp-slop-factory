@@ -8,6 +8,7 @@ Invariants a maintainer has to keep:
   1. fd 1 is redirected to stderr at boot and the real stdout is kept in WIRE.
      Every tool in this project prints; one stray print on the wire corrupts the
      JSON-RPC stream and presents as a client hang. Never write to fd 1.
+     WIRE is also the only stream several threads share, so `send` holds a lock.
   2. A tool exists because it has a row in tools.json. A row without a handler,
      or a handler without a row, stops the server at boot with a one-line
      reason - not on some later wave's first call.
@@ -15,13 +16,20 @@ Invariants a maintainer has to keep:
      returned as a second content block, so the information is not lost.
   4. Long work is a job (tools.json "job": true). The call returns a job id
      immediately; job_status/job_log/job_cancel address it afterwards.
+  5. Reads run concurrently (SFA_MCP_WORKERS, default 8); compute/mutate handlers
+     run one at a time. One agent's slow call must not queue every other agent's
+     call behind it. Every call is timed into the `mcp_call` ledger so the queue
+     is a number (see tools/mcp/metrics.py).
 """
 from __future__ import annotations
 
 import json
 import os
 import sys
+import threading
+import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,13 +45,20 @@ sys.stdout = sys.stderr
 
 import capture  # noqa: E402
 import jobs  # noqa: E402
+import metrics  # noqa: E402
 import protocol  # noqa: E402
 import registry  # noqa: E402
 
+WORKERS = max(1, int(os.environ.get("SFA_MCP_WORKERS") or 8))
+
+_WIRE_LOCK = threading.Lock()
+
 
 def send(message: dict) -> None:
-    WIRE.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n")
-    WIRE.flush()
+    line = json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n"
+    with _WIRE_LOCK:
+        WIRE.write(line)
+        WIRE.flush()
 
 
 def _tool_descriptor(tool: dict) -> dict:
@@ -75,8 +90,8 @@ def _error(name: str, exc: BaseException, detail: str | None = None) -> dict:
     return {"content": [{"type": "text", "text": text}], "isError": True}
 
 
-def call_tool(name: str, args: dict) -> dict:
-    tool = registry.tool(name)
+def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
+    tool = tool or registry.tool(name)
     args = dict(args or {})
     wait = bool(args.pop("wait", False))
     # Validate before spawning: a job would otherwise start a process to discover a
@@ -139,12 +154,13 @@ def handle(msg: dict) -> dict | None:
             name = params.get("name")
             if not name:
                 raise protocol.RpcError(protocol.INVALID_PARAMS, "tools/call needs a name")
-            if name not in {t["name"] for t in registry.tools()}:
-                raise protocol.RpcError(
-                    protocol.INVALID_PARAMS, f"unknown tool {name!r}",
-                    {"available": [t["name"] for t in registry.tools()]})
             try:
-                return protocol.ok(request_id, call_tool(name, params.get("arguments") or {}))
+                tool = registry.tool(name)
+            except KeyError as exc:
+                raise protocol.RpcError(protocol.INVALID_PARAMS, str(exc)) from None
+            try:
+                return protocol.ok(request_id,
+                                   call_tool(name, params.get("arguments") or {}, tool))
             except ValueError as exc:
                 return protocol.ok(request_id, _error(name, exc))
             except KeyError as exc:
@@ -183,30 +199,172 @@ def handle(msg: dict) -> dict | None:
             protocol.INTERNAL_ERROR, f"{type(exc).__name__}: {exc}").as_dict(request_id)
 
 
-def main() -> int:
-    try:
-        loaded = registry.load()
-    except registry.RegistryError as exc:
-        print(f"starfox decomp: refusing to start: {exc}", file=sys.stderr)
-        return 2
-    for job_id in jobs.reap():
-        print(f"sfa: job {job_id} was interrupted; marked lost", file=sys.stderr)
-    print(f"sfa: {len(loaded['tools'])} tools, {len(loaded['resources'])} resources, "
-          f"root {paths.ROOT}", file=sys.stderr)
+def _failed(reply: dict | None) -> bool:
+    if reply is None:
+        return True
+    if "error" in reply:
+        return True
+    return bool((reply.get("result") or {}).get("isError"))
+
+
+def _cancelled_reply(request_id: object) -> dict:
+    return protocol.ok(request_id, {
+        "content": [{"type": "text",
+                     "text": "cancelled before a worker started it; nothing ran"}],
+        "isError": True,
+    })
+
+
+class Dispatcher:
+    """Route requests to worker threads: reads in parallel, writes one at a time.
+
+    Two pools rather than one pool plus a lock: a mutating call waiting for the global
+    write lock inside a shared pool would hold a worker slot while it waits, and enough
+    of them would starve the reads it is not even competing with.
+    """
+
+    def __init__(self, workers: int) -> None:
+        self.workers = workers
+        self.reads = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="mcp-read")
+        self.writes = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mcp-write")
+        self.stopping = threading.Event()
+        self._cancel_lock = threading.Lock()
+        self._cancelled: set[object] = set()
+
+    # --- cancellation -------------------------------------------------------
+    def cancel(self, request_id: object) -> None:
+        """A queued call will not start. A running one cannot be interrupted in-process."""
+        with self._cancel_lock:
+            self._cancelled.add(request_id)
+
+    def _take_cancelled(self, request_id: object) -> bool:
+        with self._cancel_lock:
+            if request_id in self._cancelled:
+                self._cancelled.discard(request_id)
+                return True
+        return False
+
+    # --- dispatch -----------------------------------------------------------
+    def pool_for(self, tool: dict):
+        # A job call only spawns a process and returns its id, so it costs a read slot
+        # even when the job itself will mutate: the work happens in its own session.
+        if tool.get("job") or tool.get("side_effect") == "read":
+            return self.reads
+        return self.writes
+
+    def submit(self, msg: dict, tool: dict | None, received: float) -> None:
+        pool = self.reads if tool is None else self.pool_for(tool)
+        pool.submit(self._run, msg, tool, received)
+
+    def _run(self, msg: dict, tool: dict | None, received: float) -> None:
+        request_id = msg.get("id")
+        name = (tool or {}).get("name") or (msg.get("params") or {}).get("name") or "?"
+        if self._take_cancelled(request_id):
+            if request_id is not None:
+                send(_cancelled_reply(request_id))
+            return
+        queued_ms = (time.time() - received) * 1000.0
+        started = time.time()
+        try:
+            # A hot reload re-executes a module body; it must not do that under a call.
+            with registry.in_call():
+                reply = handle(msg)
+        except BaseException as exc:  # noqa: BLE001 - a worker must never die silently
+            reply = protocol.RpcError(
+                protocol.INTERNAL_ERROR,
+                f"{type(exc).__name__}: {exc}").as_dict(request_id)
+        ran_ms = (time.time() - started) * 1000.0
+        if reply is not None:
+            send(reply)
+        if tool is not None:
+            metrics.record(name, tool.get("side_effect") or "", self.workers,
+                           queued_ms, ran_ms, not _failed(reply),
+                           None if not _failed(reply) else _first_line(reply))
+
+    def close(self) -> None:
+        self.stopping.set()
+        self.reads.shutdown(wait=False, cancel_futures=True)
+        self.writes.shutdown(wait=False, cancel_futures=True)
+
+
+def _first_line(reply: dict | None) -> str | None:
+    if not reply:
+        return None
+    if "error" in reply:
+        return str(reply["error"].get("message"))[:300]
+    for block in (reply.get("result") or {}).get("content") or []:
+        if block.get("type") == "text":
+            return str(block.get("text", "")).splitlines()[0][:300]
+    return None
+
+
+def _reader(dispatcher: Dispatcher) -> int:
     while True:
         line = sys.stdin.buffer.readline()
         if not line:
             return 0
         if not line.strip():
             continue
+        received = time.time()
         try:
             message = protocol.decode(line)
         except protocol.RpcError as exc:
             send(exc.as_dict(None))
             continue
-        reply = handle(message)
-        if reply is not None:
-            send(reply)
+        if message.get("method") == "notifications/cancelled":
+            request_id = (message.get("params") or {}).get("requestId")
+            if request_id is not None:
+                dispatcher.cancel(request_id)
+            continue
+        tool = None
+        if message.get("method") == "tools/call" and "id" in message:
+            name = (message.get("params") or {}).get("name")
+            if name:
+                try:
+                    tool = registry.tool(name)
+                except KeyError:
+                    tool = None  # handle() answers with the "unknown tool" error
+        dispatcher.submit(message, tool, received)
+
+
+def main() -> int:
+    try:
+        loaded = registry.load()
+    except registry.RegistryError as exc:
+        print(f"starfox decomp: refusing to start: {exc}", file=sys.stderr)
+        return 2
+    capture.install_stdout_router()
+    for job_id in jobs.reap():
+        print(f"sfa: job {job_id} was interrupted; marked lost", file=sys.stderr)
+    print(f"sfa: {len(loaded['tools'])} tools, {len(loaded['resources'])} resources, "
+          f"{WORKERS} read worker(s), root {paths.ROOT}", file=sys.stderr)
+    if WORKERS <= 1:
+        # SFA_MCP_WORKERS=1 reproduces the original strictly serial server exactly; it is
+        # the rollback and the control for any measurement.
+        while True:
+            line = sys.stdin.buffer.readline()
+            if not line:
+                return 0
+            if not line.strip():
+                continue
+            try:
+                message = protocol.decode(line)
+            except protocol.RpcError as exc:
+                send(exc.as_dict(None))
+                continue
+            reply = handle(message)
+            if reply is not None:
+                send(reply)
+    dispatcher = Dispatcher(WORKERS)
+    try:
+        return _reader(dispatcher)
+    finally:
+        dispatcher.close()
+        # ThreadPoolExecutor joins its workers at interpreter exit, which would hold the
+        # process open for the length of a running compile after the client is gone.
+        # Exit now; a job's own process group is separate and is unaffected.
+        WIRE.flush()
+        os._exit(0)
 
 
 if __name__ == "__main__":

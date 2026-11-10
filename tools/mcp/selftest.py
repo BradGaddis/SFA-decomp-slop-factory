@@ -86,6 +86,28 @@ class Client:
     def call(self, name: str, arguments: dict | None = None) -> dict:
         return self.request("tools/call", {"name": name, "arguments": arguments or {}})
 
+    def pipeline(self, calls: list[tuple[str, dict]]) -> dict[int, dict]:
+        """Send every call before reading any reply, then match replies by id.
+
+        The point is that they overlap: a serialised server still answers all of them,
+        just later, so the caller measures the wall clock.
+        """
+        expected: set[int] = set()
+        for name, arguments in calls:
+            self.next_id += 1
+            expected.add(self.next_id)
+            self.send({"jsonrpc": "2.0", "id": self.next_id, "method": "tools/call",
+                       "params": {"name": name, "arguments": arguments}})
+        replies: dict[int, dict] = {}
+        while len(replies) < len(expected):
+            reply = self.read()
+            request_id = reply.get("id")
+            if request_id not in expected:
+                raise RuntimeError(f"reply for unknown request id {request_id!r}")
+            replies[request_id] = reply
+        return replies
+
+
 
 def fixture_matched() -> dict | None:
     """A small matched unit with a source and the object build.ninja produced.
@@ -245,6 +267,9 @@ def _suite(client: Client, loaded: dict) -> None:
           lambda: _lane_coverage(loaded["tools"]))
     check("job tools declare wait",
           lambda: _jobs_declare_wait(listed["tools"]))
+    check("captured stdout is per thread", _capture_is_thread_scoped)
+    check("the latency ledger records calls", lambda: _latency_ledger(client))
+    check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
 
     unit = fixture_unit()
     print(f"     fixture unit: {unit}")
@@ -464,6 +489,92 @@ def _array_items_validated() -> None:
             raise RuntimeError(f"unhelpful item error: {exc}") from None
         return
     raise RuntimeError("an array of integers passed a schema of strings")
+
+
+def _capture_is_thread_scoped() -> None:
+    """Each concurrent call must get its own captured stdout, not its neighbour's.
+
+    `contextlib.redirect_stdout` swaps the process-global sys.stdout, so two handlers
+    sharing it would interleave into one StringIO. This is the check that keeps the
+    thread-aware router honest.
+    """
+    import capture  # noqa: PLC0415
+    import threading  # noqa: PLC0415
+
+    def body(token: int):
+        def fn() -> int:
+            print(f"MARK{token}A")
+            time.sleep(0.05)
+            print(f"MARK{token}B")
+            return token
+        return fn
+
+    errors: list[str] = []
+    lock = threading.Lock()
+
+    def run(token: int) -> None:
+        try:
+            data, captured = capture.call(body(token), {}, 30)
+            if data != token:
+                raise RuntimeError(f"handler returned {data}, expected {token}")
+            if f"MARK{token}A" not in captured or f"MARK{token}B" not in captured:
+                raise RuntimeError(f"thread {token} lost its own output: {captured!r}")
+            stolen = [t for t in range(6)
+                      if t != token and (f"MARK{t}A" in captured or f"MARK{t}B" in captured)]
+            if stolen:
+                raise RuntimeError(f"thread {token} captured thread {stolen} output: "
+                                   f"{captured!r}")
+        except Exception as exc:  # noqa: BLE001 - collected, not raised in a thread
+            with lock:
+                errors.append(f"{type(exc).__name__}: {exc}")
+
+    threads = [threading.Thread(target=run, args=(token,), daemon=True) for token in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    if errors:
+        raise RuntimeError("; ".join(errors))
+
+
+def _latency_ledger(client: Client) -> None:
+    """Every call must leave a row, and the ledger must be readable as a tool."""
+    reply = client.call("mcp_latency", {"minutes": 10})
+    if reply.get("isError"):
+        raise RuntimeError(_text(reply)[:300])
+    data = reply["structuredContent"]
+    if not data.get("calls"):
+        raise RuntimeError("the latency ledger recorded no calls")
+    for key in ("queue_p50_ms", "queue_p95_ms", "workers", "verdict"):
+        if key not in data:
+            raise RuntimeError(f"mcp_latency did not report {key}: {sorted(data)}")
+    if data.get("verdict") not in ("healthy", "throttled"):
+        raise RuntimeError(f"unexpected verdict {data.get('verdict')!r}")
+
+
+def _concurrent_reads_overlap(client: Client) -> None:
+    """Six pipelined reads must finish in well under the time six serialised reads take."""
+    config = client.call("mcp_latency", {"minutes": 5})["structuredContent"]
+    workers = config.get("workers") or 1
+    if workers < 2:
+        print("     (single-worker server; concurrency check skipped)")
+        return
+    sql = ("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<4000000) "
+           "SELECT COUNT(*) AS n FROM c")
+    count = min(6, workers)
+    started = time.time()
+    replies = client.pipeline([("db_query", {"sql": sql})] * count)
+    wall = time.time() - started
+    if len(replies) != count:
+        raise RuntimeError(f"{count} pipelined calls returned {len(replies)} replies")
+    for request_id, reply in replies.items():
+        if (reply.get("result") or {}).get("isError"):
+            raise RuntimeError(f"call {request_id} failed: {_text(reply)[:200]}")
+    # One query measures ~0.45 s here; serialised they cannot beat count * 0.45.
+    budget = max(1.2, 0.45 * count * 0.55)
+    if wall > budget:
+        raise RuntimeError(f"{count} concurrent reads took {wall:.2f}s "
+                           f"(budget {budget:.2f}s); the reader loop is still serialising")
 
 
 def _module_flag_shim() -> None:

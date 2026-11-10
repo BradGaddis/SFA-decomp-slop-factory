@@ -301,6 +301,19 @@ CREATE TABLE IF NOT EXISTS tool_defect (
     fixed_ts REAL
 );
 CREATE INDEX IF NOT EXISTS tool_defect_open ON tool_defect(status, ts DESC);
+CREATE TABLE IF NOT EXISTS mcp_call (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          REAL NOT NULL,
+    tool        TEXT NOT NULL,
+    side_effect TEXT,
+    workers     INTEGER NOT NULL DEFAULT 1,
+    queued_ms   REAL NOT NULL DEFAULT 0,
+    ran_ms      REAL NOT NULL DEFAULT 0,
+    ok          INTEGER NOT NULL DEFAULT 1,
+    error       TEXT
+);
+CREATE INDEX IF NOT EXISTS mcp_call_ts ON mcp_call(ts DESC);
+CREATE INDEX IF NOT EXISTS mcp_call_tool ON mcp_call(tool, ts DESC);
 """
 
 

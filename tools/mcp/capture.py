@@ -13,9 +13,10 @@ Two jobs, both about failing locally:
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import shlex
+import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 
@@ -108,10 +109,71 @@ def validate_args(args: dict, schema: dict) -> dict:
     return args
 
 
+class _ThreadStdout:
+    """sys.stdout that sends writes to the calling thread's buffer when one is bound.
+
+    `contextlib.redirect_stdout` swaps the PROCESS-GLOBAL sys.stdout, so it is only
+    correct while exactly one handler runs. The server now runs several at once: two
+    redirects would share one StringIO and hand one lane's `[stdout]` block to
+    another. This proxy is installed once; each calling thread binds its own buffer,
+    and a thread with none of its own (the server's own prints, a stray library)
+    falls through to the stream it wrapped.
+    """
+
+    def __init__(self, fallback) -> None:
+        self._fallback = fallback
+        self.local = threading.local()
+
+    def write(self, text):  # noqa: ANN001, ANN201 - mirrors io.TextIOBase
+        buf = getattr(self.local, "buffer", None)
+        if buf is not None:
+            return buf.write(text)
+        return self._fallback.write(text)
+
+    def flush(self) -> None:
+        buf = getattr(self.local, "buffer", None)
+        target = buf if buf is not None else self._fallback
+        try:
+            target.flush()
+        except (AttributeError, ValueError):
+            pass
+
+    def writable(self) -> bool:
+        return True
+
+    def isatty(self) -> bool:
+        return False
+
+    def __getattr__(self, name: str):
+        # encoding, errors, fileno, buffer ... belong to the wrapped stream.
+        return getattr(self._fallback, name)
+
+
+ROUTER: _ThreadStdout | None = None
+
+
+def install_stdout_router(fallback=None) -> _ThreadStdout:
+    """Install the per-thread stdout proxy once; return it. Safe to call twice."""
+    global ROUTER
+    if ROUTER is not None:
+        return ROUTER
+    ROUTER = _ThreadStdout(fallback if fallback is not None else sys.stdout)
+    sys.stdout = ROUTER
+    return ROUTER
+
+
 def _invoke(fn, args: dict) -> tuple[object, str]:
+    router = install_stdout_router()
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
+    previous = getattr(router.local, "buffer", None)
+    router.local.buffer = buf
+    try:
         data = fn(**args)
+    finally:
+        router.local.buffer = previous
+        # A nested call's output belongs to the outer capture too, or it would vanish.
+        if previous is not None:
+            previous.write(buf.getvalue())
     return data, buf.getvalue()
 
 

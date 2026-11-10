@@ -12,6 +12,8 @@ from __future__ import annotations
 import importlib
 import json
 import sys
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -32,6 +34,63 @@ class RegistryError(Exception):
 _LOADED: dict | None = None
 _STAMP: tuple | None = None
 _FILE_MTIMES: dict[str, int] = {}
+_LOAD_LOCK = threading.Lock()
+
+
+class _CallGuard:
+    """Reader/writer gate between handler calls and a hot reload.
+
+    `load()` re-executes a module body when a watched file changed. A thread that is
+    inside a function from that module reads the module's globals as it goes, so the
+    reload must not overlap it. Calls hold the read side (concurrent with each other);
+    the reload holds the write side. A waiting writer blocks new readers so a reload
+    cannot be starved by a busy server.
+    """
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._readers = 0
+        self._writer = False
+        self._waiting = 0
+
+    @contextmanager
+    def reading(self):
+        with self._cond:
+            while self._writer or self._waiting:
+                self._cond.wait()
+            self._readers += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._readers -= 1
+                if not self._readers:
+                    self._cond.notify_all()
+
+    @contextmanager
+    def writing(self):
+        with self._cond:
+            self._waiting += 1
+            try:
+                while self._writer or self._readers:
+                    self._cond.wait()
+            finally:
+                self._waiting -= 1
+            self._writer = True
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._writer = False
+                self._cond.notify_all()
+
+
+DEFER = _CallGuard()
+
+
+def in_call():
+    """Hold the read side for the duration of a handler call."""
+    return DEFER.reading()
 
 
 def _watched_files() -> list[Path]:
@@ -140,20 +199,35 @@ def load() -> dict:
     to use it without restarting the process, and a tool that was removed must stop being
     callable. The manifest's mtime (plus its size) is the cheap check; handlers are re-imported
     only when it changes.
+
+    Thread-safe: the unchanged fast path returns without a lock, and the rebuild holds the
+    write side of DEFER so a module is never re-executed under a call that is using it.
     """
-    global _LOADED, _STAMP
-    stamp = None
+    global _LOADED
+    if _LOADED is not None and _stamp_now() == _STAMP:
+        return _LOADED
+    with _LOAD_LOCK:
+        if _LOADED is not None and _stamp_now() == _STAMP:
+            return _LOADED
+        with DEFER.writing():
+            return _rebuild()
+
+
+def _stamp_now() -> tuple | None:
     try:
         st = MANIFEST.stat()
         # Include the handler modules: editing a handler must take effect with the tool entry
         # that points at it, without restarting the server.
         watched = _watched_files()
         stamps = tuple(sorted((p.name, p.stat().st_mtime_ns) for p in watched))
-        stamp = (st.st_mtime_ns, st.st_size, stamps)
+        return (st.st_mtime_ns, st.st_size, stamps)
     except OSError:
-        pass
-    if _LOADED is not None and stamp == _STAMP:
-        return _LOADED
+        return None
+
+
+def _rebuild() -> dict:
+    global _LOADED, _STAMP
+    _STAMP = _stamp_now()
     data = manifest()
     problems: list[str] = []
     server = data.get("server") or {}
@@ -196,7 +270,6 @@ def load() -> dict:
     for res in resources:
         res["fn"] = _impl(res["impl"])
     _LOADED = {"server": server, "tools": tools, "resources": resources}
-    _STAMP = stamp
     return _LOADED
 
 
