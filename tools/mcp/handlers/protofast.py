@@ -877,8 +877,11 @@ _CLASS_FIXERS = {
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
                    "addr_fold_pre", "addr_fold_adopt", "addr_form_pre", "reg_split"],
     "register": ["reg_split"],
+    # `insdel_word` is the fixer that closes a unit whose only residue is one folded branch
+    # plus one surplus word; leaving it out of the branch class is what made planned_fixers
+    # unusable on auto_fn_80044AD0_text (lane114 #249).
     "branch": ["branch_canon", "branch_split", "cond_return_split", "dup_const_split",
-               "reg_split"],
+               "insdel_word", "reg_split"],
     "fold": ["stack_subobj", "reg_subobj", "base_split", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
@@ -919,6 +922,23 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
     if probe.get("symtab_equal") is False:
         fixers.append("local_sym_alias")
         reasons.append("symbol table differs -> local_sym_alias")
+        fixers.append("sym_size_fix")
+        reasons.append("symbol table differs -> sym_size_fix (stale symbol sizes)")
+    if probe.get("sections_match") is False:
+        # An extab/extabindex delta is a section-level fix, and a no-op extab_len costs
+        # nothing on a unit that has none.
+        fixers.append("extab_len")
+        reasons.append("sections differ -> extab_len (extab/extabindex length)")
+    # A size-unequal body needs branch_split's partial mode; the bare name refuses exactly
+    # when the split is the fix (lane114 #249).
+    try:
+        _sz = probe.get("size") or {}
+        _delta = (_sz.get("cand") or 0) - (_sz.get("retail") or 0)
+    except Exception:  # noqa: BLE001
+        _delta = 0
+    if _delta and "branch_split" in fixers:
+        fixers[fixers.index("branch_split")] = "branch_split --partial --no-chain-check"
+        reasons.append(f"size delta {_delta:+d} -> branch_split --partial --no-chain-check")
     # Canonical order: structural retargets first, reg_split last.
     ordered = [f for f in CANONICAL_ORDER if f in fixers]
     return {"unit": unit, "pct": probe.get("pct"), "classes": classes,
