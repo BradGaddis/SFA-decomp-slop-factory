@@ -28659,5 +28659,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_03_800D1BE0_text": [
+  "-O2,p"
+ ],
+ "auto_03_800D1BE0_text": [
+  "-O2,p"
  ]
 }
