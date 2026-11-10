@@ -882,7 +882,9 @@ def _job_locks_cover_shared_tree() -> None:
         ("unit_sections", {"unit": "main:x"}, None),
         ("body_sweep", {"unit": "main:fn_1"}, "sweep__main_fn_1"),
         ("match_sweep", {"unit": "main:fn_1", "source": "x"}, "sweep__main_fn_1"),
-        ("post_chain", {"unit": "main:fn_1", "src": "x"}, "sweep__main_fn_1"),
+        # post_chain works on its own staged copy, so it uses `post__` and does not queue
+        # behind a sweep of the same unit (defect #235).
+        ("post_chain", {"unit": "main:fn_1", "src": "x"}, "post__main_fn_1"),
         ("post_chain", {"unit": "main:fn_1", "src": "x", "verify_image": True}, "build"),
         ("body_report", {"unit": "main:fn_1"}, None),
     ]
