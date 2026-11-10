@@ -794,6 +794,17 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
         family, _, want = mw_version.partition("/")
         have = sorted(p.parent.name for p in (COMPILERS / family).glob("*/mwcceppc.exe")
                       ) if (COMPILERS / family).is_dir() else []
+        # Say when a family IS present but this template cannot drive it. The tree ships
+        # ProDG (SN Systems GCC: ngccc.exe/cc1.exe/NgcAs.exe) and `installed ProDG: none`
+        # told a lane a toolchain was absent while its directory sat there (lane141 #366).
+        present_other = sorted(p.parent.name for p in COMPILERS.glob(f"{family}/*")
+                               if p.is_dir() and any((p / e).is_file() for e in
+                                                     ("ngccc.exe", "cc1.exe", "mwcceppc.exe")))
+        if not have and present_other:
+            return False, (f"no compiler {mw_version}: {family} is present "
+                           f"({', '.join(present_other)}) but match.py drives only MWCC "
+                           f"(mwcceppc.exe) - the template's flags and the -lang switch are "
+                           f"Metrowerks-specific, so a {family} hypothesis cannot be tested here")
         return False, (f"no compiler {mw_version} (the .comment version of an object is retail's "
                        f"history, not an installed toolchain); installed {family}: "
                        f"{', '.join(have) or 'none'}")
