@@ -2576,6 +2576,7 @@
   "on"
  ],
  "auto_fn_800293D0_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -29207,5 +29208,10 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_800293D0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
