@@ -79,7 +79,28 @@ def _wmask(word: int, idx: int) -> int:
         rs = (word >> 21) & 31
         if rb == rs:
             word = (14 << 26) | (((word >> 16) & 31) << 21) | (rs << 16)
+    # `or. rD,rS,rS` and `cmplwi rS,0` are the same EQ/NE-zero test in two compiler dialects
+    # (MWCC 1.3-2.0p1 emits the compare, 2.6+ the record-form self copy). Canonicalise the
+    # retail spelling so a gate that compares masked multisets does not see two instruction
+    # classes where there is one test (defect #134).
+    if _record_self_or(word):
+        word = (10 << 26) | (((word >> 21) & 31) << 16)
     return mask(word)[0]
+
+
+def _cmp_zero(word: int) -> bool:
+    """`cmpwi rA,0` / `cmplwi rA,0` - an EQ/NE-against-zero test."""
+    return (word >> 26) in (10, 11) and (word & 0xFFFF) == 0
+
+
+def _record_self_or(word: int) -> bool:
+    """`or. rA,rS,rS` - a self copy with the record bit, i.e. a test that also copies.
+
+    X-form fields: RS/RT is bits 6-10, RA (the destination here) bits 11-15, RB bits
+    16-20, so a self copy is `RS == RB` and the value tested is RS.
+    """
+    return (word >> 26) == 31 and ((word >> 1) & 0x3FF) == 444 and (word & 1) == 1 \
+        and ((word >> 21) & 31) == ((word >> 11) & 31) != 0
 
 
 def main(argv: list[str]) -> int:
@@ -123,6 +144,14 @@ def main(argv: list[str]) -> int:
             if (cw[k] >> 26) == 11 and (rw[k] >> 26) == 10 \
                     and (cw[k] & 0xFFFF) == 0 and (rw[k] & 0xFFFF) == 0:
                 cw[k] = (cw[k] & 0x03FFFFFF) | (rw[k] & 0xFC000000)
+            elif _cmp_zero(cw[k]) and _record_self_or(rw[k]):
+                # The SAME EQ/NE-zero test in retail's record-form move: `cmplwi rS,0`
+                # (MWCC 1.3-2.0p1) vs `or. rD,rS,rS` (MWCC 2.6+ colours the test as a copy
+                # with CR0 update). One word either way, so no gate can insert or delete
+                # anything and every fixer downstream refused (defect #134, m4:fn_8_33A4).
+                # Adopt retail's word; the registers it names are chosen by the pass below
+                # and the final byte-equality gate still decides.
+                cw[k] = rw[k]
 
     crel = cand.relocs()
     rrel = retail.relocs()
