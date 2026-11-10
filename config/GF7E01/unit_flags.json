@@ -9510,6 +9510,17 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_20_8D00": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
+ ],
  "fn_20_A44": [
   "-O4,p",
   "-sdata",
@@ -9569,6 +9580,17 @@
   "0",
   "-use_lmw_stmw",
   "off"
+ ],
+ "fn_21_8D20": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ],
  "fn_21_A44": [
   "-O4,p",
@@ -12174,6 +12196,9 @@
   "-O4,p"
  ],
  "fn_8018D930": [
+  "-O4,p"
+ ],
+ "fn_8018DC98": [
   "-O4,p"
  ],
  "fn_8018E534": [
@@ -24246,6 +24271,9 @@
  "main:fn_8018D930": [
   "-O4,p"
  ],
+ "main:fn_8018DC98": [
+  "-O4,p"
+ ],
  "main:fn_8018E534": [
   "-O4,p",
   "-opt",
@@ -27591,6 +27619,17 @@
   "-sdata",
   "0"
  ],
+ "mbg1:fn_20_8D00": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
+ ],
  "mbg1:fn_20_8E20": [
   "-O3,s",
   "-sdata",
@@ -28271,6 +28310,17 @@
   "-O4,p",
   "-sdata",
   "0"
+ ],
+ "mbg2:fn_21_8D20": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ],
  "mbg2:fn_21_8E40": [
   "-O3,s",
@@ -28955,55 +29005,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "mbg1:fn_20_8D00": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-func_align",
-  "8"
- ],
- "fn_20_8D00": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-func_align",
-  "8"
- ],
- "mbg2:fn_21_8D20": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-func_align",
-  "8"
- ],
- "fn_21_8D20": [
-  "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-func_align",
-  "8"
- ],
- "main:fn_8018DC98": [
-  "-O4,p"
- ],
- "fn_8018DC98": [
-  "-O4,p"
  ]
 }
