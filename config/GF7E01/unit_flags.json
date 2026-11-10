@@ -7205,8 +7205,7 @@
   "on"
  ],
  "auto_fn_800F8328_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "auto_fn_800F842C_text": [
   "-Cpp_exceptions",
@@ -27870,6 +27869,9 @@
   "-O4,p"
  ],
  "auto_03_80067728_text": [
+  "-O4,p"
+ ],
+ "main:auto_fn_800F8328_text": [
   "-O4,p"
  ]
 }

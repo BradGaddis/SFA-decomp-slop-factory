@@ -4874,5 +4874,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:auto_03_80067728_text": "GC/2.6",
- "auto_03_80067728_text": "GC/2.6"
+ "auto_03_80067728_text": "GC/2.6",
+ "main:auto_fn_800F8328_text": "GC/2.6",
+ "auto_fn_800F8328_text": "GC/2.6"
 }
