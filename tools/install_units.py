@@ -185,16 +185,24 @@ def stage(units: list[dict], check: bool) -> list[str]:
             # which CREATES 8 B .extab + 12 B .extabindex when retail owns neither - the drain
             # then drops a byte-exact unit as "extra=['extab','extabindex']" (lane73b's
             # fn_8_3258C, after unit_sections had called it 100 %).
-            if str(src.suffix).lower() in (".cp", ".cpp", ".cc", ".cxx", ".c++") and \
-                    not any("Cpp_exceptions" in str(f) for f in staged_flags):
+            if not any("Cpp_exceptions" in str(f) for f in staged_flags):
                 try:
                     import match as _M  # noqa: PLC0415
                     _retail = _M.unit_paths(module if module not in ("", "main") else "main",
                                             stem)["retail"]
                     _have = _M.section_bytes(_retail) if _retail.is_file() else {}
-                    staged_flags = [*staged_flags, "-Cpp_exceptions",
-                                    "on" if ("extab" in _have or "extabindex" in _have)
-                                    else "off"]
+                    _owns = "extab" in _have or "extabindex" in _have
+                    # Retail OWNS the tables: the build must compile C++ bodies with
+                    # exceptions on whatever the source SUFFIX is. Gating this on `.cp`
+                    # left 18 registered units recording only `-O4,p` while
+                    # unit_flags.derive() (retail's own extab) says they need the flag -
+                    # defect_regress d7 "unit_flags.json stale". `off` is only added for a
+                    # C++ suffix, where MWCC would otherwise emit a private pair retail
+                    # does not have.
+                    if _owns or str(src.suffix).lower() in (".cp", ".cpp", ".cc", ".cxx",
+                                                            ".c++"):
+                        staged_flags = [*staged_flags, "-Cpp_exceptions",
+                                        "on" if _owns else "off"]
                 except Exception:  # noqa: BLE001 - inference must never block a stage
                     pass
             for key in keys:

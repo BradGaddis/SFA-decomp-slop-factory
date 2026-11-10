@@ -296,6 +296,14 @@ def main(argv: list[str]) -> int:
     if all(have.get(n) == want[n] for n in want):
         print(f"{cand.name}: already carries retail's exception tables")
         return 0
+    # `ld -r` rebuilds the symbol table and patch_symbols adds the localised table symbols,
+    # while `.comment` still has one record per OLD symbol: the array is then SHORT and
+    # objdiff aborts the whole report ("auto_fn_801EF254_text.o (10 syms, 8 recs)",
+    # defect_regress d10 -> ninja's report.json step failed). Snapshot before the merge and
+    # realign after, so record[i] describes symbol[i].
+    sys.path.insert(0, str(ROOT / "tools"))
+    import mwcomment  # noqa: PLC0415
+    before = mwcomment.snapshot(cand)
     with tempfile.TemporaryDirectory(prefix="w_autolink_extab-") as td:
         tmp = Path(td)
         stub = build_stub(retail, want, tmp)
@@ -303,6 +311,9 @@ def main(argv: list[str]) -> int:
         merged = patch_symbols(merged, retail, tmp)
         final = strip_empty(merged, retail, tmp)
         verify(final, retail)
+        if mwcomment.realign(before, final):
+            print(f"{final.name}: .comment realigned to "
+                  f"{len(mwcomment.symbols(final))} symbol(s)")
         cand.write_bytes(final.read_bytes())
     print(f"{cand.name}: exception tables folded in from {retail.name} "
           f"({', '.join(f'{n} {len(want[n])}B' for n in sorted(want))})")
