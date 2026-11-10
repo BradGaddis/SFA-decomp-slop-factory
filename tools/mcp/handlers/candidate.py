@@ -166,6 +166,14 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
                         "and the residual class; piece_edit splices one statement, compiles "
                         "one unit, and returns the tuple delta"),
             }
+        # A residual is often a shape question: "which other units have this prologue?" The
+        # glob seeds itself from this unit, so the brief names the one call that answers it.
+        out["glob"] = {
+            "find_siblings": {"tool": "insn_glob",
+                              "arguments": {"from_unit": full, "mode": "block"}},
+            "why": ("insn_glob seeds a pattern from this unit's first residual block and "
+                    "finds the units shaped like it; indexed retail corpus, zero compiles"),
+        }
         return out
     finally:
         con.close()
