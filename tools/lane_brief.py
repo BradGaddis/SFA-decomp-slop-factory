@@ -82,8 +82,35 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         elif registered:
             source = "registered recipe"
         else:
-            source = ("module DEFAULT (nothing registered for this unit - try a matched "
-                      "sibling's recipe before trusting it)")
+            # For a REL unit the module default IS the real recipe, and it is often the same
+            # one a matched sibling registered. Saying "nothing registered, try a sibling"
+            # then reads as "untrusted", and a lane re-derives a recipe it already had
+            # (lane100 #190). Name the sibling that agrees, if one does.
+            sibling = None
+            try:
+                import sqlite3 as _sq  # noqa: PLC0415
+                import match as _M  # noqa: PLC0415
+                _db = ROOT / "scratch" / "data" / "project.db"
+                con = _sq.connect(f"file:{_db}?mode=ro", uri=True)
+                rows = con.execute("SELECT name FROM unit WHERE module=? AND status='matched'",
+                                   (module,)).fetchall()
+                con.close()
+                matched_here = {r[0] for r in rows}
+                for key in _mw:
+                    mod, _, stem = key.partition(":")
+                    if not stem or mod != module or stem not in matched_here:
+                        continue
+                    if _mw.get(key) == comp and (_fl.get(key) or []) == (flags or []):
+                        sibling = stem
+                        break
+            except Exception:  # noqa: BLE001 - a hint must never stop a brief
+                sibling = None
+            if sibling:
+                source = (f"module DEFAULT (= matched sibling {module}:{sibling}'s registered "
+                          f"recipe; agree before trusting a different one)")
+            else:
+                source = ("module DEFAULT (nothing registered for this unit - try a matched "
+                          "sibling's recipe before trusting it)")
         recipe = {"compiler": comp, "flags": flags, "post": post,
                   "source": source, "placeholder": bool(placeholder)}
     except Exception as exc:  # noqa: BLE001
