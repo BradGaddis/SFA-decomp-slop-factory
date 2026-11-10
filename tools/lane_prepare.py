@@ -52,7 +52,25 @@ def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
                 "src": None, "rule": brief.get("bodies_rank") or "no body produced"}
         except Exception as exc:  # noqa: BLE001 - a missing body is data, not a crash
             out["units"][unit] = {"src": None, "error": f"{type(exc).__name__}: {exc}"[:200]}
-    out["ready"] = all((v or {}).get("src") for v in out["units"].values())
+    # A DENIED unit cannot produce a body by design (config/<ver>/unit_deny.json), so counting it
+    # made a wave of three good bodies report `ready: false` and pushed the caller to improvise
+    # units outside the factory. Denied units are named separately and do not decide readiness.
+    denied = set()
+    try:
+        import json as _json  # noqa: PLC0415
+        conf = ROOT / "config" / "GF7E01" / "unit_deny.json"
+        raw = _json.loads(conf.read_text()) if conf.is_file() else {}
+        denied = {k if ":" in k else f"main:{k}" for k in raw}
+    except Exception:  # noqa: BLE001 - a missing deny list must not break preparation
+        denied = set()
+    out["denied"] = sorted(u for u in out["units"] if u in denied)
+    for u in out["denied"]:
+        out["units"][u] = {"src": None, "denied": True,
+                           "rule": ("this unit is on the deny list: the factory will not "
+                                    "produce a body for it, pick another unit")}
+    prepared = {u: v for u, v in out["units"].items() if u not in denied}
+    out["ready"] = all((v or {}).get("src") for v in prepared.values()) if prepared else False
+    out["ready_means"] = ("every non-denied unit has a factory body to start from")
     return out
 
 
