@@ -116,6 +116,25 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
             return post
     if not text or "/" in text or "&&" in text:
         return post
+    # A manifest may name SEVERAL fixers as a comma or space list (lane96 wrote
+    # `"reg_split local_sym_alias"`), and the old path expanded the first name and appended
+    # the rest as argv: `... w_reg_split_alias.py <obj> <retail> local_sym_alias`, ninja rc=127.
+    # Split on commas and, when every whitespace token is a registered fixer, on spaces too.
+    try:
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp"))
+        from handlers import protofast as _PF  # noqa: PLC0415
+        _fixers = set(_PF.FIXERS)
+    except Exception:  # noqa: BLE001 - no registry means no expansion
+        _fixers = set()
+    if _fixers and "," in text:
+        _segs = [seg.strip() for seg in text.split(",") if seg.strip()]
+        if _segs and all(seg.split()[0] in _fixers for seg in _segs):
+            return " && ".join(expand_chain(seg, unit) or seg for seg in _segs)
+    if _fixers:
+        _toks = text.split()
+        if len(_toks) > 1 and all(tok.split()[0] in _fixers for tok in _toks):
+            return " && ".join(expand_chain(tok, unit) or tok for tok in _toks)
     # "name --flag" is a single fixer WITH a flag, not a shell command: `addr_form_pre
     # --allow-reorder` was left bare and step0 died with "not found" (lane16). A segment with
     # a space is only left alone when its head is not a registered fixer.
