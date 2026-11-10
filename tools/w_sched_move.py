@@ -237,12 +237,18 @@ def main(argv: list[str]) -> int:
         first = next((i for i in range(n) if cw[i] != rw[i]), None)
         if first is None:
             return 0
+        masked_first = next((k for k in range(n) if _key(cw[k], k) != _key(rw[k], k)), None)
+        detail = ("" if masked_first is None else
+                  f" The register-folded streams first differ at word {masked_first} "
+                  f"({cw[masked_first]:08X} vs {rw[masked_first]:08X}), so this is not a move "
+                  f"of one word around a colouring difference - inspect that word with "
+                  f"insn_fields/block_diff.")
         print(f"w_sched_move: moved {moves} word(s); .text still differs at word {first} "
               f"({cw[first]:08X} vs {rw[first]:08X}). A crossed pair was not independent, "
               f"or the residual is not a move (a register/displacement delta is reg_split's, "
               f"a swap sched_swap's). Pass --partial to write the schedule reached, or "
               f"--masked when the registers also differ and reg_split should supply the "
-              f"colouring.", file=sys.stderr)
+              f"colouring.{detail}", file=sys.stderr)
         return 1
 
     new_relocs = []
