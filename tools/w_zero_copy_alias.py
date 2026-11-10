@@ -61,13 +61,18 @@ def is_mr(w: int) -> tuple[int, int] | None:
 
 def is_li_zero(w: int) -> int | None:
     """`li rD,0` is `addi rD,r0,0`."""
+    got = is_li_const(w)
+    return got[0] if got is not None and got[1] == 0 else None
+
+
+def is_li_const(w: int) -> tuple[int, int] | None:
+    """`li rD,imm` is `addi rD,r0,imm` (signed 16-bit)."""
     if (w >> 26) != 14:
         return None
     if ((w >> 16) & 31) != 0:
         return None
-    if w & 0xFFFF:
-        return None
-    return (w >> 21) & 31
+    imm = w & 0xFFFF
+    return (w >> 21) & 31, (imm - 0x10000 if imm & 0x8000 else imm)
 
 
 def writes_gpr(w: int) -> set[int] | None:
@@ -109,14 +114,69 @@ def encode_mr(rd: int, rs: int) -> int:
     return (31 << 26) | (rd << 21) | (rs << 16) | (rs << 11) | (444 << 1)
 
 
-def zero_source_ok(words: list[int], idx: int, rs: int) -> bool:
+def const_source_ok(words: list[int], idx: int, rs: int, value: int) -> bool:
+    """Does rS provably hold `value` at `idx` (backwards, same block, no barrier)?"""
     for k in range(idx - 1, -1, -1):
         wr = writes_gpr(words[k])
         if wr is None:
             return False
         if rs in wr:
-            return is_li_zero(words[k]) == rs
+            got = is_li_const(words[k])
+            return got is not None and got[0] == rs and got[1] == value
     return False
+
+
+def zero_source_ok(words: list[int], idx: int, rs: int) -> bool:
+    return const_source_ok(words, idx, rs, 0)
+
+
+def rewrite_words(cw: list[int], rw: list[int], any_zero: bool = False) -> list[int]:
+    """Rewrite `li rD,<const>` <-> retail's `mr rD,rS` where the source is PROVABLY that value.
+
+    Split out of `main` so the proof can be tested on a word stream without an object (see
+    tools/test_zero_copy_alias.py): the rewrite is per-word value-identical, which is why it is
+    safe to apply while other words still differ.
+    """
+    fixed: list[int] = []
+    for i in range(len(cw)):
+        if cw[i] == rw[i]:
+            continue
+        # Any constant, not just zero: MWCC rematerialises a KNOWN non-zero constant the same
+        # way, so a body whose only residue was `li rD,-1` vs retail's `mr rD,rS` (rS proven
+        # -1) was refused by a fixer that names the mechanism (lane169 #482). The proof is
+        # the same backward same-block scan, with the value carried through.
+        li = is_li_const(cw[i])
+        m_r = is_mr(rw[i])
+        if li is not None and m_r is not None and m_r[0] == li[0]:
+            if const_source_ok(rw, i, m_r[1], li[1]):
+                cw[i] = rw[i]
+                fixed.append(i)
+                continue
+        # The opposite direction: the candidate copies from a register that provably holds
+        # the constant retail materialised, so retail's `li` is the value-identical spelling.
+        m_c = is_mr(cw[i])
+        li_r = is_li_const(rw[i])
+        if m_c is not None and li_r is not None and m_c[0] == li_r[0]:
+            if const_source_ok(cw, i, m_c[1], li_r[1]):
+                cw[i] = rw[i]
+                fixed.append(i)
+                continue
+        if not any_zero:
+            continue
+        rd = is_li_zero(cw[i])
+        m = is_mr(rw[i])
+        if rd is None or m is None or m[0] != rd:
+            continue
+        # Prefer retail's source register when the candidate also holds zero there.
+        order = ([m[1]] if m[1] else []) + [r for r in range(1, 32) if r != m[1]]
+        for z in order:
+            if z == rd or z == 0:
+                continue
+            if zero_source_ok(cw, i, z):
+                cw[i] = encode_mr(rd, z)
+                fixed.append(i)
+                break
+    return fixed
 
 
 def main(argv: list[str]) -> int:
@@ -146,31 +206,7 @@ def main(argv: list[str]) -> int:
     # a colour difference it can. Measured on m4:fn_8_2B138: retail `li r28,0; mr r27,r28`
     # vs candidate `li r25,0; li r24,0`.
     any_zero = "--any-zero" in argv
-    fixed: list[int] = []
-    for i in range(n):
-        if cw[i] == rw[i]:
-            continue
-        rd = is_li_zero(cw[i])
-        if rd is None:
-            continue
-        m = is_mr(rw[i])
-        if m is None:
-            continue
-        if m[0] == rd and zero_source_ok(rw, i, m[1]):
-            cw[i] = rw[i]
-            fixed.append(i)
-            continue
-        if not any_zero:
-            continue
-        # Prefer retail's source register when the candidate also holds zero there.
-        order = ([m[1]] if m[1] else []) + [r for r in range(1, 32) if r != m[1]]
-        for z in order:
-            if z == rd or z == 0:
-                continue
-            if zero_source_ok(cw, i, z):
-                cw[i] = encode_mr(rd, z)
-                fixed.append(i)
-                break
+    fixed = rewrite_words(cw, rw, any_zero=any_zero)
 
     if not fixed:
         print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite", file=sys.stderr)

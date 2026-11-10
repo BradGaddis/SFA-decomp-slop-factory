@@ -444,6 +444,70 @@ def d12() -> str:
     return "a no-op address rewrite leaves every .text symbol size at retail's"
 
 
+@check("d14-zero-copy-alias-any-constant")
+def d14() -> str:
+    """zero_copy must rewrite `li rD,K` <-> `mr rD,rS` for ANY provable constant.
+
+    It only handled the zero spelling, so a body whose entire residual was `li r5,-1` against
+    retail's `mr r5,r4` (r4 proven -1 in the same block) could not be closed by the fixer that
+    names the mechanism (lane169 #482). Equally important, the proof must still REFUSE when the
+    source register does not provably hold that value.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import w_zero_copy_alias as Z  # noqa: PLC0415
+
+    def li(rd: int, imm: int) -> int:
+        return (14 << 26) | (rd << 21) | (imm & 0xFFFF)
+
+    def mr(rd: int, rs: int) -> int:
+        return (31 << 26) | (rs << 21) | (rd << 16) | (rs << 11) | 0x378
+
+    nop = 0x60000000
+    retail = [li(4, -1), nop, mr(5, 4)]
+    cand = [li(4, -1), nop, li(5, -1)]
+    got = Z.rewrite_words(cand, retail)
+    assert got == [2] and cand == retail, (got, [hex(w) for w in cand])
+    # a source that holds a DIFFERENT constant must not be rewritten
+    wrong = [li(4, 7), nop, li(5, -1)]
+    assert Z.rewrite_words(wrong, [li(4, 7), nop, mr(5, 4)]) == []
+    assert wrong == [li(4, 7), nop, li(5, -1)], [hex(w) for w in wrong]
+    # zero still works
+    zero = [li(3, 0), nop, li(5, 0)]
+    assert Z.rewrite_words(zero, [li(3, 0), nop, mr(5, 3)]) == [2] and zero[2] == mr(5, 3)
+    return "li rD,K <-> mr rD,rS for any provable K; refuses an unproven source"
+
+
+@check("d15-data-extern-pool-only-section")
+def d15() -> str:
+    """`--section .sdata2=RETAIL` must work on a section that holds only a pool symbol.
+
+    A compiler pool entry has no global definition and no `...section.0` base, so the
+    documented form had nothing to rename and failed with a message that did not name the
+    working `--sym <pool>=RETAIL` form - and the caller had to find it by trial (lane169 #481).
+    """
+    body = b"\x00" * 8
+    with tempfile.TemporaryDirectory() as td:
+        obj = Path(td) / "one.o"
+        obj.write_bytes(_elf([(".sdata2", body)],
+                             [("@83", 1, 0, 8, 0x00)]))  # LOCAL binding
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "data_extern.py"),
+                            str(obj), "--section", ".sdata2=lbl_80387378"],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-400:]
+        assert "@83" in (r.stdout or ""), (r.stdout or "")[-300:]
+        # two locals in the section is ambiguous: refuse and name the symbols
+        two = Path(td) / "two.o"
+        two.write_bytes(_elf([(".sdata2", body)],
+                             [("@83", 1, 0, 4, 0x00), ("@84", 1, 4, 4, 0x00)]))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "data_extern.py"),
+                            str(two), "--section", ".sdata2=lbl_80387378"],
+                           capture_output=True, text=True)
+        assert r.returncode == 2 and "@83" in (r.stderr or ""), (r.returncode,
+                                                               (r.stderr or "")[-300:])
+    return "pool-only --section retargets its single symbol; two locals refuse by name"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

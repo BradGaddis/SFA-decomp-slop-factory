@@ -228,6 +228,34 @@ def main(argv: list[str]) -> int:
             # Every requested target was obsolete; this is a real (if uninteresting) answer,
             # not a failure. It is printed, so the caller can act on it.
             return 0
+    # A `.sdata2`/`.rodata` that holds ONLY a compiler pool entry has no global definition
+    # and no `...section.0` pseudo-symbol, so `--section .sdata2=RETAIL` had nothing to
+    # rename and failed with a message that did not say what would work; the caller had to
+    # discover `--sym <pool symbol>=RETAIL` by trial (lane169 #481). If the section's defined
+    # symbols are unambiguous (exactly one), retarget that symbol too and say so.
+    for sec_name in list(sections):
+        if sec_name not in secs:
+            continue
+        here = [s for s in o.symbols()
+                if s["name"] and 0 < s["shndx"] < o.shnum
+                and o.name_of(o.sh(s["shndx"])) == sec_name]
+        if not here or any(s["name"].startswith("...") for s in here):
+            continue  # the section pseudo-symbol path below owns this case
+        # binding is the high nibble of st_info: 0 LOCAL, 1 GLOBAL, 2 WEAK
+        globals_here = [s for s in here if (s["info"] >> 4) in (1, 2)]
+        if globals_here:
+            continue
+        if len(here) != 1:
+            print(f"{path.name}: --section {sec_name} holds {len(here)} local symbols and no "
+                  f"section base ({', '.join(s['name'] for s in here[:4])}); name the one to "
+                  f"retarget with --sym SYMBOL=RETAIL", file=sys.stderr)
+            return 2
+        pool = here[0]["name"]
+        symmap.setdefault(pool, sections[sec_name])
+        print(f"{path.name}: {sec_name} holds only the local pool symbol {pool}; retargeting "
+              f"it to {sections[sec_name]} (the same thing --sym {pool}={sections[sec_name]} "
+              f"does)")
+
     if a.all:
         # A block of constants the carve already named correctly (`lbl_8038A9C8`, the
         # `fake_tgmath` sqrt pools `_half$localstatic0$sqrtf__Ff`) needs no rename - only to
