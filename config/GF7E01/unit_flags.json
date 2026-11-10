@@ -29035,5 +29035,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m8:fn_11_A4F8": [
+  "-O4,p",
+  "-opt",
+  "noloop",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_11_A4F8": [
+  "-O4,p",
+  "-opt",
+  "noloop",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
