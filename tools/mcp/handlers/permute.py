@@ -1049,6 +1049,16 @@ def _spelling_flags(flags: str) -> int:
 
 
 def _spelling_template(rep: str) -> str:
+    # `{name}` is this tool's documented spelling; `(?P=name)` is the PCRE backreference that
+    # agents write naturally and that m.expand does NOT understand - it was emitted literally,
+    # producing `f32 (?P=s);` (an uncompilable cell) instead of the intended rewrite
+    # (lane112 #264).
+    rep = re.sub(r"\(\?P=(\w+)\)", r"\\g<\1>", rep)
+    # `$1` / `${name}` are the shell/perl spellings half the library was written with. Python
+    # expands neither, so they leaked into the body as literal `$e` - invalid C in a cell that
+    # then counted as a generator failure rather than a strategy bug (lane112 #264).
+    rep = re.sub(r"\$\{(\w+)\}", r"\\g<\1>", rep)
+    rep = re.sub(r"\$(\w+)", r"\\g<\1>", rep)
     return re.sub(r"\{(\w+)\}", r"\\g<\1>", rep)
 
 
@@ -1077,9 +1087,14 @@ def _gen_registered_spelling(text: str, params: dict, budget: int):
         if i >= SPELLING_MAX_SITES or len(out) >= budget:
             break
         try:
-            new = text[:m.start()] + m.expand(tmpl) + text[m.end():]
+            expanded = m.expand(tmpl)
         except (re.error, IndexError, KeyError):
             continue
+        # A template that still carries a backreference construct means the strategy is
+        # malformed; emitting it writes a body that cannot parse. Skip the site, do not leak it.
+        if "(?P=" in expanded or "(?P<" in expanded:
+            continue
+        new = text[:m.start()] + expanded + text[m.end():]
         if new != text:
             out.append((f"site{i}", new))
     return out
@@ -1136,6 +1151,8 @@ def spelling_add(name: str, pattern: str, replacement: str, flags: str = "",
     """
     if not SPELLING_NAME.match(name or ""):
         raise ValueError("name must be 3-48 chars of [a-z0-9_]")
+    if "(?P=" in replacement and not re.search(r"\(\?P=\w+\)", replacement):
+        raise ValueError("replacement has a malformed backreference; use {name} or (?P=name)")
     rx, _rep = _spelling_compile({"pattern": pattern, "replacement": replacement,
                                   "flags": flags})
     if not rx.groupindex:
