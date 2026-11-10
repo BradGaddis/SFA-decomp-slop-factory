@@ -255,10 +255,32 @@ def main(argv: list[str]) -> int:
                     # the one chain that reproduces retail byte-for-byte). The fixer's OWN
                     # contract is narrower and fully checkable - every word it inserted sits at
                     # retail's index with retail's value - so write it and say what is owed.
+                    surplus = len(edited) - len(rw)
+                    if surplus > 0:
+                        # A LONGER result is only useful if something in the chain can pay the
+                        # surplus back. del_word_reorder is the payer that runs right after this
+                        # fixer, so ask it on the post-insert object: if it refuses, this insert
+                        # makes the unit worse and no later step undoes it (lane162 #462:
+                        # main:fn_801D2324 271 -> 272 words, 86.72 -> 86.40 folded).
+                        with tempfile.TemporaryDirectory(prefix="dead-branch-pay-") as td2:
+                            probe = Path(td2) / cand_path.name
+                            probe.write_bytes(obj)
+                            pay = (Path(__file__).resolve().parent /
+                                   "w_del_word_reorder_fix.py")
+                            pr = subprocess.run([sys.executable, str(pay), str(probe),
+                                                 str(retail_path), "--dry-run"],
+                                                capture_output=True, text=True, check=False)
+                        if pr.returncode != 0:
+                            print(f"w_dead_branch_insert: the {n_ins} branch word(s) land at "
+                                  f"retail's indices, but the result is {len(edited)} words "
+                                  f"against retail's {len(rw)} and del_word_reorder cannot pay "
+                                  f"the surplus ({(pr.stderr or pr.stdout).strip().splitlines()[-1][:120]}) "
+                                  f"- leaving the object untouched", file=sys.stderr)
+                            return 1
                     print(f"w_dead_branch_insert: the {n_ins} branch word(s) all land at retail's "
                           f"indices; .text becomes {len(edited)} words against retail's "
                           f"{len(rw)}, so this body owes "
-                          f"{'a deletion' if len(edited) > len(rw) else 'an insertion'} too "
+                          f"{'a deletion' if surplus > 0 else 'an insertion'} too "
                           f"(del_word / del_dup_const / del_word_reorder after this step, or "
                           f"ins_word) - writing the insert, the chain owes the rest",
                           file=sys.stderr)
