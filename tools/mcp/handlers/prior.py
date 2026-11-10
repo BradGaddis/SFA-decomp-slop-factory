@@ -608,8 +608,33 @@ def search_plan(unit: str, limit: int = 12, record: bool = False) -> dict:
                                 "expected_gain": 8, "cost": 1})
         except Exception:  # noqa: BLE001
             pass
+    # Efficacy feedback: scale each action by the realized UCB of the tool that would run it.
+    # Before any outcomes exist the factor is 1, so the plan is unchanged; as tools record
+    # suggestions/outcomes, the ones that actually work rise.
+    try:
+        from handlers.efficacy import tool_effect  # noqa: PLC0415
+        ucb_by_tool = {}
+        ucb_by_action = {}
+        for c in (tool_effect(limit=200).get("cells") or []):
+            if not c.get("followed"):
+                continue
+            ucb_by_tool[c["tool"]] = max(ucb_by_tool.get(c["tool"], 0), c.get("ucb") or 0)
+            ucb_by_action[(c["tool"], c["action"])] = c.get("ucb") or 0
+    except Exception:  # noqa: BLE001 - efficacy is advisory
+        ucb_by_tool, ucb_by_action = {}, {}
+    tool_of = {"strategy": "permute_run", "fixer": "post_chain", "recombine": "edit_beam",
+               "transfer": "transfer_edit", "recipe": "match_sweep"}
     for a in actions:
-        a["value"] = round(float(a.get("expected_gain") or 0) / max(float(a.get("cost") or 1), 1), 2)
+        base = float(a.get("expected_gain") or 0) / max(float(a.get("cost") or 1), 1)
+        label = f"{a.get('kind')}:{a.get('name')}"
+        # The recommendation's own track record first (search_plan, same action), then the
+        # executing tool's realized UCB.  Before any outcomes both are 0 and value is base.
+        ucb = ucb_by_action.get(("search_plan", label), 0.0) or \
+            ucb_by_tool.get(tool_of.get(a.get("kind"), ""), 0.0)
+        a["tool"] = tool_of.get(a.get("kind"), "")
+        a["action_label"] = label
+        a["efficacy_ucb"] = round(ucb, 2)
+        a["value"] = round(base * (1.0 + ucb / 100.0), 2)
     actions.sort(key=lambda a: -a["value"])
     if record:
         try:
