@@ -560,12 +560,38 @@ def main(argv: list[str]) -> int:
             by_name_c.setdefault(r["name"], []).append(r)
     for r in rrel:
         by_name_r.setdefault(r["name"], []).append(r)
+    import re as _re  # noqa: PLC0415
+
+    def _alias_split(name: str):
+        """`lbl_80230734_9C` -> ("lbl_80230734", 0x9C): the project's `_off` alias spelling.
+
+        Matched sources ship `lbl_80230734_9C` where retail's relocation is
+        `lbl_80230734 + 0x9C`, so a name-only pairing said "does not pair with retail (2 vs 0)"
+        and the fold was unusable on the units that need it (lane121 #295).
+        """
+        m = _re.match(r"^(.*)_([0-9A-Fa-f]{1,8})$", name)
+        if not m:
+            return None
+        return m.group(1), int(m.group(2), 16)
+
     mapping: dict[int, int] = {}
     used: set[int] = set()
     for name, lst in by_name_c.items():
         a = sorted(lst, key=lambda z: z["offset"])
         b = sorted(by_name_r.get(name, []), key=lambda z: z["offset"])
-        if len(a) != len(b) or any(x["type"] != y["type"] or x["addend"] != y["addend"]
+        off = 0
+        if not b:
+            split = _alias_split(name)
+            while split is not None and not b:
+                stem, off = split
+                cand = by_name_r.get(stem)
+                if cand and len(cand) == len(a) and all(
+                        x["type"] == y["type"] and x["addend"] + off == y["addend"]
+                        for x, y in zip(a, sorted(cand, key=lambda z: z["offset"]))):
+                    b = sorted(cand, key=lambda z: z["offset"])
+                else:
+                    split = _alias_split(stem)
+        if len(a) != len(b) or any(x["type"] != y["type"] or x["addend"] + off != y["addend"]
                                    for x, y in zip(a, b)):
             print(f"w_addr_fold: relocation group {name} does not pair with retail "
                   f"({len(a)} vs {len(b)})", file=sys.stderr)
