@@ -6335,6 +6335,7 @@
   "on"
  ],
  "auto_fn_800D2B1C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -27729,5 +27730,10 @@
  ],
  "fn_801CB000": [
   "-O4,p"
+ ],
+ "main:auto_fn_800D2B1C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
