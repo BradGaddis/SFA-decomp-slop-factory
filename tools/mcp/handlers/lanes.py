@@ -818,7 +818,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         # chain (lane124 #301). Strip the suffixes so the registry expansion handles it.
         try:
             import re as _re  # noqa: PLC0415
-            parts = [x.strip() for x in _re.split(r"\s*(?:,|&&)\s*", post) if x.strip()]
+            parts = [x.strip() for x in _re.split(r"\s*(?:[,+]|&&)\s*", post) if x.strip()]
             if parts and all(x.endswith(".py") and " " not in x for x in parts):
                 post = ",".join(x[:-3] for x in parts)
         except Exception:  # noqa: BLE001 - leave the caller's string alone

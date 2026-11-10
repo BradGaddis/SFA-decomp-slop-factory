@@ -102,15 +102,30 @@ def _unindexed_bodies(name: str, cap: int = 8) -> list[str]:
     sat un-landed in another wave's work dir and was found only by hand (lane130 #319).
     """
     out = []
+    # Archives name their bodies whatever the lane called them (`u1_vol.cp`,
+    # `best_fn_801D7B0C.c`, `bodies/<hash>.cp`), so match the unit name ANYWHERE in the file
+    # name and descend the whole work tree. The old `<name>*` pattern in one directory left
+    # `on_disk_bodies` empty for a unit with 155 sources on disk, hiding a verified body from
+    # the next lane (lane164 #439, lane171 #500).
     try:
         for pat in ("*.c", "*.cp", "*.cpp"):
-            for p in ROOT.glob(f"scratch/work/*/{name}*{pat}"):
-                if p.is_file():
-                    out.append((p.stat().st_mtime, str(p.relative_to(ROOT))))
+            for p in ROOT.glob(f"scratch/work/**/{pat}"):
+                if name not in p.name or not p.is_file():
+                    continue
+                out.append((p.stat().st_mtime, str(p.relative_to(ROOT))))
     except OSError:
         return []
     out.sort(reverse=True)
-    return [path for _ts, path in out[:cap]]
+    seen: set[str] = set()
+    picked: list[str] = []
+    for _ts, path in out:
+        if path in seen:
+            continue
+        seen.add(path)
+        picked.append(path)
+        if len(picked) >= cap:
+            break
+    return picked
 
 
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
@@ -355,7 +370,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # body with a prettier positional pct (lane103 had to discover this by hand).
         # Order by the RECORDED tuple (the only signal there is) but never present a value we
         # could not re-attribute as trustworthy: `size_equal` carries the verdict and the note.
-        rows.sort(key=lambda r: (bool(r.get("size_equal")) or bool(r.get("size_equal_recorded")),
+        # A body with NO aligned measurement (folded None) must not outrank one that was
+        # measured: the old key put `size_equal` first, so a body whose only recorded fact was
+        # size-equal landed above an on-disk 88.29 body and the brief hid the better one
+        # (lane171 #499). Measured first, then size_equal, then the tuple itself.
+        rows.sort(key=lambda r: (r.get("folded_exact") is not None,
+                                 r.get("size_equal") is True,
                                  r.get("folded_exact") if r.get("folded_exact") is not None
                                  else -1,
                                  r.get("seq_exact") if r.get("seq_exact") is not None else -1,
@@ -364,8 +384,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             bodies_note_rank = ("no stored body has an aligned measurement, so this list is "
                                 "ranked by POSITIONAL pct (do not use it as a target)")
         else:
-            bodies_note_rank = ("ranked by (size_equal, folded_exact, seq_exact, positional "
-                                "pct) - the same tuple the candidate factory ranks by")
+            bodies_note_rank = ("ranked by (has an aligned measurement, size_equal, "
+                                "folded_exact, seq_exact, positional pct): a body that was "
+                                "never measured cannot outrank one that was")
         # An inline-asm body measures 100/100 and can never install: `unit_sections` refuses
         # an asm block that is not allow-listed and land_manifest drops it. Ranking one as
         # `best_measured` sent lanes to "improve" a transcription (lane165 #490). Such bodies

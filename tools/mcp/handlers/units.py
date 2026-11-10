@@ -808,10 +808,12 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
         # `post:"all"` was executed as the shell command `all` (lane55). It is the canonical
         # chain's name everywhere else.
         post = " && ".join(__import__("handlers.protofast", fromlist=["x"]).CANONICAL_ORDER)
-    if isinstance(post, str) and "," in post and "&&" not in post:
+    if isinstance(post, str) and ("+" in post or "," in post) and "&&" not in post:
         # "a,b" was run as ONE shell command and the call still returned a plain 75% with no
-        # hint the chain never ran (lane40). A comma spec is a list, as everywhere else.
-        post = " && ".join(x.strip() for x in post.split(",") if x.strip())
+        # hint the chain never ran (lane40). A comma spec is a list, as everywhere else - and
+        # so is a `+`-joined chain, which was handed to /bin/sh verbatim and died with
+        # "command not found" (lane173 #501).
+        post = " && ".join(x.strip() for x in post.replace("+", ",").split(",") if x.strip())
     post = _normalise_post(post, module, name)
     # Same inference as unit_diff (see there): a `.cp` body compiled under the default
     # `-Cpp_exceptions on` creates retail-absent .extab/.extabindex, so a byte-perfect body

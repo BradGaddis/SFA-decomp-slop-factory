@@ -229,8 +229,22 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         path = _materialise_text(unit, body)
     # Bump when the ROW SHAPE changes: the cache stores the row, so a cached entry would keep
     # hiding new fields (post_applied, effective_flags) forever after they were added.
+    #
+    # The REGISTERED post chain belongs in the key too. With `post` empty ("run the registered
+    # chain") the key ignored the chain entirely, so after the chain or a staging rule changed
+    # a probe replayed a verdict - sections_match false / "owns neither section" - measured on
+    # a DIFFERENT object than the one this call would build (lane160 #449).
+    eff_post = po
+    if not eff_post:
+        try:
+            from handlers.lanes import _conf  # noqa: PLC0415
+            _mw, _fl, _posts = _conf()
+            eff_post = _posts.get(f"{module}:{name}") or _posts.get(name) or ""
+        except Exception:  # noqa: BLE001 - a missing map is "no chain"
+            eff_post = ""
     key = hashlib.sha1(
-        f"v{PROBE_ROW_VERSION}|{unit}|{body}|{comp}|{json.dumps(fl)}|{po}".encode()).hexdigest()
+        f"v{PROBE_ROW_VERSION}|{unit}|{body}|{comp}|{json.dumps(fl)}|{po}|{eff_post}"
+        .encode()).hexdigest()
     cached = _cache_get(unit, key) if use_cache else None
     if cached is not None:
         hit = {k2: v2 for k2, v2 in cached.items() if not k2.startswith("_")}
