@@ -5475,6 +5475,253 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "word_history",
+   "impl": "handlers.diffkit:word_history",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Credit assignment for one unit: every recorded trial that touched a word (permute_word + permute_try) with fixed/broke state, strategy, compiler and tuple, plus the unit's candidate_try stage history. Pure SQL - no compile, no build. Use it to see whether a word is reachable by any lever before spending another fanout.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer",
+      "description": "word offset (optional; default all words, grouped by offset)"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "window_hours": {
+      "type": "number",
+      "description": "permute_word retention window (default 12h)"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "trial_matrix",
+   "impl": "handlers.diffkit:trial_matrix",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Pivot candidate_try: which stage/strategy family moved which tuple dimension, with trials, improved, built, installable, mean/best seq and folded, and cost. Pure SQL - no compile. The steering wheel for where to throw next.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reloc_diff",
+   "impl": "handlers.diffkit:reloc_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Per-relocation retail-vs-candidate table for one compiled body: each slot is same/symbol/addend/type/extra/missing. Compiles ONE translation unit (never the project build) and never links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "near_body",
+   "impl": "handlers.diffkit:near_body",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Matched units whose retail .text is within N masked words of this unit - a function someone already wrote that differs by a few instructions once relocations are masked. Reads objects only; no compile, no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "max_words": {
+      "type": "integer",
+      "description": "max differing masked words (default 4)"
+     },
+     "scan": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "body_recombine",
+   "impl": "handlers.diffkit:body_recombine",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Merge disjoint line edits from two bodies against a base and measure the result. If A fixed seq and B fixed size, A+B is a body no single generator emits. Each merged body is ONE compile; never the project build, never a link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "base": {
+      "type": "string"
+     },
+     "bodies": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "top": {
+      "type": "integer"
+     },
+     "suffix": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "data_diff",
+   "impl": "handlers.diffkit:data_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Byte/relocation diff for the data sections (.data/.rodata/.sdata/.sdata2/NOBITS) of one compiled body - the half insn_diff/region_diff do not cover. One compile; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "residual_census",
+   "impl": "handlers.diffkit:residual_census",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Open units by measured residual class x module x size band, with representative units and the next levers reported for each cell. Pure SQL - no compile. Pick the wall before spending a compile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "scan": {
+      "type": "integer",
+      "description": "candidate rows to scan (default 4000); limit is the number of cells shown"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
