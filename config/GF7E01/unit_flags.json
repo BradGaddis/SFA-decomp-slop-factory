@@ -27937,5 +27937,31 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801B6330": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
+ ],
+ "fn_801B6330": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ]
 }
