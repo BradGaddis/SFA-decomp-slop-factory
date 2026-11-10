@@ -368,6 +368,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the sweep finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -397,6 +401,10 @@
      "owner": {
       "type": "string",
       "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "additionalProperties": false
@@ -534,6 +542,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the install finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -1087,6 +1099,10 @@
      "wait": {
       "type": "boolean",
       "description": "Run synchronously instead of as a job."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -1217,6 +1233,10 @@
      "owner": {
       "type": "string",
       "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -2517,6 +2537,10 @@
        "type": "string"
       },
       "description": "Alias of fixes: the fixer list. A bare name or list; 'all' = canonical."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -3312,6 +3336,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the sweep finishes and return its rows instead of a job id. The sweep still runs in its own process group, so timeout_s kills it."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -3525,6 +3553,10 @@
      "retry_failed": {
       "type": "boolean",
       "description": "Revisit units that already failed to compile."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "additionalProperties": false
@@ -4254,6 +4286,10 @@
      "name": {
       "type": "string",
       "description": "Select units by recovered name: canonical symbol, map annotation (Vehicle_Arwing_...), class, or string label (LIKE match)."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -4550,6 +4586,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -4589,6 +4629,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "additionalProperties": false
@@ -4703,6 +4747,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [
@@ -4790,6 +4838,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "additionalProperties": false
@@ -5015,6 +5067,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
      }
     },
     "required": [

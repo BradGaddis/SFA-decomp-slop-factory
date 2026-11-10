@@ -109,6 +109,47 @@ def _suffix(src) -> str:
     return ".c"
 
 
+_GHIDRA_BUILTIN = re.compile(r"\b(CONCAT[1-4][1-4]|SUB(?:41|42|84)|CARRY4)\s*\(")
+_GHIDRA_PREAMBLE = (
+    "/* Ghidra emitter builtins (x is the high part, y the low part). A raw decompiler body\n"
+    " * names these but the lifting scaffold's prefix is not stored with it, so MWCC emitted a\n"
+    " * CALL to an undefined function - `bl CONCAT11` - in a body the factory ranked best\n"
+    " * (lane121 #293). Definitions use plain C types, so they cannot clash with a body's own\n"
+    " * typedefs. */\n"
+    "#ifndef CONCAT11\n"
+    "#define CONCAT11(x, y) ((unsigned short)(((unsigned short)(unsigned char)(x) << 8) | "
+    "(unsigned char)(y)))\n"
+    "#define CONCAT12(x, y) ((unsigned int)(((unsigned int)(unsigned char)(x) << 16) | "
+    "(unsigned short)(y)))\n"
+    "#define CONCAT13(x, y) ((unsigned int)(((unsigned int)(unsigned char)(x) << 24) | "
+    "(unsigned int)(y)))\n"
+    "#define CONCAT21(x, y) ((unsigned int)(((unsigned int)(unsigned short)(x) << 8) | "
+    "(unsigned char)(y)))\n"
+    "#define CONCAT22(x, y) ((unsigned int)(((unsigned int)(unsigned short)(x) << 16) | "
+    "(unsigned short)(y)))\n"
+    "#define CONCAT31(x, y) ((unsigned int)(((unsigned int)(x) << 8) | (unsigned char)(y)))\n"
+    "#define CONCAT44(x, y) ((unsigned long long)(((unsigned long long)(unsigned int)(x) << 32)"
+    " | (unsigned int)(y)))\n"
+    "#define SUB41(x, y) ((unsigned char)((unsigned char)(x) - (unsigned char)(y)))\n"
+    "#define SUB42(x, y) ((unsigned short)((unsigned short)(x) - (unsigned short)(y)))\n"
+    "#define SUB84(x, y) ((unsigned int)((unsigned long long)(x) - (unsigned int)(y)))\n"
+    "#define CARRY4(x, y) ((unsigned int)(((unsigned long long)(unsigned int)(x) + "
+    "(unsigned int)(y)) >> 32) & 1)\n"
+    "#endif\n\n")
+
+
+def ensure_ghidra_builtins(text: str) -> str:
+    """Define the Ghidra emitter builtins a raw body names but never declares.
+
+    Idempotent: a body that already defines them (or includes m2c_macros.h) is untouched.
+    """
+    if not text or "#define CONCAT11" in text or "m2c_macros.h" in text:
+        return text
+    if not _GHIDRA_BUILTIN.search(text):
+        return text
+    return _GHIDRA_PREAMBLE + text
+
+
 def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
          module: str | None = None, ts: float | None = None,
          conn: sqlite3.Connection | None = None, enabled: bool | None = None,
@@ -130,6 +171,7 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
         return None
     if not text.strip():
         return None
+    text = ensure_ghidra_builtins(text)
     key = qualified(unit, module)
     stamp = time.time() if ts is None else float(ts)
     digest = hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
@@ -185,8 +227,12 @@ def get(unit: str, min_pct: float = 0.0, limit: int | None = None,
     finally:
         if own:
             conn.close()
-    return [dict(zip(("unit", "src", "compiler", "flags", "pct", "ts", "sha1", "suffix"), r))
-            for r in rows]
+    out = [dict(zip(("unit", "src", "compiler", "flags", "pct", "ts", "sha1", "suffix"), r))
+           for r in rows]
+    # Rows stored before the preamble existed still need it when a lane materialises them.
+    for row in out:
+        row["src"] = ensure_ghidra_builtins(row.get("src") or "")
+    return out
 
 
 def _has_table(conn: sqlite3.Connection, name: str) -> bool:

@@ -473,6 +473,14 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
     base_path = []
     if base:
         base_path.append(base)
+    elif src:
+        # `src` names the body to EDIT. The base came from the newest candidate row instead, so
+        # six find/replace trials that matched the caller's own file failed with "find text does
+        # not occur exactly once" and the baseline tuple described a different body (lane120
+        # #289). The passed source IS the base.
+        base_path.append(str(src))
+    elif text is not None:
+        pass  # handled below: the passed text is the base body
     else:
         con = _connect()
         try:
@@ -483,11 +491,11 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
             con.close()
         if row and row["path"]:
             base_path.append(row["path"])
-    base_text = ""
-    if base_path:
+    base_text = text if (text is not None and not base) else ""
+    if not base_text and base_path:
         try:
-            base_text = (paths.ROOT / base_path[0]).read_text(errors="replace")
-        except OSError:
+            base_text = paths.input_path(base_path[0]).read_text(errors="replace")
+        except Exception:  # noqa: BLE001 - an unreadable base is reported, not fatal
             base_text = ""
 
     out_dir = paths.ROOT / "scratch" / "cand" / (wave or "experiment") / module

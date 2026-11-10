@@ -490,7 +490,8 @@ def _signatures_agree(tools: list) -> None:
         if any(p.kind is p.VAR_KEYWORD for p in params.values()):
             continue
         props = set(tool["inputSchema"].get("properties", {}))
-        accepted = set(params) | ({"wait"} if tool.get("job") else set())
+        # `wait` and the per-call `timeout_s` are consumed by the server for a job tool.
+        accepted = set(params) | ({"wait", "timeout_s"} if tool.get("job") else set())
         extra = props - accepted
         hidden = set(params) - props
         if extra:

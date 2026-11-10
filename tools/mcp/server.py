@@ -127,6 +127,10 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
     tool = tool or registry.tool(name)
     args = dict(args or {})
     wait = bool(args.pop("wait", False))
+    # A per-call wait bound. `tool["timeout_s"]` is the job's own budget; the caller may
+    # ask for a shorter answer (lane120 #292). Popped before validation because it is not a
+    # handler argument - the wait happens here.
+    per_call_wait = args.pop("timeout_s", None) if tool.get("job") else None
     # Validate before spawning: a job would otherwise start a process to discover a
     # typo in an argument name or an unknown lane, and the caller would have to poll
     # for the answer it already had. The failure belongs at the call, not in a log.
@@ -144,7 +148,14 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
         # worker is abandoned mid-compile. A job that overran its answer used to be a
         # 900 s call that could not be stopped.
         try:
-            data, captured = jobs.wait(meta.get("id"), tool.get("timeout_s") or 3600)
+            bound = per_call_wait if per_call_wait is not None else (tool.get("timeout_s") or 3600)
+            try:
+                bound = float(bound)
+            except (TypeError, ValueError):
+                raise ValueError("timeout_s must be a number of seconds") from None
+            if bound <= 0:
+                raise ValueError("timeout_s must be positive")
+            data, captured = jobs.wait(meta.get("id"), bound)
         except RuntimeError as exc:
             # The job record already holds the traceback; the call only needs the reason.
             raise ValueError(str(exc)) from None

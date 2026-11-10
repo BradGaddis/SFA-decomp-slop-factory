@@ -210,6 +210,14 @@ def _check_tool(tool: dict, seen: set[str], problems: list[str]) -> None:
         problems.append(f"{name}: lane must be 'db' (database-only work) or absent")
     if tool.get("job") and "wait" not in props:
         problems.append(f"{name}: job tools must declare a 'wait' boolean argument")
+    # Every job tool gets a per-call wait bound. It used to be the manifest's fixed
+    # `timeout_s`, so a lane could not shorten a 725 s unit_sections wait and had to rely on
+    # the harness timeout (lane120 #292). Injected here, not in one handler's signature.
+    if tool.get("job"):
+        props.setdefault("timeout_s", {
+            "type": "number",
+            "description": "seconds to wait for the job before cancelling it (default: the "
+                           "tool's own budget)"})
     if not tool.get("job") and tool.get("timeout_s") is None:
         problems.append(f"{name}: synchronous tools need a timeout_s")
 
