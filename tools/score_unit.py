@@ -161,6 +161,14 @@ def main(argv: list[str]) -> int:
                 print(f"   {r['offset']}  R {r['retail']:<28} C {r['candidate']}")
             for x in best["relocation_deltas"]:
                 print(f"   reloc {x}")
+            # `diff` compares word k with word k, which is the scoring rule but a terrible
+            # debugging rule: one missing instruction makes every later word "wrong" (lane91
+            # saw 49 diffs / 20.97% for a body one +1 shift aligns 54/54). Print the
+            # shift-corrected alignment too, so a blame run says WHICH instruction moved.
+            if best["difference_count"]:
+                print("   align:")
+                for line in D.align(obj, retail).splitlines()[:60]:
+                    print("   " + line)
 
     if args.json:
         print(json.dumps(results, indent=1))
