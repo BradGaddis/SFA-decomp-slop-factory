@@ -205,6 +205,30 @@ def main(argv: list[str]) -> int:
         shift += 1
     plan = ", ".join(landed)
     if gate:
+        # A body that is already LONGER than retail cannot be made retail's size by inserting
+        # anything: the gate below routed through addr_form_fix and reported its demand for
+        # "10 copy collapse(s) but found 0", a class that does not exist for this residual, so
+        # the fixer looked broken in exactly the case it owns (lane171 #505). Say what is
+        # actually owed, by name.
+        _pre_surplus = len(cw) - len(rw)
+        if _pre_surplus > 0:
+            import collections as _col  # noqa: PLC0415
+            # Fold registers first: an exact-value counter reports colouring noise as the
+            # "surplus", so the honest list is the register-masked delta (the same one
+            # diff_report calls multiset).
+            try:
+                from w_reg_split_alias import _wmask as _wm  # noqa: PLC0415
+                _extra = (_col.Counter(_wm(w, i) for i, w in enumerate(cw))
+                          - _col.Counter(_wm(w, i) for i, w in enumerate(rw)))
+            except Exception:  # noqa: BLE001 - exact values are still a hint
+                _extra = _col.Counter(cw) - _col.Counter(rw)
+            _top = ", ".join(f"{'0x%08X' % w} x{n}" for w, n in _extra.most_common(3))
+            print(f"w_dead_branch_insert: candidate is {_pre_surplus} word(s) LONGER than retail "
+                  f"({len(cw)} vs {len(rw)}), so no insertion can land at retail's indices - a "
+                  f"DELETION must come first (del_word_reorder / del_dup_const / del_word; "
+                  f"surplus words: {_top or 'none by exact value'}). Re-run this fixer after "
+                  f"the size is equal or shorter", file=sys.stderr)
+            return 1
         with tempfile.TemporaryDirectory(prefix="dead-branch-") as td:
             tmp = Path(td) / cand_path.name
             tmp.write_bytes(obj)
