@@ -59,9 +59,12 @@ def _compiler_family(module: str, name: str) -> dict | None:
         rows = _ID.instructions(obj)
         first = [r for r in rows[:3]]
         if first and first[0].startswith("stwu") and any("mflr" in r for r in first[1:2]):
-            hint = ("retail's first word is `stwu` with `mflr` second - that is the 2.x frame "
-                    "head, so cross-check GC/2.6 (or another 2.x) even though the .comment says "
-                    "gc-1.x; no 1.x build can match word 0 of this unit")
+            hint = ("retail's first word is `stwu` with `mflr` second - the aligned frame "
+                    "head. Cross-check GC/2.6 (and another 2.x) even when the .comment says "
+                    "gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` "
+                    "first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also "
+                    "come out of the legacy family, so judge by the whole prologue and by what "
+                    "actually measures (lane167 #487)")
     except Exception:  # noqa: BLE001 - the hint is advisory
         hint = ""
     return {"family": out.get("family"), "try": out.get("candidates") or [],
@@ -363,8 +366,20 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         else:
             bodies_note_rank = ("ranked by (size_equal, folded_exact, seq_exact, positional "
                                 "pct) - the same tuple the candidate factory ranks by")
+        # An inline-asm body measures 100/100 and can never install: `unit_sections` refuses
+        # an asm block that is not allow-listed and land_manifest drops it. Ranking one as
+        # `best_measured` sent lanes to "improve" a transcription (lane165 #490). Such bodies
+        # are excluded from the list and reported separately by name.
+        asm_rejected = []
         for row in rows:
             if not reuse._defines_function(row.get("src") or "", own):
+                continue
+            if _is_asm_transcription(row.get("src") or "", module, name):
+                asm_rejected.append({"sha1": (row.get("sha1") or "")[:10],
+                                     "seq_exact": row.get("seq_exact"),
+                                     "folded_exact": row.get("folded_exact"),
+                                     "why": ("inline asm that is not on the allow-list: "
+                                             "measures 100% and cannot install")})
                 continue
             suffix = row.get("suffix") or ".c"
             path = target / f"{row['sha1'][:10]}{suffix}"
@@ -581,6 +596,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "next_action": nxt,
         "next_steps": steps[:5],
         "bodies": materialised,
+        **({"asm_transcription_bodies": asm_rejected,
+            "asm_transcription_note": ("these measured 100/100 but contain an inline-asm "
+                                       "block that is not on config/GF7E01/asm_allowed.json; "
+                                       "unit_sections refuses them and land_manifest drops "
+                                       "them - do NOT use one as a target")}
+           if asm_rejected else {}),
         # One unambiguous instruction, not a ranked list to interpret: the factory exists to
         # lift code so a lane does not re-derive it, so name the file to OPEN FIRST and what
         # it already measures.
@@ -672,6 +693,36 @@ def _latest_claims(findings, limit: int = 3) -> list:
             plain.append(f)
     ordered = sorted(newest.values(), key=lambda f: -(f.get("ts") or 0))
     return [*ordered, *plain][:limit]
+
+
+def _is_asm_transcription(text: str, module: str, name: str) -> bool:
+    """Does this body contain an inline-asm block `unit_sections` would refuse?
+
+    The allow-list lives in config/GF7E01/asm_allowed.json and is keyed by unit; a block that
+    is not listed there is not installable whatever the score says.
+    """
+    # Three spellings: `__asm`/`asm volatile`/`asm(`, and MWCC's top-level `asm void f(void)`
+    # function definition (which is what tools/w_s10y_asmblock.py writes, plus `nofralloc`).
+    if not text:
+        return False
+    import re as _re  # noqa: PLC0415
+    looks_asm = ("__asm" in text or "asm volatile" in text or "asm(" in text
+                 or "nofralloc" in text
+                 or _re.search(r"(?m)^\s*asm\s", text) is not None)
+    if not looks_asm:
+        return False
+    try:
+        import json as _json  # noqa: PLC0415
+        conf = _json.loads((ROOT / "config" / "GF7E01" / "asm_allowed.json").read_text())
+    except Exception:  # noqa: BLE001 - no allow-list means "assume refused"
+        conf = {}
+    unit = f"{module}:{name}"
+    if unit in conf or name in conf:
+        return False
+    listed = conf.get("units") or conf.get("allowed") or []
+    if isinstance(listed, list) and (unit in listed or name in listed):
+        return False
+    return True
 
 
 def _label_claim(f):
