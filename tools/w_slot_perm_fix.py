@@ -302,11 +302,54 @@ def main(argv: list[str]) -> int:
             edited[i] = (w & ~0xFFFF) | (fwd[disp] & 0xFFFF)
             moved += 1
 
-    # The register-folded multiset must now equal retail's: that is exactly the property
-    # reg_split requires, and proving it here names a structural miss instead of letting the
-    # chain fail with a less useful message.
+    # A whole copy block can MOVE in the schedule while the slots stay a bijection (retail's
+    # 8-word temp copy sits after a different call). The fixed-position derivation cannot name
+    # those accesses, so pair the leftover r1 accesses by opcode+width: each names one slot on
+    # each side, and uniqueness is required. The byte-equality gate still decides, so a bad
+    # pairing cannot install (defect #95).
     cm = collections.Counter(_wmask(w, i) for i, w in enumerate(edited))
     rm = collections.Counter(_wmask(w, i) for i, w in enumerate(rw))
+    if cm != rm:
+        rem_c, rem_r = cm - rm, rm - cm
+        # Pair by ACCESS CLASS (opcode, width) and in ascending displacement order: a moved
+        # block keeps its accesses in relative order, so [28,32,36] -> [12,16,20] for the
+        # loads and [12,16,20] -> [28,32,36] for the stores. Pairing each word on its own
+        # fails here because three loads are interchangeable (that is why the first attempt
+        # found nothing).
+        def _classes(words_, rem):
+            out: dict[tuple[int, object], list[int]] = {}
+            for i, w in enumerate(words_):
+                if _wmask(w, i) not in rem:
+                    continue
+                h = dform_access(w)
+                if h is not None:
+                    out.setdefault((w >> 26, h[0]), []).append(h[1])
+            return out
+
+        gc = _classes(edited, rem_c)
+        gr = _classes(rw, rem_r)
+        extra: dict[int, int] = {}
+        for key, cs in gc.items():
+            rs = gr.get(key)
+            if not cs or not rs or len(cs) != len(rs):
+                continue
+            if len(set(cs)) != len(cs) or len(set(rs)) != len(rs):
+                continue  # a repeated displacement is ambiguous; leave it to the gate
+            for a, b in zip(sorted(cs), sorted(rs)):
+                if a in fwd or b in extra.values():
+                    continue
+                extra[a] = b
+        if extra:
+            for i, w in enumerate(edited):
+                h = dform_access(w)
+                if h is not None and h[1] in extra:
+                    edited[i] = (w & ~0xFFFF) | (extra[h[1]] & 0xFFFF)
+                    moved += 1
+            for k, v in extra.items():
+                fwd.setdefault(k, v)
+            print(f"w_slot_perm_fix: paired {len(extra)} relocated access slot(s) "
+                  f"[{', '.join(f'{a}->{b}' for a, b in sorted(extra.items()))}]")
+            cm = collections.Counter(_wmask(w, i) for i, w in enumerate(edited))
     if cm != rm:
         first = next((i for i in range(len(edited)) if _wmask(edited[i], i) != _wmask(rw[i], i)),
                      0)
