@@ -1321,6 +1321,7 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
     DG.annotate([r for r in rows if not r["same"]], out["module"], out["unit"],
                 budget=diagnose, skip=())
     diffs_here = [r["off"] for r in rows if not r["same"]]
+    shifted_here = [r["off"] for r in rows if r["same"] and r["shifted"]]
     return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
             "aligned": True,
             "aligned_means": ("rows pair retail with its ALIGNED candidate word; "
@@ -1330,6 +1331,10 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
             "requested_offset": str(offset),
             "first_row_off": rows[0]["off"] if rows else "",
             "differences_in_window": diffs_here,
+            # A shifted row is NOT a difference; listing the two separately keeps the key
+            # usable for locating the residue (lane148 #398).
+            "shifted_rows": shifted_here,
+            "shifted_means": "these rows only moved (same word, different offset)",
             **({"window_note": "no differing word in this window; widen `window` or pass the "
                                "offset of a listed difference"}
                if not diffs_here else {}),
