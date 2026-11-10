@@ -27599,5 +27599,15 @@
  ],
  "fn_801DEF1C": [
   "-O4,p"
+ ],
+ "main:fn_801E9244": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_801E9244": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ]
 }
