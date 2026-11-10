@@ -45,6 +45,7 @@ from pathlib import Path
 
 SHT_NULL = 0
 SHT_SYMTAB = 2
+SHT_STRTAB = 3
 SHT_RELA = 4
 SHT_NOBITS = 8
 
@@ -103,7 +104,19 @@ class Elf:
         symtab = next((s for s in self.sections if s.type == SHT_SYMTAB), None)
         if symtab is None:
             return []
-        strtab = self.sections[symtab.link]
+        # `sh_link` is a SECTION INDEX. Using it blind raised a bare
+        # `IndexError: list index out of range` on an object objcopy had rewritten, which is
+        # indistinguishable from a bug in this tool (lane140 #370). Resolve the string table by
+        # index when it is valid, else by name, else refuse with a sentence.
+        link = symtab.link
+        if 0 <= link < len(self.sections) and self.sections[link].type == SHT_STRTAB:
+            strtab = self.sections[link]
+        else:
+            strtab = next((x for x in self.sections if x.name == ".strtab"), None) or \
+                next((x for x in self.sections if x.type == SHT_STRTAB), None)
+            if strtab is None:
+                raise ElfError(f"{self.path}: .symtab sh_link={link} does not name a string "
+                               f"table and no .strtab exists ({len(self.sections)} sections)")
         out = []
         for k in range(symtab.size // symtab.entsize):
             off = k * 16

@@ -230,8 +230,8 @@ def main(argv: list[str]) -> int:
               f"reproduces retail. First residual is word {first}: {cw[first]:08X} vs "
               f"{rw[first]:08X} - a locator, not the only site. A move longer than one word, "
               f"or a register difference at the first residual, is not a scheduling swap. "
-              f"For a longer move or an address-form reorder, try w_addr_form_fix with "
-              f"--allow-reorder.",
+              f"For a longer move try w_sched_move (one word re-inserted at retail's slot); "
+              f"for an address-form reorder try w_addr_form_fix --allow-reorder.",
               file=sys.stderr)
         return 1
     partial = "--partial" in argv
@@ -245,7 +245,8 @@ def main(argv: list[str]) -> int:
                   f"because a partial transposition cannot be proved safe; pass --partial to "
                   f"write what it reached and let a later fixer account for the rest. A "
                   f"remaining difference at another word means the ordering is not reachable "
-                  f"here - try reg_split or addr_form_pre --allow-reorder.", file=sys.stderr)
+                  f"by adjacent swaps here - try w_sched_move, reg_split or "
+                  f"addr_form_pre --allow-reorder.", file=sys.stderr)
             return 1
         # --partial: a lane chains a register fixer after this one, so the schedule work is
         # worth writing even when the colouring still differs (defect #117).
