@@ -4054,6 +4054,10 @@
      "lane": {
       "type": "string",
       "description": "Lane id (returns notices / renews the lease)."
+     },
+     "since_ts": {
+      "type": "number",
+      "description": "Epoch seconds. Returns `factory_lifted_since`: only the bodies the candidate factory lifted at or after this time, so a lane can re-pull mid-run and take the newest body instead of re-deriving it."
      }
     },
     "required": [

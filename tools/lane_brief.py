@@ -358,6 +358,19 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "next_action": nxt,
         "next_steps": steps[:5],
         "bodies": materialised,
+        # One unambiguous instruction, not a ranked list to interpret: the factory exists to
+        # lift code so a lane does not re-derive it, so name the file to OPEN FIRST and what
+        # it already measures.
+        **({"start_from": {
+            "src": materialised[0].get("src"),
+            "factory_wave": materialised[0].get("factory_wave"),
+            "folded_exact": materialised[0].get("folded_exact"),
+            "seq_exact": materialised[0].get("seq_exact"),
+            "size_equal": materialised[0].get("size_equal"),
+            "rule": ("edit THIS body. Author new source only if the factory's best is "
+                     "genuinely insufficient, and then say why in your finding "
+                     "(rederived_reason)"),
+        }} if materialised and materialised[0].get("src") else {}),
         **({"factory_lifted_since": factory_new,
             "factory_lifted_since_note": (
                 f"{len(factory_new)} body/bodies were lifted by the factory at or after "
