@@ -451,6 +451,23 @@ def _honor_lock_holder(owner: int, path: Path) -> bool:
         return False
     if any(k in own_cmd for k in ("integrate.py", "link_screen", "land_manifest.py",
                                   "mcp/server.py", "unit_sections.py")):
+        # A live holder is honoured, but a holder that is ALIVE AND IDLE is not a build: a
+        # `jobmain.py unit_sections` job sat asleep with this lock for 25 minutes and no
+        # link_screen/ninja child, refusing every lane's proof (lane107 #243). If it has no
+        # children and the lock is older than five minutes, treat it as abandoned.
+        try:
+            age = _time.time() - path.stat().st_mtime
+        except OSError:
+            age = 0.0
+        if age > 300.0:
+            try:
+                kids = Path(f"/proc/{owner}/task/{owner}/children").read_text().split()
+            except OSError:
+                kids = []
+            if not kids:
+                print(f"link_screen: reclaiming {path.name} from idle pid {owner} "
+                      f"(held {age:.0f}s, no build children)", flush=True)
+                return False
         return True
     try:
         age = _time.time() - path.stat().st_mtime

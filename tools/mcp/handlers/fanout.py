@@ -585,6 +585,10 @@ def insn_diff_tool(unit: str, source: str | None = None, text: str | None = None
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     module, name, full = _resolve(unit)
     comp, fl = _recipe(module, name, compiler, flags if flags is not None else None)
+    # `src` was accepted by the schema's siblings and silently ignored here: a lane passed the
+    # file it had just measured and got the STORED body's numbers instead (lane107 #242 - 243
+    # words reported where probe_body measured 252 for the same file).
+    source = source or src
     src = source
     if src is None:
         base = _base_text(None, text) or _candidate_text(full)
@@ -602,7 +606,7 @@ def insn_diff_tool(unit: str, source: str | None = None, text: str | None = None
 
 def mnemonic_diff_tool(unit: str, source: str | None = None, text: str | None = None,
                        compiler: str | None = None, flags: list[str] | None = None,
-                       post: str = "") -> dict:
+                       post: str = "", src: str | None = None) -> dict:
     """Opcode-sequence diff (register choice ignored): what the body DOES differently."""
     import mnemonic_diff  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415

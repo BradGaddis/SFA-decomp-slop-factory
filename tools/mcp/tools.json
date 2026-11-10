@@ -2510,6 +2510,13 @@
      "owner": {
       "type": "string",
       "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
+     },
+     "chain": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Alias of fixes: the fixer list. A bare name or list; 'all' = canonical."
      }
     },
     "required": [
@@ -5429,6 +5436,10 @@
      },
      "post": {
       "type": "string"
+     },
+     "src": {
+      "type": "string",
+      "description": "Path to the candidate body (alias of source)."
      }
     },
     "required": [

@@ -1109,6 +1109,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                compiler: str | None = None,
                flags: list[str] | None = None, verify_image: bool = False,
                order: str = "canonical", renames: dict[str, str] | None = None,
+               chain: list[str] | str | None = None,
                diagnose: int = 0, lane: str | None = None,
                source: str | None = None, compact: bool = False,
                fields: list[str] | None = None, owner: str | None = None) -> dict:
@@ -1127,6 +1128,11 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     if verify_image:
         from handlers import buildgate as _BG  # noqa: PLC0415
         _BG.refuse("post_chain verify_image", owner, lane)
+    if chain is not None and fixes is None:
+        # `chain` was silently swallowed: it is not a parameter, so a caller who passed
+        # chain=["reg_split"] got the WHOLE canonical chain and a false 100% (lane107 #241,
+        # same class as #224's `steps`). Accept it as the fixes list.
+        fixes = [chain] if isinstance(chain, str) else list(chain)
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
