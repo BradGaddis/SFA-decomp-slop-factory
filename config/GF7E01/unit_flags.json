@@ -29407,5 +29407,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801B4CD8": [
+  "-O4,p"
+ ],
+ "fn_801B4CD8": [
+  "-O4,p"
  ]
 }
