@@ -973,6 +973,9 @@
   "-opt",
   "nocse"
  ],
+ "auto_03_80032210_text": [
+  "-O4,p"
+ ],
  "auto_03_8003A23C_text": [
   "-O4,p"
  ],
@@ -9363,6 +9366,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_4_2C7C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
+ ],
  "fn_6_124E0": [
   "-O4,p",
   "-sdata",
@@ -13538,6 +13550,15 @@
   "-sdata2",
   "0",
   "-O4,p"
+ ],
+ "m0:fn_4_2C7C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
  ],
  "m0:fn_4_2EC0": [
   "-O4,p"
@@ -21095,6 +21116,9 @@
   "-opt",
   "nocse"
  ],
+ "main:auto_03_80032210_text": [
+  "-O4,p"
+ ],
  "main:auto_03_8003D1D4_text": [
   "-O4,p"
  ],
@@ -28051,29 +28075,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_03_80032210_text": [
-  "-O4,p"
- ],
- "auto_03_80032210_text": [
-  "-O4,p"
- ],
- "m0:fn_4_2C7C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse"
- ],
- "fn_4_2C7C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse"
  ]
 }
