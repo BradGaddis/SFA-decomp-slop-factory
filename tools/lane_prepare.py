@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Give a lane its starting bodies BEFORE it starts: run the factory on its units first.
+
+The candidate factory exists to lift code so lanes do not derive it. A lane that begins on a
+cold unit spends its first hour re-doing work the factory can do in two minutes, so the
+orchestrator prepares the ground first:
+
+    python3 tools/lane_prepare.py --units main:a,main:b,m8:c --workers 4
+
+Runs `candidate_factory --units ... --include-claimed` (compiles only - it never lands and
+never touches the build tree), then prints, per unit, the factory's best body with its wave and
+tuple, i.e. exactly what `lane_brief` would hand the lane as `start_from`. The dispatch prompt
+then names those files, so the lane's first edit is on lifted code.
+
+Exit status is 0 when every requested unit has at least one body; 2 otherwise (the prompt can
+still be sent, but the missing units will start cold and that is worth knowing).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+
+def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
+            jobs: int = 1) -> dict:
+    wave = f"lane_prep_{time.strftime('%H%M%S')}"
+    log = ROOT / "scratch" / "tmp" / f"{wave}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, str(ROOT / "tools" / "candidate_factory.py"),
+           "--wave", wave, "--units", ",".join(units), "--include-claimed",
+           "--limit", str(len(units)), "--workers", str(workers),
+           "--budget-seconds", str(budget_seconds), "--jobs", str(jobs)]
+    started = time.time()
+    with open(log, "w", encoding="utf-8") as sink:
+        rc = subprocess.run(cmd, cwd=str(ROOT), stdout=sink,
+                            stderr=subprocess.STDOUT).returncode
+    # Ask the same tool the lane will ask, so the answer cannot disagree with the brief.
+    import lane_brief  # noqa: PLC0415
+    out = {"wave": wave, "rc": rc, "seconds": round(time.time() - started, 1),
+           "log": str(log.relative_to(ROOT)), "units": {}}
+    for unit in units:
+        try:
+            brief = lane_brief.brief(unit, bodies=1)
+            out["units"][unit] = brief.get("start_from") or {
+                "src": None, "rule": brief.get("bodies_rank") or "no body produced"}
+        except Exception as exc:  # noqa: BLE001 - a missing body is data, not a crash
+            out["units"][unit] = {"src": None, "error": f"{type(exc).__name__}: {exc}"[:200]}
+    out["ready"] = all((v or {}).get("src") for v in out["units"].values())
+    return out
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--units", required=True, help="comma-separated module:name list")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--budget-seconds", type=float, default=30.0)
+    ap.add_argument("--jobs", type=int, default=1)
+    a = ap.parse_args(argv)
+    units = [u.strip() for u in a.units.split(",") if u.strip()]
+    if not units:
+        raise SystemExit("--units is empty")
+    out = prepare(units, a.workers, a.budget_seconds, a.jobs)
+    print(json.dumps(out, indent=1, default=str))
+    return 0 if out["ready"] else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
