@@ -22164,6 +22164,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8011BF34_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nopropagation"
+ ],
  "main:auto_fn_8011CFF4_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -27888,12 +27895,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_8011BF34_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on",
-  "-opt",
-  "nopropagation"
  ]
 }
