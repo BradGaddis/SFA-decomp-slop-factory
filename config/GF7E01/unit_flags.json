@@ -6653,6 +6653,9 @@
   "on"
  ],
  "auto_fn_800D8DF0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28601,5 +28604,12 @@
   "off",
   "-func_align",
   "8"
+ ],
+ "main:auto_fn_800D8DF0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
