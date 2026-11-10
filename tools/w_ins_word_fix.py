@@ -322,11 +322,27 @@ def use_def(word: int) -> tuple[set[int], set[int]] | None:
         if ((word >> 1) & 0x3FF) in (339, 467):   # mfspr/mtspr
             return ({rd} if ((word >> 1) & 0x3FF) == 467 else set()), \
                    ({rd} if ((word >> 1) & 0x3FF) == 339 else set())
-        if ((word >> 1) & 0x3FF) == 444:     # mr rD,rS
-            return {rb}, {rd}
+        if ((word >> 1) & 0x3FF) == 444:
+            # or rA,rS,rB / mr rA,rS: the DESTINATION is the rA field (bits 16..20), the
+            # sources are rS (bits 21..25) and rB (bits 11..15). Reading the rD field as the
+            # destination made `mr r3,r4` report "defines r4, uses r4" - a liveness inversion
+            # that a constant-deletion proof must never have.
+            return {rd, rb} - {0}, {ra}
         if ((word >> 1) & 0x3FF) == 266:     # add
             return {ra, rb}, {rd}
-        return None
+        xo = (word >> 1) & 0x3FF
+        if xo in (0, 32):                    # cmp/cmpl (and cmpw/cmplw): CR only
+            return {ra, rb}, set()
+        if xo == 19:                         # mfcr rD
+            return set(), {rd}
+        if xo == 144:                        # mtcrf: reads rS (in the rD field)
+            return {rd}, set()
+        # Every other X-form GPR arithmetic/logical/shift op (extsb/extsh/extsw/neg/
+        # and/or/xor/nand/slw/srw/sraw/srawi/mullw/divw/...) is rD = f(rA, rB).
+        # Returning None for these aborted the whole constant-deletion scan: `extsb. r0,r0`
+        # (0x7C000775) made w_del_dup_const_fix report "cannot analyse word 0x1C0" and never
+        # test a valid one-word `li` deletion (lane114 defect 272).
+        return {ra, rb} - {0}, {rd}
     return None
 
 
