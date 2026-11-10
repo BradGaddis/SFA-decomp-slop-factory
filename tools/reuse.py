@@ -462,13 +462,19 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
         # lane's newest row is the same body measured WITHOUT its chain. Comparing those two
         # numbers called every closed unit stale ("the indexed body no longer reproduces that
         # score", lane127 #309). Only a row with the same post chain can contradict the index.
-        newest = con.execute("SELECT seq_exact, ts, post, flags, compiler FROM body_measure "
-                             "WHERE unit=? ORDER BY ts DESC LIMIT 1", (key,)).fetchone()
+        newest = con.execute("SELECT seq_exact, ts, post, flags, compiler, sha1 "
+                             "FROM body_measure WHERE unit=? ORDER BY ts DESC LIMIT 1",
+                             (key,)).fetchone()
+        best_sha = bodies[0].get("sha1") if bodies else None
         stale = False
         stale_reason = ""
         if (newest and base.get("best_ts")
                 and newest["ts"] > base["best_ts"] + 60
                 and (newest["post"] or "") == (base.get("post") or "")
+                # and the SAME BODY: a newer measurement of a different body/recipe cannot
+                # contradict the indexed best, yet it marked a reproducing 100% body stale
+                # (lane130 #320).
+                and (not best_sha or newest["sha1"] == best_sha)
                 and (newest["seq_exact"] if newest["seq_exact"] is not None else -1)
                 < (base.get("seq_exact") if base.get("seq_exact") is not None else -1) - 10):
             stale = True

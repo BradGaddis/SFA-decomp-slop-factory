@@ -38,6 +38,24 @@ def _conf_for(module: str, name: str) -> tuple[str, list, str]:
         return "", [], ""
 
 
+def _unindexed_bodies(name: str, cap: int = 8) -> list[str]:
+    """Wave-dir bodies for this unit that the candidate index does not hold.
+
+    `lane_brief` pointed a lane at an 87.94 body while a verified 100% body for the same unit
+    sat un-landed in another wave's work dir and was found only by hand (lane130 #319).
+    """
+    out = []
+    try:
+        for pat in ("*.c", "*.cp", "*.cpp"):
+            for p in ROOT.glob(f"scratch/work/*/{name}*{pat}"):
+                if p.is_file():
+                    out.append((p.stat().st_mtime, str(p.relative_to(ROOT))))
+    except OSError:
+        return []
+    out.sort(reverse=True)
+    return [path for _ts, path in out[:cap]]
+
+
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
           lane: str | None = None, since_ts: float | None = None) -> dict:
     import reuse  # noqa: PLC0415
@@ -424,6 +442,11 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                      "genuinely insufficient, and then say why in your finding "
                      "(rederived_reason)"),
         }} if materialised and materialised[0].get("src") else {}),
+        **({"on_disk_bodies": _unindexed_bodies(name),
+            "on_disk_bodies_note": ("bodies for this unit found in old wave work dirs that "
+                                    "the candidate index does not hold; a previous lane may "
+                                    "already have verified one - measure before re-deriving")}
+           if _unindexed_bodies(name) else {}),
         **({"factory_lifted_since": factory_new,
             "factory_lifted_since_note": (
                 f"{len(factory_new)} body/bodies were lifted by the factory at or after "
