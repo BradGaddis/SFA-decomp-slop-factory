@@ -137,8 +137,25 @@ def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
     # word is provably not the missing one.
     matched_r = set(r2c)
     matched_c = set(r2c.values())
-    retail_slots = [j for j, w in enumerate(rm) if w in surplus_r and j not in matched_r]
-    cand_slots = [i for i, w in enumerate(cm) if w in surplus_c and i not in matched_c]
+    # surplus_r/surplus_c are per-key COUNTS, and several words can share one masked key
+    # (`li r3,0`, `mr r3,rX` and `addi r3,r3,1` all fold to 0x38000000). Taking every matching
+    # slot made the list longer than the real deficit and the fixer refused with "5 retail-only
+    # word(s) but the size delta is 4" although one slot was a duplicate the alignment merely
+    # mis-placed (lane139 #359). Consume slots in program order, at most surplus[key] of each.
+    retail_slots: list[int] = []
+    _left_r = collections.Counter(surplus_r)
+    for j, w in enumerate(rm):
+        if j in matched_r or _left_r.get(w, 0) <= 0:
+            continue
+        _left_r[w] -= 1
+        retail_slots.append(j)
+    cand_slots: list[int] = []
+    _left_c = collections.Counter(surplus_c)
+    for i, w in enumerate(cm):
+        if i in matched_c or _left_c.get(w, 0) <= 0:
+            continue
+        _left_c[w] -= 1
+        cand_slots.append(i)
     if n_extra == 0:
         if len(retail_slots) != delta:
             return None, None, (f"{len(retail_slots)} retail-only word(s) but the size delta is "
