@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Compile ONE body and print its .text disassembly next to retail's.
+
+Exists because every lane iterates the same loop: edit a body, compile it, read the
+instruction stream, compare a word.  The MCP tools each compile once and return a
+*score*; none of them returns the candidate's own disassembly, so the actual words the
+compiler emitted have to be guessed from a diff.  This tool closes that loop in one
+command and reuses tools/match.build (the same mwcc + wibo path the scorers use), so a
+stream it prints is the stream a scorer measured.
+
+    python3 tools/cc_show.py scratch/work/w_lane136/x.c --unit main:fn_80173C4C
+    python3 tools/cc_show.py x.c --unit main:fn_80173C4C --compiler GC/2.6 --flags -O4,p \
+        --range 0x60:0x90          # only that window
+    python3 tools/cc_show.py x.c --unit main:fn_80173C4C --side-by-side
+
+Exit codes: 0 printed, 2 compile failed (mwcc log on stderr), 3 unit unknown.
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import match as M  # noqa: E402
+from buildflags import normalize  # noqa: E402
+
+
+def _registered(module: str, name: str) -> dict:
+    """The unit's registered recipe from config/GF7E01, if it has one."""
+    import json
+    cfg = ROOT / "config" / "GF7E01"
+    out: dict = {}
+    for fname, key in (("unit_mw.json", "compiler"), ("unit_flags.json", "flags")):
+        f = cfg / fname
+        if not f.is_file():
+            continue
+        try:
+            data = json.loads(f.read_text())
+        except ValueError:
+            continue
+        for table in (data, data.get("units", {}) if isinstance(data, dict) else {}):
+            if not isinstance(table, dict):
+                continue
+            row = table.get(name) or table.get(f"{module}:{name}")
+            if row is None:
+                continue
+            out[key] = row if key == "compiler" else row
+            break
+    return out
+
+
+def unit_compiler(unit: str):
+    """(compiler, flags) the scorers would use for this unit."""
+    module, _, name = unit.partition(":")
+    if not name:
+        module, name = "main", unit
+    reg = _registered(module, name)
+    compiler = reg.get("compiler") or "GC/2.6"
+    if not isinstance(compiler, str):
+        compiler = "GC/2.6"
+    flags = normalize(reg.get("flags")) or ["-O4,p"]
+    return compiler, flags
+
+
+def disasm(obj: Path) -> list[str]:
+    """objdump -d the .text of one object; [] when it is empty."""
+    out = subprocess.run(
+        [str(M.BIN / "powerpc-eabi-objdump"), "-d", "-j", ".text",
+         "-EB", "--adjust-vma=0", str(obj)],
+        capture_output=True, text=True).stdout
+    lines = []
+    for line in out.splitlines():
+        if not line.strip() or line.endswith(":") and "file format" in line:
+            continue
+        if line.lstrip().startswith("...") or "Disassembly of section" in line:
+            continue
+        lines.append(line.rstrip())
+    return lines
+
+
+def words(obj: Path) -> bytes:
+    return M.section_bytes(obj).get(".text", b"")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src", type=Path)
+    ap.add_argument("--unit", required=True)
+    ap.add_argument("--compiler")
+    ap.add_argument("--flags", action="append")
+    ap.add_argument("--range", help="byte window start:end (hex or decimal)")
+    ap.add_argument("--side-by-side", action="store_true",
+                    help="also print retail's stream for the same window")
+    ap.add_argument("--retail", action="store_true",
+                    help="print retail only (no compile)")
+    ap.add_argument("--keep-object", action="store_true")
+    args = ap.parse_args(argv)
+
+    module, _, name = args.unit.partition(":")
+    if not name:
+        module, name = "main", args.unit
+    paths = M.unit_paths(module, name)
+    retail = paths["retail"]
+
+    if args.range:
+        lo, _, hi = args.range.partition(":")
+        lo_i, hi_i = int(lo, 0), int(hi, 0) if hi else None
+    else:
+        lo_i, hi_i = 0, None
+
+    retail_words = words(retail)
+
+    def window(stream, lo, hi):
+        out = []
+        for line in stream:
+            head = line.strip().split("\t")[0].strip().rstrip(":")
+            try:
+                off = int(head, 16)
+            except ValueError:
+                continue
+            if off < lo or (hi is not None and off >= hi):
+                continue
+            out.append(line)
+        return out
+
+    if args.retail:
+        for line in window(disasm(retail), lo_i, hi_i):
+            print(line)
+        return 0
+
+    compiler, flags = unit_compiler(args.unit)
+    if args.compiler:
+        compiler = args.compiler
+    if args.flags:
+        flags = normalize(args.flags)
+    print(f"# {args.unit}  compiler={compiler}  flags={' '.join(flags)}", file=sys.stderr)
+
+    tmpdir = Path(tempfile.mkdtemp(prefix="ccshow-", dir=ROOT / "scratch" / "tmp"))
+    obj = tmpdir / (args.src.stem + ".o")
+    ok, log = M.build(args.src, obj, compiler, flags)
+    if not ok:
+        print(log, file=sys.stderr)
+        return 2
+    cand_words = words(obj)
+    print(f"# candidate {len(cand_words)} B  retail {len(retail_words)} B  "
+          f"delta {(len(cand_words) - len(retail_words)) // 4:+d} words", file=sys.stderr)
+
+    cstream = window(disasm(obj), lo_i, hi_i)
+    if not args.side_by_side:
+        for line in cstream:
+            print(line)
+    else:
+        rstream = window(disasm(retail), lo_i, hi_i)
+        rmap = {}
+        for line in rstream:
+            head = line.strip().split("\t")[0].strip().rstrip(":")
+            try:
+                rmap[int(head, 16)] = line
+            except ValueError:
+                pass
+        for line in cstream:
+            head = line.strip().split("\t")[0].strip().rstrip(":")
+            try:
+                off = int(head, 16)
+            except ValueError:
+                continue
+            r = rmap.pop(off, None)
+            print(f"{line:<52} | {r.strip() if r else ''}")
+        for off in sorted(rmap):
+            print(f"{'':<52} | {rmap[off].strip()}")
+
+    if args.keep_object:
+        print(f"# object {obj}", file=sys.stderr)
+    else:
+        for p in tmpdir.glob("*"):
+            p.unlink()
+        tmpdir.rmdir()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

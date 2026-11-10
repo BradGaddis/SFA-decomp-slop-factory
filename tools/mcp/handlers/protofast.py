@@ -719,6 +719,9 @@ _FIXER_NOTES = {
                         "consumers (word-count neutral; immediates are not registers, so no "
                         "reg_split bijection can close it)",
     "del_word": "delete ONE redundant word when text+relocs then equal retail",
+    "del_word_reorder": ("delete one redundant word AND adopt retail's reordered block in one "
+                         "gated plan; breaks the del_word/sched_swap/reg_split size+multiset "
+                         "deadlock"),
     "del_dup_const": "delete redundant `li`/`lis` constant loads whose constant is still "
                      "live in another register, gated on the rest of the chain reproducing "
                      "retail",
@@ -1071,6 +1074,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     # folded consumers and adopts retail's frame in one gated plan.
     "base_split": ("w_base_split_fix.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
+    # lane136 built this to break the size+multiset deadlock between del_word, sched_swap and
+    # reg_split: delete one redundant word AND adopt retail's reordered block in one gated plan
+    # (defect #351). It runs where del_word does, before reg_split.
+    "del_word_reorder": ("w_del_word_reorder_fix.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
     "fuse_split": ("w_fuse_split_fix.py", "cr"),
@@ -1098,7 +1105,8 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "mr_addi", "cmp_zero", "branch_canon", "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
-                   "zero_copy", "del_word", "del_dup_const", "ins_word", "insdel_word",
+                   "zero_copy", "del_word", "del_word_reorder", "del_dup_const",
+                   "ins_word", "insdel_word",
                    "gap_trim",
                    "dup_const_split",
                    "addr_unfold",
