@@ -165,8 +165,61 @@ def main(argv):
             continue
         sites.append(k)
     if len(sites) != 1:
-        print(f"w_frame_grow: expected one stfd/lwz staging pair, found {len(sites)}")
-        return 1
+        # NO fctiwz staging slot: the frame grows for saved registers or a plain temp. Two
+        # layouts are possible - every r1 access moves up by the delta (a pre-1.3 prologue
+        # keeps its saved registers at the top) or only the non-negative ones do. Try both and
+        # accept only a body whose masked word multiset IS retail's (lane66 #115).
+        from collections import Counter  # noqa: PLC0415
+        delta = retail_frame - cand_frame
+        chosen = None
+        if delta > 0:
+            def _patched(mode: str):
+                e = list(cwords)
+                e[pro_c] = (e[pro_c] & 0xFFFF0000) | ((0x10000 - retail_frame) & 0xFFFF)
+                e[tail_c] = (e[tail_c] & 0xFFFF0000) | retail_frame
+                for k, w in enumerate(e):
+                    if k in (pro_c, tail_c):
+                        continue
+                    if ((w >> 16) & 31) != 1:
+                        continue
+                    op = w >> 26
+                    if not (32 <= op <= 47 or op in (14, 15)):
+                        continue
+                    d = w & 0xFFFF
+                    sd = d - 0x10000 if d & 0x8000 else d
+                    if mode == "nonneg" and sd < 0:
+                        continue
+                    e[k] = (w & 0xFFFF0000) | ((sd + delta) & 0xFFFF)
+                return e
+            for mode in ("all", "nonneg"):
+                e = _patched(mode)
+                if Counter(x & ~mask_of(x) for x in e) == \
+                        Counter(x & ~mask_of(x) for x in rwords):
+                    chosen = e
+                    break
+        if chosen is None:
+            early = [k for k in range(pro_c)
+                     if ((cwords[k] >> 16) & 31) == 1
+                     and (cwords[k] >> 26) in tuple(range(32, 48)) + (14, 15)]
+            print(f"w_frame_grow: expected one stfd/lwz staging pair, found {len(sites)}, and "
+                  f"a uniform +{delta:#x} move of the r1 accesses does not reproduce retail's "
+                  f"word multiset either"
+                  + ("; this body saves through r1 BEFORE its stwu (retail moves the stwu to "
+                     "the top and addresses everything absolutely), so a frame-relative shift "
+                     "cannot express it - run sched_swap first, then frame_grow"
+                     if early else ""))
+            return 1
+        off = cs["offset"]
+        for k, w in enumerate(chosen):
+            struct.pack_into(">I", cand.raw, off + 4 * k, w)
+        if dry:
+            print(f"w_frame_grow: would grow the frame 0x{cand_frame:x} -> "
+                  f"0x{retail_frame:x} and move every r1 access by +{delta:#x} (dry run)")
+            return 0
+        cand_p.write_bytes(bytes(cand.raw))
+        print(f"w_frame_grow: {cand_p.name}: frame 0x{cand_frame:x} -> 0x{retail_frame:x}, "
+              f"r1 accesses +{delta:#x} (no fctiwz staging slot)")
+        return 0
     st = sites[0]
 
     # --- everything else must be retail's instruction multiset modulo regs --
