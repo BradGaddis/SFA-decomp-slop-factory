@@ -29282,5 +29282,19 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m9:fn_12_1B3AC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_12_1B3AC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
