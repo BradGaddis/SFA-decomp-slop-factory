@@ -66,14 +66,26 @@ MW_VERSIONS = ["GC/2.6", "GC/1.3.2", "GC/1.2.5n", "GC/2.0", "GC/1.3"]
 # mwcc's real -opt grammar. It answers "Unknown option" and *exits 0* for anything else, so an
 # invalid flag silently measures the default: a wave that believed it had tested -opt nofold /
 # -opt noaddr / -opt nocopyprop was measuring the default three times. Validate instead of guessing.
+# mwcc's own grammar, transcribed from the list the compiler prints when it is handed an
+# unknown `-opt` word:
+#   expected one of off|none, on, all|full, [no]space, [no]speed, l[evel],
+#   [no]cse|[no]commonsubs, [no]deadcode, [no]deadstore, [no]lifetimes,
+#   [no]loop[invariants], [no]prop[agation], [no]strength, [no]dead, [no]peep[hole],
+#   [no]schedule, display|dump
+# The hand-written list rejected the compiler's OWN abbreviations (`-opt none`, `full`,
+# `prop`, `peep`, `noprop`) while claiming the compiler would ignore them (defect #453).
 OPT_SUBOPTIONS = {
-    "off", "on", "all", "space", "speed", "display",
-    "level", "cse", "nocse", "commonsubs", "nocommonsubs",
+    "off", "none", "on", "all", "full", "space", "nospace", "speed", "nospeed", "display",
+    "dump",
+    "l", "level",
+    "cse", "nocse", "commonsubs", "nocommonsubs",
     "deadcode", "nodeadcode", "deadstore", "nodeadstore",
     "lifetimes", "nolifetimes", "loop", "noloop",
     "loopinvariants", "noloopinvariants",
-    "propagation", "nopropagation", "strength", "nostrength",
-    "dead", "nodead", "peephole", "nopeephole", "schedule", "noschedule",
+    "prop", "noprop", "propagation", "nopropagation",
+    "strength", "nostrength",
+    "dead", "nodead", "peep", "nopeep", "peephole", "nopeephole",
+    "schedule", "noschedule",
 }
 
 
@@ -103,7 +115,7 @@ def check_flags(extra: list[str]) -> list[str]:
                         f"-opt {extra[i + 1]}: {sub!r} is not a Metrowerks option "
                         f"(the compiler prints 'Unknown option' and exits 0)"
                         + (f"; did you mean {', '.join(near[:4])}?" if near else ""))
-                elif sub == "level" and val and val not in OPT_LEVELS:
+                elif sub in ("level", "l") and val and val not in OPT_LEVELS:
                     problems.append(f"-opt {extra[i + 1]}: level must be 0-4, not {val!r}")
     if problems:
         raise ValueError("; ".join(problems))
