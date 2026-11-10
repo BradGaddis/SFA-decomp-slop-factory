@@ -352,12 +352,27 @@ def main(argv: list[str]) -> int:
     raw = bytearray(obj_bytes)
     shift_word_offsets(raw, inserted)
     obj_bytes = bytes(raw)
+    # The word budget is "words missing overall". When every one of those words is a folded
+    # branch this fixer explains (len(plan) == delta), the SPLIT is proved: the inverted
+    # branch is retail's and the inserted `b` targets the folded target under the insertion
+    # map. Refusing because a LATER fixer (reg_split) still does not close made the only
+    # fixer that owns the residual unreachable, and the chain then fell through to
+    # dead_branch_insert, which produced a semantically dead pair no later fixer can undo
+    # (lane159 #428). Its own contract is checkable, so write it and say what is owed.
+    budget_ok = len(plan) == delta
+    chain_why = ""
     if not no_chain:
         ok, why = run_chain(obj_bytes, retail_path, cand_path, then)
         if not ok:
-            print(f"w_branch_split_fix: the chain does not reproduce retail: {why}",
-                  file=sys.stderr)
-            return 1
+            chain_why = why
+            if not budget_ok:
+                print(f"w_branch_split_fix: the chain does not reproduce retail: {why}",
+                      file=sys.stderr)
+                return 1
+            print(f"w_branch_split_fix: the chain does not close yet ({why}), but the split "
+                  f"budget is fully explained ({len(plan)} of {delta} missing word(s)) and "
+                  f"every inserted b is retail's under the insertion map - writing the "
+                  f"split; a later fixer owes the rest", file=sys.stderr)
     plan_s = ", ".join(f"0x{i * 4:X} {bc_desc(cw[i])} -> {bc_desc(rw[j])} + b"
                        for i, j, _t in plan)
     if dry:
@@ -377,15 +392,17 @@ def main(argv: list[str]) -> int:
         else:
             print("w_branch_split_fix: post-write section size is wrong", file=sys.stderr)
             return 1
-    if not no_chain:
+    if not no_chain and not chain_why:
         ok, why = run_chain(cand_path.read_bytes(), retail_path, cand_path, then)
         if not ok:
             print(f"w_branch_split_fix: post-write verification failed: {why}",
                   file=sys.stderr)
             return 1
     print(f"w_branch_split_fix: split {len(plan)} folded branch(es); .text "
-          f"{ct['size']} -> {rt['size']} (gate verified with --then; only the split is "
-          f"written - re-run the --then fixers to apply them)")
+          f"{ct['size']} -> {rt['size']} ("
+          + ("the --then chain does not close yet; only the split is written"
+             if chain_why else "gate verified with --then")
+          + "; only the split is written - re-run the --then fixers to apply them)")
     return 0
 
 
