@@ -444,3 +444,73 @@ def tool_value(window_days: float = 30.0, limit: int = 30) -> dict:
         "next": ("fund tools with lift_per_100 above 0 at a call cost the factory can pay; "
                  "retire a tool with 0 lift over many measurements"),
     }
+
+def best_tuple(unit: str, con=None) -> list | None:
+    """The best (size_equal, multiset_equal, seq_exact, folded_exact) recorded for a unit.
+
+    Reads both ledgers because they are written at different moments: candidate rows are
+    written by cand_store at measurement time, body_measure is buffered per process.
+    """
+    if not unit:
+        return None
+    own = con is None
+    if own:
+        con = _connect()
+    best = None
+    try:
+        for table in ("candidate", "body_measure"):
+            row = con.execute(
+                "SELECT size_equal, multiset_equal, seq_exact, folded_exact FROM "
+                + table + " WHERE unit=? ORDER BY size_equal DESC, multiset_equal DESC, "
+                "seq_exact DESC, folded_exact DESC LIMIT 1", (unit,)).fetchone()
+            if row is None:
+                continue
+            tup = (row[0] or 0, row[1] or 0, round(row[2] or 0.0, 4),
+                   round(row[3] or 0.0, 4))
+            if best is None or tup > best:
+                best = tup
+    finally:
+        if own:
+            con.close()
+    return list(best) if best else None
+
+
+def auto_outcome(unit: str, objective: list | None, measured_by: str,
+                 previous: list | None = None, closed: bool = False,
+                 path: str | None = None) -> dict | None:
+    """Close the newest OPEN suggestion for a unit when a measurement moves its tuple.
+
+    The suggesting tool never grades itself: this runs on the measurement path only, and it
+    refuses to write when the unit has no open suggestion or no prior tuple to compare.
+    `previous` is the incumbent captured BEFORE this measurement (a buffered memo row could
+    otherwise be the comparison and hide the delta).
+    """
+    import json  # noqa: PLC0415
+    if not unit or not isinstance(objective, (list, tuple)) or len(objective) != 4:
+        return None
+    con = _connect()
+    try:
+        if previous is None:
+            previous = best_tuple(unit, con)
+        if not previous or len(previous) != 4:
+            return None
+        row = con.execute(
+            "SELECT s.id, s.tool, s.action FROM tool_suggestion s "
+            "WHERE s.unit=? AND NOT EXISTS ("
+            "  SELECT 1 FROM tool_outcome o WHERE o.suggestion_id=s.id) "
+            "ORDER BY s.ts DESC LIMIT 1", (unit,)).fetchone()
+        if row is None:
+            return None
+        delta = [round(float(a or 0) - float(b or 0), 4)
+                 for a, b in zip(objective, previous)]
+        improved = next((d > 0 for d in delta if d), False)
+        con.execute(
+            "INSERT INTO tool_outcome(suggestion_id, ts, measured_by, unit, objective, "
+            "delta, improved, closed, path) VALUES (?,?,?,?,?,?,?,?,?)",
+            (row["id"], time.time(), measured_by, unit, json.dumps(list(objective)),
+             json.dumps(delta), 1 if improved else 0, 1 if closed else 0, path))
+        con.commit()
+        return {"suggestion_id": row["id"], "tool": row["tool"],
+                "action": row["action"], "improved": bool(improved), "delta": delta}
+    finally:
+        con.close()

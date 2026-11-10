@@ -636,6 +636,26 @@ def _memo_measure(out: dict, text: str, full: str, post: str) -> None:
         pass
 
 
+def _auto_outcome(out: dict, obj, previous) -> None:
+    """Let the ORACLE close the unit's newest open suggestion if this measurement improved.
+
+    Any suggesting tool (search_plan, the diff tools, insn_glob, shape_fanout) benefits: the
+    measurement path decides, never the suggester. No previous tuple or no open suggestion
+    means no row - an outcome that cannot be attributed is worse than none.
+    """
+    try:
+        from handlers.efficacy import auto_outcome  # noqa: PLC0415
+        auto_outcome(
+            f"{out['module']}:{out['unit']}",
+            [1 if out.get("size_equal") else 0,
+             1 if out.get("multiset_equal") else 0,
+             out.get("seq_exact") or 0.0, out.get("folded_exact") or 0.0],
+            _tool(), previous=previous,
+            closed=bool((out.get("score") or {}).get("ok")), path=str(obj))
+    except Exception:  # noqa: BLE001 - efficacy must never fail a measurement
+        pass
+
+
 def _attach_metrics(out: dict, obj, retail) -> None:
     """size/seq/folded on the returned dict: a caller reading `score` used to see pct only."""
     try:
@@ -654,6 +674,14 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     """Compile one candidate the way an install would, then score it."""
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
+    # The incumbent BEFORE this compile; a buffered memo row written by this compile must
+    # not become its own comparison.
+    previous = None
+    try:
+        from handlers.efficacy import best_tuple  # noqa: PLC0415
+        previous = best_tuple(f"{module}:{name}")
+    except Exception:  # noqa: BLE001
+        previous = None
     src = paths.input_path(source)
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
@@ -778,6 +806,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                 _attach_metrics(cached_out, obj, retail)
                 _memo_measure(cached_out, src.read_text(errors="replace"), f"{module}:{name}",
                               effective_post)
+                _auto_outcome(cached_out, obj, previous)
                 return cached_out
         except Exception:  # noqa: BLE001 - fall through to a real compile
             pass
@@ -894,6 +923,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
     _memo_measure(out, src.read_text(errors="replace"), f"{module}:{name}", effective_post)
+    _auto_outcome(out, obj, previous)
     return out
 
 

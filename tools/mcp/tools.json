@@ -7132,6 +7132,150 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "insn_index",
+   "impl": "handlers.glob:insn_index",
+   "side_effect": "compute",
+   "timeout_s": 3600,
+   "job": true,
+   "description": "Index instructions into insn_corpus for insn_glob: retail split objects and/or best stored candidate bodies (one compile per body). Incremental by object/body hash. A job because the retail pass is ~40 s and writes ~830k rows; never a project build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "candidate",
+       "both"
+      ]
+     },
+     "modules": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "candidate_limit": {
+      "type": "integer"
+     },
+     "candidate_days": {
+      "type": "number"
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "block for the result instead of returning a job id"
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job before cancelling it (default: the tool's own budget)"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "insn_glob",
+   "impl": "handlers.glob:insn_glob",
+   "side_effect": "read",
+   "timeout_s": 600,
+   "description": "Glob the indexed instruction corpus: '*' any run, '?' one char, '#' any numeric literal; instructions separated by ';'. mode=line (one instruction anywhere), block (consecutive offsets), exact (the unit's whole .text). Returns matches with context, the unit's tuple and residual lever, suggestion ids for actionable matches, and related patterns that paid before. Records the pattern for reuse and efficacy. Zero compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pattern": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "candidate",
+       "both"
+      ]
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "line",
+       "block",
+       "exact"
+      ]
+     },
+     "module": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "min_size": {
+      "type": "integer"
+     },
+     "max_size": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "record": {
+      "type": "boolean"
+     },
+     "from_unit": {
+      "type": "string"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "insn_patterns",
+   "impl": "handlers.glob:insn_patterns",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Which instruction patterns paid: uses, units hit, suggestions raised, followed, improved, improve rate, alongside retail/candidate index coverage. Retire a pattern with followed>=5 and improved=0.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "candidate"
+      ]
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

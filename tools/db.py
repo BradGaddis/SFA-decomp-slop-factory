@@ -384,6 +384,54 @@ CREATE TABLE IF NOT EXISTS diff_step (
     diagnostics   TEXT
 );
 CREATE INDEX IF NOT EXISTS diff_step_session ON diff_step(session_id, step);
+-- Instruction corpus for insn_glob: one row per instruction of an indexed object, so a
+-- pattern query is an index scan instead of a decode of 7,142 objects. `scope` is retail or
+-- candidate; `sha1` is the object/body identity the rows came from, so a changed object is
+-- re-indexed and nothing else is.
+CREATE TABLE IF NOT EXISTS insn_corpus (
+    scope    TEXT NOT NULL,
+    unit     TEXT NOT NULL,
+    module   TEXT NOT NULL,
+    name     TEXT NOT NULL DEFAULT '',
+    sha1     TEXT NOT NULL,
+    off      INTEGER NOT NULL,
+    mnemonic TEXT NOT NULL,
+    operands TEXT NOT NULL,
+    text     TEXT NOT NULL,
+    ts       REAL NOT NULL,
+    PRIMARY KEY (scope, unit, off)
+);
+CREATE INDEX IF NOT EXISTS insn_corpus_mnem ON insn_corpus(scope, mnemonic);
+CREATE INDEX IF NOT EXISTS insn_corpus_unit ON insn_corpus(scope, unit);
+CREATE INDEX IF NOT EXISTS insn_corpus_module ON insn_corpus(module, scope);
+CREATE TABLE IF NOT EXISTS insn_index_state (
+    scope        TEXT NOT NULL,
+    unit         TEXT NOT NULL,
+    sha1         TEXT NOT NULL,
+    instructions INTEGER NOT NULL DEFAULT 0,
+    ts           REAL NOT NULL,
+    PRIMARY KEY (scope, unit)
+);
+-- A pattern is a query the corpus answered. Recording it lets a repeat be a lookup and lets
+-- the tool learn which shapes actually led to a better body.
+CREATE TABLE IF NOT EXISTS insn_pattern (
+    pattern  TEXT PRIMARY KEY,
+    compiled TEXT,
+    first_ts REAL NOT NULL,
+    last_ts  REAL NOT NULL,
+    uses     INTEGER NOT NULL DEFAULT 0,
+    author   TEXT
+);
+CREATE TABLE IF NOT EXISTS insn_pattern_hit (
+    pattern  TEXT NOT NULL,
+    scope    TEXT NOT NULL,
+    unit     TEXT NOT NULL,
+    matches  INTEGER NOT NULL DEFAULT 0,
+    first_ts REAL NOT NULL,
+    last_ts  REAL NOT NULL,
+    PRIMARY KEY (pattern, scope, unit)
+);
+CREATE INDEX IF NOT EXISTS insn_pattern_hit_unit ON insn_pattern_hit(unit);
 """
 
 
@@ -494,6 +542,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         # inventory explains why a call queued (a db-lane tool must never wait on a
         # compile) instead of leaving it to be inferred from a side effect.
         "mcp_tool": {"lane": "TEXT"},
+        "insn_corpus": {"name": "TEXT NOT NULL DEFAULT ''"},
         "mcp_call": {"unit": "TEXT", "body_sha": "TEXT", "objective": "TEXT",
                      "verdict": "INTEGER"},
     }

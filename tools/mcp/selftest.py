@@ -36,6 +36,7 @@ sys.path.insert(0, str(paths.TOOLS))
 import db  # noqa: E402
 import protocol  # noqa: E402
 import registry  # noqa: E402
+import selftest_glob  # noqa: E402
 import selftest_granular  # noqa: E402
 import selftest_piece  # noqa: E402
 
@@ -410,6 +411,9 @@ def _suite(client: Client, loaded: dict) -> None:
     for name, fn in battery or []:
         check(name, fn)
     battery = check("piece battle battery loads", selftest_piece.checks)
+    for name, fn in battery or []:
+        check(name, fn)
+    battery = check("glob battle battery loads", selftest_glob.checks)
     for name, fn in battery or []:
         check(name, fn)
     check("a call ledger row carries the unit the call touched",
