@@ -4683,7 +4683,7 @@
    "side_effect": "mutate",
    "lane": "db",
    "timeout_s": 120,
-   "description": "Mark candidate rows stale so the next pass re-searches them FIRST while still walking ascending size. Use it when knowledge changes (a finding, a new fixer, a mined rule, an edited recipe). topic='matched' instead prunes frontier rows for units that are already matched. Dry-run when the selection is broad.",
+   "description": "Mark candidate rows stale so the next pass re-searches them FIRST (ascending size order). dry_run defaults to TRUE: count first, then call again with dry_run=false.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4711,10 +4711,12 @@
       "description": "'matched' prunes frontier rows for matched units; 'waves' closes unfinished waves older than 10 min (wave acts as a prefix); otherwise a label for the reason."
      },
      "reason": {
-      "type": "string"
+      "type": "string",
+      "description": "Why the selection is stale. Required for an unfiltered run over 500 rows."
      },
      "dry_run": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Defaults to true (report the count only). Set false to invalidate."
      }
     },
     "additionalProperties": false

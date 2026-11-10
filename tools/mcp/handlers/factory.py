@@ -26,12 +26,31 @@ def factory_audit(verify_installable: int = 0) -> dict:
 def factory_invalidate(unit: list[str] | None = None, blocker: str | None = None,
                        class_: str | None = None, wave: str | None = None,
                        topic: str | None = None, reason: str = "",
-                       dry_run: bool = False) -> dict:
+                       dry_run: bool = True) -> dict:
     """Mark candidate rows stale so the next pass re-searches them FIRST (still in
     ascending size order). topic='matched' prunes frontier rows for units already
-    matched. Dry-run first when the selection is broad."""
+    matched.
+
+    `dry_run` defaults to True, and that is the point: the docstring always said "dry-run
+    first when the selection is broad", but an unfiltered call invalidated all 15,876 rows
+    and only said so afterwards. Count first, then re-run with dry_run=false.
+    """
+    out = OPS.invalidate(unit=unit, blocker=blocker, class_=class_, wave=wave,
+                         topic=topic, reason=reason, dry_run=True)
+    n = int(out.get("would_invalidate") or 0)
+    if dry_run:
+        out["dry_run"] = True
+        out["next"] = (f"{n} row(s) would be marked stale; call again with dry_run=false "
+                       f"to invalidate")
+        return out
+    if n > 500 and not (unit or blocker or class_ or wave or topic) and not reason.strip():
+        out["dry_run"] = True
+        out["refused"] = (f"{n} rows selected with no filter and no reason: give a unit, "
+                          f"blocker, class, wave or topic, or pass reason to state why the "
+                          f"whole frontier is stale")
+        return out
     return OPS.invalidate(unit=unit, blocker=blocker, class_=class_, wave=wave,
-                          topic=topic, reason=reason, dry_run=bool(dry_run))
+                          topic=topic, reason=reason, dry_run=False)
 
 
 def factory_restart(prefix: str = "auto", workers: int = 6, budget_seconds: float = 20.0,
