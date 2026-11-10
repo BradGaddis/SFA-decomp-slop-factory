@@ -262,6 +262,27 @@ def audit(verify_installable: int = 0) -> dict:
         else:
             add("frontier-is-open-only", "ok", "every frontier row is still an open unit")
 
+        # Lane findings are new information the factory must act on: a unit is reopened when
+        # a finding is written about it, but only the SELECTION sees that - there was no audit
+        # check that said so, so "audit the factory after every lane" was a manual habit with
+        # nothing behind it. Name the units whose newest finding is newer than their newest
+        # candidate row, with the call that re-searches them now.
+        fresh = [dict(r) for r in con.execute(
+            "SELECT f.module||':'||f.unit AS unit, MAX(f.ts) AS fts, "
+            "  (SELECT MAX(c.ts) FROM candidate c WHERE c.unit=f.module||':'||f.unit) AS cts "
+            "FROM finding_unit f JOIN unit u ON u.module=f.module AND u.name=f.unit "
+            "WHERE u.status!='matched' GROUP BY 1 "
+            "HAVING fts > COALESCE(cts, 0) ORDER BY fts DESC")]
+        if fresh:
+            add("findings-current", "warn",
+                f"{len(fresh)} open unit(s) have a lane finding newer than their last "
+                f"candidate row (e.g. {fresh[0]['unit']}; "
+                + ", ".join(r["unit"] for r in fresh[:6]) + ")",
+                "factory_invalidate unit=[...] with those units, then run a pass")
+        else:
+            add("findings-current", "ok",
+                "every open unit's last candidate row is newer than its last finding")
+
         stale = con.execute(
             "SELECT COUNT(*), COALESCE(MAX(ts),0) FROM candidate_frontier WHERE stale=1"
         ).fetchone()
