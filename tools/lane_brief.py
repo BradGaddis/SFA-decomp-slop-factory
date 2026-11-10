@@ -283,30 +283,52 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # `w_cand_src.pct` is POSITIONAL. A body at 64 % positional can be at 92 % folded,
         # and the brief then pointed a lane at the worse body (finish8). Order by the
         # sequence-aligned measure when body_measure has it for the same sha1.
-        seq_by_sha = {}
-        fold_by_sha = {}
-        size_by_sha = {}
+        # Per (sha1, recipe) measurements, not one MAX per sha1: the maximum can belong to a
+        # DIFFERENT compiler/flags, and the brief then advertises 555 words for a body that
+        # measures 535 under the recipe it hands out (lane164 #458). Prefer the row whose
+        # recipe is the one this brief is recommending; say when there is none.
+        bm_by_sha: dict[str, list[dict]] = {}
         try:
             import sqlite3  # noqa: PLC0415
 
             from reuse import connect as _rc  # noqa: PLC0415
             con = _rc()
+            con.row_factory = sqlite3.Row
             try:
-                for sha, sq, fo, se in con.execute(
-                        "SELECT sha1, MAX(seq_exact), MAX(folded_exact), MAX(size_equal) "
-                        "FROM body_measure WHERE unit=? GROUP BY sha1", (full,)):
-                    if not sha:
-                        continue
-                    if sq is not None:
-                        seq_by_sha[sha] = sq
-                    if fo is not None:
-                        fold_by_sha[sha] = fo
-                    if se is not None:
-                        size_by_sha[sha] = se
+                for r in con.execute(
+                        "SELECT sha1, compiler, flags, post, seq_exact, folded_exact, "
+                        "size_equal FROM body_measure WHERE unit=?", (full,)):
+                    if r["sha1"]:
+                        bm_by_sha.setdefault(r["sha1"], []).append(dict(r))
             finally:
                 con.close()
         except Exception:  # noqa: BLE001
-            seq_by_sha = {}
+            bm_by_sha = {}
+        _want_comp = (recipe or {}).get("compiler")
+        _want_flags = [str(x) for x in ((recipe or {}).get("flags") or [])]
+
+        def _bm_pick(sha: str) -> tuple[dict, str]:
+            rows_ = bm_by_sha.get(sha) or []
+            if not rows_:
+                return {}, ""
+            def same(r):
+                return ((r.get("compiler") or None) == (_want_comp or None)
+                        and [str(x) for x in _flags(r.get("flags"))] == _want_flags)
+            mine = [r for r in rows_ if same(r)]
+            if mine:
+                return max(mine, key=lambda r: (r.get("folded_exact") or 0,
+                                                r.get("seq_exact") or 0)), ""
+            best = max(rows_, key=lambda r: (r.get("folded_exact") or 0,
+                                             r.get("seq_exact") or 0))
+            rec = (f"{best.get('compiler') or '?'} "
+                   f"{' '.join(_flags(best.get('flags')))}").strip()
+            return best, (f"measured under a DIFFERENT recipe ({rec}) - re-measure with the "
+                          f"recipe above before treating this number as a target")
+        seq_by_sha = {}
+        for sha, rows_ in bm_by_sha.items():
+            bm, _why = _bm_pick(sha)
+            if bm.get("seq_exact") is not None:
+                seq_by_sha[sha] = bm["seq_exact"]
         for row in rows:
             row["seq_exact"] = seq_by_sha.get(row.get("sha1"))
             # `body_measure` carries the folded/size tuple too, and a body measured by a LANE
@@ -315,12 +337,17 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             # handed the lane the worse one while the better body sat in the same list
             # (lane161 #451). Fill from body_measure when the candidate row is missing.
             if row.get("folded_exact") is None:
-                row["folded_exact"] = fold_by_sha.get(row.get("sha1"))
-                row["folded_source"] = "body_measure"
-            if row.get("size_equal") is None and row.get("sha1") in size_by_sha:
-                row["size_equal"] = bool(size_by_sha[row["sha1"]])
-                row["size_equal_note"] = row.get("size_equal_note") or (
-                    "size_equal comes from body_measure for this body, not from a factory row")
+                bm, why_bm = _bm_pick(row.get("sha1") or "")
+                if bm.get("folded_exact") is not None:
+                    row["folded_exact"] = bm["folded_exact"]
+                    row["folded_source"] = "body_measure"
+                    if why_bm:
+                        row["folded_note"] = why_bm
+                if row.get("size_equal") is None and bm.get("size_equal") is not None:
+                    row["size_equal"] = bool(bm["size_equal"])
+                    row["size_equal_note"] = row.get("size_equal_note") or (
+                        "size_equal comes from body_measure for this body, not from a factory "
+                        "row" + (f"; {why_bm}" if why_bm else ""))
         # Rank by the tuple the factory ranks by: a size-equal, folded-exact body beats a
         # body with a prettier positional pct (lane103 had to discover this by hand).
         # Order by the RECORDED tuple (the only signal there is) but never present a value we
@@ -425,19 +452,46 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # seq_exact is a ratio over the aligned stream, so a body MISSING a whole block can
         # outrank a nearly-complete one (86.99 on a 2065/2106-word body vs 80.91 on 2101).
         # For "where do I start", the most-complete body wins: size_equal first, then folded.
+        measured_under = None
         try:
             _cb2 = _rcb()
             try:
-                roww = _cb2.execute(
-                    "SELECT sha1, seq_exact, folded_exact, compiler, flags, post, pct, "
-                    "size_equal, size_cand, size_retail FROM body_measure WHERE unit=? "
-                    "ORDER BY size_equal DESC, folded_exact DESC, seq_exact DESC LIMIT 1",
-                    (full,)).fetchone()
+                _sel = ("SELECT sha1, seq_exact, folded_exact, compiler, flags, post, pct, "
+                        "size_equal, size_cand, size_retail FROM body_measure WHERE unit=? ")
+                _ord = (" ORDER BY size_equal DESC, folded_exact DESC, seq_exact DESC LIMIT 1")
+                # The most-complete body is only "where to start" if it was measured under the
+                # recipe this brief hands out: the all-recipe max advertised 555 words for a
+                # body that is 535 under the recommended recipe and sent a lane to
+                # re-transcribe a body that was nearly complete (lane164 #458).
+                _wc = (recipe or {}).get("compiler")
+                _wf = [str(x) for x in ((recipe or {}).get("flags") or [])]
+                roww = None
+                if _wc or _wf:
+                    for cand_row in _cb2.execute(_sel + _ord.replace(
+                            " LIMIT 1", ""), (full,)).fetchall():
+                        if ((cand_row["compiler"] or None) != (_wc or None)):
+                            continue
+                        try:
+                            import json as _jj  # noqa: PLC0415
+                            _fl = _jj.loads(cand_row["flags"] or "[]")
+                            _fl = [str(x) for x in _fl]
+                        except Exception:  # noqa: BLE001
+                            _fl = str(cand_row["flags"] or "").split()
+                        if _fl == _wf:
+                            roww = cand_row
+                            break
+                if roww is None:
+                    roww = _cb2.execute(_sel + _ord, (full,)).fetchone()
+                    if roww is not None:
+                        measured_under = (
+                            f"{roww['compiler'] or '?'} {roww['flags'] or ''}".strip())
             finally:
                 _cb2.close()
             if roww:
                 best = dict(best or {})
                 best.update({"sha1": roww["sha1"], "seq_exact": roww["seq_exact"],
+                             **({"measured_under": measured_under} if measured_under
+                                else {}),
                              "folded_exact": roww["folded_exact"],
                              "compiler": roww["compiler"], "flags": roww["flags"],
                              "post": roww["post"], "pct": roww["pct"],
