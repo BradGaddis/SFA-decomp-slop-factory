@@ -162,9 +162,19 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
             "LIMIT 1", (full,)).fetchone()
         con.close()
         if row and row[1]:
+            # A factory row records the measurement that produced it, not that the file still
+            # compiles: a stale/goto body was handed to a lane as the thing to start from and
+            # did not build at all (defect #121). Say which it is - `measured` means a row
+            # exists, `verified_here` means the file was path-checked only.
+            _p = paths.ROOT / row[1]
             frontier = {"wave": row[0], "src": row[1], "seq_exact": row[2],
                         "folded_exact": row[3], "residual_class": row[4],
-                        "next_lever": row[5]}
+                        "next_lever": row[5],
+                        "file_present": _p.is_file(),
+                        **({"note": "this row records a past measurement; compile it before "
+                                    "trusting the score"} if not _p.is_file()
+                           else {"note": "stored factory body: re-measure with the registered "
+                                         "recipe before editing"})}
             for k in kits:
                 if k["src"] == row[1]:
                     frontier = None      # already the first stored body
