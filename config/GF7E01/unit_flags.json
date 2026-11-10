@@ -8681,6 +8681,9 @@
  "copysign": [
   "-O4,p"
  ],
+ "ddh_cc_read": [
+  "-O4,p"
+ ],
  "ddh_cc_write": [
   "-O4,p"
  ],
@@ -12095,6 +12098,9 @@
  "fn_801AAD04": [
   "-O4,p"
  ],
+ "fn_801AADB4": [
+  "-O4,p"
+ ],
  "fn_801AB4BC": [
   "-O4,p"
  ],
@@ -12892,6 +12898,9 @@
   "-O4,p"
  ],
  "fn_801FBB0C": [
+  "-O4,p"
+ ],
+ "fn_801FBBCC": [
   "-O4,p"
  ],
  "fn_801FC4C8": [
@@ -22030,6 +22039,10 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_801274EC_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_801292EC_text": [
   "-Cpp_exceptions",
   "on"
@@ -22050,6 +22063,9 @@
   "on"
  ],
  "main:cbForStateMotorStopped": [
+  "-O4,p"
+ ],
+ "main:ddh_cc_read": [
   "-O4,p"
  ],
  "main:ddh_cc_write": [
@@ -23289,6 +23305,9 @@
  "main:fn_801AAD04": [
   "-O4,p"
  ],
+ "main:fn_801AADB4": [
+  "-O4,p"
+ ],
  "main:fn_801AB4BC": [
   "-O4,p"
  ],
@@ -23909,6 +23928,9 @@
   "-O4,p"
  ],
  "main:fn_801FBB0C": [
+  "-O4,p"
+ ],
+ "main:fn_801FBBCC": [
   "-O4,p"
  ],
  "main:fn_801FC4C8": [
@@ -27553,27 +27575,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:ddh_cc_read": [
-  "-O4,p"
- ],
- "ddh_cc_read": [
-  "-O4,p"
- ],
- "main:fn_801FBBCC": [
-  "-O4,p"
- ],
- "fn_801FBBCC": [
-  "-O4,p"
- ],
- "main:fn_801AADB4": [
-  "-O4,p"
- ],
- "fn_801AADB4": [
-  "-O4,p"
- ],
- "main:auto_fn_801274EC_text": [
-  "-Cpp_exceptions",
-  "on"
  ]
 }
