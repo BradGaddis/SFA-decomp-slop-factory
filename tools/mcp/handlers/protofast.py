@@ -2720,7 +2720,9 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     if verified and verify_image:
         entry = {"unit": unit, "src": body_src, "compiler": compiler,
                  "flags": flags or [], "post": post}
-        proof = image_proof(units=[entry])
+        # post_chain already gated `verify_image` on owner=orchestrator; the nested proof
+        # inherits that ownership rather than being refused by its own gate.
+        proof = image_proof(units=[entry], owner="orchestrator")
         verified = not proof.get("bad")
     else:
         proof = None

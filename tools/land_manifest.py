@@ -100,7 +100,9 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     clean_path = path.with_name("manifest.land.json")
     clean_path.write_text(json.dumps(clean, indent=1))
     out["clean_manifest"] = str(clean_path.relative_to(ROOT))
-    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True)
+    # Internal caller: this IS the orchestrator's install path, so it owns the build.
+    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True,
+                                  owner="orchestrator")
     safe = set(out["proof"].get("safe") or [])
     if not safe:
         out["note"] = "image_proof rejected every row; nothing submitted"
