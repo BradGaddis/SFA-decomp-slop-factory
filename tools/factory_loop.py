@@ -433,18 +433,29 @@ def one_pass(a, index: int) -> dict:
     waited = _wait_for_other_child(wave, a.adopt_wait, index)
     if waited:
         beat("running", index, wave, f"waited {waited:.0f}s for an existing child on {wave}")
-    proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True)
-    _track_child(proc)
-    tail = ""
-    while proc.poll() is None:
-        beat("running", index, wave, f"factory pass {index} running")
-        found = notify_installable(index, wave)
-        time.sleep(15.0)
-        if found:
-            beat("running", index, wave, f"installable: {', '.join(found[:4])}")
-    out, err = proc.communicate()
-    tail = (out or "")[-400:] + (err or "")[-200:]
+    # The child's output goes to a FILE, never to a pipe. With PIPE the parent only poll()s
+    # and does not read until the child exits, so once the child filled the 64 KB pipe buffer
+    # it blocked in write() while the parent blocked waiting for an exit that could not come:
+    # pass 3 ran 8,301 s with no compiles running and the heartbeat read "stalled" (message
+    # channel: anon_pipe_read). A file cannot deadlock, and it leaves the pass log behind for
+    # the next diagnosis.
+    pass_log = ROOT / "scratch" / "tmp" / f"factory_pass_{index}.log"
+    pass_log.parent.mkdir(parents=True, exist_ok=True)
+    with open(pass_log, "w", encoding="utf-8") as _sink:
+        proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=_sink,
+                                stderr=subprocess.STDOUT, text=True)
+        _track_child(proc)
+        while proc.poll() is None:
+            beat("running", index, wave, f"factory pass {index} running "
+                 f"(log {pass_log.relative_to(ROOT)})")
+            found = notify_installable(index, wave)
+            time.sleep(15.0)
+            if found:
+                beat("running", index, wave, f"installable: {', '.join(found[:4])}")
+    try:
+        tail = pass_log.read_text(errors="replace")[-1200:]
+    except OSError:
+        tail = ""
     notify_installable(index, wave)
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
