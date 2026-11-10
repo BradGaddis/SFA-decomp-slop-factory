@@ -49,8 +49,23 @@ def _compiler_family(module: str, name: str) -> dict | None:
     if not obj.is_file():
         return None
     out = CV.classify(obj)
+    hint = ""
+    try:
+        # The .comment family says which compiler LINE built retail, but the FRAME HEAD decides
+        # whether a 1.x build can match word 0: a `stwu; mflr; stw r0,0x24` prologue is the 2.x
+        # head, which no gc-1.x compiler emits (lane151 #415: the unit closed on GC/2.6 first
+        # try while the family block recommended 1.0-1.2.5n).
+        import insn_diff as _ID  # noqa: PLC0415
+        rows = _ID.instructions(obj)
+        first = [r for r in rows[:3]]
+        if first and first[0].startswith("stwu") and any("mflr" in r for r in first[1:2]):
+            hint = ("retail's first word is `stwu` with `mflr` second - that is the 2.x frame "
+                    "head, so cross-check GC/2.6 (or another 2.x) even though the .comment says "
+                    "gc-1.x; no 1.x build can match word 0 of this unit")
+    except Exception:  # noqa: BLE001 - the hint is advisory
+        hint = ""
     return {"family": out.get("family"), "try": out.get("candidates") or [],
-            "note": out.get("note")}
+            "note": out.get("note"), **({"frame_head_hint": hint} if hint else {})}
 
 
 def _residual_class_for(sha1: str) -> str:
