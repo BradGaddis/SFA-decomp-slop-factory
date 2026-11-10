@@ -379,10 +379,17 @@ def main(argv: list[str]) -> int:
         print("w_base_split_fix: no folded interior base matched (retail `addi rD,rA,K` "
               "whose consumers the candidate folds into `(K+d)(rA)`)", file=sys.stderr)
         return 1
-    if len(cw) + len(sites) != len(rw):
-        print(f"w_base_split_fix: {len(sites)} site(s) explain +{len(sites)} word(s) but the "
-              f"delta is +{delta}", file=sys.stderr)
+    # Not every site INSERTS: when the candidate already materialises one base, re-basing the
+    # stores that use it is size-neutral and only the real site is +1. Requiring
+    # sites == delta refused that plan before it was attempted (defect #64). The plan, the
+    # masked-multiset check and the final byte gate below decide.
+    if len(cw) + len(sites) < len(rw):
+        print(f"w_base_split_fix: {len(sites)} site(s) cannot explain the +{delta} word(s)",
+              file=sys.stderr)
         return 1
+    if len(cw) + len(sites) > len(rw):
+        print(f"w_base_split_fix: note: {len(sites)} site(s) for a +{delta} word delta; some "
+              f"are size-neutral and the plan/gate decides", file=sys.stderr)
     body, ins_points, notes = plan(cw, rw, sites, rroot)
     # Structural precondition: the masked multiset must already be retail's.
     import collections  # noqa: PLC0415
