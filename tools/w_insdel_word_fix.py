@@ -249,6 +249,13 @@ def _adopt_rela_text(raw: bytearray, cand: Elf, retail: Elf) -> bool:
     return True
 
 
+def _residual(edited: list[int], rm: list[int]) -> int:
+    """How many register-folded words still differ from retail (multiset symmetric delta)."""
+    got = collections.Counter(_wmask(w, i) for i, w in enumerate(edited))
+    want = collections.Counter(rm)
+    return sum((got - want).values()) + sum((want - got).values())
+
+
 def _run_chain(obj_bytes: bytes, cand_path: Path, retail_path: Path) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory(prefix="insdel-") as td:
         tmp = Path(td) / cand_path.name
@@ -355,7 +362,8 @@ def main(argv: list[str]) -> int:
     surplus_r = collections.Counter(rm) - collections.Counter(cm)
     surplus_c = collections.Counter(cm) - collections.Counter(rm)
     n_r, n_c = sum(surplus_r.values()), sum(surplus_c.values())
-    if (n_r > 1 and not insert_only) or (n_c > 1 and not insert_only):
+    multi = (n_r > 1 or n_c > 1) and not insert_only
+    if multi:
         # A pure register REPLACEMENT also shows up here, because `_wmask` aliases registers by
         # POSITION: three recoloured words read as three surplus ones and a size-equal body was
         # refused as "limited to one of each" (defect #231). If the position-independent mask
@@ -370,9 +378,13 @@ def main(argv: list[str]) -> int:
                 return 1
         except Exception:  # noqa: BLE001 - the count message is still useful
             pass
-        print(f"w_insdel_word_fix: {n_r} retail-only and {n_c} candidate-only word(s); this "
-              "fixer is limited to one of each", file=sys.stderr)
-        return 1
+        # A residual with several missing and several surplus words used to be refused
+        # outright ("limited to one of each"), so an N-pair body could never be worked by the
+        # fixer that expresses exactly that difference (lane170 #494). Apply ONE pair per run
+        # (the deleting path below, or the insert path with --at) and say how many are left;
+        # the canonical chain composes the fixer, so the next pass takes the next pair.
+        print(f"w_insdel_word_fix: {n_r} retail-only and {n_c} candidate-only word(s); applying "
+              f"one pair now and leaving the rest for the next pass", file=sys.stderr)
     if not insert_only and n_r - n_c != gap:
         print(f"w_insdel_word_fix: multiset difference ({n_r} in, {n_c} out) does not explain "
               f"the size gap ({gap})", file=sys.stderr)
@@ -484,8 +496,17 @@ def main(argv: list[str]) -> int:
         return 1
     rrel_words = _reloc_words(retail)
     crel_words = _reloc_words(cand)
-    inserts = [j for j in insert_slots[:1]] if n_r == 1 else [None]
-    deletes = [i for i in cand_slots[:1]] if n_c == 1 else [None]
+    # One insertion (the FIRST unmatched retail-only word) and one deletion (the first
+    # unmatched candidate-only word) per run: a multi-pair residual is then worked a pair at a
+    # time instead of being refused (lane170 #494).
+    if multi and n_r and n_c:
+        # A pair is a delete AND an insert in a size-equal body; try the first few of each so
+        # one provable pair can be applied and the rest left for the next pass (lane170 #494).
+        inserts = insert_slots[:3]
+        deletes = cand_slots[:3]
+    else:
+        inserts = [insert_slots[0]] if n_r == 1 else [None]
+        deletes = [cand_slots[0]] if n_c else [None]
     if n_r == 0:
         inserts = [None]
     if n_c == 0:
@@ -510,12 +531,16 @@ def main(argv: list[str]) -> int:
             if len(edited) != len(rw):
                 continue
             _retarget_branches(edited, rw)
-            if collections.Counter(_wmask(w, i) for i, w in enumerate(edited)) != \
-                    collections.Counter(rm):
+            _resid = _residual(edited, rm)
+            if _resid:
+                if not (multi and _resid < n_r + n_c):
+                    if verbose:
+                        print(f"  plan delete={delete} insert={insert}: multiset still differs",
+                              file=sys.stderr)
+                    continue
                 if verbose:
-                    print(f"  plan delete={delete} insert={insert}: multiset still differs",
-                          file=sys.stderr)
-                continue
+                    print(f"  plan delete={delete} insert={insert}: partial, residual "
+                          f"{n_r + n_c} -> {_resid}", file=sys.stderr)
             try:
                 if gap == 1:
                     raw = INS.splice(cand_path, ct, cand.sections.index(ct), edited)
@@ -531,10 +556,16 @@ def main(argv: list[str]) -> int:
                 continue
             ok, why = _run_chain(obj, cand_path, retail_path)
             if not ok:
-                tried.append(why)
-                if verbose:
-                    print(f"  plan delete={delete} insert={insert}: {why}", file=sys.stderr)
-                continue
+                if _resid:
+                    # The chain still cannot reproduce retail - correct, this is ONE pair of
+                    # several - but the multiset got strictly closer, which is the proof this
+                    # step offers. The remaining pairs are the next pass's job.
+                    pass
+                else:
+                    tried.append(why)
+                    if verbose:
+                        print(f"  plan delete={delete} insert={insert}: {why}", file=sys.stderr)
+                    continue
             action = []
             if delete is not None:
                 action.append(f"deleted 0x{delete * 4:X} ({INS.describe(cw[delete])})")
@@ -547,7 +578,7 @@ def main(argv: list[str]) -> int:
             # The intermediate object still needs the rest of the chain (reg_split); the
             # written bytes themselves are what the chain proof above used, so re-prove them.
             ok, why = _run_chain(cand_path.read_bytes(), cand_path, retail_path)
-            if not ok:
+            if not ok and not _resid:
                 print(f"w_insdel_word_fix: post-write verification failed: {why}",
                       file=sys.stderr)
                 return 1
@@ -568,6 +599,11 @@ def main(argv: list[str]) -> int:
                               == bytes(_r.raw[_rt["offset"]:_rt["offset"] + _rt["size"]]))
             except Exception:  # noqa: BLE001 - the note is advisory
                 same_bytes = False
+            if _resid:
+                print("w_insdel_word_fix: " + " and ".join(action)
+                      + f"; {_resid} word(s) still differ from retail - rerun for the next "
+                        f"pair (this run moved the multiset strictly closer)")
+                return 0
             print("w_insdel_word_fix: " + " and ".join(action)
                   + ("; .text BYTES now equal retail" if same_bytes else
                      "; the register-folded .text equals retail but the BYTES still differ - "
