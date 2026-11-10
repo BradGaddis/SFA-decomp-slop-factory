@@ -207,3 +207,135 @@ def tool_effect(tool: str | None = None, action: str | None = None,
             "next": ("fund the highest-UCB (tool, action) first; retire a cell whose "
                      "followed>5 and improved=0" if out else
                      "no suggestions recorded yet: a tool must call suggestion_add")}
+
+def efficacy_baseline(limit: int = 20) -> dict:
+    """Retrospective efficacy: which provenance and tool actually produced progress.
+
+    This is the association baseline, not a trial. It answers three questions from rows
+    that already exist, so a tool has to beat a number instead of a feeling:
+
+      * per source_kind  - bodies, units, improved units (first tuple -> best tuple), best
+                           seq/folded, installable bodies, and units the tree now holds
+      * per tool         - the same over body_measure.tool, which only started recording
+                           when the dispatcher began tagging measurements
+      * duplicate rate   - bodies measured more than once, i.e. work already paid for
+
+    `improved` is lexicographic on (size_equal, multiset_equal, seq_exact, folded_exact),
+    the project's own ordering, never "any component went up".
+    """
+    import db  # noqa: PLC0415
+    con = db.connect()
+    try:
+        con.row_factory = __import__("sqlite3").Row
+        rows = con.execute(
+            "SELECT unit, source_kind, ts, size_equal, multiset_equal, seq_exact, "
+            "       folded_exact, installable, sha1 "
+            "FROM candidate WHERE source_kind IS NOT NULL AND source_kind != '' "
+            "ORDER BY unit, ts").fetchall()
+        tools = con.execute(
+            "SELECT tool, COUNT(*) AS rows, COUNT(DISTINCT unit) AS units, "
+            "       AVG(seq_exact) AS mean_seq, AVG(folded_exact) AS mean_folded "
+            "FROM body_measure WHERE tool IS NOT NULL AND tool != '' "
+            "GROUP BY tool ORDER BY rows DESC").fetchall()
+        calls = con.execute(
+            "SELECT tool, COUNT(*) AS calls, COUNT(unit) AS with_unit, "
+            "       SUM(verdict = 1) AS ok_calls "
+            "FROM mcp_call WHERE ts > ? GROUP BY tool ORDER BY calls DESC",
+            (time.time() - 86400,)).fetchall()
+    finally:
+        con.close()
+
+    def tup(row) -> tuple:
+        return (row["size_equal"] or 0, row["multiset_equal"] or 0,
+                round(row["seq_exact"] or 0.0, 4), round(row["folded_exact"] or 0.0, 4))
+
+    per_unit: dict[str, dict] = {}
+    for row in rows:
+        entry = per_unit.setdefault(row["unit"], {
+            "first": None, "best": None, "bodies": 0, "installable": False,
+            "kinds": set(), "sha1": set()})
+        entry["bodies"] += 1
+        entry["kinds"].add(row["source_kind"])
+        if row["sha1"]:
+            entry["sha1"].add(row["sha1"])
+        if entry["first"] is None:
+            entry["first"] = tup(row)
+        current = tup(row)
+        if entry["best"] is None or current > entry["best"]:
+            entry["best"] = current
+        if row["installable"]:
+            entry["installable"] = True
+
+    buckets: dict[str, dict] = {}
+    for unit, entry in per_unit.items():
+        for kind in entry["kinds"]:
+            bucket = buckets.setdefault(kind, {
+                "source_kind": kind, "units": 0, "bodies": 0, "improved_units": 0,
+                "installable_units": 0, "distinct_bodies": set(), "best_seq": [],
+                "best_folded": [], "first_seq": []})
+            bucket["units"] += 1
+            bucket["bodies"] += entry["bodies"]
+            bucket["distinct_bodies"].update(entry["sha1"])
+            bucket["best_seq"].append(entry["best"][2])
+            bucket["best_folded"].append(entry["best"][3])
+            bucket["first_seq"].append(entry["first"][2])
+            if entry["best"] > entry["first"]:
+                bucket["improved_units"] += 1
+            if entry["installable"]:
+                bucket["installable_units"] += 1
+    cells = []
+    for bucket in buckets.values():
+        units = bucket["units"] or 1
+        cells.append({
+            "source_kind": bucket["source_kind"],
+            "units": bucket["units"], "bodies": bucket["bodies"],
+            "improved_units": bucket["improved_units"],
+            "improve_rate": round(100.0 * bucket["improved_units"] / units, 2),
+            "installable_units": bucket["installable_units"],
+            "solve_rate": round(100.0 * bucket["installable_units"] / units, 2),
+            "mean_first_seq": round(sum(bucket["first_seq"]) / units, 2),
+            "mean_best_seq": round(sum(bucket["best_seq"]) / units, 2),
+            "lift_seq": round((sum(bucket["best_seq"]) - sum(bucket["first_seq"])) / units, 2),
+            "distinct_bodies": len(bucket["distinct_bodies"]),
+        })
+    cells.sort(key=lambda c: (-c["units"], c["source_kind"]))
+    # A duplicate is the SAME body measured twice for the same unit, not one body reused
+    # across units (which is the reuse we want).
+    con = db.connect()
+    try:
+        duplicate_bodies = con.execute(
+            "SELECT COALESCE(SUM(n - 1), 0) FROM ("
+            "  SELECT unit, sha1, COUNT(*) n FROM candidate"
+            "  WHERE sha1 IS NOT NULL AND sha1 != '' GROUP BY unit, sha1 HAVING n > 1)"
+        ).fetchone()[0]
+    finally:
+        con.close()
+    measured = len(rows) or 1
+    return {
+        "tool": "efficacy_baseline",
+        "summary": {
+            "units_with_provenance": len(per_unit),
+            "bodies": len(rows),
+            "duplicate_bodies": duplicate_bodies,
+            "duplicate_rate": round(100.0 * duplicate_bodies / measured, 2),
+            "source_kinds": len(cells),
+        },
+        "diagnostics": {
+            "measure": "improved_units = best tuple > first tuple, lexicographic",
+            "bias": "retrospective association: a kind that was tried on easier units wins",
+            "tool_attribution": ("body_measure.tool is only populated from the dispatcher "
+                                 "tag onward; earlier rows cannot be attributed"),
+        },
+        "by_source_kind": cells[:max(1, min(int(limit), 200))],
+        "by_measure_tool": [
+            {"tool": row["tool"], "rows": row["rows"], "units": row["units"],
+             "mean_seq": round(row["mean_seq"] or 0.0, 2),
+             "mean_folded": round(row["mean_folded"] or 0.0, 2)} for row in tools
+        ][:max(1, min(int(limit), 200))],
+        "calls_24h": [
+            {"tool": row["tool"], "calls": row["calls"], "with_unit": row["with_unit"],
+             "ok_calls": row["ok_calls"] or 0} for row in calls
+        ][:max(1, min(int(limit), 200))],
+        "next": ("a tool must beat the best source_kind's solve_rate at equal cost; use "
+                 "tool_effect for followed/improved per suggestion once outcomes exist"),
+    }

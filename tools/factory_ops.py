@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS factory_calibration (
 
 _FACTORY_MODULES = ("candidate_factory.py", "factory_loop.py", "cand_search.py",
                     "body_sweep.py", "cpp_gen.py", "lift_matrix.py",
-                    "mcp/handlers/granular.py", "mcp/handlers/diffkit.py",
+                    "mcp/handlers/piece.py", "mcp/handlers/granular.py",
+                    "mcp/handlers/diffkit.py",
                     "mcp/handlers/prior.py", "mcp/handlers/efficacy.py",
                     "mcp/handlers/fanout.py")
 # The factory must never drive a tree build or an install.  Match CALLS/imports, not prose

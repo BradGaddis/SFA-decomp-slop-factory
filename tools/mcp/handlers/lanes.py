@@ -609,6 +609,33 @@ def _symbol_values(obj: Path) -> dict[str, int]:
     return values
 
 
+def _tool() -> str:
+    """The MCP tool that is measuring, or "mcp" for a CLI/factory caller."""
+    try:
+        import attrib  # noqa: PLC0415
+        return attrib.tool_name()
+    except Exception:  # noqa: BLE001 - attribution must never fail a measurement
+        return "mcp"
+
+
+def _memo_measure(out: dict, text: str, full: str, post: str) -> None:
+    """One row per (body, recipe) in the tuple memo, tagged with the measuring tool.
+
+    body_sweep and protofast already wrote here; every other compile tool went through
+    prepare_candidate and left no tuple behind, so ranking and "which tool paid" could not
+    see them.
+    """
+    try:
+        import hashlib  # noqa: PLC0415
+        import handlers.memo as MEMO  # noqa: PLC0415
+        import body_report as BR  # noqa: PLC0415
+        m = BR.metrics(Path(out["obj"]), Path(out["retail"]))
+        MEMO.record(full, hashlib.sha1(text.encode()).hexdigest(), out.get("compiler"),
+                    out.get("flags"), post or "", m, tool=_tool())
+    except Exception:  # noqa: BLE001 - a memo write must never fail a measurement
+        pass
+
+
 def _attach_metrics(out: dict, obj, retail) -> None:
     """size/seq/folded on the returned dict: a caller reading `score` used to see pct only."""
     try:
@@ -722,7 +749,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                 # report the path the caller passed now (same bytes, different file).
                 cpp["source"] = str(src)
                 score = M.score(module, name, obj)
-                M.record(score, "mcp lane cache", "mcp")
+                M.record(score, "mcp lane cache", _tool())
                 missing = _linkage_gap(retail, obj)
                 cpp["missing_exports"] = missing
                 if missing and cpp.get("language") == "c++" and not cpp.get("converted"):
@@ -749,6 +776,8 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                               "obj": str(obj), "retail": str(retail), "score": score,
                               "cpp_mode": cpp}
                 _attach_metrics(cached_out, obj, retail)
+                _memo_measure(cached_out, src.read_text(errors="replace"), f"{module}:{name}",
+                              effective_post)
                 return cached_out
         except Exception:  # noqa: BLE001 - fall through to a real compile
             pass
@@ -827,7 +856,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     else:
         ran, post_command = _apply_post(obj, retail, name, module)
     score = M.score(module, name, obj)
-    M.record(score, "mcp lane", "mcp")
+    M.record(score, "mcp lane", _tool())
     # Symbol linkage is not part of the section score: a `.cp` body that forgot extern "C"
     # defines a mangled name and leaves retail's plain symbol undefined, which no section
     # comparison can see and the link discovers only after a full gate build. Measure it here.
@@ -864,6 +893,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
            "post_command": post_command, "obj": str(obj), "retail": str(retail),
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
+    _memo_measure(out, src.read_text(errors="replace"), f"{module}:{name}", effective_post)
     return out
 
 

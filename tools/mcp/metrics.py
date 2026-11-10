@@ -13,6 +13,7 @@ into a broken tool, which is the wrong way round; it prints to stderr once inste
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 
@@ -32,8 +33,45 @@ def _connect():
     return conn
 
 
+def effect(reply: dict | None) -> dict:
+    """What the call produced: unit, body hash, progress tuple, install verdict.
+
+    A call ledger without an effect measures traffic, not value. Only fields the handler
+    actually returned are recorded - an empty dict is honest ("this tool produced no body"),
+    never a zero tuple that would look like a measured regression.
+    """
+    if not isinstance(reply, dict):
+        return {}
+    result = reply.get("result")
+    data = result.get("structuredContent") if isinstance(result, dict) else None
+    if not isinstance(data, dict):
+        return {}
+    out: dict = {}
+    unit = data.get("unit")
+    if isinstance(unit, str) and unit:
+        out["unit"] = unit[:200]
+    sha = data.get("obj_sha") or data.get("sha1")
+    if isinstance(sha, str) and sha:
+        out["body_sha"] = sha[:64]
+    summary = data.get("summary") if isinstance(data.get("summary"), dict) else {}
+    tup = summary.get("tuple") if summary else None
+    if tup is None and isinstance(summary.get("best"), dict):
+        tup = summary["best"].get("tuple")
+    if tup is None:
+        tup = data.get("tuple")
+    if isinstance(tup, (list, tuple)):
+        out["objective"] = json.dumps(list(tup)[:4])
+    verdict = data.get("ok")
+    if verdict is None:
+        verdict = summary.get("ok")
+    if isinstance(verdict, bool):
+        out["verdict"] = 1 if verdict else 0
+    return out
+
+
 def record(tool: str, side_effect: str, workers: int, queued_ms: float,
-           ran_ms: float, ok: bool, error: str | None = None) -> None:
+           ran_ms: float, ok: bool, error: str | None = None,
+           call_effect: dict | None = None) -> None:
     global _BROKEN
     if _BROKEN:
         return
@@ -41,11 +79,15 @@ def record(tool: str, side_effect: str, workers: int, queued_ms: float,
         with _LOCK:
             conn = _connect()
             try:
+                fx = call_effect or {}
                 conn.execute(
                     "INSERT INTO mcp_call (ts, tool, side_effect, workers, queued_ms,"
-                    " ran_ms, ok, error) VALUES (?,?,?,?,?,?,?,?)",
+                    " ran_ms, ok, error, unit, body_sha, objective, verdict) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                     (time.time(), tool, side_effect, workers, round(queued_ms, 1),
-                     round(ran_ms, 1), 1 if ok else 0, (error or "")[:400] or None),
+                     round(ran_ms, 1), 1 if ok else 0, (error or "")[:400] or None,
+                     fx.get("unit"), fx.get("body_sha"), fx.get("objective"),
+                     fx.get("verdict")),
                 )
                 conn.commit()
             finally:

@@ -47,6 +47,7 @@ WIRE = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
 os.dup2(2, 1)
 sys.stdout = sys.stderr
 
+import attrib  # noqa: E402
 import capture  # noqa: E402
 import jobs  # noqa: E402
 import metrics  # noqa: E402
@@ -163,12 +164,15 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
             raise ValueError(f"{name}: job returned no result (None)")
         return _content(data, captured)
     try:
-        data, captured = capture.call(
-            tool["fn"], validated, tool.get("timeout_s") or 3600,
-            # The compute lane is single-writer over build/: an abandoned thread is a
-            # second compiler on the same tree, so it waits its overrun out there.
-            abandon=_lane(tool) != "compute",
-        )
+        # Everything this handler measures is attributed to THIS tool, so the efficacy
+        # ledger can join a body to the tool that produced it.
+        with attrib.tool(name):
+            data, captured = capture.call(
+                tool["fn"], validated, tool.get("timeout_s") or 3600,
+                # The compute lane is single-writer over build/: an abandoned thread is a
+                # second compiler on the same tree, so it waits its overrun out there.
+                abandon=_lane(tool) != "compute",
+            )
     except SystemExit as exc:
         # A CLI-shaped tool that reports a bad argument with `raise SystemExit("...")` used to
         # take the WHOLE server down: SystemExit is a BaseException, so handle()'s
@@ -363,7 +367,8 @@ class Dispatcher:
         if tool is not None:
             metrics.record(name, tool.get("side_effect") or "", self._width(tool, msg),
                            queued_ms, ran_ms, not _failed(reply),
-                           None if not _failed(reply) else _first_line(reply))
+                           None if not _failed(reply) else _first_line(reply),
+                           metrics.effect(reply))
 
     def close(self) -> None:
         self.stopping.set()

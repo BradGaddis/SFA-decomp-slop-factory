@@ -316,7 +316,14 @@ CREATE TABLE IF NOT EXISTS mcp_call (
     queued_ms   REAL NOT NULL DEFAULT 0,
     ran_ms      REAL NOT NULL DEFAULT 0,
     ok          INTEGER NOT NULL DEFAULT 1,
-    error       TEXT
+    error       TEXT,
+    -- What the call produced, not just that it ran: the unit, the body hash, the progress
+    -- tuple and the install verdict the handler returned (NULL when the tool produces no
+    -- body).  Without these the ledger measured traffic, never value.
+    unit        TEXT,
+    body_sha    TEXT,
+    objective   TEXT,
+    verdict     INTEGER
 );
 CREATE INDEX IF NOT EXISTS mcp_call_ts ON mcp_call(ts DESC);
 CREATE INDEX IF NOT EXISTS mcp_call_tool ON mcp_call(tool, ts DESC);
@@ -487,6 +494,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         # inventory explains why a call queued (a db-lane tool must never wait on a
         # compile) instead of leaving it to be inferred from a side effect.
         "mcp_tool": {"lane": "TEXT"},
+        "mcp_call": {"unit": "TEXT", "body_sha": "TEXT", "objective": "TEXT",
+                     "verdict": "INTEGER"},
     }
     for table, cols in added.items():
         present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}

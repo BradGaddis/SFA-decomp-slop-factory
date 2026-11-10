@@ -45,6 +45,7 @@ def main(argv: list[str]) -> int:
     meta_path = directory / "meta.json"
     result_path = directory / "result.json"
 
+    import attrib  # noqa: PLC0415
     import capture  # noqa: PLC0415
     import jobs  # noqa: PLC0415
     import registry  # noqa: PLC0415
@@ -74,7 +75,8 @@ def main(argv: list[str]) -> int:
         # SFA_JOB_TIMEOUT overrides it for one run (proving the deadline without waiting
         # for a 3600 s manifest value).
         budget = float(os.environ.get("SFA_JOB_TIMEOUT") or 0) or tool.get("timeout_s")
-        data, captured = capture.call(tool["fn"], validated, budget)
+        with attrib.tool(tool_name):
+            data, captured = capture.call(tool["fn"], validated, budget)
         _write(result_path, {"ok": True, "tool": tool_name, "result": data,
                              "stdout": captured[-20000:]})
         print(f"[job] done in {time.time() - started:.1f}s", flush=True)

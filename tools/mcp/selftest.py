@@ -37,6 +37,7 @@ import db  # noqa: E402
 import protocol  # noqa: E402
 import registry  # noqa: E402
 import selftest_granular  # noqa: E402
+import selftest_piece  # noqa: E402
 
 FAILURES: list[str] = []
 CHECKS = [0]
@@ -408,6 +409,11 @@ def _suite(client: Client, loaded: dict) -> None:
     battery = check("granular battle battery loads", selftest_granular.checks)
     for name, fn in battery or []:
         check(name, fn)
+    battery = check("piece battle battery loads", selftest_piece.checks)
+    for name, fn in battery or []:
+        check(name, fn)
+    check("a call ledger row carries the unit the call touched",
+          lambda: _mcp_call_effect(client, unit))
 
     check("db_query reads a keyword inside a literal",
           lambda: _db_query_literal(client))
@@ -465,6 +471,33 @@ def _suite(client: Client, loaded: dict) -> None:
 
     check("unknown method is a JSON-RPC error",
           lambda: _expect_rpc_error(client, "no/such/method"))
+
+
+def _mcp_call_effect(client: Client, unit: str) -> None:
+    """The call ledger must record WHAT a call produced, not only that it ran.
+
+    metrics.record happens after the reply is sent, so poll briefly rather than racing it.
+    """
+    reply = client.call("unit_info", {"unit": unit})
+    if reply.get("isError"):
+        raise RuntimeError(_text(reply)[:300])
+    deadline = time.time() + 5.0
+    row = None
+    while time.time() < deadline:
+        conn = db.connect()
+        try:
+            row = conn.execute(
+                "SELECT unit FROM mcp_call WHERE tool='unit_info' ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.close()
+        if row and row[0]:
+            break
+        time.sleep(0.1)
+    if not row:
+        raise RuntimeError("unit_info wrote no mcp_call row")
+    if not row[0]:
+        raise RuntimeError("mcp_call.unit is null after a call that returned a unit")
 
 
 def _db_agrees() -> None:

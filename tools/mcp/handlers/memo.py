@@ -35,7 +35,7 @@ _SCHEMA = (
     "unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, post TEXT, "
     "pct REAL, size_cand INTEGER, size_retail INTEGER, size_equal INTEGER, "
     "seq_exact REAL, folded_exact REAL, multiset_equal INTEGER, "
-    "classes TEXT, ts REAL, "
+    "classes TEXT, ts REAL, tool TEXT, "
     "PRIMARY KEY (unit, sha1, compiler, flags, post))")
 
 
@@ -58,6 +58,11 @@ def _connect() -> sqlite3.Connection:
     if not _READY:
         con.execute(_SCHEMA)
         con.execute("CREATE INDEX IF NOT EXISTS idx_bm_unit ON body_measure(unit, sha1)")
+        # A table created before the column existed keeps its old shape; the measuring tool
+        # is what makes "which tool pays" answerable, so add it in place.
+        present = {row[1] for row in con.execute("PRAGMA table_info(body_measure)")}
+        if "tool" not in present:
+            con.execute("ALTER TABLE body_measure ADD COLUMN tool TEXT")
         _READY = True
     return con
 
@@ -75,8 +80,8 @@ def flush() -> None:
             con.executemany(
                 "INSERT OR REPLACE INTO body_measure"
                 "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
-                " seq_exact, folded_exact, multiset_equal, classes, ts) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                " seq_exact, folded_exact, multiset_equal, classes, ts, tool) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             con.commit()
         finally:
             con.close()
@@ -103,8 +108,13 @@ def _flags_key(flags) -> str:
 
 
 def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
-           measure: dict) -> None:
-    """Store one measurement. Best-effort: a memo failure must never fail a tool."""
+           measure: dict, tool: str | None = None) -> None:
+    """Store one measurement. Best-effort: a memo failure must never fail a tool.
+
+    `tool` is the MCP tool that measured this (body, recipe); the row is replaced on
+    re-measurement, so it names the LATEST measurer. That is what makes "which tool paid
+    for this body" answerable without a second table.
+    """
     if not unit or not sha1 or not measure:
         return
     _PENDING.append(
@@ -114,7 +124,7 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
          1 if measure.get("size_equal") else 0,
          measure.get("seq_exact"), measure.get("folded_exact"),
          1 if measure.get("multiset_equal") else 0,
-         json.dumps(measure.get("opcode_bag") or {}), time.time()))
+         json.dumps(measure.get("opcode_bag") or {}), time.time(), tool or ""))
     if len(_PENDING) >= _FLUSH_AT or (time.time() - _FLUSH_TS) >= _FLUSH_EVERY_S:
         flush()
 

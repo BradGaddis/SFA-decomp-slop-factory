@@ -6907,6 +6907,135 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "body_piece_map",
+   "impl": "handlers.piece:body_piece_map",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Map source lines to the instruction range each owns (CodeWarrior .line table from a -g compile), with the residual class of every differing word (opcode/rd/ra/rb/imm/branch), the registers involved, and hot lines ranked. Edit a line, not a function. ONE compile (or pass object=); never the project build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "piece_edit",
+   "impl": "handlers.piece:piece_edit",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Replace one source line span (1-based, inclusive) or try several replacements for it, compile ONE unit, and report the tuple delta, the words the edit changed, and which lines are still hot. Turns a whole-function edit into a single-line experiment. No install, no tree build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "end_line": {
+      "type": "integer"
+     },
+     "replacement": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "variants": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "efficacy_baseline",
+   "impl": "handlers.efficacy:efficacy_baseline",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Retrospective tool efficacy: per source_kind and per measuring tool - bodies, units, improved units (first tuple -> best tuple, lexicographic), solve rate, seq lift, and the duplicate-body rate. Association, not a trial: a tool must beat the best kind at equal cost.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
