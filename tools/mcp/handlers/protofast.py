@@ -1042,6 +1042,13 @@ FIXERS: dict[str, tuple[str, str]] = {
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
+    # lane160: MWCC splits one `mr` into `mr rT,rS; <k>; mr rD,rT` around an instruction
+    # that clobbers rD; retail keeps the single copy. del_word cannot delete either (no
+    # global register bijection) and reg_split refuses while the sizes differ, so the copy
+    # pair blocked three fixers at once (defect #361). The gate proves the post-deletion
+    # stream is retail's words with ONE mr, whose source is the same value the staged copy
+    # read, then writes retail's bytes and the -4 shifted relocations.
+    "mr_chain_fold": ("w_mr_chain_fold.py", "cr"),
     # K-word twin of del_word: MWCC's inliner leaves a run of return-stub `b`s after the
     # last call when a static inline helper with two returns is inlined several times.
     "gap_trim": ("w_gap_trim_fix.py", "cr"),
@@ -1158,7 +1165,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
-                   "zero_copy", "del_word", "del_word_reorder", "del_dup_const",
+                   "zero_copy", "del_word", "mr_chain_fold", "del_word_reorder", "del_dup_const",
                    "ins_word", "insdel_word",
                    "gap_trim",
                    "dup_const_split",
