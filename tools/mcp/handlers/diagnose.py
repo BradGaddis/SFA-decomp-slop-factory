@@ -63,7 +63,8 @@ def annotate(rows, module: str, unit: str, budget: int = -1,
             off = int(off or 0)
             row["guesses"] = PT._diagnose(module, unit, cls, off,
                                           row.get(retail_key) or "",
-                                          row.get(cand_key) or "", limit=per_word)
+                                          row.get(cand_key) or "", limit=per_word,
+                                          allow_general=(picked == 0))
             picked += 1
         except Exception:  # noqa: BLE001 - one bad row must not stop the rest
             continue

@@ -329,7 +329,8 @@ def _retail_insn_at(module: str, unit: str, byte_off: int) -> str:
 
 
 def _diagnose(module: str, unit: str, klass: str, off: int,
-              retail: str, cand: str, limit: int = 4) -> list[dict]:
+              retail: str, cand: str, limit: int = 4,
+              allow_general: bool = True) -> list[dict]:
     """Database-backed guesses for ONE bad word. Never raises; empty list on any failure."""
     import sys  # noqa: PLC0415
     try:
@@ -446,6 +447,11 @@ def _diagnose(module: str, unit: str, klass: str, off: int,
             "ORDER BY (unit=''), (klass = ?) DESC, (klass='general') DESC, "
             "(off IS NULL), ABS(COALESCE(off, -1) - ?), ts DESC LIMIT 3",
             (unit, module, klass, off)).fetchall()
+        if not allow_general:
+            # A module-wide, offset-less row is the SAME note on every residue, which made a
+            # diff look like every word had the same two leads (defects #262/#281). Attach such
+            # rows only to the first residue of the call; per-unit and per-word rows always pass.
+            rows = [r for r in rows if r["unit"] or r["off"] is not None]
         for r in rows:
             where = f"word {r['off']:#x}" if r["off"] is not None else "unit-level"
             extra = f" | recipe: {r['recipe']}" if r["recipe"] else ""
