@@ -8288,6 +8288,7 @@
   "on"
  ],
  "auto_fn_8011FA4C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -29008,6 +29009,11 @@
   "src/sdk/os"
  ],
  "main:auto_fn_8009789C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8011FA4C_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
