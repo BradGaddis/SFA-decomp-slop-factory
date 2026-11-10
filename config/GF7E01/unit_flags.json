@@ -7950,6 +7950,9 @@
   "on"
  ],
  "auto_fn_80113080_text": [
+  "-O3,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28789,5 +28792,12 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_80113080_text": [
+  "-O3,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
