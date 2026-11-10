@@ -265,17 +265,33 @@ def main(argv: list[str]) -> int:
         if first is None:
             return 0
         masked_first = next((k for k in range(n) if _key(cw[k], k) != _key(rw[k], k)), None)
-        detail = ("" if masked_first is None else
-                  f" The register-folded streams first differ at word {masked_first} "
-                  f"({cw[masked_first]:08X} vs {rw[masked_first]:08X}), so this is not a move "
-                  f"of one word around a colouring difference - inspect that word with "
-                  f"insn_fields/block_diff.")
+        # A MASKED run must never report "the register-folded streams differ" - if the
+        # register-folded keys differ, say what they are, and if they are equal the raw
+        # difference is a colouring and the message says so instead of blaming a move
+        # (lane162 #463: it quoted two words that differed only in `rd`).
+        if masked and masked_first is None:
+            detail = (f" The register-folded streams AGREE (so the difference at word {first} "
+                      f"is registers only); reg_split supplies the colouring, not a move.")
+        elif masked:
+            detail = (f" The register-folded streams differ at word {masked_first} "
+                      f"({_key(cw[masked_first], masked_first):08X} vs "
+                      f"{_key(rw[masked_first], masked_first):08X} with registers folded; raw "
+                      f"{cw[masked_first]:08X} vs {rw[masked_first]:08X}), so the residual is "
+                      f"not a move of one word around a colouring difference.")
+        else:
+            detail = ("" if masked_first is None else
+                      f" The raw streams differ at word {masked_first} "
+                      f"({cw[masked_first]:08X} vs {rw[masked_first]:08X}); "
+                      + ("that pair differs ONLY in register fields - re-run with --masked to "
+                         "fold the colouring"
+                         if _wmask(cw[masked_first], masked_first)
+                         == _wmask(rw[masked_first], masked_first) else
+                         "inspect it with insn_fields/block_diff"))
         print(f"w_sched_move: moved {moves} word(s); .text still differs at word {first} "
-              f"({cw[first]:08X} vs {rw[first]:08X}). A crossed pair was not independent, "
-              f"or the residual is not a move (a register/displacement delta is reg_split's, "
-              f"a swap sched_swap's). Pass --partial to write the schedule reached, or "
-              f"--masked when the registers also differ and reg_split should supply the "
-              f"colouring.{detail}", file=sys.stderr)
+              f"({cw[first]:08X} vs {rw[first]:08X}). This is not a move of one word: a "
+              f"register/displacement delta is reg_split's, a swap sched_swap's; a crossed "
+              f"pair that was not independent is the other possibility. Pass --partial to "
+              f"write the schedule reached.{detail}", file=sys.stderr)
         return 1
 
     new_relocs = []
