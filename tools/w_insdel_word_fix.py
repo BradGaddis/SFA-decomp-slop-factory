@@ -306,8 +306,14 @@ def main(argv: list[str]) -> int:
               f"the size delta {delta}", file=sys.stderr)
         return 1
     if n_r == 0 and n_c == 0:
-        print("w_insdel_word_fix: register-folded multiset already equals retail's - nothing "
-              "to insert or delete", file=sys.stderr)
+        # The masked multiset can agree while the two bodies are DIFFERENT SIZES (fn_801F1BF4:
+        # 88 vs 86 words), because folding registers makes distinct words collide. Saying
+        # "already equals retail's" then reads as "your body is right" when the sizes prove
+        # it is not (lane113 #260).
+        print(f"w_insdel_word_fix: the register-folded multiset matches retail's but the sizes "
+              f"differ ({len(cw)} vs {len(rw)} words, delta {delta:+d}); folding hid the "
+              f"difference, so this fixer has no single word to insert or delete - use "
+              f"insn_diff/region_diff to locate the divergent range", file=sys.stderr)
         return 1
     r2c = _alignment(cm, rm)
     matched_r = set(r2c)

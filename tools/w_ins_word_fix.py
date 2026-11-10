@@ -542,8 +542,16 @@ def main(argv: list[str]) -> int:
     surplus_r = rc - cc           # words retail has and the candidate does not
     surplus_c = cc - rc           # words the candidate has and retail does not
     if not surplus_r:
-        print("w_ins_word_fix: the register-folded multiset already equals retail's - nothing "
-              "to insert", file=sys.stderr)
+        if len(cw) != len(rw):
+            # The size delta already proved a word is missing, so "multiset equals retail's"
+            # alone is a contradiction (lane113 #260): folding collided distinct words.
+            print(f"w_ins_word_fix: the register-folded multiset matches retail's but the sizes "
+                  f"differ ({len(cw)} vs {len(rw)} words, delta {delta:+d}); folding hid the "
+                  f"difference - use insn_diff/region_diff to locate the divergent range",
+                  file=sys.stderr)
+        else:
+            print("w_ins_word_fix: the register-folded multiset already equals retail's and the "
+                  "sizes agree - nothing to insert", file=sys.stderr)
         return 1
     # Align first: the alignment is how an insertion gets its GAP, and it is the preferred way
     # to pick which occurrence of a repeated normalised word is the surplus one (counting

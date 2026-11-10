@@ -123,8 +123,14 @@ def main(argv: list[str]) -> int:
     rm = [_wmask(w, i) for i, w in enumerate(rw)]
     surplus_r = collections.Counter(rm) - collections.Counter(cm)
     if not surplus_r:
-        print(f"{TOOL}: the register-folded multiset already equals retail's - nothing to "
-              f"insert", file=sys.stderr)
+        if len(cw) != len(rw):
+            print(f"{TOOL}: the register-folded multiset matches retail's but the sizes "
+                  f"differ ({len(cw)} vs {len(rw)} words, delta {len(rw) - len(cw):+d}); "
+                  f"folding hid the difference, so there is no single increment to insert - "
+                  f"use insn_diff/region_diff on the divergent range", file=sys.stderr)
+        else:
+            print(f"{TOOL}: the register-folded multiset already equals retail's and the "
+                  f"sizes agree - nothing to insert", file=sys.stderr)
         return 1
 
     # Only in-place increments, filtered on the RAW word (the masked word cannot tell

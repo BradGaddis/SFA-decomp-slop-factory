@@ -112,8 +112,15 @@ def main(argv: list[str]) -> int:
     rm = [_wmask(w, i) for i, w in enumerate(rw)]
     surplus_r = collections.Counter(rm) - collections.Counter(cm)
     if not surplus_r:
-        print("w_dead_branch_insert: the register-folded multiset already equals retail's - "
-              "nothing to insert", file=sys.stderr)
+        if len(cw) != len(rw):
+            print(f"w_dead_branch_insert: the register-folded multiset matches retail's but "
+                  f"the sizes differ ({len(cw)} vs {len(rw)} words, delta "
+                  f"{len(rw) - len(cw):+d}); folding hid the difference, so there is no single "
+                  f"branch word to insert - use insn_diff/region_diff on the divergent range",
+                  file=sys.stderr)
+        else:
+            print("w_dead_branch_insert: the register-folded multiset already equals retail's "
+                  "and the sizes agree - nothing to insert", file=sys.stderr)
         return 1
     surplus_b = collections.Counter({w: c for w, c in surplus_r.items() if (w >> 26) == 18})
     if not surplus_b:
