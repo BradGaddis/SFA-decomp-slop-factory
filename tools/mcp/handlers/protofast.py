@@ -1491,6 +1491,13 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                 "reason": ("every fixer skipped with no change: no fixer in the canonical "
                            "chain applies to this residual, so the remaining difference needs "
                            "a source change")}
+    # A chain that reached the install verdict cannot have a first blocking reason. One was
+    # still reported ("every fixer skipped with no change") when the verdict held (lane133
+    # #332); clear it and say why.
+    if result.get("after_ok") and result.get("first_blocking_reason"):
+        result.pop("first_blocking_reason", None)
+        result["first_blocking_reason_note"] = ("cleared: the chain reached the install "
+                                                "verdict, so nothing blocked it")
     # `post_ok` only says the pipeline ran. A chain in which NO fixer changed the object is a
     # different fact and used to read as success (big9).
     # The steps' own `changed` flags and the final object can disagree (lane50 saw

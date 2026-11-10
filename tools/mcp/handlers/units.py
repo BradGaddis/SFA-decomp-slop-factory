@@ -521,6 +521,15 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it.
+    if not post or not str(post).strip():
+        # unit_diff measured the implicit 3-step chain while measure_batch/unit_sections use the
+        # unit's REGISTERED chain, so a reg_split-dependent unit read as failing here and
+        # installable there (lane133 #331). Default to the same stored chain.
+        try:
+            import measure_batch as _MB  # noqa: PLC0415
+            post = _MB.stored_post(f"{module}:{name}") or post
+        except Exception:  # noqa: BLE001
+            pass
     post = _normalise_post(post, module, name)
     # A lane naturally writes the FIXER SCRIPT name (`w_base_materialise_fix.py`), which ran as
     # a shell command: "/bin/sh: w_base_materialise_fix.py: command not found" (lane92). Map a
