@@ -27,6 +27,7 @@ SHT_RELA = 4
 STB_LOCAL = 0
 STT_NOTYPE = 0
 SHN_UNDEF = 0
+STB_GLOBAL = 1
 
 
 class Elf:
@@ -99,12 +100,25 @@ def drop_range(path: Path, sname: str, start: int, end: int) -> int:
         print(f"{path.name}: bad range {start}..{end} for {sname}", file=sys.stderr)
         return 2
     n = end - start
-    for s in elf.symbols():
+    # A dropped symbol that something still references must stay a GLOBAL undefined reference:
+    # turning it into LOCAL/UND makes it unresolvable from the unit that defines it, and the link
+    # then fails with `undefined: 'jumptable_802959D4'` after the object passed every
+    # section/reloc/symtab gate (defect #395: the post renamed a private blob onto a name another
+    # unit owns and then dropped it).
+    referenced: set[int] = set()
+    for s in elf.sections():
+        if s["type"] != SHT_RELA:
+            continue
+        for k in range(s["size"] // (s["entsize"] or 12)):
+            info = struct.unpack_from(">I", elf.d, s["off"] + k * (s["entsize"] or 12) + 4)[0]
+            referenced.add(info >> 8)
+    for idx, s in enumerate(elf.symbols()):
         if s["shndx"] != sec["i"]:
             continue
         if start <= s["value"] < end:
+            bind = STB_GLOBAL if idx in referenced else STB_LOCAL
             struct.pack_into(">IIIBBH", elf.d, s["base"], s["name_off"], start, 0,
-                             (STB_LOCAL << 4) | STT_NOTYPE, 0, SHN_UNDEF)
+                             (bind << 4) | STT_NOTYPE, 0, SHN_UNDEF)
         elif s["value"] >= end:
             struct.pack_into(">I", elf.d, s["base"] + 4, s["value"] - n)
     rela = next((s for s in elf.sections()
@@ -319,8 +333,21 @@ def main(argv: list[str]) -> int:
             continue
         if s["value"] >= start + size:
             struct.pack_into(">I", elf.d, s["base"] + 4, s["value"] - size)
+    # Keep the dropped symbol's reference resolvable: if anything still refers to it, it must be
+    # a GLOBAL undefined reference, not LOCAL/UND. A LOCAL/UND symbol cannot be resolved from the
+    # unit that defines it, and the link fails with `undefined: '<name>'` even though every
+    # section/reloc/symtab gate passed (defect #395).
+    _refs: set[int] = set()
+    for _s in elf.sections():
+        if _s["type"] != SHT_RELA:
+            continue
+        for _k in range(_s["size"] // (_s["entsize"] or 12)):
+            _info = struct.unpack_from(">I", elf.d, _s["off"] + _k * (_s["entsize"] or 12)
+                                       + 4)[0]
+            _refs.add(_info >> 8)
+    _bind = STB_GLOBAL if target["i"] in _refs else STB_LOCAL
     struct.pack_into(">IIIBBH", elf.d, target["base"], target["name_off"], start, 0,
-                     (STB_LOCAL << 4) | STT_NOTYPE, 0, SHN_UNDEF)
+                     (_bind << 4) | STT_NOTYPE, 0, SHN_UNDEF)
     # Relocations: drop the ones inside the blob, shift the ones after it.
     rela = next((s for s in elf.sections() if s["type"] == SHT_RELA and s["info"] == sec["i"]),
                 None)

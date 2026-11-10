@@ -124,8 +124,46 @@ def main(argv: list[str]) -> int:
         renames.append(f"{old_name}->{new_name}")
     args.append(str(obj))
     subprocess.run(args, check=True)
+    _globalise(obj, [n for _o, n in chosen_pairs])
     print(f"w_pool_sym_rename: {obj.name}: {', '.join(renames)}")
     return 0
+
+
+def _globalise(obj: Path, names: list[str]) -> None:
+    """Make the renamed symbols GLOBAL if objcopy left them LOCAL.
+
+    objcopy --redefine-sym keeps the old binding, so a private pool symbol (`@51`, LOCAL) renamed
+    to a retail name stayed `LOCAL UND` - and a LOCAL undefined symbol cannot be resolved from the
+    unit that defines it: the link failed with `undefined: 'jumptable_802959D4' / Referenced from
+    fn_8017A708` after the object had passed every section/reloc/symtab gate (defect #395).
+    """
+    import struct  # noqa: PLC0415
+    d = bytearray(obj.read_bytes())
+    if d[:4] != b"\x7fELF" or d[5] != 2:
+        return
+    shoff = struct.unpack_from(">I", d, 0x20)[0]
+    shentsize, shnum, shstrndx = struct.unpack_from(">HHH", d, 0x2E)
+    secs = []
+    for i in range(shnum):
+        base = shoff + i * shentsize
+        f = struct.unpack_from(">IIIIIIIIII", d, base)
+        secs.append({"hdr": f, "data": f[4], "size": f[5], "type": f[1], "link": f[6],
+                     "entsize": f[9] or 16})
+    symtab = next((x for x in secs if x["type"] == 2), None)
+    if symtab is None:
+        return
+    strtab = secs[symtab["link"]]
+    patched = 0
+    for k in range(symtab["size"] // symtab["entsize"]):
+        off = symtab["data"] + k * symtab["entsize"]
+        name_off, value, size, info, other, shndx = struct.unpack_from(">IIIBBH", d, off)
+        end = d.find(b"\0", strtab["data"] + name_off)
+        name = bytes(d[strtab["data"] + name_off:end]).decode("latin-1")
+        if name in names and shndx == 0 and (info >> 4) != 1:
+            d[off + 12] = (1 << 4) | (info & 0x0F)   # STB_GLOBAL, keep the type
+            patched += 1
+    if patched:
+        obj.write_bytes(bytes(d))
 
 
 if __name__ == "__main__":
