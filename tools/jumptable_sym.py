@@ -248,11 +248,26 @@ def main(argv: list[str]) -> int:
     r_text = retail.find(".text")
     if c_text is None or r_text is None:
         sys.exit(f"jumptable_sym: {cand_path.name}: no .text section")
+    # A .text difference is not by itself a reason to refuse: retargeting a table is a
+    # RELOCATION edit, keyed by slot, so it stays sound while each candidate relocation slot is
+    # the same instruction as retail's. Demanding byte equality made the fixer unreachable on a
+    # body whose residue is wholly in .data/.reloc, which is the only path that can alias a
+    # compiler-synthesised switch table to retail's external jumptable (lane153 #417).
+    if len(c_text.data) != len(r_text.data):
+        sys.exit(f"jumptable_sym: {cand_path.name}: .text is {len(c_text.data)} B vs retail "
+                 f"{len(r_text.data)} B - not the same unit shape")
     if bytes(c_text.data) != bytes(r_text.data):
-        first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
-                      if c_text.data[i] != r_text.data[i]), 0)
-        sys.exit(f"jumptable_sym: {cand_path.name}: .text byte 0x{first:X} "
-                 f"differs from retail - retargeting a table cannot fix codegen")
+        def _op(data: bytes, off: int) -> int:
+            return data[off] >> 2 if off < len(data) else -1
+
+        for _off, _t, _s, _a in cand.relocs(c_text.index):
+            o = _off & ~3
+            if _op(c_text.data, o) != _op(r_text.data, o):
+                first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
+                              if c_text.data[i] != r_text.data[i]), 0)
+                sys.exit(f"jumptable_sym: {cand_path.name}: .text byte 0x{first:X} differs "
+                         f"from retail AND relocation slot 0x{o:X} is a different instruction "
+                         f"there - retargeting a table cannot fix codegen")
 
     # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while retail records it at the
     # instruction, so identical instructions pair with offsets two apart. Compare at
