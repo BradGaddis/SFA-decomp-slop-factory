@@ -824,6 +824,11 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             parts = [x.strip() for x in _re.split(r"\s*(?:[,+]|&&)\s*", post) if x.strip()]
             if parts and all(x.endswith(".py") and " " not in x for x in parts):
                 post = ",".join(x[:-3] for x in parts)
+            elif "+" in post and "&&" not in post:
+                # `link_alias+reloc_offset_alias+autopost` reached the shell verbatim and died
+                # with "command not found", while the same spelling worked in probe_body/
+                # unit_sections - a lane concluded the chain ran (lane176 #522).
+                post = " && ".join(parts)
         except Exception:  # noqa: BLE001 - leave the caller's string alone
             pass
         try:
