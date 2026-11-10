@@ -51,11 +51,19 @@ def readelf(obj: Path, *args: str) -> str:
 
 
 def reloc_targets(obj: Path) -> set[str]:
-    """Symbol names that carry an ADDR16_HA/LO relocation."""
+    """Symbol names carrying ANY relocation, not just ADDR16_HA/LO.
+
+    A compiler-private pool entry is addressed by ADDR16_HA/LO under `-sdata2 0`, but by
+    R_PPC_EMB_SDA21 under the default `-sdata2` placement (a single `lfd f1,@8@sda21(r2)`).
+    Filtering on the two ADDR16 types made this tool print "no private pool symbol ... nothing
+    to do" and exit 0 on such an object, so every downstream fixer then refused on a
+    symbol-name mismatch the caller believed was already repaired (lane150 #409). The POOL name
+    filter below is what keeps this safe, not the relocation type.
+    """
     out = set()
     for line in readelf(obj, "-rW").splitlines():
         f = line.split()
-        if len(f) >= 5 and f[2] in ("R_PPC_ADDR16_HA", "R_PPC_ADDR16_LO"):
+        if len(f) >= 5 and f[2].startswith("R_PPC") and not f[2].startswith("R_PPC_NONE"):
             out.add(f[4])
     return out
 
