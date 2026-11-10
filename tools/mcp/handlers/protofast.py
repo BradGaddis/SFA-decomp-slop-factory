@@ -1852,6 +1852,10 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
             stored_post = _bm.get("post") or ""
         except Exception:  # noqa: BLE001
             stored_post = ""
+    # `stored_post` is the chain the unit's best measured body was closed with (read above). Not
+    # using it measured the raw body and reported `extra section(s) [.sdata2]` as a hard blocker
+    # for a body that installs byte-exact with one fixer (lane129 #325).
+    post = post or stored_post
     out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
         return {"unit": unit, "built": False,
