@@ -589,6 +589,7 @@
  "auto_fn_800C567C_text": "GC/2.6",
  "auto_fn_800C57A8_text": "GC/1.3",
  "auto_fn_800C6808_text": "GC/1.3",
+ "auto_fn_800C92A4_text": "GC/2.6",
  "auto_fn_800C972C_text": "GC/2.6",
  "auto_fn_800CC4C0_text": "GC/1.3",
  "auto_fn_800CDEC0_text": "GC/1.3",
@@ -1971,6 +1972,7 @@
  "fwide": "GC/1.0",
  "gap_8012F0C4": "GC/1.2.5n",
  "gap_80134520": "GC/1.2.5n",
+ "gdev_cc_read": "GC/2.6",
  "gdev_cc_write": "GC/2.6",
  "is_utf8_complete": "GC/1.3",
  "lbl_80217310": "GC/1.3",
@@ -3583,6 +3585,7 @@
  "main:auto_fn_800C3EF0_text": "GC/2.6",
  "main:auto_fn_800C5590_text": "GC/2.6",
  "main:auto_fn_800C567C_text": "GC/2.6",
+ "main:auto_fn_800C92A4_text": "GC/2.6",
  "main:auto_fn_800C972C_text": "GC/2.6",
  "main:auto_fn_800D13CC_text": "GC/1.3",
  "main:auto_fn_800D1780_text": "GC/2.6",
@@ -4252,6 +4255,7 @@
  "main:fn_802006A0": "GC/1.0",
  "main:fn_8020077C": "GC/1.0",
  "main:gap_8012F0C4": "GC/1.2.5n",
+ "main:gdev_cc_read": "GC/2.6",
  "main:gdev_cc_write": "GC/2.6",
  "main:memmove": "GC/2.6",
  "main:stateBusy": "GC/1.2.5n",
@@ -4812,9 +4816,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:gdev_cc_read": "GC/2.6",
- "gdev_cc_read": "GC/2.6",
- "main:auto_fn_800C92A4_text": "GC/2.6",
- "auto_fn_800C92A4_text": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
