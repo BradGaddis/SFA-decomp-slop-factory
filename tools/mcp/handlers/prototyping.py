@@ -1231,12 +1231,21 @@ def _find_decls(symbol: str) -> list[str]:
     return hits
 
 
-def region_diff(unit: str, source: str, offset: int, compiler: str | None = None,
-                flags: list[str] | None = None, post: str = "", window: int = 8,
-                diagnose: int = -1, lane: str | None = None) -> dict:
+def region_diff(unit: str, source: str | None = None, offset: int = 0,
+                compiler: str | None = None, flags: list[str] | str | None = None,
+                post: str = "", window: int = 8,
+                diagnose: int = -1, lane: str | None = None,
+                src: str | None = None) -> dict:
     """Side-by-side listings around one offset - zoom into a residual without re-reading files."""
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     import insn_diff as ID  # noqa: PLC0415
+    # Every sibling tool calls this argument `src`; region_diff took only `source`, so a lane
+    # that copied a call got "Missing key: source" for a body it had passed (lane84, lane82).
+    source = source or src
+    if not source:
+        raise ValueError("region_diff: pass source (or src)")
+    if isinstance(flags, str):
+        flags = flags.split()
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         # Keep the response shape on failure: callers read `rows` unconditionally and a

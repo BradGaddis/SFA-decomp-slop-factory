@@ -1621,10 +1621,14 @@
       "type": "string"
      },
      "flags": {
-      "type": "array",
+      "type": [
+       "array",
+       "string"
+      ],
       "items": {
        "type": "string"
-      }
+      },
+      "description": "a flag list, or a single space-separated flag line"
      },
      "post": {
       "type": "string"
@@ -1639,11 +1643,14 @@
      "lane": {
       "type": "string",
       "description": "Lane id (renews the lease / returns notices)."
+     },
+     "src": {
+      "type": "string",
+      "description": "alias of source (every sibling tool uses src)"
      }
     },
     "required": [
      "unit",
-     "source",
      "offset"
     ],
     "additionalProperties": false

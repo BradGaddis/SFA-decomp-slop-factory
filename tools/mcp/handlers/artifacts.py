@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import match as M
 import paths
@@ -70,8 +71,34 @@ def _clip(text: str, limit: int, unit: str) -> dict:
             "truncated": truncated, "text": out}
 
 
+def _disasm_object(obj: Path) -> str:
+    """Disassemble an ARBITRARY object with the project's dtk.
+
+    `artifact` resolved only a UNIT NAME to its retail object, so a lane holding a candidate
+    object (its own build, or a fixer's output) had to shell out and read the file (lane67,
+    lane63). One scratch file keeps this read-only with respect to the tree.
+    """
+    out = paths.ROOT / "scratch" / "tmp" / f"artifact_{obj.stem}.s"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    M.run([str(paths.ROOT / "build" / "tools" / "bin" / "dtk"),
+           "elf", "disasm", str(obj), str(out)])
+    return out.read_text(errors="replace") if out.is_file() else ""
+
+
 def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
     """Read-only view of a retail artifact; the source of every matching claim."""
+    # A candidate OBJECT PATH is a legal target for `kind="disasm"`: the caller has already
+    # built something and wants to read it.
+    cand = Path(unit) if unit.endswith(".o") else None
+    if cand is not None:
+        cand = cand if cand.is_absolute() else paths.ROOT / cand
+    if cand is not None and cand.is_file():
+        if kind != "disasm":
+            raise ValueError(f"artifact: an object path supports only kind='disasm' (got {kind!r})")
+        text = _disasm_object(cand)
+        if not text:
+            raise ValueError(f"artifact: dtk produced no disassembly for {paths.relative(cand)}")
+        return {**_clip(text, limit, cand.stem), "kind": "disasm", "path": paths.relative(cand)}
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     p = M.unit_paths(module, name)

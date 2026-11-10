@@ -1235,11 +1235,21 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                                 "changed_object": st.get("changed_object"),
                                 "applied": st.get("applied"),
                                 "skipped": st.get("skipped")} for st in result["steps"]]
+        # A chain where EVERY step is refused on a precondition ("size differs 216 vs 220",
+        # "candidate is not shorter") read as "applied:1, changed:0" - a summary line that
+        # sounds like partial success (lane79, lane81, lane88 all misread it). Count the
+        # precondition refusals separately so the summary says "nothing applies" plainly.
+        _pre = ("size differs", "not shorter", "delta", "no single-word", "does not apply",
+                "no register", "not a register", "no stwu", "no known fixer", "differs from")
         result["steps_summary"] = {
             "total": len(result["steps"]),
             "applied": sum(1 for st in result["steps"] if st.get("applied")),
             "changed": sum(1 for st in result["steps"] if st.get("changed")),
             "refused": sum(1 for st in result["steps"] if st.get("skipped")),
+            "precondition_refused": sum(
+                1 for st in result["steps"]
+                if st.get("skipped") and any(p in str(st.get("reason") or "").lower()
+                                             for p in _pre)),
         }
     except Exception as exc:  # noqa: BLE001 - attribution must not break the chain result
         result["steps_error"] = f"{type(exc).__name__}: {exc}"
@@ -1405,6 +1415,11 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                  "reason": "first_blocking_reason",
                  "changed_fixers": "changed_fixers", "steps": "steps"}
         wanted_extra = {alias.get(k, k) for k in wanted}
+        # Synthesise BEFORE the projection, or the key the caller asked for is narrowed away.
+        if "after_verdict" in wanted_extra and "after_verdict" not in result:
+            result["after_verdict"] = ("installable" if result.get("after_ok")
+                                       else str(result.get("first_blocking_reason") or
+                                                "not installable"))
         narrowed = {k: v for k, v in result.items() if k in wanted_extra or k == "unit"}
         # `fields_missing`/`available_fields` are the report's own meta keys: asking for
         # `fields_missing` listed ITSELF as missing (lane71).
