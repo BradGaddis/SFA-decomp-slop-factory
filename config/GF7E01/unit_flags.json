@@ -27609,5 +27609,15 @@
   "-O4,p",
   "-opt",
   "nopropagation"
+ ],
+ "main:auto_03_80115C20_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "auto_03_80115C20_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ]
 }
