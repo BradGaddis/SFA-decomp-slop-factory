@@ -624,6 +624,21 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     src = paths.input_path(source)
     if not src.is_file():
         raise ValueError(f"source does not exist: {paths.relative(src)}")
+    # The LANGUAGE is chosen by the extension, not by the content. A C++ body saved at a .c
+    # path died with `extern "C" {` declaration syntax error even though the same text built
+    # through experiment (lane109 #78). Stage a .cp copy when the body uses C++-only syntax.
+    try:
+        if src.suffix.lower() == ".c":
+            _text = src.read_text(errors="replace")
+            if _looks_cpp(_text):
+                _staged = (paths.ROOT / "scratch" / "tmp" /
+                           f"stage-{module}-{name}.cp")
+                _staged.parent.mkdir(parents=True, exist_ok=True)
+                if not _staged.is_file() or _staged.read_text(errors="replace") != _text:
+                    _staged.write_text(_text)
+                src = _staged
+    except Exception:  # noqa: BLE001 - staging must never block a measurement
+        pass
     comp, opts = resolve_recipe(module, name, compiler, flags)
     retail = M.unit_paths(module, name)["retail"]
     # The INSTALL path must make the same `-Cpp_exceptions` inference as unit_sections: a .cp

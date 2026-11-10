@@ -605,6 +605,9 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
 
     best = results[0] if results else None
     return {"unit": full, "compiler": compiler, "flags": flags,
+            "path_means": ("each row's `path` is the authoritative body; file names follow "
+                           "TRIAL order, not the ranked order, so never reuse a name from the "
+                           "ranked list as a src"),
             "base": {"path": (base_row or {}).get("path"),
                      "objective": list(base_obj) if base_obj is not None else None},
             "trials": len(trials or []), "measured": len(results), "errors": errors,
