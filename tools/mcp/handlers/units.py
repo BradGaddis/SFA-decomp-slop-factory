@@ -522,6 +522,21 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it.
     post = _normalise_post(post, module, name)
+    # A lane naturally writes the FIXER SCRIPT name (`w_base_materialise_fix.py`), which ran as
+    # a shell command: "/bin/sh: w_base_materialise_fix.py: command not found" (lane92). Map a
+    # bare script name onto the fixer NAME the chain understands.
+    try:
+        from handlers.protofast import FIXERS  # noqa: PLC0415
+        _script_to_name = {spec[0]: nm for nm, spec in FIXERS.items()}
+        def _fix_script_token(tok: str) -> str:
+            base = tok.rsplit("/", 1)[-1]
+            return _script_to_name.get(base, tok)
+        if isinstance(post, list):
+            post = [_fix_script_token(str(t)) for t in post]
+        elif isinstance(post, str) and post.strip().endswith(".py") and " " not in post.strip():
+            post = _fix_script_token(post.strip())
+    except Exception:  # noqa: BLE001 - a mapping hiccup must not stop a measurement
+        pass
     # A C++ body is installable only under the RIGHT exceptions setting, and the default retry
     # adds `-Cpp_exceptions on` - which CREATES 8 B .extab + 12 B .extabindex when retail owns
     # neither, so a byte-perfect body was reported as a failure (lane56's four m4 units, twice

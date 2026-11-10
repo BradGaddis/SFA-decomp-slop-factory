@@ -445,8 +445,12 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
             trials = [{"label": label, "text": text}]
         elif src:
             trials = [{"label": label, "src": src}]
+        elif base:
+            # `base` alone means "measure this body" - it used to answer "pass trials or a
+            # single src/text" even though the caller had named a body (lane93, lane75).
+            trials = [{"label": label, "src": base}]
         else:
-            raise ValueError("experiment: pass trials=[...] or a single src/text")
+            raise ValueError("experiment: pass trials=[...], a single src/text, or base=")
     resolved = paths.resolve_unit(unit)
     module, unit_name = resolved["module"], resolved["unit"]
     full = f"{module}:{unit_name}"
