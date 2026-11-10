@@ -554,13 +554,33 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "dead_end": {k: dead.get(k) for k in
                      ("measurements", "compilers_tried", "compilers_untried",
                       "flag_sets_tried", "post_chains_tried", "fixers_tried")},
-        "findings": info.get("findings", [])[:3],
+        # A recorded finding is a previous lane's CLAIM, not a measurement of this body, and
+        # one was inverted: main:fn_80198260's finding said retail saves 7 GPRs while the split
+        # object is `stwu r1,-0x50` + `stmw r23,44(r1)` = 9 (lane160 #448). A lane that followed
+        # it added a register and moved further away, so every claim is labelled and the
+        # instruction to re-derive it travels with it.
+        "findings": [_label_claim(f) for f in info.get("findings", [])[:3]],
+        "findings_note": ("`findings` are previous lanes' CLAIMS. Measure the prologue, the "
+                          "constant or the argument in obj/<unit>.o before acting - a replayed "
+                          "finding has already been inverted once (retail saves 9 GPRs, not 7)."),
         "twins": info.get("twins", []),
         "transplant": info.get("transplant"),
         "stale": info.get("stale"),
         "best_measured_stale": bool(info.get("stale")),
         "stale_reason": info.get("stale_reason"),
     }
+
+
+def _label_claim(f):
+    """Label a recorded finding as a CLAIM, keeping its own shape.
+
+    Findings are dicts (`{klass, claim, ts}`) or plain strings depending on the writer, so the
+    label is added where each one can carry it instead of stringifying the dict (lane160 #448).
+    """
+    tag = "[claim, re-derive from the split object] "
+    if isinstance(f, dict):
+        return {**f, "claim": tag + str(f.get("claim") or "")}
+    return tag + str(f)
 
 
 def main(argv: list[str]) -> int:
