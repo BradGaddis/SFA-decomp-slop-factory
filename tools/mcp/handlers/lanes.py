@@ -93,6 +93,47 @@ def _flatten_flags(flags) -> list[str]:
     return out
 
 
+_MODULE_DEFAULT: dict[str, tuple] = {}
+
+
+def _module_default(module: str) -> tuple[str | None, list[str] | None]:
+    """The (compiler, flags) the module's MATCHED units actually use.
+
+    A unit with nothing registered fell back to a hardcoded `GC/1.3.2` plus `-O4,p` for every
+    REL module, but m4 has 645 matched units and every one of them builds with GC/1.3 - so a
+    lane seeded on the brief's recipe was 16 folded points off and never closed the unit
+    (lane167 #485). The module's own matched population is the honest default; the hardcoded
+    value stays as the last resort for a module with nothing matched.
+    """
+    if module in _MODULE_DEFAULT:
+        return _MODULE_DEFAULT[module]
+    comp, flags = None, None
+    try:
+        import sqlite3 as _sql  # noqa: PLC0415
+        import json as _json  # noqa: PLC0415
+        import collections as _col  # noqa: PLC0415
+        con = _sql.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        try:
+            rows = list(con.execute(
+                "SELECT name FROM unit WHERE module=? AND status='matched'", (module,)))
+        finally:
+            con.close()
+        _mw, _fl, _ = _conf()
+        c = _col.Counter((_mw.get(f"{module}:{n[0]}") or _mw.get(n[0])) for n in rows)
+        c.pop(None, None)
+        if c:
+            comp = c.most_common(1)[0][0]
+        f = _col.Counter(tuple(_fl.get(f"{module}:{n[0]}") or _fl.get(n[0]) or ())
+                         for n in rows)
+        f.pop((), None)
+        if f:
+            flags = list(f.most_common(1)[0][0])
+    except Exception:  # noqa: BLE001 - a default must never fail a measurement
+        comp, flags = None, None
+    _MODULE_DEFAULT[module] = (comp, flags)
+    return comp, flags
+
+
 def _module_flags(module: str, flags: list[str] | None) -> list[str]:
     """`match.with_module_flags`, tolerating a server that loaded match before it existed.
 
@@ -421,11 +462,18 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
     # where the module's real compiler (GC/1.3) scores the same body 75.76% - eight register
     # words from matching, abandoned because of the default. Registry first, then the build
     # graph, then the module default; never the unit's own history.
-    comp = (compiler or mw.get(f"{module}:{name}") or mw.get(name)
-            or _ninja_mw(module, name)
-            or ("GC/2.6" if module == "main" else "GC/1.3.2"))
+    registered_comp = (compiler or mw.get(f"{module}:{name}") or mw.get(name)
+                       or _ninja_mw(module, name))
+    # `main` keeps its documented default: its recipe comes from build.ninja (`_ninja_mw`) and
+    # the selftest pins the resolution against the link. The sibling default is for a REL
+    # module, whose units share one compiler and memory model across the whole module.
+    _default = (None, None) if module == "main" else _module_default(module)
+    comp = registered_comp or _default[0] or (
+        "GC/2.6" if module == "main" else "GC/1.3.2")
     opts = _flatten_flags(flags) if flags else list(
-        fl.get(f"{module}:{name}") or fl.get(name) or ["-O4,p"])
+        fl.get(f"{module}:{name}") or fl.get(name)
+        or (registered_comp and ["-O4,p"]) or (_default[1] if not registered_comp else None)
+        or ["-O4,p"])
     # A registered recipe can be a PLACEHOLDER (`-Cpp_exceptions on` with no optimisation
     # level). Scoring under it measures an unoptimised mwcc line, so every score is
     # non-comparable to the rest of the project and `recipe_get().effective` advertised the
