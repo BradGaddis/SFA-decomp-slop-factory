@@ -197,6 +197,24 @@ def main(argv: list[str]) -> int:
             t = _branch_target(w, i)
             if t is not None and 0 <= t < ct["size"]:
                 targets.add(t)
+    masked = "--masked" in argv
+    if masked:
+        # A pair that differs only by register COLOURING is a provably order-independent
+        # transposition, but the raw comparison saw it as "no swap here" and wrote nothing -
+        # the deadlock w_sched_move already solved with --masked (lane165 #489). Under
+        # --masked the pair is matched register-folded and retail's own words are adopted,
+        # which is the same per-word proof reg_copy makes.
+        try:
+            from w_reg_split_alias import _wmask as _wm  # noqa: PLC0415
+        except Exception:  # noqa: BLE001
+            print("w_sched_swap: --masked needs w_reg_split_alias._wmask", file=sys.stderr)
+            return 1
+
+        def _key(w: int, i: int) -> int:
+            return _wm(w, i)
+    else:
+        def _key(w: int, i: int) -> int:
+            return w
     swaps = 0
     changed = True
     while changed:
@@ -204,16 +222,21 @@ def main(argv: list[str]) -> int:
         for i in range(n - 1):
             if cw[i] == rw[i] and cw[i + 1] == rw[i + 1]:
                 continue
-            if not (cw[i] == rw[i + 1] and cw[i + 1] == rw[i]):
+            if not (_key(cw[i], i) == _key(rw[i + 1], i + 1)
+                    and _key(cw[i + 1], i + 1) == _key(rw[i], i)):
                 continue
-            if cw[i] == cw[i + 1]:
+            if _key(cw[i], i) == _key(cw[i + 1], i + 1):
                 continue
             if i * 4 in targets or (i + 1) * 4 in targets:
                 continue
             ok, why = independent(cw[i], cw[i + 1])
             if not ok:
                 continue
-            cw[i], cw[i + 1] = cw[i + 1], cw[i]
+            if masked:
+                # retail's exact words for this pair
+                cw[i], cw[i + 1] = rw[i], rw[i + 1]
+            else:
+                cw[i], cw[i + 1] = cw[i + 1], cw[i]
             a = by_word.pop(i, [])
             b = by_word.pop(i + 1, [])
             if b:
@@ -231,7 +254,8 @@ def main(argv: list[str]) -> int:
               f"{rw[first]:08X} - a locator, not the only site. A move longer than one word, "
               f"or a register difference at the first residual, is not a scheduling swap. "
               f"For a longer move try w_sched_move (one word re-inserted at retail's slot); "
-              f"for an address-form reorder try w_addr_form_fix --allow-reorder.",
+              f"for an address-form reorder try w_addr_form_fix --allow-reorder. If the "
+              f"pair differs only by register colouring, retry with --masked.",
               file=sys.stderr)
         return 1
     partial = "--partial" in argv
