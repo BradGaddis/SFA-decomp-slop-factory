@@ -564,8 +564,18 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     if inferred_flags:
         out["flags_inferred"] = inferred_flags
     if not out.get("built"):
+        # Keep the SUCCESS shape. Callers read first_differences/relocation_deltas/size
+        # unconditionally, and a compile failure answered without them raised
+        # `TypeError: 'NoneType' object is not iterable` instead of showing the compiler's
+        # diagnostic (lane103 #201).
         return {"built": False, "compiler": out.get("compiler"),
-                "flags": out.get("flags"), "error": out.get("error", "")}
+                "flags": out.get("flags"), "error": out.get("error", ""),
+                "difference_count": None, "text_pct": None,
+                "first_differences": [], "relocation_deltas": [],
+                "relocations_equal": False, "sections_equal": False,
+                "installable": False, "post_ok": out.get("post_ok"),
+                "size": {"candidate_bytes": None, "retail_bytes": None},
+                "size_equal": False, "seq_exact": None, "folded_exact": None}
     obj = out["obj"]
     retail = out["retail"]
     result = insn_diff.diff(_Path(obj), _Path(retail), limit)

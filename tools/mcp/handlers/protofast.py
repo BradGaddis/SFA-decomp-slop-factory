@@ -372,6 +372,18 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                     labled.append(cell)
         else:
             labled.append(v)
+    # `jobs>1` ran the compiles in a ThreadPoolExecutor INSIDE the long-lived MCP server and
+    # killed the transport: 3/3 calls with jobs=3 lost the server (the whole namespace vanished
+    # from the catalog for a turn), 0/12 with jobs=1 (lane103 #200). A parallel compile path
+    # that can take the server down is not worth the wall-clock: measure sequentially by
+    # default and say so. SFA_MCP_PARALLEL=1 opts back in for a deliberate experiment.
+    import os as _os  # noqa: PLC0415
+    parallel_ok = _os.environ.get("SFA_MCP_PARALLEL") == "1"
+    jobs_note = None
+    if jobs > 1 and len(labled) > 1 and not parallel_ok:
+        jobs_note = (f"jobs={jobs} clamped to 1: the in-server thread pool has taken the MCP "
+                     f"transport down before (defect #200); set SFA_MCP_PARALLEL=1 to opt in")
+        jobs = 1
     if jobs > 1 and len(labled) > 1:
         import concurrent.futures  # noqa: PLC0415
         def _safe(v):
@@ -391,6 +403,7 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                 results.append({"label": v.get("label"), "built": False,
                                 "error": f"{type(exc).__name__}: {exc}"})
     out = {"unit": unit, "count": len(results), "results": results,
+           **({"jobs_note": jobs_note} if jobs_note else {}),
            "grid": {"compilers": compilers or [compiler], "flags_sets": flags_sets or [flags],
                     "cells": len(labled)},
            "taxonomy": "probe_body: body/encoding/fold/register/operand "
@@ -815,7 +828,15 @@ def list_fixers() -> dict:
             "rules": ["reg_split (and reg-alias) normally runs LAST: it requires an identical "
                       "instruction multiset; pass post_chain order='explicit' when a retarget "
                       "must follow it",
-                      "encoding fixes and data/pool/jumptable retargets run before it",
+                      "encoding fixes and data/pool retargets run before reg_split",
+                      # jumptable_sym HARD-GATES on .text already equal to retail, so it must
+                      # run AFTER reg_split - the opposite of the sentence above. The canonical
+                      # chain therefore always fails on such a unit with
+                      # ".data not in retail (N B)" (lane103 #202). The working chain is
+                      # "reg_split, jumptable_sym" with order='explicit'.
+                      "EXCEPTION: jumptable_sym requires .text already equal, so it runs AFTER "
+                      "reg_split - use order='explicit' with [..., 'reg_split', "
+                      "'jumptable_sym']; the canonical order ends before it",
                       "use post_chain so the order is enforced rather than hand-written"]}
 
 
