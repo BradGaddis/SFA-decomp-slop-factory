@@ -513,6 +513,7 @@ def main(argv: list[str]) -> int:
         deletes = [None]
 
     tried = []
+    landed: list[tuple] = []
     for delete in deletes:
         for insert in inserts:
             if insert is not None and insert in rrel_words:
@@ -563,6 +564,11 @@ def main(argv: list[str]) -> int:
                     pass
                 else:
                     tried.append(why)
+                    # The deletion/insertion itself was valid (the edited stream reproduced
+                    # retail's size and multiset); it is the fixer that runs AFTER this one
+                    # that refused. Saying only "no plan reproduces retail" hid which half
+                    # failed (lane166 #468).
+                    landed.append((delete, insert, why))
                     if verbose:
                         print(f"  plan delete={delete} insert={insert}: {why}", file=sys.stderr)
                     continue
@@ -609,6 +615,18 @@ def main(argv: list[str]) -> int:
                      "; the register-folded .text equals retail but the BYTES still differ - "
                      "later steps owe the order/colouring (check post_chain's after_ok)"))
             return 0
+    if landed:
+        _d, _i, _why = landed[0]
+        _what = []
+        if _d is not None:
+            _what.append(f"deleted 0x{_d * 4:X} ({INS.describe(cw[_d])})")
+        if _i is not None:
+            _what.append(f"inserted 0x{_i * 4:X} ({INS.describe(rw[_i])})")
+        print(f"w_insdel_word_fix: the plan {' and '.join(_what)} is consistent with retail's "
+              f"size and register-folded multiset, but the post-chain does not reproduce "
+              f"retail: {_why}. The word edit is not the blocker - run the named fixer "
+              f"separately to see its own residual", file=sys.stderr)
+        return 1
     print("w_insdel_word_fix: no plan reproduces retail", file=sys.stderr)
     if verbose and tried:
         print("  last refusal: " + tried[-1], file=sys.stderr)
