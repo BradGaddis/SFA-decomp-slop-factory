@@ -5100,7 +5100,7 @@
    "impl": "handlers.fanout:variant_fanout",
    "side_effect": "compute",
    "timeout_s": 900,
-   "description": "BLIND SEARCH. Generate bodies from every registered lever at once (strategies, spelling library, declaration orders), optionally across a compiler x flags grid, compile them through the install path, and rank by (size_equal, multiset_equal, seq_exact, folded_exact). Every submitted cell is measured (a compile failure is a row, not a drop). Writes only under scratch/, never installs. Then feed the row paths to residual_cluster.",
+   "description": "BEAM blinds search: generate from every registered lever, measure through the install path, keep the top-K, and generate the next round from THEM (default 2 rounds). A compiler/flag grid is applied only to the top recipe_top bodies. Ranks by (size_equal, multiset_equal, seq_exact, folded_exact), dedupes by object identity, reports compile failures as rows, writes only under scratch/, never installs.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5160,6 +5160,18 @@
      "record": {
       "type": "boolean",
       "description": "record each cell in the measurement memo (default false: a fanout should not contend with the running factory for the write lock)"
+     },
+     "rounds": {
+      "type": "integer",
+      "description": "beam rounds (default 2): each round generates from the current top-K bodies"
+     },
+     "beam": {
+      "type": "integer",
+      "description": "top-K bodies kept between rounds (default 3)"
+     },
+     "recipe_top": {
+      "type": "integer",
+      "description": "apply the compiler/flag grid only to the top N bodies (default 3; 0 disables phase 2)"
      }
     },
     "required": [

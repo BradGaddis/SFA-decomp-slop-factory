@@ -118,39 +118,99 @@ def _measure(full: str, path: Path, compiler, flags, post: str, record: bool = F
                 "error": f"{type(exc).__name__}: {exc}"[:400]}
 
 
-def _strategy_names(con) -> list[str]:
-    """Registered strategies ordered by measured net payoff (the same order permute_run)."""
+def _strategy_names(con, module: str = "") -> list[str]:
+    """Registered strategies ordered by CONTEXTUAL payoff: this module first, then global.
+
+    The old order summed every scope, so a lever that only ever fixed small `main` units was
+    tried first on an `m89` dispatcher.  permute_effect is keyed (strategy, scope); rank by
+    (this module's net, then the all-scope net).
+    """
     try:
         return [r[0] for r in con.execute(
             "SELECT s.name FROM permute_strategy s "
-            "LEFT JOIN (SELECT strategy, SUM(fixed) fx, SUM(broke) br "
+            "LEFT JOIN (SELECT strategy, "
+            "                  SUM(CASE WHEN scope=? THEN fixed ELSE 0 END) AS mfx, "
+            "                  SUM(CASE WHEN scope=? THEN broke ELSE 0 END) AS mbr, "
+            "                  SUM(fixed) AS fx, SUM(broke) AS br "
             "           FROM permute_effect GROUP BY strategy) e ON e.strategy=s.name "
-            "ORDER BY (COALESCE(e.fx,0)-COALESCE(e.br,0)) DESC, s.name")]
+            "ORDER BY (COALESCE(e.mfx,0)-COALESCE(e.mbr,0)) DESC, "
+            "         (COALESCE(e.fx,0)-COALESCE(e.br,0)) DESC, s.name",
+            (module, module))]
     except Exception:  # noqa: BLE001
         return [r[0] for r in con.execute("SELECT name FROM permute_strategy ORDER BY name")]
 
 
 # --------------------------------------------------------------------------- fanout
 
+def _generate(con, base: str, fn_name, module: str, gens: list[str], budget: int):
+    """Generate variants from the requested lever families for ONE body."""
+    import handlers.permute as P  # noqa: PLC0415
+    out: list[tuple[str, str]] = []
+    if "strategies" in gens:
+        names = _strategy_names(con, module)
+        per = max(1, (budget // 2) // max(1, len(names)))
+        for sname in names:
+            try:
+                out += [(f"{sname}:{lab}", t)
+                        for lab, t in P._gen_strategy(con, base, sname, per, fn_name)]
+            except Exception:  # noqa: BLE001 - one bad strategy must not lose the run
+                continue
+    if "spellings" in gens:
+        try:
+            out += [(lab, t) for lab, t in P._gen_spellings(
+                base, max(4, budget // 4), con=con, module=module)]
+        except Exception:  # noqa: BLE001
+            pass
+    if "decl_order" in gens:
+        try:
+            out += [(f"decl:{lab}", t) for lab, t in P._gen_decl_order(
+                base, max(2, budget // 6), fn_name)]
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def _measure_batch(full: str, module: str, name: str, items: list[tuple[str, str]],
+                   comp, flags, post: str, wave, record: bool, jobs: int,
+                   start: int = 1) -> list[dict]:
+    work = []
+    for i, (lab, t) in enumerate(items, start=start):
+        work.append((lab, _write(wave, module, name, t, i)))
+    rows: list[dict] = []
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [(lab, pool.submit(_measure, full, p, comp, flags, post, record))
+                   for lab, p in work]
+        for lab, fut in futures:
+            row = fut.result()
+            row["label"] = lab
+            row["path"] = (str(Path(row.get("src") or "").relative_to(ROOT))
+                           if row.get("src") else "")
+            rows.append(row)
+    return rows
+
+
 def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
                    budget: int = 48, compilers: list[str] | None = None,
                    flags_sets: list[list[str]] | None = None, post: str = "",
                    wave: str | None = None, generators: list[str] | None = None,
-                   top: int = 15, jobs: int = 2, record: bool = False) -> dict:
-    """Generate bodies from every registered lever at once and rank them by the tuple.
+                   top: int = 15, jobs: int = 2, record: bool = False,
+                   rounds: int = 2, beam: int = 3, recipe_top: int = 3) -> dict:
+    """BEAM search over every registered lever: generate, measure, keep the top-K, repeat.
+
+    Round 1 generates from the base body; each later round generates from the current
+    beam's bodies, so a body that moved one dimension can be improved on the next instead
+    of every shot being independent.  Stops when the best tuple does not improve or the
+    budget is spent.  A compiler/flag grid is applied ONLY to the top `recipe_top` bodies
+    (a full cross-product for every variant is wasted on bodies that never contend).
 
     generators: subset of ["strategies", "spellings", "decl_order"] (default all three).
-    compilers/flags_sets expand a recipe grid; omit both to use the unit's registered
-    recipe.  Every submitted body is measured (a compile failure is a row, not a drop).
+    Every submitted body is measured (a compile failure is a row, not a drop); ranking is
+    by (size_equal, multiset_equal, seq_exact, folded_exact), never positional pct.
     """
     import handlers.permute as P  # noqa: PLC0415
 
     module, name, full = _resolve(unit)
-    compiler, flags = _recipe(module, name, (compilers or [None])[0],
-                              (flags_sets or [None])[0])
-    base = _base_text(src, text)
-    if base is None:
-        base = _candidate_text(full)
+    base = _base_text(src, text) or _candidate_text(full)
     if base is None:
         return {"unit": full, "error": "no base body: pass src=, text=, or a stored candidate",
                 "built": False}
@@ -158,112 +218,140 @@ def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
     budget = max(8, min(int(budget), 240))
     top = max(1, min(int(top), budget))
     jobs = max(1, min(int(jobs), 8))
+    rounds = max(1, min(int(rounds), 5))
+    beam = max(1, min(int(beam), 8))
+    recipe_top = max(0, min(int(recipe_top), 8))
+
+    primary_comp, primary_flags = _recipe(module, name, (compilers or [None])[0],
+                                          (flags_sets or [None])[0])
+    primary = (primary_comp, list(primary_flags))
+    grid: list[tuple[str, list[str]]] = []
+    for c in (compilers or [primary_comp]):
+        for f in (flags_sets or [primary_flags]):
+            cell = (c, list(f))
+            if cell not in grid:
+                grid.append(cell)
+    if primary not in grid:
+        grid.insert(0, primary)
+
+    base_path = _write(wave, module, name, base, 0)
+    base_row = _measure(full, base_path, primary[0], primary[1], post, record)
+    base_row["path"] = str(base_path.relative_to(ROOT))
+    base_row["label"] = "base"
+    base_obj = CS.objective(base_row) if base_row.get("built") else None
 
     con = P._connect()
     try:
         P._seed(con)
         fn_name = P._source_fn_name(base, name)
-        variants: list[tuple[str, str]] = []
-        if "strategies" in gens:
-            names = _strategy_names(con)
-            per = max(1, (budget // 2) // max(1, len(names)))
-            for s in names:
-                try:
-                    variants += [(f"{s}:{lab}", t)
-                                 for lab, t in P._gen_strategy(con, base, s, per, fn_name)]
-                except Exception:  # noqa: BLE001 - one bad strategy must not lose the run
+        seen = {hashlib.sha1(base.encode()).hexdigest()}
+        measured: list[dict] = [base_row] if base_row.get("built") else []
+        beam_texts: list[tuple[str, str]] = [(base, "base")]
+        history: list[dict] = []
+        best_obj = base_obj
+        for r in range(rounds):
+            variants: list[tuple[str, str]] = []
+            for bt, _bloc in beam_texts:
+                variants += _generate(con, bt, fn_name, module, gens, budget)
+            fresh: list[tuple[str, str]] = []
+            for lab, t in variants:
+                h = hashlib.sha1(t.encode()).hexdigest()
+                if h in seen:
                     continue
-        if "spellings" in gens:
-            try:
-                variants += [(f"{lab}", t) for lab, t in
-                             P._gen_spellings(base, max(4, budget // 4), con=con, module=module)]
-            except Exception:  # noqa: BLE001
-                pass
-        if "decl_order" in gens:
-            try:
-                variants += [(f"decl:{lab}", t) for lab, t in
-                             P._gen_decl_order(base, max(2, budget // 6), fn_name)]
-            except Exception:  # noqa: BLE001
-                pass
+                seen.add(h)
+                fresh.append((lab, t))
+                if len(fresh) >= budget:
+                    break
+            if not fresh:
+                break
+            rows = _measure_batch(full, module, name, fresh, primary[0], primary[1],
+                                  post, wave, record, jobs, start=1 + r * budget)
+            measured += rows
+            ranked = sorted([x for x in measured if x.get("built")],
+                            key=lambda x: CS.objective(x), reverse=True)
+            new_beam = ranked[:beam]
+            cur_best = CS.objective(new_beam[0]) if new_beam else None
+            history.append({"round": r, "generated": len(fresh), "measured": len(rows),
+                            "best": list(cur_best) if cur_best else None})
+            beam_texts = []
+            for x in new_beam:
+                if not x.get("path"):
+                    continue
+                try:
+                    beam_texts.append(((ROOT / x["path"]).read_text(errors="replace"),
+                                       x.get("label") or "beam"))
+                except OSError:
+                    continue
+            if not beam_texts:
+                break
+            if best_obj is not None and cur_best is not None and cur_best <= best_obj:
+                break
+            best_obj = cur_best
     finally:
         con.close()
 
-    # Dedupe by text and drop the base itself.
-    seen = {hashlib.sha1(base.encode()).hexdigest()}
-    uniq: list[tuple[str, str]] = []
-    for lab, t in variants:
-        h = hashlib.sha1(t.encode()).hexdigest()
-        if h in seen:
-            continue
-        seen.add(h)
-        uniq.append((lab, t))
-        if len(uniq) >= budget:
-            break
+    # Phase 2: the recipe lattice, but only on the bodies that contend.
+    if len(grid) > 1 and recipe_top:
+        contenders = sorted([x for x in measured if x.get("built")],
+                            key=lambda x: CS.objective(x), reverse=True)[:recipe_top]
+        for bi, x in enumerate(contenders):
+            try:
+                txt = (ROOT / x["path"]).read_text(errors="replace")
+            except OSError:
+                continue
+            for ci, (c, f) in enumerate(grid):
+                if (c, list(f)) == (primary[0], list(primary[1])):
+                    continue
+                p = _write(wave, module, name, txt, 10000 + bi * 100 + ci)
+                row = _measure(full, p, c, f, post, record)
+                row["label"] = f"{x.get('label')}@{c}|{' '.join(f)}"
+                row["path"] = str(p.relative_to(ROOT))
+                measured.append(row)
 
-    # Cell grid: the unit's recipe unless the caller asked for a matrix.
-    comps = [c for c in (compilers or []) if c] or [compiler]
-    flagsets = [list(f) for f in (flags_sets or []) if f] or [flags]
-    cells: list[tuple[str, str, str, list[str]]] = []
-    for i, (lab, t) in enumerate(uniq):
-        for ci, comp in enumerate(comps):
-            for fi, fl in enumerate(flagsets):
-                if len(cells) >= budget:
-                    break
-                cells.append((f"{lab}@{comp}|{' '.join(fl)}", t, comp, fl))
-            if len(cells) >= budget:
-                break
-        if len(cells) >= budget:
-            break
-
-    base_path = _write(wave, module, name, base, 0)
-    base_row = _measure(full, base_path, comps[0], flagsets[0], post, record)
-    base_obj = CS.objective(base_row) if base_row.get("built") else None
-
-    work = []
-    for i, (lab, t, comp, fl) in enumerate(cells, start=1):
-        work.append((lab, _write(wave, module, name, t, i), comp, fl))
-
-    rows: list[dict] = []
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = [(lab, pool.submit(_measure, full, p, comp, fl, post, record))
-                   for lab, p, comp, fl in work]
-        for lab, fut in futures:
-            row = fut.result()
-            row["label"] = lab
-            row["path"] = str(Path(row.get("src") or "").relative_to(ROOT)) \
-                if row.get("src") else ""
-            rows.append(row)
-
-    for row in rows:
+    for row in measured:
         obj = CS.objective(row) if row.get("built") else None
         row["objective"] = list(obj) if obj is not None else None
         row["delta"] = (list(_sub(obj, base_obj))
                         if (obj is not None and base_obj is not None) else None)
         row["residual_class"] = _classify(row)
-    rows.sort(key=lambda r: CS.objective(r) if r.get("built") else (-1, -1, -1, -1),
-              reverse=True)
 
-    failed = [r for r in rows if not r.get("built")]
+    ranked_all = sorted([x for x in measured if x.get("built")],
+                        key=lambda x: CS.objective(x), reverse=True)
+    # Dedupe by OBJECT identity: two sources can emit the same object, and compiling or
+    # ranking the same object twice is pure waste.
+    deduped: list[dict] = []
+    by_obj: dict[str, dict] = {}
+    for x in ranked_all:
+        sha = x.get("obj_sha") or ""
+        if sha and sha in by_obj:
+            continue
+        if sha:
+            by_obj[sha] = x
+        deduped.append(x)
+    failed = [x for x in measured if not x.get("built")]
+    classes = {c: sum(1 for r in deduped if r["residual_class"] == c)
+               for c in sorted({r["residual_class"] for r in deduped})}
     return {
-        "unit": full, "compiler": compiler, "flags": flags,
+        "unit": full, "compiler": primary[0], "flags": primary[1],
         "generators": gens,
-        "variants_generated": len(uniq), "cells_measured": len(rows),
+        "rounds": history, "beam": beam,
+        "variants_generated": len(seen) - 1,
+        "cells_measured": len(measured) - (1 if base_row.get("built") else 0),
         "failed_cells": len(failed),
         "failures": [{"label": r.get("label"), "error": (r.get("error") or "")[:200]}
                      for r in failed[:5]],
+        "duplicate_objects": len(ranked_all) - len(deduped),
         "base": {"path": str(base_path.relative_to(ROOT)),
                  "objective": list(base_obj) if base_obj else None},
-        "ranked": rows[:top], "ranked_total": len(rows),
-        "classes": {c: sum(1 for r in rows if r["residual_class"] == c)
-                    for c in sorted({r["residual_class"] for r in rows})},
-        "best": rows[0] if rows else None,
-        "grading": ("rank by (size_equal, multiset_equal, seq_exact, folded_exact); "
-                    "never positional pct. Every cell is in `ranked` up to top."),
-        "next": ("cluster the rows with residual_cluster, or raise budget and re-fanout"
-                 if not (rows and rows[0].get("installable")) else
+        "ranked": deduped[:top], "ranked_total": len(deduped),
+        "classes": classes,
+        "best": deduped[0] if deduped else None,
+        "grading": ("rank by (size_equal, multiset_equal, seq_exact, folded_exact), "
+                    "deduped by object identity; never positional pct"),
+        "next": ("cluster the rows with residual_cluster, or raise rounds/beam"
+                 if not (deduped and deduped[0].get("installable")) else
                  "installable: submit through land_manifest"),
     }
-
 
 # --------------------------------------------------------------------------- cluster
 

@@ -214,14 +214,16 @@ def _measure(unit: str, src: str, compiler: str | None, flags: list[str] | None)
         import body_report as _BR  # noqa: PLC0415
         _m = _BR.metrics(Path(out["obj"]), Path(out["retail"]))
         seq_exact, folded_exact = _m["seq_exact"], _m["folded_exact"]
+        size_equal, size = _m["size_equal"], _m["size"]
     except Exception:  # noqa: BLE001
-        seq_exact = folded_exact = None
+        seq_exact = folded_exact = size_equal = size = None
     words = _word_map(d.get("first_differences") or [])
     cpp = out.get("cpp_mode") or {}
     missing = cpp.get("missing_exports") or []
     return {"built": True, "obj": out["obj"], "retail": out["retail"],
             "score": out["score"], "compiler": out["compiler"], "flags": out["flags"],
             "pct": d["text_pct"], "seq_exact": seq_exact, "folded_exact": folded_exact,
+            "size_equal": size_equal, "size": size,
             "pct_means": "positional; seq_exact/folded_exact are the aligned measures",
             "diff_count": d["difference_count"],
             "words": words, "cpp_mode": cpp,
@@ -1089,14 +1091,20 @@ def _library_spellings(con, text: str, module: str, budget: int):
     # spelling measured in several modules joined once per scope and the library yielded the
     # (identical) variant several times, spending the budget it was meant to save.  GROUP BY
     # makes one row per spelling with the summed payoff.
+    # Contextual order: a spelling that paid off in THIS module comes first, then the
+    # all-scope net.  The global order alone tried a main-only lever first on every module.
     rows = con.execute(
         "SELECT s.name, s.params, s.scope, COALESCE(e.fixed,0) AS fixed, "
         "COALESCE(e.broke,0) AS broke FROM permute_strategy s "
-        "LEFT JOIN (SELECT strategy, SUM(fixed) AS fixed, SUM(broke) AS broke "
+        "LEFT JOIN (SELECT strategy, "
+        "                  SUM(CASE WHEN scope=? THEN fixed ELSE 0 END) AS mfx, "
+        "                  SUM(CASE WHEN scope=? THEN broke ELSE 0 END) AS mbr, "
+        "                  SUM(fixed) AS fixed, SUM(broke) AS broke "
         "           FROM permute_effect GROUP BY strategy) e ON e.strategy = s.name "
         "WHERE s.kind='spelling' AND s.scope IN ('', ?) "
-        "ORDER BY (COALESCE(e.fixed,0) - COALESCE(e.broke,0)) DESC, s.ts DESC",
-        (module,)).fetchall()
+        "ORDER BY (COALESCE(e.mfx,0) - COALESCE(e.mbr,0)) DESC, "
+        "         (COALESCE(e.fixed,0) - COALESCE(e.broke,0)) DESC, s.ts DESC",
+        (module, module, module)).fetchall()
     out = []
     for r in rows:
         if len(out) >= budget:
@@ -1365,6 +1373,7 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
                 "diff_count": res["diff_count"], "ok": res["ok"],
                 "seq_exact": res.get("seq_exact"),
                 "folded_exact": res.get("folded_exact"),
+                "size_equal": res.get("size_equal"), "size": res.get("size"),
                 "verdict": res["verdict"], "_words": res["words"]}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 12))) as pool:
@@ -1389,7 +1398,13 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
                 r["promoted"] = _auto_promote(con, unit, module, r["label"],
                                               base_text, texts[r["label"]])
     out.extend(trials)
-    out.sort(key=lambda r: (not r.get("ok"), -(r.get("pct") or 0)))
+    # Rank by the progress tuple, never positional pct: a correction that relocates a block
+    # lowers fixed-offset pct while being the better body.
+    out.sort(key=lambda r: (not r.get("ok"),
+                            0 if r.get("size_equal") else 1,
+                            -(r.get("seq_exact") or -1),
+                            -(r.get("folded_exact") or -1),
+                            -(r.get("pct") or 0)))
     return out
 
 
@@ -1482,16 +1497,20 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
             # variants on the strategies that have actually closed units before. Alphabetical
             # order spent them on whichever name sorted first.
             try:
+                # Contextual: this module's net payoff first, then the all-scope net.
+                # permute_effect is keyed (strategy, scope), so a lever that only ever
+                # fixed small main units should not lead on an m89 dispatcher.
                 names = [r["name"] for r in con.execute(
-                    "SELECT s.name, COALESCE(SUM(e.fixed),0) fx, "
-                    "COALESCE(SUM(e.broke),0) br, COALESCE(SUM(e.tries),0) tr, "
-                    "COALESCE(MAX(e.best_pass),0) bp "
+                    "SELECT s.name, "
+                    "       COALESCE(SUM(CASE WHEN e.scope=? THEN e.fixed ELSE 0 END),0) mfx, "
+                    "       COALESCE(SUM(CASE WHEN e.scope=? THEN e.broke ELSE 0 END),0) mbr, "
+                    "       COALESCE(SUM(e.fixed),0) fx, COALESCE(SUM(e.broke),0) br, "
+                    "       COALESCE(MAX(e.best_pass),0) bp, COALESCE(SUM(e.tries),0) tr "
                     "FROM permute_strategy s LEFT JOIN permute_effect e "
                     "ON e.strategy = s.name "
                     "GROUP BY s.name "
-                    "ORDER BY (COALESCE(SUM(e.fixed),0) - COALESCE(SUM(e.broke),0)) DESC, "
-                    "COALESCE(MAX(e.best_pass),0) DESC, COALESCE(SUM(e.tries),0) DESC, "
-                    "s.name")]
+                    "ORDER BY (mfx - mbr) DESC, (fx - br) DESC, bp DESC, tr DESC, s.name",
+                    (module, module))]
             except Exception:  # noqa: BLE001 - ordering is an optimisation
                 names = [r["name"] for r in con.execute(
                     "SELECT name FROM permute_strategy ORDER BY name")]
