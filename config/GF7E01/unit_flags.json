@@ -28364,5 +28364,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8018D25C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_8018D25C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ]
 }
