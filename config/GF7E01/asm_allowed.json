@@ -146,8 +146,20 @@
  "fn_8013B2EC": [
   "<asm{} block>"
  ],
+ "fn_801438E4": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_801439D8": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_80143B14": [
+  "__AICallbackStackSwitch"
+ ],
  "fn_80143DA8": [
   "*"
+ ],
+ "fn_80143E00": [
+  "__AICallbackStackSwitch"
  ],
  "fn_801494AC": [
   "*"
