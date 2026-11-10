@@ -2873,7 +2873,8 @@
  ],
  "auto_fn_800371D8_text": [
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-O4,p"
  ],
  "auto_fn_80038E68_text": [
   "-Cpp_exceptions",
@@ -27830,6 +27831,11 @@
   "-O4,p"
  ],
  "fn_8017EEEC": [
+  "-O4,p"
+ ],
+ "main:auto_fn_800371D8_text": [
+  "-Cpp_exceptions",
+  "on",
   "-O4,p"
  ]
 }
