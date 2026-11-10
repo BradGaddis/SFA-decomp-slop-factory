@@ -919,9 +919,25 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
           and (image_safe is True if image else True))
     if image and image_safe is None:
         verdict += " | image proof did not run (no image verdict): not installable until it does"
+    recipe_mismatch_note = None
     if image and image_safe is False:
         verdict += (" | image proof failed: the object changes the built image "
                     "(the section verdict above is not the install verdict)")
+        # The image proof is RECIPE-sensitive: the same body under flags that differ from the
+        # registered recipe can change the linked image while every section still matches
+        # (lane94 #171: a .cp unit measured with ['-O4,p'] failed image, with the registered
+        # ['-Cpp_exceptions','on'] it passed). Say which recipe is authoritative instead of
+        # leaving a lane to conclude the body is wrong.
+        try:
+            import handlers.lanes as _L2  # noqa: PLC0415
+            _rc, _rf = _L2.resolve_recipe(module, name, None, None)
+            if (compiler, list(flags or [])) != (_rc, list(_rf or [])):
+                recipe_mismatch_note = (
+                    f"the image was built with {compiler or '(default)'} "
+                    f"{' '.join(flags or [])}; the REGISTERED recipe for this unit is {_rc} "
+                    f"{' '.join(_rf or [])} - re-measure with it before blaming the body")
+        except Exception:  # noqa: BLE001
+            recipe_mismatch_note = None
     registered_note = None
     registered_entry = ""
     if not post:
@@ -972,6 +988,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             "image_safe": image_safe,
             "image_attempts": image_attempts,
             "image_flaky": image_flaky,
+            **({"image_recipe_note": recipe_mismatch_note} if recipe_mismatch_note else {}),
             "cpp_mode": cpp,
             "verdict": verdict}
 
