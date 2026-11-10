@@ -28649,5 +28649,15 @@
   "-O4,p",
   "-opt",
   "nopropagation"
+ ],
+ "main:fn_80171A34": [
+  "-O4,p",
+  "-opt",
+  "nocse"
+ ],
+ "fn_80171A34": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ]
 }
