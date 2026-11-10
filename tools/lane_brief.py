@@ -463,6 +463,18 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "text_size": info.get("text_size"),
         "text_size_unit": "bytes",
         "wall": info.get("wall"),
+        # The recorded wall is about an EARLIER toolchain. Reporting "no-compiling-body" while
+        # naming a body that measures 96.75 is a contradiction a lane had to resolve itself
+        # (lane136 #352), so say when the wall is contradicted by the body below.
+        **({"wall_stale": True,
+            "wall_stale_because": (
+                f"the recorded wall says {info.get('wall')!r} but start_from measures "
+                f"seq {materialised[0].get('seq_exact')} / folded "
+                f"{materialised[0].get('folded_exact')}: the body compiles, so the wall is a "
+                f"statement about an earlier toolchain - measure before believing it")}
+           if (info.get("wall") in ("no-compiling-body", "no-compiling-body: prologue_move")
+               and materialised and materialised[0].get("seq_exact") is not None
+               and (materialised[0].get("folded_exact") or 0) > 50) else {}),
         "recipe": recipe,
         # The .comment header identifies the compiler FAMILY that built retail (tools/
         # comment_version.py). Every main retail object is the gc-1.x family, yet most stored
