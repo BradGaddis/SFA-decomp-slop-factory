@@ -302,6 +302,20 @@ def main(argv: list[str]) -> int:
     surplus_c = collections.Counter(cm) - collections.Counter(rm)
     n_r, n_c = sum(surplus_r.values()), sum(surplus_c.values())
     if (n_r > 1 and not insert_only) or (n_c > 1 and not insert_only):
+        # A pure register REPLACEMENT also shows up here, because `_wmask` aliases registers by
+        # POSITION: three recoloured words read as three surplus ones and a size-equal body was
+        # refused as "limited to one of each" (defect #231). If the position-independent mask
+        # (registers zeroed everywhere) makes the two streams equal, nothing is missing.
+        try:
+            from w_reg_split_alias import mask as _pmask  # noqa: PLC0415
+            if collections.Counter(_pmask(w)[0] for w in rw) == \
+                    collections.Counter(_pmask(w)[0] for w in cw):
+                print(f"w_insdel_word_fix: the {n_r} retail-only / {n_c} candidate-only "
+                      f"count(s) are register/position differences only - no word is missing; "
+                      f"use reg_split for this body", file=sys.stderr)
+                return 1
+        except Exception:  # noqa: BLE001 - the count message is still useful
+            pass
         print(f"w_insdel_word_fix: {n_r} retail-only and {n_c} candidate-only word(s); this "
               "fixer is limited to one of each", file=sys.stderr)
         return 1
