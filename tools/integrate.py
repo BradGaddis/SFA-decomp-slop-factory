@@ -704,6 +704,51 @@ def _install_batch(entries: list[dict], gate: bool = True, stall: int = 900,
             "tail": "\n".join(out[-200:])}
 
 
+_STALE_LOCK_S = float(os.environ.get("SFA_STALE_DRAIN_LOCK_S") or 900)
+
+
+def _children(pid: int) -> list[int]:
+    out = []
+    try:
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            try:
+                stat = Path(f"/proc/{entry}/stat").read_text()
+            except OSError:
+                continue
+            # comm may contain spaces/parens; ppid is the field after the last ')'.
+            tail = stat.rsplit(")", 1)[-1].split()
+            if len(tail) > 1 and tail[1] == str(pid):
+                out.append(int(entry))
+    except OSError:
+        pass
+    return out
+
+
+def _has_build_child(pid: int) -> bool:
+    """True when any descendant is a link/build process (the lock is doing work)."""
+    stack, seen = [pid], set()
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        stack.extend(_children(cur))
+    for p_ in seen:
+        if p_ == pid:
+            continue
+        try:
+            cmd = Path(f"/proc/{p_}/cmdline").read_bytes().replace(b"\0", b" ").decode(
+                errors="replace")
+        except OSError:
+            continue
+        if any(t in cmd for t in ("link_screen", "ninja", "build_tree", "mwcc",
+                                  "powerpc-eabi-ld")):
+            return True
+    return False
+
+
 def _drain_lock():
     """Refuse a second concurrent drain.
 
@@ -751,6 +796,19 @@ def _drain_lock():
                 if "server.py" in cmd and "mcp" in cmd:
                     path.unlink(missing_ok=True)
                     continue
+                # A wedged MCP JOB (jobmain) holds this lock for as long as its job lives, with
+                # no build child at all; one such job blocked every lane's image proof for
+                # 12-25 minutes (defects #233/#244). Reclaim a jobmain-owned lock once it is
+                # old and has NO link_screen/ninja/build_tree descendant - the work that would
+                # need the lock is not running. A real drain (integrate/land_manifest) is never
+                # covered by this rule.
+                if "jobmain" in cmd:
+                    age = time.time() - path.stat().st_mtime
+                    if age > _STALE_LOCK_S and not _has_build_child(owner):
+                        print(f"  reclaiming drain.lock: job pid {owner} held it {age:.0f}s "
+                              f"with no build child (stalled image proof)", flush=True)
+                        path.unlink(missing_ok=True)
+                        continue
                 raise SystemExit(
                     f"refused: a drain is already running (pid {owner}); "
                     f"the queue is single-writer. Wait for it to finish."
