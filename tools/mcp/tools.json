@@ -5090,6 +5090,307 @@
      }
     }
    }
+  },
+  {
+   "name": "variant_fanout",
+   "impl": "handlers.fanout:variant_fanout",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "BLIND SEARCH. Generate bodies from every registered lever at once (strategies, spelling library, declaration orders), optionally across a compiler x flags grid, compile them through the install path, and rank by (size_equal, multiset_equal, seq_exact, folded_exact). Every submitted cell is measured (a compile failure is a row, not a drop). Writes only under scratch/, never installs. Then feed the row paths to residual_cluster.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string",
+      "description": "base body path (default: this unit's newest candidate)"
+     },
+     "text": {
+      "type": "string",
+      "description": "base body text"
+     },
+     "budget": {
+      "type": "integer",
+      "description": "max cells to measure (default 48, max 240)"
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "optional compiler list; pair with flags_sets"
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "description": "optional flag-set list"
+     },
+     "post": {
+      "type": "string"
+     },
+     "generators": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "subset of strategies, spellings, decl_order"
+     },
+     "top": {
+      "type": "integer"
+     },
+     "jobs": {
+      "type": "integer",
+      "description": "parallel compiles (default 2, keep low near a running loop)"
+     },
+     "wave": {
+      "type": "string",
+      "description": "scratch dir label; no DB rows are written"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "residual_cluster",
+   "impl": "handlers.fanout:residual_cluster",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Group candidate bodies by the residual they hit: measure each, classify (exact / size+-N / opcode-multiset / operand-fold / sequence-schedule / compile), and collapse identical signatures into clusters with a representative body. Turns 200 shots into a few walls and flags the clusters that are one edit away.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "sources": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "body paths (e.g. variant_fanout row.path)"
+     },
+     "texts": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      },
+      "description": "[{label,text}]"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "top": {
+      "type": "integer"
+     },
+     "jobs": {
+      "type": "integer",
+      "description": "parallel compiles (default 4)"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "fixer_fanout",
+   "impl": "handlers.fanout:fixer_fanout",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Run each proposed mechanical fixer ALONE against one body and report the tuple delta per fixer. post_chain is gated and all-or-nothing (it refuses every step on a size delta and hides which single edit helped); this isolates them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "fixers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "default: the residual's planned fixers"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "top": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "residual_twin",
+   "impl": "handlers.fanout:residual_twin",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Matched units that were CLOSED with the same residual class, plus the source path that closed them. Reads finding_unit klass/off and unit.c_path so an agent can copy the concrete edit instead of guessing a fixer name.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "near_object",
+   "impl": "handlers.fanout:near_object",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Matched units whose retail .text equals this unit's modulo relocations: a body someone already wrote that compiles to the same bytes. Read-only object join (the twin_harvest scan).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "scan": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "insn_diff",
+   "impl": "handlers.fanout:insn_diff_tool",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Instruction-level word diff (capstone operands) of a candidate body against retail, with aligned columns and the differing operands.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "mnemonic_diff",
+   "impl": "handlers.fanout:mnemonic_diff_tool",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Opcode-sequence diff of a candidate body against retail, register choice ignored: what the body DOES differently (first divergence, opcode sets each side only).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
