@@ -377,8 +377,25 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
         missing = [name for name in want if name in own and name not in got]
         if missing:
+            # A body compiled as C++ without `extern "C"` DEFINES the function under a mangled
+            # name, so "does not define fn_X" reads as if the source were wrong when the only
+            # problem is the language (lane145 #382). Name the mangled symbol when it exists.
+            mangled = {}
+            try:
+                all_defined = M.defined_symbols(Path(out["obj"]))
+                for name in missing:
+                    for sym in all_defined:
+                        if sym != name and (name in sym or sym.endswith("__" + name)):
+                            mangled[name] = sym
+                            break
+            except Exception:  # noqa: BLE001 - the hint is advisory
+                mangled = {}
+            extra = ("" if not mangled else
+                     f"; defined under a MANGLED name ({', '.join(f'{k} as {v}' for k, v in
+                                                              mangled.items())}) - the body is "
+                     f"compiled as C++, so add extern \"C\" or save it as .c")
             diff.append(f"does not define {missing}, which the split gives this unit "
-                        f"(retail: {want})")
+                        f"(retail: {want})" + extra)
     diff.extend(cross_unit_diff(unit, Path(out["obj"])))
     try:
         src_text = Path(source).read_text(errors="replace")

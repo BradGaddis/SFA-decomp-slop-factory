@@ -1112,7 +1112,14 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "induction_defuse", "dead_induction_insert", "stwbrx_expand", "cond_return_split",
-                   "mr_addi", "cmp_zero", "branch_canon", "branch_split",
+                   "mr_addi", "cmp_zero", "branch_canon",
+                   # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
+                   # in the old position (step 38) branch_split had already measured the body
+                   # one word short and refused, and "all" reported "the remaining difference
+                   # needs a source change" on a unit whose explicit order closes it
+                   # (lane144 #387).
+                   "mr_copy_insert",
+                   "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "del_word_reorder", "del_dup_const",
@@ -1126,7 +1133,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "jumptable_sym",
                    "slot_perm", "stack_subobj", "reg_subobj", "base_split", "frame_grow",
                    "addr_form_pre",
-                   "mr_copy_insert", "base_mat", "addr_fold_pre", "addr_fold_adopt",
+                   "base_mat", "addr_fold_pre", "addr_fold_adopt",
                    "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
@@ -1187,6 +1194,20 @@ def canonical_fixer_names(fixes: list[str]) -> list[str]:
         head, *rest = f.split()
         out.append(" ".join([alias.get(head, head), *rest]))
     return out
+
+
+def _clip(text: str, limit: int = 600) -> str:
+    """Cut a fixer's reason at a word boundary.
+
+    A flat `[:300]` cut mid-token ("+1 0x") hid the third surplus word a lane needed
+    (lane144 #388), so the limit is 600 and the cut lands on the last space.
+    """
+    text = str(text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    space = cut.rfind(" ")
+    return (cut[:space] if space > limit // 2 else cut).rstrip() + " ..."
 
 
 def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None,
@@ -1507,7 +1528,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                     and (after.get("score") or {}).get("reloc_equal") is False):
                 reason += (" [relocations differ from retail: this is a symbol/section "
                            "residual, check unit_diff before the register fixers]")
-            blocking = {"fixer": st.get("fixer"), "reason": reason[:300]}
+            blocking = {"fixer": st.get("fixer"), "reason": _clip(reason)}
             break
         if "no change" in tail or "applied but the object is unchanged" in tail:
             continue
@@ -1522,7 +1543,8 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
             # "post_step: ins_word skipped (no change; exit 1) - <the fixer's own reason>"
             if " - " in line:
                 line = line.split(" - ", 1)[1]
-            result["first_blocking_reason"] = {"fixer": first.get("fixer"), "reason": line[:300]}
+            result["first_blocking_reason"] = {"fixer": first.get("fixer"),
+                                               "reason": _clip(line)}
         else:
             result["first_blocking_reason"] = {
                 "fixer": None,
@@ -2112,7 +2134,7 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
                       "skipped": skipped,
                       "changed_object": changed_object, "changed": changed_object,
                       "applied": proc.returncode == 0 and not skipped,
-                      "log_tail": tail[-1][:300] if tail else ""})
+                      "log_tail": _clip(tail[-1]) if tail else ""})
         if proc.returncode != 0:
             break  # `&&` chain semantics: later steps never ran
     return steps
