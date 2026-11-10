@@ -995,6 +995,11 @@ FIXERS: dict[str, tuple[str, str]] = {
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
+    # Retail often has NO .extab/.extabindex at all while MWCC emits a private 8/12 B pair for
+    # a C++ body (`-Cpp_exceptions on`). Dropping the two sections is then the whole fix:
+    # main:fn_801E94B4 was text-exact at 100 and refused only on
+    # "extab: candidate 8 B, not in retail". Packaging, not a body edit.
+    "drop_extab": ("w_repair2_drop_sections.py", "obj", "extab", "extabindex"),
 }
 
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
@@ -1015,6 +1020,9 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "addr_form_pre",
                    "mr_copy_insert", "base_mat", "addr_fold_pre", "addr_fold_adopt",
                    "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
+                   # retail may have no extab at all; drop the private pair before the
+                   # section-equality gates in local_sym_alias run.
+                   "drop_extab",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
                    # AFTER every size-changing fixer (extab_len can grow .extabindex).
                    "local_sym_alias"]
@@ -1310,7 +1318,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     # Packaging fixers (a symbol rename, extab length, alias retargets) can only speak for the
     # symbol table; their refusal "a symbol rename cannot fix bytes" was reported as the FIRST
     # blocker while the code residual was what actually stopped the chain (lane17).
-    _PACKAGING = {"local_sym_alias", "extab_len", "link_alias", "reloc_offset_alias",
+    _PACKAGING = {"local_sym_alias", "extab_len", "drop_extab", "link_alias", "reloc_offset_alias",
                   "autopost", "pool_sym", "jumptable_sym", "data_extern", "drop_data"}
     _steps = [] if result.get("after_ok") else (result.get("steps") or [])
     _code_steps = [st for st in _steps if st.get("fixer") not in _PACKAGING]

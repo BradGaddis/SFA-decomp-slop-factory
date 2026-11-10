@@ -46,7 +46,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--unit", required=True, help="module:unit (retail reference)")
     ap.add_argument("--source", action="append", default=[])
     ap.add_argument("--dir", help="score every .c/.cp/.cpp/.cc in this directory")
-    ap.add_argument("--compiler", default="GC/1.3")
+    # A bare `--unit` used to score at GC/1.3 whatever the unit's registered recipe was, so
+    # the same body read 26.15% here and 44.62% from the recipe (lane95, defect #159). The
+    # default is now the registered recipe; --compiler still overrides it.
+    ap.add_argument("--compiler", default=None)
     ap.add_argument("--flag", action="append", default=[])
     ap.add_argument("--limit", type=int, default=12)
     ap.add_argument("--blame", action="store_true")
@@ -60,6 +63,24 @@ def main(argv: list[str]) -> int:
     for f in args.flag or []:
         _expanded.extend(f.split())
     args.flag = _expanded
+    if args.compiler is None or not args.flag:
+        try:
+            import sys as _s
+            _s.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]
+                                  / "tools" / "mcp"))
+            from handlers.lanes import resolve_recipe as _resolve  # noqa: PLC0415
+            _mod, _, _name = args.unit.partition(":")
+            if not _name:
+                _mod, _name = "main", _mod
+            _comp, _flags = _resolve(_mod, _name, args.compiler, args.flag or None)
+            args.compiler = args.compiler or _comp
+            if not args.flag:
+                args.flag = list(_flags)
+        except Exception as _exc:  # noqa: BLE001 - a missing recipe must not stop a score
+            if args.compiler is None:
+                print(f"score_unit: no registered recipe for {args.unit} ({_exc}); "
+                      f"pass --compiler", file=sys.stderr)
+                return 2
     # A compiler id that does not exist under build/tools made single-run mode print nothing
     # and exit non-zero (lane41); say which compilers exist instead of failing silently.
     from pathlib import Path as _P
