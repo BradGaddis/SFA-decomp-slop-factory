@@ -4424,7 +4424,7 @@
    "impl": "handlers.candidate:experiment",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "Score a list of hand-written bodies or find/replace edits in ONE call, through the install path, and report each trial's tuple delta against the base body. Trials are {label,text}, {label,find,replace}, or {label,edits:[{find,replace}]}. Fire thirty blind guesses, read three lines: the rows are ranked by (size_equal, multiset_equal, seq_exact, folded_exact), never by positional pct.",
+   "description": "Score a list of hand-written bodies or find/replace edits in ONE call, through the install path, and report each trial's tuple delta against the base body. Trials are {label,text}, {label,find,replace}, or {label,edits:[{find,replace}]}. Fire thirty blind guesses, read three lines: the rows are ranked by (size_equal, multiset_equal, seq_exact, folded_exact), never by positional pct. Each row's `obj_sha` is the COMPILED OBJECT's identity (its sections/relocations/symbols), not the source's: two rows sharing an obj_sha compiled to the same object, and different sources can share one.",
    "inputSchema": {
     "type": "object",
     "properties": {
