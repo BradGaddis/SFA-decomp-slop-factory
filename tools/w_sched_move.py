@@ -130,11 +130,18 @@ def can_cross(a: int, b: int) -> tuple[bool, str]:
 def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     partial = "--partial" in argv
+    # Register-normalised mode. A size-equal body can need ONE hoisted word moved while its
+    # registers also differ; the exact prefix stops at the register delta and no move makes
+    # progress, while reg_split refuses a stream that still contains the hoist - the pair was
+    # deadlocked (lane150 #410). With --masked the move is planned on register-folded keys and
+    # the write is gated on reg_split reproducing retail byte-exactly.
+    masked = "--masked" in argv
     args = [a for a in argv if not a.startswith("--")]
     if len(args) < 2:
         sys.exit("usage: w_sched_move.py <candidate.o> <retail.o> [--dry-run] [--partial]")
     cand_path, retail_path = Path(args[0]), Path(args[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
+    original = bytes(cand.raw)      # restored when a proof in this run fails
     _, ct = cand.section(".text")
     _, rt = retail.section(".text")
     if ct is None or rt is None:
@@ -160,9 +167,14 @@ def main(argv: list[str]) -> int:
             if t is not None and 0 <= t < ct["size"]:
                 targets.add(t // 4)
 
+    from w_reg_split_alias import _wmask  # noqa: PLC0415
+
+    def _key(w: int, i: int) -> int:
+        return _wmask(w, i) if masked else w
+
     def prefix(a: list[int]) -> int:
         k = 0
-        while k < n and a[k] == rw[k]:
+        while k < n and _key(a[k], k) == _key(rw[k], k):
             k += 1
         return k
 
@@ -220,15 +232,17 @@ def main(argv: list[str]) -> int:
         cw.insert(dst, w)
         moves += 1
 
-    if cw != rw and not (partial and moves):
+    masked_ok = bool(masked) and all(_key(cw[i], i) == _key(rw[i], i) for i in range(n))
+    if cw != rw and not masked_ok and not (partial and moves):
         first = next((i for i in range(n) if cw[i] != rw[i]), None)
         if first is None:
             return 0
         print(f"w_sched_move: moved {moves} word(s); .text still differs at word {first} "
               f"({cw[first]:08X} vs {rw[first]:08X}). A crossed pair was not independent, "
               f"or the residual is not a move (a register/displacement delta is reg_split's, "
-              f"a swap sched_swap's). Pass --partial to write the schedule reached.",
-              file=sys.stderr)
+              f"a swap sched_swap's). Pass --partial to write the schedule reached, or "
+              f"--masked when the registers also differ and reg_split should supply the "
+              f"colouring.", file=sys.stderr)
         return 1
 
     new_relocs = []
@@ -240,7 +254,7 @@ def main(argv: list[str]) -> int:
                   r["addend"]) for off, r in new_relocs)
     reloc_note = ""
     if got != sorted(canon(retail)):
-        if not (partial and moves):
+        if not (partial and moves) and not masked_ok:
             print("w_sched_move: rebased .rela.text does not equal retail's", file=sys.stderr)
             return 1
         reloc_note = " (relocations also differ)"
@@ -262,9 +276,23 @@ def main(argv: list[str]) -> int:
     _, vt = check.section(".text")
     if vt["size"] != rt["size"]:
         print("w_sched_move: post-write section size is wrong", file=sys.stderr)
+        cand_path.write_bytes(original)
         return 1
+    if masked_ok:
+        import subprocess as _sp  # noqa: PLC0415
+        rs = _sp.run([sys.executable, str(Path(__file__).with_name("w_reg_split_alias.py")),
+                      str(cand_path), str(retail_path), "--cmp-zero-any-reg"],
+                     capture_output=True, text=True)
+        if rs.returncode != 0:
+            print("w_sched_move: --masked planned the move but reg_split cannot reproduce "
+                  "retail: " + (rs.stderr.strip().splitlines() or [""])[-1], file=sys.stderr)
+            cand_path.write_bytes(original)
+            return 1
     if note:
         print(f"w_sched_move: {note}{reloc_note}")
+    elif masked_ok:
+        print(f"w_sched_move: applied {moves} move(s) on register-folded keys; reg_split "
+              f"supplied the colouring and .text now equals retail")
     else:
         print(f"w_sched_move: applied {moves} move(s); .text now equals retail")
     return 0
