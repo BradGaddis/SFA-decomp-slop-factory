@@ -200,20 +200,25 @@ def candidate_frontier(wave: str | None = None, blocker: str | None = None,
         if tu_near:
             # Closing ONE member closes its whole translation unit: a cluster with
             # 1-3 open members is worth more than any single function repair.
-            near = [dict(r) for r in con.execute(
-                """SELECT m.tu AS tu, COUNT(DISTINCT m.member) AS members,
-                          SUM(CASE WHEN u.status='matched' THEN 1
-                                   WHEN c.size_equal=1 AND c.seq_exact>=99.99 THEN 1
-                                   ELSE 0 END) AS ready
-                   FROM w_tujoin_tu_member m
-                   LEFT JOIN unit u ON u.module||':'||u.name = m.member
-                   LEFT JOIN candidate c ON c.wave=? AND c.unit = m.member
-                   GROUP BY m.tu
-                   HAVING members - ready BETWEEN 1 AND ?
-                   ORDER BY members - ready, members DESC
-                   LIMIT ?""",
-                (wave, max(1, int(tu_near)), max(1, min(int(limit), 500))))]
-            near = [r for r in near if (r["members"] - r["ready"]) <= max(1, int(tu_near))]
+            # The SQL join `unit` on `module||':'||name = m.member` is an EXPRESSION, so it
+            # was re-evaluated for every (tu member x unit) pair and this call measured
+            # 5.8 s.  Build the two name sets once and count in Python: O(n).
+            matched = {f"{m}:{n}" for m, n in con.execute(
+                "SELECT module, name FROM unit WHERE status='matched'")}
+            exact = {r[0] for r in con.execute(
+                "SELECT unit FROM candidate WHERE wave=? AND size_equal=1 "
+                "  AND seq_exact>=99.99", (wave,))}
+            tu_members: dict[str, set] = {}
+            for tu, member in con.execute("SELECT tu, member FROM w_tujoin_tu_member"):
+                tu_members.setdefault(tu, set()).add(member)
+            near = []
+            for tu, members in tu_members.items():
+                ready = sum(1 for m in members if m in matched or m in exact)
+                left = len(members) - ready
+                if 1 <= left <= max(1, int(tu_near)):
+                    near.append({"tu": tu, "members": len(members), "ready": ready})
+            near.sort(key=lambda r: (r["members"] - r["ready"], -r["members"]))
+            near = near[:max(1, min(int(limit), 500))]
         counts = [dict(r) for r in con.execute(
             "SELECT blocker, COUNT(*) n FROM candidate_frontier WHERE wave=? "
             "GROUP BY blocker ORDER BY n DESC", (wave,))]
