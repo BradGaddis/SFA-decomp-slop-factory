@@ -5774,6 +5774,182 @@
     "required": [],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "unit_timeline",
+   "impl": "handlers.prior:unit_timeline",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "The unit's prior work in time order: factory stages (candidate_try), trials (permute_try), per-word fixes (permute_word), measurements (body_measure) and findings, plus the best tuple per wave. Read-only SQL; no compile, no build. Shows whether a wave made progress or shuffled the same residual.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "fix_index",
+   "impl": "handlers.prior:fix_index",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Matched units closed with a residual class, their installed sources, the walls and fixers measured to close them, and the registered strategies/rules whose evidence names those units. This is the edit-transfer index: residual_twin gives units/sources, this gives the levers. Read-only SQL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "klass": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "band": {
+      "type": "string",
+      "description": "size band, e.g. <=512"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "klass"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "stored_body_neighbors",
+   "impl": "handlers.prior:stored_body_neighbors",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "The unit's stored bodies (w_cand_src) nearest the newest candidate by source diff ratio, with their recorded tuple. Surfaces the runners-up the factory kept on disk so an edit can be recombined. Read-only SQL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "min_ratio": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "scratch_search",
+   "impl": "handlers.prior:scratch_search",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Prior bodies stranded in old wave workdirs: query scratch_artifact by unit/wave/kind/min score. candidate_body only sees the database store; this is the on-disk index. Read-only SQL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "wave": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "min_score": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "recipe_prior",
+   "impl": "handlers.prior:recipe_prior",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "The compiler/flags/post that closed peers in the same module and size band, with peer examples and the unit's current recipe. Start the recipe ladder with what the installed bodies around this unit actually use. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "band": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wave_compare",
+   "impl": "handlers.prior:wave_compare",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Stage/strategy yield delta between two waves and the units that improved in the newer one. Read-only SQL. Keeps the families with a positive rate_delta and retires the ones that died.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wave_a": {
+      "type": "string"
+     },
+     "wave_b": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "wave_a",
+     "wave_b"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "prior_work_digest",
+   "impl": "handlers.prior:prior_work_digest",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "What has worked in a module/size band: stage and strategy families by improve rate, plus the registered strategies' measured net yield. Read-only SQL. The start-here view before spending a compile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "module": {
+      "type": "string"
+     },
+     "band": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

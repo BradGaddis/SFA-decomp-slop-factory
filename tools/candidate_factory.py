@@ -142,6 +142,41 @@ def priors(units: list[str]) -> dict:
         out["by_unit"][unit] = {"wall": wall,
                                 "fixers": [f["fixer"] for f in fixers],
                                 "measured": fixers[:4]}
+    # Class-level prior: what actually closed units with the same residual class.  One
+    # fix_index per distinct class, not per unit.  A class with no wall row still benefits.
+    try:
+        con = db.connect()
+        try:
+            rows = con.execute(
+                "SELECT unit, residual_class FROM candidate WHERE residual_class<>'' "
+                "ORDER BY ts DESC").fetchall()
+        finally:
+            con.close()
+        wanted = set(units)
+        class_of: dict[str, str] = {}
+        for u, k in rows:
+            if u in wanted and u not in class_of:
+                class_of[u] = k
+        if class_of:
+            import sys as _sys  # noqa: PLC0415
+            _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+            from handlers.prior import fix_index  # noqa: PLC0415
+            by_class: dict[str, list[str]] = {}
+            for k in set(class_of.values()):
+                try:
+                    by_class[k] = [f["fixer"] for f in
+                                   (fix_index(k, limit=8).get("fixers") or [])]
+                except Exception:  # noqa: BLE001
+                    by_class[k] = []
+            for u, k in class_of.items():
+                cell = out["by_unit"].setdefault(u, {"wall": None, "fixers": [],
+                                                     "measured": []})
+                fx = cell.setdefault("fixers", [])
+                for f in by_class.get(k) or []:
+                    if f not in fx:
+                        fx.append(f)
+    except Exception:  # noqa: BLE001 - priors are advisory
+        pass
     return out
 
 

@@ -658,6 +658,35 @@ def _residual(unit: str, src: str, compiler, flags, post: str) -> dict:
         return {"error": f"{type(exc).__name__}: {exc}"[:300], "classes": {}}
 
 
+def peer_compilers(unit: str, module: str, text_size: int, limit: int = 3) -> list[str]:
+    """Compilers that produced installed bodies for matched peers (same module and band).
+
+    The recipe ladder starts from the unit's own best body; peers' winning compiler is the
+    evidence of what this module actually installs with.  No expression join: resolve the
+    matched peer names first, then count their candidate rows.
+    """
+    if not text_size:
+        return []
+    try:
+        con = db.connect()
+        try:
+            peers = {f"{r[0]}:{r[1]}" for r in con.execute(
+                "SELECT module, name FROM unit WHERE status='matched' AND module=? "
+                "AND text_size BETWEEN ? AND ?",
+                (module, max(0, text_size - 64), text_size + 64))}
+            counts: dict[str, int] = {}
+            for unit_name, comp in con.execute(
+                    "SELECT unit, compiler FROM candidate WHERE compiler IS NOT NULL "
+                    "AND compiler<>''"):
+                if unit_name in peers:
+                    counts[comp] = counts.get(comp, 0) + 1
+            return sorted(counts, key=lambda c: -counts[c])[:max(1, limit)]
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - advisory
+        return []
+
+
 def claimed_by_lane(unit: str) -> str:
     """The lane holding a LIVE lease on this unit, or "".
 
@@ -1003,10 +1032,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     if holder:
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
-    for comp in ([] if _is_exact(best) or not best else
-                 (compiled or compiler_ladder(best.get("effective_compiler")
-                                              or best.get("compiler"),
-                                              limit=compiler_budget))):
+    recipe_candidates: list[str] = []
+    if best and not _is_exact(best):
+        row = resolved.get("row") or {}
+        peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
+        ladder = compiler_ladder(best.get("effective_compiler") or best.get("compiler"),
+                                 limit=compiler_budget)
+        # Explicit caller list wins; otherwise the peers' installed compiler leads the ladder.
+        recipe_candidates = list(dict.fromkeys((compiled or []) + peers + list(ladder)))
+    for comp in recipe_candidates:
         if time.time() >= deadline:
             break
         if comp in (best.get("compiler"), best.get("effective_compiler")):

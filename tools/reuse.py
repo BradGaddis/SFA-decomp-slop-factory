@@ -378,7 +378,26 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
             if row is None:
                 return {"unit": key, "error": "the unit disappeared between readings",
                         "known": False}
+        # Index freshness: body_measure/finding_unit can be newer than reuse_index.  Serving
+        # an old wall is worse than paying for one rebuild, so compare the newest evidence to
+        # the index timestamp and rebuild once.
+        rebuilt = False
+        try:
+            newest = con.execute("SELECT MAX(ts) FROM body_measure WHERE unit=?",
+                                 (key,)).fetchone()[0] or 0
+            fnew = con.execute(
+                "SELECT MAX(ts) FROM finding_unit WHERE (module=? AND unit=?) OR unit=?",
+                (module, name, key)).fetchone()[0] or 0
+            if row["ts"] and max(newest, fnew) > row["ts"]:
+                con.close()
+                build()
+                con = connect()
+                row = con.execute("SELECT * FROM reuse_index WHERE unit=?", (key,)).fetchone()
+                rebuilt = True
+        except Exception:  # noqa: BLE001 - freshness is best effort
+            pass
         base = dict(row)
+        base["index_rebuilt"] = rebuilt
         findings = [dict(r) for r in con.execute(
             "SELECT ts, klass, claim, evidence, confidence, wave, author FROM finding_unit "
             "WHERE (module=? AND unit=?) OR unit=? ORDER BY ts DESC LIMIT ?",
@@ -760,10 +779,11 @@ def fixer_yield(limit: int = 40) -> dict:
     """
     con = connect()
     try:
+        # The unit join was an expression (`module||':'||name = bm.unit`) and its only selected
+        # column, u.status, was never read: it re-evaluated the concatenation for every
+        # body_measure x unit pair (82 s measured).  The ledger is one scan on its own.
         rows = [dict(r) for r in con.execute(
-            "SELECT bm.unit, bm.post, bm.seq_exact, bm.size_equal, bm.pct, bm.ts, u.status "
-            "FROM body_measure bm LEFT JOIN unit u "
-            "ON u.module || ':' || u.name = bm.unit")]
+            "SELECT unit, post, seq_exact, size_equal, pct, ts FROM body_measure")]
         recipes = _recipes()
         closed_fixers: dict[str, int] = {}
         for key, post in recipes.items():
