@@ -34,6 +34,19 @@ def factory_invalidate(unit: list[str] | None = None, blocker: str | None = None
                           topic=topic, reason=reason, dry_run=bool(dry_run))
 
 
+def factory_restart(prefix: str = "auto", workers: int = 6, budget_seconds: float = 20.0,
+                    interval: float = 60.0, land: bool = True, force: bool = False) -> dict:
+    """Restart the supervisor with the CURRENT tools and prove it came back.
+
+    Use after any change to a fixer or to factory code: the running pass measured with the
+    old code, and `factory_audit` reports that as stale. This replaces the kill/relaunch
+    dance that has twice left an invisible process holding the loop lock.
+    """
+    return OPS.restart(prefix=prefix, workers=int(workers),
+                       budget_seconds=float(budget_seconds), interval=float(interval),
+                       land=bool(land), force=bool(force))
+
+
 def factory_resume(wave: str, limit: int = 0, workers: int = 0, rounds: int = 2,
                    budget_seconds: float = 300.0, order: str = "size-asc") -> dict:
     """Continue an unfinished wave: only the units it has NOT written are selected, so a

@@ -164,6 +164,67 @@ def heartbeat_status(log_tail: int = 0) -> dict:
 
 # ------------------------------------------------------------------------------- audit
 
+def restart(prefix: str = "auto", workers: int = 6, budget_seconds: float = 20.0,
+            interval: float = 60.0, land: bool = True, force: bool = False,
+            wait_s: float = 25.0) -> dict:
+    """Restart the supervisor with the CURRENT tools, and prove it came back.
+
+    The audit's `config-current` / `code_freshness` warning means the running pass started
+    before the tools it uses changed. Doing that by hand (kill, clear the lock, relaunch) has
+    twice left a live process holding a lock nobody could see, and once killed the caller's
+    own shell. This starts a NEW session leader, removes a dead lock only, and reports the new
+    pid plus the first fresh heartbeat - so "restart after a tool change" is one call.
+    """
+    import subprocess  # noqa: PLC0415
+    lock = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
+    killed: list[int] = []
+    if lock.is_file():
+        try:
+            pid = int(lock.read_text().strip() or 0)
+        except (OSError, ValueError):
+            pid = 0
+        alive = bool(pid) and Path(f"/proc/{pid}").exists()
+        if alive and not force:
+            return {"restarted": False, "reason": "a supervisor is already alive",
+                    "pid": pid,
+                    "hint": "pass force=true to replace it (e.g. after a fixer change)"}
+        if alive:
+            for sig in (15, 9):
+                try:
+                    os.kill(pid, sig)
+                except OSError:
+                    break
+                time.sleep(1.5)
+                if not Path(f"/proc/{pid}").exists():
+                    break
+            killed.append(pid)
+        lock.unlink(missing_ok=True)
+    log = ROOT / "scratch" / "tmp" / "factory_loop_restart.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    argv = [sys.executable, "-u", str(ROOT / "tools" / "factory_loop.py"),
+            "--prefix", prefix, "--workers", str(int(workers)),
+            "--budget-seconds", str(float(budget_seconds)),
+            "--interval", str(float(interval))]
+    if land:
+        argv.append("--land")
+    with log.open("ab") as fh:
+        proc = subprocess.Popen(argv, cwd=str(ROOT), stdout=fh, stderr=fh,
+                                stdin=subprocess.DEVNULL, start_new_session=True)
+    deadline = time.time() + max(5.0, float(wait_s))
+    hb = {}
+    while time.time() < deadline:
+        time.sleep(2.0)
+        hb = heartbeat_status()
+        beat = hb.get("heartbeat") or {}
+        if beat.get("pid") == proc.pid and (beat.get("age_s") or 1e9) < 30:
+            break
+    beat = hb.get("heartbeat") or {}
+    return {"restarted": True, "pid": proc.pid, "killed": killed,
+            "heartbeat_pid": beat.get("pid"), "heartbeat_age_s": beat.get("age_s"),
+            "phase": beat.get("phase"), "wave": beat.get("wave"),
+            "coverage": hb.get("coverage"), "log": str(log.relative_to(ROOT))}
+
+
 def _config_newest() -> float:
     newest = 0.0
     for name in ("unit_mw.json", "unit_flags.json", "unit_post.json"):

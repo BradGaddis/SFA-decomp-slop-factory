@@ -5024,6 +5024,42 @@
     },
     "additionalProperties": false
    }
+  },
+  {
+   "name": "factory_restart",
+   "impl": "handlers.factory:factory_restart",
+   "side_effect": "compute",
+   "timeout_s": 120,
+   "description": "Restart the factory supervisor with the CURRENT tools and return the new pid plus its first fresh heartbeat. Use after changing a fixer or factory code (factory_audit then reports stale). Removes only a DEAD lock; force=true replaces a live supervisor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "prefix": {
+      "type": "string",
+      "description": "wave attribution prefix (default auto)"
+     },
+     "workers": {
+      "type": "integer",
+      "description": "processes (default 6)"
+     },
+     "budget_seconds": {
+      "type": "number",
+      "description": "per-unit ceiling (default 20)"
+     },
+     "interval": {
+      "type": "number",
+      "description": "sleep between passes in seconds (default 60)"
+     },
+     "land": {
+      "type": "boolean",
+      "description": "submit verified rows through land_manifest (default true)"
+     },
+     "force": {
+      "type": "boolean",
+      "description": "replace a LIVE supervisor (default false)"
+     }
+    }
+   }
   }
  ],
  "resources": [
