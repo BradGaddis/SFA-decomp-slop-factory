@@ -60,9 +60,44 @@ def _objdump(obj: Path) -> list[str]:
     return rows
 
 
+def _reloc_immediates(obj: Path) -> dict[int, str]:
+    """Word index -> the symbol a relocation rides there (with its addend).
+
+    A relocated displacement disassembles as `0` (`lis r3, 0`, `lwz r3, 0(r4)`), which hides the
+    whole lis/addi-vs-lwz difference a lane is looking for (defect #329).
+    """
+    out: dict[int, str] = {}
+    try:
+        from w_del_word_fix import symtab  # noqa: PLC0415
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        elf = Elf(obj)
+        names = symtab(elf)
+        for r in elf.relocs():
+            sym = names[r["sym"]] if r["sym"] < len(names) else ""
+            if not sym:
+                continue
+            # A PLACEHOLDER, not the symbol: candidate and retail often carry different names
+            # for the same address (a private pool @N vs the split lbl_...), and using the name
+            # would make two equal instructions differ everywhere. `@reloc` says "a relocation
+            # rides here" so the `0` is not mistaken for a literal, and reloc_diff names it.
+            add = r.get("addend") or 0
+            out[r["offset"] // 4] = "@reloc" + (f"{add:+#x}" if add else "")
+    except Exception:  # noqa: BLE001 - display only
+        return {}
+    return out
+
+
 def instructions(obj: Path) -> list[str]:
     code = _text(obj)
-    return _capstone(code) if Cs is not None else _objdump(obj)
+    rows = _capstone(code) if Cs is not None else _objdump(obj)
+    rel = _reloc_immediates(obj)
+    if rel:
+        import re as _re  # noqa: PLC0415
+        for i, sym in rel.items():
+            if 0 <= i < len(rows):
+                # The relocated displacement is the `0` operand capstone prints.
+                rows[i] = _re.sub(r"(?<=, )0(?=\(|$)", sym, rows[i], count=1)
+    return rows
 
 
 def measure_source(unit: str, source: str, compiler: str | None, flags: list[str] | None,
