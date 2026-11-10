@@ -27553,5 +27553,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:ddh_cc_read": [
+  "-O4,p"
+ ],
+ "ddh_cc_read": [
+  "-O4,p"
  ]
 }
