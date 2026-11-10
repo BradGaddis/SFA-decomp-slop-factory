@@ -181,10 +181,10 @@ def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
 
     got = _search(cand_slots, collections.Counter(surplus_r), [])
     if got is None:
-        ci = cand_slots[0]
-        return None, None, (f"candidate-only word(s) "
-                            f"{[hex(cw[i] & ~0xFFFFFFFF) or describe(cw[i]) for i in cand_slots[:3]]}"
-                            f" have no retail counterpart set with the same shapes")
+        shown = ", ".join(f"0x{i * 4:X} {describe(cw[i])} (masked {cm[i]:08X})"
+                          for i in cand_slots[:3])
+        return None, None, (f"candidate-only word(s) {shown} have no retail counterpart set "
+                            f"with the same shapes")
     return got[0], got[1], None
 
 
