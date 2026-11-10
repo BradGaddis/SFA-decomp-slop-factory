@@ -28611,5 +28611,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_03_8004A61C_text": [
+  "-O4,p"
+ ],
+ "auto_03_8004A61C_text": [
+  "-O4,p"
  ]
 }
