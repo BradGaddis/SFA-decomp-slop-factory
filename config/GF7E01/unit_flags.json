@@ -14010,7 +14010,7 @@
  "m1:fn_5_230": [
   "-O4,p",
   "-opt",
-  "off",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
@@ -28157,6 +28157,15 @@
  ],
  "fn_11_34FD4": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_5_230": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
