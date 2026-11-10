@@ -66,41 +66,65 @@ def defined_symbols(obj: Path) -> set[str]:
 
 
 def main(argv: list[str]) -> int:
+    if any(a in ("-h", "--help") for a in argv[1:]):
+        print(__doc__.strip())
+        return 0
     if len(argv) < 2:
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
     obj = Path(argv[1])
     spec = argv[2] if len(argv) > 2 else "lbl_10_rodata_550"
-    old, new = spec.split("=", 1) if "=" in spec else (None, spec)
+    # A float-heavy TU mixes 4+ literals and each has its own private pool symbol
+    # (auto_fn_8006DBB0_text: @18, @19, @21, @24). One rename per run meant the fixer could
+    # never handle them; accept a comma-separated list of old=new pairs (lane120 #291).
+    specs = [x.strip() for x in spec.split(",") if x.strip()]
+    pairs: list[tuple[str, str]] = []
+    for item in specs:
+        if "=" not in item:
+            pairs.append((None, item))
+        else:
+            o, n = item.split("=", 1)
+            pairs.append((o.strip(), n.strip()))
+    if len(pairs) > 1 and any(o is None for o, _ in pairs):
+        print("w_pool_sym_rename: with several renames every item needs old=new", file=sys.stderr)
+        return 1
 
     defined = defined_symbols(obj)
-    if new in defined and old is None:
-        print(f"w_pool_sym_rename: {new} already defined; nothing to do")
+    if len(pairs) == 1 and pairs[0][0] is None and pairs[0][1] in defined:
+        print(f"w_pool_sym_rename: {pairs[0][1]} already defined; nothing to do")
         return 0
 
     pool = sorted(n for n in reloc_targets(obj) if POOL.match(n))
-    if old is not None:
-        if old not in pool:
-            print(f"w_pool_sym_rename: {old} is not an ADDR16 pool symbol of {obj.name}",
-                  file=sys.stderr)
-            return 1
-        chosen = old
+    if pairs[0][0] is not None:
+        chosen_pairs = pairs
     else:
         if not pool:
             print(f"w_pool_sym_rename: no private pool symbol in {obj.name}; nothing to do")
             return 0
         if len(pool) > 1:
+            example = ",".join(f"{p}=<name>" for p in pool)
             print("w_pool_sym_rename: several pool symbols "
-                  f"({', '.join(pool)}); say which with old=new", file=sys.stderr)
+                  f"({', '.join(pool)}); name them in one run, e.g. "
+                  f"{obj} {example}", file=sys.stderr)
             return 1
-        chosen = pool[0]
+        chosen_pairs = [(pool[0], pairs[0][1])]
 
-    if new in defined:
-        print(f"w_pool_sym_rename: {new} is already a different symbol of {obj.name}",
-              file=sys.stderr)
-        return 1
-    subprocess.run([str(OBJCOPY), f"--redefine-sym={chosen}={new}", str(obj)], check=True)
-    print(f"w_pool_sym_rename: {obj.name}: {chosen} -> {new}")
+    args = [str(OBJCOPY)]
+    renames = []
+    for old_name, new_name in chosen_pairs:
+        if old_name not in pool:
+            print(f"w_pool_sym_rename: {old_name} is not an ADDR16 pool symbol of {obj.name}",
+                  file=sys.stderr)
+            return 1
+        if new_name in defined and new_name != old_name:
+            print(f"w_pool_sym_rename: {new_name} is already a different symbol of {obj.name}",
+                  file=sys.stderr)
+            return 1
+        args.append(f"--redefine-sym={old_name}={new_name}")
+        renames.append(f"{old_name}->{new_name}")
+    args.append(str(obj))
+    subprocess.run(args, check=True)
+    print(f"w_pool_sym_rename: {obj.name}: {', '.join(renames)}")
     return 0
 
 
