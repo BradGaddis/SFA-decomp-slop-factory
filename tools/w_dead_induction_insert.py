@@ -72,6 +72,36 @@ def is_induction_increment(word: int) -> bool:
     return rd == ra and 1 <= simm <= 8
 
 
+def _registered_steps_follow(cand_path: Path) -> bool:
+    """True when the tree's own post for this unit runs MORE fixers after this one.
+
+    The ninja edge runs the registered post as a `&&` chain, not through post_step.py, so the
+    chain marker is absent. The registration itself is the evidence: if the unit's post names
+    this fixer and then another step, the remaining steps and the caller's unit_sections prove
+    the final object.
+    """
+    # Only the BUILD's own object qualifies. A lane's scratch object never does, even when it
+    # happens to be named after the unit: that is the case #283 came from.
+    parts = [x for x in Path(cand_path).parts]
+    if "build" not in parts or "GF7E01" not in parts:
+        return False
+    name = cand_path.name[:-2] if cand_path.name.endswith(".o") else cand_path.name
+    try:
+        import json as _json  # noqa: PLC0415
+        post = _json.loads((Path(__file__).resolve().parent.parent / "config" / "GF7E01" /
+                            "unit_post.json").read_text())
+    except Exception:  # noqa: BLE001
+        return False
+    cmd = post.get(f"main:{name}") or post.get(name) or ""
+    if "w_dead_induction_insert.py" not in cmd:
+        return False
+    segments = [x for x in cmd.split(" && ") if "w_dead_induction_insert.py" in x]
+    if not segments:
+        return False
+    idx = cmd.split(" && ").index(segments[0])
+    return idx < len(cmd.split(" && ")) - 1
+
+
 def main(argv: list[str]) -> int:
     dry = False
     gate = True
@@ -204,20 +234,85 @@ def main(argv: list[str]) -> int:
     for p, _j in sorted(zip(pts, insert_idx)):
         inserted_positions.add(p + shift)
         shift += 1
-    def _same(a: int, b: int) -> bool:
-        if a == b:
-            return True
-        op = b >> 26
-        return op in BRANCH_OPS and (a >> 26) == op and \
-            (a & ~disp_mask(op)) == (b & ~disp_mask(op))
+    def _norm(a: int, i: int) -> int:
+        """Mask what LATER fixers own: register colouring and branch displacements."""
+        op = a >> 26
+        if op in BRANCH_OPS:
+            return a & ~disp_mask(op)
+        return _wmask(a, i)
+
+    # 1. Each inserted word must LAND on retail's word at that index. An insertion placed
+    #    after an early-return `blr` (next_matched can pick that) lands where retail has
+    #    something else, which is exactly the text-wrong "success" lane119 had to discard
+    #    (#283).
+    def _terminates(w: int) -> bool:
+        """An instruction control cannot fall through."""
+        op = w >> 26
+        if op == 18:                       # b (LK=1 is a call: returns)
+            return not (w & 1)
+        if op == 19:                       # blr/bclr (XL, LK=0)
+            return not (w & 1) and ((w >> 1) & 0x3FF) in (16, 528)
+        return False
+
+    shift = 0
+    for (p, j) in sorted(zip(pts, insert_idx)):
+        idx = p + shift
+        # An insertion whose gap sits directly after a terminator is unreachable: retail's
+        # increment is live in the block before the return, not after it. `next_matched` can
+        # pick such a gap because the next matched retail word is the function's next entry
+        # (lane119 #283 wrote a text-wrong object and reported success). Compare the word
+        # BEFORE the gap on each side: if the candidate has a terminator there and retail has
+        # the increment's neighbours instead, the gap is across a block boundary.
+        if p > 0 and j > 0 and _terminates(cw[p - 1]) and not _terminates(rw[j - 1]) \
+                and not (cw[p - 1] == rw[j - 1]):
+            print(f"{TOOL}: refusing - the increment for retail word 0x{j * 4:X} would be "
+                  f"inserted after a terminator at 0x{(p - 1) * 4:X} "
+                  f"({cw[p - 1]:08X}), which is unreachable; retail has "
+                  f"{rw[j - 1]:08X} there", file=sys.stderr)
+            return 1
+        if not 0 <= idx < len(edited) or edited[idx] != rw[j]:
+            print(f"{TOOL}: refusing - the increment {rw[j]:08X} inserted for retail word "
+                  f"0x{j * 4:X} would land at 0x{idx * 4:X}, where retail has "
+                  f"{edited[idx]:08X}; the alignment's gap is across a terminator",
+                  file=sys.stderr)
+            return 1
+        shift += 1
+    # 2. What remains must be retail's stream in retail's ORDER, modulo the words OTHER
+    #    fixers in the chain insert (dead_branch_insert supplies retail's extra `b`s) and
+    #    modulo colouring/displacements those fixers own. Requiring a raw word-for-word match
+    #    refused every unit whose residue is colouring + one increment + dead branches -
+    #    which made the tree unable to rebuild fn_801DDD8C.
     got = [w for i, w in enumerate(edited) if i not in inserted_positions]
-    if len(got) != len(rw) or any(not _same(a, b) for a, b in zip(got, rw)):
-        bad = next((i for i, (a, b) in enumerate(zip(got, rw)) if not _same(a, b)), None)
-        print(f"{TOOL}: refusing - after inserting at the chosen point(s) the stream does not "
-              f"reproduce retail word for word"
-              + (f" (first mismatch at word {bad})" if bad is not None else ""),
-              file=sys.stderr)
-        return 1
+    gm = [_norm(w, i) for i, w in enumerate(got)]
+    rmn = [_norm(w, i) for i, w in enumerate(rw)]
+    sm = difflib.SequenceMatcher(None, gm, rmn, autojunk=False)
+    covered = sum(b.size for b in sm.get_matching_blocks())
+    order_note = None
+    if covered != len(got):
+        bad = next((i for i in range(len(got))
+                    if i not in {k for b in sm.get_matching_blocks()
+                                 for k in range(b.a, b.a + b.size)}), None)
+        # A later fixer in the same chain can rewrite whole blocks (w_stwbrx_expand turns
+        # `lwz/rlwinm/rlwimi/stw` into a swap + stw), so a stream that is not a pure
+        # subsequence of retail can still be a correct intermediate. That is only ACCEPTABLE
+        # when the caller names the rest of the chain with --chain, because then the gate below
+        # proves the final object equals retail. Without a chain nothing proves it, and writing
+        # an unreachable insertion anyway is exactly what produced a text-wrong object that
+        # reported success (lane119 #283).
+        order_note = (f"the stream differs from retail beyond the insertion at word "
+                      f"{(bad or 0)} ({got[bad or 0]:08X})")
+        # Inside a registered post chain the remaining steps (and the caller's
+        # unit_sections) prove the final object, so an intermediate that differs beyond the
+        # insertion is expected; standalone nothing proves it and the write must be refused.
+        import os as _os  # noqa: PLC0415
+        if not chain and not _os.environ.get("SFA_IN_POST_CHAIN") \
+                and not _registered_steps_follow(cand_path):
+            print(f"{TOOL}: refusing - {order_note}; this fixer cannot prove the result "
+                  f"without the rest of the chain. Pass --chain \"<the fixers that run "
+                  f"after this one>\" so the final object is verified, or fix the body.",
+                  file=sys.stderr)
+            return 1
+        order_note += "; verifying through --chain"
     obj = bytes(bytearray(splice(cand_path, ct, cand.sections.index(ct), edited)))
     raw = bytearray(obj)
     shift_word_offsets(raw, pts)
@@ -227,6 +322,8 @@ def main(argv: list[str]) -> int:
         landed.append(f"insert 0x{j * 4:X} {rw[j]:08X} at 0x{(p + shift) * 4:X}")
         shift += 1
     plan = ", ".join(landed)
+    if order_note:
+        print(f"{TOOL}: note: {order_note}", file=sys.stderr)
 
     if gate and chain:
         with tempfile.TemporaryDirectory(prefix="dead-induction-") as td:

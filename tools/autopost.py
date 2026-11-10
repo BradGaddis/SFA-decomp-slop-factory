@@ -78,8 +78,10 @@ def main(argv: list[str]) -> int:
         path = ROOT / "tools" / tool
         if not path.is_file():
             continue
+        _env = os.environ.copy()
+        _env["SFA_IN_POST_CHAIN"] = "1"
         proc = subprocess.run([sys.executable, str(path), str(obj), str(retail)],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env=_env)
         if proc.returncode == 0:
             continue
         detail = (proc.stderr or proc.stdout).strip().splitlines()

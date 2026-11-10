@@ -71,8 +71,13 @@ def main(argv: list[str]) -> int:
         return 2
     before = _sha(ours.object)
     try:
-        proc = subprocess.run(command, capture_output=True, text=True,
-                              env=os.environ.copy())
+        # Tell a fixer it is ONE STEP of a registered chain. A fixer that cannot prove its own
+        # intermediate state (a later step rewrites blocks) must still run here, because the
+        # chain's remaining steps and the caller's unit_sections prove the final object; run
+        # STANDALONE it has no such proof and must refuse instead (lane119 #283).
+        _env = os.environ.copy()
+        _env["SFA_IN_POST_CHAIN"] = "1"
+        proc = subprocess.run(command, capture_output=True, text=True, env=_env)
     except OSError as exc:
         print(f"post_step: {ours.name} could not start: {exc} - stopping the chain",
               file=sys.stderr)
