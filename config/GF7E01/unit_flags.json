@@ -29143,5 +29143,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8018E0AC": [
+  "-O4,p"
+ ],
+ "fn_8018E0AC": [
+  "-O4,p"
  ]
 }
