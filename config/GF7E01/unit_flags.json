@@ -9142,6 +9142,13 @@
   "-sdata2",
   "0"
  ],
+ "fn_11_3B74C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_11_3D478": [
   "-O4,p",
   "-sdata",
@@ -13237,6 +13244,15 @@
  ],
  "fn_801DACBC": [
   "-O4,p"
+ ],
+ "fn_801DAD94": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "fn_801DB198": [
   "-O2,p"
@@ -19773,6 +19789,13 @@
  "m8:fn_11_3B674": [
   "-O4,p"
  ],
+ "m8:fn_11_3B74C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m8:fn_11_3BF48": [
   "-O4,p",
   "-opt",
@@ -25351,6 +25374,15 @@
  "main:fn_801DACBC": [
   "-O4,p"
  ],
+ "main:fn_801DAD94": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "main:fn_801DB1EC": [
   "-O4,p"
  ],
@@ -29455,37 +29487,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801DAD94": [
-  "-O4,p",
-  "-opt",
-  "nopropagation",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_801DAD94": [
-  "-O4,p",
-  "-opt",
-  "nopropagation",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "m8:fn_11_3B74C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_11_3B74C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
