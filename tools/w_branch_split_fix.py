@@ -284,13 +284,17 @@ def main(argv: list[str]) -> int:
                   "outside .text", file=sys.stderr)
             return 1
         plan.append((i, j, t))
-    if len(plan) != delta:
-        if not (partial and 0 < len(plan) < delta):
-            print(f"w_branch_split_fix: {len(plan)} split site(s) but the word budget is {delta}",
-                  file=sys.stderr)
-            return 1
-        print(f"w_branch_split_fix: --partial: splitting {len(plan)} of {delta} missing "
-              "word(s); a later fixer must account for the rest", file=sys.stderr)
+    if len(plan) > delta:
+        print(f"w_branch_split_fix: {len(plan)} split site(s) but the word budget is {delta}",
+              file=sys.stderr)
+        return 1
+    if len(plan) < delta:
+        # The budget is "words missing overall", not "folded branches": a unit that needs one
+        # split PLUS a dead-word insertion from another fixer has delta 2 and one site, and
+        # the tool refused although the split is part of the answer (lane125 #163/#230). Split
+        # what it explains and say the rest is owed; the chain/byte gate still decides.
+        print(f"w_branch_split_fix: splitting {len(plan)} of {delta} missing word(s); the rest "
+              f"must come from another fixer", file=sys.stderr)
     plan.sort()
     if len({i for i, _j, _t in plan}) != len(plan):
         print("w_branch_split_fix: two sites share one candidate branch", file=sys.stderr)
