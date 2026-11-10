@@ -429,7 +429,7 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
                compiler: str | None = None, flags: list[str] | None = None,
                wave: str | None = None, post: str = "",
                src: str | None = None, text: str | None = None,
-               name: str | None = None) -> dict:
+               name: str | None = None, suffix: str | None = None) -> dict:
     """Score a list of hand-written bodies/edits in one call and return the delta.
 
     Each trial is `{label, text}`, `{label, find, replace}`, or
@@ -441,6 +441,7 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
     import paths  # noqa: PLC0415
     import body_sweep  # noqa: PLC0415
     import cand_search as CS  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
 
     # ONE-TRIAL form: `{unit, src|text, name}` answered "trials: Missing key" and a lane had to
     # drive score_unit.py by hand (lane52). `name` is the trial's label here, not the unit.
@@ -524,7 +525,11 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
                 text = text.replace(find, rep, 1)
             if text is None:
                 continue
-        path = out_dir / f"{name}.{i}.c"
+        # The extension selects -lang=c vs c++ (and the -Cpp_exceptions inference for an
+        # extab unit); a hardcoded `.c` mis-measured a C++ unit whose body looks like C.
+        _sfx = M.stage_suffix(module, unit_name, text,
+                              trial.get("suffix") or suffix)
+        path = out_dir / f"{name}.{i}{_sfx}"
         path.write_text(text)
         try:
             row = body_sweep.one((full, str(path), compiler, flags, post or "", True))
@@ -537,7 +542,8 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
 
     base_row = None
     if base_text:
-        bpath = out_dir / f"{name}.base.c"
+        _bsfx = M.stage_suffix(module, unit_name, base_text, suffix)
+        bpath = out_dir / f"{name}.base{_bsfx}"
         bpath.write_text(base_text)
         try:
             base_row = body_sweep.one((full, str(bpath), compiler, flags, post or "", True))
@@ -692,7 +698,9 @@ def tournament(unit: str, base: str | None = None, rounds: int = 2, beam: int = 
         if len(members) >= 2:
             cross = _recombine(paths.ROOT / base_path, base_text,
                                [paths.ROOT / m["src"] for m in members[:2]],
-                               out_dir / f"{name}.cross.c", _line_hunks)
+                               out_dir / f"{name}.cross"
+                               f"{M.stage_suffix(module, unit_name, base_text, suffix)}",
+                               _line_hunks)
             if cross and str(cross) not in seen:
                 seen.add(str(cross))
                 row = measure(str(cross))

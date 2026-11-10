@@ -4427,6 +4427,10 @@
      "name": {
       "type": "string",
       "description": "single-trial label"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "source extension (c or cp); default inferred from the unit's retail object (extab => cp) and the body text"
      }
     },
     "required": [
@@ -5204,6 +5208,10 @@
      "recipe_top": {
       "type": "integer",
       "description": "apply the compiler/flag grid only to the top N bodies (default 3; 0 disables phase 2)"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "source extension (c or cp); default inferred from the unit's retail object (extab => cp) and the body text"
      }
     },
     "required": [
@@ -5259,6 +5267,10 @@
      "jobs": {
       "type": "integer",
       "description": "parallel compiles (default 4)"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "source extension (c or cp); default inferred from the unit's retail object (extab => cp) and the body text"
      }
     },
     "required": [
@@ -5306,6 +5318,10 @@
      },
      "top": {
       "type": "integer"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "source extension (c or cp); default inferred from the unit's retail object (extab => cp) and the body text"
      }
     },
     "required": [
@@ -5399,6 +5415,14 @@
      },
      "limit": {
       "type": "integer"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "source extension (c or cp); default inferred"
+     },
+     "src": {
+      "type": "string",
+      "description": "alias of source"
      }
     },
     "required": [
@@ -5439,7 +5463,11 @@
      },
      "src": {
       "type": "string",
-      "description": "Path to the candidate body (alias of source)."
+      "description": "alias of source"
+     },
+     "suffix": {
+      "type": "string",
+      "description": "source extension (c or cp); default inferred"
      }
     },
     "required": [

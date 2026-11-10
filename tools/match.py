@@ -190,6 +190,37 @@ def source_suffix(module: str, unit: str, retail: Path | str | None = None) -> s
     return ".cp" if owns else ".c"
 
 
+CPP_SUFFIXES = (".cp", ".cpp", ".cc", ".cxx", ".c++")
+
+
+def stage_suffix(module: str, unit: str, text: str = "",
+                 suffix: str | None = None) -> str:
+    """The extension to write a candidate body with, given the unit and its text.
+
+    Precedence: an explicit suffix, the unit's retail requirement (`source_suffix` returns
+    `.cp` when the object owns .extab/.extabindex), C++-only syntax in the text, else `.c`.
+    Tools that hardcoded `.c` mis-measured an extab unit whose body happens to look like C:
+    the language mode (and therefore the exception tables) is selected by the extension.
+    """
+    if suffix:
+        s = str(suffix).strip()
+        s = s if s.startswith(".") else "." + s
+        return s if (s.lower() in CPP_SUFFIXES or s.lower() == ".c") else ".c"
+    try:
+        want = source_suffix(module, unit)
+    except Exception:  # noqa: BLE001 - an unknown unit is "no requirement"
+        want = ".c"
+    if want.lower() in CPP_SUFFIXES:
+        return want
+    try:
+        from handlers.lanes import _looks_cpp  # noqa: PLC0415 - avoids an import cycle
+        if text and _looks_cpp(text):
+            return ".cp"
+    except Exception:  # noqa: BLE001
+        pass
+    return ".c"
+
+
 def wrap_cpp_linkage(text: str) -> str:
     """Wrap a C body in `extern "C"` so a `.cp` compile keeps the retail symbol names.
 

@@ -160,10 +160,13 @@ def main(argv: list[str]) -> int:
     skipped = 0
     best_src: Path | None = None
 
+    base_suffix = src.suffix or ".c"
+
     def evaluate(order) -> tuple[float | None, Path]:
         nonlocal tag, skipped
         tag += 1
-        cand = var / f"v{tag}.c"
+        # Keep the base body's extension: it selects -lang=c vs c++.
+        cand = var / f"v{tag}{base_suffix}"
         cand.write_text("\n".join(lines[:a] + list(order) + lines[b + 1:]) + "\n")
         try:
             return score(module, unit, cand, f"v{tag}", args.compiler), cand

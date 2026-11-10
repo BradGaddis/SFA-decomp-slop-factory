@@ -29,6 +29,7 @@ from pathlib import Path
 
 import body_sweep as BS
 import cand_search as CS
+import match as M
 import paths
 
 ROOT = paths.ROOT
@@ -84,11 +85,15 @@ def _candidate_text(full: str) -> str | None:
     return None
 
 
-def _write(wave: str | None, module: str, name: str, text: str, i: int) -> Path:
+def _write(wave: str | None, module: str, name: str, text: str, i: int,
+           suffix: str | None = None) -> Path:
     d = ROOT / "scratch" / "cand" / (wave or "fanout") / module
     d.mkdir(parents=True, exist_ok=True)
     h = hashlib.sha1(text.encode()).hexdigest()[:10]
-    p = d / f"{name}.{i}.{h}.c"
+    # The extension selects -lang=c vs c++ AND is what makes -Cpp_exceptions inference
+    # possible for an extab unit; never hardcode `.c` (see match.stage_suffix).
+    ext = M.stage_suffix(module, name, text, suffix)
+    p = d / f"{name}.{i}.{h}{ext}"
     if not p.is_file() or p.read_text(errors="replace") != text:
         p.write_text(text)
     return p
@@ -172,10 +177,10 @@ def _generate(con, base: str, fn_name, module: str, gens: list[str], budget: int
 
 def _measure_batch(full: str, module: str, name: str, items: list[tuple[str, str]],
                    comp, flags, post: str, wave, record: bool, jobs: int,
-                   start: int = 1) -> list[dict]:
+                   start: int = 1, suffix: str | None = None) -> list[dict]:
     work = []
     for i, (lab, t) in enumerate(items, start=start):
-        work.append((lab, _write(wave, module, name, t, i)))
+        work.append((lab, _write(wave, module, name, t, i, suffix)))
     rows: list[dict] = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [(lab, pool.submit(_measure, full, p, comp, flags, post, record))
@@ -194,7 +199,8 @@ def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
                    flags_sets: list[list[str]] | None = None, post: str = "",
                    wave: str | None = None, generators: list[str] | None = None,
                    top: int = 15, jobs: int = 2, record: bool = False,
-                   rounds: int = 2, beam: int = 3, recipe_top: int = 3) -> dict:
+                   rounds: int = 2, beam: int = 3, recipe_top: int = 3,
+                   suffix: str | None = None) -> dict:
     """BEAM search over every registered lever: generate, measure, keep the top-K, repeat.
 
     Round 1 generates from the base body; each later round generates from the current
@@ -234,7 +240,7 @@ def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
     if primary not in grid:
         grid.insert(0, primary)
 
-    base_path = _write(wave, module, name, base, 0)
+    base_path = _write(wave, module, name, base, 0, suffix)
     base_row = _measure(full, base_path, primary[0], primary[1], post, record)
     base_row["path"] = str(base_path.relative_to(ROOT))
     base_row["label"] = "base"
@@ -265,7 +271,8 @@ def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
             if not fresh:
                 break
             rows = _measure_batch(full, module, name, fresh, primary[0], primary[1],
-                                  post, wave, record, jobs, start=1 + r * budget)
+                                  post, wave, record, jobs, start=1 + r * budget,
+                                  suffix=suffix)
             measured += rows
             ranked = sorted([x for x in measured if x.get("built")],
                             key=lambda x: CS.objective(x), reverse=True)
@@ -302,7 +309,7 @@ def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
             for ci, (c, f) in enumerate(grid):
                 if (c, list(f)) == (primary[0], list(primary[1])):
                     continue
-                p = _write(wave, module, name, txt, 10000 + bi * 100 + ci)
+                p = _write(wave, module, name, txt, 10000 + bi * 100 + ci, suffix)
                 row = _measure(full, p, c, f, post, record)
                 row["label"] = f"{x.get('label')}@{c}|{' '.join(f)}"
                 row["path"] = str(p.relative_to(ROOT))
@@ -358,7 +365,8 @@ def variant_fanout(unit: str, src: str | None = None, text: str | None = None,
 def residual_cluster(unit: str, sources: list[str] | None = None,
                      texts: list[dict] | None = None, compiler: str | None = None,
                      flags: list[str] | None = None, post: str = "",
-                     limit: int = 200, top: int = 20, jobs: int = 4) -> dict:
+                     limit: int = 200, top: int = 20, jobs: int = 4,
+                     suffix: str | None = None) -> dict:
     """Group candidate bodies by the residual they hit, with a representative each.
 
     `sources` are body paths (e.g. variant_fanout row.path values); `texts` are
@@ -377,7 +385,8 @@ def residual_cluster(unit: str, sources: list[str] | None = None,
         txt = t.get("text") or ""
         if txt:
             items.append((str(t.get("label") or f"text{i}"),
-                          _write(None, module, name, txt, 9000 + i)))
+                          _write(None, module, name, txt, 9000 + i,
+                                 t.get("suffix") or suffix)))
     if not items:
         # default: every stored body for this unit
         try:
@@ -387,7 +396,8 @@ def residual_cluster(unit: str, sources: list[str] | None = None,
                 if txt:
                     items.append((r.get("sha1") or "stored",
                                   _write(None, module, name, txt,
-                                         10000 + len(items))))
+                                         10000 + len(items),
+                                         r.get("suffix") or suffix)))
         except Exception:  # noqa: BLE001
             pass
     if not items:
@@ -441,7 +451,8 @@ def residual_cluster(unit: str, sources: list[str] | None = None,
 
 def fixer_fanout(unit: str, src: str | None = None, text: str | None = None,
                  fixers: list[str] | None = None, compiler: str | None = None,
-                 flags: list[str] | None = None, post: str = "", top: int = 12) -> dict:
+                 flags: list[str] | None = None, post: str = "", top: int = 12,
+                 suffix: str | None = None) -> dict:
     """Run each proposed mechanical fixer ALONE and report its delta.
 
     `post_chain` is gated and all-or-nothing: it refuses every step on a size delta and
@@ -452,7 +463,7 @@ def fixer_fanout(unit: str, src: str | None = None, text: str | None = None,
     base = _base_text(src, text) or _candidate_text(full)
     if base is None:
         return {"unit": full, "error": "no base body: pass src= or text=", "trials": []}
-    path = _write(None, module, name, base, 0)
+    path = _write(None, module, name, base, 0, suffix)
     from handlers.protofast import FIXERS, post_chain, post_plan  # noqa: PLC0415
     try:
         plan = post_plan(full, src=str(path), compiler=comp, flags=fl)
@@ -579,7 +590,8 @@ def near_object(unit: str, scan: int = 1500, limit: int = 10) -> dict:
 
 def insn_diff_tool(unit: str, source: str | None = None, text: str | None = None,
                    compiler: str | None = None, flags: list[str] | None = None,
-                   post: str = "", limit: int = 25) -> dict:
+                   post: str = "", limit: int = 25, suffix: str | None = None,
+                   src: str | None = None) -> dict:
     """Instruction-level word diff (capstone operands) of a body against retail."""
     import insn_diff  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
@@ -594,7 +606,7 @@ def insn_diff_tool(unit: str, source: str | None = None, text: str | None = None
         base = _base_text(None, text) or _candidate_text(full)
         if base is None:
             return {"unit": full, "error": "no body: pass source= or text="}
-        src = str(_write(None, module, name, base, 0))
+        src = str(_write(None, module, name, base, 0, suffix))
     out = prepare_candidate(full, src, comp, fl, post or "")
     if not out.get("built"):
         return {"unit": full, "built": False, "error": (out.get("error") or "")[:600]}
@@ -606,18 +618,19 @@ def insn_diff_tool(unit: str, source: str | None = None, text: str | None = None
 
 def mnemonic_diff_tool(unit: str, source: str | None = None, text: str | None = None,
                        compiler: str | None = None, flags: list[str] | None = None,
-                       post: str = "", src: str | None = None) -> dict:
+                       post: str = "", src: str | None = None,
+                       suffix: str | None = None) -> dict:
     """Opcode-sequence diff (register choice ignored): what the body DOES differently."""
     import mnemonic_diff  # noqa: PLC0415
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     module, name, full = _resolve(unit)
     comp, fl = _recipe(module, name, compiler, flags if flags is not None else None)
-    src = source
+    src = source or src
     if src is None:
         base = _base_text(None, text) or _candidate_text(full)
         if base is None:
             return {"unit": full, "error": "no body: pass source= or text="}
-        src = str(_write(None, module, name, base, 0))
+        src = str(_write(None, module, name, base, 0, suffix))
     out = prepare_candidate(full, src, comp, fl, post or "")
     if not out.get("built"):
         return {"unit": full, "built": False, "error": (out.get("error") or "")[:600]}
