@@ -1173,6 +1173,21 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     raw_ok, raw_log, raw_flags = M.build_like_install(Path(paths.input_path(src)), raw_obj,
                                                       comp, opts, retail)
     before_pct = M.score(module, name, raw_obj, retail).get("pct") if raw_ok else None
+    if not raw_ok:
+        # A source that does not compile cannot be measured, and running the chain anyway
+        # reported `post_ok: true` with `steps:[{step:0,fixer:null}]` (lane95 gave a .c that
+        # contained `extern "C"`; the whole answer was green). Fail here, loudly.
+        return {"unit": unit, "fixes": ordered, "reordered": moved,
+                "unknown_fixers": unknown, "renames": renames or {},
+                "command": "", "before_pct": None, "before_built": False,
+                "before_error": raw_log[-600:], "after_pct": None, "before_ok": False,
+                "after_ok": False, "post_ok": False, "post_log": "", "post_log_tail": "",
+                "after_symtab_equal": None, "obj": None, "retail_obj": str(retail),
+                "steps": [], "steps_summary": {"total": 0, "changed": 0, "skipped": 0},
+                "error": (f"source does not compile as {comp} {' '.join(opts)}: "
+                          f"{(raw_log or '').strip().splitlines()[-1] if raw_log else 'no log'}"),
+                "next": ("fix the source/compiler/flags first; a post chain cannot repair a "
+                         "body that never built")}
     command = _cmd(ordered)
     after = L.prepare_candidate(unit, src, compiler, flags, command)
     retried = None
