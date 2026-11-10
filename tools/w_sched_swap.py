@@ -222,6 +222,37 @@ def main(argv: list[str]) -> int:
                 by_word[i + 1] = a
             swaps += 1
             changed = True
+        if changed:
+            continue
+        # A ROTATION of three instructions (retail `C A B` where the candidate has `A B C`)
+        # cannot be reached by adjacent swaps - every single transposition makes at most one
+        # position right - so the pass above never moves. Apply a 3-cycle when the rotated
+        # window IS retail's window and the three words are pairwise independent (lane133
+        # #330). The final byte-equality gate still decides.
+        for i in range(n - 2):
+            w = cw[i:i + 3]
+            r = rw[i:i + 3]
+            if len(set(w)) != 3 or sorted(w) != sorted(r) or w == r:
+                continue
+            rots = ([w[1], w[2], w[0]], [w[2], w[0], w[1]])
+            if r not in rots:
+                continue
+            if any((i + k) * 4 in targets for k in range(3)):
+                continue
+            if not all(independent(w[a], w[b])[0] for a, b in ((0, 1), (1, 2), (0, 2))):
+                continue
+            if any(w[a] == w[b] for a, b in ((0, 1), (1, 2), (0, 2))):
+                continue
+            cw[i:i + 3] = list(r)
+            moved = [by_word.pop(i + k, []) for k in range(3)]
+            for k in range(3):
+                # the word that lands at i+k is the one that was at the source index
+                src = 1 if (rots[0] == r) else 2
+                if moved[(k - src) % 3]:
+                    by_word[i + k] = moved[(k - src) % 3]
+            swaps += 3
+            changed = True
+            break
     if swaps == 0:
         first = next((i for i in range(n) if cw[i] != rw[i]), None)
         if first is None:
