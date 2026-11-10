@@ -561,14 +561,35 @@ def near_object(unit: str, scan: int = 1500, limit: int = 10) -> dict:
         import db  # noqa: PLC0415
         con = db.connect()
         try:
+            # Only a unit whose .text SIZE matches can be byte-identical; an arbitrary
+            # LIMIT over all matched units missed the exact twin (mbg1:fn_20_7900 has one
+            # at mbg0:fn_19_7900).
             rows = [dict(r) for r in con.execute(
                 "SELECT module, name, c_path FROM unit WHERE status='matched' "
-                "AND c_path IS NOT NULL AND module||':'||name<>? LIMIT ?",
-                (full, max(1, min(int(scan), 6000))))]
+                "AND c_path IS NOT NULL AND text_size=? AND module||':'||name<>? LIMIT ?",
+                (len(tmask), full, max(1, min(int(scan), 6000))))]
+            cluster = con.execute("SELECT cluster FROM twin_cluster WHERE unit=?",
+                                  (full,)).fetchone()
+            if cluster:
+                rows += [dict(r) for r in con.execute(
+                    "SELECT u.module, u.name, u.c_path FROM twin_cluster tc "
+                    "JOIN unit u ON u.module||':'||u.name=tc.unit "
+                    "WHERE tc.cluster=? AND u.status='matched' AND u.c_path IS NOT NULL "
+                    "AND tc.unit<>?", (cluster[0], full))]
         finally:
             con.close()
     except Exception as exc:  # noqa: BLE001
         return {"unit": full, "error": f"{type(exc).__name__}: {exc}"}
+    # The size-filtered set and the twin-cluster set overlap; one entry per unit.
+    _seen = set()
+    _uniq = []
+    for r in rows:
+        key = f"{r['module']}:{r['name']}"
+        if key in _seen:
+            continue
+        _seen.add(key)
+        _uniq.append(r)
+    rows = _uniq
     hits = []
     for r in rows:
         try:

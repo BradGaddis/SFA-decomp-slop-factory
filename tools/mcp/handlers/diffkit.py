@@ -100,6 +100,18 @@ def _objective(row: dict):
     return CS.objective(row) if row.get("built") else (-1, -1, -1, -1)
 
 
+def _okey(obj) -> tuple:
+    """A tuple comparison key that tolerates the post-stage's None dimensions.
+
+    A post row's objective is [after_size_equal, None, after_seq_exact, after_folded_exact]
+    (the multiset dimension is not measured by the chain).  Comparing that with an int tuple
+    raised TypeError in trial_matrix when two rows shared a cell.
+    """
+    if not isinstance(obj, (list, tuple)) or len(obj) != 4:
+        return (-1, -1, -1, -1)
+    return tuple(-1 if v is None else v for v in obj)
+
+
 # --------------------------------------------------------------------------- credit
 
 def word_history(unit: str, offset: int | str | None = None, limit: int = 50,
@@ -210,7 +222,7 @@ def trial_matrix(wave: str | None = None, unit: str | None = None,
         except (TypeError, ValueError):
             obj = []
         if len(obj) == 4:
-            if c["best"] is None or tuple(obj) > tuple(c["best"]):
+            if c["best"] is None or _okey(obj) > _okey(c["best"]):
                 c["best"] = obj
             if obj[2] is not None:
                 c["sum_seq"] += float(obj[2]); c["n_seq"] += 1
@@ -385,12 +397,32 @@ def near_body(unit: str, max_words: int = 4, scan: int = 1500,
     import db  # noqa: PLC0415
     con = db.connect()
     try:
+        # A word-substitution distance needs equal length, so filter by .text size first;
+        # an arbitrary LIMIT over all matched units missed the exact twin (mbg1:fn_20_7900's
+        # twin is mbg0:fn_19_7900).  Twin-cluster members are added explicitly.
         rows = [dict(r) for r in con.execute(
             "SELECT module, name, c_path FROM unit WHERE status='matched' "
-            "AND c_path IS NOT NULL AND module||':'||name<>? LIMIT ?",
-            (full, max(1, min(int(scan), 8000))))]
+            "AND c_path IS NOT NULL AND text_size=? AND module||':'||name<>? LIMIT ?",
+            (len(tmask), full, max(1, min(int(scan), 8000))))]
+        cluster = con.execute("SELECT cluster FROM twin_cluster WHERE unit=?",
+                              (full,)).fetchone()
+        if cluster:
+            rows += [dict(r) for r in con.execute(
+                "SELECT u.module, u.name, u.c_path FROM twin_cluster tc "
+                "JOIN unit u ON u.module||':'||u.name=tc.unit "
+                "WHERE tc.cluster=? AND u.status='matched' AND u.c_path IS NOT NULL "
+                "AND tc.unit<>?", (cluster[0], full))]
     finally:
         con.close()
+    seen_units = set()
+    uniq = []
+    for r in rows:
+        key = f"{r['module']}:{r['name']}"
+        if key in seen_units:
+            continue
+        seen_units.add(key)
+        uniq.append(r)
+    rows = uniq
     hits = []
     for r in rows:
         try:
