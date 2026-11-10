@@ -83,6 +83,21 @@ def mask_regs(word: int) -> tuple[int, list[int]]:
     return keep, pos
 
 
+def _canon_mr(word: int) -> int:
+    """`mr rD,rS` and `addi rD,rS,0` are the same register copy (see tools/w_mr_addi_fix.py).
+
+    Comparing the raw words rejected a deletion whose only other difference was that one
+    stream spells the copy the other way (`mr` is X-form op 31, `addi` is D-form op 14).
+    Canonicalising for the COMPARISON is safe: the output still takes retail's word.
+    """
+    if (word >> 26) == 31 and not (word & 1) and (word & 0x7FE) == 0x378:
+        rb = (word >> 11) & 31
+        rs = (word >> 21) & 31
+        if rb == rs:
+            return (14 << 26) | (((word >> 16) & 31) << 21) | (rs << 16)
+    return word
+
+
 def try_renamed_delete(cw: list[int], rw: list[int], i: int):
     """Return the register-normalised word list if deleting cw[i] and copying retail's
     register fields on every register-only difference reproduces rw, else None."""
@@ -94,10 +109,14 @@ def try_renamed_delete(cw: list[int], rw: list[int], i: int):
         if a == b:
             out.append(a)
             continue
-        if (a >> 26) != (b >> 26):
+        ca, cb = _canon_mr(a), _canon_mr(b)
+        if ca == cb:
+            out.append(b)
+            continue
+        if (ca >> 26) != (cb >> 26):
             return None
-        ka, pa = mask_regs(a)
-        kb, pb = mask_regs(b)
+        ka, pa = mask_regs(ca)
+        kb, pb = mask_regs(cb)
         if ka == kb and pa == pb:
             out.append(b)
             continue
