@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -31,6 +32,48 @@ import db
 import knowledge
 import match as M
 import paths
+
+
+# A post step is a Python start (0.1-1 s); a whole chain is dozens of them. Neither had a
+# ceiling, so one wedged post_step/objcopy/wibo child hung the caller forever - and on the
+# compute lane `abandon=False` means the MCP call could not even time out. The chain is run
+# in its own session so the deadline kills the STEPS too, not just the shell that started
+# them (subprocess.run(timeout=...) leaves grandchildren running).
+CHAIN_TIMEOUT = float(os.environ.get("SFA_POST_CHAIN_TIMEOUT", "600"))
+STEP_TIMEOUT = float(os.environ.get("SFA_POST_STEP_TIMEOUT", "120"))
+
+
+def run_bounded(cmd, timeout_s: float, shell: bool = False) -> subprocess.CompletedProcess:
+    """Run a command with a real deadline and kill its whole process group on expiry.
+
+    Returns exit code 124 and a reason (the same convention as `match._run_tool`) so the
+    caller reports WHICH step wedged instead of hanging until the server is restarted.
+    """
+    started = time.time()
+    proc = subprocess.Popen(
+        cmd, shell=shell, cwd=paths.ROOT,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        stdin=subprocess.DEVNULL, start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        out, err = "", ""
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(proc.pid, sig)
+            except ProcessLookupError:
+                break
+            try:
+                out, err = proc.communicate(timeout=3)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        label = cmd if isinstance(cmd, str) else " ".join(str(c) for c in cmd)
+        reason = (f"timed out after {timeout_s:g}s ({time.time() - started:.1f}s "
+                  f"wall): {label[:200]}")
+        return subprocess.CompletedProcess(cmd, 124, out or "", ((err or "") + "\n" + reason))
+    return subprocess.CompletedProcess(cmd, proc.returncode, out or "", err or "")
 
 
 def _flatten_flags(flags) -> list[str]:
@@ -299,8 +342,7 @@ def _apply_post(obj: Path, retail: Path, name: str,
     ran: list[str] = []
     if registered:
         cmd = _ninja_shell(_retarget_post(registered, module, name, obj, retail))
-        proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
-                              check=False, cwd=paths.ROOT)
+        proc = run_bounded(cmd, CHAIN_TIMEOUT, shell=True)
         # The installer does NOT stop the chain when a registered post fails: it runs it with
         # check=False and then always runs link_alias/reloc_offset_alias/autopost. Returning
         # here made the measurement abort where the install carries on, so `m2:fn_6_17F1C`
@@ -327,8 +369,10 @@ def _apply_post(obj: Path, retail: Path, name: str,
         # needs a pool retarget measure as "relocations differ" on this path while
         # the build fixed it - a measurement defect, not a body defect.
         argv = [sys.executable, str(script), str(obj), str(retail)]
-        proc = subprocess.run(argv, capture_output=True, check=False, cwd=paths.ROOT)
-        if proc.returncode == 0:
+        proc = run_bounded(argv, STEP_TIMEOUT)
+        if proc.returncode == 124:
+            ran.append(f"{tool}_timeout")
+        elif proc.returncode == 0:
             ran.append(tool)
     return ran, ""
 
@@ -712,8 +756,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         # objcopy rename). A failure here must be visible: silently scoring without it is
         # what reported 100 % in a wave and then dropped the unit in the install preflight.
         post_command = _retarget_post(post, module, name, obj, retail)
-        proc = subprocess.run(post_command, shell=True, capture_output=True, text=True,
-                              check=False, cwd=paths.ROOT)
+        proc = run_bounded(post_command, CHAIN_TIMEOUT, shell=True)
         post_ok = proc.returncode == 0
         post_log = ((proc.stdout or "") + (proc.stderr or ""))[-1500:]
         ran = ["manifest_post"]

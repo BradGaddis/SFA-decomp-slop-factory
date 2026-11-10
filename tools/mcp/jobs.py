@@ -90,6 +90,13 @@ def lock_key(tool: str, args: dict) -> str | None:
         # the same shared tree the drain builds. The single compute worker used to
         # serialise this; a job needs to say so, or two lanes can stage at once.
         return "build"
+    if tool == "post_chain":
+        # It rewrites the unit's staged object and, with verify_image, rebuilds the image;
+        # both are per-unit tree work that must not interleave with a sweep of that unit.
+        if args.get("verify_image"):
+            return "build"
+        unit = str(args.get("unit", "")).replace(":", "_").replace("/", "_")
+        return f"sweep__{unit}"
     return None
 
 
@@ -188,6 +195,64 @@ def _summary(result: dict | None) -> dict:
     return out
 
 
+def _child_pids(pid: int) -> list[int]:
+    """Direct children of a live pid, from /proc (no subprocess, no pgrep).
+
+    Every thread is consulted, not just the main one: a child is a child of the THREAD
+    that forked it, and `body_sweep`'s ProcessPoolExecutor is created from a worker
+    thread, so `/proc/<pid>/task/<pid>/children` showed nothing while six compilers ran.
+    """
+    base = Path(f"/proc/{pid}/task")
+    found: list[int] = []
+    try:
+        tids = [p.name for p in base.iterdir() if p.name.isdigit()]
+    except OSError:
+        return []
+    for tid in tids:
+        try:
+            text = (base / tid / "children").read_text()
+        except OSError:
+            continue
+        found.extend(int(x) for x in text.split() if x.isdigit())
+    return sorted(set(found))
+
+
+def _cmd_of(pid: int) -> str:
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return ""
+    return " ".join(p for p in raw.decode("utf-8", "replace").split("\0") if p)[:200]
+
+
+def _age_s(pid: int) -> float | None:
+    try:
+        text = Path(f"/proc/{pid}/stat").read_text()
+        fields = text[text.rfind(")") + 2:].split()   # field 3 is state
+        start = int(fields[19])                        # field 22 is starttime
+        hz = os.sysconf("SC_CLK_TCK")
+        uptime = float(Path("/proc/uptime").read_text().split()[0])
+        return max(0.0, uptime - start / hz)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _waiting_on(pid: int | None) -> list[dict]:
+    """What a running job is currently blocked in: the step, and how long it has run.
+
+    A job that sits at `running` for fifteen minutes is indistinguishable from a hang
+    until you can see that it is inside `ninja -j3 build/GF7E01/main.dol` (an image
+    proof) rather than inside a post step that will never return.
+    """
+    if not pid:
+        return []
+    out = []
+    for child in _child_pids(pid)[:6]:
+        out.append({"pid": child, "cmd": _cmd_of(child),
+                    "for_s": round(_age_s(child) or 0.0, 1)})
+    return out
+
+
 def status(job_id: str, log_tail: int = 0) -> dict:
     directory = _dir(job_id)
     _reap_children()
@@ -200,6 +265,10 @@ def status(job_id: str, log_tail: int = 0) -> dict:
         state = "lost"
     meta["state"] = state
     meta["result"] = _summary(result)
+    if state == "running":
+        waiting = _waiting_on(meta.get("pid"))
+        if waiting:
+            meta["waiting_on"] = waiting
     if log_tail:
         meta["log_tail"] = _tail(directory / "log", log_tail)
     return meta

@@ -183,6 +183,12 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
 
     build_error: dict[str, str] = {"msg": ""}
 
+    def pending_edges(module: str) -> int:
+        """How many build edges a image proof would have to run for this module."""
+        proc = subprocess.run(["ninja", "-n", "-j1", _module_target(module)], cwd=ROOT,
+                              env=env, capture_output=True, text=True, timeout=120)
+        return sum(1 for line in proc.stdout.splitlines() if line.startswith("["))
+
     def build(module: str) -> str:
         build_error["msg"] = ""
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
@@ -289,8 +295,24 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     # not, every unit would be blamed for a tree that is red before the screen starts (a
     # stale artifact left by the last candidate build is enough).
     base_module = _unit_from(rows[0])[0] if rows else "main"
-    got = build(base_module)
-    want = expected.get(_module_target(base_module), "")
+    base_target = _module_target(base_module)
+    want = expected.get(base_target, "")
+    # An image proof of ONE unit should never absorb somebody else's rebuild. Measured
+    # 2026-11-10: a single `unit_sections(image=true)` spent 15+ minutes inside ninja
+    # recompiling ~1,834 objects because the tree was dirty before it started, with no
+    # output and no ceiling. Refuse at the first step, with the number, instead.
+    pending = pending_edges(base_module)
+    limit = int(os.environ.get("SFA_SCREEN_MAX_PENDING", "400"))
+    if pending > limit:
+        raise ScreenError(
+            f"the build tree is dirty: {pending} edges pending for {base_target}. An "
+            f"image proof would run that rebuild inside this call, so it is refusing "
+            f"instead. Run `ninja -j3 {base_target}` (or the gate) once, then retry; "
+            f"SFA_SCREEN_MAX_PENDING raises this limit.")
+    here = ROOT / base_target
+    got = _hash(here) if here.is_file() else ""
+    if not (want and got == want):
+        got = build(base_module)
     if want and got != want:
         # Raising beats returning a sentinel: the drain and the MCP image_proof both iterate
         # the return value, and a bare `return 2` surfaced as
@@ -301,6 +323,7 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
 
     results = []
     safe = []
+    staged_any = False
     LAST_ERRORS.clear()
     for e in rows:
         module, name = _unit_from(e)
@@ -321,6 +344,7 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
             continue
         shutil.copy2(kept, in_tree(module, name, kept.suffix))
         force_fresh(module, name)
+        staged_any = True
         # The build applies the REGISTERED recipe and post (unit_mw/unit_flags/unit_post),
         # not the manifest's fields. Screening without staging measured the raw body, so a
         # unit whose exactness lives in its post looked link-bad (all six m4 results were
@@ -372,15 +396,18 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         print(f"  combined: {'SAFE' if got == want else 'LINK-BAD'} ({got[:12]})", flush=True)
 
     # Put the tree back to the green baseline: drop every candidate and rebuild the image
-    # one last time, so a failed screen does not leave a red artifact behind.
-    for e in rows:
-        module, name = _unit_from(e)
-        if f"{module}:{name}" in matched:
-            continue
-        for stale in (in_tree(module, name, ".c"), in_tree(module, name, ".cp")):
-            stale.unlink(missing_ok=True)
-    for module in {_unit_from(e)[0] for e in rows}:
-        build(module)
+    # one last time, so a failed screen does not leave a red artifact behind. When nothing
+    # was staged there is nothing to undo, and a rebuild here was a third full ninja run
+    # per proof for no change.
+    if staged_any:
+        for e in rows:
+            module, name = _unit_from(e)
+            if f"{module}:{name}" in matched:
+                continue
+            for stale in (in_tree(module, name, ".c"), in_tree(module, name, ".cp")):
+                stale.unlink(missing_ok=True)
+        for module in {_unit_from(e)[0] for e in rows}:
+            build(module)
 
     for name in conf_files:
         bak = conf_backup / name

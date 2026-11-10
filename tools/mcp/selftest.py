@@ -289,6 +289,8 @@ def _suite(client: Client, loaded: dict) -> None:
           lambda: _jobs_declare_wait(listed["tools"]))
     check("long compiles are jobs", _long_compiles_are_jobs)
     check("jobs lock the tree they write", _job_locks_cover_shared_tree)
+    check("a bounded post step is killed at its deadline", _bounded_step_dies)
+    check("a running job reports what it waits on", _waiting_on_is_reported)
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
@@ -695,6 +697,67 @@ def _compute_overrun_keeps_lane() -> None:
     raise RuntimeError("the abandoning path stopped enforcing its ceiling")
 
 
+def _bounded_step_dies() -> None:
+    """A post step must not outlive its deadline, and neither may its children.
+
+    The fixer chain is dozens of shell/python steps with no ceiling of their own. One
+    wedged step held a post_chain call open indefinitely (and on the compute lane the
+    MCP ceiling no longer fires), so the deadline has to kill the whole group.
+    """
+    import subprocess  # noqa: PLC0415
+
+    from handlers import lanes  # noqa: PLC0415
+
+    started = time.time()
+    proc = lanes.run_bounded("sleep 30; echo never", 0.3, shell=True)
+    took = time.time() - started
+    if proc.returncode != 124:
+        raise RuntimeError(f"a wedged step returned {proc.returncode}, expected 124")
+    if took > 8:
+        raise RuntimeError(f"the deadline took {took:.1f}s to fire")
+    time.sleep(0.2)
+    left = subprocess.run(["pgrep", "-f", "sleep 30; echo never"],
+                          capture_output=True, text=True).stdout.split()
+    if left:
+        raise RuntimeError(f"the step's children survived the kill: {left}")
+
+
+def _waiting_on_is_reported() -> None:
+    """A running job must say WHICH step it is blocked in, not just 'running'."""
+    import os  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    import threading  # noqa: PLC0415
+
+    import jobs  # noqa: PLC0415
+
+    # Fork from a WORKER thread, the way ProcessPoolExecutor and every subprocess call
+    # inside a handler does: a child belongs to the thread that forked it, so reading
+    # only the main thread's /proc children reported nothing while six compilers ran.
+    child: list[subprocess.Popen] = []
+
+    def spawn() -> None:
+        child.append(subprocess.Popen(["sleep", "5"], start_new_session=True))
+
+    thread = threading.Thread(target=spawn)
+    thread.start()
+    thread.join(10)
+    if not child:
+        raise RuntimeError("the probe thread did not start a child")
+    proc = child[0]
+    try:
+        rows = jobs._waiting_on(os.getpid())
+        mine = [r for r in rows if r["pid"] == proc.pid]
+        if not mine:
+            raise RuntimeError(f"the running child {proc.pid} is not reported: {rows}")
+        if "sleep" not in mine[0]["cmd"]:
+            raise RuntimeError(f"the waiting step is unnamed: {mine[0]}")
+        if mine[0]["for_s"] < 0:
+            raise RuntimeError(f"negative elapsed time: {mine[0]}")
+    finally:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
 def _module_flag_shim() -> None:
     """The server holds imported modules for its lifetime.
 
@@ -791,12 +854,17 @@ def _long_compiles_are_jobs() -> None:
     import registry  # noqa: PLC0415
 
     registry.load()
-    for name in ("unit_sections", "body_sweep"):
+    for name in ("unit_sections", "body_sweep", "post_chain"):
         tool = registry.tool(name)
         if not tool.get("job"):
             raise RuntimeError(f"{name} still runs inline on the compute lane")
         if "wait" not in tool["inputSchema"].get("properties", {}):
             raise RuntimeError(f"{name}: job tool without a wait argument")
+        if not (tool.get("timeout_s") or 0) >= 120:
+            # A job's timeout_s is its DEADLINE now (jobmain kills the process group).
+            # A missing or tiny value silently kills real work, so state it here.
+            raise RuntimeError(f"{name}: job has no usable deadline "
+                               f"({tool.get('timeout_s')!r})")
 
 
 def _job_locks_cover_shared_tree() -> None:
@@ -813,6 +881,8 @@ def _job_locks_cover_shared_tree() -> None:
         ("unit_sections", {"unit": "main:x"}, None),
         ("body_sweep", {"unit": "main:fn_1"}, "sweep__main_fn_1"),
         ("match_sweep", {"unit": "main:fn_1", "source": "x"}, "sweep__main_fn_1"),
+        ("post_chain", {"unit": "main:fn_1", "src": "x"}, "sweep__main_fn_1"),
+        ("post_chain", {"unit": "main:fn_1", "src": "x", "verify_image": True}, "build"),
         ("body_report", {"unit": "main:fn_1"}, None),
     ]
     for tool, args, want in cases:

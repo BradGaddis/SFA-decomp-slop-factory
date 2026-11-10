@@ -1908,7 +1908,7 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
                 return None
 
         before_sig = _sig(cand)
-        proc = subprocess.run(cmd, shell=True, cwd=paths.ROOT, capture_output=True, text=True)
+        proc = L.run_bounded(cmd, L.STEP_TIMEOUT, shell=True)
         after_sig = _sig(cand)
         changed_object = bool(before_sig is not None and after_sig is not None
                               and before_sig != after_sig)

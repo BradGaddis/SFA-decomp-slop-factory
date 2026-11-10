@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import sys
 import time
 import traceback
@@ -63,12 +64,34 @@ def main(argv: list[str]) -> int:
         tool = registry.tool(tool_name)
         validated = capture.validate_args(args, tool["inputSchema"])
         jobs.acquire_lock(jobs.lock_key(tool_name, validated))
-        data, captured = capture.call(tool["fn"], validated, None)
+        # The manifest's timeout_s is the job's DEADLINE, not a suggestion. A job runs in
+        # its own session, so expiry is a killpg of this process's whole group: without it
+        # a wedged compile/ninja stage outlived every record and looked like a hang.
+        # SFA_JOB_TIMEOUT overrides it for one run (proving the deadline without waiting
+        # for a 3600 s manifest value).
+        budget = float(os.environ.get("SFA_JOB_TIMEOUT") or 0) or tool.get("timeout_s")
+        data, captured = capture.call(tool["fn"], validated, budget)
         _write(result_path, {"ok": True, "tool": tool_name, "result": data,
                              "stdout": captured[-20000:]})
         print(f"[job] done in {time.time() - started:.1f}s", flush=True)
         finish("done", 0)
         return 0
+    except capture.CaptureTimeout as exc:
+        # `capture.call` abandons the thread (it cannot be killed), so kill the group
+        # ourselves before exiting: the abandoned compile must not outlive its job.
+        print(f"[job] timed out: {exc}", flush=True)
+        _write(result_path, {
+            "ok": False,
+            "tool": tool_name,
+            "error": f"timed out after {budget:.0f}s: {exc}",
+            "traceback": "",
+        })
+        finish("failed", 124)
+        try:
+            os.killpg(os.getpgid(0), signal.SIGKILL)
+        except OSError:
+            pass
+        os._exit(124)
     except BaseException as exc:  # noqa: BLE001 - a job must record any failure
         print(f"[job] failed: {type(exc).__name__}: {exc}", flush=True)
         _write(result_path, {
