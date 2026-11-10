@@ -35,7 +35,7 @@ def factory_invalidate(unit: list[str] | None = None, blocker: str | None = None
 
 
 def factory_restart(prefix: str = "auto", workers: int = 6, budget_seconds: float = 20.0,
-                    interval: float = 60.0, land: bool = True, force: bool = False) -> dict:
+                    interval: float = 60.0, land: bool = False, force: bool = False) -> dict:
     """Restart the supervisor with the CURRENT tools and prove it came back.
 
     Use after any change to a fixer or to factory code: the running pass measured with the

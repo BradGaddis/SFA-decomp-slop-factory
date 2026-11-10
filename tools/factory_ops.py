@@ -165,7 +165,7 @@ def heartbeat_status(log_tail: int = 0) -> dict:
 # ------------------------------------------------------------------------------- audit
 
 def restart(prefix: str = "auto", workers: int = 6, budget_seconds: float = 20.0,
-            interval: float = 60.0, land: bool = True, force: bool = False,
+            interval: float = 60.0, land: bool = False, force: bool = False,
             wait_s: float = 25.0) -> dict:
     """Restart the supervisor with the CURRENT tools, and prove it came back.
 
@@ -174,6 +174,10 @@ def restart(prefix: str = "auto", workers: int = 6, budget_seconds: float = 20.0
     twice left a live process holding a lock nobody could see, and once killed the caller's
     own shell. This starts a NEW session leader, removes a dead lock only, and reports the new
     pid plus the first fresh heartbeat - so "restart after a tool change" is one call.
+
+    `land` defaults to False: the factory's job is to GENERATE and verify code (it writes
+    candidate rows, compiles them and proves the tuple); installing is the orchestrator's job.
+    A restart that silently re-enabled landing queued waves nobody asked for.
     """
     import subprocess  # noqa: PLC0415
     lock = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
