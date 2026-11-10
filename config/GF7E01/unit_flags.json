@@ -27529,5 +27529,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_03_80024BB0_text": [
+  "-O4,p"
+ ],
+ "auto_03_80024BB0_text": [
+  "-O4,p"
  ]
 }
