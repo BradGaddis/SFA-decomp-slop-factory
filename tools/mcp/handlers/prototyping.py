@@ -1271,11 +1271,31 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
     # Accept "0x70" as well as 112: a caller passing a hex string crashed or, worse, a str
     # comparison read as zero. Echo the request so a mismatch is visible.
     idx0 = (int(offset, 0) if isinstance(offset, str) else int(offset)) // 4
+    # ALIGN the two streams first. Strict fixed-offset pairing made one extra early word mark
+    # every later row as differing (displacement/semantic/color-conflict), so a lane saw 4
+    # "differences" where the real one was a single extra `fmr` and a 1-word shift (lane117
+    # #282). Retail index -> candidate index through the alignment; an unmatched retail word is
+    # reported as missing, not as a difference against the shifted word.
+    import re as _re  # noqa: PLC0415
+    def _norm(text: str) -> str:
+        return _re.sub(r"\b[rf]\d+\b", "R", text)
+    import difflib as _dl  # noqa: PLC0415
+    _sm = _dl.SequenceMatcher(a=[_norm(x) for x in ia], b=[_norm(x) for x in ib],
+                              autojunk=False)
+    c2r: dict[int, int] = {}
+    for _m in _sm.get_matching_blocks():
+        for _k in range(_m.size):
+            c2r[_m.b + _k] = _m.a + _k
     lo, hi = max(0, idx0 - window), min(max(len(ia), len(ib)), idx0 + window + 1)
-    rows = [{"off": f"0x{k * 4:03X}", "retail": ib[k] if k < len(ib) else "",
-             "candidate": ia[k] if k < len(ia) else "",
-             "same": (k < len(ia) and k < len(ib) and ia[k] == ib[k])}
-            for k in range(lo, hi)]
+    rows = []
+    for k in range(lo, hi):
+        ci = c2r.get(k)
+        cand = ia[ci] if ci is not None and ci < len(ia) else ""
+        rows.append({"off": f"0x{k * 4:03X}", "retail": ib[k] if k < len(ib) else "",
+                     "candidate": cand,
+                     "candidate_off": f"0x{ci * 4:03X}" if ci is not None else "",
+                     "shifted": ci is not None and ci != k,
+                     "same": bool(cand) and cand == ib[k]})
     import handlers.diagnose as DG  # noqa: PLC0415
     for row in rows:
         if not row["same"]:
@@ -1284,6 +1304,10 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
                 budget=diagnose, skip=())
     diffs_here = [r["off"] for r in rows if not r["same"]]
     return {"built": True, "unit": out["unit"], "offset": f"0x{idx0 * 4:03X}",
+            "aligned": True,
+            "aligned_means": ("rows pair retail with its ALIGNED candidate word; "
+                              "`candidate_off` is that word's real offset and `shifted` marks a "
+                              "row the stream moved - a shifted row is not a difference"),
             "offset_unit": "bytes; pass word_index * 4 (the value is divided by 4 internally)",
             "requested_offset": str(offset),
             "first_row_off": rows[0]["off"] if rows else "",
