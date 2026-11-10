@@ -83,6 +83,54 @@ def disasm(obj: Path) -> list[str]:
     return lines
 
 
+def _reloc_names(obj: Path) -> dict[int, str]:
+    """Word index -> the symbol its relocation names (with addend).
+
+    objdump prints a relocated operand as `lis r3,0` / `lfs f0,0(r4)`, so two address chains that
+    use the SAME register cannot be told apart and the symbol is invisible - distinguishing "the
+    pool folded into the load" from "the pool materialised into r4" needed a separate `objdump -r`
+    (lane142 #375). Annotate every relocated word instead.
+    """
+    out: dict[int, str] = {}
+    try:
+        from w_del_word_fix import symtab  # noqa: PLC0415
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        elf = Elf(obj)
+        names = symtab(elf)
+        for r in elf.relocs():
+            sym = names[r["sym"]] if r["sym"] < len(names) else ""
+            if not sym:
+                continue
+            add = r.get("addend") or 0
+            out[r["offset"] // 4] = sym + (f"{add:+#x}" if add else "")
+    except Exception:  # noqa: BLE001 - display only
+        return {}
+    return out
+
+
+def annotate(lines: list[str], obj: Path) -> list[str]:
+    """Rewrite each relocated operand's `0` into the symbol it points at."""
+    names = _reloc_names(obj)
+    if not names:
+        return lines
+    import re  # noqa: PLC0415
+    out = []
+    for line in lines:
+        head = line.strip().split("\t")[0].strip().rstrip(":")
+        try:
+            idx = int(head, 16) // 4
+        except ValueError:
+            out.append(line)
+            continue
+        sym = names.get(idx)
+        if not sym:
+            out.append(line)
+            continue
+        # The relocated displacement is the `0` objdump printed (`, 0` or `0(`).
+        out.append(re.sub(r"(?<=,) ?0(?=\(|\t|$)", sym, line, count=1))
+    return out
+
+
 def words(obj: Path) -> bytes:
     return M.section_bytes(obj).get(".text", b"")
 
@@ -129,7 +177,7 @@ def main(argv=None) -> int:
         return out
 
     if args.retail:
-        for line in window(disasm(retail), lo_i, hi_i):
+        for line in annotate(window(disasm(retail), lo_i, hi_i), retail):
             print(line)
         return 0
 
@@ -150,12 +198,12 @@ def main(argv=None) -> int:
     print(f"# candidate {len(cand_words)} B  retail {len(retail_words)} B  "
           f"delta {(len(cand_words) - len(retail_words)) // 4:+d} words", file=sys.stderr)
 
-    cstream = window(disasm(obj), lo_i, hi_i)
+    cstream = annotate(window(disasm(obj), lo_i, hi_i), obj)
     if not args.side_by_side:
         for line in cstream:
             print(line)
     else:
-        rstream = window(disasm(retail), lo_i, hi_i)
+        rstream = annotate(window(disasm(retail), lo_i, hi_i), retail)
         rmap = {}
         for line in rstream:
             head = line.strip().split("\t")[0].strip().rstrip(":")
