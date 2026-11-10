@@ -1673,11 +1673,20 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
             result["first_blocking_reason"] = {"fixer": first.get("fixer"),
                                                "reason": _clip(line)}
         else:
+            # Name what is left even when no fixer spoke: `fixer: null` with only a generic
+            # sentence gave a lane nothing to act on (lane175 #513).
+            _classes = None
+            try:
+                _rs = _residual(Path(after["obj"]), Path(after["retail"]))
+                _classes = _rs.get("classes") or None
+            except Exception:  # noqa: BLE001 - the reason is still useful without it
+                _classes = None
             result["first_blocking_reason"] = {
                 "fixer": None,
                 "reason": ("every fixer skipped with no change: no fixer in the canonical "
                            "chain applies to this residual, so the remaining difference needs "
-                           "a source change")}
+                           "a source change"),
+                **({"residual_classes": _classes} if _classes else {})}
     # A chain that reached the install verdict cannot have a first blocking reason. One was
     # still reported ("every fixer skipped with no change") when the verdict held (lane133
     # #332); clear it and say why.
