@@ -387,8 +387,16 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
         _ensure_index(con)
         row = con.execute("SELECT * FROM reuse_index WHERE unit=?", (key,)).fetchone()
         if row is None:
-            return {"unit": key, "error": "not in reuse_index; run `python3 tools/reuse.py "
-                                          "build` first", "known": False}
+            # The index is a snapshot and a newly opened unit is simply absent from it. Telling
+            # the caller to run the builder made lane_brief's FIRST call for m4:fn_8_4DD3C a
+            # ValueError (defect #324); build once and retry.
+            con.close()
+            build()
+            con = connect()
+            row = con.execute("SELECT * FROM reuse_index WHERE unit=?", (key,)).fetchone()
+            if row is None:
+                return {"unit": key, "error": "not in reuse_index after a rebuild "
+                                              "(unknown unit?)", "known": False}
         live = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
                            (module, name)).fetchone()
         if live and row["status"] != live["status"]:
