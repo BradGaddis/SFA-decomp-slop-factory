@@ -144,30 +144,48 @@ def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
             return None, None, (f"{len(retail_slots)} retail-only word(s) but the size delta is "
                                 f"{delta}")
         return None, choose_retail_slots(retail_slots, rm, surplus_r, r2c), None
+    # SEVERAL substitutions: a body can differ by two interlocked folds (retail emits a pair of
+    # words where the candidate emits another pair), and refusing at a budget of one left units
+    # uncloseable by any fixer (lane125 #305, lane112 #209). Depth-first over the candidate
+    # surplus words, each paired with a distinct retail surplus word of the same shape; the
+    # leftovers must be exactly the size delta.
+    cand_slots = sorted(cand_slots)
     best = None
-    for ci in cand_slots:
-        for rj in retail_slots:
-            score = sub_score(cw[ci], rw[rj])
-            if score is None:
-                continue
-            left = collections.Counter(surplus_r)
-            left[rm[rj]] -= 1
-            if left[rm[rj]] == 0:
-                del left[rm[rj]]
+
+    def _search(todo, left, subs):
+        if not todo:
             if sum(left.values()) != delta:
-                continue
-            slots = [j for j in retail_slots if j != rj]
+                return None
+            slots = [j for j in retail_slots if left[rm[j]] > 0]
             chosen = choose_retail_slots(slots, rm, left, r2c)
             if len(chosen) != delta:
+                return None
+            return list(subs), chosen
+        ci = todo[0]
+        opts = []
+        for rj in retail_slots:
+            if left[rm[rj]] <= 0 or rj in {b for _a, b in subs}:
                 continue
-            if best is None or score < best[0]:
-                best = (score, (ci, rj), chosen)
-    if best is None:
+            sc = sub_score(cw[ci], rw[rj])
+            if sc is not None:
+                opts.append((sc, rj))
+        for _sc, rj in sorted(opts):
+            nxt = collections.Counter(left)
+            nxt[rm[rj]] -= 1
+            if nxt[rm[rj]] == 0:
+                del nxt[rm[rj]]
+            got = _search(todo[1:], nxt, subs + [(ci, rj)])
+            if got is not None:
+                return got
+        return None
+
+    got = _search(cand_slots, collections.Counter(surplus_r), [])
+    if got is None:
         ci = cand_slots[0]
-        return None, None, (f"word 0x{ci * 4:X}: candidate-only {describe(cw[ci])} "
-                            f"(masked {cm[ci]:08X}) has no retail counterpart with the same "
-                            f"shape")
-    return best[1], best[2], None
+        return None, None, (f"candidate-only word(s) "
+                            f"{[hex(cw[i] & ~0xFFFFFFFF) or describe(cw[i]) for i in cand_slots[:3]]}"
+                            f" have no retail counterpart set with the same shapes")
+    return got[0], got[1], None
 
 
 def choose_retail_slots(slots, rm, surplus_r, r2c, taken=-1):
@@ -494,7 +512,7 @@ def describe(word: int) -> str:
 def main(argv: list[str]) -> int:
     args: list[str] = []
     dry = strict = no_chain = False
-    max_ins, max_sub = 2, 1
+    max_ins, max_sub = 2, 3
     it = iter(argv)
     for a in it:
         if a == "--dry-run":
@@ -567,21 +585,20 @@ def main(argv: list[str]) -> int:
     for m in sm.get_matching_blocks():
         for k in range(m.size):
             r2c[m.b + k] = m.a + k
-    sub, ins_idx, err = plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c,
-                                        max_sub)
+    subs, ins_idx, err = plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c,
+                                         max_sub)
     if err:
         print(f"w_ins_word_fix: {err}", file=sys.stderr)
         return 1
-    if sub is not None:
-        ci, rj = sub
+    for ci, rj in (subs or []):
         if rw[rj] == cw[ci]:
             print(f"w_ins_word_fix: word 0x{ci * 4:X}: substitution is a no-op", file=sys.stderr)
             return 1
     # The plan must consume exactly the surplus: that is what makes the insertion count the
     # size delta and nothing more.
     spent = collections.Counter(rm[j] for j in ins_idx)
-    if sub is not None:
-        spent[rm[sub[1]]] += 1
+    for _ci, rj in (subs or []):
+        spent[rm[rj]] += 1
     if spent != surplus_r or len(ins_idx) != delta:
         print(f"w_ins_word_fix: plan does not explain the difference "
               f"(insertions {len(ins_idx)}, delta {delta})", file=sys.stderr)
@@ -600,8 +617,8 @@ def main(argv: list[str]) -> int:
 
     def build(points: list[int]):
         edited = list(cw)
-        if sub is not None:
-            edited[sub[0]] = rw[sub[1]]
+        for ci, rj in (subs or []):
+            edited[ci] = rw[rj]
         for p, j in sorted(zip(points, ins_idx), reverse=True):
             edited.insert(p, rw[j])
         # A branch whose span the insertions cross gets retail's displacement (entailed).
@@ -711,9 +728,9 @@ def main(argv: list[str]) -> int:
             return 1
     plan = ", ".join(f"insert 0x{j * 4:X} {describe(rw[j])} at 0x{p * 4:X}"
                      for p, j in zip(insert_points, ins_idx))
-    if sub is not None:
-        plan += (f", substitute 0x{sub[0] * 4:X} {describe(cw[sub[0]])} -> "
-                 f"{describe(rw[sub[1]])}")
+    for ci, rj in (subs or []):
+        plan += (f", substitute 0x{ci * 4:X} {describe(cw[ci])} -> "
+                 f"{describe(rw[rj])}")
     if retargeted:
         plan += f", retarget {len(retargeted)} branch(es)"
     if dry:

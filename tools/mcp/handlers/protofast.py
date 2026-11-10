@@ -995,6 +995,9 @@ FIXERS: dict[str, tuple[str, str]] = {
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
     "del_word": ("w_del_word_fix.py", "cr"),
+    # K-word twin of del_word: MWCC's inliner leaves a run of return-stub `b`s after the
+    # last call when a static inline helper with two returns is inlined several times.
+    "gap_trim": ("w_gap_trim_fix.py", "cr"),
     "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
     "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
     # Grow a leaf frame by one 8-byte temp slot when MWCC reused the fctiwz staging slot:
@@ -1081,6 +1084,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "del_dup_const", "ins_word", "insdel_word",
+                   "gap_trim",
                    "dup_const_split",
                    "addr_unfold",
                    "sched_swap", "mul2",
