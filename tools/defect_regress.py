@@ -391,6 +391,30 @@ def d11() -> str:
     return "2 inserted words: fn_80109F3C stays 4 B, fn_80109F40 grows 152 -> 160 B"
 
 
+@check("d13-factory-never-builds")
+def d13() -> str:
+    """The factory generates, compiles and lifts - it must never drive the build tree.
+
+    A pass compiles bodies with mwcc and writes candidate rows. Landing, or any
+    `configure.py` / `ninja` / `link_screen` call from inside it, rebuilds the whole image and
+    leaves every unit dirty. So `--land` defaults to OFF and the factory modules must not
+    reference the build driver at all. This fails if either regresses.
+    """
+    # CODE only: a comment that mentions ninja is documentation, not an invocation.
+    code = []
+    for n in ("factory_loop.py", "candidate_factory.py", "cand_search.py"):
+        for line in Path(f"tools/{n}").read_text().splitlines():
+            code.append(line.split("#", 1)[0])
+    src = "\n".join(code)
+    hits = [tok for tok in ("configure.py", "link_screen", "integrate.py", '"ninja"',
+                            "subprocess.*ninja")
+            if tok in src]
+    assert not hits, f"the factory references the build driver: {hits}"
+    assert 'ap.add_argument("--land", action="store_true", default=False)' in src, \
+        "factory_loop must default --land to OFF"
+    return "factory never references configure/ninja/link_screen; --land defaults OFF"
+
+
 @check("d12-addr-form-noop-keeps-symbol-sizes")
 def d12() -> str:
     """addr_form_pre on an object that already reproduces retail must not touch sizes.

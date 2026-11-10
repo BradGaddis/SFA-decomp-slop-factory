@@ -574,7 +574,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
     ap.add_argument("--interval", type=float, default=60.0)
-    ap.add_argument("--land", action="store_true", default=True)
+    # OFF by default: the factory's job is to generate, compile and lift. Landing drives
+    # configure/ninja and dirties the whole build; the orchestrator installs.
+    ap.add_argument("--land", action="store_true", default=False)
     ap.add_argument("--no-land", dest="land", action="store_false")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--status", action="store_true")
