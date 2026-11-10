@@ -2727,7 +2727,7 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                verify_image: bool = True, diagnose: int = 0,
                renames: dict[str, str] | None = None,
-               lane: str | None = None) -> dict:
+               lane: str | None = None, owner: str | None = None) -> dict:
     """One advisory pass: stored body -> probe -> planned fixers -> sections -> image proof.
 
     Returns a manifest-ready entry when the chain verifies, or the exact residual and planned
@@ -2815,13 +2815,22 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
                 canonical_fallback = {"planned": plan.get("planned_fixers"),
                                       "used": list(CANONICAL_ORDER)}
                 sections, post, verified = alt, alt_post, True
+    image_skipped = ""
     if verified and verify_image:
         entry = {"unit": unit, "src": body_src, "compiler": compiler,
                  "flags": flags or [], "post": post}
-        # post_chain already gated `verify_image` on owner=orchestrator; the nested proof
-        # inherits that ownership rather than being refused by its own gate.
-        proof = image_proof(units=[entry], owner="orchestrator")
-        verified = not proof.get("bad")
+        # The nested proof rebuilds the SHARED image. Only the orchestrator may do that: a lane
+        # call ran a full rebuild inside the MCP server, which is both against the no-build rule
+        # and long enough to drop the transport (that is how this call reported "Connection
+        # closed" - defect #253). A lane gets the advisory result with the image step skipped.
+        from handlers import buildgate as _BG  # noqa: PLC0415
+        if not _BG.is_owner(owner):
+            image_skipped = ("image proof is owner-only (it rebuilds the shared tree); "
+                             "object-level facts below are complete")
+            proof = None
+        else:
+            proof = image_proof(units=[entry], owner="orchestrator")
+            verified = not proof.get("bad")
     else:
         proof = None
     # A manifest row must carry a recipe the installer can reproduce. `entry.compiler` was
@@ -2833,6 +2842,7 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     except Exception:  # noqa: BLE001
         entry_comp, entry_flags = compiler, flags or []
     return {"unit": unit, "verified": verified, "body_source": used,
+            **({"image_skipped": image_skipped} if image_skipped else {}),
             "post_used": post, "post_source": post_source,
             "recipe": {"compiler": entry_comp, "flags": list(entry_flags or [])},
             "probe": {"pct": probe.get("pct"), "classes": probe.get("classes"),

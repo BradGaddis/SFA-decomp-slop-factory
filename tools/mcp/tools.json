@@ -2870,6 +2870,10 @@
      "lane": {
       "type": "string",
       "description": "Lane id; returns pending notices and renews the lease."
+     },
+     "owner": {
+      "type": "string",
+      "description": "caller identity; only owner='orchestrator' may run the image proof (it rebuilds the shared tree)"
      }
     },
     "required": [
