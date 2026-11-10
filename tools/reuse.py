@@ -70,7 +70,7 @@ FIXER_SCRIPTS = {
     "w_addr_fold.py": "addr_fold_pre", "w_ins_word_fix.py": "ins_word",
     # same script, adopt-retail-order mode; the priors select by fixer NAME
     "w_addr_fold_adopt.py": "addr_fold_adopt",
-    "w_insdel_word_fix.py": "insdel_word", "w_addr_unfold.py": "addr_unfold",
+    "w_insdel_word_fix.py": "insdel_word", "w_savereg_fold.py": "savereg_fold", "w_addr_unfold.py": "addr_unfold",
     "w_stack_subobj_fix.py": "stack_subobj", "w_addr_form_fix.py": "addr_form_pre",
     "w_base_materialise_fix.py": "base_mat", "w_base_split_fix.py": "base_split", "w_prologue_move_fix.py": "prologue_move",
     "w_extab_len_fix.py": "extab_len", "w_reg_split_alias.py": "reg_split",

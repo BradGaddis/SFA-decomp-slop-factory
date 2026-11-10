@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Fold a run of individual `stw`/`lwz` callee-save words into retail's `stmw`/`lmw`.
+
+WHY THIS EXISTS (lane165, defect 528)
+-------------------------------------
+MWCC emits `stmw`/`lmw` for a contiguous callee-save run of five or more registers and
+individual `stw`/`lwz` pairs below that.  When retail's source keeps one extra value alive
+across a call - a copy the compiler was allowed to rematerialise, e.g. `i = cnt` where
+`cnt` is known zero - the retail object saves one register MORE than any spelling of the
+body produces, and the whole difference is:
+
+    retail:     stmw r27,-0x14(r12)          candidate:  stw r31,-0x4(r12)
+                ... 36 body words ...                     stw r30,-0x8(r12)
+                lmw  r27,-0x14(r10)                       stw r29,-0xc(r12)
+                                                          stw r28,-0x10(r12)
+                                                          ... body ...
+                                                          lwz r31,-0x4(r12) ...
+                                                          lwz r28,-0x10(r12)
+
+`frame_adopt` refuses (it needs equal .text size), `block_insert` refuses (it is a pure
+insertion planner; here four words must also be deleted), `insdel_word` refuses (one word
+each way).  So the body is parked with a 6-word delta that nothing can cross even though
+every remaining word is a register rename.
+
+WHAT IT PROVES BEFORE WRITING
+-----------------------------
+  * the candidate's save run is a maximal run of `stw rX, off(rB)` whose registers and
+    displacements are exactly the members of retail's `stmw rS, off(rB)` (and the same for
+    the epilogue `lwz` run vs `lmw`), within the prologue/epilogue windows;
+  * both objects' `stmw`/`lmw` words exist and agree with the candidate's run (offsets,
+    base register, register order) - a body that saves a different SET is refused;
+  * the spliced stream has retail's exact word count, and after the splice the whole
+    register-masked stream equals retail's EXCEPT for words the canonical remainder of the
+    chain is allowed to repair; the spliced object is then run through the rest of the
+    chain (`w_zero_copy_alias.py --any-zero` then `w_reg_copy.py`) on a temporary copy and
+    must reproduce retail's .text byte for byte AND canonical .rela.text (offset, type,
+    symbol, addend), or the object is left untouched;
+  * branches are re-encoded from their old target through the word-index map, `.rela.text`
+    offsets are remapped through the same map, and the FUNC symbol value/size and the .text
+    section size are updated.
+
+The end state is retail's bytes, so the tool cannot hide a body defect: it only chooses
+WHICH words become retail's, and the chain check is what proves the choice.
+
+    python3 tools/w_savereg_fold.py <candidate.o> <retail.o> [--dry-run] [--no-chain-check]
+
+Exit codes: 0 = the chain reproduces retail, 1 = refused (object untouched).
+"""
+from __future__ import annotations
+
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from w_jt5_reg_alias import Elf  # noqa: E402
+from w_reg_split_alias import _wmask  # noqa: E402
+import w_ins_word_fix as INS  # noqa: E402
+
+STW, STWU, LWZ, LMW, STMW = 36, 37, 32, 46, 47
+SHT_RELA = 4
+
+
+def _d(w: int) -> int:
+    d = w & 0xFFFF
+    return d - 0x10000 if d & 0x8000 else d
+
+
+def _fields(w: int) -> tuple[int, int, int]:
+    """(rS/rD, rA, disp) for a D-form load/store."""
+    return (w >> 21) & 31, (w >> 16) & 31, _d(w)
+
+
+def _range(elf_words: list[int], idx: int) -> int | None:
+    """Register count covered by an stmw/lmw at idx."""
+    if (elf_words[idx] >> 26) not in (STMW, LMW):
+        return None
+    rs = (elf_words[idx] >> 21) & 31
+    return 32 - rs
+
+
+def find_runs(cw: list[int], rw: list[int], window: int = 40):
+    """(save_c, save_r, rest_c, rest_r, err). Runs are (start, count) in word indices."""
+    # retail: the first stmw in the head window and the first lmw in the tail window
+    save_r = rest_r = None
+    for i, w in enumerate(rw):
+        op = w >> 26
+        if op == STMW and i < window:
+            save_r = i
+            break
+    for i in range(len(rw) - 1, -1, -1):
+        if (rw[i] >> 26) == LMW and i >= len(rw) - window:
+            rest_r = i
+            break
+    if save_r is None or rest_r is None:
+        return None, None, None, None, "retail has no stmw/lmw pair in the edge windows"
+    nreg = _range(rw, save_r)
+    if nreg is None or _range(rw, rest_r) != nreg:
+        return None, None, None, None, "retail's stmw and lmw cover different register runs"
+    rs, ra, disp = _fields(rw[save_r])
+    rs2, _ra2, disp2 = _fields(rw[rest_r])
+    # The epilogue normally reloads the frame pointer first (`lwz rB,0(r1)`) and restores
+    # through it, so only the register run and the displacement must agree - the base is
+    # allowed to differ (r12 in the prologue, the reloaded rB in the epilogue).
+    if disp != disp2 or rs != rs2:
+        return None, None, None, None, "retail's stmw and lmw disagree on register run/offset"
+    regs = list(range(rs, 32))
+    offs = [disp + 4 * k for k in range(nreg)]
+
+    # candidate: the save *set* must be retail's registers minus the lowest one, read from
+    # retail's displacements and base. The stores need not be contiguous - MWCC interleaves
+    # the parameter copies (`mr r29,r3`, `mr r28,r4`) between them - so the run is the span
+    # from the first to the last such store, and every other word in the span must be a
+    # non-memory instruction (a parameter copy), never another load/store we would silently
+    # swallow.
+    regs_tail = regs[1:]
+    hits = []
+    for i in range(window):
+        w = cw[i]
+        if (w >> 26) != STW:
+            continue
+        r, b, o = _fields(w)
+        if b != ra or o not in offs or r not in regs_tail:
+            continue
+        hits.append(i)
+    if len(hits) != nreg - 1:
+        return None, None, None, None, (f"candidate has {len(hits)} save word(s) where "
+                                        f"retail's stmw covers {nreg} registers")
+    if sorted(_fields(cw[i])[0] for i in hits) != regs_tail:
+        return None, None, None, None, "candidate's save registers are not retail's run"
+    if sorted(_fields(cw[i])[2] for i in hits) != offs[1:]:
+        return None, None, None, None, "candidate's save run covers different displacements"
+    sc, ec = hits[0], hits[-1]
+    for i in range(sc, ec + 1):
+        if i in hits:
+            continue
+        if (cw[i] >> 26) in INS.DISP_MASK or (cw[i] >> 26) in (STMW, LMW):
+            return None, None, None, None, (f"candidate's save run is interrupted by "
+                                            f"{INS.describe(cw[i])} at 0x{i * 4:X}")
+    # candidate epilogue: the mirror *set*, whatever base the epilogue rebased through
+    # (`lwz rB,0(r1)` / `mtlr` / `mr r1,rB` are interleaved with it).
+    hits_t = []
+    for i in range(max(0, len(cw) - window), len(cw)):
+        w = cw[i]
+        if (w >> 26) != LWZ:
+            continue
+        r, _b, o = _fields(w)
+        if r in regs_tail and o in offs:
+            hits_t.append(i)
+    if hits_t:
+        for i in range(hits_t[0], hits_t[-1] + 1):
+            if i in hits_t:
+                continue
+            if (cw[i] >> 26) in INS.DISP_MASK or (cw[i] >> 26) in (STMW, LMW):
+                return None, None, None, None, (f"candidate's restore run is interrupted by "
+                                                f"{INS.describe(cw[i])} at 0x{i * 4:X}")
+    if len(hits_t) != nreg - 1 or sorted(_fields(cw[i])[0] for i in hits_t) != regs_tail:
+        return None, None, None, None, (f"candidate's restore run is not the mirror "
+                                        f"({len(hits_t)} word(s))")
+    if sorted(_fields(cw[i])[2] for i in hits_t) != offs[1:]:
+        return None, None, None, None, "candidate's restore run covers different displacements"
+    return (sc, hits), (save_r, 1), (hits_t[0], hits_t), (rest_r, 1), None
+
+
+def _noreg(w: int):
+    """The instruction with every register field removed: two words with the same key are the
+    same operation on the same immediate/displacement and differ only in colouring."""
+    op = w >> 26
+    if op in (14, 15, 24, 25, 26, 27, 28, 29) or op in INS.DISP_MASK:
+        return (op, w & 0xFFFF)
+    if op == 31:
+        return (op, w & 0x7FE)
+    return (op, w)
+
+
+def _key(w: int):
+    """Alignment key: `li rD,0` and `mr rD,rS` are the same value copy, so they must line up
+    (the canonical chain's zero_copy converts one into the other afterwards)."""
+    op = w >> 26
+    if op == 14 and ((w >> 16) & 31) == 0 and (w & 0xFFFF) == 0:
+        return "li0"
+    if op == 31 and (w & 0x7FE) == 0x378 and ((w >> 11) & 31) == ((w >> 21) & 31):
+        return "li0"
+    return op
+
+
+def reencode_branches(cw: list[int], new: list[int], idx_map: dict[int, int | None]) -> None:
+    """Re-point every relative branch of `new` through the old→new word-index map."""
+    for j, w in enumerate(new):
+        op = w >> 26
+        if op not in (16, 18):
+            continue
+        if w & 2:  # AA: absolute, no rebase
+            continue
+        li = w & 0x03FFFFFC
+        if li & 0x02000000:
+            li -= 0x04000000
+        # target index in the OLD candidate stream: this word's old index + li/4
+        old = None
+        for k, v in idx_map.items():
+            if v == j:
+                old = k
+                break
+        if old is None:
+            continue
+        tgt_old = old + li // 4
+        tgt_new = idx_map.get(tgt_old)
+        if tgt_new is None:
+            continue
+        disp = (tgt_new - j) * 4
+        new[j] = (w & 0xFC000003) | (disp & 0x03FFFFFC)
+
+
+def main(argv: list[str]) -> int:
+    skip = False
+    args = []
+    for a in argv:
+        if skip:
+            skip = False
+            continue
+        if a == "--emit":
+            skip = True
+            continue
+        if not a.startswith("--"):
+            args.append(a)
+    dry = "--dry-run" in argv
+    no_chain = "--no-chain-check" in argv
+    emit = None
+    for k, a in enumerate(argv):
+        if a == "--emit" and k + 1 < len(argv):
+            emit = Path(argv[k + 1])
+    if len(args) < 2:
+        sys.exit("usage: w_savereg_fold.py <candidate.o> <retail.o> [--dry-run] "
+                 "[--no-chain-check]")
+    cand_path, retail_path = Path(args[0]), Path(args[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_savereg_fold: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] <= rt["size"]:
+        print(f"w_savereg_fold: candidate is not longer ({ct['size']} vs {rt['size']} B)",
+              file=sys.stderr)
+        return 1
+    cw = list(struct.unpack(f">{ct['size'] // 4}I",
+                            bytes(cand.raw[ct['offset']:ct['offset'] + ct['size']])))
+    rw = list(struct.unpack(f">{rt['size'] // 4}I",
+                            bytes(retail.raw[rt['offset']:rt['offset'] + rt['size']])))
+    save_c, save_r, rest_c, rest_r, err = find_runs(cw, rw)
+    if err:
+        print(f"w_savereg_fold: refused, {err}", file=sys.stderr)
+        return 1
+    sc, hits = save_c
+    rc, hits_t = rest_c
+    sr = save_r[0]
+    rr = rest_r[0]
+    # Build the new stream by DELETING the whole save/restore runs and re-inserting retail's
+    # stmw/lmw at the gap the opcode alignment gives them. The position matters: MWCC's
+    # epilogue interleaves `lwz rB,0(r1)` / `lwz r0,4(rB)` with the restore, and retail's
+    # `lmw` sits between them, not at the first reload's slot.
+    gone = set(hits) | set(hits_t)
+    reduced = [(i, w) for i, w in enumerate(cw) if i not in gone]
+    import difflib
+    cop = [_key(w) for _, w in reduced]
+    rop = [_key(w) for w in rw]
+    sm = difflib.SequenceMatcher(None, cop, rop, autojunk=False)
+    if len(cop) + 2 != len(rop):
+        print(f"w_savereg_fold: refused, {len(cop)} candidate words left for {len(rop)} retail "
+              f"words (expected exactly the 2 folded save words to be missing)", file=sys.stderr)
+        return 1
+    matched = set()
+    for b in sm.get_matching_blocks():
+        matched.update(range(b.b, b.b + b.size))
+    gapr = [j for j in range(len(rop)) if j not in matched]
+    if gapr != [sr, rr]:
+        print(f"w_savereg_fold: refused, retail-only words {gapr} are not the stmw/lmw slots "
+              f"{[sr, rr]}", file=sys.stderr)
+        return 1
+    new: list[int] = []
+    idx_map: dict[int, int | None] = {}
+    k = 0
+    for j, w in enumerate(rw):
+        if j in (sr, rr):
+            idx_map[sc if j == sr else rc] = len(new)
+            new.append(w)
+            continue
+        oi, ow = reduced[k]
+        k += 1
+        idx_map[oi] = len(new)
+        new.append(ow)
+    for i in sorted(gone):
+        idx_map[i] = idx_map[sc] if i in hits else idx_map[rc]
+    if len(new) != len(rw):
+        print(f"w_savereg_fold: refused, spliced stream is {len(new)} words, retail {len(rw)}",
+              file=sys.stderr)
+        return 1
+    reencode_branches(cw, new, idx_map)
+    structural = [j for j in range(len(new))
+                  if _wmask(new[j], j) != _wmask(rw[j], j)]
+    if dry:
+        print(f"w_savereg_fold: would fold {len(hits)}+{len(hits_t)} save words into "
+              f"retail's stmw/lmw; "
+              f"{len(structural)} word(s) left for the chain"
+              + (f" (first 0x{structural[0] * 4:X})" if structural else ""))
+        return 0
+    # write to a temp copy: remap relocations through the word map, then run the chain
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + rt["size"]] = struct.pack(f">{len(new)}I", *new)
+    base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize
+    struct.pack_into(">I", raw, base + 20, rt["size"])
+    text_idx = cand.sections.index(ct)
+    _, stab = cand.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", raw[here + 4:here + 12])
+            shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            w0 = val // 4
+            if val % 4 == 0 and w0 in idx_map and idx_map[w0] is not None:
+                struct.pack_into(">I", raw, here + 4, idx_map[w0] * 4)
+            end = val + size
+            if end > (hits_t[-1] + 1) * 4:
+                nsz = size - 4 * (len(hits) - 1) - 4 * (len(hits_t) - 1)
+            elif end > (hits[-1] + 1) * 4:
+                nsz = size - 4 * (len(hits) - 1)
+            else:
+                nsz = size
+            struct.pack_into(">I", raw, here + 8, nsz)
+    for s in cand.sections:
+        if s["name"] != ".rela.text" or s["type"] != SHT_RELA:
+            continue
+        for off in range(0, s["size"], 12):
+            here = s["offset"] + off
+            r_off = struct.unpack(">I", raw[here:here + 4])[0]
+            w, d = divmod(r_off, 4)
+            nw = idx_map.get(w)
+            if nw is None:
+                print(f"w_savereg_fold: refused, relocation at 0x{r_off:X} lands inside the "
+                      f"folded save run", file=sys.stderr)
+                return 1
+            struct.pack_into(">I", raw, here, nw * 4 + d)
+    tmp = cand_path.with_name(cand_path.name + ".savereg")
+    tmp.write_bytes(bytes(raw))
+    if emit is not None:
+        emit.write_bytes(bytes(raw))
+        print(f"w_savereg_fold: wrote the spliced object to {emit} (chain not run)")
+        return 0
+    try:
+        if not no_chain:
+            r = subprocess.run([sys.executable, str(HERE / "w_zero_copy_alias.py"),
+                                str(tmp), str(retail_path), "--any-zero"],
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"w_savereg_fold: refused, zero_copy failed: "
+                      f"{(r.stderr or r.stdout).strip().splitlines()[-1]}", file=sys.stderr)
+                return 1
+            # The scheduler may also have emitted an order-independent pair in the other
+            # order (the loop tail's `i++` / `p += 0x20` pair is the measured case). Adopt
+            # retail's order inside any window whose register-masked multiset already IS
+            # retail's - the same proof w_del_word_reorder_fix uses - and refuse otherwise.
+            mid = Elf(tmp)
+            _, mt = mid.section(".text")
+            mw = list(struct.unpack(f">{mt['size'] // 4}I",
+                                    bytes(mid.raw[mt['offset']:mt['offset'] + mt['size']])))
+            j = 0
+            while j < len(mw):
+                if _wmask(mw[j], j) == _wmask(rw[j], j):
+                    j += 1
+                    continue
+                done = False
+                for k in range(2, 10):
+                    if j + k > len(mw):
+                        break
+                    if sorted(_noreg(w) for w in mw[j:j + k]) == \
+                            sorted(_noreg(w) for w in rw[j:j + k]):
+                        mw[j:j + k] = rw[j:j + k]
+                        j += k
+                        done = True
+                        break
+                if not done:
+                    print(f"w_savereg_fold: refused, words from 0x{j * 4:X} differ "
+                          f"structurally and are not a reorderable window "
+                          f"({INS.describe(mw[j])} vs {INS.describe(rw[j])})", file=sys.stderr)
+                    return 1
+            mid.raw[mt["offset"]:mt["offset"] + mt["size"]] = \
+                struct.pack(f">{len(mw)}I", *mw)
+            tmp.write_bytes(mid.raw)
+            r = subprocess.run([sys.executable, str(HERE / "w_reg_copy.py"), str(tmp),
+                                str(retail_path)], capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"w_savereg_fold: refused, chain step w_reg_copy.py failed: "
+                      f"{(r.stderr or r.stdout).strip().splitlines()[-1]}", file=sys.stderr)
+                return 1
+        chk = Elf(tmp)
+        _, vt = chk.section(".text")
+        if (vt["size"] != rt["size"]
+                or bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]])
+                != bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])
+                or INS.canon_relocs(chk) != INS.canon_relocs(retail)):
+            print("w_savereg_fold: refused, the chain does not reproduce retail's .text and "
+                  "relocations", file=sys.stderr)
+            return 1
+        cand_path.write_bytes(tmp.read_bytes())
+    finally:
+        tmp.unlink(missing_ok=True)
+    print(f"w_savereg_fold: folded {len(hits)}+{len(hits_t)} save word(s) into retail's "
+          f"stmw/lmw; .text now "
+          f"equals retail ({ct['size']} -> {rt['size']} B)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

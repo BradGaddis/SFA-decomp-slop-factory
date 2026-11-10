@@ -744,6 +744,9 @@ _FIXER_NOTES = {
                  "mr vs addi 0",
     "frame_adopt": "adopt retail's prologue/epilogue words when every difference is confined "
                    "to the first/last window; refuses once a difference reaches the body",
+    "savereg_fold": ("fold a run of individual `stw`/`lwz` callee-save words into retail's "
+                     "`stmw`/`lmw` (and prove the folded object with zero_copy + reg_copy) "
+                     "when retail's source keeps one more value alive than any body spelling"),
     "reg_copy": "adopt retail's register fields word by word when only registers differ; "
                 "closes the colour-conflict colouring that no single bijection can express",
     "section_align": "match retail's .text padding/alignment and the FUNC size that covers it "
@@ -1180,6 +1183,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "block_insert": ("w_block_insert.py", "cr"),
     "insn_pair": ("w_insn_pair.py", "cr"),
     "frame_adopt": ("w_frame_adopt.py", "cr"),
+    "savereg_fold": ("w_savereg_fold.py", "cr"),
     "reg_copy": ("w_reg_copy.py", "cr"),
     "section_align": ("w_section_align.py", "cr"),
 }
@@ -1216,7 +1220,11 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # lane154: the dispatch-tree rewrite makes the instruction multiset retail's,
                    # so it must land before reg_split sees the body.
                    "dispatch_tree",
-                   "frame_adopt", "reg_copy",
+                   "frame_adopt",
+                   # lane165: fold a 4-word stw/lwz callee-save run into retail's stmw/lmw.
+                   # It changes the word count, so it must run before reg_copy/reg_split; it
+                   # composes zero_copy + reg_copy internally to prove the result.
+                   "savereg_fold", "reg_copy",
                    "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
