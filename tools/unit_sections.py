@@ -192,6 +192,27 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
         and ref not in ctx["split"] and not ref.startswith("_"))
     if missing:
         out.append(f"needs {', '.join(missing[:4])}, which nothing in the tree defines")
+    # 3b. a reference the split assigns to a unit that has NOT installed yet. Check 3 accepts it
+    # because the split knows the owner, but at link time the symbol is undefined until that
+    # unit lands: main:fn_8017A708 scored 100% object-level, passed the section/reloc/symtab
+    # gates, and then failed the image with "undefined: 'jumptable_802959D4'" because
+    # auto_07_802959D4_data was still unmatched. That is a dependency, not a bad body.
+    if not missing:
+        blocked = {}
+        for ref in M.referenced_symbols(obj):
+            if ref in defined or ref.startswith("_"):
+                continue
+            owner = ctx["split"].get(ref)
+            if not owner or owner == stem:
+                continue
+            if (module, owner) in ctx["installed"] or ("main", owner) in ctx["installed"]:
+                continue
+            blocked.setdefault(owner, []).append(ref)
+        if blocked:
+            who = "; ".join(f"{o} ({', '.join(sorted(r)[:2])})"
+                            for o, r in sorted(blocked.items())[:3])
+            out.append(f"depends on uninstalled unit(s): {who} - the object is exact but the "
+                       f"link stays undefined until they land")
 
     # 4. a compiler-local definition retail's object provided that this object no longer does.
     want = {sym for sym in M.defined_symbols(retail) if _PARTIAL_DEF.match(sym)}
