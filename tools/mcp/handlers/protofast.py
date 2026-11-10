@@ -1322,6 +1322,16 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
             am = BR.metrics(_P(after["obj"]), _P(after["retail"]))
             result["after_seq_exact"] = am["seq_exact"]
             result["after_folded_exact"] = am["folded_exact"]
+            # `size` was the one name a lane asked for and could not get (lane70 #130), so
+            # the projection dropped it and said fields_missing. Expose the byte sizes.
+            try:
+                import match as _MM  # noqa: PLC0415
+                _c = _MM.section_bytes(_P(after["obj"])).get(".text", b"")
+                _r = _MM.section_bytes(_P(after["retail"])).get(".text", b"")
+                result["after_size"] = {"candidate_bytes": len(_c), "retail_bytes": len(_r),
+                                        "size_equal": len(_c) == len(_r)}
+            except Exception:  # noqa: BLE001
+                pass
     except Exception:  # noqa: BLE001 - attribution must not break the chain result
         pass
     result["pct_means"] = ("before_pct/after_pct are POSITIONAL; before_seq_exact/"
@@ -1438,7 +1448,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         wanted = set(fields)
         alias = {"ok": "after_ok", "pct": "after_pct", "seq_exact": "after_seq_exact",
                  "folded_exact": "after_folded_exact", "verdict": "after_verdict",
-                 "reason": "first_blocking_reason",
+                 "size": "after_size", "reason": "first_blocking_reason",
                  "changed_fixers": "changed_fixers", "steps": "steps"}
         wanted_extra = {alias.get(k, k) for k in wanted}
         # Synthesise BEFORE the projection, or the key the caller asked for is narrowed away.
