@@ -91,12 +91,15 @@ def lock_key(tool: str, args: dict) -> str | None:
         # serialise this; a job needs to say so, or two lanes can stage at once.
         return "build"
     if tool == "post_chain":
-        # It rewrites the unit's staged object and, with verify_image, rebuilds the image;
-        # both are per-unit tree work that must not interleave with a sweep of that unit.
+        # With verify_image it rebuilds the linked image, so it takes the global build lock.
+        # Otherwise it works on ITS OWN staged copy and only writes body_measure rows, so it must
+        # not queue behind a body_sweep of the same unit - the factory sweeps these units all
+        # day and a lane's post_chain waited behind it (defect #235). Two post_chains of the same
+        # unit still serialise on a separate key.
         if args.get("verify_image"):
             return "build"
         unit = str(args.get("unit", "")).replace(":", "_").replace("/", "_")
-        return f"sweep__{unit}"
+        return f"post__{unit}"
     return None
 
 

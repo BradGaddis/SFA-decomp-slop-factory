@@ -546,11 +546,16 @@ def residual_twin(unit: str, src: str | None = None, text: str | None = None,
     except Exception as exc:  # noqa: BLE001
         return {"unit": full, "error": f"{type(exc).__name__}: {exc}"}
     same = [r for r in rows if r.get("klass") == klass]
+    near = [r for r in rows if r.get("klass") != klass]
+    # When no same-class twin exists the rows are NEAR-class recall, not twins. Presenting them
+    # under `twins` read as "these closed the same residual" (defect #237).
     return {"unit": full, "class": klass, "first_structural": fs or None,
-            "twins": (same or rows)[:max(1, min(int(limit), 50))],
+            "twins": (same or [])[:max(1, min(int(limit), 50))],
+            "near_class": near[:max(1, min(int(limit), 50))],
             "same_class": len(same),
             "next": ("read the twin's source and transfer that edit" if same
-                     else "no same-class twin recorded; check the near-class rows")}
+                     else "no same-class twin recorded; `near_class` holds other classes' "
+                          "closures as recall only")}
 
 
 def near_object(unit: str, scan: int = 1500, limit: int = 10) -> dict:
