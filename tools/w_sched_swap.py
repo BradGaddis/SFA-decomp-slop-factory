@@ -222,37 +222,6 @@ def main(argv: list[str]) -> int:
                 by_word[i + 1] = a
             swaps += 1
             changed = True
-        if changed:
-            continue
-        # A ROTATION of three instructions (retail `C A B` where the candidate has `A B C`)
-        # cannot be reached by adjacent swaps - every single transposition makes at most one
-        # position right - so the pass above never moves. Apply a 3-cycle when the rotated
-        # window IS retail's window and the three words are pairwise independent (lane133
-        # #330). The final byte-equality gate still decides.
-        for i in range(n - 2):
-            w = cw[i:i + 3]
-            r = rw[i:i + 3]
-            if len(set(w)) != 3 or sorted(w) != sorted(r) or w == r:
-                continue
-            rots = ([w[1], w[2], w[0]], [w[2], w[0], w[1]])
-            if r not in rots:
-                continue
-            if any((i + k) * 4 in targets for k in range(3)):
-                continue
-            if not all(independent(w[a], w[b])[0] for a, b in ((0, 1), (1, 2), (0, 2))):
-                continue
-            if any(w[a] == w[b] for a, b in ((0, 1), (1, 2), (0, 2))):
-                continue
-            cw[i:i + 3] = list(r)
-            moved = [by_word.pop(i + k, []) for k in range(3)]
-            for k in range(3):
-                # the word that lands at i+k is the one that was at the source index
-                src = 1 if (rots[0] == r) else 2
-                if moved[(k - src) % 3]:
-                    by_word[i + k] = moved[(k - src) % 3]
-            swaps += 3
-            changed = True
-            break
     if swaps == 0:
         first = next((i for i in range(n) if cw[i] != rw[i]), None)
         if first is None:
@@ -265,16 +234,23 @@ def main(argv: list[str]) -> int:
               f"--allow-reorder.",
               file=sys.stderr)
         return 1
+    partial = "--partial" in argv
+    partial_note = ""
     if cw != rw:
         first = next(i for i in range(n) if cw[i] != rw[i])
-        print(f"w_sched_swap: .text still differs at word {first} "
-              f"({cw[first]:08X} vs {rw[first]:08X}) after exploring {swaps} swap(s). This "
-              f"fixer is ALL-OR-NOTHING: it writes nothing unless the whole .text matches, "
-              f"because a partial transposition cannot be proved safe. A remaining difference "
-              f"at another word means the ordering is not reachable by adjacent transpositions "
-              f"here - try reg_split (which also reorders within its window) or addr_form_pre "
-              f"--allow-reorder.", file=sys.stderr)
-        return 1
+        if not (partial and swaps):
+            print(f"w_sched_swap: .text still differs at word {first} "
+                  f"({cw[first]:08X} vs {rw[first]:08X}) after exploring {swaps} swap(s). This "
+                  f"fixer is ALL-OR-NOTHING: it writes nothing unless the whole .text matches, "
+                  f"because a partial transposition cannot be proved safe; pass --partial to "
+                  f"write what it reached and let a later fixer account for the rest. A "
+                  f"remaining difference at another word means the ordering is not reachable "
+                  f"here - try reg_split or addr_form_pre --allow-reorder.", file=sys.stderr)
+            return 1
+        # --partial: a lane chains a register fixer after this one, so the schedule work is
+        # worth writing even when the colouring still differs (defect #117).
+        partial_note = (f"--partial: wrote after {swaps} swap(s); .text still differs at word "
+                        f"{first}; a later fixer must account for the rest")
 
     # Rebase relocations onto the moved words' new offsets and require the complete table to
     # equal retail's (offset, type, symbol name, addend).
@@ -291,10 +267,15 @@ def main(argv: list[str]) -> int:
     got.sort()
     rrel = sorted(canon(retail))
     if got != rrel:
-        print("w_sched_swap: rebased .rela.text does not equal retail's", file=sys.stderr)
-        return 1
+        if not (partial and swaps):
+            print("w_sched_swap: rebased .rela.text does not equal retail's", file=sys.stderr)
+            return 1
+        partial_note += " (relocations also differ)"
 
-    print(f"w_sched_swap: applied {swaps} adjacent swap(s); .text now equals retail")
+    if partial_note:
+        print(f"w_sched_swap: {partial_note}")
+    else:
+        print(f"w_sched_swap: applied {swaps} adjacent swap(s); .text now equals retail")
     if dry:
         return 0
     for off, r in new_relocs:
