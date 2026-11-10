@@ -228,6 +228,7 @@
  "auto_03_800466A4_text": "GC/1.3",
  "auto_03_8004817C_text": "GC/1.3",
  "auto_03_800482C4_text": "GC/1.3",
+ "auto_03_8004A61C_text": "GC/2.6",
  "auto_03_80057C54_text": "GC/1.3",
  "auto_03_80067728_text": "GC/2.6",
  "auto_03_80067DF4_text": "GC/2.6",
@@ -1831,6 +1832,7 @@
  "fn_801CAF1C": "GC/2.6",
  "fn_801CB000": "GC/2.6",
  "fn_801CB0FC": "GC/1.3",
+ "fn_801CB4C4": "GC/2.6",
  "fn_801CB9E8": "GC/3.0a3",
  "fn_801CBFF0": "GC/2.6",
  "fn_801CC744": "GC/1.0",
@@ -3560,6 +3562,7 @@
  "main:auto_03_8002A14C_text": "GC/2.6",
  "main:auto_03_80032210_text": "GC/2.6",
  "main:auto_03_8003D1D4_text": "GC/2.6",
+ "main:auto_03_8004A61C_text": "GC/2.6",
  "main:auto_03_80057C54_text": "GC/1.3",
  "main:auto_03_80067728_text": "GC/2.6",
  "main:auto_03_80067DF4_text": "GC/2.6",
@@ -4296,6 +4299,7 @@
  "main:fn_801CABCC": "GC/1.3",
  "main:fn_801CAF1C": "GC/2.6",
  "main:fn_801CB000": "GC/2.6",
+ "main:fn_801CB4C4": "GC/2.6",
  "main:fn_801CBFF0": "GC/2.6",
  "main:fn_801CC8D0": "GC/1.3",
  "main:fn_801CD4F8": "GC/1.3",
@@ -5020,9 +5024,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:auto_03_8004A61C_text": "GC/2.6",
- "auto_03_8004A61C_text": "GC/2.6",
- "main:fn_801CB4C4": "GC/2.6",
- "fn_801CB4C4": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
