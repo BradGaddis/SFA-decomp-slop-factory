@@ -9446,6 +9446,13 @@
   "-sdata2",
   "0"
  ],
+ "fn_18_4F44": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_18_5C08": [
   "-O4,p",
   "-sdata",
@@ -22105,6 +22112,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80026670_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80028700_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -29270,17 +29282,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_80026670_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "fn_18_4F44": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
