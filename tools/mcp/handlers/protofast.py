@@ -1540,11 +1540,20 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         # projection matched nothing and returned {"unit": ...} beside a 20 KB body (lane51,
         # lane55, lane57 all lost a call to it). Map the obvious aliases, keep the projection
         # when it has anything, and otherwise say which keys DO exist.
+        # `post`/`post_ok`/`post_log` are the names a lane asks for; the result spells the chain
+        # `command` and the log `post_log_tail`, so a compact projection dropped them and
+        # reported fields_missing (defect #265).
+        result.setdefault("post", result.get("command") or result.get("post_command") or "")
+        result.setdefault("post_log", result.get("post_log_tail") or "")
+        result.setdefault("source_mode",
+                          Path(paths.input_path(src)).suffix if src else "")
         wanted = set(fields)
         alias = {"ok": "after_ok", "pct": "after_pct", "seq_exact": "after_seq_exact",
                  "folded_exact": "after_folded_exact", "verdict": "after_verdict",
                  "size": "after_size", "reason": "first_blocking_reason",
-                 "changed_fixers": "changed_fixers", "steps": "steps"}
+                 "changed_fixers": "changed_fixers", "steps": "steps",
+                 "post": "post", "post_ok": "post_ok", "post_log": "post_log",
+                 "source_mode": "source_mode"}
         wanted_extra = {alias.get(k, k) for k in wanted}
         # Synthesise BEFORE the projection, or the key the caller asked for is narrowed away.
         if "after_verdict" in wanted_extra and "after_verdict" not in result:
