@@ -29017,5 +29017,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "m8:fn_11_3D478": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
+ ],
+ "fn_11_3D478": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
  ]
 }
