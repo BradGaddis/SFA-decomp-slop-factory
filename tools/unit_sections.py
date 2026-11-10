@@ -298,12 +298,25 @@ def _ignored_extension(source: str) -> str | None:
 #: measurement tool that reports these as installable is disagreeing with the gate that
 #: decides - which is exactly how a lane was told "image_safe: true" and then had its row
 #: dropped. Evidence is kept with the reason, not as a bare set.
-KNOWN_BUILD_BREAKING: dict[str, str] = {
-    "main:auto_03_801ED3EC_text":
-        "passes sections/relocations/symbols but the drain refuses it with 'breaks the "
-        "build': a 4-byte .text blob declared as a translation unit (build configuration, "
-        "not a body defect). Finding topic w_bulk_small-gap-unit-breaks-the-build.",
-}
+def _load_deny() -> dict[str, str]:
+    """The operator's deny list, read from config/GF7E01/unit_deny.json.
+
+    This used to be a hand-kept dict here, and it drifted from the file the drain actually
+    consults: `main:auto_03_801ED3EC_text` was measured image-safe by this tool while
+    `integrate.preflight` refused it as "4-byte .text padding unit" (a duplicated copy of the
+    deny file's own reason). One source of truth: whatever the drain refuses, this predicate
+    refuses too, with the same text.
+    """
+    import json as _json  # noqa: PLC0415
+    path = Path(__file__).resolve().parents[1] / "config" / "GF7E01" / "unit_deny.json"
+    try:
+        data = _json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {k: str(v) for k, v in data.items() if isinstance(v, str) and v.strip()}
+
+
+KNOWN_BUILD_BREAKING: dict[str, str] = _load_deny()
 
 
 def _post_text(post) -> str:
@@ -333,11 +346,12 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
     post = _post_text(post)
     import match as M  # noqa: PLC0415
     full = unit if ":" in unit else f"main:{unit}"
-    if full in KNOWN_BUILD_BREAKING:
-        return False, [f"known build-breaking unit: {KNOWN_BUILD_BREAKING[full]}"]
     module, _, stem = unit.rpartition(":")
     if not stem:
         module, stem = "main", unit
+    _deny = KNOWN_BUILD_BREAKING.get(full) or KNOWN_BUILD_BREAKING.get(stem)
+    if _deny:
+        return False, [f"known build-breaking unit: {_deny}"]
     retail = M.unit_paths(module, stem)["retail"]
     unlisted = asm_blocks(source, unit)
     reasons: list[str] = []
