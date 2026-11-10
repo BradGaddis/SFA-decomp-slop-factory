@@ -280,8 +280,22 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     try:
         from unit_sections import KNOWN_BUILD_BREAKING as _KBB  # noqa: PLC0415
         if _KBB:
-            q += " AND (module || ':' || name) NOT IN (%s)" % ",".join("?" * len(_KBB))
-            params.extend(sorted(_KBB))
+            # The deny table is keyed by BARE unit names (with the occasional qualified
+            # one).  Comparing `module||':'||name` against bare keys excluded NOTHING, so
+            # the first size-ascending plan always opened the known build-breaking
+            # auto_03_801ED3EC_text.  Match each key in the form it is written.
+            _bare = sorted({str(k) for k in _KBB if ":" not in str(k)})
+            _full = sorted({str(k) for k in _KBB if ":" in str(k)})
+            _clauses = []
+            if _bare:
+                _clauses.append("name NOT IN (%s)" % ",".join("?" * len(_bare)))
+                params.extend(_bare)
+            if _full:
+                _clauses.append("(module || ':' || name) NOT IN (%s)"
+                                % ",".join("?" * len(_full)))
+                params.extend(_full)
+            if _clauses:
+                q += " AND " + " AND ".join(_clauses)
     except Exception:  # noqa: BLE001 - never fail a sweep because the list moved
         pass
     explicit = [u.strip() for u in (getattr(args, "units", None) or []) if u.strip()]
@@ -339,11 +353,18 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # the unit is eligible again whatever the freshness window says.  This is the
         # operator's half of `reopened_by_new_information`, which infers the same thing
         # from timestamps; a tool that knows exactly what changed does not have to infer.
+        # A unit is stale only while its NEWEST candidate row is stale.  The flag was
+        # global across waves, so a unit invalidated once stayed in this set forever: 2,217
+        # units were "stale" although only 254 had a newest row that was still stale, and a
+        # resumed wave re-opened its own fresh work.  The re-search writes stale=0, which
+        # supersedes the old flag.
         stale_units = {r[0] for r in con.execute(
-            "SELECT DISTINCT unit FROM candidate WHERE stale=1")}
+            "SELECT c.unit FROM candidate c WHERE c.stale=1 "
+            "  AND c.ts = (SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit)")}
     except sqlite3.Error:
         stale_units = set()
-    if getattr(args, "resume", False):
+    resume_mode = bool(getattr(args, "resume", False))
+    if resume_mode:
         # Continue an existing wave: only the units it has NOT written are left.  A pass
         # killed at unit 900 of 1000 must resume, not restart under a new wave name and
         # re-derive everything the freshness window now excludes.
@@ -368,10 +389,14 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             pass
     if done and not getattr(args, "no_reopen", False):
         # New knowledge re-opens old walls: the freshness window is about cost, not truth.
-        try:
-            done -= reopened_by_new_information(con, done)
-        except Exception:  # noqa: BLE001 - a reopen query must never stop a sweep
-            pass
+        # It must NOT re-open a RESUMED wave's own written units: inferred new information
+        # (a newer strategy/measure row) was subtracting 306 of 1,031 done units, so a
+        # resumed pass redid ~30% of its work.  Explicit invalidation still re-opens them.
+        if not resume_mode:
+            try:
+                done -= reopened_by_new_information(con, done)
+            except Exception:  # noqa: BLE001 - a reopen query must never stop a sweep
+                pass
         done -= stale_units
     blocked = _blacklist()
     live = _claimed(con) if not args.include_claimed else set()
