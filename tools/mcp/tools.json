@@ -6359,6 +6359,554 @@
     "required": [],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "insn_fields",
+   "impl": "handlers.granular:insn_fields",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Field-level instruction diff: decode each differing word into opcode/rd/ra/rb/imm/branch and report a class confusion matrix. Turns 'word 38 differs' into 'rD r30 vs r31' or 'disp 0x10 vs 0x14'. Optional feedback (lever per class, with fix_index yield) and diagnostics (decoded words, size delta, truncation). ONE compile, or pass object=; never the project build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string",
+      "description": "existing candidate object; skips compiling"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "history": {
+      "type": "boolean"
+     },
+     "record": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "max_items": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "block_diff",
+   "impl": "handlers.granular:block_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Align basic blocks and classify identical / register-masked / moved / different, with ambiguous-alignment diagnostics. One compile or object=; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string",
+      "description": "existing candidate object; skips compiling"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "history": {
+      "type": "boolean"
+     },
+     "record": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cfg_diff",
+   "impl": "handlers.granular:cfg_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Control-flow edge diff: missing/extra branch edges, conditional fallthrough, back edges (loop headers). One compile or object=; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string",
+      "description": "existing candidate object; skips compiling"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "history": {
+      "type": "boolean"
+     },
+     "record": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "source_diff",
+   "impl": "handlers.granular:source_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Structural source diff (compile-free): token-level hunks labelled by construct (control-flow, call, assignment, return, declaration). Which construct changed, not which line.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "a": {
+      "type": "string"
+     },
+     "b": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "base_text": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "symbol_diff",
+   "impl": "handlers.granular:symbol_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Per-symbol table diff: missing/extra/type/size/bind/section, not just a count. One compile or object=; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string",
+      "description": "existing candidate object; skips compiling"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "history": {
+      "type": "boolean"
+     },
+     "record": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "section_layout_diff",
+   "impl": "handlers.granular:section_layout_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Section order/type/size/alignment/NOBITS layout diff for allocatable sections. One compile or object=; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string",
+      "description": "existing candidate object; skips compiling"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "history": {
+      "type": "boolean"
+     },
+     "record": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "reloc_expr_diff",
+   "impl": "handlers.granular:reloc_expr_diff",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Relocation arithmetic diff per slot: same symbol with a shifted addend vs a different symbol vs a type change. One compile or object=; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "object": {
+      "type": "string",
+      "description": "existing candidate object; skips compiling"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "history": {
+      "type": "boolean"
+     },
+     "record": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "diff_session_start",
+   "impl": "handlers.granular:diff_session_start",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Start a diff session: compile ONE body, store the object/tuple, and return the initial granular diff. Then call diff_session_step after each edit for incremental feedback.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "fields",
+       "blocks",
+       "cfg",
+       "symbols",
+       "sections",
+       "relocs"
+      ]
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "diff_session_step",
+   "impl": "handlers.granular:diff_session_step",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Compile ONE new body, record the step, and return the delta vs the last step plus the granular diff feedback/diagnostics. Never a tree build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "integer"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "feedback": {
+      "type": "string",
+      "enum": [
+       "none",
+       "brief",
+       "full"
+      ]
+     },
+     "record": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "session_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "diff_session_status",
+   "impl": "handlers.granular:diff_session_status",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Steps, base/current tuple, best tuple/body and the step trail for a diff session.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "session_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "diff_session_end",
+   "impl": "handlers.granular:diff_session_end",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Close a diff session and return its best step so the body can be kept.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "session_id": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "session_id"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [

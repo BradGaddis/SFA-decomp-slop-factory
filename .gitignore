@@ -47,6 +47,7 @@ tools/*
 
 # --- local database / derived data (regenerated from the baserom by scripts) ---
 scratch/data/
+scratch/granular/
 scratch/v4test/
 scratch/e1/
 scratch/analysis/*.json

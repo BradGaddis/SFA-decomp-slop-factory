@@ -350,6 +350,33 @@ CREATE TABLE IF NOT EXISTS tool_outcome (
 );
 CREATE INDEX IF NOT EXISTS tool_outcome_sugg ON tool_outcome(suggestion_id);
 CREATE INDEX IF NOT EXISTS tool_outcome_unit ON tool_outcome(unit, ts DESC);
+-- A diff session holds the base/current object so each step is one compile and one diff,
+-- never a full re-analysis; no tree build.
+CREATE TABLE IF NOT EXISTS diff_session (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts            REAL NOT NULL,
+    updated       REAL NOT NULL,
+    ended         REAL,
+    unit          TEXT NOT NULL,
+    level         TEXT NOT NULL DEFAULT 'fields',
+    base_obj      TEXT,
+    base_tuple    TEXT NOT NULL DEFAULT '[]',
+    base_source   TEXT,
+    current_obj   TEXT,
+    current_tuple TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS diff_step (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id    INTEGER NOT NULL,
+    ts            REAL NOT NULL,
+    step          INTEGER NOT NULL,
+    obj           TEXT,
+    tuple         TEXT NOT NULL DEFAULT '[]',
+    delta         TEXT,
+    summary       TEXT,
+    diagnostics   TEXT
+);
+CREATE INDEX IF NOT EXISTS diff_step_session ON diff_step(session_id, step);
 """
 
 
