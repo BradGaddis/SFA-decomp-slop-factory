@@ -393,7 +393,7 @@ def main(argv: list[str]) -> int:
 
     print(f"w_jt5_reg_alias: renamed {len(renamed)} word(s), "
           f"reordered {len(reordered)} window(s), hoisted {len(folded)} displacement(s); "
-          f"map {', '.join(f'{k[0]}{a}->{k[0]}{b}' for k, b in sorted(mapping.items())) or 'none'}")
+          f"map {', '.join(f'{k[0]}{k[1]}->{k[0]}{b}' for k, b in sorted(mapping.items())) or 'none'}")
     if not dry:
         off = ct["offset"]
         cand.raw[off:off + ct["size"]] = struct.pack(f">{n}I", *cw)
