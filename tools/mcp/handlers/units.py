@@ -460,6 +460,39 @@ def joined_score(units: list[str], source: str, compiler: str = "",
     }
 
 
+def _apply_row_classes(result: dict, obj: Path, retail: Path, P) -> None:
+    """Classify a diff's rows, naming a word-ORDER residual as `order`, not `semantic`.
+
+    When the size and the register-folded instruction multiset both equal retail's and words
+    still differ, every one is a MOVED instruction: the repair is an ordering fixer, not a
+    source rewrite. Classifying those rows `semantic` sent a lane to rewrite correct
+    expressions while `addr_form_pre --allow-reorder` closed the unit (lane157 #434).
+    """
+    order_only = False
+    try:
+        import body_report as _BRu  # noqa: PLC0415
+        mm = _BRu.metrics(obj, retail)
+        # An EXACT body trivially satisfies both facts; "order" must mean there ARE moved
+        # words left, so require a residual.
+        order_only = bool(mm.get("size_equal") and mm.get("multiset_equal")
+                          and (result.get("difference_count") or 0) > 0)
+    except Exception:  # noqa: BLE001 - the classifier must not depend on this
+        order_only = False
+    if order_only:
+        result["residual_class"] = "order"
+        result["proposed_fixers"] = ["addr_form_pre --allow-reorder", "sched_move",
+                                     "word_move", "sched_swap --masked"]
+        result["order_note"] = ("size and register-folded instruction multiset both equal "
+                                "retail's: the remaining rows are MOVED instructions, so an "
+                                "ordering fixer is the repair - do not rewrite the expressions")
+    for row in result.get("first_differences") or []:
+        row["class"] = P._classify_pair(row.get("candidate", ""),
+                                        row.get("retail", "")) or "semantic"
+        if order_only and row["class"] in ("semantic", "displacement"):
+            row["merged_class"] = row["class"]
+            row["class"] = "order"
+
+
 def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
               flags: list[str] | str | None = None, limit: int = 25,
               post: str = "", diagnose: int = -1,
@@ -625,10 +658,8 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     try:
         from handlers import prototyping as _P  # noqa: PLC0415
         import handlers.diagnose as _DG  # noqa: PLC0415
+        _apply_row_classes(result, _Path(obj), _Path(retail), _P)
         rows = result.get("first_differences") or []
-        for row in rows:
-            row["class"] = _P._classify_pair(row.get("candidate", ""),
-                                             row.get("retail", "")) or "semantic"
         _DG.annotate(rows, out.get("module") or "", out.get("unit") or "",
                      budget=diagnose, off_key="offset")
         result["guesses_caveat"] = _DG.GUESS_CAVEAT

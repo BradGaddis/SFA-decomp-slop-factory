@@ -559,6 +559,49 @@ def d17() -> str:
     return "extab alone no longer forces .cp; C++ syntax and an explicit suffix still do"
 
 
+@check("d18-word-order-is-not-semantic")
+def d18() -> str:
+    """A pure word-ORDER residual must be classed `order`, not `semantic`.
+
+    Size and the register-folded multiset were both equal on main:auto_fn_80031CC0_text while
+    16 rows each said `semantic`, so a lane was sent to rewrite correct expressions; the repair
+    was `addr_form_pre --allow-reorder` (lane157 #434).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    retail = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_80031CC0_text.o"
+    if not retail.is_file():
+        return "skipped: retail object absent"
+    import struct  # noqa: PLC0415
+    import insn_diff  # noqa: PLC0415
+    from handlers import prototyping  # noqa: PLC0415
+    from handlers.units import _apply_row_classes  # noqa: PLC0415
+    raw = retail.read_bytes()
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / retail.name
+        cand.write_bytes(raw)
+        # find the .text section offset/size from the object itself, then swap two words
+        import w_zero_copy_alias as Z  # noqa: PLC0415
+        e = Z.Elf(cand)
+        _, t = e.section(".text")
+        off, size = t["offset"], t["size"]
+        words = list(struct.unpack(f">{size // 4}I", raw[off:off + size]))
+        start = next((i for i in range(1, len(words) - 2) if words[i] != words[i + 1]), 1)
+        words[start], words[start + 1] = words[start + 1], words[start]
+        new = bytearray(raw)
+        new[off:off + size] = struct.pack(f">{len(words)}I", *words)
+        cand.write_bytes(new)
+        d = insn_diff.diff(cand, retail, 40)
+        assert (d.get("difference_count") or 0) > 0, d
+        _apply_row_classes(d, cand, retail, prototyping)
+        classes = {r.get("class") for r in (d.get("first_differences") or [])}
+        assert d.get("residual_class") == "order", d.get("residual_class")
+        assert "semantic" not in classes, classes
+        assert "addr_form_pre --allow-reorder" in (d.get("proposed_fixers") or [])
+    return "an order-only diff is classed order and proposes addr_form_pre --allow-reorder"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
