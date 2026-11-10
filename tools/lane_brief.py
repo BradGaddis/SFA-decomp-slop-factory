@@ -130,7 +130,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # every body with its candidate row (wave, folded_exact, size_equal, ts) so the list is
         # ranked by the progress tuple the factory ranks by, and `since_ts` can answer "what
         # has the factory lifted SINCE my last pull".
-        meta_by_sha: dict[str, dict] = {}
+        # A sha1 can be measured under SEVERAL recipes, and the tuple is only valid for the
+        # recipe that produced it. Taking the newest row per sha1 (as this did) paired a body
+        # with a size_equal recorded under a DIFFERENT compiler/flags: fn_11_3FB1C was
+        # advertised size-equal (96 words) on a recipe that re-measures 97 (lane112 #269).
+        # Keep every row and prefer the one whose recipe matches the body we are showing.
+        metas_by_sha: dict[str, list[dict]] = {}
         try:
             import sqlite3 as _sq  # noqa: PLC0415
             con = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro",
@@ -138,20 +143,61 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             con.row_factory = _sq.Row
             try:
                 for r in con.execute(
-                        "SELECT sha1, wave, folded_exact, seq_exact, size_equal, ts "
-                        "FROM candidate WHERE unit=? ORDER BY ts", (full,)):
+                        "SELECT sha1, wave, folded_exact, seq_exact, size_equal, ts, "
+                        "compiler, flags, post FROM candidate WHERE unit=? ORDER BY ts",
+                        (full,)):
                     if r["sha1"]:
-                        meta_by_sha[r["sha1"]] = dict(r)
+                        metas_by_sha.setdefault(r["sha1"], []).append(dict(r))
             finally:
                 con.close()
         except Exception:  # noqa: BLE001 - ranking is a convenience, never a blocker
-            meta_by_sha = {}
+            metas_by_sha = {}
+
+        def _flags(v) -> list[str]:
+            # `candidate.flags` is JSON ("[\"-O4,p\"]"); `w_cand_src.flags` is a list. Split the
+            # string on whitespace and two identical recipes never compare equal.
+            if isinstance(v, str):
+                try:
+                    import json as _j  # noqa: PLC0415
+                    parsed = _j.loads(v)
+                    if isinstance(parsed, list):
+                        return [str(x) for x in parsed]
+                except Exception:  # noqa: BLE001 - fall back to a plain split
+                    pass
+                return v.split()
+            return [str(x) for x in (v or [])]
+
+        def _meta_for(row: dict) -> tuple[dict, str | None]:
+            cands = metas_by_sha.get(row.get("sha1")) or []
+            if not cands:
+                return {}, "no candidate row recorded for this body"
+            want = (row.get("compiler"), _flags(row.get("flags")))
+            same = [m for m in cands
+                    if (m.get("compiler") or None) == (want[0] or None)
+                    and _flags(m.get("flags")) == want[1]]
+            if same:
+                return same[-1], None
+            m = cands[-1]
+            rec = f"{m.get('compiler') or '?'} {' '.join(_flags(m.get('flags')))}".strip()
+            if not m.get("compiler") and not _flags(m.get("flags")):
+                # older rows recorded the tuple without a recipe: the value is probably right,
+                # but say so rather than pretending the recipe was checked.
+                return m, ("the stored tuple has no recorded recipe, so size_equal could not "
+                           "be re-attributed - confirm it by measuring this body")
+            return m, (f"the stored tuple was measured under a DIFFERENT recipe ({rec}); "
+                       f"re-measure with the recipe above before trusting size_equal")
         factory_new: list[dict] = []
         for row in rows:
-            meta = meta_by_sha.get(row.get("sha1")) or {}
+            meta, mismatch = _meta_for(row)
             row["wave"] = meta.get("wave")
             row["folded_exact"] = meta.get("folded_exact")
-            row["size_equal"] = meta.get("size_equal")
+            row["size_equal"] = None if mismatch else meta.get("size_equal")
+            row["size_equal_recorded"] = meta.get("size_equal")
+            row["size_equal_note"] = mismatch
+            # Name the recipe the tuple actually belongs to, so a mismatch is a next step
+            # ("re-measure with this") rather than a dead end.
+            row["tuple_compiler"] = meta.get("compiler")
+            row["tuple_flags"] = _flags(meta.get("flags")) or None
             row["ts"] = meta.get("ts")
             if since_ts is not None and (row.get("ts") or 0) >= since_ts:
                 entry = {"sha1": row.get("sha1"), "wave": row.get("wave"),
@@ -184,7 +230,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             row["seq_exact"] = seq_by_sha.get(row.get("sha1"))
         # Rank by the tuple the factory ranks by: a size-equal, folded-exact body beats a
         # body with a prettier positional pct (lane103 had to discover this by hand).
-        rows.sort(key=lambda r: (r.get("size_equal") or 0,
+        # Order by the RECORDED tuple (the only signal there is) but never present a value we
+        # could not re-attribute as trustworthy: `size_equal` carries the verdict and the note.
+        rows.sort(key=lambda r: (r.get("size_equal_recorded") or 0,
                                  r.get("folded_exact") if r.get("folded_exact") is not None
                                  else -1,
                                  r.get("seq_exact") if r.get("seq_exact") is not None else -1,
@@ -206,7 +254,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                                  "sha1": row["sha1"], "pct": row.get("pct"),
                                  "seq_exact": row.get("seq_exact"),
                                  "folded_exact": row.get("folded_exact"),
-                                 "size_equal": bool(row.get("size_equal")),
+                                 "size_equal": (None if row.get("size_equal") is None
+                                                else bool(row.get("size_equal"))),
+                                 "size_equal_recorded": row.get("size_equal_recorded"),
+                                 "size_equal_note": row.get("size_equal_note"),
+                                 "tuple_compiler": row.get("tuple_compiler"),
+                                 "tuple_flags": row.get("tuple_flags"),
                                  "factory_wave": row.get("wave"),
                                  "factory_ts": row.get("ts"),
                                  "pct_kind": "positional (not seq_exact)",
