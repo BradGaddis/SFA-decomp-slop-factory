@@ -2066,6 +2066,7 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     `diagnose` follows the project convention: -1 every displayed residue, 0 off, N first N
     structural residues (register-only skipped).
     """
+    post_requested = post
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
@@ -2086,7 +2087,24 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     # `stored_post` is the chain the unit's best measured body was closed with (read above). Not
     # using it measured the raw body and reported `extra section(s) [.sdata2]` as a hard blocker
     # for a body that installs byte-exact with one fixer (lane129 #325).
-    post = post or stored_post
+    #
+    # But the REGISTERED chain is what unit_score/body_report/install use, and preferring the
+    # stored one made the same (src, compiler, flags) report two different objects: the residue
+    # list was computed on a body that still had a stale `sched_move` applied (lane147 #425).
+    # Registered first, stored only when the unit has nothing registered; say which one ran.
+    registered_post = ""
+    if not post:
+        try:
+            from handlers.lanes import _conf  # noqa: PLC0415
+            _mw, _fl, _posts = _conf()
+            registered_post = (_posts.get(f"{module}:{name}")
+                               or _posts.get(name) or "")
+        except Exception:  # noqa: BLE001
+            registered_post = ""
+    post_source = ("explicit" if post else
+                   "registered" if registered_post else
+                   "stored" if stored_post else "none")
+    post = post or registered_post or stored_post
     out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
         return {"unit": unit, "built": False,
@@ -2190,7 +2208,17 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         # Did the post chain run, and did it succeed? Reporting only the post string left a
         # lane unable to tell "post ignored" from "post ran and refused" (lane13 saw an
         # unexpanded stwbrx and concluded the object was measured without its chain).
-        "post_requested": post or "",
+        "post_requested": post_requested or "",
+        # Which chain produced the object this report describes. Preferring the unit's STORED
+        # chain over the registered one made diff_report and unit_score describe different
+        # objects for the same arguments (lane147 #425).
+        "post_source": post_source,
+        "post_registered": registered_post,
+        "post_stored": stored_post,
+        **({"post_mismatch_note": (
+            "the unit has a STORED chain that differs from the registered one; this report ran "
+            f"the {post_source} chain - pass post=<stored> to reproduce an old measurement")}
+           if stored_post and registered_post and stored_post != registered_post else {}),
         "post_ok": bool(out.get("post_ok", True)),
         "post_applied": out.get("post_command") or out.get("post") or [],
         "post_log_tail": ((out.get("post_log") or "")[-500:]),
