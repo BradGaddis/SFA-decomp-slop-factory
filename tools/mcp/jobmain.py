@@ -51,6 +51,10 @@ def main(argv: list[str]) -> int:
 
     args = _read(Path(args_path))
     args.pop("wait", None)
+    # Consumed by the SERVER, which spawned this job; a running server started before
+    # per-call timeout_s existed still forwards it, and the handler would die with a
+    # TypeError (lane125 #306).
+    args.pop("timeout_s", None)
     started = time.time()
     print(f"[job] {tool_name} start {json.dumps(args, sort_keys=True)}", flush=True)
 

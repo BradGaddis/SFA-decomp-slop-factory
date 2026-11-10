@@ -210,8 +210,12 @@ def main(argv: list[str]) -> int:
             return 1
     pts = []
     for j in insert_idx:
-        p = next_matched(r2c, j)
-        pts.append(len(cw) if p is None else p)
+        # next_matched returns the next RETAIL index; the insertion point is that word's
+        # CANDIDATE index (insert before it). Using the retail index directly put the point
+        # past the end of the candidate list whenever the increment was near the end
+        # (`pts=[58]` on a 57-word body) and crashed with IndexError.
+        k = next_matched(r2c, j)
+        pts.append(len(cw) if k is None else min(r2c[k], len(cw)))
     if pts != sorted(pts):
         print(f"{TOOL}: insertion points are not monotonic with retail's order", file=sys.stderr)
         return 1
@@ -254,6 +258,10 @@ def main(argv: list[str]) -> int:
             return not (w & 1) and ((w >> 1) & 0x3FF) in (16, 528)
         return False
 
+    import os as _dbg  # noqa: PLC0415
+    if _dbg.environ.get("SFA_DI_DEBUG"):
+        print(f"DEBUG pts={pts} ins={insert_idx} len(cw)={len(cw)} len(rw)={len(rw)}",
+              file=sys.stderr)
     shift = 0
     for (p, j) in sorted(zip(pts, insert_idx)):
         idx = p + shift

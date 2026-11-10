@@ -46,6 +46,7 @@ def main(argv: list[str]) -> int:
     # One validator for both entry points: a second, looser one in this file is how a
     # shell call ends up accepting an argument the server refuses (and vice versa).
     args.pop("wait", None)
+    args.pop("timeout_s", None)
     try:
         args = capture.validate_args(args, tool.get("inputSchema") or {})
     except ValueError as exc:
