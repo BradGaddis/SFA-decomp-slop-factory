@@ -1491,7 +1491,17 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     except Exception:  # noqa: BLE001 - attribution must not break the result
         object_changed = None
     result["object_changed_by_chain"] = object_changed
-    result["chain_changed_object"] = bool(result["changed_fixers"]) or bool(object_changed)
+    # A chain that flips the install verdict or lifts the aligned score HAS changed the result,
+    # even when the per-step attribution is empty (a fixer that writes and then has its write
+    # normalised can hash the same or the raw body may not have compiled). Reading only
+    # chain_changed_object made a working row look untouched (defect #30).
+    _flip = bool(result.get("after_ok")) and not bool(result.get("before_ok"))
+    _lift = ((result.get("after_seq_exact") or 0) - (result.get("before_seq_exact") or 0)) > 0.01
+    result["chain_changed_object"] = (bool(result["changed_fixers"]) or bool(object_changed)
+                                     or _flip or _lift)
+    if _flip or _lift:
+        result["chain_changed_why"] = ("the install verdict flipped" if _flip
+                                       else "the aligned score rose")
     if result["post_ok"] and not result["changed_fixers"]:
         result["chain_did_nothing"] = True
         # An EXPLICIT chain whose every step refused did not do what the caller asked; calling

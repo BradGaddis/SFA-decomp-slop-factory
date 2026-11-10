@@ -281,8 +281,13 @@ def choose_scratch(cw: list[int], first: int, consumers: list[int], base: int) -
                 continue
             u = ud(cw[k])
             if u is None:
+                # An undecodable word made the WHOLE search fail, so no register was ever
+                # tried even when a dead one existed (defect #46). It only rules out THIS
+                # candidate register; the next one is still tried, and the reason is kept for
+                # the final message.
                 ok = False
-                LAST_SCRATCH_REASON = f"word 0x{k * 4:X} does not decode, so liveness is unprovable"
+                LAST_SCRATCH_REASON = (f"word 0x{k * 4:X} does not decode, so liveness is "
+                                       f"unprovable for r{r}")
                 break
             if r in u[0] or r in u[1]:
                 ok = False
