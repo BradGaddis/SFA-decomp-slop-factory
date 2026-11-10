@@ -28629,5 +28629,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801D95B8": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse"
+ ],
+ "fn_801D95B8": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse"
  ]
 }
