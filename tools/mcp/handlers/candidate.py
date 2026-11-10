@@ -383,7 +383,23 @@ def untried(unit: str, limit: int = MAX_LIST) -> dict:
         versions = list(M.MW_VERSIONS)
     except Exception:  # noqa: BLE001
         versions = []
-    recipes = [v for v in versions if not any(c == v for c, _ in tried_recipes)]
+    # Versions that compile a body to the SAME object are one experiment, not several.
+    # Measured by lanes: 3.0a3.2/.3/.4/p1 share 3.0a3's code, 3.0a5.2 shares 3.0a5's,
+    # 2.0p1 == 2.0, 1.3.2 == 1.3, 1.2.5n == 1.2.5. Recommending every one of them wasted a
+    # lane's whole sweep budget on identical cells (lane125 #307).
+    same_codegen = {
+        "GC/3.0a3.2": "GC/3.0a3", "GC/3.0a3.3": "GC/3.0a3", "GC/3.0a3.4": "GC/3.0a3",
+        "GC/3.0a3p1": "GC/3.0a3", "GC/3.0a5.2": "GC/3.0a5",
+        "GC/2.0p1": "GC/2.0", "GC/1.3.2": "GC/1.3", "GC/1.2.5n": "GC/1.2.5",
+    }
+    tried_comps = {c for c, _ in tried_recipes}
+    recipes, _seen_family = [], set()
+    for v in versions:
+        rep = same_codegen.get(v, v)
+        if v in tried_comps or rep in tried_comps or rep in _seen_family:
+            continue
+        _seen_family.add(rep)
+        recipes.append(v)
     try:
         from handlers.protofast import list_fixers  # noqa: PLC0415
         fixers = [f.get("name") if isinstance(f, dict) else str(f)
@@ -410,6 +426,7 @@ def untried(unit: str, limit: int = MAX_LIST) -> dict:
                       "lift_modes": len(tried_lift),
                       "cpp_modes": len(tried_cpp),
                       "fixers": len(tried_fixers)},
+            "same_codegen_as": same_codegen,
             "untried": {
                 "strategies": untried_strategies[:limit],
                 "recipes": recipes[:limit],
