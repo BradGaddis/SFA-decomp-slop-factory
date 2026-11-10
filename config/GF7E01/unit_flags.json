@@ -28799,5 +28799,11 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8018B390": [
+  "-O4,p"
+ ],
+ "fn_8018B390": [
+  "-O4,p"
  ]
 }
