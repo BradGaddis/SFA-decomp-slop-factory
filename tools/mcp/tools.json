@@ -4094,6 +4094,16 @@
        }
       }
      },
+     "flags": {
+      "description": "ONE flag set (the sibling of `compilers`); `flagsets` takes a list of sets and wins if both are given",
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "string"
+      ]
+     },
      "post": {
       "type": "string"
      }
