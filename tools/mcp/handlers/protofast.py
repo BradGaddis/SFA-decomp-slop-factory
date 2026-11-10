@@ -999,7 +999,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     # a C++ body (`-Cpp_exceptions on`). Dropping the two sections is then the whole fix:
     # main:fn_801E94B4 was text-exact at 100 and refused only on
     # "extab: candidate 8 B, not in retail". Packaging, not a body edit.
-    "drop_extab": ("w_repair2_drop_sections.py", "obj", "extab", "extabindex"),
+    # Conditional on retail: the wrapper refuses when retail OWNS an extab, so this step can
+    # live in the shared canonical chain without stripping a C++ unit's real unwind data
+    # (an unconditional drop broke main:auto_fn_800AC854_text's rebuild). "cr" = takes retail.
+    "drop_extab": ("w_drop_extab.py", "cr"),
 }
 
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an

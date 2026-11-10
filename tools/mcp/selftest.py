@@ -195,12 +195,32 @@ def _alarm(_signum, _frame):
     raise TimeoutError("selftest exceeded its wall-clock budget")
 
 
+def _fixer_flags_are_lists() -> None:
+    """A fixer's default flags must be ONE list, not loose strings.
+
+    _post_command does `script, takes, *extra = spec` then expands `extra[0]` as a sequence.
+    Registering `("w_drop_extab.py", "obj", "extab", "extabindex")` therefore emitted
+    `w_repair2_drop_sections.py <obj> e x t a b` (one character per flag) and the build broke
+    on the next ninja - diagnosed only from a lane's refused manifest.
+    """
+    from handlers import protofast as PF  # noqa: PLC0415
+
+    bad = []
+    for name, spec in PF.FIXERS.items():
+        extra = list(spec[2:])
+        if len(extra) > 1 or (extra and isinstance(extra[0], str)):
+            bad.append(f"{name}: {extra!r}")
+    if bad:
+        raise ValueError("fixer defaults must be one list: " + "; ".join(bad))
+
+
 def main() -> int:
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(600)
 
     loaded = check("registry loads and every handler imports", registry.load)
     check("database agrees with the manifest", lambda: _db_agrees())
+    check("fixer registry default flags are lists", _fixer_flags_are_lists)
     if loaded is None:
         return 1
 
