@@ -267,12 +267,15 @@ def audit(verify_installable: int = 0) -> dict:
         # check that said so, so "audit the factory after every lane" was a manual habit with
         # nothing behind it. Name the units whose newest finding is newer than their newest
         # candidate row, with the call that re-searches them now.
+        # A unit a LANE currently holds is not a gap: the lane is acting on the finding.
         fresh = [dict(r) for r in con.execute(
             "SELECT f.module||':'||f.unit AS unit, MAX(f.ts) AS fts, "
             "  (SELECT MAX(c.ts) FROM candidate c WHERE c.unit=f.module||':'||f.unit) AS cts "
             "FROM finding_unit f JOIN unit u ON u.module=f.module AND u.name=f.unit "
-            "WHERE u.status!='matched' GROUP BY 1 "
-            "HAVING fts > COALESCE(cts, 0) ORDER BY fts DESC")]
+            "WHERE u.status!='matched' AND NOT EXISTS ("
+            "  SELECT 1 FROM lane_claim l WHERE l.unit=f.module||':'||f.unit "
+            "  AND l.expires_at > strftime('%s','now')) "
+            "GROUP BY 1 HAVING fts > COALESCE(cts, 0) ORDER BY fts DESC")]
         if fresh:
             add("findings-current", "warn",
                 f"{len(fresh)} open unit(s) have a lane finding newer than their last "
