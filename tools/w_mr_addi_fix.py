@@ -60,6 +60,10 @@ def encode_addi(rd: int, ra: int) -> int:
     return (14 << 26) | (rd << 21) | (ra << 16)
 
 
+def encode_mr(rd: int, rs: int) -> int:
+    return (31 << 26) | (rs << 21) | (rd << 16) | (rs << 11) | 0x378
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         sys.exit("usage: w_mr_addi_fix.py <candidate.o> <retail.o> [--dry-run]")
@@ -78,6 +82,7 @@ def main(argv: list[str]) -> int:
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
     rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
     fixed = []
+    fixed_rev = []
     for i in range(n):
         if cw[i] == rw[i]:
             continue
@@ -86,7 +91,16 @@ def main(argv: list[str]) -> int:
         if m and a and m == a:
             fixed.append(i)
             cw[i] = rw[i]
-    if not fixed:
+            continue
+        # The inverse direction: the candidate compile chose `addi rD,rS,0`
+        # where retail carries the `mr` (or) encoding. Same architectural
+        # effect, same one word, driven by retail (lane151, fn_801D76D0).
+        a = is_addi_zero(cw[i])
+        m = is_mr(rw[i])
+        if a and m and a == m:
+            fixed_rev.append(i)
+            cw[i] = rw[i]
+    if not fixed and not fixed_rev:
         print("w_mr_addi_fix: no mr/addi-0 pair to rewrite", file=sys.stderr)
         return 1
     remaining = [i for i in range(n) if cw[i] != rw[i]]
@@ -95,13 +109,15 @@ def main(argv: list[str]) -> int:
               f"(first at 0x{remaining[0] * 4:X})", file=sys.stderr)
         return 1
     if dry:
-        print(f"w_mr_addi_fix: would rewrite {len(fixed)} word(s): "
-              + ", ".join(f"0x{i * 4:X}" for i in fixed))
+        print(f"w_mr_addi_fix: would rewrite {len(fixed)} mr -> addi rD,rS,0"
+              + (f" and {len(fixed_rev)} addi rD,rS,0 -> mr" if fixed_rev else "")
+              + " at " + ", ".join(f"0x{i * 4:X}" for i in fixed + fixed_rev))
         return 0
     cand.raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{n}I", *cw)
     Path(argv[0]).write_bytes(cand.raw)
-    print(f"w_mr_addi_fix: rewrote {len(fixed)} mr -> addi rD,rS,0 at "
-          + ", ".join(f"0x{i * 4:X}" for i in fixed))
+    print(f"w_mr_addi_fix: rewrote {len(fixed)} mr -> addi rD,rS,0"
+          + (f", {len(fixed_rev)} addi rD,rS,0 -> mr" if fixed_rev else "")
+          + " at " + ", ".join(f"0x{i * 4:X}" for i in fixed + fixed_rev))
     return 0
 
 
