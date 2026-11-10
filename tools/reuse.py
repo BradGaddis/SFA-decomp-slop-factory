@@ -1235,7 +1235,14 @@ def transplant(unit: str, from_unit: str | None = None, out_dir: str | None = No
                     "reason": "unmapped identifiers of the source module remain",
                     "unmapped": unknown[:10]}
     dest_dir = (ROOT / (out_dir or f"scratch/work/w_transplant/{name}"))
-    dest = dest_dir / f"from_{fn}.c"
+    # Keep the extension the target unit needs (extab => .cp); a hardcoded .c compiled a
+    # C++ twin in C and could miss the exception tables.
+    try:
+        import match as _M  # noqa: PLC0415
+        _sfx = _M.stage_suffix(module, name, rewritten)
+    except Exception:  # noqa: BLE001
+        _sfx = ".c"
+    dest = dest_dir / f"from_{fn}{_sfx}"
     if write:
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest.write_text(rewritten)

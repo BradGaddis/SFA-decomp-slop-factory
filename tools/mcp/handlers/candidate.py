@@ -798,7 +798,13 @@ def spend(wave: str | None = None, limit: int = 10) -> dict:
                             if row.get("tu_members") else None)})
     plan.sort(key=lambda r: -r["ev"])
     chosen = plan[:max(1, min(int(limit), 200))]
+    try:
+        from handlers.diffkit import residual_census  # noqa: PLC0415
+        residual_cells = residual_census(wave=wave, scan=6000, limit=6)["cells"]
+    except Exception:  # noqa: BLE001 - triage must not fail on an optional view
+        residual_cells = []
     out = {"wave": wave, "units_considered": len(plan), "plan": chosen,
+           "residual_cells": residual_cells,
            "why": ("ev = proximity x TU-closure bonus / blocker cost; it ranks what the "
                    "next compile buys, not how small the unit is")}
     return out

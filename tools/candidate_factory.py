@@ -820,6 +820,14 @@ def report(wave: str) -> dict:
         cpp_units = con.execute(
             "SELECT COUNT(DISTINCT unit) FROM class_evidence").fetchone()[0]
         cpp_stage = [r for r in stages if r["stage"] in ("cpp", "cxx")]
+        # Where the wave's work actually is, by measured residual class x module x size
+        # band.  The stage table says what was TRIED; this says which wall the untried
+        # bodies are against, so the next wave can be aimed instead of re-derived.
+        try:
+            from handlers.diffkit import residual_census  # noqa: PLC0415
+            residual_cells = residual_census(wave=wave, scan=8000, limit=8)["cells"]
+        except Exception:  # noqa: BLE001 - a report must not fail on an optional view
+            residual_cells = []
         return {"wave": dict(row) if row else None,
                 "improved": improved,
                 "units": dict(rows) if rows else {},
@@ -831,6 +839,7 @@ def report(wave: str) -> dict:
                 "tuple_buckets": buckets, "stage_yield": stages,
                 "blockers": blockers, "residual_classes": classes,
                 "next_levers": levers, "new_fixer_gaps": gaps,
+                "residual_cells": residual_cells,
                 "tu_progress": tus, "tu_complete": tu_complete}
     finally:
         con.close()

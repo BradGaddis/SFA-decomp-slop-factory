@@ -395,11 +395,45 @@ def _stored_sources(unit: str) -> list[dict]:
     return out
 
 
+def _twin_source(unit: str, wave: str, module: str) -> dict | None:
+    """An exact-twin reconstruction for this unit, if a matched twin exists.
+
+    `twin_cluster` is the cheap gate: only units in a twin cluster are scanned.  The rewrite
+    is strictly paired (identical .text + exact relocation pairing), so it is a known-good
+    source for a different unit - a better seed than a near-miss body when one exists.
+    """
+    try:
+        import db as _db  # noqa: PLC0415
+        con = _db.connect()
+        try:
+            row = con.execute("SELECT 1 FROM twin_cluster WHERE unit=? LIMIT 1",
+                              (unit,)).fetchone()
+        finally:
+            con.close()
+        if not row:
+            return None
+        import reuse as _reuse  # noqa: PLC0415
+        tw = _reuse.transplant(unit, measure=False, write=True,
+                               out_dir=f"scratch/cand/{wave}/{module}")
+        if not (tw.get("ok") and tw.get("candidate")):
+            return None
+        text = (ROOT / tw["candidate"]).read_text(errors="replace")
+        return {"text": text, "suffix": Path(tw["candidate"]).suffix or ".c",
+                "kind": "twin", "compiler": None, "flags": None, "score": 0.0,
+                "sha1": _sha(text), "path": tw["candidate"]}
+    except Exception:  # noqa: BLE001 - no viable twin is not a failure
+        return None
+
+
 def acquire(unit: str, wave: str) -> list[dict]:
     """Materialise the best existing bodies, then generate one if there are none."""
     module, name = unit.split(":", 1)
     seen: set[str] = set()
     out: list[dict] = []
+    twin = _twin_source(unit, wave, module)
+    if twin:
+        seen.add(twin["sha1"])
+        out.append(twin)
     for row in _stored_sources(unit):
         text = (row.get("text") or "").rstrip()
         if not text:
@@ -684,6 +718,83 @@ def _claimed_result(module: str, name: str, unit: str, holder: str,
             "abandoned_mid_search": mid}
 
 
+def _recombine_round(unit: str, module: str, name: str, wave: str, best: dict | None,
+                     result_rows: list[dict], ledger: list[dict], tried: set[str],
+                     compiles: list[int], comp, fl, deadline: float, guard,
+                     note_fn=None):
+    """Merge disjoint line edits from the round's best variants.
+
+    If variant A improved seq and B improved size, A+B is a body no single generator emits.
+    Hunks are the line diff against the CURRENT best; a merge is attempted only when every
+    hunk still occurs exactly once, so overlapping edits are skipped rather than guessed.
+    Returns (best, claim_holder); a holder means the unit was claimed mid-merge.
+    """
+    if not best or len(result_rows) < 2:
+        return best, ""
+    rows = [r for r in result_rows if r.get("built") and r.get("src")
+            and str(r.get("src")) != str(best.get("src"))]
+    if len(rows) < 2:
+        return best, ""
+    rows.sort(key=lambda r: objective(r), reverse=True)
+    picks = rows[:3]
+    try:
+        import handlers.permute as P  # noqa: PLC0415
+        base_text = Path(best["src"]).read_text(errors="replace")
+    except (OSError, ImportError):
+        return best, ""
+    suffix = Path(best["src"]).suffix or ".c"
+    for i in range(len(picks)):
+        for j in range(i + 1, len(picks)):
+            if time.time() >= deadline:
+                return best, ""
+            holder = guard.check()
+            if holder:
+                return best, holder
+            merged = base_text
+            ok = True
+            for p in (picks[i]["src"], picks[j]["src"]):
+                try:
+                    other = Path(p).read_text(errors="replace")
+                except OSError:
+                    ok = False
+                    break
+                hunks = [h for h in P._line_hunks(base_text, other) if h.get("find")]
+                if not hunks:
+                    ok = False
+                    break
+                for h in hunks:
+                    if merged.count(h["find"]) != 1:
+                        ok = False
+                        break
+                    merged = merged.replace(h["find"], h["replace"], 1)
+                if not ok:
+                    break
+            if not ok or merged == base_text:
+                continue
+            digest = _sha(merged)
+            if digest in tried:
+                continue
+            tried.add(digest)
+            path = _write(wave, module, name, merged, suffix)
+            compiles[0] += 1
+            try:
+                # `_timed_measure` is a closure inside run_unit and is not visible at module
+                # scope; use the module-level `measure` (compiles was already counted).
+                row = measure(unit, str(path), comp, fl)
+            except Exception:  # noqa: BLE001 - a bad merge is data
+                continue
+            improved = _better(row, best)
+            if note_fn:
+                note_fn("recombine",
+                        f"{Path(picks[i]['src']).stem}+{Path(picks[j]['src']).stem}",
+                        row, improved, digest)
+            if improved:
+                best = row
+                if _is_exact(best):
+                    return best, ""
+    return best, ""
+
+
 def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              shape_budget: int = 48, spell_budget: int = 24,
              deep: bool = True, jobs: int = 2,
@@ -945,6 +1056,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 return _claimed_result(module, name, unit, holder, unit_status,
                                        cluster, tu_ready, mid=True)
             before = objective(best)
+            round_rows: list[dict] = []
             try:
                 from handlers.permute import permute_spell, permute_run  # noqa: PLC0415
                 comp = best.get("compiler") or best.get("effective_compiler")
@@ -954,6 +1066,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                           jobs=jobs,
                                           compilers=[comp] if comp else None,
                                           flags_sets=[fl] if fl else None)
+                    round_rows += spell.get("results") or []
                     compiles[0] += len(spell.get("results") or [])
                     best = _search_stage(unit, _variant_paths(spell, spell_budget),
                                          best, ledger, f"spell{round_no}", started,
@@ -963,10 +1076,19 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                         jobs=jobs,
                                         compilers=[comp] if comp else None,
                                         flags_sets=[fl] if fl else None)
+                    round_rows += shape.get("results") or []
                     compiles[0] += len(shape.get("results") or [])
                     best = _search_stage(unit, _variant_paths(shape, shape_budget),
                                          best, ledger, f"shape{round_no}", started,
                                          deadline, tried, compiles, comp, fl)
+                # A+B: two winners with disjoint edits can be better than either.
+                if not _is_exact(best) and time.time() < deadline:
+                    best, holder = _recombine_round(
+                        unit, module, name, wave, best, round_rows, ledger, tried,
+                        compiles, comp, fl, deadline, guard, note_fn=_note)
+                    if holder:
+                        return _claimed_result(module, name, unit, holder, unit_status,
+                                               cluster, tu_ready, mid=True)
             except Exception as exc:  # noqa: BLE001 - a search failure is data
                 ledger.append({"stage": f"shape{round_no}", "strategy": "error",
                                "built": False, "objective": [], "improved": False,
