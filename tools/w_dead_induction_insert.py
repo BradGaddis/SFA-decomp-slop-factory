@@ -189,6 +189,17 @@ def main(argv: list[str]) -> int:
         print(f"{TOOL}: {n_ins} retail-only increment word(s); this fixer inserts 1..{max_ins}",
               file=sys.stderr)
         return 1
+    # This fixer only ever INSERTS, so it can never be right on a body that is already retail's
+    # size: the surplus increment is then masked by a surplus elsewhere, and inserting grows an
+    # exact-size object (76 -> 77 words) while the chain reported the step as applied
+    # (lane146 #396). Refuse and say what to do instead.
+    if len(cw) + n_ins > len(rw):
+        print(f"{TOOL}: the body is {len(cw)} words and retail {len(rw)}, so there is no room "
+              f"for {n_ins} inserted increment(s) - the surplus word is masked by one this "
+              f"fixer cannot delete. Delete the duplicate first (del_dup_const / del_word / "
+              f"del_word_reorder), or leave the body alone if the sizes already agree",
+              file=sys.stderr)
+        return 1
 
     r2c: dict[int, int] = {}
     sm = difflib.SequenceMatcher(None, cm, rm, autojunk=False)
