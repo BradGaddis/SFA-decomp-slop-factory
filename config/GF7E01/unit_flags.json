@@ -8200,6 +8200,7 @@
   "on"
  ],
  "auto_fn_8011F488_text": [
+  "-O3,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28093,6 +28094,11 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8011F488_text": [
+  "-O3,p",
   "-Cpp_exceptions",
   "on"
  ]
