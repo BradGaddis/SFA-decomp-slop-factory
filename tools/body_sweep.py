@@ -213,6 +213,17 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
     """
     ap = argparse.Namespace(src=src, dir=directory)
     sources = _sources(ap)
+    dropped_other = []
+    if directory:
+        # A directory can hold bodies for MANY units; every one of them was measured against
+        # this unit and the bogus cell ranked second at folded 12.77 in a lane's sweep
+        # (lane130 #321). Keep the files named for this unit; fall back to all only when none
+        # is, and say what was dropped.
+        _stem = unit.partition(":")[2] or unit
+        _mine = [s for s in sources if Path(s).stem.startswith(_stem)]
+        if _mine:
+            dropped_other = [s for s in sources if s not in _mine]
+            sources = _mine
     if compilers and flags:
         comps = [c for c in compilers.split(",") if c]
         # `flags` is a LIST OF FLAG SETS ("-O4,p -sdata 0" per element). Callers (and the MCP
@@ -349,7 +360,9 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
               "ranked_total": len(scored),
               "ranked_truncated": len(scored) > top,
               "grading": ("rank by (size_equal, seq_exact, folded_exact); composed by "
-                          "lanes.prepare_candidate so the cell is the install object")}
+                          "lanes.prepare_candidate so the cell is the install object"),
+              **({"directory_filtered_out": [Path(x).name for x in dropped_other]}
+                 if dropped_other else {})}
     if failed:
         result["failures"] = [{"src": Path(r["src"]).name, "compiler": r["compiler"],
                                "flags": r["flags"], "error": r["error"]}
