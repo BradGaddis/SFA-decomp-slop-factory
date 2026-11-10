@@ -179,6 +179,24 @@ def stage(units: list[dict], check: bool) -> list[str]:
             # which is why the unit verified and then failed the link. Apply the same rule here.
             staged_flags = _with_module_flags(module if module not in ("", "main") else "main",
                                               u["flags"])
+            # The BUILD's flags must carry the same -Cpp_exceptions inference as
+            # prepare_candidate/unit_sections. A .cp/.cpp row without an exceptions flag is
+            # otherwise compiled by build_like_install's default retry with `-Cpp_exceptions on`,
+            # which CREATES 8 B .extab + 12 B .extabindex when retail owns neither - the drain
+            # then drops a byte-exact unit as "extra=['extab','extabindex']" (lane73b's
+            # fn_8_3258C, after unit_sections had called it 100 %).
+            if str(src.suffix).lower() in (".cp", ".cpp", ".cc", ".cxx", ".c++") and \
+                    not any("Cpp_exceptions" in str(f) for f in staged_flags):
+                try:
+                    import match as _M  # noqa: PLC0415
+                    _retail = _M.unit_paths(module if module not in ("", "main") else "main",
+                                            stem)["retail"]
+                    _have = _M.section_bytes(_retail) if _retail.is_file() else {}
+                    staged_flags = [*staged_flags, "-Cpp_exceptions",
+                                    "on" if ("extab" in _have or "extabindex" in _have)
+                                    else "off"]
+                except Exception:  # noqa: BLE001 - inference must never block a stage
+                    pass
             for key in keys:
                 flags[key] = staged_flags
             # ...and back into the manifest entry. `verify()` builds from `u["flags"]`, and a
