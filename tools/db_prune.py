@@ -130,6 +130,13 @@ def plan(con, keep_days, cache_days, keep_src_days, keep_artifact_days,
         "(SELECT wave FROM candidate_wave WHERE finished IS NOT NULL)").fetchone()[0]
     out["scratch_artifact"]["finished_wave_rows"] = sa
 
+    # candidate_frontier is a WORK LIST, not a ledger: one row per unit is enough, and a
+    # unit re-searched across many waves accumulated up to 17 rows.
+    fr = con.execute(
+        "SELECT COUNT(*) FROM candidate_frontier WHERE (unit, ts) NOT IN "
+        "(SELECT unit, MAX(ts) FROM candidate_frontier GROUP BY unit)").fetchone()[0]
+    out["candidate_frontier"] = {"rows": fr, "keep": "newest per unit"}
+
     if max_rows > 0:
         for table, tscol in (("permute_word", "ts"), ("permute_pair", "last_ts")):
             total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
@@ -197,7 +204,23 @@ def apply(con, keep_days, cache_days, keep_src_days, keep_artifact_days,
         time.sleep(SLEEP)
     freed["scratch_artifact_finished_wave"] = total
 
-    # 3. Hard row cap on the two unbounded per-trial tables.
+    # 4. candidate_frontier keeps the newest row per unit.
+    total = 0
+    while True:
+        cur = con.execute(
+            "DELETE FROM candidate_frontier WHERE rowid IN ("
+            "  SELECT rowid FROM candidate_frontier WHERE (unit, ts) NOT IN ("
+            "    SELECT unit, MAX(ts) FROM candidate_frontier GROUP BY unit) LIMIT ?)",
+            (BATCH,))
+        con.commit()
+        if cur.rowcount < BATCH:
+            total += cur.rowcount
+            break
+        total += cur.rowcount
+        time.sleep(SLEEP)
+    freed["candidate_frontier_newest"] = total
+
+    # 5. Hard row cap on the two unbounded per-trial tables.
     for table in ("permute_word", "permute_pair"):
         n = _cap(con, table, "ts" if table == "permute_word" else "last_ts", max_rows)
         if n:

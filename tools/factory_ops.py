@@ -559,6 +559,77 @@ def audit(verify_installable: int = 0) -> dict:
                 "--offline --vacuum (stop the loop first)")
         else:
             add("db-size", "ok", detail)
+
+        # The efficacy ledger must not fill with suggestions that can never close: a
+        # suggestion on a unit that is already matched, or one left open past a week, is a
+        # dead row that distorts every followed/improved rate the loop budgets on.
+        sug_on_matched = con.execute(
+            "SELECT COUNT(*) FROM tool_suggestion s JOIN unit u "
+            "  ON (u.module || ':' || u.name) = s.unit "
+            "WHERE u.status = 'matched' AND NOT EXISTS ("
+            "  SELECT 1 FROM tool_outcome o WHERE o.suggestion_id = s.id)").fetchone()[0]
+        sug_stale = con.execute(
+            "SELECT COUNT(*) FROM tool_suggestion s WHERE s.ts < ? AND NOT EXISTS ("
+            "  SELECT 1 FROM tool_outcome o WHERE o.suggestion_id = s.id)",
+            (time.time() - 7 * 86400,)).fetchone()[0]
+        if sug_on_matched:
+            add("suggestion-hygiene", "warn",
+                f"{sug_on_matched} open suggestion(s) on already-matched units",
+                "suggesters must skip matched units; delete the dead rows")
+        elif sug_stale:
+            add("suggestion-hygiene", "info",
+                f"{sug_stale} open suggestion(s) older than 7 days",
+                "suggestion_add now purges these before inserting")
+        else:
+            add("suggestion-hygiene", "ok", "no dead open suggestions")
+
+        # spend() ranks stages by their measured yield; if the calibration is from another
+        # era (older tool code, different budget) the EV it feeds is a guess.
+        cal = con.execute(
+            "SELECT COALESCE(MAX(ts),0) FROM factory_calibration").fetchone()[0]
+        cal_age_h = (time.time() - cal) / 3600.0 if cal else 0
+        if cal and cal_age_h > 6.0:
+            add("calibration-age", "info",
+                f"newest calibration is {cal_age_h:.0f} h old (advisory only; spend() "
+                f"uses live candidate_try.cost_s)")
+        else:
+            add("calibration-age", "ok", "calibration is fresh")
+
+        # The one number that separates a productive pass from a wasted one.
+        yield_rows = con.execute(
+            "SELECT wave, COUNT(*) rows, COALESCE(SUM(installable),0) inst "
+            "FROM candidate WHERE wave IN ("
+            "  SELECT wave FROM candidate_wave WHERE finished IS NOT NULL "
+            "  ORDER BY finished DESC LIMIT 3) GROUP BY wave ORDER BY MAX(ts) DESC"
+        ).fetchall()
+        substantial = [r for r in yield_rows if (r["rows"] or 0) >= 20]
+        if substantial and all(r["inst"] == 0 for r in substantial):
+            add("install-yield", "warn",
+                f"{len(substantial)} finished wave(s) of >=20 rows produced 0 installable "
+                f"bodies; the frontier may be saturated",
+                "check cpp-yield and the blocker mix; invalidate findings/recipes")
+        elif yield_rows:
+            best = max(yield_rows, key=lambda r: (r["inst"] or 0) / max(r["rows"], 1))
+            add("install-yield", "ok",
+                f"newest waves: {best['inst']} installable in {best['rows']} rows "
+                f"({best['wave']})")
+        else:
+            add("install-yield", "info", "no finished waves to score yet")
+
+        dup = con.execute(
+            "SELECT COALESCE(SUM(n-1),0) FROM (SELECT unit, sha1, COUNT(*) n "
+            "FROM candidate WHERE sha1 != '' GROUP BY unit, sha1 HAVING n > 1)").fetchone()[0]
+        add("candidate-duplicates", "info" if dup else "ok",
+            f"{dup} candidate row(s) duplicate a stored body across waves",
+            "expected: a unit's best body repeats across waves; dedupe only if it matters")
+
+        fr = con.execute(
+            "SELECT COUNT(*), COALESCE(MAX(n),0), COUNT(DISTINCT unit) FROM ("
+            "SELECT unit, COUNT(*) n FROM candidate_frontier GROUP BY unit)").fetchone()
+        status = "warn" if (fr[1] or 0) > 6 else ("info" if (fr[2] or 0) else "ok")
+        add("frontier-accumulation", status,
+            f"{fr[0]} frontier rows for {fr[2]} units, up to {fr[1]} per unit",
+            "prune finished-wave frontier rows to the newest per unit" if fr[1] > 6 else "")
     finally:
         con.close()
 

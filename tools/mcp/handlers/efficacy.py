@@ -61,6 +61,14 @@ def suggestion_add(tool: str, unit: str | None = None, action: str | None = None
     payload_json = json.dumps(payload or {}, default=str)
     con = _connect()
     try:
+        # A suggestion on a unit that is then matched can never close; it would sit in the
+        # ledger forever and make tool_effect's "followed" denominator lie.  An open
+        # suggestion older than a week is stale knowledge: drop it before adding the new one.
+        if unit:
+            con.execute(
+                "DELETE FROM tool_suggestion WHERE unit=? AND ts < ? AND NOT EXISTS ("
+                "  SELECT 1 FROM tool_outcome o WHERE o.suggestion_id=tool_suggestion.id)",
+                (unit, now - 7 * 86400))
         # Repeated planners (search_plan on every brief) would otherwise create the same
         # open suggestion over and over.  Reuse an identical unfollowed suggestion from the
         # last ten minutes; a followed/measured one is history and gets a new row.
@@ -402,6 +410,14 @@ def tool_value(window_days: float = 30.0, limit: int = 30) -> dict:
         if incumbent is None or value > incumbent:
             incumbent = value
 
+    job_tools: set[str] = set()
+    try:
+        import json as _json  # noqa: PLC0415
+        manifest = _json.loads((paths.ROOT / "tools" / "mcp" / "tools.json").read_text())
+        job_tools = {t["name"] for t in manifest["tools"] if t.get("job")}
+    except Exception:  # noqa: BLE001
+        job_tools = set()
+
     cells = []
     for stat in stats.values():
         measurements = stat["measurements"] or 1
@@ -423,6 +439,7 @@ def tool_value(window_days: float = 30.0, limit: int = 30) -> dict:
             "calls": call.get("calls") or 0,
             "call_units": call.get("call_units") or 0,
             "ok_calls": call.get("ok_calls") or 0,
+            "job_tool": stat["tool"] in job_tools,
         })
     cells.sort(key=lambda c: (-c["lift_units"], -c["measurements"]))
     return {
@@ -437,6 +454,9 @@ def tool_value(window_days: float = 30.0, limit: int = 30) -> dict:
             "incumbent": "best tuple measured before this row, by any tool, for the same unit",
             "attribution": ("body_measure.tool is the latest measurer of that (body, recipe); "
                             "a body measured twice is credited to the later tool"),
+            "job_tool_note": ("job tools return a job handle, so mcp_call.unit is null by "
+                              "design; their call_units reads 0 and their unit attribution "
+                              "lives entirely in body_measure.tool"),
             "caveat": ("a tool can be credited for a body another tool authored; read "
                        "lift_per_100 beside mean_lift_seq, not alone"),
         },

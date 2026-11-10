@@ -488,8 +488,9 @@ def _unit_filters(con, units: list[str]) -> dict:
     out = {}
     for start in range(0, len(units), 400):
         chunk = units[start:start + 400]
-        sql = ("SELECT unit, residual_class, installable FROM candidate WHERE unit IN (%s) "
-               "ORDER BY ts" % ",".join("?" * len(chunk)))
+        sql = ("SELECT c.unit, c.residual_class, c.installable, u.status "
+               "FROM candidate c JOIN unit u ON (u.module || ':' || u.name) = c.unit "
+               "WHERE c.unit IN (%s) ORDER BY c.ts" % ",".join("?" * len(chunk)))
         for row in con.execute(sql, chunk):
             out[row["unit"]] = row
     return out
@@ -580,10 +581,15 @@ def _suggest(con, norm: str, matches: list[dict], scope: str, mode: str,
     if not units:
         return []
     info = _unit_filters(con, units)
-    picks = [u for u in units
-             if info.get(u) is not None and not info[u]["installable"]]
+    # A suggestion on an already-matched unit can never close, and a unit with no
+    # residual class has nothing the pattern explains; both would sit in the ledger forever
+    # and make the glob's "followed" denominator lie. Only suggest real, open work.
+    picks = [u for u in units if info.get(u) is not None
+             and _row_get(info[u], "status") != "matched"
+             and not _row_get(info[u], "installable")
+             and _row_get(info[u], "residual_class")]
     if not picks:
-        picks = units
+        return []
     try:
         from handlers.efficacy import suggestion_add  # noqa: PLC0415
     except Exception:  # noqa: BLE001

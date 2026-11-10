@@ -305,6 +305,45 @@ def handlers_name_no_build_entry_point() -> None:
         raise RuntimeError(f"build offenders in factory modules: {offenders}")
 
 
+def glob_suggestion_closes_end_to_end() -> None:
+    """The loop the tools exist for: a shape query surfaces an open unit, and a later
+    improving measurement closes that suggestion through the oracle."""
+    import handlers.efficacy as E  # noqa: PLC0415
+    G = _glob()
+    con = _db()
+    try:
+        row = con.execute(
+            "SELECT c.unit FROM candidate c JOIN unit u "
+            "  ON (u.module || ':' || u.name) = c.unit "
+            "WHERE u.status != 'matched' AND c.residual_class IS NOT NULL "
+            "  AND c.residual_class != '' AND c.path IS NOT NULL "
+            "  AND u.text_size BETWEEN 40 AND 300 ORDER BY c.ts DESC LIMIT 1").fetchone()
+    finally:
+        con.close()
+    if row is None:
+        return  # no open residual unit right now; the synthetic check already covers it
+    unit = row["unit"]
+    module, name = _split(unit)
+    obj = _match().retail_obj(name, module)
+    insns = G._instructions(obj)
+    if not insns:
+        return
+    G.insn_index(scope="retail", units=[unit])
+    pattern = insns[0]
+    result = G.insn_glob(pattern=pattern, unit=unit, scope="retail", record=True)
+    norm = result["summary"]["pattern"]
+    try:
+        ids = [s["suggestion_id"] for s in result["diff"]["suggestions"]]
+        if not ids:
+            raise RuntimeError(f"the glob created no suggestion for an open unit: {unit}")
+        got = E.auto_outcome(unit, [1, 1, 100.0, 100.0], "body_sweep",
+                             previous=[0, 0, 0.0, 0.0])
+        if not got or not got["improved"]:
+            raise RuntimeError("the oracle did not close the glob's suggestion")
+    finally:
+        _cleanup_patterns([norm])
+
+
 def _cleanup_patterns(patterns: list[str]) -> None:
     if not patterns:
         return
@@ -342,6 +381,8 @@ def checks():
          module_without_index_fails_fast),
         ("glob: a query is recorded as a pattern", pattern_is_recorded_and_scored),
         ("glob: the oracle closes an improving suggestion", auto_outcome_closes_a_suggestion),
+        ("glob: a query surfaces an open unit and its outcome closes",
+         glob_suggestion_closes_end_to_end),
         ("glob: candidate scope compiles one body", candidate_scope_compiles_one_body),
         ("glob: handlers name no build entry point", handlers_name_no_build_entry_point),
     ]
