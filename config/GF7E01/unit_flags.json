@@ -8340,6 +8340,9 @@
   "on"
  ],
  "auto_fn_801223CC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28665,5 +28668,12 @@
  ],
  "auto_03_800D1BE0_text": [
   "-O2,p"
+ ],
+ "main:auto_fn_801223CC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
