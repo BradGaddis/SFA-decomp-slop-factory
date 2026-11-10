@@ -1402,10 +1402,15 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         wanted = set(fields)
         alias = {"ok": "after_ok", "pct": "after_pct", "seq_exact": "after_seq_exact",
                  "folded_exact": "after_folded_exact", "verdict": "after_verdict",
+                 "reason": "first_blocking_reason",
                  "changed_fixers": "changed_fixers", "steps": "steps"}
         wanted_extra = {alias.get(k, k) for k in wanted}
         narrowed = {k: v for k, v in result.items() if k in wanted_extra or k == "unit"}
-        missing = sorted(k for k in wanted_extra if k not in result)
+        # `fields_missing`/`available_fields` are the report's own meta keys: asking for
+        # `fields_missing` listed ITSELF as missing (lane71).
+        missing = sorted(k for k in wanted_extra
+                         if k not in result and k not in ("fields_missing",
+                                                          "available_fields"))
         if len(narrowed) > 2:
             result = narrowed
             # A projection that succeeds still used to DROP the names it could not honour
