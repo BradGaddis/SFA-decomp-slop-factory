@@ -489,6 +489,16 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
         # `spend` ranked it by the candidate's empty blocker).
         con.execute("DELETE FROM candidate_frontier WHERE wave=? AND unit=?", (wave, unit))
     else:
+        # A unit another lane matched after this wave selected it is not work.  The
+        # candidate row written above is history and stays; the frontier is a work list,
+        # so a now-matched unit must never appear in it.  This was the recurring
+        # `frontier-is-open-only` warn (8 units x 5 waves of rows naming matched units):
+        # selection saw them open, the installer closed them while the wave ran.
+        cur = con.execute(
+            "SELECT status FROM unit WHERE module||':'||name=?", (unit,)).fetchone()
+        if cur and cur[0] == "matched":
+            con.execute("DELETE FROM candidate_frontier WHERE unit=?", (unit,))
+            return
         con.execute(
             """INSERT OR REPLACE INTO candidate_frontier(wave, unit, best_path, objective,
                    installable, residual_class, blocker, next_lever, needs_new_fixer,
@@ -956,6 +966,15 @@ def main(argv: list[str]) -> int:
         (time.time(), counts["installable"], counts["installable"],
          counts["new_installable"], counts["done"] - counts["installable"],
          counts.get("compiles", 0), round(counts["cost_s"], 2), a.wave))
+    # A unit a lane matched while this wave was running is not work: drop its frontier row
+    # now, so the next reader never sees a matched unit as open.  The persist guard above
+    # already skips the row at write time; this catches a unit matched after its row landed.
+    pruned = con.execute(
+        "DELETE FROM candidate_frontier WHERE unit IN ("
+        "  SELECT f.unit FROM candidate_frontier f JOIN unit u "
+        "  ON u.module||':'||u.name = f.unit WHERE u.status='matched')").rowcount
+    if pruned:
+        print(json.dumps({"frontier_pruned_matched": pruned}), flush=True)
     con.commit()
     # One TU pass for the whole wave, after the per-unit search: a needs-tu member is
     # only as close as its whole translation unit, and that answer is a GROUP BY.

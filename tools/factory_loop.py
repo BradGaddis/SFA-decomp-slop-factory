@@ -238,6 +238,29 @@ def watermark() -> dict:
     return out
 
 
+def _prune_due(hours: float) -> bool:
+    """True when the raw-evidence tables have not been pruned for `hours`."""
+    try:
+        st = json.loads(STATE.read_text())
+        last = st.get("last_prune", 0)
+    except (OSError, ValueError):
+        last = 0
+    return time.time() - last >= hours * 3600
+
+
+def _prune_mark() -> None:
+    try:
+        st = {}
+        try:
+            st = json.loads(STATE.read_text())
+        except (OSError, ValueError):
+            st = {}
+        st["last_prune"] = time.time()
+        STATE.write_text(json.dumps(st, indent=1) + "\n")
+    except OSError:
+        pass
+
+
 def _lock() -> bool:
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     if LOCK.is_file():
@@ -424,6 +447,10 @@ def main(argv: list[str]) -> int:
                     help="report coverage, heartbeat, and whether the running pass is stale")
     ap.add_argument("--forever", action="store_true",
                     help="ignore the matched-bytes stopping condition")
+    ap.add_argument("--prune-hours", type=float, default=6.0,
+                    help="how often the supervisor bounds the raw-evidence tables")
+    ap.add_argument("--keep-days", type=float, default=1.0,
+                    help="age window passed to db_prune when it runs (permute tables)")
     a = ap.parse_args(argv)
 
     if a.audit:
@@ -488,6 +515,23 @@ def main(argv: list[str]) -> int:
                 return 0
             index += 1
             beat("starting", index, "", "pass starting")
+            # The raw per-trial tables (permute_word/pair, object_cache, w_cand_src,
+            # scratch_artifact) accumulate without bound while the factory sweeps - measured
+            # at ~13M word rows/day, which took project.db to 9.3 GB.  Bound them on a
+            # timer so the supervisor keeps its own database from outgrowing the disk and
+            # making `quick_check` time out.  The prune is chunked and yields the write
+            # lock between batches, so a pass and a prune can share the connection.
+            if _prune_due(a.prune_hours):
+                try:
+                    subprocess.run(
+                        [PY, str(ROOT / "tools" / "db_prune.py"), "--apply",
+                         "--keep-days", str(a.keep_days)],
+                        cwd=str(ROOT), check=False, timeout=3600,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                    _prune_mark()
+                except Exception as exc:  # noqa: BLE001 - a prune must not stop the sweep
+                    print(json.dumps({"prune_error": f"{type(exc).__name__}: {exc}"}),
+                          flush=True)
             row = one_pass(a, index)
             print(json.dumps(row, indent=1), flush=True)
             if a.once or (a.max_passes and index >= a.max_passes):

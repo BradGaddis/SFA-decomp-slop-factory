@@ -296,14 +296,30 @@ def audit(verify_installable: int = 0) -> dict:
         else:
             add("stale-invalidated", "ok", "no invalidated rows waiting")
 
+        # `cost_s=0` is legitimate for an error row (nothing was compiled) and for a
+        # cache hit (the compile was free).  The gap that matters is a stage that DID
+        # work - built an object - but recorded no time, so its yield-per-CPU is a lie.
+        # `post` had exactly this: 6,515 built rows at cost 0 because the fixer chain was
+        # never timed.  Warn when a stage has built rows and zero total cost, not only
+        # when the whole table is untimed.
         zero_cost, total_try = con.execute(
             "SELECT SUM(CASE WHEN COALESCE(cost_s,0)=0 THEN 1 ELSE 0 END), COUNT(*) "
             "FROM candidate_try").fetchone()
+        untimed = [dict(r) for r in con.execute(
+            "SELECT stage, COUNT(*) AS built_rows FROM candidate_try "
+            "WHERE built=1 AND COALESCE(cost_s,0)=0 GROUP BY stage "
+            "HAVING COUNT(*) > 0")] or []
         if total_try and zero_cost == total_try:
             add("stage-cost", "warn",
                 f"all {total_try} candidate_try rows carry cost_s=0, so stage yield has "
                 f"no cost and spend()'s EV is a guess",
                 "measure per-stage cost in cand_search._note (cost_s is passed as 0.0)")
+        elif untimed and any(r["built_rows"] >= 100 for r in untimed):
+            worst = ", ".join(f"{r['stage']}={r['built_rows']}" for r in
+                              sorted(untimed, key=lambda r: -r["built_rows"])[:3])
+            add("stage-cost", "warn",
+                f"{worst} built rows with no recorded cost; per-stage yield is understated",
+                "time the stage in cand_search (the post chain was never timed)")
         else:
             add("stage-cost", "ok", f"{total_try - (zero_cost or 0)}/{total_try} stage rows costed")
 
@@ -374,6 +390,22 @@ def audit(verify_installable: int = 0) -> dict:
         add("installable-pending", "info" if ready else "ok",
             f"{ready} installable row(s) not yet matched",
             "installable_ready, then land_manifest" if ready else "")
+
+        # The raw per-trial tables grow without a lid while the factory sweeps; the DB was
+        # measured at 9.3 GB and `quick_check` began timing out under load.  Report the size
+        # and, past the ceiling, the prune call that bounds it.
+        page_count = con.execute("PRAGMA page_count").fetchone()[0]
+        page_size = con.execute("PRAGMA page_size").fetchone()[0]
+        db_gb = page_count * page_size / 1e9
+        if db_gb >= 12.0:
+            add("db-size", "error", f"project.db is {db_gb:.1f} GB (ceiling 12)",
+                "python3 tools/db_prune.py --apply --keep-days 0.5, then stop the loop and "
+                "--offline --vacuum")
+        elif db_gb >= 8.0:
+            add("db-size", "warn", f"project.db is {db_gb:.1f} GB (warn at 8)",
+                "python3 tools/db_prune.py --apply")
+        else:
+            add("db-size", "ok", f"project.db is {db_gb:.1f} GB")
     finally:
         con.close()
 
@@ -867,6 +899,7 @@ def defect_list(open_only: bool = True, limit: int = 50) -> dict:
     con = connect()
     try:
         where = " WHERE status='open'" if open_only else ""
+        total = con.execute("SELECT COUNT(*) FROM tool_defect" + where).fetchone()[0]
         rows = [dict(r) for r in con.execute(
             "SELECT id, ts, tool, severity, detail, unit, wave, repro, status "
             "FROM tool_defect" + where + " ORDER BY ts DESC LIMIT ?",
@@ -876,7 +909,11 @@ def defect_list(open_only: bool = True, limit: int = 50) -> dict:
             by_tool[row["tool"]] = by_tool.get(row["tool"], 0) + 1
     finally:
         con.close()
-    return {"defects": rows, "count": len(rows), "by_tool": by_tool,
+    # `count` used to be len(rows), so a 67-open ledger reported "count: 50" (the page
+    # limit) and the operator believed there were fifty.  `total` is the truth; `count`
+    # stays as the number of rows actually returned.
+    return {"defects": rows, "count": len(rows), "total": total, "by_tool": by_tool,
+            "truncated": total > len(rows),
             "next": ("fix the tool with the most errors first; defect_fix closes a row"
                      if rows else "no open defects")}
 

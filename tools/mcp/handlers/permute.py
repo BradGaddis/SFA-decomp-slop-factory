@@ -1684,14 +1684,22 @@ def permute_promote(unit: str, base_src: str, winning_src: str,
         find, rep = h["find"], h["replace"]
         if not find or base.count(find) != 1:
             continue
-        # A declaration MOVE shows up as a pure delete. Registering it alone produces a
-        # non-compiling body (lane85 registered `edit:bba3b24db4 = {find:"    s32 i;\n",
-        # replace:""}` from a reorder). If the deleted text survives elsewhere in the winner
-        # it was moved, not deleted - skip it and say so.
-        if not rep.strip() and find.strip() and find.strip() in win:
-            skipped_moves.append({"find": find.strip()[:60],
-                                  "why": "text survives elsewhere in the winner: a move, not a "
-                                         "delete (use decl_order)"})
+        # A pure delete is never a transferable strategy.  Two different poison rows were
+        # registered before this guard:
+        #   * lane85: a declaration MOVE diffed into `edit:bba3b24db4 = {find:"    s32 i;\n",
+        #     replace:""}` - the text survives elsewhere in the winner (a move, not a delete).
+        #   * lane60: `edit:ed6682dea7` = DELETE two local declarations whose usages were
+        #     removed elsewhere in the winner, so applying the delete alone leaves the base
+        #     with dangling references and a non-compiling body.
+        # A find/replace pair with an empty replacement cannot carry its context, so it can
+        # only ever break the next unit it is applied to.  Skip every pure delete: report a
+        # move as a decl_order hint and a genuine delete as not transferable.
+        if not rep.strip() and find.strip():
+            why = ("text survives elsewhere in the winner: a move, not a delete "
+                   "(use decl_order)" if find.strip() in win
+                   else "pure delete: not a transferable strategy (its context cannot be "
+                        "carried in one find/replace pair)")
+            skipped_moves.append({"find": find.strip()[:60], "why": why})
             continue
         proposals.append({"name": "edit:" + _hash(find, rep)[:10], "kind": "edit",
                           "params": {"find": find, "replace": rep},

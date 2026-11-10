@@ -923,6 +923,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # 3. Packaging: the fixer chain is gated and refuses unless it reproduces retail.
     post = ""
     if best and not _is_exact(best) and time.time() < deadline:
+        # The fixer chain does real work (plan + run + re-measure) but every `post` row
+        # used to be written with cost_s=0.0, so post-stage yield had no cost and the
+        # ladder could not see how expensive a repair is.  Time the whole block and
+        # attribute it to the one post row, so `stage-cost` is honest.
+        post_t0 = time.time()
         try:
             from handlers.protofast import FIXERS, post_chain, post_plan  # noqa: PLC0415
             plan = post_plan(unit, src=best["src"], compiler=best.get("compiler"),
@@ -960,7 +965,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                                else "; ".join(
                                                    (packaged.get("not_installable") or
                                                     ["packaged object is not exact"])[:2])),
-                                   "cost_s": 0.0,
+                                   "cost_s": round(time.time() - post_t0, 2),
                                    "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
                 else:
                     ledger.append({"stage": "post", "strategy": "+".join(fixers),
@@ -971,7 +976,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                    "improved": False, "installable": False,
                                    "verdict": (chain.get("first_blocking_reason") or {}).get(
                                        "reason", "chain did not reach the install verdict")[:300],
-                                   "cost_s": 0.0,
+                                   "cost_s": round(time.time() - post_t0, 2),
                                    "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
         except Exception as exc:  # noqa: BLE001
             ledger.append({"stage": "post", "strategy": "error", "built": False,
