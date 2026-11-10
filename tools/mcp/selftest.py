@@ -414,6 +414,9 @@ def _suite(client: Client, loaded: dict) -> None:
         check(name, fn)
     check("a call ledger row carries the unit the call touched",
           lambda: _mcp_call_effect(client, unit))
+    if matched:
+        check("a measurement through the server carries the tool",
+              lambda: _mcp_measure_attributed(client, matched))
 
     check("db_query reads a keyword inside a literal",
           lambda: _db_query_literal(client))
@@ -471,6 +474,34 @@ def _suite(client: Client, loaded: dict) -> None:
 
     check("unknown method is a JSON-RPC error",
           lambda: _expect_rpc_error(client, "no/such/method"))
+
+
+def _mcp_measure_attributed(client: Client, matched: dict) -> None:
+    """A compile made THROUGH the server must land in body_measure under the tool's name.
+
+    Calling the handler in-process proves nothing here: capture.call runs the handler on
+    another thread, so this is the only check that sees the real dispatcher path.
+    """
+    reply = client.call("unit_score", {"unit": matched["unit"],
+                                       "source": matched["source"]})
+    if reply.get("isError"):
+        raise RuntimeError(_text(reply)[:300])
+    # body_measure keys on the QUALIFIED name even for main; the bare name is a lookup
+    # convenience elsewhere, and using it here made a working attribution look broken.
+    full = f"{matched['module']}:{matched['name']}"
+    deadline = time.time() + 20.0
+    while time.time() < deadline:
+        conn = db.connect()
+        try:
+            row = conn.execute(
+                "SELECT tool FROM body_measure WHERE unit=? AND tool='unit_score' "
+                "ORDER BY ts DESC LIMIT 1", (full,)).fetchone()
+        finally:
+            conn.close()
+        if row:
+            return
+        time.sleep(0.25)
+    raise RuntimeError("a measurement through the server was not attributed to unit_score")
 
 
 def _mcp_call_effect(client: Client, unit: str) -> None:

@@ -13,6 +13,7 @@ Two jobs, both about failing locally:
 """
 from __future__ import annotations
 
+import contextvars
 import io
 import shlex
 import sys
@@ -191,7 +192,12 @@ def call(fn, args: dict, timeout_s: float | None, abandon: bool = True) -> tuple
         return _invoke(fn, args)
     pool = ThreadPoolExecutor(max_workers=1)
     try:
-        future = pool.submit(_invoke, fn, args)
+        # contextvars do NOT cross a ThreadPoolExecutor boundary. Without this, a handler
+        # ran in a fresh context and every measurement it made was attributed to the
+        # default "mcp" instead of the tool the dispatcher tagged (found by asking the
+        # server, not by calling the handler in-process).
+        ctx = contextvars.copy_context()
+        future = pool.submit(ctx.run, _invoke, fn, args)
         try:
             return future.result(timeout=timeout_s)
         except SystemExit as exc:  # a CLI-shaped handler's error path, never a reason to die

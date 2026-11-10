@@ -291,6 +291,20 @@ def attribution_reaches_the_memo() -> None:
         raise RuntimeError(f"body_measure.tool is {row[0]!r}, want {tag!r}")
 
 
+def attribution_crosses_the_handler_thread() -> None:
+    """The dispatcher tags a call in its thread; capture.call runs the handler in another."""
+    import attrib  # noqa: PLC0415
+    import capture  # noqa: PLC0415
+
+    def probe():
+        return attrib.tool_name()
+
+    with attrib.tool("selftest_capture"):
+        got = capture.call(probe, {}, 30)[0]
+    if got != "selftest_capture":
+        raise RuntimeError(f"the tool tag was lost across capture.call: {got!r}")
+
+
 def effect_is_extracted_from_a_reply() -> None:
     import metrics  # noqa: PLC0415
     reply = {"result": {"structuredContent": {
@@ -504,6 +518,8 @@ def checks():
         ("piece: an identical edit is a no-op", identity_edit_is_a_no_op),
         ("piece: a bad edit is a clean refusal", a_bad_edit_is_a_clean_refusal),
         ("piece: a real edit reports its delta", a_real_edit_reports_its_delta),
+        ("efficacy: the tool tag crosses the handler thread",
+         attribution_crosses_the_handler_thread),
         ("efficacy: a measurement carries the tool that made it",
          attribution_reaches_the_memo),
         ("efficacy: a call ledger row carries the call's effect",
