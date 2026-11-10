@@ -199,9 +199,14 @@ def main(argv=None) -> int:
             return True
         return is_branch(c) and is_branch(r) and branch_key(c) == branch_key(r)
 
-    f0 = next(i for i in range(n) if not same_mod_disp(cw[i], rw[i]))
+    # The word to move is not necessarily the FIRST divergence: two words that differ only by
+    # register can be swapped, so the physical move is one of them and the register difference
+    # at the earlier slot disappears with it. Trying only f0 refused a body whose sole real
+    # residual was a hoisted `lfs` behind a `lis r4`/`lis r5` swap (lane155 #431). Try every
+    # divergent word (bounded - a size-equal diff is normally a handful).
+    cands = [i for i in range(n) if not same_mod_disp(cw[i], rw[i])][:24]
     found = None
-    for f in (f0,):
+    for f in cands:
         for t in range(n):
             if t == f:
                 continue
@@ -236,8 +241,8 @@ def main(argv=None) -> int:
         if found:
             break
     if not found:
-        print("w_word_move_fix: no single-word move of the first divergent word reproduces "
-              "retail's .text, .rela.text and .extab", file=sys.stderr)
+        print(f"w_word_move_fix: no single-word move of any of the {len(cands)} divergent "
+              f"word(s) reproduces retail's .text, .rela.text and .extab", file=sys.stderr)
         return 1
     f, t, order, index_of, new_ext = found
 
