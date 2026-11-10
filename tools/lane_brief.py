@@ -39,7 +39,7 @@ def _conf_for(module: str, name: str) -> tuple[str, list, str]:
 
 
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
-          lane: str | None = None) -> dict:
+          lane: str | None = None, since_ts: float | None = None) -> dict:
     import reuse  # noqa: PLC0415
 
     module, name = _split(unit)
@@ -125,6 +125,43 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             target = ROOT / target
         target.mkdir(parents=True, exist_ok=True)
         rows = cand_store.get(full, min_pct=0.0)
+        # The candidate factory sweeps these same units every pass, so a lane that pulled its
+        # starting body at t=0 can spend an hour re-deriving a body lifted 20 minutes in. Pair
+        # every body with its candidate row (wave, folded_exact, size_equal, ts) so the list is
+        # ranked by the progress tuple the factory ranks by, and `since_ts` can answer "what
+        # has the factory lifted SINCE my last pull".
+        meta_by_sha: dict[str, dict] = {}
+        try:
+            import sqlite3 as _sq  # noqa: PLC0415
+            con = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro",
+                              uri=True)
+            con.row_factory = _sq.Row
+            try:
+                for r in con.execute(
+                        "SELECT sha1, wave, folded_exact, seq_exact, size_equal, ts "
+                        "FROM candidate WHERE unit=? ORDER BY ts", (full,)):
+                    if r["sha1"]:
+                        meta_by_sha[r["sha1"]] = dict(r)
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - ranking is a convenience, never a blocker
+            meta_by_sha = {}
+        factory_new: list[dict] = []
+        for row in rows:
+            meta = meta_by_sha.get(row.get("sha1")) or {}
+            row["wave"] = meta.get("wave")
+            row["folded_exact"] = meta.get("folded_exact")
+            row["size_equal"] = meta.get("size_equal")
+            row["ts"] = meta.get("ts")
+            if since_ts is not None and (row.get("ts") or 0) >= since_ts:
+                entry = {"sha1": row.get("sha1"), "wave": row.get("wave"),
+                         "folded_exact": row.get("folded_exact"),
+                         "seq_exact": row.get("seq_exact"), "ts": row.get("ts")}
+                prior = next((e for e in factory_new if e["sha1"] == entry["sha1"]), None)
+                if prior is None:
+                    factory_new.append(entry)
+                else:  # the same body re-measured in a later wave: keep the newest row
+                    prior.update({k: v for k, v in entry.items() if v is not None})
         # `w_cand_src.pct` is POSITIONAL. A body at 64 % positional can be at 92 % folded,
         # and the brief then pointed a lane at the worse body (finish8). Order by the
         # sequence-aligned measure when body_measure has it for the same sha1.
@@ -145,14 +182,19 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             seq_by_sha = {}
         for row in rows:
             row["seq_exact"] = seq_by_sha.get(row.get("sha1"))
-        rows.sort(key=lambda r: ((r.get("seq_exact") if r.get("seq_exact") is not None
-                                  else -1), r.get("pct") or -1), reverse=True)
+        # Rank by the tuple the factory ranks by: a size-equal, folded-exact body beats a
+        # body with a prettier positional pct (lane103 had to discover this by hand).
+        rows.sort(key=lambda r: (r.get("size_equal") or 0,
+                                 r.get("folded_exact") if r.get("folded_exact") is not None
+                                 else -1,
+                                 r.get("seq_exact") if r.get("seq_exact") is not None else -1,
+                                 r.get("pct") or -1), reverse=True)
         if not any(r.get("seq_exact") is not None for r in rows):
             bodies_note_rank = ("no stored body has an aligned measurement, so this list is "
                                 "ranked by POSITIONAL pct (do not use it as a target)")
         else:
-            bodies_note_rank = ("ranked by stored seq_exact where available, then positional "
-                                "pct")
+            bodies_note_rank = ("ranked by (size_equal, folded_exact, seq_exact, positional "
+                                "pct) - the same tuple the candidate factory ranks by")
         for row in rows:
             if not reuse._defines_function(row.get("src") or "", own):
                 continue
@@ -163,6 +205,10 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             materialised.append({"src": str(path.relative_to(ROOT)),
                                  "sha1": row["sha1"], "pct": row.get("pct"),
                                  "seq_exact": row.get("seq_exact"),
+                                 "folded_exact": row.get("folded_exact"),
+                                 "size_equal": bool(row.get("size_equal")),
+                                 "factory_wave": row.get("wave"),
+                                 "factory_ts": row.get("ts"),
                                  "pct_kind": "positional (not seq_exact)",
                                  "pct_means": "stored positional score of THIS body, not a "
                                               "sequence-aligned measure",
@@ -312,6 +358,14 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "next_action": nxt,
         "next_steps": steps[:5],
         "bodies": materialised,
+        **({"factory_lifted_since": factory_new,
+            "factory_lifted_since_note": (
+                f"{len(factory_new)} body/bodies were lifted by the factory at or after "
+                f"ts={since_ts}; take the best of these before writing new source")}
+           if since_ts is not None else {}),
+        "factory_pull_note": ("the candidate factory sweeps this unit too: before each new "
+                              "body edit, re-pull with lane_brief(unit, since_ts=<last pull>) "
+                              "and start from the best newly lifted body"),
         "bodies_rank": bodies_note_rank,
         "bodies_note": ("each body's `pct` is its stored score under the recipe in that row; "
                         "`best_measured` is the best body_measure row and can be a different "
@@ -338,8 +392,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("unit")
     ap.add_argument("--out-dir")
     ap.add_argument("--bodies", type=int, default=2)
+    ap.add_argument("--since-ts", type=float, default=None,
+                    help="only report factory bodies lifted at/after this epoch time")
     a = ap.parse_args(argv)
-    print(json.dumps(brief(a.unit, a.out_dir, a.bodies), indent=1, default=str))
+    print(json.dumps(brief(a.unit, a.out_dir, a.bodies, since_ts=a.since_ts),
+                     indent=1, default=str))
     return 0
 
 

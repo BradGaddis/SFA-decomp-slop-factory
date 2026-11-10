@@ -356,13 +356,56 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
                         offset=f.get("offset"), recipe=f.get("recipe"),
                         wave=wave or lane, author=lane)
         recorded += 1
+    # Did the factory lift a better body for a held unit AFTER the lane claimed it? A lane
+    # pulls its starting body once, and the factory keeps sweeping the same units; without
+    # this number nobody can tell whether the re-pull rule is being followed or whether it
+    # would even have helped. Measured, not asserted.
+    factory_since_claim = _factory_since_claim(lane, held)
     released = PF.lane_release(lane=lane) if release else {"released": 0}
     after = PF.lane_status(lane)
     return {"ok": True, "lane": lane, "findings_recorded": recorded,
             "released": released.get("released", 0),
             "still_held": [u.get("unit") for u in after.get("units", [])],
             "manifest": _manifest_info(lane),
+            "factory_since_claim": factory_since_claim,
+            **({"factory_since_claim_note": (
+                f"{len(factory_since_claim)} held unit(s) had a BETTER body lifted by the "
+                f"factory after this lane claimed them - check the lane used the newest body "
+                f"(lane_brief since_ts) before releasing")} if factory_since_claim else {}),
             "pending_notices": _pending_notices(lane)}
+
+
+def _factory_since_claim(lane: str, held: list[str]) -> list[dict]:
+    """Per held unit: factory's best folded_exact before vs after the lane's claim."""
+    if not held:
+        return []
+    con = sqlite3.connect(DB, timeout=60)
+    con.execute("PRAGMA busy_timeout=60000")
+    try:
+        out = []
+        for unit in held:
+            row = con.execute("SELECT MIN(ts) FROM lane_claim WHERE lane=? AND unit=?",
+                              (lane, unit)).fetchone()
+            claimed = row[0] if row and row[0] else None
+            if not claimed:
+                continue
+            before = con.execute("SELECT MAX(folded_exact) FROM candidate "
+                                 "WHERE unit=? AND ts < ?", (unit, claimed)).fetchone()[0]
+            after_row = con.execute("SELECT MAX(folded_exact), COUNT(*) FROM candidate "
+                                    "WHERE unit=? AND ts >= ?", (unit, claimed)).fetchone()
+            after = after_row[0] if after_row else None
+            if after is None:
+                continue
+            if (before is None and after is not None) or (
+                    before is not None and after is not None and after > before + 0.01):
+                out.append({"unit": unit, "best_before_claim": before,
+                            "best_after_claim": after,
+                            "candidate_rows_after": after_row[1]})
+        return out
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
 
 
 def _manifest_info(lane: str) -> dict:
