@@ -6602,6 +6602,9 @@
   "on"
  ],
  "auto_fn_800D7904_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28109,6 +28112,13 @@
  ],
  "main:auto_fn_8005EA20_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800D7904_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ]
