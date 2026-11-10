@@ -189,6 +189,29 @@ def main(argv: list[str]) -> int:
         op = a >> 26
         if op == (b >> 26) and op in BRANCH_OPS and (a & ~disp_mask(op)) == (b & ~disp_mask(op)):
             edited[i] = b
+    # PROOF before writing: with the inserted words removed, the edited stream must be retail
+    # modulo branch displacements. Without this, a mis-chosen insertion point (the next
+    # ALIGNED word can sit after an early-return `blr`) produced a text-wrong object and
+    # reported success - lane119 had to discard a "fixed" unit by hand (#283).
+    inserted_positions = set()
+    shift = 0
+    for p, _j in sorted(zip(pts, insert_idx)):
+        inserted_positions.add(p + shift)
+        shift += 1
+    def _same(a: int, b: int) -> bool:
+        if a == b:
+            return True
+        op = b >> 26
+        return op in BRANCH_OPS and (a >> 26) == op and \
+            (a & ~disp_mask(op)) == (b & ~disp_mask(op))
+    got = [w for i, w in enumerate(edited) if i not in inserted_positions]
+    if len(got) != len(rw) or any(not _same(a, b) for a, b in zip(got, rw)):
+        bad = next((i for i, (a, b) in enumerate(zip(got, rw)) if not _same(a, b)), None)
+        print(f"{TOOL}: refusing - after inserting at the chosen point(s) the stream does not "
+              f"reproduce retail word for word"
+              + (f" (first mismatch at word {bad})" if bad is not None else ""),
+              file=sys.stderr)
+        return 1
     obj = bytes(bytearray(splice(cand_path, ct, cand.sections.index(ct), edited)))
     raw = bytearray(obj)
     shift_word_offsets(raw, pts)
