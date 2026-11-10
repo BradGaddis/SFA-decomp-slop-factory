@@ -502,6 +502,12 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     fl = _flag_tokens(flags)
     out = _lab("body_report").report(unit, src, compiler, fl, post)
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
+    # Return the artefact. Without it a lane has to guess which `build/scratch/*/<unit>.o` is
+    # its own and can disassemble another job's object (lane127 #311).
+    if obj_p:
+        out["obj"] = str(obj_p)
+    if ret_p:
+        out["retail_obj"] = str(ret_p)
     if obj_p and ret_p:
         try:
             body_text = paths.input_path(src).read_text(errors="replace")

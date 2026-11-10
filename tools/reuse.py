@@ -417,12 +417,17 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
                     "LIMIT ?", (base["shape_hash"], key, limit)):
                 shape_peers.append(dict(r))
         transplant = _transplant_options(con, key)
-        newest = con.execute("SELECT seq_exact, ts FROM body_measure WHERE unit=? "
-                             "ORDER BY ts DESC LIMIT 1", (key,)).fetchone()
+        # Compare like with like: the indexed best may be a POST-APPLIED measurement while a
+        # lane's newest row is the same body measured WITHOUT its chain. Comparing those two
+        # numbers called every closed unit stale ("the indexed body no longer reproduces that
+        # score", lane127 #309). Only a row with the same post chain can contradict the index.
+        newest = con.execute("SELECT seq_exact, ts, post, flags, compiler FROM body_measure "
+                             "WHERE unit=? ORDER BY ts DESC LIMIT 1", (key,)).fetchone()
         stale = False
         stale_reason = ""
         if (newest and base.get("best_ts")
                 and newest["ts"] > base["best_ts"] + 60
+                and (newest["post"] or "") == (base.get("post") or "")
                 and (newest["seq_exact"] if newest["seq_exact"] is not None else -1)
                 < (base.get("seq_exact") if base.get("seq_exact") is not None else -1) - 10):
             stale = True

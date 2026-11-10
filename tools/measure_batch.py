@@ -20,9 +20,49 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 
 
+def stored_post(unit: str) -> str:
+    """The unit's registered post command, or "" when it has none."""
+    import json  # noqa: PLC0415
+    try:
+        conf = json.loads((ROOT / "config" / "GF7E01" / "unit_post.json").read_text())
+    except Exception:  # noqa: BLE001
+        return ""
+    module, _, name = unit.partition(":")
+    if not name:
+        module, name = "main", unit
+    found = conf.get(f"{module}:{name}") or conf.get(name) or ""
+    if found:
+        return found
+    # A lane's closed body often carries its own chain (a manifest post such as
+    # `addr_form_pre`) that is NOT in unit_post.json; the candidate row is where that chain
+    # is stored. Without this fallback the "registered" post is empty and a closed unit reads
+    # as not installable.
+    try:
+        import sqlite3  # noqa: PLC0415
+        con = sqlite3.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro",
+                              uri=True)
+        try:
+            row = con.execute("SELECT post FROM candidate WHERE unit=? AND post<>'' "
+                              "ORDER BY ts DESC LIMIT 1", (f"{module}:{name}",)).fetchone()
+        finally:
+            con.close()
+        return (row[0] if row else "") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
-            flagsets: list[list[str]] | None = None, post: str = "") -> dict:
-    """Compile every (source, compiler, flags) cell and report the install verdict per cell."""
+            flagsets: list[list[str]] | None = None, post: str | None = None) -> dict:
+    """Compile every (source, compiler, flags) cell and report the install verdict per cell.
+
+    `post` defaults to the unit's REGISTERED chain (None) because that is what an install
+    runs; `post=""` measures the raw body on purpose. Measuring a closed unit without its
+    chain labelled it "not installable" with a section verdict the build never produces
+    (lane127 #312).
+    """
+    post_source = "registered" if post is None else ("explicit" if post else "none")
+    if post is None:
+        post = stored_post(unit)
     import body_report as BR  # noqa: PLC0415
     import handlers.lanes as L  # noqa: PLC0415
     import unit_sections as US  # noqa: PLC0415
@@ -86,6 +126,7 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
             "installable": [r for r in made if r.get("installable")],
             "ranked": made, "failures": [r for r in rows if not r.get("built")],
             "cache_hits": sum(1 for r in rows if r.get("cached")),
+            "post_source": post_source, "post_used": post,
             "grading": "install predicate first, then size equal, then seq_exact"}
 
 
@@ -98,7 +139,8 @@ def main(argv: list[str]) -> int:
     # option; the documented `--flags "-O4,p"` invocation failed with "expected one
     # argument".
     ap.add_argument("--flags", nargs=argparse.REMAINDER)
-    ap.add_argument("--post", default="")
+    ap.add_argument("--post", default=None,
+                    help="post chain; default = the unit's registered chain, '' = raw body")
     a = ap.parse_args(argv)
     # `--flags` is REMAINDER (a value starts with a dash), so everything written AFTER it -
     # including `--post` and a second `--flags` - was swallowed and handed to mwcc (#247):
@@ -132,6 +174,7 @@ def main(argv: list[str]) -> int:
     out = measure(a.unit, a.src,
                   [c for c in (a.compilers or "").split(",") if c] or None,
                   sets or None, post)
+    out.setdefault("post_source", "explicit" if post else "none")
     print(json.dumps(out, indent=1, default=str))
     return 0 if out["installable"] else 1
 
