@@ -88,7 +88,7 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
                                 size=None, seq_exact=None, folded_exact=None,
                                 multiset_equal=False, reloc_equal=False,
                                 installable=False, not_installable=["compile failed"],
-                                classes={})
+                                classes={}, classes_retail_only={})
                     rows.append(cell)
                     continue
                 cell["cached"] = bool(out.get("cached"))
@@ -100,7 +100,7 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
                                 size=None, seq_exact=None, folded_exact=None,
                                 multiset_equal=False, reloc_equal=False,
                                 installable=False, not_installable=["compile failed"],
-                                classes={})
+                                classes={}, classes_retail_only={})
                     rows.append(cell)
                     continue
                 m = BR.metrics(P(out["obj"]), P(out["retail"]))
@@ -110,7 +110,12 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
                             multiset_equal=m["multiset_equal"],
                             reloc_equal=(out.get("score") or {}).get("reloc_equal"),
                             installable=bool(ok), not_installable=why[:3],
+                            # `classes` is the CANDIDATE-ONLY opcode delta; without the other
+                            # side `{mr: 3}` on a +3-word body is ambiguous (defect #328).
                             classes=m.get("opcode_bag") or {},
+                            classes_retail_only=m.get("opcode_bag_retail_only") or {},
+                            classes_means=("classes = candidate-only opcode counts; "
+                                           "classes_retail_only = retail-only"),
                             effective_compiler=out.get("compiler"),
                             effective_flags=out.get("flags"))
                 rows.append(cell)
