@@ -420,6 +420,10 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
                                "tu_ready": "INTEGER NOT NULL DEFAULT 0",
                                "stale": "INTEGER NOT NULL DEFAULT 0"},
         "candidate_wave": {"new_installable": "INTEGER NOT NULL DEFAULT 0"},
+        # Which pool a tool runs on. Declared in the manifest, recorded here so the
+        # inventory explains why a call queued (a db-lane tool must never wait on a
+        # compile) instead of leaving it to be inferred from a side effect.
+        "mcp_tool": {"lane": "TEXT"},
     }
     for table, cols in added.items():
         present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
@@ -653,6 +657,10 @@ def status(conn: sqlite3.Connection) -> None:
 
 def mcp_sync(conn: sqlite3.Connection) -> None:
     """Manifest -> database. The manifest is versioned; this table is the index."""
+    # A column added to the manifest after the table was built (today: `lane`) must exist
+    # before this function writes it, or the sync dies with "no such column" on the file
+    # it is supposed to keep in step.
+    ensure_schema(conn)
     if not MCP_MANIFEST.is_file():
         sys.exit(f"missing {MCP_MANIFEST}")
     data = json.loads(MCP_MANIFEST.read_text())
@@ -664,10 +672,10 @@ def mcp_sync(conn: sqlite3.Connection) -> None:
     # comparison let a schema-only edit through as "unchanged", so `mcp-sync` reported success
     # while `selftest` failed with "database agrees with the manifest" - a false green in the
     # one command whose job is to make the two agree.
-    same_tools = {(r[0], r[1], r[2], r[3], r[4], r[5]) for r in conn.execute(
-        "SELECT name, impl, side_effect, job, schema, description FROM mcp_tool")} == {
+    same_tools = {(r[0], r[1], r[2], r[3], r[4], r[5], r[6]) for r in conn.execute(
+        "SELECT name, impl, side_effect, job, schema, description, lane FROM mcp_tool")} == {
         (t["name"], t["impl"], t["side_effect"], 1 if t.get("job") else 0,
-         json.dumps(t["inputSchema"], sort_keys=True), t["description"])
+         json.dumps(t["inputSchema"], sort_keys=True), t["description"], t.get("lane"))
         for t in data.get("tools", [])}
     same_res = {(r[0], r[1], r[2]) for r in conn.execute(
         "SELECT uri, name, impl FROM mcp_resource")} == {
@@ -680,11 +688,12 @@ def mcp_sync(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM mcp_resource")
     for tool in data.get("tools", []):
         conn.execute(
-            "INSERT INTO mcp_tool(name,impl,side_effect,job,timeout_s,description,schema,ts) "
-            "VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT INTO mcp_tool(name,impl,side_effect,job,timeout_s,description,schema,lane,ts) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
             (tool["name"], tool["impl"], tool["side_effect"],
              1 if tool.get("job") else 0, tool.get("timeout_s"),
-             tool["description"], json.dumps(tool["inputSchema"], sort_keys=True), now),
+             tool["description"], json.dumps(tool["inputSchema"], sort_keys=True),
+             tool.get("lane"), now),
         )
     for res in data.get("resources", []):
         conn.execute(
@@ -722,6 +731,9 @@ def mcp_check(conn: sqlite3.Connection) -> int:
                                 f"manifest {manifest[name]['impl']!r}")
             if json.loads(rows[name]["schema"]) != manifest[name]["inputSchema"]:
                 problems.append(f"{name}: schema drift")
+            if (rows[name].get("lane") or None) != (manifest[name].get("lane") or None):
+                problems.append(f"{name}: lane drift: db {rows[name].get('lane')!r} "
+                                f"manifest {manifest[name].get('lane')!r}")
     resources = {r["uri"]: dict(r) for r in conn.execute("SELECT * FROM mcp_resource")}
     if loaded is not None:
         manifest_res = {r["uri"]: r for r in loaded["resources"]}

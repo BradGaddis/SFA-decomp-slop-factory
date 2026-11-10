@@ -13,6 +13,7 @@ import importlib
 import json
 import sys
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -40,23 +41,26 @@ _LOAD_LOCK = threading.Lock()
 class _CallGuard:
     """Reader/writer gate between handler calls and a hot reload.
 
-    `load()` re-executes a module body when a watched file changed. A thread that is
-    inside a function from that module reads the module's globals as it goes, so the
-    reload must not overlap it. Calls hold the read side (concurrent with each other);
-    the reload holds the write side. A waiting writer blocks new readers so a reload
-    cannot be starved by a busy server.
+    A reload re-executes a module body, so it must not overlap a call that is using
+    that module. Calls take the read side; the reload takes the write side.
+
+    The asymmetry is deliberate: a CALLER NEVER WAITS FOR A RELOAD. The old gate gave
+    the writer priority, so one call that decided to reload blocked every other call
+    until the writer was satisfied - and if the thread that wanted to reload was itself
+    holding the read side (a handler looking a tool up while it ran), nobody was left to
+    release it and the whole server wedged until a restart. Reloading is background work:
+    only the reloader thread waits here, and it gives up and retries on its next tick.
     """
 
     def __init__(self) -> None:
         self._cond = threading.Condition()
         self._readers = 0
         self._writer = False
-        self._waiting = 0
 
     @contextmanager
     def reading(self):
         with self._cond:
-            while self._writer or self._waiting:
+            while self._writer:
                 self._cond.wait()
             self._readers += 1
         try:
@@ -68,14 +72,22 @@ class _CallGuard:
                     self._cond.notify_all()
 
     @contextmanager
-    def writing(self):
+    def writing(self, timeout: float | None = None):
+        """Exclusive side. `timeout` bounds the drain wait so a busy server can defer it.
+
+        Raises TimeoutError rather than blocking forever: the caller is a background
+        reloader with another tick coming, not a request that must be answered.
+        """
+        deadline = None if timeout is None else time.monotonic() + timeout
         with self._cond:
-            self._waiting += 1
-            try:
-                while self._writer or self._readers:
+            while self._readers:
+                if deadline is None:
                     self._cond.wait()
-            finally:
-                self._waiting -= 1
+                else:
+                    left = deadline - time.monotonic()
+                    if left <= 0:
+                        raise TimeoutError("reload deferred: calls still in flight")
+                    self._cond.wait(left)
             self._writer = True
         try:
             yield
@@ -93,6 +105,14 @@ def in_call():
     return DEFER.reading()
 
 
+# The server's own modules define the running process: reloading `registry` would
+# re-execute this file and hand the server a second gate and an empty snapshot while
+# calls hold the first one. They are excluded from watching, so an edit to them needs a
+# restart the same way server.py always did; handler and tool modules reload in place.
+_SELF_MODULES = {"__init__", "call", "capture", "jobmain", "jobs", "metrics", "paths",
+                 "protocol", "registry", "server"}
+
+
 def _watched_files() -> list[Path]:
     """Every source file whose edit must take effect without restarting the server.
 
@@ -101,7 +121,7 @@ def _watched_files() -> list[Path]:
     The old workaround re-exec'd the whole server, which killed the in-flight request and
     looked like a crash to the client. Reload the changed modules in place instead.
     """
-    out = [p for p in HERE.glob("*.py") if p.is_file()]
+    out = [p for p in HERE.glob("*.py") if p.is_file() and p.stem not in _SELF_MODULES]
     out += [p for p in (HERE / "handlers").glob("*.py") if p.is_file()]
     tools_dir = HERE.parent
     out += [p for p in tools_dir.glob("*.py") if p.is_file()]
@@ -186,6 +206,8 @@ def _check_tool(tool: dict, seen: set[str], problems: list[str]) -> None:
         problems.append(f"{name}: required keys absent from properties: {', '.join(missing)}")
     if tool.get("side_effect") not in SIDE_EFFECTS:
         problems.append(f"{name}: side_effect must be one of {', '.join(SIDE_EFFECTS)}")
+    if tool.get("lane") not in (None, "db"):
+        problems.append(f"{name}: lane must be 'db' (database-only work) or absent")
     if tool.get("job") and "wait" not in props:
         problems.append(f"{name}: job tools must declare a 'wait' boolean argument")
     if not tool.get("job") and tool.get("timeout_s") is None:
@@ -193,24 +215,84 @@ def _check_tool(tool: dict, seen: set[str], problems: list[str]) -> None:
 
 
 def load() -> dict:
-    """Parse, validate and import the manifest. Raises RegistryError with every issue.
+    """Return the tool snapshot, building it on first use.
 
-    A long-lived server must not serve a stale tool list: a wave that adds a tool should be able
-    to use it without restarting the process, and a tool that was removed must stop being
-    callable. The manifest's mtime (plus its size) is the cheap check; handlers are re-imported
-    only when it changes.
-
-    Thread-safe: the unchanged fast path returns without a lock, and the rebuild holds the
-    write side of DEFER so a module is never re-executed under a call that is using it.
+    This is the startup entry point and it no longer watches anything: a request must
+    never stat 956 files, take a lock, or wait for a reload. Staleness is the reloader
+    thread's job (`refresh`), which rebuilds off the dispatch path and publishes the new
+    snapshot atomically. `load()` after startup is a plain read of `_LOADED`.
     """
     global _LOADED
-    if _LOADED is not None and _stamp_now() == _STAMP:
+    if _LOADED is not None:
         return _LOADED
     with _LOAD_LOCK:
-        if _LOADED is not None and _stamp_now() == _STAMP:
-            return _LOADED
-        with DEFER.writing():
-            return _rebuild()
+        if _LOADED is None:
+            with DEFER.writing():
+                _rebuild()
+        return _LOADED
+
+
+def snapshot() -> dict:
+    """The published tool list. Pure read: no filesystem, no lock, no gate."""
+    loaded = _LOADED
+    if loaded is None:
+        return load()
+    return loaded
+
+
+def refresh(timeout: float | None = None) -> bool:
+    """Rebuild if a watched file changed. Called by the reloader thread, never by a call.
+
+    Returns True when a rebuild happened, False when nothing changed or the rebuild was
+    deferred because calls were still in flight. A broken edit keeps the previous tool
+    list and reports itself once; it never takes the server down or blocks a caller.
+    """
+    global _LOADED
+    if _LOADED is None:
+        load()
+        return True
+    if _stamp_now() == _STAMP:
+        return False
+    if not _LOAD_LOCK.acquire(blocking=False):
+        return False
+    try:
+        if _stamp_now() == _STAMP:
+            return False
+        with DEFER.writing(timeout=timeout):
+            _rebuild()
+        return True
+    except TimeoutError:
+        # Calls were still in flight. Deferring is the correct answer: a caller never
+        # waits for a reload, and the next tick will see the same changed files.
+        return False
+    except RegistryError as exc:
+        print(f"sfa: reload refused, keeping the previous tool list: {exc}", file=sys.stderr)
+        return False
+    finally:
+        _LOAD_LOCK.release()
+
+
+_STOP = threading.Event()
+
+
+def start_reloader(interval: float = 2.0, gate_timeout: float = 5.0) -> threading.Thread:
+    """Watch the tool sources from a background thread.
+
+    Edits still take effect without restarting the server (the reason the old code
+    watched on the request path), but no call ever waits for the check.
+    """
+    def loop() -> None:
+        while not _STOP.wait(interval):
+            try:
+                refresh(timeout=gate_timeout)
+            except TimeoutError:
+                continue  # calls still in flight; try again next tick
+            except Exception as exc:  # noqa: BLE001 - the reloader must never die
+                print(f"sfa: reload failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+
+    thread = threading.Thread(target=loop, name="mcp-reloader", daemon=True)
+    thread.start()
+    return thread
 
 
 def _stamp_now() -> tuple | None:
@@ -274,22 +356,22 @@ def _rebuild() -> dict:
 
 
 def tools() -> list[dict]:
-    return load()["tools"]
+    return snapshot()["tools"]
 
 
 def tool(name: str) -> dict:
-    for entry in tools():
+    for entry in snapshot()["tools"]:
         if entry["name"] == name:
             return entry
-    known = ", ".join(t["name"] for t in tools())
+    known = ", ".join(t["name"] for t in snapshot()["tools"])
     raise KeyError(f"unknown tool {name!r}; available: {known}")
 
 
 def resource(uri: str) -> dict:
-    for entry in load()["resources"]:
+    for entry in snapshot()["resources"]:
         if entry["uri"] == uri:
             return entry
-    known = ", ".join(r["uri"] for r in load()["resources"]) or "(none)"
+    known = ", ".join(r["uri"] for r in snapshot()["resources"]) or "(none)"
     raise KeyError(f"unknown resource {uri!r}; available: {known}")
 
 

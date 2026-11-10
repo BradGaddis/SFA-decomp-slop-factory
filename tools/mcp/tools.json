@@ -82,6 +82,7 @@
    "name": "scoreboard",
    "impl": "handlers.project:scoreboard",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 30,
    "description": "Project scoreboard: matched words/bytes from the unit ledger, the dtk report measures, and the latest progress samples. It does NOT compute a percent-per-minute rate (that reporting was removed); the response says so. It records a progress sample, so it is a mutate, not a read.",
    "inputSchema": {
@@ -651,6 +652,7 @@
    "name": "finding_add",
    "impl": "handlers.database:finding_add",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "Record a measured claim so later waves inherit it. Required args write the free-text playbook row (knowledge_playbook + fuzzy search read it). Supplying unit/klass/offset ALSO writes a structured row to finding_unit, which the per-bad-word diff diagnostics look up exactly - the next wave sees the claim attached to the same unit and word class. For a whole wave's report use wave_findings (one call, many rows).",
    "inputSchema": {
@@ -1130,6 +1132,7 @@
    "name": "wave_submit",
    "impl": "handlers.lanes:wave_submit",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "Queue a manifest for the operator's drain instead of writing JSON into a scratch directory: each entry needs unit and src; compiler, flags and post are optional. Records provenance per wave.",
    "inputSchema": {
@@ -1690,6 +1693,7 @@
    "name": "wave_findings",
    "impl": "handlers.database:wave_findings",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "FINAL-REPORT TOOL: dump a wave's findings into the database in one call. Each row {unit:'m4:fn_X', klass:<residual vocabulary or process class>, offset?:int, claim, evidence, confidence?:low|medium|high, recipe?, source?, topic?}. Rows land in finding_unit (exact per-unit/per-offset recall: the next wave's residual_class/unit_diff/try_body/region_diff show them as guess[wave_finding] on the matching bad word) AND in finding (so knowledge_playbook sees them). Write a row for EVERY unit you touched - especially the ones you did NOT close: the blocker is what saves the next agent the wall. klass vocabulary: register-home, color-conflict, extra-word, missing-word, displacement, semantic, prologue, recipe, extern-c, extab, missing-definer, cascade, wall, general.",
    "inputSchema": {
@@ -2064,6 +2068,7 @@
    "name": "permute_add_strategy",
    "impl": "handlers.permute:permute_add_strategy",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 30,
    "description": "Contribute a search strategy as a DATABASE ROW - no code edit, no server restart. kind: decl_order | decl_insert {decl,pos} | array_size {delta} | edit {find,replace} | spellings {only?} | vtable_order {class?} | member_order {class?} | ctor_init | class_name {old,new}. scope ties it to where it was learned (module like 'm4', or '' global) and evidence names the unit/word; permute_plan ranks strategies by cross-unit yield and returns must_try for a unit. New kinds: spelling {pattern,replacement,flags?} (a reusable regex+template rewrite offered by spell_variants to every later body, global scope by default; the pattern must use NAMED groups) and transform {name} - semantic transforms (const_param, u32_counter, chained_assign, branch_polarity, volatile_index) that transfer across units; they are seeded automatically and also auto-classified from passing trials.",
    "inputSchema": {
@@ -2247,6 +2252,7 @@
    "name": "permute_promote",
    "impl": "handlers.permute:permute_promote",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 120,
    "description": "Distil a passing experiment into reusable strategies: diff base vs winning source and emit the minimal LINE edits as strategy proposals; register=true inserts them into the pool with scope (module) and evidence (unit). The compounding step - a win becomes a row the next unit tries first. permute_promote {unit, base_src, winning_src, register?}",
    "inputSchema": {
@@ -2649,6 +2655,7 @@
    "name": "lane_claim",
    "impl": "handlers.protofast:lane_claim",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "Claim units as a renewable LEASE (default 90 min). Same token + nobody stole it -> renewal at the SAME fence, including after expiry (a slow lane loses nothing). Another lane's LIVE lease -> denied unless force/steal; steal increments the fence and queues a notice to the previous holder. Expired leases are free to take but never silently stolen. Pass lane to probe_body/body_report/word_repair_propose to beat for free.",
    "inputSchema": {
@@ -2697,6 +2704,7 @@
    "name": "lane_release",
    "impl": "handlers.protofast:lane_release",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "Release claims by unit list or by lane (records a released event). The drain also releases every unit it installs.",
    "inputSchema": {
@@ -2807,6 +2815,7 @@
    "name": "spelling_add",
    "impl": "handlers.permute:spelling_add",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 30,
    "description": "Register a REUSABLE spelling (a regex with named groups + a replacement template) so every later body gets it from spell_variants, with no code edit. Global by default; 'sample' body text measures the hit count at registration so a lever that matches nothing is rejected immediately. The replacement replaces the WHOLE match (include any trailing ';' yourself). Shown with its measured payoff by spelling_list; demoted to scope='dormant' when broke outnumbers fixed.",
    "inputSchema": {
@@ -3130,6 +3139,7 @@
    "name": "recipe_register",
    "impl": "handlers.protofast:recipe_register",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "Record a winning recipe so the next lane does not rediscover it: writes config/GF7E01/unit_mw/unit_flags/unit_post with the same pragma re-gluing the build uses, and records the measured hint. commit=false is staged only (the next drain reverts it); commit=true commits, which the drain must not revert.",
    "inputSchema": {
@@ -3276,6 +3286,7 @@
    "name": "lane_notify",
    "impl": "handlers.protofast:lane_notify",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 60,
    "description": "Queue a message for a RUNNING lane. There is no push channel, so it rides on the lane's next tool response that carries lane= (probe_body/body_report/diff_report/post_chain/lane_beat/lane_claim) as `notices`. Use it to hand a lane a measured result, new tooling, or a duplicate-work warning without waiting for it to finish. Returns the units that lane currently holds and how many notices are pending.",
    "inputSchema": {
@@ -3340,6 +3351,7 @@
    "name": "lane_finish",
    "impl": "handlers.kit:lane_finish",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 120,
    "description": "FINISH A LANE PROPERLY: write the wave's findings (structured finding_unit rows with unit/klass/offset/recipe) and release the lane's claims, in one call. Refuses by default when the lane still holds units and wrote no findings - a parked unit without a blocker is what made four units get re-diagnosed by three or four lanes. It does NOT install: promotion is the orchestrator's job.",
    "inputSchema": {
@@ -4565,6 +4577,7 @@
    "name": "factory_invalidate",
    "impl": "handlers.factory:factory_invalidate",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 120,
    "description": "Mark candidate rows stale so the next pass re-searches them FIRST while still walking ascending size. Use it when knowledge changes (a finding, a new fixer, a mined rule, an edited recipe). topic='matched' instead prunes frontier rows for units that are already matched. Dry-run when the selection is broad.",
    "inputSchema": {
@@ -4760,6 +4773,7 @@
    "name": "rule_revalidate",
    "impl": "handlers.factory:rule_revalidate",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 120,
    "description": "Retire registered edit/spelling/transform rules whose recorded evidence is net negative (broke >= ratio x fixed over >= min_tries). Retirement is reversible: the scope becomes __retired__, which the library reader already skips. apply=false only reports.",
    "inputSchema": {
@@ -4785,6 +4799,7 @@
    "name": "defect_add",
    "impl": "handlers.factory:defect_add",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 30,
    "description": "Record a broken tool in its own ledger, separate from matching knowledge, so the orchestrator can fix defects in a batch. Include the failing unit and a one-line reproduction.",
    "inputSchema": {
@@ -4844,6 +4859,7 @@
    "name": "defect_fix",
    "impl": "handlers.factory:defect_fix",
    "side_effect": "mutate",
+   "lane": "db",
    "timeout_s": 30,
    "description": "Close one defect after the tool is fixed.",
    "inputSchema": {

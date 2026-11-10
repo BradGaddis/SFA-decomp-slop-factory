@@ -177,8 +177,16 @@ def _invoke(fn, args: dict) -> tuple[object, str]:
     return data, buf.getvalue()
 
 
-def call(fn, args: dict, timeout_s: float | None) -> tuple[object, str]:
-    """Run a handler with stdout captured; enforce a wall-clock ceiling."""
+def call(fn, args: dict, timeout_s: float | None, abandon: bool = True) -> tuple[object, str]:
+    """Run a handler with stdout captured; enforce a wall-clock ceiling.
+
+    `abandon=False` is for the compute lane only. A Python thread cannot be killed, so
+    timing out an in-process handler does not stop it: `shutdown(wait=False)` freed the
+    worker while the compile kept writing build/, and the next call on the single
+    compute worker started a second compile over the same tree. Measured twice on
+    2026-11-09 with `body_sweep` at exactly its 900s ceiling. When abandonment is
+    disabled the call waits the overrun out and reports it, so the lane stays exclusive.
+    """
     if timeout_s is None:
         return _invoke(fn, args)
     pool = ThreadPoolExecutor(max_workers=1)
@@ -189,6 +197,11 @@ def call(fn, args: dict, timeout_s: float | None) -> tuple[object, str]:
         except SystemExit as exc:  # a CLI-shaped handler's error path, never a reason to die
             raise RuntimeError(f"handler aborted: {exc}") from None
         except FutureTimeout as exc:
+            if not abandon:
+                data, captured = future.result()
+                note = (f"[capture] handler exceeded its {timeout_s:.0f}s ceiling; "
+                        f"the compute lane stayed busy until it finished")
+                return data, (captured + "\n" + note if captured else note)
             raise CaptureTimeout(
                 f"handler exceeded {timeout_s:.0f}s; long work belongs in a job tool"
             ) from exc

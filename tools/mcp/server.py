@@ -50,6 +50,10 @@ import protocol  # noqa: E402
 import registry  # noqa: E402
 
 WORKERS = max(1, int(os.environ.get("SFA_MCP_WORKERS") or 8))
+# Handlers that only touch the database. They cost tens of milliseconds, so they must not
+# queue behind a compile: measured on the ledger, `lane_claim` waited 884s for 0.0s of work
+# because it shared the one compute worker with a 900s sweep.
+DB_WORKERS = max(1, int(os.environ.get("SFA_MCP_DB_WORKERS") or 4))
 
 _WIRE_LOCK = threading.Lock()
 
@@ -90,6 +94,19 @@ def _error(name: str, exc: BaseException, detail: str | None = None) -> dict:
     return {"content": [{"type": "text", "text": text}], "isError": True}
 
 
+def _lane(tool: dict) -> str:
+    """Which lane a tool runs on: the read pool, the database pool, or the build worker.
+
+    Declared, not inferred from timing: `lane: "db"` in the manifest marks work that
+    only touches SQLite. Everything else that writes runs on the one compute worker.
+    """
+    if tool.get("job") or tool.get("side_effect") == "read":
+        return "read"
+    if tool.get("lane") == "db":
+        return "db"
+    return "compute"
+
+
 def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
     tool = tool or registry.tool(name)
     args = dict(args or {})
@@ -106,7 +123,12 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
             "",
         )
     try:
-        data, captured = capture.call(tool["fn"], validated, tool.get("timeout_s") or 3600)
+        data, captured = capture.call(
+            tool["fn"], validated, tool.get("timeout_s") or 3600,
+            # The compute lane is single-writer over build/: an abandoned thread is a
+            # second compiler on the same tree, so it waits its overrun out there.
+            abandon=_lane(tool) != "compute",
+        )
     except SystemExit as exc:
         # A CLI-shaped tool that reports a bad argument with `raise SystemExit("...")` used to
         # take the WHOLE server down: SystemExit is a BaseException, so handle()'s
@@ -223,9 +245,10 @@ class Dispatcher:
     of them would starve the reads it is not even competing with.
     """
 
-    def __init__(self, workers: int) -> None:
+    def __init__(self, workers: int, db_workers: int = DB_WORKERS) -> None:
         self.workers = workers
         self.reads = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="mcp-read")
+        self.db = ThreadPoolExecutor(max_workers=db_workers, thread_name_prefix="mcp-db")
         self.writes = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mcp-write")
         self.stopping = threading.Event()
         self._cancel_lock = threading.Lock()
@@ -248,9 +271,23 @@ class Dispatcher:
     def pool_for(self, tool: dict):
         # A job call only spawns a process and returns its id, so it costs a read slot
         # even when the job itself will mutate: the work happens in its own session.
-        if tool.get("job") or tool.get("side_effect") == "read":
+        lane = _lane(tool)
+        if lane == "read":
             return self.reads
+        # A database-only mutation is microseconds of SQLite under WAL; it has nothing to
+        # do with the build tree and must not wait behind a compile.
+        if lane == "db":
+            return self.db
         return self.writes
+
+    def _width(self, tool: dict) -> int:
+        """The lane's width, recorded with every call so the ledger explains a wait."""
+        lane = _lane(tool)
+        if lane == "read":
+            return self.workers
+        if lane == "db":
+            return DB_WORKERS
+        return 1
 
     def submit(self, msg: dict, tool: dict | None, received: float) -> None:
         pool = self.reads if tool is None else self.pool_for(tool)
@@ -277,13 +314,14 @@ class Dispatcher:
         if reply is not None:
             send(reply)
         if tool is not None:
-            metrics.record(name, tool.get("side_effect") or "", self.workers,
+            metrics.record(name, tool.get("side_effect") or "", self._width(tool),
                            queued_ms, ran_ms, not _failed(reply),
                            None if not _failed(reply) else _first_line(reply))
 
     def close(self) -> None:
         self.stopping.set()
         self.reads.shutdown(wait=False, cancel_futures=True)
+        self.db.shutdown(wait=False, cancel_futures=True)
         self.writes.shutdown(wait=False, cancel_futures=True)
 
 
@@ -336,8 +374,12 @@ def main() -> int:
     capture.install_stdout_router()
     for job_id in jobs.reap():
         print(f"sfa: job {job_id} was interrupted; marked lost", file=sys.stderr)
+    # Edits to a tool take effect without a restart, but the check runs here, off the
+    # dispatch path: a request must never wait for a reload (it used to wedge the server).
+    registry.start_reloader()
     print(f"sfa: {len(loaded['tools'])} tools, {len(loaded['resources'])} resources, "
-          f"{WORKERS} read worker(s), root {paths.ROOT}", file=sys.stderr)
+          f"{WORKERS} read + {DB_WORKERS} db worker(s), 1 compute, root {paths.ROOT}",
+          file=sys.stderr)
     if WORKERS <= 1:
         # SFA_MCP_WORKERS=1 reproduces the original strictly serial server exactly; it is
         # the rollback and the control for any measurement.

@@ -290,6 +290,9 @@ def _suite(client: Client, loaded: dict) -> None:
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
+    check("a tool lookup never waits for a reload", _reload_never_blocks_a_call)
+    check("database-only mutations have their own lane", _db_lane_declared)
+    check("a compute overrun keeps its lane until it ends", _compute_overrun_keeps_lane)
 
     unit = fixture_unit()
     print(f"     fixture unit: {unit}")
@@ -595,6 +598,97 @@ def _concurrent_reads_overlap(client: Client) -> None:
     if wall > budget:
         raise RuntimeError(f"{count} concurrent reads took {wall:.2f}s "
                            f"(budget {budget:.2f}s); the reader loop is still serialising")
+
+
+def _reload_never_blocks_a_call() -> None:
+    """Looking a tool up must never wait for a hot reload.
+
+    The server looked the tool up on the dispatch path while already holding the read
+    side of the reload gate, then asked to reload, which waits for the read side to
+    drain - including its own. That self-deadlock froze every call until a restart;
+    the ledger recorded reads waiting 421s to do 0.1s of work. No file is touched here:
+    the staleness the reloader would see is simulated in memory.
+    """
+    import threading  # noqa: PLC0415
+
+    import registry  # noqa: PLC0415
+
+    registry.load()
+    saved = registry._STAMP
+    registry._STAMP = ("forced-stale",)
+    finished: list[str] = []
+
+    def call_shape() -> None:
+        with registry.in_call():      # what Dispatcher._run holds
+            registry.tool("db_query")  # what handle() does inside it
+        finished.append("done")
+
+    thread = threading.Thread(target=call_shape, daemon=True)
+    thread.start()
+    thread.join(10)
+    if not finished:
+        raise RuntimeError("a tool lookup deadlocked behind the reload gate")
+    if registry.DEFER._readers or registry.DEFER._writer:
+        raise RuntimeError(
+            f"the reload gate was left dirty: readers={registry.DEFER._readers} "
+            f"writer={registry.DEFER._writer}")
+    # A reload that cannot drain must defer, never raise or block the caller.
+    registry._STAMP = ("forced-stale-2",)
+    if registry.refresh(timeout=0.0) not in (True, False):
+        raise RuntimeError("refresh did not answer")
+    registry._STAMP = saved
+
+
+def _db_lane_declared() -> None:
+    """Database-only mutations must not share the one compile worker.
+
+    `lane_claim` waited 884s for 0.0s of work while a 900s sweep held the compute
+    worker. These tools answer in tens of milliseconds and only touch SQLite, so they
+    are declared onto their own lane rather than inferred from their side effect.
+    """
+    import registry  # noqa: PLC0415
+
+    registry.load()
+    must = ("lane_claim", "lane_finish", "lane_release", "lane_notify", "defect_add",
+            "defect_fix", "finding_add", "wave_findings", "scoreboard",
+            "factory_invalidate", "rule_revalidate", "permute_add_strategy")
+    missing = [name for name in must if registry.tool(name).get("lane") != "db"]
+    if missing:
+        raise RuntimeError(f"these tools would queue behind a compile: {', '.join(missing)}")
+    wrong = [t["name"] for t in registry.tools()
+             if t.get("lane") == "db" and t["side_effect"] != "mutate"]
+    if wrong:
+        raise RuntimeError(f"only mutations belong on the db lane: {', '.join(wrong)}")
+
+
+def _compute_overrun_keeps_lane() -> None:
+    """A compute handler that overruns its ceiling must not be abandoned.
+
+    `shutdown(wait=False)` used to free the single compute worker while the handler
+    kept running, so the next call started a second compile over the same tree. With
+    abandonment off the call waits the overrun out and says so; the read lane keeps
+    the old behaviour because abandoning a read leaves nothing half-written.
+    """
+    import capture  # noqa: PLC0415
+
+    def slow():
+        time.sleep(0.4)
+        return "finished"
+
+    started = time.time()
+    data, captured = capture.call(slow, {}, 0.1, abandon=False)
+    waited = time.time() - started
+    if data != "finished":
+        raise RuntimeError(f"the overrun lost its result: {data!r}")
+    if waited < 0.35:
+        raise RuntimeError(f"returned after {waited:.2f}s; the handler was still running")
+    if "ceiling" not in captured:
+        raise RuntimeError(f"the overrun was not reported: {captured!r}")
+    try:
+        capture.call(slow, {}, 0.1)
+    except capture.CaptureTimeout:
+        return
+    raise RuntimeError("the abandoning path stopped enforcing its ceiling")
 
 
 def _module_flag_shim() -> None:
