@@ -47,8 +47,41 @@ def main(argv: list[str]) -> int:
               f"register-only", file=sys.stderr)
         return 1
     cw, rw = INS.words(cand, ct), INS.words(retail, rt)
+    aligned = "--aligned" in argv
     rewrites, refusals = [], []
-    for i, (a, b) in enumerate(zip(cw, rw)):
+    edits: dict[int, int] = {}
+    if aligned:
+        # Sequence-align on the REGISTER-FREE word: one moved instruction shifts every later
+        # word, so positional pairing refused the whole body with "N word(s) differ
+        # structurally" even when the rest was pure colouring (lane173 #502). Adoption follows
+        # the alignment; words the alignment could not pair stay for the reorder fixers, and
+        # the write requires the two streams to be the same instruction multiset.
+        import collections as _col  # noqa: PLC0415
+        import difflib as _dl  # noqa: PLC0415
+        keys_c = [reg_mask(w)[0] for w in cw]
+        keys_r = [reg_mask(w)[0] for w in rw]
+        if _col.Counter(keys_c) != _col.Counter(keys_r):
+            print("w_reg_copy: refused, --aligned needs the same register-free instruction "
+                  "multiset on both sides", file=sys.stderr)
+            return 1
+        sm = _dl.SequenceMatcher(None, keys_c, keys_r, autojunk=False)
+        paired = 0
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag == "equal":
+                for k in range(i2 - i1):
+                    edits[i1 + k] = rw[j1 + k]
+                    paired += 1
+            elif tag == "replace" and (i2 - i1) == (j2 - j1):
+                for k in range(i2 - i1):
+                    if keys_c[i1 + k] == keys_r[j1 + k]:
+                        edits[i1 + k] = rw[j1 + k]
+                        paired += 1
+        rewrites = sorted(edits)
+        if not rewrites:
+            print("w_reg_copy: no register-only word differs", file=sys.stderr)
+            return 1
+        rewrites = [i for i in rewrites if cw[i] != rw[i]]
+    for i, (a, b) in enumerate(zip(cw, rw)) if not aligned else ():
         if a == b:
             continue
         keep_a, _seen_a = reg_mask(a)
@@ -63,13 +96,15 @@ def main(argv: list[str]) -> int:
     if refusals:
         i, a, b = refusals[0]
         print(f"w_reg_copy: refused, {len(refusals)} word(s) differ structurally "
-              f"(first 0x{i * 4:X}: {INS.describe(a)} vs {INS.describe(b)})",
+              f"(first 0x{i * 4:X}: {INS.describe(a)} vs {INS.describe(b)}). If the two "
+              f"streams hold the same instructions in another order, retry with --aligned "
+              f"(sequence-aligned adoption), then run a reorder fixer for the moved words",
               file=sys.stderr)
         return 1
     edited = list(cw)
     for i in rewrites:
         edited[i] = rw[i]
-    if [_wmask(w, i) for i, w in enumerate(edited)] != \
+    if not aligned and [_wmask(w, i) for i, w in enumerate(edited)] != \
             [_wmask(w, i) for i, w in enumerate(rw)]:
         print("w_reg_copy: refused, the adopted words are not the retail stream", file=sys.stderr)
         return 1
@@ -87,8 +122,10 @@ def main(argv: list[str]) -> int:
     finally:
         tmp.unlink(missing_ok=True)
     plan = ", ".join(f"0x{i * 4:X}" for i in rewrites[:10])
+    _left = sum(1 for i in range(len(edited)) if edited[i] != rw[i])
     if dry:
-        print(f"w_reg_copy: would adopt retail's registers at {len(rewrites)} word(s): {plan}")
+        print(f"w_reg_copy: would adopt retail's registers at {len(rewrites)} word(s): {plan}"
+              + (f"; {_left} moved word(s) left for a reorder fixer" if _left else ""))
         return 0
     cand_path.write_bytes(raw)
     print(f"w_reg_copy: adopted retail's registers at {len(rewrites)} word(s): {plan}")
