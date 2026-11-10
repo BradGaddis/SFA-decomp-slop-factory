@@ -21271,6 +21271,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80072F98_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_8007AE78_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -21314,6 +21319,11 @@
   "on"
  ],
  "main:auto_fn_8008AF3C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8008B524_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -21517,6 +21527,11 @@
   "-O4,p",
   "-func_align",
   "8",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800C5590_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -21785,6 +21800,11 @@
   "-O4,p",
   "-opt",
   "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800FB058_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -27509,25 +27529,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_800FB058_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_8008B524_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_80072F98_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_800C5590_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
