@@ -27735,5 +27735,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_80180A2C": [
+  "-O4,p",
+  "-opt",
+  "nocse"
+ ],
+ "fn_80180A2C": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ]
 }
