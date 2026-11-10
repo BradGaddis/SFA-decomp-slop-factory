@@ -28019,5 +28019,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_03_801ED3EC_text": [
+  "-O4,p"
+ ],
+ "auto_03_801ED3EC_text": [
+  "-O4,p"
  ]
 }
