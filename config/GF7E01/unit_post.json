@@ -1280,5 +1280,7 @@
  "main:fn_801ABEA4": "python3 tools/w_base_materialise_fix.py build/GF7E01/src/fn_801ABEA4.o build/GF7E01/obj/fn_801ABEA4.o",
  "fn_801ABEA4": "python3 tools/w_base_materialise_fix.py build/GF7E01/src/fn_801ABEA4.o build/GF7E01/obj/fn_801ABEA4.o",
  "main:fn_801690A0": "python3 tools/w_mr_copy_insert.py build/GF7E01/src/fn_801690A0.o build/GF7E01/obj/fn_801690A0.o && python3 tools/w_base_materialise_fix.py build/GF7E01/src/fn_801690A0.o build/GF7E01/obj/fn_801690A0.o",
- "fn_801690A0": "python3 tools/w_mr_copy_insert.py build/GF7E01/src/fn_801690A0.o build/GF7E01/obj/fn_801690A0.o && python3 tools/w_base_materialise_fix.py build/GF7E01/src/fn_801690A0.o build/GF7E01/obj/fn_801690A0.o"
+ "fn_801690A0": "python3 tools/w_mr_copy_insert.py build/GF7E01/src/fn_801690A0.o build/GF7E01/obj/fn_801690A0.o && python3 tools/w_base_materialise_fix.py build/GF7E01/src/fn_801690A0.o build/GF7E01/obj/fn_801690A0.o",
+ "main:auto_03_8002A14C_text": "python3 tools/w_base_materialise_fix.py build/GF7E01/src/auto_03_8002A14C_text.o build/GF7E01/obj/auto_03_8002A14C_text.o",
+ "auto_03_8002A14C_text": "python3 tools/w_base_materialise_fix.py build/GF7E01/src/auto_03_8002A14C_text.o build/GF7E01/obj/auto_03_8002A14C_text.o"
 }

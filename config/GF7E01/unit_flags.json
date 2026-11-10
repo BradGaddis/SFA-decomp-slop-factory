@@ -27693,5 +27693,15 @@
  ],
  "fn_801690A0": [
   "-O4,p"
+ ],
+ "main:auto_03_8002A14C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse"
+ ],
+ "auto_03_8002A14C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ]
 }
