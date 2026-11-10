@@ -182,7 +182,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--lane", default="orchestrator",
                     help="submitting lane; its own leases do not block its rows")
     a = ap.parse_args(argv)
-    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane)
+    # Serialise the whole land (verify -> register -> submit -> drain) in the KERNEL, not in an
+    # external waiter. Callers used `while pgrep -f "land_manifest.py"; do sleep; done`, but the
+    # waiting shell's own command line contains that text, so every waiter matched every other
+    # waiter and five lands sat blocked for hours while the tree stayed uninstalled. flock queues
+    # them instead: each one runs as soon as the previous exits.
+    import fcntl  # noqa: PLC0415
+    lock_path = ROOT / "build" / "scratch" / "queue" / "land.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "w") as _lk:
+        fcntl.flock(_lk, fcntl.LOCK_EX)
+        out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out.get("ok", True) else 1
 
