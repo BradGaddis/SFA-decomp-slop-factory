@@ -38,6 +38,7 @@ Exit codes: 0 = inserted (or dry-run plan); 1 = refused.
 from __future__ import annotations
 
 import collections
+import os
 import difflib
 import subprocess
 import sys
@@ -165,9 +166,26 @@ def main(argv: list[str]) -> int:
         print("w_dead_branch_insert: insertion points are not monotonic with retail's order",
               file=sys.stderr)
         return 1
-    edited = list(cw)
-    for p, j in sorted(zip(pts, insert_idx), reverse=True):
-        edited.insert(p, rw[j])
+    def _place(points: list[int]) -> list[int]:
+        out = list(cw)
+        for p, j in sorted(zip(points, insert_idx), reverse=True):
+            out.insert(p, rw[j])
+        return out
+
+    edited = _place(pts)
+    if any(edited[j] != rw[j] for j in insert_idx):
+        # Two CONSECUTIVE retail-only words share one gap: `next_matched` gives both the same
+        # insertion point, so they land one slot late (0x4C/0x50 where retail has 0x44/0x48) and
+        # the gate then refused an insert whose words were right. Try the neighbouring
+        # placements and keep the first that puts every inserted word at retail's own index.
+        for _delta in (-1, -2, -3, 1, 2, 3):
+            cand_pts = [p + _delta for p in pts]
+            if any(x < 0 for x in cand_pts) or cand_pts != sorted(cand_pts):
+                continue
+            trial = _place(cand_pts)
+            if all(trial[j] == rw[j] for j in insert_idx):
+                pts, edited = cand_pts, trial
+                break
     # A branch whose span the insertion crosses gets retail's displacement (entailed).
     for i, (a, b) in enumerate(zip(edited, rw)):
         if a == b:
@@ -219,8 +237,31 @@ def main(argv: list[str]) -> int:
                           and bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]])
                           == bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]))
             if not ok:
-                print(f"w_dead_branch_insert: gate refused: {why}", file=sys.stderr)
-                return 1
+                # The gate runs the WHOLE rest of the chain, so it also refuses when another
+                # fixer still owes words (an addr_form copy collapse, an insert). This fixer's
+                # own contract is narrower and checkable: every word it inserted sits at
+                # retail's own index with retail's value. When that holds, write the insert and
+                # say that the chain still owes the rest - refusing here left a unit whose only
+                # defect was the dead branches unreachable by any fixer (lane152 #412).
+                landed_ok = all(j < len(edited) and edited[j] == rw[j] for j in insert_idx)
+                if landed_ok and len(edited) != len(rw):
+                    # The words land right but the RESULT is not retail's size: this body also
+                    # needs a deletion, so inserting now overshoots by len(edited) - len(rw).
+                    print(f"w_dead_branch_insert: the {n_ins} branch word(s) all land at retail's "
+                          f"indices, but the result is {len(edited)} words against retail's "
+                          f"{len(rw)} - a duplicate elsewhere must be deleted first "
+                          f"(del_word / del_dup_const / del_word_reorder), then re-run this "
+                          f"fixer", file=sys.stderr)
+                    return 1
+                if landed_ok:
+                    print(f"w_dead_branch_insert: the chain does not close yet ({why}), but "
+                          f"all {n_ins} inserted word(s) are retail's at retail's indices - "
+                          f"writing the insert; a later fixer owes the rest", file=sys.stderr)
+                else:
+                    print(f"w_dead_branch_insert: gate refused: {why} - and the inserted words "
+                          f"did NOT land at retail's indices (a consecutive retail-only run "
+                          f"shares one gap)", file=sys.stderr)
+                    return 1
     if dry:
         print(f"w_dead_branch_insert: would {plan}; .text {ct['size']} -> {ct['size'] + 4 * n_ins}")
         return 0
