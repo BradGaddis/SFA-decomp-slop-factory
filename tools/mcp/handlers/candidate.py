@@ -571,7 +571,24 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
                                             "replace": trial.get("replace")}]
                                            if trial.get("find") is not None else [])
             for edit in edits:
-                find, rep = edit.get("find"), edit.get("replace")
+                # An edit can be written as a {"find","replace"} object (the documented shape)
+                # or as the obvious ["find","replace"] pair, which used to crash the whole call
+                # with `AttributeError: 'list' object has no attribute 'get'` (lane164 #436).
+                if isinstance(edit, (list, tuple)):
+                    if len(edit) != 2:
+                        errors.append({"label": label,
+                                       "error": "a pair edit must be exactly [find, replace]"})
+                        text = None
+                        break
+                    find, rep = edit
+                elif isinstance(edit, dict):
+                    find, rep = edit.get("find"), edit.get("replace")
+                else:
+                    errors.append({"label": label,
+                                   "error": f"edit must be {{'find','replace'}} or a [find, "
+                                            f"replace] pair, not {type(edit).__name__}"})
+                    text = None
+                    break
                 if not find or text.count(find) != 1:
                     text = None
                     errors.append({"label": label,
