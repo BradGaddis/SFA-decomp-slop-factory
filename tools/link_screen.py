@@ -45,6 +45,9 @@ def _expected() -> dict[str, str]:
     return out
 
 
+LAST_ERRORS: dict[str, str] = {}
+
+
 def _module_target(module: str) -> str:
     return "build/GF7E01/main.dol" if module == "main" else f"build/GF7E01/{module}/{module}.rel"
 
@@ -178,7 +181,10 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         base = ROOT / "build" / VERSION / ("" if module == "main" else module)
         (base / "src" / f"{name}.o").unlink(missing_ok=True)
 
+    build_error: dict[str, str] = {"msg": ""}
+
     def build(module: str) -> str:
+        build_error["msg"] = ""
         subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         target = _module_target(module)
@@ -191,8 +197,9 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         # and no cause (measured: main:auto_fn_8012706C_text).
         if rc != 0:
             tail = (proc.stdout + proc.stderr).strip().splitlines()[-14:]
-            print(f"  build failed (ninja rc={rc}) for {target}: "
-                  + " | ".join(line.strip() for line in tail if line.strip()), flush=True)
+            build_error["msg"] = (f"build failed (ninja rc={rc}) for {target}: "
+                                  + " | ".join(line.strip() for line in tail if line.strip()))
+            print("  " + build_error["msg"], flush=True)
             return ""
         p = ROOT / target
         return _hash(p) if p.is_file() else ""
@@ -294,6 +301,7 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
 
     results = []
     safe = []
+    LAST_ERRORS.clear()
     for e in rows:
         module, name = _unit_from(e)
         key = f"{module}:{name}"
@@ -339,7 +347,14 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         target = _module_target(module)
         want = expected.get(target, "")
         ok = bool(got) and got == want
-        results.append({"unit": key, "safe": ok, "hash": got[:12], "target": target})
+        results.append({"unit": key, "safe": ok, "hash": got[:12], "target": target,
+                        **({"error": build_error["msg"]} if not ok and build_error["msg"]
+                           else {})})
+        # The caller (unit_sections) reported only "the object changes the built image" when
+        # the real cause was a build failure - "addr_form_pre: command not found" (lane104
+        # #197). Keep the reason addressable, not just printed.
+        LAST_ERRORS[key] = (build_error["msg"] or
+                            ("image hash differs: the built image is not the retail one"))
         if ok:
             safe.append(e)
         else:

@@ -886,6 +886,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     image_safe = None
     image_attempts = 0
     image_flaky = False
+    image_error = ""
     if image and not diff and post_ok and not missing:
         try:
             import link_screen as _LS  # noqa: PLC0415
@@ -904,7 +905,13 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 image_safe = second
                 image_flaky = second
                 if not second:
-                    verdict += " | image proof failed twice on identical input"
+                    _why = (getattr(_LS, "LAST_ERRORS", {}) or {}).get(f"{module}:{name}", "")
+                    # "the object changes the built image" was ALSO printed when no object the
+                    # chain built ever reached the linker ("addr_form_pre: command not found",
+                    # lane104 #197): name the real cause when there is one.
+                    verdict += (" | image proof failed twice on identical input"
+                                + (f": {_why}" if _why else ""))
+                    image_error = _why
                 else:
                     verdict += (" | image proof failed once and passed on retry "
                                 "(concurrent build); treated as safe")
@@ -988,6 +995,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             "image_safe": image_safe,
             "image_attempts": image_attempts,
             "image_flaky": image_flaky,
+            **({"image_error": image_error} if image_error else {}),
             **({"image_recipe_note": recipe_mismatch_note} if recipe_mismatch_note else {}),
             "cpp_mode": cpp,
             "verdict": verdict}

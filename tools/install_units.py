@@ -218,7 +218,13 @@ def stage(units: list[dict], check: bool) -> list[str]:
             try:
                 sys.path.insert(0, str(Path(__file__).resolve().parent))
                 import register_recipe as _RR  # noqa: PLC0415
-                _post = _RR.expand_fixer(u["post"], u["unit"])
+                # expand_CHAIN, not expand_fixer: a post spelled as bare names joined by `&&`
+                # ("addr_form_pre && drop_extab") is exactly how the registry lists them, and
+                # expand_fixer returns such a string VERBATIM. It was then written into
+                # unit_post.json and the ninja rule ran `/bin/sh: addr_form_pre: command not
+                # found` (rc=127); link_screen reported only "image hash differs", so a
+                # text-exact unit looked like it moved the image (lane104 #196, fn_801E94B4).
+                _post = _RR.expand_chain(u["post"], u["unit"])
             except Exception:  # noqa: BLE001
                 _post = u["post"]
             fixed = _post_paths(_post, module if module not in ("", "main") else "", stem)
