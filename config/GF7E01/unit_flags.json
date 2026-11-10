@@ -4207,8 +4207,7 @@
   "on"
  ],
  "auto_fn_8006DBB0_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "auto_fn_8006DD2C_text": [
   "-Cpp_exceptions",
@@ -28537,5 +28536,8 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_8006DBB0_text": [
+  "-O4,p"
  ]
 }
