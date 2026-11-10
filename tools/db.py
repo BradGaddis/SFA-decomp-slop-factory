@@ -228,6 +228,12 @@ CREATE TABLE IF NOT EXISTS candidate (
 );
 CREATE INDEX IF NOT EXISTS candidate_unit ON candidate(unit, ts DESC);
 CREATE INDEX IF NOT EXISTS candidate_wave_idx ON candidate(wave, installable);
+-- Nearly every tool joins `unit` to a "module:name" string
+-- (`ON u.module||':'||u.name = f.unit`).  Without an index on that EXPRESSION SQLite
+-- cannot use the unit indexes and re-evaluates the concatenation for every pair; the
+-- factory_audit frontier check alone measured 3.3 s over 7k x 7k rows.  The expression
+-- index turns those joins into index lookups.
+CREATE INDEX IF NOT EXISTS unit_full_name ON unit(module || ':' || name);
 -- One row per search stage, not per compile: a full trial ledger already lives
 -- in permute_try; this keeps the factory's own decisions reviewable.
 CREATE TABLE IF NOT EXISTS candidate_try (

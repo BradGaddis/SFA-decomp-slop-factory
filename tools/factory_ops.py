@@ -308,13 +308,16 @@ def audit(verify_installable: int = 0) -> dict:
         else:
             add("config-current", "ok", "the newest wave is newer than the recipe config")
 
-        matched = [dict(r) for r in con.execute(
-            "SELECT c.wave, c.unit FROM candidate c JOIN unit u "
-            "  ON u.module||':'||u.name = c.unit WHERE u.status='matched' "
-            "ORDER BY c.ts DESC LIMIT 5")]
-        n_matched = con.execute(
-            "SELECT COUNT(*) FROM candidate_frontier f JOIN unit u "
-            "  ON u.module||':'||u.name = f.unit WHERE u.status='matched'").fetchone()[0]
+        # Compare names in Python.  The join `ON u.module||':'||u.name = f.unit` is an
+        # expression, so SQLite re-evaluated the concatenation for every frontier x unit
+        # pair; the check alone measured 3.3 s over 7k x 7k rows.  Reading the two small
+        # columns and intersecting them is O(n) and needs no index.
+        matched_units = {f"{r[0]}:{r[1]}" for r in con.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+        frontier_units = [r[0] for r in con.execute("SELECT unit FROM candidate_frontier")]
+        stale_names = [u for u in frontier_units if u in matched_units]
+        matched = [{"unit": u} for u in stale_names[:5]]
+        n_matched = len(stale_names)
         if n_matched:
             add("frontier-is-open-only", "warn",
                 f"{n_matched} frontier row(s) name a unit that is already matched "
@@ -465,16 +468,29 @@ def audit(verify_installable: int = 0) -> dict:
         # and, past the ceiling, the prune call that bounds it.
         page_count = con.execute("PRAGMA page_count").fetchone()[0]
         page_size = con.execute("PRAGMA page_size").fetchone()[0]
+        free_pages = con.execute("PRAGMA freelist_count").fetchone()[0]
         db_gb = page_count * page_size / 1e9
-        if db_gb >= 12.0:
-            add("db-size", "error", f"project.db is {db_gb:.1f} GB (ceiling 12)",
-                "python3 tools/db_prune.py --apply --keep-days 0.5, then stop the loop and "
+        free_gb = free_pages * page_size / 1e9
+        # The age/row cap frees PAGEs; SQLite reuses them, so the file does not shrink
+        # without an offline VACUUM.  Judging growth by the file size therefore warned on
+        # 5.8 GB of reusable free pages while the real data was 4.9 GB.  The ceiling must be
+        # on EFFECTIVE size (file minus freelist); the file figure is reported alongside.
+        live_gb = db_gb - free_gb
+        detail = (f"project.db {db_gb:.1f} GB ({live_gb:.1f} GB live, "
+                  f"{free_gb:.1f} GB free/reusable)")
+        if live_gb >= 12.0:
+            add("db-size", "error", detail + " — live data above the 12 GB ceiling",
+                "python3 tools/db_prune.py --apply --max-rows 6000000, then stop the loop and "
                 "--offline --vacuum")
-        elif db_gb >= 8.0:
-            add("db-size", "warn", f"project.db is {db_gb:.1f} GB (warn at 8)",
-                "python3 tools/db_prune.py --apply")
+        elif live_gb >= 8.0:
+            add("db-size", "warn", detail + " — live data above the 8 GB warn line",
+                "python3 tools/db_prune.py --apply --max-rows 6000000")
+        elif free_gb >= 2.0:
+            add("db-size", "info", detail,
+                "offline VACUUM would reclaim the free pages: python3 tools/db_prune.py "
+                "--offline --vacuum (stop the loop first)")
         else:
-            add("db-size", "ok", f"project.db is {db_gb:.1f} GB")
+            add("db-size", "ok", detail)
     finally:
         con.close()
 
@@ -551,14 +567,19 @@ def invalidate(unit: str | list[str] | None = None, blocker: str | None = None,
                     "waves": [r["wave"] for r in rows[:20]]}
 
         if topic == "matched":
+            # Compare names in Python; the SQL expression join is O(frontier x unit) and
+            # measured 3.3 s at 7k x 7k (see candidate_factory.matched_frontier_units).
+            matched = {f"{m}:{n}" for m, n in con.execute(
+                "SELECT module, name FROM unit WHERE status='matched'")}
             rows = [dict(r) for r in con.execute(
-                "SELECT f.wave, f.unit FROM candidate_frontier f JOIN unit u "
-                "  ON u.module||':'||u.name = f.unit WHERE u.status='matched'")]
+                "SELECT wave, unit FROM candidate_frontier") if r["unit"] in matched]
             if not dry_run and rows:
-                con.execute(
-                    "DELETE FROM candidate_frontier WHERE (wave, unit) IN ("
-                    "  SELECT f.wave, f.unit FROM candidate_frontier f JOIN unit u "
-                    "    ON u.module||':'||u.name = f.unit WHERE u.status='matched')")
+                units = sorted({r["unit"] for r in rows})
+                for i in range(0, len(units), 500):
+                    chunk = units[i:i + 500]
+                    con.execute(
+                        "DELETE FROM candidate_frontier WHERE unit IN (%s)"
+                        % ",".join("?" * len(chunk)), chunk)
                 con.commit()
             return {"topic": "matched", "would_prune": len(rows),
                     "pruned": 0 if dry_run else len(rows), "dry_run": dry_run,
