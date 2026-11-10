@@ -1552,8 +1552,17 @@ def permute_plan(unit: str, src: str, strategies: list[str] | None = None,
         names = strategies or [r["name"] for r in
                                con.execute("SELECT name FROM permute_strategy ORDER BY name")]
         variants = []
+        # ONE unsupported strategy row used to abort the whole plan:
+        # "strategy 'allocator_ctor_inline_base' has unsupported kind 'source'" for EVERY unit
+        # while any pool row carried kind='source' (lane100 #188). permute_run already skips a
+        # per-strategy error; the plan must agree, or the dry run is unusable exactly when the
+        # library holds an extra kind.
+        skipped: dict[str, str] = {}
         for s in names:
-            variants += [(s, lab) for lab, _t in _gen_strategy(con, text, s, budget, fn_name)]
+            try:
+                variants += [(s, lab) for lab, _t in _gen_strategy(con, text, s, budget, fn_name)]
+            except Exception as exc:  # noqa: BLE001 - one bad strategy must not lose the plan
+                skipped[s] = f"{type(exc).__name__}: {exc}"[:200]
         if edits:
             variants += [("edit", lab) for lab, _t in _gen_edit(text, edits, budget)]
         base_words = _measure(unit, src, None, None).get("words", {})
@@ -1585,7 +1594,8 @@ def permute_plan(unit: str, src: str, strategies: list[str] | None = None,
                               "fixed_elsewhere": m["fixed"], "broke_elsewhere": m["broke"],
                               "best_pass": m["best_pass"]} for m in must_try],
                 "cached_tries": cached, "best_pass_pct": best,
-                "still_bad": [f"{o:#x}" for o in sorted(base_words)]}
+                "still_bad": [f"{o:#x}" for o in sorted(base_words)],
+                **({"skipped_strategies": skipped} if skipped else {})}
     finally:
         con.close()
 
