@@ -8664,8 +8664,7 @@
   "on"
  ],
  "auto_fn_8012CDF8_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "auto_fn_8012D110_text": [
   "-O4,p",
@@ -28001,5 +28000,8 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_8012CDF8_text": [
+  "-O4,p"
  ]
 }
