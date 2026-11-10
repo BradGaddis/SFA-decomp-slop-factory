@@ -925,10 +925,25 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
         fixers.append("sym_size_fix")
         reasons.append("symbol table differs -> sym_size_fix (stale symbol sizes)")
     if probe.get("sections_match") is False:
-        # An extab/extabindex delta is a section-level fix, and a no-op extab_len costs
-        # nothing on a unit that has none.
-        fixers.append("extab_len")
-        reasons.append("sections differ -> extab_len (extab/extabindex length)")
+        # Name the section before choosing a fixer: ANY section difference used to map to
+        # extab_len, including a .sdata2 size mismatch that fixer cannot touch (lane131 #335).
+        import unit_sections as _US  # noqa: PLC0415
+        try:
+            _diffs = _US.compare(module, name, Path(probe.get("obj") or ""),
+                                 Path(probe.get("retail_obj") or
+                                      M.unit_paths(module, name)["retail"]))
+        except Exception:  # noqa: BLE001 - fall back to the generic step
+            _diffs = []
+        _names = " ".join(_diffs).lower()
+        if "extab" in _names:
+            fixers.append("extab_len")
+            reasons.append("sections differ (.extab/.extabindex) -> extab_len")
+        if any(t in _names for t in (".rodata", ".data", ".sdata")):
+            fixers.append("data_split")
+            reasons.append("data section differs -> data_split")
+        if not any(t in _names for t in ("extab", ".rodata", ".data", ".sdata")):
+            reasons.append(f"sections differ ({'; '.join(_diffs[:3]) or 'unclassified'}) - no "
+                           f"section fixer applies; the body needs a change")
     # A size-unequal body needs branch_split's partial mode; the bare name refuses exactly
     # when the split is the fix (lane114 #249).
     try:
