@@ -4808,6 +4808,7 @@
   "on"
  ],
  "auto_fn_8008B524_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -27508,6 +27509,11 @@
   "src/sdk/os"
  ],
  "main:auto_fn_800FB058_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8008B524_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
