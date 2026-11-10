@@ -384,11 +384,28 @@ def main(argv: list[str]) -> int:
     r_text = next((s for s in retail.sections if s.name == ".text"), None)
     if c_text is None or r_text is None:
         sys.exit(f"pool_sym: {cand_path.name}: no .text section")
-    if bytes(c_text.data) != bytes(r_text.data):
-        first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
-                      if c_text.data[i] != r_text.data[i]), 0)
-        sys.exit(f"pool_sym: {cand_path.name}: .text byte 0x{first:X} differs "
-                 f"from retail - retargeting a pool entry cannot fix codegen")
+    # A .text difference is NOT by itself a reason to refuse. Retargeting a pool entry is a
+    # relocation edit: it is keyed by relocation SLOT, so it stays sound as long as each candidate
+    # slot is the same instruction as retail's slot. Requiring byte equality deadlocked this
+    # fixer against the register fixer for any body whose residual is "scheduling + private pool
+    # constants" (lane135 #349). The guard is now: same size, same (offset, type) sequence, and
+    # the OPCODE at every relocation slot equal - anything weaker refuses as before.
+    if len(c_text.data) != len(r_text.data):
+        sys.exit(f"pool_sym: {cand_path.name}: .text is {len(c_text.data)} B vs retail "
+                 f"{len(r_text.data)} B - not the same unit shape")
+    code_differs = bytes(c_text.data) != bytes(r_text.data)
+    if code_differs:
+        def _op_at(data: bytes, off: int) -> int:
+            return data[off] >> 2 if off < len(data) else -1
+
+        for off, _t, _s in cand.relocs(".text"):
+            o = off & ~3
+            if _op_at(c_text.data, o) != _op_at(r_text.data, o):
+                first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
+                              if c_text.data[i] != r_text.data[i]), 0)
+                sys.exit(f"pool_sym: {cand_path.name}: .text byte 0x{first:X} differs from "
+                         f"retail AND relocation slot 0x{o:X} is a different instruction "
+                         f"there - retargeting a pool entry cannot fix codegen")
 
     # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while retail records it at the
     # instruction, so the raw offsets differ by 2 for an identical instruction. Compare at
@@ -435,6 +452,10 @@ def main(argv: list[str]) -> int:
             sys.exit(f"pool_sym: {cand_path.name}: pool symbol {cname} is used "
                      f"for both {rename[c_sym]} and {rname}")
 
+    if code_differs:
+        print(f"pool_sym: {cand_path.name}: .text still differs from retail in code bytes "
+              f"(every relocation slot is the same instruction); retargeting its "
+              f"{len(rename)} pool entr{'y' if len(rename) == 1 else 'ies'} anyway")
     if not rename:
         print(f"pool_sym: {cand_path.name}: no private pool entries")
         return 0
