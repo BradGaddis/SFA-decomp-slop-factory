@@ -1199,6 +1199,16 @@ def main(argv: list[str]) -> int:
         K, cons = s["K"], s["cons"]
         first, idx, rb = p["c"], p["idx"], p["rb"]
         rT = choose_scratch(cw, first, idx, rb)
+        if rT is None and len(idx) == 1 and first == idx[0]:
+            # A single consumer sitting immediately after the insert can use its OWN
+            # destination register as the scratch: the addi runs first, then the consumer
+            # reads that register as its base and overwrites it, exactly as retail does
+            # (`addi r3,rB,0xD0; lwz r3,4(r3)`). Nothing can observe the old value because
+            # no instruction lies between the insert and the consumer. choose_scratch
+            # excludes it because consumers count as "taken".
+            dest = (cw[first] >> 21) & 31
+            if 3 <= dest <= 30 and dest != rb:
+                rT = dest
         if rT is None and s["rd"] == s["rb"]:
             # Retail's own instruction is a SELF-add (`addi rA,rA,K`): no separate scratch
             # register is needed, the base register is extended in place, exactly as retail
