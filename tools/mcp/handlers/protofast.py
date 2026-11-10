@@ -1273,6 +1273,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         ordered = [by_name[name] for name in CANONICAL_ORDER if name in by_name]
         moved = ordered != fixes
     prefix = ""
+    split_at = None
     if renames:
         # A private-symbol deadlock: reg_split cannot retarget a symbol the object does not
         # have, and pool_sym refuses while text differs. Rename first, then let the chain
@@ -1283,10 +1284,29 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         obj = f"{base}/{name}.o"
         pairs = " ".join(f"--redefine-sym {old}={new}" for old, new in renames.items())
         prefix = f"build/tools/binutils/powerpc-eabi-objcopy {pairs} {obj}"
+        # ...except when the private symbols do not exist until a SPLITTING fixer has run.
+        # `@27`/`@28` are the compiler's private pool symbols; data_split turns them into real
+        # sections/symbols, so a rename before it relabels nothing and the unit never closes
+        # (lane140 #371, main:auto_fn_8011FA4C_text). The rename then runs right after the
+        # first splitter in the ordered chain.
+        for k, fix in enumerate(ordered):
+            if fix.split()[0] in ("data_split", "pool_sym"):
+                split_at = k
+                break
+
+    def _objcopy() -> str:
+        return prefix
 
     def _cmd(seq: list[str]) -> str:
         body = _post_command(module, name, seq)
-        return prefix + (" && " + body if prefix and body else body)
+        return _objcopy() + (" && " + body if prefix and body else body)
+
+    if split_at is not None:
+        before = _post_command(module, name, ordered[:split_at + 1])
+        after = _post_command(module, name, ordered[split_at + 1:])
+        split_command = " && ".join(x for x in (before, _objcopy(), after) if x)
+    else:
+        split_command = None
     # True raw baseline: compile without any post. prepare_candidate("") would still apply the
     # unit's REGISTERED post chain, so an installed unit would look 100% before any fixer.
     comp, opts = L.resolve_recipe(module, name, compiler, flags)
@@ -1311,7 +1331,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                           f"{(raw_log or '').strip().splitlines()[-1] if raw_log else 'no log'}"),
                 "next": ("fix the source/compiler/flags first; a post chain cannot repair a "
                          "body that never built")}
-    command = _cmd(ordered)
+    command = split_command or _cmd(ordered)
     after = L.prepare_candidate(unit, src, compiler, flags, command)
     retried = None
     # Some families need mr_copy_insert BEFORE ins_word: ins_word's substitution budget
