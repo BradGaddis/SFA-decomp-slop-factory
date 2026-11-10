@@ -468,3 +468,153 @@ def prior_work_digest(module: str | None = None, band: str | None = None,
             "cells": out[:max(1, min(int(limit), 60))],
             "strategies": strategies,
             "next": "start with the top family whose improve_rate is positive"}
+
+
+# --------------------------------------------------------------------------- planning
+
+def variant_value(klass: str | None = None, module: str | None = None,
+                  band: str | None = None, limit: int = 20) -> dict:
+    """Expected gain per stage/strategy family, from the trial ledger.
+
+    `improve_rate` is the share of trials in that family that improved the tuple; `value` is
+    that rate divided by the measured cost, so a budget can be allocated by expected gain
+    instead of a constant split.
+    """
+    lo, hi = _band_range(band)
+    con = _connect()
+    try:
+        uwhere, uargs = ["text_size BETWEEN ? AND ?"], [lo, hi]
+        if module:
+            uwhere.append("module=?")
+            uargs.append(module)
+        units = {r[0] for r in con.execute(
+            "SELECT module||':'||name FROM unit WHERE " + " AND ".join(uwhere), uargs)}
+        if klass:
+            units &= {r[0] for r in con.execute(
+                "SELECT unit FROM candidate WHERE residual_class LIKE ?", (f"%{klass}%",))}
+        rows = [dict(r) for r in con.execute(
+            "SELECT unit, stage, strategy, improved, installable, cost_s, objective "
+            "FROM candidate_try" + (" WHERE unit LIKE ?" if module else ""),
+            ((f"{module}:%",) if module else ()))]
+        rows = [r for r in rows if r["unit"] in units]
+    finally:
+        con.close()
+    cells: dict[tuple, dict] = {}
+    for r in rows:
+        key = (r.get("stage") or "", _family(r.get("strategy")))
+        c = cells.setdefault(key, {"stage": key[0], "family": key[1], "trials": 0,
+                                   "improved": 0, "installable": 0, "cost_s": 0.0,
+                                   "best": None})
+        c["trials"] += 1
+        c["improved"] += 1 if r.get("improved") else 0
+        c["installable"] += 1 if r.get("installable") else 0
+        c["cost_s"] += float(r.get("cost_s") or 0)
+        try:
+            obj = json.loads(r.get("objective") or "[]")
+        except (TypeError, ValueError):
+            obj = []
+        if len(obj) == 4:
+            k = tuple(-1 if v is None else v for v in obj)
+            if c["best"] is None or k > tuple(-1 if v is None else v
+                                              for v in c["best"]):
+                c["best"] = obj
+    out = []
+    for c in cells.values():
+        rate = 100.0 * c["improved"] / c["trials"] if c["trials"] else 0.0
+        cost = c["cost_s"] / c["trials"] if c["trials"] else 0.0
+        c["improve_rate"] = round(rate, 2)
+        c["avg_cost_s"] = round(cost, 3)
+        c["value"] = round(rate / max(cost, 0.1), 2)
+        out.append(c)
+    out.sort(key=lambda c: (-c["value"], -c["improved"], -c["trials"]))
+    return {"klass": klass, "module": module, "band": band, "rows": len(rows),
+            "levers": out[:max(1, min(int(limit), 60))],
+            "next": ("fund the top `value` families first; a family with trials and zero "
+                     "improved is dead weight" if out else "no trials for that filter")}
+
+
+def search_plan(unit: str, limit: int = 12) -> dict:
+    """The ranked next actions for one unit, built from every prior-work view.
+
+    Pure SQL (it calls the other prior tools, which are SQL): no compile, no build.  Each
+    action names its kind (fixer / strategy / recipe / recombine / transfer), the evidence,
+    an expected gain and a rough compile cost, sorted by gain per compile.
+    """
+    module, name, full = _resolve(unit)
+    con = _connect()
+    try:
+        row = con.execute(
+            "SELECT wave, residual_class, size_equal, seq_exact, folded_exact, path, "
+            "       next_lever, blocker FROM candidate WHERE unit=? ORDER BY ts DESC LIMIT 1",
+            (full,)).fetchone()
+        tried = {r[0] for r in con.execute(
+            "SELECT DISTINCT strategy FROM candidate_try WHERE unit=? AND strategy<>''",
+            (full,))}
+    finally:
+        con.close()
+    cand = dict(row) if row else {}
+    klass = ((cand.get("residual_class") or "").split(",")[0].strip())
+    actions: list[dict] = []
+    # 1. Fixers that closed this residual class.
+    if klass:
+        try:
+            fi = fix_index(klass, module=module, limit=10)
+            for f in fi.get("fixers") or []:
+                actions.append({"kind": "fixer", "name": f["fixer"],
+                                "why": f"closed {f.get('closed_units')} units of '{klass}'",
+                                "expected_gain": f.get("closed_units") or 1, "cost": 1})
+        except Exception:  # noqa: BLE001
+            pass
+    # 2. Untried measured strategy families.
+    try:
+        vv = variant_value(klass=klass or None, module=module, limit=20)
+        for c in vv.get("levers") or []:
+            fam = c["family"]
+            if fam in tried or fam == "(none)":
+                continue
+            actions.append({"kind": "strategy", "name": fam,
+                            "why": f"{c.get('improve_rate')}% of {c.get('trials')} trials improved",
+                            "expected_gain": c.get("improve_rate") or 0,
+                            "cost": 1})
+    except Exception:  # noqa: BLE001
+        pass
+    # 3. Recombine stored runners-up.
+    try:
+        nb = stored_body_neighbors(full, limit=10)
+        if len(nb.get("neighbors") or []) >= 2:
+            actions.append({"kind": "recombine", "name": "stored bodies",
+                            "why": f"{len(nb['neighbors'])} stored bodies within reach",
+                            "expected_gain": 5, "cost": 2})
+    except Exception:  # noqa: BLE001
+        pass
+    # 4. Peer recipe.
+    try:
+        rp = recipe_prior(full, limit=5)
+        top = (rp.get("peer_recipes") or [{}])[0]
+        if top.get("compiler"):
+            actions.append({"kind": "recipe",
+                            "name": f"{top['compiler']} {top.get('flags') or ''}".strip(),
+                            "why": f"{top.get('peers')} installed peers use it",
+                            "expected_gain": top.get("peers") or 1, "cost": 1})
+    except Exception:  # noqa: BLE001
+        pass
+    # 5. Same-class transfer.
+    if klass:
+        try:
+            fi = fix_index(klass, module=module, limit=5)
+            for u in (fi.get("units") or [])[:2]:
+                actions.append({"kind": "transfer", "name": u["unit"],
+                                "why": f"closed with '{klass}'; source {u.get('source_path')}",
+                                "expected_gain": 8, "cost": 1})
+        except Exception:  # noqa: BLE001
+            pass
+    for a in actions:
+        a["value"] = round(float(a.get("expected_gain") or 0) / max(float(a.get("cost") or 1), 1), 2)
+    actions.sort(key=lambda a: -a["value"])
+    return {"unit": full, "module": module, "name": name,
+            "candidate": {k: cand.get(k) for k in
+                          ("wave", "residual_class", "size_equal", "seq_exact",
+                           "folded_exact", "blocker", "next_lever")},
+            "actions": actions[:max(1, min(int(limit), 40))],
+            "next": ("start with the top action; transfer/recombine cost the most compiles"
+                     if actions else "no prior evidence for this unit")}

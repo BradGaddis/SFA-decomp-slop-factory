@@ -142,6 +142,13 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
                      "ready": cand.get("tu_ready") or 0,
                      "note": (cand.get("next_lever")
                               if cand.get("unit_status") == "needs-tu" else None)}
+        # The ranked next actions, so the brief is the one call an agent needs before
+        # spending a compile.  Pure SQL; advisory if it fails.
+        try:
+            from handlers.prior import search_plan  # noqa: PLC0415
+            out["plan"] = search_plan(full, limit=6)
+        except Exception:  # noqa: BLE001
+            out["plan"] = None
         return out
     finally:
         con.close()

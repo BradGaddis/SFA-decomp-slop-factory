@@ -100,6 +100,12 @@ def _objective(row: dict):
     return CS.objective(row) if row.get("built") else (-1, -1, -1, -1)
 
 
+def _best_built(results: list[dict]) -> list[dict]:
+    built = [r for r in results if r.get("built")]
+    built.sort(key=lambda r: _objective(r), reverse=True)
+    return built
+
+
 def _okey(obj) -> tuple:
     """A tuple comparison key that tolerates the post-stage's None dimensions.
 
@@ -587,3 +593,291 @@ def residual_census(wave: str | None = None, module: str | None = None,
             "next": ("throw the fanout at the largest cell whose lever is a source shape; a "
                      "cell whose lever is a fixer class wants fixer_fanout instead"
                      if out else "no measured residual classes for that filter")}
+
+
+# --------------------------------------------------------------------------- transfer
+
+def transfer_edit(from_unit: str, to_unit: str, src: str | None = None,
+                  text: str | None = None, compiler: str | None = None,
+                  flags: list[str] | None = None, post: str = "",
+                  suffix: str | None = None, top: int = 5) -> dict:
+    """Apply a registered edit that closed a same-class unit to this unit and measure it.
+
+    `fix_index`/`residual_twin` name the closed unit; this is the step that actually copies
+    its edit.  A spelling/edit strategy is applied only when its find text is unique in the
+    target body, so an unrelated body is refused rather than guessed.  One compile per trial.
+    """
+    import handlers.permute as P  # noqa: PLC0415
+    module, name, full = _resolve(to_unit)
+    comp, fl = _recipe(module, name, compiler, flags if flags is not None else None)
+    base = _base_text(src, text, full) or _candidate_text(full)
+    if base is None:
+        return {"unit": full, "error": "no target body: pass src= or text="}
+    try:
+        fmod, fname, ffull = _resolve(from_unit)
+    except Exception as exc:  # noqa: BLE001
+        return {"unit": full, "error": f"donor: {type(exc).__name__}: {exc}"}
+    import db  # noqa: PLC0415
+    con = db.connect()
+    try:
+        findings = [dict(r) for r in con.execute(
+            "SELECT klass, off, claim, evidence, source, wave FROM finding_unit "
+            "WHERE module=? AND unit=? ORDER BY ts DESC LIMIT 5", (fmod, fname))]
+        rows = [dict(r) for r in con.execute(
+            "SELECT name, kind, params, evidence FROM permute_strategy WHERE evidence LIKE ?",
+            (f"%{ffull}%",))]
+    finally:
+        con.close()
+    variants: list[tuple[str, str]] = []
+    for r in rows:
+        try:
+            params = json.loads(r.get("params") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if r.get("kind") == "edit":
+            find, rep = params.get("find"), params.get("replace")
+            if find and rep is not None and base.count(find) == 1:
+                variants.append((f"edit:{r['name']}", base.replace(find, rep, 1)))
+        elif r.get("kind") == "spelling":
+            try:
+                for lab, t in P._gen_registered_spelling(base, params, 4):
+                    variants.append((f"{r['name']}:{lab}", t))
+            except Exception:  # noqa: BLE001
+                continue
+    seen = {hashlib.sha1(base.encode()).hexdigest()}
+    uniq = []
+    for lab, t in variants:
+        h = hashlib.sha1(t.encode()).hexdigest()
+        if h in seen:
+            continue
+        seen.add(h)
+        uniq.append((lab, t))
+        if len(uniq) >= max(1, min(int(top) * 3, 30)):
+            break
+    base_path = _write(base, module, name, "transfer_base", suffix)
+    base_row = _measure(full, base_path, comp, fl, post)
+    base_obj = _objective(base_row)
+    results = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = []
+        for i, (lab, t) in enumerate(uniq, start=1):
+            p = _write(t, module, name, f"transfer{i}", suffix)
+            futures.append((lab, pool.submit(_measure, full, p, comp, fl, post)))
+        for lab, fut in futures:
+            row = fut.result()
+            row["label"] = lab
+            row["objective"] = list(_objective(row))
+            row["delta"] = list(_sub(row["objective"], base_obj)) if row.get("built") else None
+            results.append(row)
+    built = _best_built(results)
+    return {"from": ffull, "to": full, "findings": findings,
+            "strategies_named": [r["name"] for r in rows],
+            "base": {"path": str(base_path.relative_to(ROOT)), "objective": list(base_obj)},
+            "trials": len(results), "failed": len(results) - len(built),
+            "results": built[:max(1, min(int(top), 20))],
+            "best": built[0] if built else None,
+            "next": ("a transferred edit improved the target: keep the body and re-fanout"
+                     if built and _objective(built[0]) > base_obj else
+                     "no registered edit for the donor applies uniquely to this body; "
+                     "read the donor source and adapt it")}
+
+
+# --------------------------------------------------------------------------- beam/ablate/shape
+
+def edit_beam(unit: str, base: str | None = None, bodies: list[str] | None = None,
+              text: str | None = None, depth: int = 2, budget: int = 12,
+              compiler: str | None = None, flags: list[str] | None = None,
+              post: str = "", suffix: str | None = None, top: int = 10) -> dict:
+    """N-way recombination: apply hunks from 2..depth winners with conflict detection.
+
+    `body_recombine` is pairwise; this composes more winners when their line hunks remain
+    unique.  One compile per merge; no build.
+    """
+    import itertools  # noqa: PLC0415
+    import handlers.permute as P  # noqa: PLC0415
+    module, name, full = _resolve(unit)
+    comp, fl = _recipe(module, name, compiler, flags if flags is not None else None)
+    base_text = _base_text(base, text, full)
+    if base_text is None:
+        return {"unit": full, "error": "no base body: pass base= or text="}
+    paths_in: list[Path] = []
+    for b in (bodies or []):
+        try:
+            paths_in.append(paths.input_path(b))
+        except Exception:  # noqa: BLE001
+            continue
+    if not paths_in:
+        try:
+            import cand_store  # noqa: PLC0415
+            for r in cand_store.get(full, min_pct=0)[:8]:
+                t = r.get("src") or ""
+                if t:
+                    paths_in.append(_write(t, module, name, f"beam{len(paths_in)}", suffix))
+        except Exception:  # noqa: BLE001
+            pass
+    if len(paths_in) < 2:
+        return {"unit": full, "error": "need at least two bodies", "bodies": len(paths_in)}
+    hunks = []
+    for p in paths_in:
+        try:
+            t = p.read_text(errors="replace")
+        except OSError:
+            hunks.append([])
+            continue
+        hunks.append([h for h in P._line_hunks(base_text, t) if h.get("find")])
+    base_path = _write(base_text, module, name, "beam_base", suffix)
+    base_row = _measure(full, base_path, comp, fl, post)
+    base_obj = _objective(base_row)
+    combos = []
+    max_depth = max(2, min(int(depth), len(paths_in)))
+    for k in range(2, max_depth + 1):
+        combos.extend(itertools.combinations(range(len(paths_in)), k))
+    budget = max(1, min(int(budget), 60))
+    combos = combos[:budget]
+    work = []
+    seen = {hashlib.sha1(base_text.encode()).hexdigest()}
+    for combo in combos:
+        merged = base_text
+        ok = True
+        for idx in combo:
+            for h in hunks[idx]:
+                if merged.count(h["find"]) != 1:
+                    ok = False
+                    break
+                merged = merged.replace(h["find"], h["replace"], 1)
+            if not ok:
+                break
+        if not ok or merged == base_text:
+            continue
+        h = hashlib.sha1(merged.encode()).hexdigest()
+        if h in seen:
+            continue
+        seen.add(h)
+        work.append((combo, _write(merged, module, name, f"beam{len(work)}", suffix)))
+    results = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [(c, pool.submit(_measure, full, p, comp, fl, post)) for c, p in work]
+        for c, fut in futures:
+            row = fut.result()
+            row["contributors"] = [paths_in[i].name for i in c]
+            row["objective"] = list(_objective(row))
+            results.append(row)
+    built = _best_built(results)
+    return {"unit": full, "base": {"path": str(base_path.relative_to(ROOT)),
+                                   "objective": list(base_obj)},
+            "bodies": [p.name for p in paths_in], "combos": len(combos),
+            "tried": len(results), "failed": len(results) - len(built),
+            "results": built[:max(1, min(int(top), 40))],
+            "best": built[0] if built else None,
+            "next": ("a multi-body merge beat the base: keep it and fanout from it"
+                     if built and _objective(built[0]) > base_obj else
+                     "no non-overlapping combination improved; the edits conflict")}
+
+
+def source_ablate(unit: str, source: str | None = None, text: str | None = None,
+                  compiler: str | None = None, flags: list[str] | None = None,
+                  post: str = "", suffix: str | None = None, limit: int = 12) -> dict:
+    """Comment out each source statement and report which tuple/word moved.
+
+    This is causal blame: a line whose removal changes the residual influences that word.
+    One compile per line; a line that breaks the compile is reported as such.
+    """
+    module, name, full = _resolve(unit)
+    comp, fl = _recipe(module, name, compiler, flags if flags is not None else None)
+    base = _base_text(source, text, full) or _candidate_text(full)
+    if base is None:
+        return {"unit": full, "error": "no body: pass source= or text="}
+    base_path = _write(base, module, name, "ablate_base", suffix)
+    base_row = _measure(full, base_path, comp, fl, post)
+    base_obj = _objective(base_row)
+    lines = base.splitlines(keepends=True)
+    picks = [(i, l) for i, l in enumerate(lines)
+             if l.strip() and l.strip() not in ("{", "}", "};", "};")][:max(1, min(int(limit), 40))]
+    rows = []
+    for i, line in picks:
+        new_lines = list(lines)
+        new_lines[i] = "/* ablated */\n"
+        new = "".join(new_lines)
+        p = _write(new, module, name, f"ablate{i}", suffix)
+        row = _measure(full, p, comp, fl, post)
+        obj = _objective(row)
+        rows.append({"line": i + 1, "text": line.strip()[:90],
+                     "built": bool(row.get("built")),
+                     "error": (row.get("error") or "")[:120],
+                     "objective": list(obj) if row.get("built") else None,
+                     "delta": list(_sub(obj, base_obj)) if row.get("built") else None,
+                     "changed": (obj != base_obj) if row.get("built") else None})
+    rows.sort(key=lambda r: -abs(sum(r["delta"] or [0, 0, 0, 0])))
+    return {"unit": full, "base": {"path": str(base_path.relative_to(ROOT)),
+                                   "objective": list(base_obj)},
+            "lines_tried": len(rows), "lines": rows,
+            "next": "lines with a non-zero delta are the ones the residual depends on; a "
+                    "line whose removal breaks the compile is the frame/declaration"}
+
+
+def shape_fanout(unit: str, src: str | None = None, text: str | None = None,
+                 budget: int = 24, compilers: list[str] | None = None,
+                 flags_sets: list[list[str]] | None = None, post: str = "",
+                 suffix: str | None = None, top: int = 10,
+                 transforms: list[str] | None = None) -> dict:
+    """Generate source-shape variants (shape_mutate's transforms) and measure them.
+
+    The CLI `shape_mutate` is one tool with its own loop; this exposes the transform lattice
+    as a bounded fanout: operand/arg order, statement swap, declaration order/init, block
+    scope, cast/index shape, chained assignment, unroll, width, volatile.  One compile per
+    variant; no build.
+    """
+    import shape_mutate as SM  # noqa: PLC0415
+    module, name, full = _resolve(unit)
+    comp, fl = _recipe(module, name, (compilers or [None])[0],
+                       (flags_sets or [None])[0])
+    base = _base_text(src, text, full) or _candidate_text(full)
+    if base is None:
+        return {"unit": full, "error": "no body: pass src= or text="}
+    order = SM.rank(SM.TRANSFORMS, {})
+    variants: list[tuple[str, str]] = []
+    for tname, fn, _feat in order:
+        if transforms and tname not in transforms:
+            continue
+        try:
+            made = fn(base, {})
+        except Exception:  # noqa: BLE001 - a transform that cannot parse this body is data
+            continue
+        for lab, body in made:
+            variants.append((f"{tname}:{lab}", body))
+        if len(variants) >= max(1, min(int(budget), 120)):
+            break
+    seen = {hashlib.sha1(base.encode()).hexdigest()}
+    uniq = []
+    for lab, t in variants:
+        h = hashlib.sha1(t.encode()).hexdigest()
+        if h in seen:
+            continue
+        seen.add(h)
+        uniq.append((lab, t))
+        if len(uniq) >= max(1, min(int(budget), 120)):
+            break
+    base_path = _write(base, module, name, "shape_base", suffix)
+    base_row = _measure(full, base_path, comp, fl, post)
+    base_obj = _objective(base_row)
+    results = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = []
+        for i, (lab, t) in enumerate(uniq, start=1):
+            p = _write(t, module, name, f"shape{i}", suffix)
+            futures.append((lab, pool.submit(_measure, full, p, comp, fl, post)))
+        for lab, fut in futures:
+            row = fut.result()
+            row["label"] = lab
+            row["objective"] = list(_objective(row))
+            results.append(row)
+    built = _best_built(results)
+    return {"unit": full, "base": {"path": str(base_path.relative_to(ROOT)),
+                                   "objective": list(base_obj)},
+            "variants": len(uniq), "tried": len(results),
+            "failed": len(results) - len(built),
+            "results": built[:max(1, min(int(top), 40))],
+            "best": built[0] if built else None,
+            "next": ("a shape transform beat the base: keep it and recombine/fanout"
+                     if built and _objective(built[0]) > base_obj else
+                     "no shape transform improved; the residual is not a source shape")}

@@ -5964,6 +5964,257 @@
     "required": [],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "search_plan",
+   "impl": "handlers.prior:search_plan",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "The ranked next actions for one unit, built from every prior-work view (residual class, fix index, variant value, stored neighbors, peer recipe, same-class transfer). Pure SQL; each action has an expected gain and compile cost, sorted by gain per compile. Start here before spending a compile.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "variant_value",
+   "impl": "handlers.prior:variant_value",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Expected gain per stage/strategy family: improve rate, average cost, best tuple, and value = rate/cost, from the trial ledger. Optionally filter by residual class, module, size band. Pure SQL; use it to allocate the next budget.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "klass": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "band": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "transfer_edit",
+   "impl": "handlers.diffkit:transfer_edit",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Apply a registered edit that closed a same-class unit to this unit and measure it. A spelling/edit strategy is applied only where its find text is unique in the target body, so it is refused rather than guessed. One compile per trial; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from_unit": {
+      "type": "string"
+     },
+     "to_unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "top": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "from_unit",
+     "to_unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "edit_beam",
+   "impl": "handlers.diffkit:edit_beam",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "N-way recombination: apply line hunks from 2..depth winners with conflict detection and measure each merge. body_recombine is pairwise; this composes more. One compile per merge; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "base": {
+      "type": "string"
+     },
+     "bodies": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "text": {
+      "type": "string"
+     },
+     "depth": {
+      "type": "integer"
+     },
+     "budget": {
+      "type": "integer"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "top": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "source_ablate",
+   "impl": "handlers.diffkit:source_ablate",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Causal blame: comment out each source statement, measure, and report which tuple/word moved. A line whose removal changes the residual influences that word. One compile per line; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "shape_fanout",
+   "impl": "handlers.diffkit:shape_fanout",
+   "side_effect": "compute",
+   "timeout_s": 900,
+   "description": "Generate source-shape variants from shape_mutate's transform lattice (operand/arg order, statement swap, declaration order/init, block scope, cast/index, chained assign, unroll, width, volatile), measure them, rank by the tuple. One compile per variant; no build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "budget": {
+      "type": "integer"
+     },
+     "compilers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags_sets": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "top": {
+      "type": "integer"
+     },
+     "transforms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
