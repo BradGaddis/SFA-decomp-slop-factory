@@ -28346,5 +28346,23 @@
   "-Cpp_exceptions",
   "on",
   "-O4,p"
+ ],
+ "m8:fn_11_3D9D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "fn_11_3D9D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs"
  ]
 }
