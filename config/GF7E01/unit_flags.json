@@ -6040,6 +6040,7 @@
   "on"
  ],
  "auto_fn_800C5590_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -27520,6 +27521,11 @@
   "on"
  ],
  "main:auto_fn_80072F98_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800C5590_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
