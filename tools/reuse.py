@@ -131,6 +131,29 @@ def unit_key(module: str, name: str) -> str:
     return f"{module}:{name}"
 
 
+_INDEX_REBUILD_AT = [0.0]
+_INDEX_REBUILD_MIN_S = 300.0
+
+
+def _rebuild_if_due() -> bool:
+    """Rebuild the reuse index at most once per few minutes.
+
+    body_measure grows with every trial, so the index is almost always "older than the newest
+    evidence"; rebuilding on every reuse_unit call would be worse than serving a slightly old
+    wall.  Explicit `reuse_build` still rebuilds on demand.
+    """
+    import time as _t  # noqa: PLC0415
+    now = _t.time()
+    if now - _INDEX_REBUILD_AT[0] < _INDEX_REBUILD_MIN_S:
+        return False
+    _INDEX_REBUILD_AT[0] = now
+    try:
+        build()
+        return True
+    except Exception:  # noqa: BLE001 - freshness is best effort
+        return False
+
+
 def _split(key: str) -> tuple[str, str]:
     module, _, name = key.partition(":")
     return (module, name) if name else ("main", module)
@@ -390,10 +413,9 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
                 (module, name, key)).fetchone()[0] or 0
             if row["ts"] and max(newest, fnew) > row["ts"]:
                 con.close()
-                build()
+                rebuilt = _rebuild_if_due()
                 con = connect()
                 row = con.execute("SELECT * FROM reuse_index WHERE unit=?", (key,)).fetchone()
-                rebuilt = True
         except Exception:  # noqa: BLE001 - freshness is best effort
             pass
         base = dict(row)
