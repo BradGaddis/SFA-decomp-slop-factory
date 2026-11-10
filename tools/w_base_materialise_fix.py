@@ -1199,6 +1199,14 @@ def main(argv: list[str]) -> int:
         K, cons = s["K"], s["cons"]
         first, idx, rb = p["c"], p["idx"], p["rb"]
         rT = choose_scratch(cw, first, idx, rb)
+        if rT is None and s["rd"] == s["rb"]:
+            # Retail's own instruction is a SELF-add (`addi rA,rA,K`): no separate scratch
+            # register is needed, the base register is extended in place, exactly as retail
+            # does. choose_scratch correctly refuses to pick a *different* register, which
+            # used to abort the whole plan with "r{rb} is the base itself" even though the
+            # self-add form is the one being reproduced (defect #93). The byte-equality gate
+            # still decides: an unsafe in-place edit cannot install.
+            rT = rb
         if rT is None:
             # `first` is a CANDIDATE index; the old message named only that offset and no
             # reason, so it read as if the retail site had failed.
