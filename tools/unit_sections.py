@@ -198,12 +198,20 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
     # gates, and then failed the image with "undefined: 'jumptable_802959D4'" because
     # auto_07_802959D4_data was still unmatched. That is a dependency, not a bad body.
     if not missing:
+        import re as _re  # noqa: PLC0415
         blocked = {}
         for ref in M.referenced_symbols(obj):
             if ref in defined or ref.startswith("_"):
                 continue
             owner = ctx["split"].get(ref)
             if not owner or owner == stem:
+                continue
+            # Only a DATA unit is a real dependency for this check. A code symbol can be
+            # satisfied by the SDK/libc (memcpy maps to an init unit in the split map but is
+            # declared and linked), and flagging those made every body that calls a library
+            # function "not installable" (measured on main:auto_fn_8009F654_text: "depends on
+            # auto_00_80003100_init (memcpy)").
+            if not _re.search(r"_(data|rodata|bss|sbss|sdata|sdata2|sbss2)$", owner):
                 continue
             if (module, owner) in ctx["installed"] or ("main", owner) in ctx["installed"]:
                 continue
