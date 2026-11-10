@@ -304,6 +304,19 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     pending = pending_edges(base_module)
     limit = int(os.environ.get("SFA_SCREEN_MAX_PENDING", "400"))
     if pending > limit:
+        # A KILLED build truncates `.ninja_deps`: ninja then prints "premature end of file;
+        # recovering" and reports EVERY edge dirty, so this refusal fired on a tree that was
+        # green seconds earlier (measured: 3,527 then 3,741 pending for main.dol and m9.rel,
+        # every install blocked). Repair the deps log first - it is deterministic and takes a
+        # second - and only then judge the tree.
+        try:
+            import subprocess as _sp  # noqa: PLC0415
+            _sp.run([sys.executable, "tools/deps_repair.py", "--apply"], cwd=str(ROOT),
+                    capture_output=True, text=True, timeout=120)
+        except Exception:  # noqa: BLE001 - a failed repair just leaves the refusal
+            pass
+        pending = pending_edges(base_module)
+    if pending > limit:
         raise ScreenError(
             f"the build tree is dirty: {pending} edges pending for {base_target}. An "
             f"image proof would run that rebuild inside this call, so it is refusing "
