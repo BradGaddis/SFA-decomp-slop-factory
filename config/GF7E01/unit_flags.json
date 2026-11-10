@@ -27581,5 +27581,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_03_801273AC_text": [
+  "-O4,p"
+ ],
+ "auto_03_801273AC_text": [
+  "-O4,p"
  ]
 }
