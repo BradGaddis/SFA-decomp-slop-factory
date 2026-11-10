@@ -39,7 +39,13 @@ def compile_one(src: Path, comp: str, flags: list[str], tag: str) -> Path | None
     out.parent.mkdir(parents=True, exist_ok=True)
     ok, log = M.build(src, out, comp, flags)
     if not ok:
-        print(f"  {tag}: build failed: {log.strip().splitlines()[-1][:150]}")
+        # The last line of an mwcc log is "User break, cancelled..." - the diagnostic is ABOVE
+        # it, so a syntax error cost a manual bisect (lane112 #267). Show the tail of the log.
+        lines = [ln for ln in (log or "").strip().splitlines() if ln.strip()]
+        tail = lines[-15:] if lines else ["(no compiler output)"]
+        print(f"  {tag}: build failed:")
+        for ln in tail:
+            print(f"    {ln[:200]}")
         return None
     return out
 
