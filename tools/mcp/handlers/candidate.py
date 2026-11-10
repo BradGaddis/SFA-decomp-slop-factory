@@ -545,7 +545,13 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
         except Exception:  # noqa: BLE001 - an unreadable base is reported, not fatal
             base_text = ""
 
-    out_dir = paths.ROOT / "scratch" / "cand" / (wave or "experiment") / module
+    # One directory per CALL: the trial file names are fixed (`<unit>.<i>.c`), so two
+    # concurrent experiments on the same unit overwrote each other's bodies and a result row's
+    # `path` could hold the other call's text (lane164 #394).
+    import time as _time  # noqa: PLC0415
+    import uuid as _uuid  # noqa: PLC0415
+    out_dir = (paths.ROOT / "scratch" / "cand" / (wave or "experiment") / module /
+               f"{name}-{int(_time.time())}-{_uuid.uuid4().hex[:6]}")
     out_dir.mkdir(parents=True, exist_ok=True)
     results, errors = [], []
     for i, trial in enumerate(trials or []):
