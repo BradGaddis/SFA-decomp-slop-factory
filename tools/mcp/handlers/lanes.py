@@ -426,6 +426,12 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
             or ("GC/2.6" if module == "main" else "GC/1.3.2"))
     opts = _flatten_flags(flags) if flags else list(
         fl.get(f"{module}:{name}") or fl.get(name) or ["-O4,p"])
+    # A registered recipe can be a PLACEHOLDER (`-Cpp_exceptions on` with no optimisation
+    # level). Scoring under it measures an unoptimised mwcc line, so every score is
+    # non-comparable to the rest of the project and `recipe_get().effective` advertised the
+    # hole as the recipe to use (lane131 #318). Complete it with the build's own level.
+    if not any(str(tok).startswith(("-O1", "-O2", "-O3", "-O4")) for tok in opts):
+        opts = ["-O4,p", *opts]
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
