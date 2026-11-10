@@ -949,6 +949,13 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             out["hint"] = ("the body uses C++-only syntax, so it was compiled as a .cp copy "
                            f"({cpp.get('compiled')}); if it still fails, write the unit as .cp "
                            "and put extern \"C\" on the exported definition")
+        elif "bool" in (out.get("error") or ""):
+            # `include/types.h` has no `bool` (installed C units declare their own, e.g.
+            # `typedef int bool;`), and now that staging keeps a C body as .c this is a live
+            # trap rather than a C++-only concern (lane176 #525).
+            out["hint"] = ("`bool` is not defined for C in include/types.h; installed C units "
+                           "declare it themselves at the top of the file (`typedef int bool;` "
+                           "or `typedef u8 bool;`) - do not edit the shared header")
         return out
     # A manifest may carry its own post command (a unit that needs `data_extern` or an
     # objcopy rename to express retail's sections). Ignoring it here is why 29 seam units
