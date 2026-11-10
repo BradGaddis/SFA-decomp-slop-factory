@@ -50,6 +50,7 @@ from w_ins_word_fix import (  # noqa: E402
     BRANCH_OPS,
     _wmask,
     canon_relocs,
+    describe,
     disp_mask,
     next_matched,
     shift_word_offsets,
