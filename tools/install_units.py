@@ -1903,6 +1903,53 @@ def _stale_image() -> tuple[str, str, str, str] | None:
             str(newest.relative_to(ROOT)), ts(newest))
 
 
+def _sweep_stale_stages(older_than_s: float = 900.0) -> int:
+    """Delete a staged source a KILLED screen left behind, so the gate is not red forever.
+
+    `unit_sections image=true` (a job tool) stages the body into src/ and then builds; a job
+    cancelled with SIGKILL cannot run its cleanup, so the file stays and every later gate
+    fails with a red image for a unit nobody is working on (lane102 #211: src/GF7E01/<unit>.c
+    left behind, main.dol off the retail hash). A staged source for an UNMATCHED unit can only
+    be a leftover or an in-flight probe, so age gates it: anything older than 15 minutes is
+    swept, which leaves a live screen (seconds old) untouched.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    import time as _t  # noqa: PLC0415
+    db = ROOT / "scratch" / "data" / "project.db"
+    if not db.is_file():
+        return 0
+    try:
+        con = _sq.connect(f"file:{db}?mode=ro", uri=True)
+        matched = {(m, n) for m, n in con.execute(
+            "SELECT module, name FROM unit WHERE status='matched'")}
+        con.close()
+    except Exception:  # noqa: BLE001 - a sweep must never block the gate
+        return 0
+    base = ROOT / "src" / VERSION
+    removed = 0
+    now = _t.time()
+    for path in list(base.rglob("*.c")) + list(base.rglob("*.cp")):
+        rel = path.relative_to(base).parts
+        module = "main"
+        if len(rel) > 1 and (ROOT / "config" / VERSION / rel[0] / "splits.txt").is_file():
+            module = rel[0]
+        if (module, path.stem) in matched:
+            continue
+        try:
+            if now - path.stat().st_mtime < older_than_s:
+                continue
+        except OSError:
+            continue
+        try:
+            path.unlink()
+            removed += 1
+            print(f"  swept stale staged source {path.relative_to(ROOT)} "
+                  f"(unmatched, older than {int(older_than_s)}s)", flush=True)
+        except OSError:
+            pass
+    return removed
+
+
 def gate(force_configure: bool = False) -> int:
     """Build and hash-check the image.
 
@@ -1917,6 +1964,7 @@ def gate(force_configure: bool = False) -> int:
     if os.environ.get("SFA_SKIP_GATE") == "1":
         print("  gate skipped (SFA_SKIP_GATE=1): the drain runs one at the end", flush=True)
         return 0
+    _sweep_stale_stages()
     dtk = ROOT / "build" / "tools" / "bin" / "dtk"
     if split_inputs_newer():
         timed("split", [str(dtk), "dol", "split", "config/GF7E01/config.yml",
