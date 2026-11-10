@@ -5056,5 +5056,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "m4:fn_8_3CB0": "GC/1.3",
- "fn_8_3CB0": "GC/1.3"
+ "fn_8_3CB0": "GC/1.3",
+ "main:auto_fn_8003CE84_text": "GC/2.6",
+ "auto_fn_8003CE84_text": "GC/2.6"
 }
