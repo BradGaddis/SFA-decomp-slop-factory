@@ -58,12 +58,28 @@ def suggestion_add(tool: str, unit: str | None = None, action: str | None = None
     """Record a proposal and return its id.  The proposing tool calls this; the outcome is
     written by the oracle, never here."""
     now = time.time()
+    payload_json = json.dumps(payload or {}, default=str)
     con = _connect()
     try:
+        # Repeated planners (search_plan on every brief) would otherwise create the same
+        # open suggestion over and over.  Reuse an identical unfollowed suggestion from the
+        # last ten minutes; a followed/measured one is history and gets a new row.
+        if unit and action:
+            prev = con.execute(
+                "SELECT id FROM tool_suggestion s WHERE s.tool=? AND s.unit=? AND s.action=? "
+                "  AND s.payload=? AND s.ts>? AND NOT EXISTS ("
+                "    SELECT 1 FROM tool_outcome o WHERE o.suggestion_id=s.id) "
+                "ORDER BY s.ts DESC LIMIT 1",
+                (str(tool), unit, action, payload_json, now - 600)).fetchone()
+            if prev:
+                return {"suggestion_id": prev[0], "deduped": True, "ts": now,
+                        "tool": tool, "unit": unit, "action": action,
+                        "expected_gain": expected_gain, "cost": cost,
+                        "next": "reuse the open suggestion id"}
         cur = con.execute(
             "INSERT INTO tool_suggestion(ts, tool, unit, action, payload, expected_gain, "
             "cost, wave) VALUES (?,?,?,?,?,?,?,?)",
-            (now, str(tool), unit, action, json.dumps(payload or {}, default=str),
+            (now, str(tool), unit, action, payload_json,
              float(expected_gain or 0), float(cost or 1), wave))
         con.commit()
         return {"suggestion_id": cur.lastrowid, "ts": now, "tool": tool, "unit": unit,
