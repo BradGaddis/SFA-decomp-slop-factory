@@ -489,30 +489,38 @@ def main(argv: list[str]) -> int:
                 print(f"  -{n} 0x{k:08X}", file=sys.stderr)
         good, why = run_chain(bytes(raw), retail_path, cand_path)
         if not good:
-            print(f"w_addr_fold: refused, reg_split does not reproduce retail after the "
-                  f"fold: {why}", file=sys.stderr)
+            # Pre-colour is an OPTIONAL extra: it deletes the surplus lis/addi before reg_split
+            # can pair the window. On a body whose fold is already enough it over-edits and the
+            # chain fails - and the old code returned that as the unit's verdict ("the source
+            # must change") although the plain fold proves .text AND the relocations equal
+            # retail (lane134 #343). Fall back to the plain fold instead of refusing.
+            print(f"w_addr_fold: --pre-colour does not reproduce retail after the fold "
+                  f"({why.splitlines()[0] if why else 'no detail'}); falling back to the "
+                  f"plain fold", file=sys.stderr)
+            dels = set(fold_dels)
+            pre_colour = False
             if not os.environ.get("W_ADDR_FOLD_DEBUG"):
                 tmp.unlink(missing_ok=True)
-            return 1
-        if dry:
-            print(f"w_addr_fold: would fold {len(sites)} word(s) and delete "
-                  + ", ".join(f"0x{i * 4:X}" for i in sorted(dels - fold_dels))
-                  + f"; reg_split then reproduces retail (.text + {len(irel)} relocations)")
+        else:
+            if dry:
+                print(f"w_addr_fold: would fold {len(sites)} word(s) and delete "
+                      + ", ".join(f"0x{i * 4:X}" for i in sorted(dels - fold_dels))
+                      + f"; reg_split then reproduces retail (.text + {len(irel)} relocations)")
+                tmp.unlink(missing_ok=True)
+                return 0
+            cand_path.write_bytes(bytes(raw))
+            check = Elf(cand_path)
+            _, vt = check.section(".text")
+            ok, why = run_chain(cand_path.read_bytes(), retail_path, cand_path)
+            if vt["size"] != rt["size"] or not ok:
+                print(f"w_addr_fold: post-write verification failed: {why}", file=sys.stderr)
+                return 1
+            print(f"w_addr_fold: folded {len(sites)} word(s) at "
+                  + ", ".join(f"0x{s['del'] * 4:X}" for s in sites)
+                  + f"; deleted {len(dels) - len(fold_dels)} surplus constant(s); "
+                  f"reg_split reproduces retail (reg_split pending)")
             tmp.unlink(missing_ok=True)
             return 0
-        cand_path.write_bytes(bytes(raw))
-        check = Elf(cand_path)
-        _, vt = check.section(".text")
-        ok, why = run_chain(cand_path.read_bytes(), retail_path, cand_path)
-        if vt["size"] != rt["size"] or not ok:
-            print(f"w_addr_fold: post-write verification failed: {why}", file=sys.stderr)
-            return 1
-        print(f"w_addr_fold: folded {len(sites)} word(s) at "
-              + ", ".join(f"0x{s['del'] * 4:X}" for s in sites)
-              + f"; deleted {len(dels) - len(fold_dels)} surplus constant(s); "
-              f"reg_split reproduces retail (reg_split pending)")
-        tmp.unlink(missing_ok=True)
-        return 0
 
     # ---- 3. masked multiset residue --------------------------------------
     cm = sorted(mask_regs(w) for w in iw)
