@@ -17,9 +17,9 @@ After the workers finish, one TU pass folds member-exactness into every needs-tu
 a per-function body can never be installed alone, so the useful number is how many of
 the translation unit's members are exact.
 
-It NEVER writes `src/`, never changes `unit.status` and never touches the install
-queue.  `--land` is the only path that can install, and it goes through the
-existing `land_manifest` gate (verify -> image proof -> register -> submit -> drain).
+It NEVER writes `src/`, never changes `unit.status`, never touches the install queue
+and NEVER runs a tree build.  There is no landing path: verified rows are handed to the
+orchestrator, which calls `land_manifest` itself.  A wave ends with its report.
 
 USAGE
     python3 tools/candidate_factory.py --plan --class ordinary-c --limit 200
@@ -902,8 +902,6 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--include-claimed", action="store_true")
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
-    ap.add_argument("--land", action="store_true",
-                    help="submit verified candidates through land_manifest (default off)")
     ap.add_argument("--report", metavar="WAVE", help="print a wave report and exit")
     ap.add_argument("--plan", action="store_true",
                     help="print the selection (counts by status/module) and exit")
@@ -1072,32 +1070,12 @@ def main(argv: list[str]) -> int:
     tu = apply_tu_profile(a.wave)
     print(json.dumps({"tu_profile": tu}), flush=True)
 
-    landing = None
-    if a.land:
-        rows = [dict(r) for r in con.execute(
-            "SELECT c.unit, c.path, c.compiler, c.flags, c.post FROM candidate c "
-            "LEFT JOIN unit u ON u.module||':'||u.name=c.unit "
-            "WHERE c.wave=? AND c.installable=1 AND COALESCE(u.status,'')<>'matched'",
-            (a.wave,))]
-        manifest = [{"unit": r["unit"], "src": r["path"],
-                     "compiler": r["compiler"],
-                     "flags": json.loads(r["flags"] or "[]"),
-                     "post": r["post"] or ""} for r in rows if r["path"]]
-        mpath = CAND / a.wave / "manifest.json"
-        mpath.parent.mkdir(parents=True, exist_ok=True)
-        mpath.write_text(json.dumps(manifest, indent=1))
-        if manifest:
-            import land_manifest  # noqa: PLC0415
-            landing = land_manifest.land(str(mpath), wave=f"cand_{a.wave}",
-                                         chunk=max(1, min(20, len(manifest))),
-                                         confirm=True)
-        else:
-            landing = {"manifest": _rel(str(mpath)), "rows": 0,
-                       "note": "no installable candidate to land"}
-
+    # NO LANDING.  A wave ends here: the report and `installable_ready` are the hand-off;
+    # the orchestrator calls land_manifest itself.  Keeping any landing path in the factory
+    # drove configure/ninja and dirtied the whole build on every pass.
     summary = {"wave": a.wave, "selected": len(units), **counts,
                "elapsed_s": round(time.time() - t0, 1),
-               "report": report(a.wave), "landing": landing}
+               "report": report(a.wave)}
     global LAST_SUMMARY
     LAST_SUMMARY = summary
     print(json.dumps(summary, indent=1, default=str))

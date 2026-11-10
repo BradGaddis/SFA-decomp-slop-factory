@@ -4271,10 +4271,6 @@
       "type": "boolean",
       "description": "Append to a wave that already holds rows."
      },
-     "land": {
-      "type": "boolean",
-      "description": "Submit verified candidates through land_manifest (default false)."
-     },
      "wait": {
       "type": "boolean",
       "description": "Block until the job finishes instead of returning a job id."

@@ -82,8 +82,8 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
             (full, __import__("time").time())).fetchone()
         out["claim"] = dict(claim) if claim else None
         if cand.get("installable"):
-            out["next"] = ("installable: submit through land_manifest (or re-run the "
-                           "factory with --land); do not rewrite the body")
+            out["next"] = ("installable: hand it to the orchestrator, which calls "
+                           "land_manifest; the factory never lands")
         elif cand.get("asm_block"):
             out["next"] = ("asm transcription: not installable whatever the sections say - "
                            "write the real C body before repairing packaging")
@@ -239,7 +239,7 @@ def factory_run(wave: str, limit: int = 0, class_: str | None = None,
                 rounds: int = 2, budget_seconds: float = 300.0,
                 minutes: float = 0.0, shallow: bool = False,
                 units: list[str] | None = None, force: bool = False,
-                land: bool = False, resume: bool = False,
+                resume: bool = False,
                 name: str | None = None) -> dict:
     """Run a candidate-factory wave in-process and return its structured summary.
 
@@ -271,8 +271,6 @@ def factory_run(wave: str, limit: int = 0, class_: str | None = None,
         argv += ["--resume"]
     if force:
         argv += ["--force"]
-    if land:
-        argv += ["--land"]
     if units:
         argv += ["--units", ",".join(units)]
     if name:

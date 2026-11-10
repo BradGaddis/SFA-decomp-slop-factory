@@ -32,7 +32,8 @@ USAGE
     python3 tools/factory_loop.py --status        # watermark + last pass, no run
 
 The loop holds `build/scratch/queue/factory.loop.lock` so two supervisors cannot run at once.
-It never installs directly: each pass lands through `land_manifest` at the end of its wave.
+It never installs and never runs a tree build: the factory only searches and hands
+`installable_ready` to the orchestrator, which calls `land_manifest` itself.
 """
 from __future__ import annotations
 
@@ -473,8 +474,6 @@ def one_pass(a, index: int) -> dict:
         cmd.append("--include-claimed")
     if resumed:
         cmd.append("--resume")
-    if a.land:
-        cmd.append("--land")
     # Run the pass as a child and poll it: a unit that becomes exact is reported the moment
     # its candidate row lands, not at the end of a 20-minute wave. The heartbeat is written on
     # every poll so the supervisor is visibly alive while the child works.
@@ -574,9 +573,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
     ap.add_argument("--interval", type=float, default=60.0)
-    # OFF by default: the factory's job is to generate, compile and lift. Landing drives
-    # configure/ninja and dirties the whole build; the orchestrator installs.
-    ap.add_argument("--land", action="store_true", default=False)
+    # Landing was REMOVED from the factory: it drove configure/ninja and dirtied the whole
+    # build on every pass.  The flags stay parseable so an existing supervisor command line
+    # (`--no-land`) still starts; `--land` is a hard error below.
+    ap.add_argument("--land", action="store_true", default=False,
+                    help="REMOVED: the factory never lands; use land_manifest explicitly")
     ap.add_argument("--no-land", dest="land", action="store_false")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--status", action="store_true")
@@ -597,6 +598,10 @@ def main(argv: list[str]) -> int:
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
     a = ap.parse_args(argv)
+    if a.land:
+        print(json.dumps({"error": "landing removed from the factory; call land_manifest "
+                                   "explicitly (the factory only searches and hands off)"}))
+        return 2
 
     if a.audit:
         state = {}

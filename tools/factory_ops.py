@@ -69,6 +69,30 @@ CREATE TABLE IF NOT EXISTS factory_calibration (
 """
 
 
+_FACTORY_MODULES = ("candidate_factory.py", "factory_loop.py", "cand_search.py",
+                    "body_sweep.py", "cpp_gen.py", "lift_matrix.py")
+# The factory must never drive a tree build or an install.  Match CALLS/imports, not prose
+# ("submit through land_manifest" is a hint, not a build).
+_FORBIDDEN_BUILD = re.compile(
+    r"^\s*(?:import|from)\s+(?:land_manifest|integrate|install_units)\b"
+    r"|\bland_manifest\.land\b"
+    r"|[\"']tools/(?:integrate|install_units)\.py[\"']"
+    r"|\bimage_proof\s*\(", re.M)
+
+
+def factory_build_offenders() -> list[str]:
+    """Factory modules whose source calls a tree build/install path. Empty is the invariant."""
+    out = []
+    for rel in _FACTORY_MODULES:
+        try:
+            text = (ROOT / "tools" / rel).read_text(errors="replace")
+        except OSError:
+            continue
+        if _FORBIDDEN_BUILD.search(text):
+            out.append(rel)
+    return out
+
+
 def connect():
     import db  # noqa: PLC0415
     con = db.connect()
@@ -489,6 +513,18 @@ def audit(verify_installable: int = 0) -> dict:
         add("installable-pending", "info" if ready else "ok",
             f"{ready} installable row(s) not yet matched and not held by a live lane",
             "installable_ready, then land_manifest" if ready else "")
+
+        # No factory module may drive a tree build or an install.  This is a source check,
+        # so a later edit that re-adds land_manifest/integrate/install_units/image_proof to
+        # the factory call graph fails the audit before any pass can dirty the build.
+        offenders = factory_build_offenders()
+        if offenders:
+            add("factory-no-build", "error",
+                f"factory code references a tree build/install: {', '.join(offenders)}",
+                "remove the landing/build call; the factory only compiles single units")
+        else:
+            add("factory-no-build", "ok",
+                "no factory module references land_manifest/integrate/install_units/image_proof")
 
         # The raw per-trial tables grow without a lid while the factory sweeps; the DB was
         # measured at 9.3 GB and `quick_check` began timing out under load.  Report the size
@@ -1060,6 +1096,9 @@ def defect_fix(id: int, note: str = "") -> dict:
 
 def self_test() -> int:
     failures = []
+    _offenders = factory_build_offenders()
+    if _offenders:
+        failures.append(f"factory calls a tree build/install: {_offenders}")
     con = connect()
     try:
         cols = {r[1] for r in con.execute("PRAGMA table_info(candidate)")}
