@@ -27677,5 +27677,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801ABEA4": [
+  "-O4,p",
+  "-opt",
+  "nocse"
+ ],
+ "fn_801ABEA4": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ]
 }
