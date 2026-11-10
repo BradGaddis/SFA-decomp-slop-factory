@@ -76,7 +76,12 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
     # Whole-function reorder: the SAME instruction multiset in another order. SequenceMatcher
     # splits this into insert/delete pairs of unequal size and every word was labelled
     # semantic, so the lane was told to change the source when the fix is a scheduler fixer.
-    whole_reorder = ia != ib and collections.Counter(ia) == collections.Counter(ib)
+    # Compare NORMS (registers replaced): a reordered window whose registers also differ was
+    # split into replace pairs and every word was labelled "semantic", sending a lane to the
+    # source when the residual is scheduler ordering (lane128 #313).
+    whole_reorder = (ia != ib and
+                     collections.Counter(_norm(x) for x in ia)
+                     == collections.Counter(_norm(x) for x in ib))
     if whole_reorder:
         moved = [k for k in range(max(len(ia), len(ib)))
                  if k >= len(ia) or k >= len(ib) or ia[k] != ib[k]]
@@ -120,15 +125,16 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
         # "semantic/register", which sends a lane looking for a source change when the fix is
         # reg_split/slot_perm/addr_form. Compare the multisets first.
         if (i2 - i1) == (j2 - j1) and (i2 - i1) > 1 and \
-                collections.Counter(ia[i1:i2]) == collections.Counter(ib[j1:j2]):
+                collections.Counter(_norm(x) for x in ia[i1:i2]) \
+                == collections.Counter(_norm(x) for x in ib[j1:j2]):
             for k in range(i2 - i1):
                 words[(j1 + k) * 4] = (ib[j1 + k], ia[i1 + k], "reorder")
                 if len(residues) < limit:
                     residues.append({
                         "retail_off": f"0x{(j1 + k) * 4:03X}", "class": "reorder",
                         "retail": ib[j1 + k], "candidate": ia[i1 + k],
-                        "note": "same instructions in the other order "
-                                "(multiset equal over this window)",
+                        "note": "same instructions in the other order (multiset equal over "
+                                "this window once registers are normalised)",
                     })
             classes["reorder"] = classes.get("reorder", 0) + (i2 - i1)
             continue
