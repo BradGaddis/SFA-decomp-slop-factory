@@ -28,6 +28,18 @@ def _connect():
     return con
 
 
+def _delta_improved(delta) -> bool:
+    """Lexicographic sign of a component delta, matching the objective's ordering.
+
+    `any(v > 0)` called [-1, +5, +5, +5] an improvement although the size dimension dropped;
+    the tuple is ordered, so the FIRST non-zero component decides.
+    """
+    for v in delta or []:
+        if v:
+            return v > 0
+    return False
+
+
 def _json_list(value) -> list:
     if value is None:
         return []
@@ -114,7 +126,7 @@ def outcome_record(suggestion_id: int, unit: str | None = None,
         obj = _json_list(objective)
         dlt = _json_list(delta) if delta is not None else None
         if improved is None:
-            improved = bool(dlt and any((v or 0) > 0 for v in dlt))
+            improved = _delta_improved(dlt) if dlt is not None else False
         con.execute(
             "INSERT INTO tool_outcome(suggestion_id, ts, measured_by, unit, objective, "
             "delta, improved, closed, path) VALUES (?,?,?,?,?,?,?,?,?)",
@@ -144,13 +156,18 @@ def tool_effect(tool: str | None = None, action: str | None = None,
         args.append(action)
     con = _connect()
     try:
+        # Aggregate the outcomes per suggestion FIRST: a suggestion measured three times is
+        # still one suggestion, and COUNT(*) over the join made it three.
         rows = [dict(r) for r in con.execute(
+            "WITH s AS (SELECT id, tool, action, expected_gain, cost FROM tool_suggestion), "
+            "     o AS (SELECT suggestion_id, MAX(improved) improved, MAX(closed) closed "
+            "           FROM tool_outcome GROUP BY suggestion_id) "
             "SELECT s.tool, s.action, COUNT(*) AS suggestions, "
-            "  COUNT(DISTINCT CASE WHEN o.id IS NOT NULL THEN s.id END) AS followed, "
-            "  COUNT(DISTINCT CASE WHEN o.improved=1 THEN s.id END) AS improved, "
-            "  COUNT(DISTINCT CASE WHEN o.closed=1 THEN s.id END) AS closed, "
+            "  SUM(CASE WHEN o.suggestion_id IS NOT NULL THEN 1 ELSE 0 END) AS followed, "
+            "  SUM(COALESCE(o.improved,0)) AS improved, "
+            "  SUM(COALESCE(o.closed,0)) AS closed, "
             "  AVG(s.expected_gain) AS mean_expected, AVG(s.cost) AS mean_cost "
-            "FROM tool_suggestion s LEFT JOIN tool_outcome o ON o.suggestion_id=s.id "
+            "FROM s LEFT JOIN o ON o.suggestion_id=s.id "
             + (" WHERE " + " AND ".join(where) if where else "")
             + " GROUP BY s.tool, s.action ORDER BY improved DESC, suggestions DESC LIMIT ?",
             (*args, max(1, min(int(limit), 200))))]

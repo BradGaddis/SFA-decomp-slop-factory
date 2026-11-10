@@ -188,9 +188,15 @@ def one(job) -> dict:
             improved = None
             if isinstance(base_objective, (list, tuple)) and len(base_objective) == 4:
                 delta = [(a or 0) - (b or 0) for a, b in zip(obj, base_objective)]
-                improved = any((d or 0) > 0 for d in delta)
+                # Lexicographic: the first non-zero dimension decides.  any(>0) called a
+                # size drop with a seq gain an improvement.
+                improved = next((d > 0 for d in delta if d), False)
             con = _db.connect()
             try:
+                if not con.execute("SELECT 1 FROM tool_suggestion WHERE id=?",
+                                   (int(suggestion_id),)).fetchone():
+                    con.close()
+                    raise RuntimeError("unknown suggestion")
                 con.execute(
                     "INSERT INTO tool_outcome(suggestion_id, ts, measured_by, unit, "
                     "objective, delta, improved, closed, path) VALUES (?,?,?,?,?,?,?,?,?)",

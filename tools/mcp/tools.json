@@ -6310,14 +6310,16 @@
      "objective": {
       "type": "array",
       "items": {
-       "type": "integer"
-      }
+       "type": "number"
+      },
+      "description": "the measured progress tuple [size_equal, multiset_equal, seq_exact, folded_exact]"
      },
      "delta": {
       "type": "array",
       "items": {
-       "type": "integer"
-      }
+       "type": "number"
+      },
+      "description": "component delta vs the base; lexicographic sign decides improved"
      },
      "closed": {
       "type": "boolean"
