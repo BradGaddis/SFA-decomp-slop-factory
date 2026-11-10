@@ -51,6 +51,41 @@ def stored_post(unit: str) -> str:
         return ""
 
 
+_FLOAT_WORDS = ("f32", "f64", "double", "float")
+
+
+def arity_warning(unit: str, text: str) -> str:
+    """A body that declares FEWER arguments than retail reads is not the right lift.
+
+    The folded score cannot see a DROPPED argument (the extra register is just unread), so a
+    two-argument transcription of a three-argument function scored 90.32 and outranked the
+    correct body (lane169 #483). Compare the declared parameter count with the registers the
+    retail body reads before writing them.
+    """
+    try:
+        from lift_context import _derive_signature  # noqa: PLC0415
+        import re as _re  # noqa: PLC0415
+        name = unit.partition(":")[2] or unit
+        m = _re.search(r"\b" + _re.escape(name) + r"\s*\(([^)]*)\)", text)
+        if not m:
+            return ""
+        params = [p.strip() for p in m.group(1).split(",") if p.strip()]
+        if len(params) == 1 and params[0] == "void":
+            params = []
+        declared_fpr = sum(1 for p in params if any(w in p for w in _FLOAT_WORDS))
+        declared_gpr = len(params) - declared_fpr
+        d = _derive_signature(unit) or {}
+        want_gpr, want_fpr = int(d.get("gpr") or 0), int(d.get("fpr") or 0)
+        if declared_gpr < want_gpr or declared_fpr < want_fpr:
+            return (f"the body declares {declared_gpr} integer / {declared_fpr} float "
+                    f"argument(s) but retail reads {want_gpr} / {want_fpr} - a DROPPED "
+                    f"argument is invisible to the folded score, so this row can outrank the "
+                    f"correct body; add the missing parameter(s) before ranking it")
+    except Exception:  # noqa: BLE001 - a hint must never fail a measurement
+        return ""
+    return ""
+
+
 def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
             flagsets: list[list[str]] | None = None, post: str | None = None,
             flags: list[str] | str | None = None) -> dict:
@@ -119,6 +154,11 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
                     continue
                 m = BR.metrics(P(out["obj"]), P(out["retail"]))
                 ok, why = US.verdict(unit, str(src), out, post or "")
+                try:
+                    _warn = (arity_warning(unit, P(str(src)).read_text(errors="replace"))
+                             if P(str(src)).is_file() else "")
+                except Exception:  # noqa: BLE001 - a hint must never fail a cell
+                    _warn = ""
                 cell.update(built=True, size=m["size"], seq_exact=m["seq_exact"],
                             folded_exact=m["folded_exact"],
                             multiset_equal=m["multiset_equal"],
@@ -131,7 +171,8 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
                             classes_means=("classes = candidate-only opcode counts; "
                                            "classes_retail_only = retail-only"),
                             effective_compiler=out.get("compiler"),
-                            effective_flags=out.get("flags"))
+                            effective_flags=out.get("flags"),
+                            **({"arity_warning": _warn} if _warn else {}))
                 rows.append(cell)
     made = [r for r in rows if r.get("built")]
     made.sort(key=lambda r: (0 if r.get("installable") else 1,
