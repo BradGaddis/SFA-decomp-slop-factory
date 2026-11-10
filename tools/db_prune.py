@@ -13,7 +13,7 @@ why the database reached 9.3 GB and `pragma quick_check` began timing out under 
 
 WHAT IT DELETES (all age-capped, nothing the next wave needs)
 ------------------------------------------------------------
-  * permute_word     rows older than --keep-days        (default 1.0)
+  * permute_word     rows older than --keep-days        (default 0.5)
   * permute_pair     rows with last_ts older than --keep-days
   * object_cache     entries older than --cache-days     (default 0.5; cheap to rebuild)
   * w_cand_src       rows older than --keep-src-days     (default 3.0) EXCEPT the newest
@@ -45,8 +45,8 @@ DB = ROOT / "scratch" / "data" / "project.db"
 # Each entry: table, timestamp column, keep window (days), a predicate column set.
 # A `unit` keep-newest rule is applied separately for w_cand_src.
 TABLES = (
-    ("permute_word", "ts", 1.0),
-    ("permute_pair", "last_ts", 1.0),
+    ("permute_word", "ts", 0.5),
+    ("permute_pair", "last_ts", 0.5),
     ("object_cache", "ts", 0.5),
     ("scratch_artifact", "ts", 7.0),
 )
@@ -169,7 +169,7 @@ def apply(con, keep_days, cache_days, keep_src_days, keep_artifact_days) -> dict
 def main(argv) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="delete (default is a dry run)")
-    ap.add_argument("--keep-days", type=float, default=1.0)
+    ap.add_argument("--keep-days", type=float, default=0.5)
     ap.add_argument("--cache-days", type=float, default=0.5)
     ap.add_argument("--keep-src-days", type=float, default=3.0)
     ap.add_argument("--keep-artifact-days", type=float, default=7.0)

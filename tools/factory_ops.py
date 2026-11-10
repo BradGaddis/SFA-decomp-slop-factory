@@ -299,29 +299,35 @@ def audit(verify_installable: int = 0) -> dict:
         # `cost_s=0` is legitimate for an error row (nothing was compiled) and for a
         # cache hit (the compile was free).  The gap that matters is a stage that DID
         # work - built an object - but recorded no time, so its yield-per-CPU is a lie.
-        # `post` had exactly this: 6,515 built rows at cost 0 because the fixer chain was
-        # never timed.  Warn when a stage has built rows and zero total cost, not only
-        # when the whole table is untimed.
+        # `post` had exactly this: every post row carried cost 0 because the fixer chain
+        # was never timed.  Only the NEWEST wave is judged: the historical rows record the
+        # gaps of the code that wrote them, and warning about history forever is noise.
+        newest_wave = con.execute(
+            "SELECT wave FROM candidate_wave ORDER BY started DESC LIMIT 1").fetchone()
+        newest_wave = newest_wave[0] if newest_wave else None
         zero_cost, total_try = con.execute(
             "SELECT SUM(CASE WHEN COALESCE(cost_s,0)=0 THEN 1 ELSE 0 END), COUNT(*) "
-            "FROM candidate_try").fetchone()
+            "FROM candidate_try WHERE wave=?", (newest_wave,)).fetchone()
         untimed = [dict(r) for r in con.execute(
-            "SELECT stage, COUNT(*) AS built_rows FROM candidate_try "
-            "WHERE built=1 AND COALESCE(cost_s,0)=0 GROUP BY stage "
-            "HAVING COUNT(*) > 0")] or []
+            "SELECT stage, COUNT(*) AS built_rows, "
+            "       SUM(CASE WHEN COALESCE(cost_s,0)=0 THEN 1 ELSE 0 END) AS zero_rows "
+            "FROM candidate_try WHERE wave=? AND built=1 GROUP BY stage "
+            "HAVING zero_rows * 5 > built_rows * 2", (newest_wave,))] or []
         if total_try and zero_cost == total_try:
             add("stage-cost", "warn",
-                f"all {total_try} candidate_try rows carry cost_s=0, so stage yield has "
-                f"no cost and spend()'s EV is a guess",
+                f"all {total_try} candidate_try rows of {newest_wave} carry cost_s=0, so "
+                f"stage yield has no cost and spend()'s EV is a guess",
                 "measure per-stage cost in cand_search._note (cost_s is passed as 0.0)")
-        elif untimed and any(r["built_rows"] >= 100 for r in untimed):
-            worst = ", ".join(f"{r['stage']}={r['built_rows']}" for r in
-                              sorted(untimed, key=lambda r: -r["built_rows"])[:3])
+        elif untimed:
+            worst = ", ".join(f"{r['stage']}={r['zero_rows']}/{r['built_rows']}" for r in
+                              sorted(untimed, key=lambda r: -r["zero_rows"])[:3])
             add("stage-cost", "warn",
-                f"{worst} built rows with no recorded cost; per-stage yield is understated",
-                "time the stage in cand_search (the post chain was never timed)")
+                f"{worst} built rows with no recorded cost in {newest_wave}; "
+                f"per-stage yield is understated",
+                "time the stage in cand_search; the next wave clears this")
         else:
-            add("stage-cost", "ok", f"{total_try - (zero_cost or 0)}/{total_try} stage rows costed")
+            add("stage-cost", "ok",
+                f"{total_try - (zero_cost or 0)}/{total_try} stage rows of {newest_wave} costed")
 
         # One C++ stage: two implementations existed (`cpp` and `cxx`) and both compiled
         # the same bodies.  Only the newest waves matter - historical rows are history.
@@ -386,9 +392,11 @@ def audit(verify_installable: int = 0) -> dict:
         ready = con.execute(
             "SELECT COUNT(*) FROM candidate c JOIN unit u "
             "  ON u.module||':'||u.name = c.unit "
-            "WHERE c.installable=1 AND u.status<>'matched'").fetchone()[0]
+            "WHERE c.installable=1 AND u.status<>'matched' "
+            "  AND NOT EXISTS (SELECT 1 FROM lane_claim l WHERE l.unit=c.unit "
+            "                  AND l.expires_at > strftime('%s','now'))").fetchone()[0]
         add("installable-pending", "info" if ready else "ok",
-            f"{ready} installable row(s) not yet matched",
+            f"{ready} installable row(s) not yet matched and not held by a live lane",
             "installable_ready, then land_manifest" if ready else "")
 
         # The raw per-trial tables grow without a lid while the factory sweeps; the DB was
@@ -558,7 +566,12 @@ def installable_ready(wave: str | None = None, limit: int = 50) -> dict:
     """Installable rows that are not yet matched, newest first, manifest-shaped."""
     con = connect()
     try:
-        where = ["c.installable=1", "u.status<>'matched'"]
+        where = ["c.installable=1", "u.status<>'matched'",
+                 # A unit a lane holds a live lease on is not ours to land: the lane is
+                 # working it and will submit it itself.  The factory reported one and
+                 # submit refused it ("held by lane95"), so the ready list was lying.
+                 "NOT EXISTS (SELECT 1 FROM lane_claim l WHERE l.unit = c.unit "
+                 "  AND l.expires_at > strftime('%s','now'))"]
         args: list = []
         if wave:
             where.append("c.wave=?")

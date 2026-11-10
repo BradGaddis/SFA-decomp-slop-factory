@@ -449,7 +449,7 @@ def main(argv: list[str]) -> int:
                     help="ignore the matched-bytes stopping condition")
     ap.add_argument("--prune-hours", type=float, default=6.0,
                     help="how often the supervisor bounds the raw-evidence tables")
-    ap.add_argument("--keep-days", type=float, default=1.0,
+    ap.add_argument("--keep-days", type=float, default=0.5,
                     help="age window passed to db_prune when it runs (permute tables)")
     a = ap.parse_args(argv)
 
