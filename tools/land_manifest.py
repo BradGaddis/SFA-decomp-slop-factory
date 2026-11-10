@@ -128,9 +128,19 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     if submit["rc"] != 0:
         out["note"] = "submit failed; nothing drained"
         return out
-    drained = _run([sys.executable, "tools/integrate.py", "--drain", "--chunk", str(chunk),
-                    "--gate-each"], timeout=3600)
-    out["drain"] = {"rc": drained["rc"], "out": drained["out"][-2500:]}
+    # The queue is single-writer. A lane landing while another drain runs got
+    # "refused: a drain is already running (pid ...)" and the whole batch stayed uninstalled
+    # (lane93's four units, submitted but never drained). Wait for the writer instead of
+    # failing: the batch is already queued, so the next drain installs it.
+    import time as _t  # noqa: PLC0415
+    for _attempt in range(30):
+        drained = _run([sys.executable, "tools/integrate.py", "--drain", "--chunk", str(chunk),
+                        "--gate-each"], timeout=3600)
+        if drained["rc"] == 0 or "a drain is already running" not in (drained["out"] or ""):
+            break
+        _t.sleep(10)
+    out["drain"] = {"rc": drained["rc"], "out": drained["out"][-2500:],
+                    "waited_for_other_drain": _attempt > 0}
     # `landed` must be what the tree now holds, not what passed verification: a refused row
     # used to be listed as landed, and a rollback showed nothing.
     import sqlite3  # noqa: PLC0415
