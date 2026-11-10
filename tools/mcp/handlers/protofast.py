@@ -247,6 +247,23 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         # pruner may have removed).
         if cached.get("_obj") and Path(cached["_obj"]).is_file():
             hit["obj"] = cached["_obj"]
+        elif hit.get("built"):
+            # The cached artefact was pruned from build/scratch, but the MEASUREMENT is still
+            # valid. Re-materialise the object through the content-addressed compile cache
+            # (no compiler run when it is a hit) so a lane always gets the object it just
+            # measured instead of having to re-call with use_cache:false (lane118 #277).
+            try:
+                again = L.prepare_candidate(unit, str(path), comp, fl, po or "")
+            except Exception:  # noqa: BLE001 - the measurement is what matters
+                again = {}
+            if again.get("built") and again.get("obj") and Path(again["obj"]).is_file():
+                hit["obj"] = again["obj"]
+                hit["obj_rebuilt"] = True
+                _cache_put(unit, key, {**cached, "_obj": again["obj"],
+                                       "_retail": again.get("retail") or cached.get("_retail")})
+            else:
+                hit["obj_missing"] = ("the object for this cached measurement was pruned and "
+                                      "could not be re-materialised; pass use_cache:false")
         else:
             hit.pop("obj", None)
         if "seq_exact" not in hit:
