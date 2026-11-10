@@ -1229,6 +1229,11 @@
  "auto_03_80114BC0_text": [
   "-O4,p"
  ],
+ "auto_03_80115C20_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "auto_03_80125798_text": [
   "-O4,p"
  ],
@@ -11010,6 +11015,9 @@
  "fn_80169380": [
   "-O4,p"
  ],
+ "fn_80169430": [
+  "-O4,p"
+ ],
  "fn_80169B54": [
   "-O4,p"
  ],
@@ -12626,6 +12634,9 @@
  "fn_801DE960": [
   "-O4,p"
  ],
+ "fn_801DEF1C": [
+  "-O4,p"
+ ],
  "fn_801DF2A4": [
   "-O4,p"
  ],
@@ -12757,6 +12768,11 @@
  ],
  "fn_801E8E7C": [
   "-O4,p"
+ ],
+ "fn_801E9244": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ],
  "fn_801E9334": [
   "-O4,p",
@@ -20910,6 +20926,11 @@
  "main:auto_03_8011424C_text": [
   "-O4,p"
  ],
+ "main:auto_03_80115C20_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
+ ],
  "main:auto_03_801273AC_text": [
   "-O4,p"
  ],
@@ -22784,6 +22805,9 @@
  "main:fn_80169380": [
   "-O4,p"
  ],
+ "main:fn_80169430": [
+  "-O4,p"
+ ],
  "main:fn_80169B54": [
   "-O4,p"
  ],
@@ -23711,6 +23735,9 @@
  "main:fn_801DE960": [
   "-O4,p"
  ],
+ "main:fn_801DEF1C": [
+  "-O4,p"
+ ],
  "main:fn_801DF2A4": [
   "-O4,p"
  ],
@@ -23815,6 +23842,11 @@
  ],
  "main:fn_801E8E7C": [
   "-O4,p"
+ ],
+ "main:fn_801E9244": [
+  "-O4,p",
+  "-opt",
+  "nopropagation"
  ],
  "main:fn_801E9334": [
   "-O4,p",
@@ -27593,37 +27625,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801DEF1C": [
-  "-O4,p"
- ],
- "fn_801DEF1C": [
-  "-O4,p"
- ],
- "main:fn_801E9244": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "fn_801E9244": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "main:auto_03_80115C20_text": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "auto_03_80115C20_text": [
-  "-O4,p",
-  "-opt",
-  "nopropagation"
- ],
- "main:fn_80169430": [
-  "-O4,p"
- ],
- "fn_80169430": [
-  "-O4,p"
  ]
 }
