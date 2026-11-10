@@ -175,8 +175,13 @@ def main(argv: list[str]) -> int:
             left[m] -= 1
             raw_of.setdefault(m, w)
     if not want:
-        print(f"{TOOL}: retail has no surplus in-place increment word - nothing to insert "
-              f"here", file=sys.stderr)
+        # A word deficit can be masked by a SURPLUS elsewhere (retail keeps two duplicate
+        # `clrlwi` live where the candidate shares one), so the increment is not the surplus
+        # word; nothing here says so, and a lane read it as "no induction gap" (defect #278).
+        shown = ", ".join(f"{describe(w)} x{n}" for w, n in list(surplus_r.items())[:4])
+        print(f"{TOOL}: retail has no surplus in-place increment word - the retail-only "
+              f"word(s) are {shown}; if a surplus word elsewhere masks the deficit, delete it "
+              f"first (del_dup_const / del_word) and re-run", file=sys.stderr)
         return 1
     n_ins = sum(want.values())
     if not 1 <= n_ins <= max_ins:
