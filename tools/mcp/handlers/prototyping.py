@@ -528,6 +528,12 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     spelling space without writing files or looping unit_diff by hand.
     """
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    # An empty (or filtered-to-empty) list used to crash at `vp[0]` with an IndexError, so a
+    # caller that built its variants programmatically saw a traceback instead of an answer
+    # (lane124 #302).
+    if not variants:
+        return {"unit": unit, "variants": 0, "results": [],
+                "error": "try_body: no variants provided (pass at least one {label,src|text})"}
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     retail = Path(M.unit_paths(module, name)["retail"])
@@ -575,6 +581,9 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     # The base for fixed/broke semantics is variant[0]: measure it explicitly so the full
     # per-word map always exists, then ledger every other variant against it.
     import handlers.permute as _P  # noqa: PLC0415
+    if not vp:
+        return {"unit": unit, "variants": len(variants), "results": [],
+                "error": "try_body: none of the variants names a readable src or a text body"}
     base_label, base_path = vp[0]
     base_text = paths.input_path(base_path).read_text(errors="replace") if base_path else ""
     base_hash = _P._hash(f"{module}:{name}", base_text)

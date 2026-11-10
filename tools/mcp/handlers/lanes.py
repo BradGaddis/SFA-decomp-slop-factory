@@ -647,6 +647,17 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     if post:
         # A chain of bare names ("dead_branch_insert && reg_split") is the registry spelling
         # a lane naturally writes; each segment needs the full command.
+        # `link_alias.py,reloc_offset_alias.py,autopost.py` is the SCRIPT-FILENAME spelling
+        # `unit_diff`/`body_sweep` accept; run as a shell command it died with
+        # "link_alias.py: command not found" and the caller then measured a body with NO post
+        # chain (lane124 #301). Strip the suffixes so the registry expansion handles it.
+        try:
+            import re as _re  # noqa: PLC0415
+            parts = [x.strip() for x in _re.split(r"\s*(?:,|&&)\s*", post) if x.strip()]
+            if parts and all(x.endswith(".py") and " " not in x for x in parts):
+                post = ",".join(x[:-3] for x in parts)
+        except Exception:  # noqa: BLE001 - leave the caller's string alone
+            pass
         try:
             import register_recipe as _RR  # noqa: PLC0415
             post = _RR.expand_chain(post, f"{module}:{name}") or post

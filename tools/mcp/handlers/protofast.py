@@ -285,9 +285,13 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         return {"label": label, "built": False, "compiler": comp, "flags": fl, "post": po,
                 "src": str(path),
                 "error": diag or "compile failed with no captured diagnostics",
-                # Keep the shape a caller composes: a missing key returned `{}` silently.
-                "size": None, "seq_exact": None, "folded_exact": None, "pct": None,
-                "classes": None, "verdict": None}
+                # Keep the shape a caller composes: a missing key returned `{}` silently, and
+                # a caller mapping size_cand/seq_exact over failed cells got `undefined`
+                # instead of null (lane124 #303).
+                "size": None, "size_cand": None, "size_retail": None,
+                "seq_exact": None, "folded_exact": None, "pct": None,
+                "multiset_equal": None, "reloc_equal": None,
+                "classes": None, "verdict": None, "not_installable": ["compile failed"]}
     obj, retail = Path(out["obj"]), Path(out["retail"])
     res = _residual(obj, retail)
     # Symbol-table equality is a CODE-unit check. A data unit's split object carries dtk's
