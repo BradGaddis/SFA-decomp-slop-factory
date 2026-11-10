@@ -936,12 +936,34 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 image_flaky = second
                 if not second:
                     _why = (getattr(_LS, "LAST_ERRORS", {}) or {}).get(f"{module}:{name}", "")
-                    # "the object changes the built image" was ALSO printed when no object the
-                    # chain built ever reached the linker ("addr_form_pre: command not found",
-                    # lane104 #197): name the real cause when there is one.
-                    verdict += (" | image proof failed twice on identical input"
-                                + (f": {_why}" if _why else ""))
-                    image_error = _why
+                    # The image proof is RECIPE-SENSITIVE for a .cp body: a flags list that
+                    # differs from the registered recipe can add/drop extab, so the object
+                    # changes the built image although every section matched under the
+                    # caller's recipe (defect #171). Retry once with the registered recipe.
+                    _reg_ok = False
+                    try:
+                        from handlers.lanes import resolve_recipe as _rr  # noqa: PLC0415
+                        _rc, _rf = _rr(module, name, None, None)
+                        if (compiler, list(flags or [])) != (_rc, list(_rf or [])):
+                            _entry2 = {"unit": f"{module}:{name}", "src": source,
+                                       "compiler": _rc, "flags": list(_rf or []), "post": post}
+                            _third = bool(_LS.screen_entries([_entry2], take_lock=True))
+                            image_attempts = 3
+                            if _third:
+                                image_safe = True
+                                _reg_ok = True
+                                verdict += (" | image proof passed with the REGISTERED recipe "
+                                            f"({_rc} {' '.join(_rf or [])}); the supplied flags "
+                                            "differ")
+                    except Exception:  # noqa: BLE001 - the retry is advisory
+                        _reg_ok = False
+                    if not _reg_ok:
+                        # "the object changes the built image" was ALSO printed when no object
+                        # the chain built ever reached the linker ("addr_form_pre: command not
+                        # found", lane104 #197): name the real cause when there is one.
+                        verdict += (" | image proof failed twice on identical input"
+                                    + (f": {_why}" if _why else ""))
+                        image_error = _why
                 else:
                     verdict += (" | image proof failed once and passed on retry "
                                 "(concurrent build); treated as safe")
