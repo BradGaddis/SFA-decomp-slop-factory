@@ -354,6 +354,29 @@ def audit(verify_installable: int = 0) -> dict:
             add("findings-current", "ok",
                 "every open unit's last candidate row is newer than its last finding")
 
+        # Invariant: no unit may be measured AFTER a lane takes a live lease on it.  The
+        # factory checks at selection, at the unit start, at every stage boundary, and again
+        # before persisting; this check proves the invariant holds rather than trusting it.
+        # A lane-scoped factory pass (--include-claimed, wave name auto_lane_*) is ALLOWED
+        # to search a unit the lane holds; only a default sweep is a violation.  Older
+        # lane waves predate the params flag, so the wave-name prefix covers them.
+        after_claim = [dict(r) for r in con.execute(
+            "SELECT l.unit AS unit, l.lane AS lane FROM lane_claim l "
+            "JOIN candidate c ON c.unit=l.unit "
+            "JOIN candidate_wave w ON w.wave=c.wave "
+            "WHERE l.expires_at > ? AND c.ts > l.ts "
+            "  AND COALESCE(w.params_json,'') NOT LIKE '%\"include_claimed\": true%' "
+            "  AND w.wave NOT LIKE 'auto_lane_%' "
+            "GROUP BY l.unit, l.lane LIMIT 5", (time.time(),))]
+        if after_claim:
+            add("work-after-claim", "warn",
+                f"{len(after_claim)} unit(s) were measured after a lane claimed them "
+                f"(e.g. {after_claim[0]['unit']} by {after_claim[0]['lane']})",
+                "cand_search aborts at stage boundaries now; an older row predates the guard")
+        else:
+            add("work-after-claim", "ok",
+                "no unit was measured after a live claim was taken")
+
         stale = con.execute(
             "SELECT COUNT(*), COALESCE(MAX(ts),0) FROM candidate_frontier WHERE stale=1"
         ).fetchone()

@@ -940,7 +940,10 @@ def main(argv: list[str]) -> int:
          json.dumps({"status": a.status, "module": a.module, "class": a.class_,
                      "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
                      "spell_budget": a.spell_budget, "workers": a.workers,
-                     "order": a.order, "rounds": a.rounds})))
+                     "order": a.order, "rounds": a.rounds,
+                     # Record the deliberate claim override so the audit can tell a
+                     # lane-scoped pass (which WANTS claimed units) from a default sweep.
+                     "include_claimed": bool(getattr(a, "include_claimed", False))})))
     con.commit()
 
     full = [f"{u['module']}:{u['name']}" for u in units]
@@ -972,6 +975,13 @@ def main(argv: list[str]) -> int:
             if out.get("skipped_claimed"):
                 # A lane claimed the unit after selection: no measurement happened, so there
                 # is nothing to persist and it must not count as a failed unit.
+                counts["skipped_claimed"] += 1
+                continue
+            # Close the race between the worker's last boundary check and this write: a lane
+            # can take the unit while the result is queued.  One indexed SELECT per completed
+            # unit is cheap, and a claimed unit must not gain a candidate row.
+            if not getattr(a, "include_claimed", False) and \
+                    cand_search.claimed_by_lane(out["unit"]):
                 counts["skipped_claimed"] += 1
                 continue
             counts["built"] += 1 if out.get("built") else 0

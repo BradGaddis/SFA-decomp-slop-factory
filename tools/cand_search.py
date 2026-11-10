@@ -644,6 +644,46 @@ def claimed_by_lane(unit: str) -> str:
         return ""
 
 
+class _ClaimGuard:
+    """TTL-cached lane-claim probe for the duration of one unit search.
+
+    Opening a connection for every variant is too expensive; a claim taken mid-search must
+    still be seen within ~1.5 s.  One check per TTL is enough: the factory abandons the unit
+    at the next stage boundary, and the caller re-checks before persisting.
+    """
+
+    def __init__(self, unit: str, enabled: bool = True, ttl: float = 1.5):
+        self.unit = unit
+        self.enabled = enabled
+        self.ttl = ttl
+        self._last = -1e9
+        self._holder = ""
+
+    def check(self) -> str:
+        if not self.enabled:
+            return ""
+        now = time.time()
+        if now - self._last < self.ttl:
+            return self._holder
+        self._holder = claimed_by_lane(self.unit)
+        self._last = now
+        return self._holder
+
+
+def _claimed_result(module: str, name: str, unit: str, holder: str,
+                    unit_status: str, tu_cluster=None, tu_ready=None,
+                    mid: bool = False) -> dict:
+    return {"unit": unit, "module": module, "name": name, "unit_status": unit_status,
+            "built": False, "best": None, "ledger": [],
+            "cost_s": 0.0, "compiles": 0,
+            "error": f"claimed by lane {holder}" + (" (mid-search)" if mid else ""),
+            "source_kind": "", "residual": {}, "blocker": "claimed-by-lane",
+            "next_lever": f"lane {holder} holds it; do not search",
+            "tu_cluster": tu_cluster, "tu_ready": tu_ready,
+            "needs_new_fixer": False, "skipped_claimed": True,
+            "abandoned_mid_search": mid}
+
+
 def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              shape_budget: int = 48, spell_budget: int = 24,
              deep: bool = True, jobs: int = 2,
@@ -667,18 +707,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     unit = f"{module}:{name}"
     # A lane-scoped factory pass WANTS the units a lane is holding: the whole point is to lift
     # a body for the unit that lane is working on next (--include-claimed). Searching writes
-    # candidate rows only, never src/, so there is nothing for the lane to collide with.
-    holder = None if allow_claimed else claimed_by_lane(unit)
-    if holder:
-        return {"unit": unit, "module": module, "name": name,
-                "unit_status": (resolved.get("row") or {}).get("status") or "",
-                "built": False, "best": None, "ledger": [],
-                "cost_s": 0.0, "compiles": 0, "error": f"claimed by lane {holder}",
-                "source_kind": "", "residual": {}, "blocker": "claimed-by-lane",
-                "next_lever": f"lane {holder} holds it; do not search",
-                "tu_cluster": None, "tu_ready": None, "needs_new_fixer": False,
-                "skipped_claimed": True}
     unit_status = (resolved.get("row") or {}).get("status") or ""
+    guard = _ClaimGuard(unit, enabled=not allow_claimed)
+    holder = guard.check()
+    if holder:
+        return _claimed_result(module, name, unit, holder, unit_status)
     ledger: list[dict] = []
     best: dict | None = None
     source_kind = ""
@@ -730,6 +763,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     for cand in acquired[:6]:
         if time.time() >= deadline:
             break
+        holder = guard.check()
+        if holder:
+            return _claimed_result(module, name, unit, holder, unit_status,
+                                   cluster, tu_ready, mid=True)
         digest = cand.get("sha1") or ""
         if digest in tried:
             continue
@@ -758,6 +795,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #    path inside the matrix, and the rows are already the cand row shape.
     if deep and best and not _is_exact(best) and (best.get("seq_exact") or 0) < 90 \
             and time.time() < deadline:
+        holder = guard.check()
+        if holder:
+            return _claimed_result(module, name, unit, holder, unit_status,
+                                   cluster, tu_ready, mid=True)
         try:
             import lift_matrix as LM  # noqa: PLC0415
             matrix = LM.run(unit, modes=["gotos", "passes1", "void", "no-andor",
@@ -796,6 +837,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     most functions and spent the C++ matrix on 447 units when only 66 have a
     #     recovered vtable (2,853 cells, 6 installable).
     if deep and best and not _is_exact(best) and time.time() < deadline:
+        holder = guard.check()
+        if holder:
+            return _claimed_result(module, name, unit, holder, unit_status,
+                                   cluster, tu_ready, mid=True)
         try:
             import cpp_gen as CG  # noqa: PLC0415
             prof = CG.profile(unit)
@@ -843,6 +888,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     break
 
     # 1. Recipe discovery.  A wrong compiler is cheap to rule out; a wrong body is not.
+    holder = guard.check()
+    if holder:
+        return _claimed_result(module, name, unit, holder, unit_status,
+                               cluster, tu_ready, mid=True)
     for comp in ([] if _is_exact(best) or not best else
                  (compiled or compiler_ladder(best.get("effective_compiler")
                                               or best.get("compiler"),
@@ -891,6 +940,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         while round_no < max(1, int(rounds)) and time.time() < deadline \
                 and not _is_exact(best):
             round_no += 1
+            holder = guard.check()
+            if holder:
+                return _claimed_result(module, name, unit, holder, unit_status,
+                                       cluster, tu_ready, mid=True)
             before = objective(best)
             try:
                 from handlers.permute import permute_spell, permute_run  # noqa: PLC0415
@@ -925,6 +978,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 break  # the round paid for nothing; another will not either
 
     # 3. Packaging: the fixer chain is gated and refuses unless it reproduces retail.
+    holder = guard.check()
+    if holder:
+        return _claimed_result(module, name, unit, holder, unit_status,
+                               cluster, tu_ready, mid=True)
     post = ""
     if best and not _is_exact(best) and time.time() < deadline:
         # The fixer chain does real work (plan + run + re-measure) but every `post` row
@@ -989,6 +1046,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "src_sha1": ""})
 
     # 4. Classify the remaining residual so the hand-off names the next lever.
+    holder = guard.check()
+    if holder:
+        return _claimed_result(module, name, unit, holder, unit_status,
+                               cluster, tu_ready, mid=True)
     residual = {}
     if best and not _is_exact(best):
         residual = _residual(unit, best["src"], best.get("compiler"),
@@ -1085,6 +1146,34 @@ def main(argv: list[str]) -> int:
         assert not _is_exact(trans) and not _is_exact({"installable": 1, "asm_block": True})
         assert _is_exact({"installable": 1, "asm_block": False})
         assert objective({"seq_exact": None})[2] == -1.0
+        # The mid-search claim guard: a live lease must be seen, a released one must clear.
+        # A matched unit is used so this cannot steal work from a running sweep.
+        con = db.connect()
+        try:
+            row = con.execute("SELECT module, name FROM unit WHERE status='matched' "
+                              "LIMIT 1").fetchone()
+            if row:
+                u = f"{row[0]}:{row[1]}"
+                now = time.time()
+                try:
+                    con.execute(
+                        "INSERT OR REPLACE INTO lane_claim(unit, lane, ts, ttl, expires_at, "
+                        "beat, token, fence) VALUES (?,?,?,?,?,?,?,?)",
+                        (u, "__selftest__", now, 30, now + 30, now, "selftest", 0))
+                    con.commit()
+                    g = _ClaimGuard(u, ttl=0)
+                    assert g.check() == "__selftest__", "claim guard missed a live lease"
+                    con.execute("DELETE FROM lane_claim WHERE unit=? AND lane='__selftest__'",
+                                (u,))
+                    con.commit()
+                    assert g.check() == "", "claim guard kept a released lease"
+                    assert _ClaimGuard(u, enabled=False, ttl=0).check() == ""
+                finally:
+                    con.execute("DELETE FROM lane_claim WHERE unit=? AND lane='__selftest__'",
+                                (u,))
+                    con.commit()
+        finally:
+            con.close()
         print(json.dumps({"self_test": "ok", "objective_fields": list(OBJECTIVE_FIELDS)}))
         return 0
     if not a.unit:
