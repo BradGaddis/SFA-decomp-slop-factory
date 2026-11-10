@@ -28927,5 +28927,27 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "mbg1:fn_20_7900": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
+ ],
+ "fn_20_7900": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ]
 }
