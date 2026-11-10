@@ -584,6 +584,13 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     result["flags"] = out["flags"]
     result["post"] = out["post"]
     result["post_ok"] = out.get("post_ok")
+    # A refusal and an ignored post looked identical: `post` alone does not say whether the
+    # chain ran, and unit_diff had no per-step outcomes (lane126 #317). Same shape as
+    # diff_report.
+    result["post_ran"] = out.get("post") or []
+    result["post_steps"] = out.get("post_steps") or []
+    result["post_command"] = out.get("post_command") or ""
+    result["post_log_tail"] = (out.get("post_log") or "")[-500:]
     result["pct"] = out["score"].get("pct")
     result["reloc_equal"] = out["score"].get("reloc_equal")
     # unit_score's consumers read size/seq_exact/folded_exact; unit_diff is used as a

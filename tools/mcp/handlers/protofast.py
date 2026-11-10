@@ -1494,6 +1494,14 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     result["chain_changed_object"] = bool(result["changed_fixers"]) or bool(object_changed)
     if result["post_ok"] and not result["changed_fixers"]:
         result["chain_did_nothing"] = True
+        # An EXPLICIT chain whose every step refused did not do what the caller asked; calling
+        # that post_ok true hid a total refusal (lane126 #316). The canonical chain is allowed
+        # to be a no-op: it runs on every unit and most steps have nothing to do.
+        if order == "explicit" and result.get("steps"):
+            result["post_ok"] = False
+            result["post_refused_all"] = (
+                "every requested fixer refused or made no change; post_ok is false for an "
+                "explicit chain that had no effect")
     result["post_ok_means"] = ("the chain executed (applied or skipped each step) - NOT that a "
                                "fixer changed anything; see chain_changed_object / "
                                "changed_fixers. `after_ok` is the install verdict")
