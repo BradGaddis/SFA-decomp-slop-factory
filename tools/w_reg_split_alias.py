@@ -292,6 +292,31 @@ def main(argv: list[str]) -> int:
             win, pairs = _scan("loose")
             content_used = win is not None
         if win is None:
+            # Name a symbol-only difference for what it is. Two words that mask identically
+            # are the SAME instruction; if their relocations name different symbols the fix
+            # is a retarget, not a register window - and the generic "semantic residual"
+            # text sent a lane hunting a phantom source bug (lane135 #348).
+            if mask(cw[i])[0] == mask(rw[i])[0]:
+                cl = _relkey(crel, cnames, i)
+                rl = _relkey(rrel, rnames, i)
+                if cl != rl:
+                    if cl and rl:
+                        advice = (f"That is a symbol retarget, not a register residual - "
+                                  f"pass --allow-symbol-swap (the register pass then maps the "
+                                  f"word and the retarget moves the symbol) or retarget it "
+                                  f"with w_reloc_offset_alias, then re-run.")
+                    else:
+                        # One side is a literal/pool operand: --allow-symbol-swap cannot help
+                        # (there is no symbol to exchange), so say what would.
+                        advice = (f"One side carries a relocation the other does not, so the "
+                                  f"operand is a DIFFERENT constant, not a recoloured "
+                                  f"register. If .text already matches, w_pool_sym retargets "
+                                  f"the pool entry; otherwise the source constant differs.")
+                    print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is the "
+                          f"same opcode with the same immediates and differs only in the "
+                          f"relocation it carries: candidate {cl or 'none'} vs retail "
+                          f"{rl or 'none'}. {advice}", file=sys.stderr)
+                    return 1
             print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a "
                   f"register, displacement or reorder difference in any of the abs/content/"
                   f"loose windows. If the block around it is the same instructions in another "

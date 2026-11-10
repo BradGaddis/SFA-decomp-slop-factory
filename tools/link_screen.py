@@ -355,7 +355,12 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
                             "verdict": "not in the current splits (no build configuration)"})
             print(f"  BAD {key}: not in the current splits", flush=True)
             continue
-        shutil.copy2(kept, in_tree(module, name, kept.suffix))
+        # Copy to the extension the BUILD will use, not the one the body happens to carry: a
+        # C++ body stored as `.c` was copied to `src/<name>.c` here while stage() then wrote
+        # `src/<name>.cp`. configure.py globs BOTH, the `.c` copy was compiled with -lang=c and
+        # died on `extern "C" {`, and three 100% units reported LINK-BAD (lane135).
+        import install_units as _IU  # noqa: PLC0415
+        shutil.copy2(kept, in_tree(module, name, _IU.unit_ext(kept)))
         force_fresh(module, name)
         staged_any = True
         # The build applies the REGISTERED recipe and post (unit_mw/unit_flags/unit_post),
