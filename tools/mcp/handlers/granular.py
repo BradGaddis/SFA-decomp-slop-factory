@@ -341,6 +341,18 @@ def _mask(text: str) -> str:
     return re.sub(r"\br\d+\b", "rN", text or "")
 
 
+def _count_block(counter: dict, cls: str, n: int = 1) -> None:
+    counter[cls] = counter.get(cls, 0) + n
+
+
+def _block_row(cls: str, a: dict | None, b: dict | None) -> dict:
+    return {"class": cls,
+            "cand_off": a["off"] if a is not None else None,
+            "retail_off": b["off"] if b is not None else None,
+            "cand_words": len(a["sig"]) if a is not None else 0,
+            "retail_words": len(b["sig"]) if b is not None else 0}
+
+
 def block_diff(unit: str, source: str | None = None, text: str | None = None,
                object: str | None = None, compiler: str | None = None,
                flags: list[str] | None = None, post: str = "", suffix: str | None = None,
@@ -359,7 +371,8 @@ def block_diff(unit: str, source: str | None = None, text: str | None = None,
     sm = difflib.SequenceMatcher(None, [tuple(map(_mask, s)) for s in sig_a],
                                  [tuple(map(_mask, s)) for s in sig_b], autojunk=False)
     cls_count: dict[str, int] = {}
-    rows = []
+    all_rows: list[dict] = []
+    cap = max(1, min(int(limit), 500))
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
             cls = "identical"
@@ -371,24 +384,36 @@ def block_diff(unit: str, source: str | None = None, text: str | None = None,
             cls = "moved/extra"
         else:
             cls = "different"
-        for k in range(max(i2 - i1, j2 - j1)):
-            ai = i1 + k if i1 + k < len(ba) else None
-            bi = j1 + k if j1 + k < len(bb) else None
-            cls_count[cls] = cls_count.get(cls, 0) + 1
-            if len(rows) < max(1, min(int(limit), 500)):
-                rows.append({"class": cls,
-                             "cand_off": ba[ai]["off"] if ai is not None else None,
-                             "retail_off": bb[bi]["off"] if bi is not None else None,
-                             "cand_words": len(ba[ai]["sig"]) if ai is not None else 0,
-                             "retail_words": len(bb[bi]["sig"]) if bi is not None else 0})
-    classes = [(k, v, [r["cand_off"] or r["retail_off"] for r in rows if r["class"] == k])
+        # A replace block can span DIFFERENT numbers of blocks on the two sides. Walking
+        # max(i2-i1, j2-j1) then paired the surplus left-hand blocks with blocks that belong
+        # to the NEXT opcode: the same candidate offset appeared twice in the rows and the
+        # running word delta reached +373 where the true delta was +4 (lane164 #457). Only
+        # min(...) blocks are a pairing; each leftover is a one-sided block.
+        paired = min(i2 - i1, j2 - j1)
+        for k in range(paired):
+            ai, bi = i1 + k, j1 + k
+            _count_block(cls_count, cls)
+            all_rows.append(_block_row(cls, ba[ai], bb[bi]))
+        for k in range(paired, i2 - i1):        # candidate-only blocks
+            _count_block(cls_count, "moved/extra")
+            all_rows.append(_block_row("moved/extra", ba[i1 + k], None))
+        for k in range(paired, j2 - j1):        # retail-only blocks
+            _count_block(cls_count, "moved/extra")
+            all_rows.append(_block_row("moved/extra", None, bb[j1 + k]))
+    rows = all_rows[:cap]
+    classes = [(k, v, [r["cand_off"] if r["cand_off"] is not None else r["retail_off"]
+                       for r in rows if r["class"] == k])
                for k, v in sorted(cls_count.items(), key=lambda kv: -kv[1])]
     fb = _feedback(_resolve(unit)[2], classes, feedback, history, record, "block_diff")
     diag.update({"cand_blocks": len(ba), "retail_blocks": len(bb),
                  "aligned": sum(v for k, v in cls_count.items()
                                 if k in ("identical", "register-masked")),
                  "ambiguous": cls_count.get("different", 0),
-                 "truncated": len(rows) >= max(1, min(int(limit), 500))})
+                 # `truncated` used to be `len(rows) >= cap`, which is false when the row list
+                 # stopped for another reason and true only at exactly the cap; compare the
+                 # number of blocks examined instead (lane164 #457).
+                 "truncated": len(all_rows) > len(rows),
+                 "blocks_examined": len(all_rows)})
     return _envelope("block_diff", _resolve(unit)[2],
                      {"tuple": tup, "by_class": cls_count, "blocks": len(rows)},
                      diag, fb,

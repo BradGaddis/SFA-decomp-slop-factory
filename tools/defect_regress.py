@@ -535,6 +535,30 @@ def d16() -> str:
     return "effective vs requested vs augmented flags are reported separately"
 
 
+@check("d17-stage-suffix-not-extab-driven")
+def d17() -> str:
+    """Staging must not write a C body as `.cp` just because retail owns extab.
+
+    The extension does not select the exception tables (`-Cpp_exceptions` does, inferred in
+    prepare_candidate), but forcing `.cp` for an extab unit compiled C text as C++, where an
+    implicit declaration is an error - an experiment's trials and every block_diff
+    regeneration on main:auto_fn_80044E8C_text aborted in mwcc (lane164 #437/#440/#459).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    c_text = "void f(void) { g(); }\n"
+    cpp_text = "class X { public: int a; };\n"
+    # an extab-owning unit, C-shaped text -> .c
+    assert M.stage_suffix("main", "auto_fn_80044E8C_text", c_text) == ".c"
+    # C++-only syntax still needs C++
+    assert M.stage_suffix("main", "auto_fn_80044E8C_text", cpp_text) == ".cp"
+    # an explicit suffix always wins
+    assert M.stage_suffix("main", "auto_fn_80044E8C_text", c_text, "cp") == ".cp"
+    assert M.stage_suffix("main", "auto_fn_80044E8C_text", c_text, ".c") == ".c"
+    return "extab alone no longer forces .cp; C++ syntax and an explicit suffix still do"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
