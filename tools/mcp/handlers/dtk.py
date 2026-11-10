@@ -449,6 +449,12 @@ def dtk_run(argv: list[str] | None = None, timeout_s: float = 60,
         if not candidate_path.is_absolute():
             candidate_path = paths.ROOT / candidate_path
         if not candidate_path.exists() and token.endswith(".o"):
+            if "/src/" in token.replace("\\", "/"):
+                # A missing STAGED object must never be answered with the retail object: the
+                # fallback handed a lane retail's own body and looked like a perfect match
+                # (lane112 #273). Say the path is missing.
+                raise ValueError(f"{token}: no such object (a missing build/.../src object is "
+                                 f"not substituted with the retail obj/)")
             stem = Path(token).stem
             for guess in (paths.ROOT / "build" / "GF7E01" / "obj" / f"{stem}.o",
                           *(paths.ROOT / "build" / "GF7E01").glob(f"*/obj/{stem}.o")):

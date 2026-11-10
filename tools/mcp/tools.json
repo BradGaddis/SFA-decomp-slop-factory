@@ -2541,6 +2541,16 @@
      "timeout_s": {
       "type": "number",
       "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
+     },
+     "steps": {
+      "type": [
+       "array",
+       "string"
+      ],
+      "items": {
+       "type": "string"
+      },
+      "description": "alias of `fixes` (the spelling the sibling planning tools use)"
      }
     },
     "required": [
