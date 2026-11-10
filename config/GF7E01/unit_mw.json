@@ -5072,5 +5072,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "m9:fn_12_14ADC": "GC/1.3.2",
- "fn_12_14ADC": "GC/1.3.2"
+ "fn_12_14ADC": "GC/1.3.2",
+ "main:auto_fn_8003A290_text": "GC/2.6",
+ "auto_fn_8003A290_text": "GC/2.6"
 }
