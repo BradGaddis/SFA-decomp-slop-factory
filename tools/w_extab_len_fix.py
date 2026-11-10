@@ -99,8 +99,18 @@ def fix(candidate: Path, retail: Path, dry_run: bool = False) -> int:
     cbytes = bytes(cand.raw[ctext["offset"]:ctext["offset"] + ctext["size"]])
     rbytes = bytes(ret.raw[rtext["offset"]:rtext["offset"] + rtext["size"]])
     if cbytes != rbytes:
-        print(f"extab_len: refusing, .text differs ({len(cbytes)} vs {len(rbytes)} B) - "
-              f"run the chain that makes .text equal first", file=sys.stderr)
+        # Equal sizes with different bytes reported "608 vs 608 B", which reads as a no-op bug
+        # and cost a lane a re-measure (lane102 #208). Name the fact that is true.
+        if len(cbytes) == len(rbytes):
+            where = next((i for i in range(0, len(cbytes), 4)
+                          if cbytes[i:i + 4] != rbytes[i:i + 4]), 0)
+            print(f"extab_len: refusing, .text CONTENT differs at 0x{where:X} "
+                  f"(both {len(cbytes)} B) - run the chain that makes .text equal first",
+                  file=sys.stderr)
+        else:
+            print(f"extab_len: refusing, .text size differs ({len(cbytes)} vs "
+                  f"{len(rbytes)} B) - run the chain that makes .text equal first",
+                  file=sys.stderr)
         return 1
     cidx, _ = cand.section(".text")
     csec, centries = _extabindex(cand)

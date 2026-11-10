@@ -1107,10 +1107,13 @@ def object_equivalent(cand: Path, retail: Path) -> list[str]:
     if len(ra) != len(rb):
         problems.append(f"{len(ra)} relocations vs {len(rb)}")
     else:
-        for x, y in zip(ra, rb):
-            if x != y:
-                problems.append(f"reloc {x[1]} {x[3]} vs {y[3]}")
-                break
+        # Compare the SET, not file order. readelf emits sections in file order, and retail's
+        # objects interleave `.relaextabindex` before `.rela.text` while ours do not, so a
+        # positional zip reported a phantom relocation diff for identical sets (lane102 #206).
+        sa, sb = sorted(ra), sorted(rb)
+        if sa != sb:
+            x, y = next((p, q) for p, q in zip(sa, sb) if p != q)
+            problems.append(f"reloc {x[1]} {x[3]} vs {y[3]}")
     ga, gb = defined_global_text(cand), defined_global_text(retail)
     if ga != gb:
         only_a = sorted(set(ga) - set(gb))
