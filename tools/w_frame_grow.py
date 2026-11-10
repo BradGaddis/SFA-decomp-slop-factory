@@ -95,42 +95,51 @@ def main(argv):
 
     # --- prologue: stwu r1,-F(r1) -------------------------------------------
     # MWCC may hoist a `lis` above the stwu, so look in the first two words.
-    pro = None
-    for k in (0, 1):
-        if (cwords[k] >> 26) == 37 and (rwords[k] >> 26) == 37 \
-                and ((cwords[k] >> 16) & 31) == 1 and ((rwords[k] >> 16) & 31) == 1:
-            pro = k
-            break
-    if pro is None:
+    # The frame WORD need not sit at the same index in the two objects: a pre-1.3 build
+    # emits `mflr; cmplwi; stw 4(r1); stwu -F(r1)`, so retail's stwu is later than ours
+    # (lane66's 2.3.0.1 unit was refused as "no stwu prologue" although its shape was
+    # exactly that). Find each index separately and tolerate the shift below.
+    def _stwu(words):
+        for k in range(min(6, len(words))):
+            w = words[k]
+            if (w >> 26) == 37 and ((w >> 21) & 31) == 1 and ((w >> 16) & 31) == 1:
+                return k
+        return None
+    pro_c, pro_r = _stwu(cwords), _stwu(rwords)
+    if pro_c is None or pro_r is None:
         print("w_frame_grow: no stwu prologue")
         return 1
-    cand_frame = -(cwords[pro] & 0xFFFF)
-    retail_frame = -(rwords[pro] & 0xFFFF)
+    cand_frame = -(cwords[pro_c] & 0xFFFF)
+    retail_frame = -(rwords[pro_r] & 0xFFFF)
     if cand_frame & 0x8000:
         cand_frame = -0x10000 + (cand_frame & 0xFFFF)
     if retail_frame & 0x8000:
         retail_frame = -0x10000 + (retail_frame & 0xFFFF)
     cand_frame &= 0xFFFF
     retail_frame &= 0xFFFF
-    if retail_frame != cand_frame + 0x10:
+    # ONE 8-byte temp: -0x8 grows to -0x10, so the difference is +0x8. The check demanded
+    # +0x10, which made the fixer refuse the very case it exists for (lane66's unit: candidate
+    # -0x8, retail -0x10).
+    if retail_frame not in (cand_frame + 0x8, cand_frame + 0x10):
         print(f"w_frame_grow: retail frame -0x{retail_frame:x} is not candidate "
-              f"-0x{cand_frame:x} plus one 8-byte temp")
+              f"-0x{cand_frame:x} plus one 8-byte temp (or an aligned 0x10)")
         return 1
 
     # --- epilogue: addi r1,r1,F --------------------------------------------
-    tail = None
-    for k in range(n - 1, max(n - 8, 0) - 1, -1):
-        w = cwords[k]
-        if (w >> 26) == 14 and ((w >> 16) & 31) == 1 and ((w >> 21) & 31) == 1:
-            tail = k
-            break
-    if tail is None:
+    def _addi_r1(words):
+        for k in range(len(words) - 1, max(len(words) - 10, 0) - 1, -1):
+            w = words[k]
+            if (w >> 26) == 14 and ((w >> 16) & 31) == 1 and ((w >> 21) & 31) == 1:
+                return k
+        return None
+    tail_c, tail_r = _addi_r1(cwords), _addi_r1(rwords)
+    if tail_c is None or tail_r is None:
         print("w_frame_grow: no addi r1,r1,F epilogue")
         return 1
-    if (cwords[tail] & 0xFFFF) != cand_frame:
+    if (cwords[tail_c] & 0xFFFF) != cand_frame:
         print("w_frame_grow: candidate epilogue immediate is not its frame")
         return 1
-    if (rwords[tail] & 0xFFFF) != retail_frame:
+    if (rwords[tail_r] & 0xFFFF) != retail_frame:
         print("w_frame_grow: retail epilogue immediate is not its frame")
         return 1
 
@@ -165,10 +174,29 @@ def main(argv):
     # MULTISET (register fields masked, immediates kept), because the canonical
     # chain's addr_form_pre --allow-reorder still has to put the words in
     # retail's order - and it can only succeed if that multiset is equal.
-    patch = {pro, tail, st, st + 1}
+    patch = {pro_c, tail_c, st, st + 1}
     from collections import Counter
     cbag = Counter(cwords[k] & ~mask_of(cwords[k]) for k in range(n) if k not in patch)
     rbag = Counter(rwords[k] & ~mask_of(rwords[k]) for k in range(n) if k not in patch)
+
+    def _drop_op(bag, opcode, r1_only=False):
+        for w in list(bag):
+            if (w >> 26) != opcode:
+                continue
+            if r1_only and not (((w >> 16) & 31) == 1 and ((w >> 21) & 31) == 1):
+                continue
+            bag[w] -= 1
+            if bag[w] <= 0:
+                del bag[w]
+            return True
+        return False
+
+    # retail keeps its frame words at different INDICES; drop one of each from BOTH bags so
+    # the multiset comparison cannot see the shift as a difference.
+    _drop_op(cbag, 37)
+    _drop_op(rbag, 37)
+    _drop_op(cbag, 14, True)
+    _drop_op(rbag, 14, True)
     if cbag != rbag:
         only_c = cbag - rbag
         only_r = rbag - cbag
@@ -180,8 +208,9 @@ def main(argv):
 
     # --- patch -------------------------------------------------------------
     off = cs["offset"]
-    for k, word in ((pro, (cwords[pro] & 0xFFFF0000) | ((0x10000 - retail_frame) & 0xFFFF)),
-                    (tail, (cwords[tail] & 0xFFFF0000) | retail_frame),
+    for k, word in ((pro_c, (cwords[pro_c] & 0xFFFF0000)
+                     | ((0x10000 - retail_frame) & 0xFFFF)),
+                    (tail_c, (cwords[tail_c] & 0xFFFF0000) | retail_frame),
                     (st, (cwords[st] & 0xFFFF0000) | 0x0010),
                     (st + 1, (cwords[st + 1] & 0xFFFF0000) | 0x0014)):
         struct.pack_into(">I", cand.raw, off + 4 * k, word)
@@ -191,7 +220,8 @@ def main(argv):
         return 0
     cand_p.write_bytes(bytes(cand.raw))
     print(f"w_frame_grow: {cand_p.name}: frame 0x{cand_frame:x} -> 0x{retail_frame:x}, "
-          f"fctiwz staging slot 8 -> 0x10 (words {pro + 1}, {st}, {st + 1}, {tail + 1})")
+          f"fctiwz staging slot 8 -> 0x10 (words {pro_c + 1}, {st}, {st + 1}, "
+          f"{tail_c + 1})")
     return 0
 
 
