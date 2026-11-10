@@ -726,7 +726,7 @@ def _wrap_chain(post: str, module: str, name: str) -> str:
 def unit_sections(unit: str, source: str | None = None, compiler: str | None = None,
                   flags: list[str] | None = None, post: str = "",
                   image: bool = False, src: str | None = None,
-                  lane: str | None = None) -> dict:
+                  lane: str | None = None, owner: str | None = None) -> dict:
     """The acceptance check: does the candidate match its split object in EVERY section?
 
     `unit_score` compares .text and relocations and says nothing about the other allocatable
@@ -897,7 +897,20 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     image_attempts = 0
     image_flaky = False
     image_error = ""
-    if image and not diff and post_ok and not missing:
+    # ONE OWNER FOR THE SHARED TREE. An image proof stages the candidate into src/ and rebuilds
+    # the linked image in the tree everyone shares, so a lane running one while another lane or
+    # a drain builds yields two concurrent ninja runs, red images and different DOLs (lane105
+    # #229, lane108 #233). A lane therefore verifies OBJECT-level only (text/sections/relocs/
+    # symtab); the image is proven by the orchestrator once, at install (land_manifest), which
+    # is the only place that rebuilds the tree.
+    lane_image_hold = False
+    if image:
+        from handlers import buildgate as _BG  # noqa: PLC0415
+        lane_image_hold = not _BG.is_owner(owner)
+    if lane_image_hold:
+        from handlers import buildgate as _BG2  # noqa: PLC0415
+        verdict += " | " + _BG2.lane_note("unit_sections")
+    if image and not lane_image_hold and not diff and post_ok and not missing:
         try:
             import link_screen as _LS  # noqa: PLC0415
             # A screen rebuilds the shared tree; a concurrent lane can make one run fail
@@ -993,8 +1006,9 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                                     "the measured object is not only your post's output. Use "
                                     "post_chain's `command` to reproduce it exactly.")}
                if post and not registered_note else {}),
-            "image_safe_means": ("null means the link screen was NOT attempted; pass image=true "
-                                 "to run it"),
+            "image_safe_means": ("null means the link screen was NOT attempted (no image=true, "
+                                 "or a lane call: lanes verify OBJECT-level only and the "
+                                 "orchestrator proves the image at install)"),
             **({"symtab_note": symtab_note} if symtab_note else {}),
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),

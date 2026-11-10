@@ -393,6 +393,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block instead of returning a job id."
+     },
+     "owner": {
+      "type": "string",
+      "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
      }
     },
     "additionalProperties": false
@@ -1209,6 +1213,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the check finishes and return its answer instead of a job id. The work still runs in its own process group, so timeout_s kills it."
+     },
+     "owner": {
+      "type": "string",
+      "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
      }
     },
     "required": [
@@ -2498,6 +2506,10 @@
      "wait": {
       "type": "boolean",
       "description": "Block until the chain finishes and return its answer instead of a job id. The chain still runs in its own process group, so timeout_s kills it."
+     },
+     "owner": {
+      "type": "string",
+      "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
      }
     },
     "required": [
@@ -2527,6 +2539,10 @@
      },
      "apply_clean": {
       "type": "boolean"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
      }
     },
     "additionalProperties": false
@@ -4129,6 +4145,10 @@
      "lane": {
       "type": "string",
       "description": "submitting lane; its own live lease does not block its rows"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Set to 'orchestrator' to run. Anything else is refused: this rebuilds the shared tree, which only the orchestrator may do. Lanes verify OBJECT-level and hand the unit over."
      }
     },
     "required": [

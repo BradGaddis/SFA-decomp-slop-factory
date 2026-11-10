@@ -58,8 +58,10 @@ def scoreboard(minutes: float = 60.0) -> dict:
             "note": "matched state only; rate/target reporting was removed"}
 
 
-def verify(quick: bool = False) -> dict:
+def verify(quick: bool = False, owner: str | None = None) -> dict:
     """Run tools/verify.py - the project's single deterministic gate."""
+    from handlers import buildgate as _BG  # noqa: PLC0415
+    _BG.refuse("verify", owner)
     cmd = [sys.executable, "tools/verify.py"]
     if quick:
         cmd.append("--quick")

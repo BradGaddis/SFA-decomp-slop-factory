@@ -1111,7 +1111,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                order: str = "canonical", renames: dict[str, str] | None = None,
                diagnose: int = 0, lane: str | None = None,
                source: str | None = None, compact: bool = False,
-               fields: list[str] | None = None) -> dict:
+               fields: list[str] | None = None, owner: str | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is
@@ -1124,6 +1124,9 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     src = src or source
     if not src:
         raise ValueError("post_chain: pass src (or source)")
+    if verify_image:
+        from handlers import buildgate as _BG  # noqa: PLC0415
+        _BG.refuse("post_chain verify_image", owner, lane)
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
@@ -1960,12 +1963,14 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
 # ---------------------------------------------------------------- image_proof
 
 def image_proof(manifest: str | None = None, units: list[dict] | None = None,
-                apply_clean: bool = False) -> dict:
+                apply_clean: bool = False, owner: str | None = None) -> dict:
     """Screen a unit list or manifest with the drain's image-hash proof.
 
     SAFE means: with this unit present (all other candidates absent) the built DOL/REL still
     hashes to retail. Runs under the drain lock and restores staged state.
     """
+    from handlers import buildgate as _BG  # noqa: PLC0415
+    _BG.refuse("image_proof", owner)
     import link_screen as LS  # noqa: PLC0415
     if not units:
         if not manifest:

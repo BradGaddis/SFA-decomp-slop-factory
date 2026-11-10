@@ -34,7 +34,21 @@ from object_cache import purge as object_cache_purge, stats as object_cache_stat
 from measure_batch import measure as measure_batch  # noqa: E402,F401
 from lane_brief import brief as lane_brief  # noqa: E402,F401
 from near_twin import families as near_twin  # noqa: E402,F401
-from land_manifest import land as land_manifest  # noqa: E402,F401
+from land_manifest import land as _land  # noqa: E402
+
+
+def land_manifest(manifest: str, wave: str | None = None, chunk: int = 10,
+                  confirm: bool = False, limit: int | None = None,
+                  lane: str = "orchestrator", owner: str | None = None) -> dict:
+    """Install a verified manifest. ORCHESTRATOR ONLY - it rebuilds the shared tree.
+
+    The gate is here rather than only in prose: installing is the one operation that must not
+    be run by an agent whose job is to produce a body.
+    """
+    from handlers import buildgate as _BG  # noqa: PLC0415
+    _BG.refuse("land_manifest", owner, lane)
+    return _land(manifest=manifest, wave=wave, chunk=chunk, confirm=confirm,
+                 limit=limit, lane=lane)
 
 __all__ = ["tu_plan", "tu_cluster", "tu_verify", "tu_join", "tu_score",
            "lift_context", "lift_callers", "savereg_advise", "variant_rank",
