@@ -104,7 +104,7 @@ def retail_sites(rw: list[int]) -> list[int]:
 
 def main(argv: list[str]) -> int:
     args: list[str] = []
-    dry = no_chain = False
+    dry = no_chain = partial = False
     then: list[str] = []
     then_given = False
     it = iter(argv)
@@ -113,6 +113,8 @@ def main(argv: list[str]) -> int:
             dry = True
         elif a == "--no-chain-check":
             no_chain = True
+        elif a == "--partial":
+            partial = True
         elif a == "--then":
             v = next(it, None)
             if v not in THEN_SCRIPTS:
@@ -195,9 +197,12 @@ def main(argv: list[str]) -> int:
             return 1
         plan.append((i, j, t))
     if len(plan) != delta:
-        print(f"w_cond_return_split: {len(plan)} split site(s) but the word budget is {delta}",
-              file=sys.stderr)
-        return 1
+        if not (partial and 0 < len(plan) < delta):
+            print(f"w_cond_return_split: {len(plan)} split site(s) but the word budget is {delta}",
+                  file=sys.stderr)
+            return 1
+        print(f"w_cond_return_split: --partial: splitting {len(plan)} of {delta} missing "
+              "word(s); a later fixer must account for the rest", file=sys.stderr)
     plan.sort()
     if len({i for i, _j, _t in plan}) != len(plan):
         print("w_cond_return_split: two sites share one candidate branch", file=sys.stderr)
@@ -229,7 +234,7 @@ def main(argv: list[str]) -> int:
             out[ns] = (w & ~0x03FFFFFC) | (nd & 0x03FFFFFC)
         else:
             out[ns] = (w & ~0xFFFF) | (nd & 0xFFFF)
-    if len(out) != len(rw):
+    if len(out) != len(rw) and not partial:
         print(f"w_cond_return_split: edited .text is {len(out)} words, retail has {len(rw)}",
               file=sys.stderr)
         return 1
