@@ -865,6 +865,18 @@ def main(argv: list[str]) -> int:
     con = db.connect()
     db.init(con)
     db.ensure_schema(con)
+    # A unit a lane matched since the last pass must not stay in the work list.  The
+    # frontier is pruned at wave end, but a long resumed wave can run for an hour; prune
+    # again at the start so a reader never sees a matched unit as open work.  A --plan run
+    # is read-only and must not mutate.
+    if not a.plan:
+        pruned = con.execute(
+            "DELETE FROM candidate_frontier WHERE unit IN ("
+            "  SELECT f.unit FROM candidate_frontier f JOIN unit u "
+            "  ON u.module||':'||u.name=f.unit WHERE u.status='matched')").rowcount
+        if pruned:
+            print(json.dumps({"frontier_pruned_matched": pruned}), flush=True)
+        con.commit()
     units = select_units(con, a)
     if a.plan:
         by_status: dict = {}
