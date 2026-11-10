@@ -8410,6 +8410,7 @@
   "on"
  ],
  "auto_fn_80124990_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -27931,5 +27932,10 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_80124990_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
