@@ -2813,11 +2813,19 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
         if rows is None:
             rows = data.get("closed")
         if rows is None:
-            raise ValueError("manifest object must carry a 'units' or 'closed' array")
+            # The wave instructions and close_kit both call the row collection `rows`, so a
+            # lane that followed them got a bare ValueError with no hint about the accepted
+            # keys (lane158 #443). `rows` is an alias, and the error names every key.
+            rows = data.get("rows")
+        if rows is None:
+            raise ValueError(
+                "manifest object must carry a 'units', 'closed' or 'rows' array "
+                f"(this object has {sorted(data)[:8]})")
     else:
         rows = data
     if not isinstance(rows, list):
-        raise ValueError("manifest must be a JSON list or an object with a units/closed array")
+        raise ValueError("manifest must be a JSON list or an object with a units/closed/rows "
+                         "array")
     now = time.time()
     con = _claims_conn()
     try:

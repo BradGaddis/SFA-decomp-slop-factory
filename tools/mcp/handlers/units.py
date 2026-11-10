@@ -889,6 +889,21 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     # is the step that makes some units exact, and scoring the object without it measured a
     # different object than an install would build (match_score already folded post_ok in).
     verdict = "sections match" if not diff else "; ".join(diff[:4])
+    # Retail owning extab/extabindex while the candidate owns NEITHER is a SPELLING fact, not
+    # something a fixer can repair: extab_len only resizes an existing section and
+    # local_sym_alias only renames its symbols. The same body compiled as .c (or a .cp that
+    # carries the exception construct) emits the ETB and matches sections exactly, and
+    # cpp_mode already knows the language (lane158 #442 - the old note sent a lane chasing a
+    # C++ construct when there was nothing to emit, and another to extab_len).
+    _etab_missing = any(str(d).startswith(("extab not in candidate",
+                                          "extabindex not in candidate")) for d in diff)
+    if _etab_missing:
+        _lang = str((out.get("cpp_mode") or {}).get("language") or "")
+        verdict += (" | retail owns extab/extabindex and the candidate emits none: that is the "
+                    "SPELLING - the C spelling of the same body emits the pair. extab_len "
+                    "only resizes an existing section and local_sym_alias only renames its "
+                    "symbols, so neither can create it"
+                    + (f" (this body compiled as {_lang})" if _lang else ""))
     if not post_ok:
         verdict = "post chain failed: " + (out.get("post_log") or "").strip()[-300:]
     # Section equality cannot see symbol linkage. A .cp body without extern "C" defines a

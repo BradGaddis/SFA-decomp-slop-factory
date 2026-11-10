@@ -594,6 +594,19 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
             else:
                 vp.append((label, str(p)))
 
+    # A variant may carry its OWN compiler/flags. The schema accepted the keys and then
+    # compiled every variant with the registered recipe, so four variants labelled
+    # 'GC/2.6 O2p', 'GC/1.3.2 O2p', ... all came back as GC/1.3.2 -O4,p and read as "the
+    # compiler does not matter for this unit" when nothing had been varied (lane158 #441).
+    v_recipe: dict[str, tuple] = {}
+    for i, v in enumerate(variants):
+        if not isinstance(v, dict):
+            continue
+        if v.get("compiler") is None and v.get("flags") is None:
+            continue
+        label = v.get("label") or f"v{i}"
+        v_recipe[label] = (v.get("compiler"), (list(v["flags"]) if v.get("flags") is not None
+                                              else None))
     comps = list(compilers) if compilers else [None]
     # A single `flags` list means ONE flag set (callers passed it and it was silently
     # ignored, so the registered recipe was measured instead - mid25).
@@ -613,7 +626,10 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     base_label, base_path = vp[0]
     base_text = paths.input_path(base_path).read_text(errors="replace") if base_path else ""
     base_hash = _P._hash(f"{module}:{name}", base_text)
-    base_res = _P._measure(f"{module}:{name}", base_path, comps[0], fsets[0]) if base_path else None
+    _own0 = v_recipe.get(base_label)
+    base_res = (_P._measure(f"{module}:{name}", base_path,
+                            _own0[0] if _own0 else comps[0],
+                            _own0[1] if _own0 else fsets[0]) if base_path else None)
     base_words = (base_res or {}).get("words", {})
     texts = {}
     # per-variant post chain (see _run_variant)
@@ -656,8 +672,9 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         asm = _asm_report(path, name)
         bad_asm = bool(asm["asm_blocks"]) and not asm["asm_allowed"]
         rows = []
-        for comp in comps:
-            for fl in fsets:
+        own = v_recipe.get(label)
+        cells = ([(own[0], own[1])] if own else [(c, f) for c in comps for f in fsets])
+        for comp, fl in cells:
                 key = (label, comp or "", " ".join(fl or []))
                 if key in cached and cached[key].get("seq_exact") is not None:
                     c = cached[key]
