@@ -788,7 +788,15 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
           extra: list[str] | None = None) -> tuple[bool, str]:
     exe = COMPILERS / mw_version / "mwcceppc.exe"
     if not exe.is_file():
-        return False, f"missing compiler {exe}"
+        # Name what IS installed: `missing compiler .../GC/2.3/mwcceppc.exe` sent a lane
+        # looking for a toolchain that does not exist, when the answer was "use 2.0/2.5/2.6"
+        # (defect #100).
+        family, _, want = mw_version.partition("/")
+        have = sorted(p.parent.name for p in (COMPILERS / family).glob("*/mwcceppc.exe")
+                      ) if (COMPILERS / family).is_dir() else []
+        return False, (f"no compiler {mw_version} (the .comment version of an object is retail's "
+                       f"history, not an installed toolchain); installed {family}: "
+                       f"{', '.join(have) or 'none'}")
     obj.parent.mkdir(parents=True, exist_ok=True)
     extra = check_flags(list(extra or []))
     flags = list(CFLAGS)
