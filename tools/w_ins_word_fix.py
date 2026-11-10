@@ -130,8 +130,15 @@ def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
     delta = len(rm) - len(cm)
     n_extra = sum(surplus_c.values())
     if n_extra > max_sub:
-        return None, None, (f"{n_extra} candidate-only word(s) but the substitution budget is "
-                            f"{max_sub}")
+        # "substitution budget is 3" left a lane guessing whether to raise a limit or change the
+        # source (lane141 #367): say which, and say what the extra words look like.
+        kinds = ", ".join(f"{describe(w)} x{n}" for w, n in
+                          collections.Counter(surplus_c).most_common(3))
+        return None, None, (
+            f"{n_extra} candidate-only word(s) ({kinds}) against a budget of {max_sub}. This is "
+            f"not an insertion case as it stands: pass --max-sub {n_extra} to let this fixer "
+            f"pair all of them with retail-only words of the same shape, or change the source if "
+            f"the extra words are a different computation")
     # Only an occurrence the alignment left UNMATCHED can be a surplus word: `li r3,1` in the
     # prologue and the missing `addi rX,rX,1` fold to the same normalised word, and a matched
     # word is provably not the missing one.
