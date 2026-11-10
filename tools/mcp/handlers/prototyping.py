@@ -1328,15 +1328,38 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
     for k in range(lo, hi):
         ci = c2r.get(k)
         cand = ia[ci] if ci is not None and ci < len(ia) else ""
-        rows.append({"off": f"0x{k * 4:03X}", "retail": ib[k] if k < len(ib) else "",
-                     "candidate": cand,
-                     "candidate_off": f"0x{ci * 4:03X}" if ci is not None else "",
-                     "shifted": ci is not None and ci != k,
-                     "same": bool(cand) and cand == ib[k]})
+        row = {"off": f"0x{k * 4:03X}", "retail": ib[k] if k < len(ib) else "",
+               "candidate": cand,
+               "candidate_off": f"0x{ci * 4:03X}" if ci is not None else "",
+               "shifted": ci is not None and ci != k,
+               "same": bool(cand) and cand == ib[k]}
+        if not cand and k < len(ib):
+            # When the two streams differ in SIZE the sequence alignment leaves some retail
+            # words unmapped, and a blank candidate at 0x0 read as "the prologue is missing"
+            # for a word the candidate clearly emits a little later (lane146 #438). Report the
+            # nearest candidate word with the same mnemonic instead of an empty cell.
+            want = (ib[k].split() or [""])[0]
+            near = None
+            for j in range(max(0, k - 4), min(len(ia), k + 5)):
+                if (ia[j].split() or [""])[0] == want:
+                    near = j
+                    break
+            if near is not None:
+                row["candidate_near"] = ia[near]
+                row["candidate_near_off"] = f"0x{near * 4:03X}"
+                row["class_hint"] = "shifted"
+        rows.append(row)
     import handlers.diagnose as DG  # noqa: PLC0415
     for row in rows:
         if not row["same"]:
-            row["class"] = _classify_pair(row["candidate"], row["retail"]) or "semantic"
+            row["class"] = (row.pop("class_hint", None)
+                            or _classify_pair(row["candidate"], row["retail"]) or "semantic")
+        else:
+            row.pop("class_hint", None)
+        if row.get("candidate_near"):
+            row["candidate_near_note"] = (
+                "this retail word is unmapped in the alignment, but the candidate emits the "
+                "same mnemonic nearby - read it as SHIFTED, not missing")
     DG.annotate([r for r in rows if not r["same"]], out["module"], out["unit"],
                 budget=diagnose, skip=())
     diffs_here = [r["off"] for r in rows if not r["same"]]
