@@ -366,6 +366,127 @@ def a_span_edit_is_a_splice() -> None:
         raise RuntimeError(f"limit=1 tried {capped['diagnostics']['attempts']} variants")
 
 
+def statement_extent_is_the_whole_statement() -> None:
+    lines = """void f(int a) {
+    if (a > 0) {
+        g = 1;
+    } else {
+        g = 3;
+    }
+    for (i = 0; i < 4; i++)
+        g += i;
+    while (a)
+        a--;
+    x = 1;
+}
+""".splitlines()
+    span = _piece().statement_span
+    cases = {1: (1, 1), 2: (2, 6), 4: (4, 6), 7: (7, 8), 9: (9, 10),
+             11: (11, 11), 12: (12, 12)}
+    for line, want in cases.items():
+        got = span(lines, line)
+        if got != want:
+            raise RuntimeError(f"statement_span(line={line}) = {got}, want {want}")
+    if span(lines, 10 ** 6) != (10 ** 6, 10 ** 6):
+        raise RuntimeError("an out-of-range line was not returned unchanged")
+
+
+def map_spans_contain_their_line() -> None:
+    fx = fixture()
+    lines = fx["text"].splitlines()
+    for piece in fx["map"]["diff"]["pieces"]:
+        if piece["line"] is None:
+            continue
+        start, end = piece["span"]
+        if start != piece["line"]:
+            raise RuntimeError(f"piece span starts at {start}, line is {piece['line']}")
+        if not (1 <= end <= len(lines)) or end < start:
+            raise RuntimeError(f"piece span {piece['span']} is outside {len(lines)} lines")
+
+
+def expand_edit_is_a_statement_splice() -> None:
+    fx = fixture()
+    lines = fx["text"].splitlines(keepends=True)
+    scoped = [p for p in fx["map"]["diff"]["pieces"]
+              if p["line"] and p["span"] and p["span"][1] > p["line"]]
+    if not scoped:
+        return  # a one-line body still exercises the single-line path
+    piece = scoped[0]
+    start, end = piece["span"]
+    exact = "".join(lines[start - 1:end])
+    result = _piece().piece_edit(fx["unit"], text=fx["text"], line=start,
+                                 replacement=exact, expand=True)
+    if result.get("error"):
+        raise RuntimeError(f"expand edit failed: {result['error']}")
+    if result["diagnostics"]["span"]["end"] != end:
+        raise RuntimeError("expand did not use the statement extent")
+    best = result["summary"]["best"]
+    if best["delta"] != [0, 0, 0, 0] or best["words_changed"]:
+        raise RuntimeError(f"an expanded identity splice moved the body: {best}")
+
+
+def focus_ranks_only_the_focused_class() -> None:
+    fx = fixture()
+    result = _piece().body_piece_map(fx["unit"], object=fx["obj"], focus="register",
+                                     feedback="none")
+    if result.get("error"):
+        raise RuntimeError(f"focused map failed: {result['error']}")
+    if result["summary"]["focus"] != "register":
+        raise RuntimeError("the map did not report its focus")
+    pieces = result["diff"]["pieces"]
+    for piece in pieces:
+        if "levers" not in piece or not isinstance(piece["levers"], list):
+            raise RuntimeError("a piece carries no lever list")
+    hot = {p["line"] for p in pieces if p["line"] in result["summary"]["hot_lines"]}
+    for piece in pieces:
+        if piece["line"] not in hot:
+            continue
+        if piece["focus_residual"] <= 0:
+            raise RuntimeError(f"hot line {piece['line']} has no register residual")
+        if not set(piece["classes"]) & {"rd", "ra", "rb"}:
+            raise RuntimeError(f"hot line {piece['line']} has no register class")
+
+
+def strategies_stay_inside_the_span() -> None:
+    fx = fixture()
+    lines = fx["text"].splitlines()
+    result = _piece().piece_strategies(fx["unit"], text=fx["text"], budget=4)
+    if result.get("error"):
+        raise RuntimeError(f"strategy search failed: {result['error']}")
+    diag = result["diagnostics"]
+    if not diag["span"]:
+        raise RuntimeError("the search reported no span")
+    if diag["in_span"] and not diag["tried"]:
+        raise RuntimeError(f"{diag['in_span']} variants kept but none tried")
+    if not diag["in_span"] and not diag.get("note"):
+        raise RuntimeError("an empty in-span search did not explain itself")
+    for row in result["diff"]["results"]:
+        if not row.get("built"):
+            continue
+        if row["changed_lines"] and (row["changed_lines"][0] < 1
+                                     or row["changed_lines"][-1] > len(lines) + 1):
+            raise RuntimeError(f"a kept variant edits outside the body: {row['changed_lines']}")
+        if "transform" not in row or "label" not in row:
+            raise RuntimeError("a result does not name the transform that produced it")
+    if "tuple" not in result["summary"]:
+        raise RuntimeError("the search summary has no tuple")
+
+
+def tool_value_reports_lift_and_cost() -> None:
+    import handlers.efficacy as E  # noqa: PLC0415
+    result = E.tool_value(window_days=36500, limit=5)
+    for cell in result["tools"]:
+        for key in ("tool", "measurements", "units", "lift_units", "lift_rate",
+                    "lift_per_100", "mean_seq", "calls"):
+            if key not in cell:
+                raise RuntimeError(f"tool_value cell is missing {key}: {cell}")
+        want = round(100.0 * cell["lift_units"] / max(cell["units"], 1), 2)
+        if abs(cell["lift_rate"] - want) > 0.02:
+            raise RuntimeError(f"lift_rate {cell['lift_rate']} != per-unit {want}")
+        if cell["lift_per_100"] < 0:
+            raise RuntimeError("a negative lift_per_100 is not a measure")
+
+
 def handlers_name_no_build_entry_point() -> None:
     import factory_ops as O  # noqa: PLC0415
     if "mcp/handlers/piece.py" not in O._FACTORY_MODULES:
@@ -390,6 +511,14 @@ def checks():
         ("piece: -g does not change the measured object", minus_g_is_measurement_neutral),
         ("piece: an extab body still stages .cp", cpp_body_stages_as_cp),
         ("piece: a span edit is a splice", a_span_edit_is_a_splice),
+        ("piece: focus ranks only the focused class", focus_ranks_only_the_focused_class),
+        ("piece: a statement extent is the whole statement",
+         statement_extent_is_the_whole_statement),
+        ("piece: every mapped line has a span inside the body",
+         map_spans_contain_their_line),
+        ("piece: expand edits the whole statement", expand_edit_is_a_statement_splice),
+        ("piece: strategy search stays inside the span", strategies_stay_inside_the_span),
+        ("efficacy: tool_value reports lift and cost", tool_value_reports_lift_and_cost),
         ("piece: handlers name no build entry point",
          handlers_name_no_build_entry_point),
     ]

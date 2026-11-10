@@ -6913,7 +6913,7 @@
    "impl": "handlers.piece:body_piece_map",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "Map source lines to the instruction range each owns (CodeWarrior .line table from a -g compile), with the residual class of every differing word (opcode/rd/ra/rb/imm/branch), the registers involved, and hot lines ranked. Edit a line, not a function. ONE compile (or pass object=); never the project build.",
+   "description": "Map source lines to the instruction range each owns (CodeWarrior .line table from a -g compile), with the residual class of every differing word (opcode/rd/ra/rb/imm/branch), the registers involved, each statement's span, and a lever per line. focus=register ranks the lines that choose registers. Edit a line, not a function. ONE compile (or pass object=); never the project build.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6954,6 +6954,17 @@
        "brief",
        "full"
       ]
+     },
+     "focus": {
+      "type": "string",
+      "enum": [
+       "any",
+       "register",
+       "immediate",
+       "branch",
+       "opcode"
+      ],
+      "description": "rank hot lines by only that residual class; register = rd/ra/rb"
      }
     },
     "required": [
@@ -6967,7 +6978,7 @@
    "impl": "handlers.piece:piece_edit",
    "side_effect": "compute",
    "timeout_s": 600,
-   "description": "Replace one source line span (1-based, inclusive) or try several replacements for it, compile ONE unit, and report the tuple delta, the words the edit changed, and which lines are still hot. Turns a whole-function edit into a single-line experiment. No install, no tree build.",
+   "description": "Replace one source line span (1-based, inclusive) or try several replacements for it, compile ONE unit, and report the tuple delta, the words the edit changed, and which lines are still hot. expand=true grows a single line to its whole statement. Turns a whole-function edit into a single-line experiment. No install, no tree build.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7012,6 +7023,10 @@
      },
      "limit": {
       "type": "integer"
+     },
+     "expand": {
+      "type": "boolean",
+      "description": "expand a single line to its whole statement (to the ; or matching brace, following else)"
      }
     },
     "required": [
@@ -7034,6 +7049,87 @@
      }
     },
     "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "tool_value",
+   "impl": "handlers.efficacy:tool_value",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "Per measuring tool: measurements, units, how many units it lifted above the incumbent tuple (lift_rate per unit, lift_per_100 per compile), mean seq/folded, exact bodies, and call cost. Reads body_measure.tool; no compiles. Use it to fund the tools that pay and retire the ones that do not.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "window_days": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "piece_strategies",
+   "impl": "handlers.piece:piece_strategies",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Apply the project's registered source-shape transforms to ONE statement (or the whole body when line is omitted) and keep only variants whose edit lands inside the span: declaration order, statement swap, operand/argument order, block scope, cast/index shape, chained assignment, unroll, width. Declaration order and statement swap are the register levers. One compile per kept variant, bounded by budget. No install, no tree build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "end_line": {
+      "type": "integer"
+     },
+     "expand": {
+      "type": "boolean"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "transforms": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "suffix": {
+      "type": "string"
+     },
+     "budget": {
+      "type": "integer"
+     },
+     "slack": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
     "additionalProperties": false
    }
   }

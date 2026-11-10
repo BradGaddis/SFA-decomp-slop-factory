@@ -339,3 +339,108 @@ def efficacy_baseline(limit: int = 20) -> dict:
         "next": ("a tool must beat the best source_kind's solve_rate at equal cost; use "
                  "tool_effect for followed/improved per suggestion once outcomes exist"),
     }
+
+def tool_value(window_days: float = 30.0, limit: int = 30) -> dict:
+    """Per measuring tool: did the bodies it measured beat the incumbent they found?
+
+    Unlike `efficacy_baseline` (provenance), this reads `body_measure.tool`, which the
+    dispatcher now fills for every compile. For each unit, walk its measurements in time
+    order; a tool's row that beats the best tuple measured BEFORE it is a lift over the
+    incumbent. That is the closest honest measure to "this tool improved the unit", and it
+    costs no compiles.
+
+    Reported with cost, because a tool that lifts 3 units in 3,000 measurements is a worse
+    buy than one that lifts 2 in 40: `lift_per_100` is the number to compare.
+    """
+    import db  # noqa: PLC0415
+    cutoff = time.time() - max(1.0, float(window_days)) * 86400.0
+    con = db.connect()
+    try:
+        con.row_factory = __import__("sqlite3").Row
+        rows = con.execute(
+            "SELECT unit, tool, ts, size_equal, multiset_equal, seq_exact, folded_exact "
+            "FROM body_measure WHERE tool IS NOT NULL AND tool != '' AND ts >= ? "
+            "ORDER BY unit, ts", (cutoff,)).fetchall()
+        calls = {row["tool"]: dict(row) for row in con.execute(
+            "SELECT tool, COUNT(*) AS calls, SUM(verdict = 1) AS ok_calls, "
+            "       COUNT(DISTINCT unit) AS call_units "
+            "FROM mcp_call WHERE ts >= ? AND tool IS NOT NULL GROUP BY tool", (cutoff,))}
+    finally:
+        con.close()
+
+    def tup(row) -> tuple:
+        return (row["size_equal"] or 0, row["multiset_equal"] or 0,
+                round(row["seq_exact"] or 0.0, 4), round(row["folded_exact"] or 0.0, 4))
+
+    stats: dict[str, dict] = {}
+    current_unit = None
+    incumbent = None
+    seen_by_tool: dict[str, tuple] = {}
+    for row in rows:
+        tool = row["tool"]
+        stat = stats.setdefault(tool, {
+            "tool": tool, "measurements": 0, "units": set(), "lift_units": set(),
+            "exact_bodies": 0, "seq": [], "folded": [], "improved_seq": []})
+        stat["measurements"] += 1
+        stat["units"].add(row["unit"])
+        value = tup(row)
+        if row["size_equal"] and row["multiset_equal"]:
+            stat["exact_bodies"] += 1
+        stat["seq"].append(value[2])
+        stat["folded"].append(value[3])
+        if row["unit"] != current_unit:
+            current_unit = row["unit"]
+            incumbent = None
+            seen_by_tool = {}
+        # The incumbent is the best tuple measured before this tool's row, by ANY tool.
+        if incumbent is not None and value > incumbent:
+            stat["lift_units"].add(row["unit"])
+            stat["improved_seq"].append(round(value[2] - incumbent[2], 4))
+        previous = seen_by_tool.get(tool)
+        if previous is None or value > previous:
+            seen_by_tool[tool] = value
+        if incumbent is None or value > incumbent:
+            incumbent = value
+
+    cells = []
+    for stat in stats.values():
+        measurements = stat["measurements"] or 1
+        call = calls.get(stat["tool"]) or {}
+        cells.append({
+            "tool": stat["tool"],
+            "measurements": stat["measurements"],
+            "units": len(stat["units"]),
+            "lift_units": len(stat["lift_units"]),
+            # lift_rate is per UNIT (how often this tool moved a unit at all);
+            # lift_per_100 is per MEASUREMENT (what each compile bought).
+            "lift_rate": round(100.0 * len(stat["lift_units"]) / max(len(stat["units"]), 1), 2),
+            "lift_per_100": round(100.0 * len(stat["lift_units"]) / measurements, 2),
+            "mean_seq": round(sum(stat["seq"]) / measurements, 2),
+            "mean_folded": round(sum(stat["folded"]) / measurements, 2),
+            "mean_lift_seq": (round(sum(stat["improved_seq"]) / len(stat["improved_seq"]), 2)
+                              if stat["improved_seq"] else 0.0),
+            "exact_bodies": stat["exact_bodies"],
+            "calls": call.get("calls") or 0,
+            "call_units": call.get("call_units") or 0,
+            "ok_calls": call.get("ok_calls") or 0,
+        })
+    cells.sort(key=lambda c: (-c["lift_units"], -c["measurements"]))
+    return {
+        "tool": "tool_value",
+        "summary": {
+            "window_days": window_days,
+            "tools": len(cells),
+            "measured_bodies": len(rows),
+            "tools_with_lift": sum(1 for c in cells if c["lift_units"]),
+        },
+        "diagnostics": {
+            "incumbent": "best tuple measured before this row, by any tool, for the same unit",
+            "attribution": ("body_measure.tool is the latest measurer of that (body, recipe); "
+                            "a body measured twice is credited to the later tool"),
+            "caveat": ("a tool can be credited for a body another tool authored; read "
+                       "lift_per_100 beside mean_lift_seq, not alone"),
+        },
+        "tools": cells[:max(1, min(int(limit), 200))],
+        "next": ("fund tools with lift_per_100 above 0 at a call cost the factory can pay; "
+                 "retire a tool with 0 lift over many measurements"),
+    }

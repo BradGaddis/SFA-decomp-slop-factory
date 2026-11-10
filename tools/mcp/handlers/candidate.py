@@ -149,6 +149,23 @@ def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dic
             out["plan"] = search_plan(full, limit=6)
         except Exception:  # noqa: BLE001
             out["plan"] = None
+        # A body with residual is usually ONE statement away from moving a register or a
+        # displacement. Name the piece tools with this unit's real source, so an agent edits
+        # a line instead of re-reading the function. Read-only: no compile happens here.
+        if cand.get("path") and (cand.get("residual_blocks") or
+                                 cand.get("not_installable")):
+            out["piece_tools"] = {
+                "map": {"tool": "body_piece_map",
+                        "arguments": {"unit": full, "source": cand.get("path"),
+                                      "focus": "register"}},
+                "edit": {"tool": "piece_edit",
+                         "arguments": {"unit": full, "source": cand.get("path"),
+                                       "line": "<hot line>", "replacement": "...",
+                                       "expand": True}},
+                "why": ("body_piece_map maps each source line to the instructions it owns "
+                        "and the residual class; piece_edit splices one statement, compiles "
+                        "one unit, and returns the tuple delta"),
+            }
         return out
     finally:
         con.close()

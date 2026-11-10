@@ -11,10 +11,16 @@ observable, which is what this module does.
 
   body_piece_map   compile one body with -g, read CodeWarrior's `.line` table, and map every
                    source line to the instruction range it owns, with the residual class of
-                   each word.  The agent edits a line, not a function.
+                   each word, the statement's span, and a lever per line (focus=register
+                   ranks the lines that choose registers).  The agent edits a line, not a
+                   function.
   piece_edit       replace one line span (or try several replacements for it), compile one
                    translation unit, and report the tuple delta, the words that changed, and
                    which lines are still hot.  `variants=` turns it into a knob search.
+  piece_strategies apply the registered source-shape transforms (declaration order,
+                   statement swap, operand/argument order, block scope, ...) and keep only
+                   the variants whose edit stays inside the span; declaration order and
+                   statement swap are the register levers.
 
 The `.line` table is CodeWarrior's, not DWARF 2: an 8-byte header (u32 size, u32 first
 address) followed by 10-byte records { u32 line; u16 0xFFFF; u16 addr_hi; u16 addr_lo }.
@@ -40,6 +46,14 @@ ROOT = paths.ROOT
 _LINE_RECORD = 10
 _LINE_HEADER = 8
 _REGISTER = re.compile(r"\br(\d+)\b")
+# The same vocabulary insn_fields uses, so a piece says WHICH knob moves the residual.
+_LEVER = {
+    "opcode": "source rewrite (semantic)",
+    "rd": "prologue_move/reg_subobj", "ra": "reg_subobj", "rb": "reg_split",
+    "imm": "addr_form_pre/base_mat", "branch": "branch_split/dead_branch_insert",
+}
+_FOCUS = {"register": {"rd", "ra", "rb"}, "immediate": {"imm"},
+          "branch": {"branch"}, "opcode": {"opcode"}}
 
 
 # --------------------------------------------------------------------------- object access
@@ -227,6 +241,68 @@ def _instructions(obj) -> list[str]:
         return []
 
 
+_CONTROL = ("if", "for", "while", "switch", "do", "else")
+
+
+def statement_span(lines: list[str], line: int, cap: int = 80) -> tuple[int, int]:
+    """The 1-based [start, end] of the statement that begins at `line`.
+
+    The compiler attributes a statement's instructions to the line the statement STARTS on,
+    so an agent handed "line 11" would otherwise replace the `if` header and leave its body
+    dangling. This expands to the whole statement: to the `;` at depth zero, or through the
+    matching brace, and it follows an `else` that belongs to the same if. Best-effort and
+    capped: past the cap it returns the single line rather than swallowing a function.
+    """
+    total = len(lines)
+    if line < 1 or line > total:
+        return (line, line)
+    start = line - 1
+    # A function definition's signature is its own edit (a parameter type, a qualifier):
+    # expanding it would hand the agent the whole function body to replace.
+    first = lines[start].strip()
+    keyword = re.match(r"[A-Za-z_]\w*", first)
+    if (keyword and keyword.group(0) not in _CONTROL and first.endswith("{")
+            and "(" in first and ")" in first and "=" not in first.split("(")[0]):
+        return (line, line)
+    paren = brace = 0
+    last = start
+    index = start
+    while index < total and index - start < cap:
+        text = lines[index]
+        terminated = False
+        for char in text:
+            if char == "(":
+                paren += 1
+            elif char == ")":
+                paren = max(0, paren - 1)
+            elif char == "{":
+                brace += 1
+            elif char == "}":
+                brace = max(0, brace - 1)
+                if brace == 0 and paren == 0:
+                    terminated = True
+            elif char == ";" and brace == 0 and paren == 0:
+                terminated = True
+        last = index
+        stripped = text.strip()
+        # A `;` INSIDE a for-header is not the end of the statement: the header can own a
+        # body on the next line, and ending there left `for (...)` without its body.
+        complete = brace == 0 and paren == 0 and terminated
+        if complete:
+            nxt = index + 1
+            while nxt < total and not lines[nxt].strip():
+                nxt += 1
+            if (brace == 0 and nxt < total and lines[nxt].strip().startswith("else")
+                    and stripped.endswith("}")):
+                index = nxt
+                continue
+            return (line, last + 1)
+        index += 1
+    if last > start:
+        return (line, start + 1)  # too long to be one statement: do not guess
+    return (line, line)
+
+
 def _line_for(records: list[dict], offset: int) -> int | None:
     current = None
     for rec in records:
@@ -239,7 +315,7 @@ def _line_for(records: list[dict], offset: int) -> int | None:
 
 
 def _pieces(obj, retail, records: list[dict], source_lines: list[str],
-            limit: int = 200) -> tuple[list[dict], dict]:
+            limit: int = 200, focus: str | None = None) -> tuple[list[dict], dict]:
     a, b = _words(obj), _words(retail)
     texts = _instructions(obj)
     # The MAP is about the candidate body: a body can be longer than retail and those words
@@ -271,6 +347,7 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
                 _registers(texts[index] if index < len(texts) else "")))
     out = []
     text_size = len(a)
+    wanted = _FOCUS.get(focus or "", set())
     for key, piece in by_line.items():
         line = piece["line"]
         text = ""
@@ -284,8 +361,16 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
             role = "epilogue"
         else:
             role = "body"
+        span = ((line, statement_span(source_lines, line)[1])
+                if line and 0 < line <= len(source_lines) else None)
+        focus_residual = sum(count for cls, count in piece["classes"].items()
+                             if cls in wanted) if wanted else residual
         out.append({
             "line": line if line and line > 0 else None,
+            "span": span,
+            "focus_residual": focus_residual,
+            "levers": sorted({_LEVER.get(cls, "inspect")
+                              for cls in piece["classes"] if cls in wanted or not wanted}),
             "source": text[:200], "role": role,
             "start": piece["start"], "end": piece["end"],
             "words": piece["words"], "residual": residual, "extra": piece["extra"],
@@ -295,12 +380,16 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
     out.sort(key=lambda p: (p["start"], p["line"] or 0))
     # A residual on the prologue line is a frame/register-save question, not a body edit;
     # rank body lines first so the hottest line is usually the one worth rewriting.
-    hot = sorted([p for p in out if p["residual"]],
-                 key=lambda p: (p["role"] != "body", -p["residual"]))
+    # `focus=register` is the question "which line chooses this register": it ranks lines by
+    # the register-class residual only, instead of by every differing word.
+    key = "residual" if not _FOCUS.get(focus or "") else "focus_residual"
+    hot = sorted([p for p in out if p.get(key, 0) > 0],
+                 key=lambda p: (p["role"] != "body", -p[key]))
     return out[:max(1, min(int(limit), 2000))], {
         "pieces": len(out), "hot": len(hot),
         "residual_words": sum(p["residual"] for p in out),
         "extra_words": sum(p["extra"] for p in out),
+        "focus": focus or "any",
         "hot_lines": [p["line"] for p in hot[:12] if p["line"]],
     }
 
@@ -327,7 +416,7 @@ def body_piece_map(unit: str, source: str | None = None, text: str | None = None
                    object: str | None = None, compiler: str | None = None,
                    flags: list[str] | None = None, post: str = "",
                    suffix: str | None = None, limit: int = 200,
-                   feedback: str = "brief") -> dict:
+                   feedback: str = "brief", focus: str | None = None) -> dict:
     """Map source lines to the instruction range they own, with residual classes.
 
     Compiles ONE unit with -g (or reads `object=`), parses CodeWarrior's `.line` table and
@@ -346,7 +435,10 @@ def body_piece_map(unit: str, source: str | None = None, text: str | None = None
             diag["error"] = f"object unreadable: {type(exc).__name__}: {exc}"
             return {"tool": "body_piece_map", "unit": full, "error": diag["error"],
                     "diagnostics": diag}
-        body = None
+        # The .line table has line NUMBERS but no text: read the body from source=/text= or,
+        # failing that, the unit's newest stored body, so an object-only call still returns
+        # the line text and the statement span.
+        body = _base_text(source, text, full)
     else:
         body = _base_text(source, text, full)
         if body is None:
@@ -371,7 +463,7 @@ def body_piece_map(unit: str, source: str | None = None, text: str | None = None
         except OSError:
             body = ""
     source_lines = (body or "").splitlines()
-    pieces, piece_diag = _pieces(obj, retail, records, source_lines, limit)
+    pieces, piece_diag = _pieces(obj, retail, records, source_lines, limit, focus)
     diag.update({"line_table": table_diag, **piece_diag,
                  "words": len(_words(obj)) // 4, "decoded": "code warrior .line"})
     fb = []
@@ -399,6 +491,7 @@ def body_piece_map(unit: str, source: str | None = None, text: str | None = None
     return {"tool": "body_piece_map", "unit": full, "summary": {
         "tuple": tup, "pieces": piece_diag["pieces"], "hot": piece_diag["hot"],
         "residual_words": piece_diag["residual_words"],
+        "focus": piece_diag["focus"],
         "hot_lines": piece_diag["hot_lines"]},
         "diagnostics": diag, "feedback": fb, "next": next_text,
         "diff": {"pieces": pieces}}
@@ -408,7 +501,8 @@ def piece_edit(unit: str, line: int | None = None, replacement: str | None = Non
                end_line: int | None = None, source: str | None = None,
                text: str | None = None, variants: list[str] | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
-               post: str = "", suffix: str | None = None, limit: int = 40) -> dict:
+               post: str = "", suffix: str | None = None, limit: int = 40,
+               expand: bool = False) -> dict:
     """Replace one source line span, compile ONE unit, and report what moved.
 
     `line`/`end_line` are 1-based and inclusive; `replacement` may be several lines (or ""
@@ -428,7 +522,12 @@ def piece_edit(unit: str, line: int | None = None, replacement: str | None = Non
                 "diagnostics": diag}
     lines = base.splitlines(keepends=True)
     start = int(line) if line is not None else 1
-    end = int(end_line) if end_line is not None else start
+    if end_line is not None:
+        end = int(end_line)
+    elif expand:
+        end = statement_span([x.rstrip("\n") for x in lines], start)[1]
+    else:
+        end = start
     if start < 1 or end < start or end > max(1, len(lines)):
         diag["error"] = (f"span {start}-{end} is outside the body "
                          f"({len(lines)} lines)")
@@ -499,4 +598,144 @@ def piece_edit(unit: str, line: int | None = None, replacement: str | None = Non
             "next": ("keep the best replacement and re-map the body; a variant that moved "
                      "hot lines off this span is the one to take" if best else
                      "no variant compiled: check the compiler diagnostics"),
+            "diff": {"results": ordered}}
+
+def _changed_lines(base: str, new: str) -> list[int]:
+    """1-based source lines that differ between two bodies (either side)."""
+    import difflib  # noqa: PLC0415
+    a, b = base.splitlines(), new.splitlines()
+    lines: set[int] = set()
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        lines.update(range(i1 + 1, i2 + 1))
+        lines.update(range(j1 + 1, j2 + 1))
+    return sorted(lines)
+
+
+def piece_strategies(unit: str, line: int | None = None, end_line: int | None = None,
+                     expand: bool = True, source: str | None = None,
+                     text: str | None = None, transforms: list[str] | None = None,
+                     compiler: str | None = None, flags: list[str] | None = None,
+                     post: str = "", suffix: str | None = None,
+                     budget: int = 24, slack: int = 1) -> dict:
+    """Apply the project's registered source-shape transforms to ONE statement.
+
+    `piece_edit(variants=...)` needs the agent to invent the replacement. This applies the
+    registered transforms (declaration order, statement swap, operand/argument order, block
+    scope, cast/index shape, chained assignment, unroll, width) to the body and keeps only
+    the variants whose edit lands INSIDE the statement's span - so the search is about this
+    statement, not the function. One compile per kept variant, bounded by `budget`.
+
+    Declaration order and statement swap are the register levers: MWCC allocates
+    registers in declaration order, so they change rD/rA without touching the arithmetic.
+    Omit `line` to search the whole body (where those declarations live).
+    """
+    module, name, full = _resolve(unit)
+    base = _base_text(source, text, full)
+    diag = {"compiled": 0, "cached": 0, "span": None, "error": "", "in_span": 0,
+            "variants": 0, "measurement_note": "-g is not used here; the measured object "
+                                              "is the one a build would produce"}
+    if base is None:
+        diag["error"] = "no body: pass source= or text="
+        return {"tool": "piece_strategies", "unit": full, "error": diag["error"],
+                "diagnostics": diag}
+    lines = base.splitlines()
+    if line is None and end_line is None:
+        # No span named means "search the whole body": that is where declaration order and
+        # statement swap live, and they are the transforms that move registers.
+        start, end = 1, max(1, len(lines))
+    else:
+        start = int(line) if line is not None else 1
+        if end_line is not None:
+            end = int(end_line)
+        elif expand:
+            end = statement_span(lines, start)[1]
+        else:
+            end = start
+    if start < 1 or end < start or end > max(1, len(lines)):
+        diag["error"] = f"span {start}-{end} is outside the body ({len(lines)} lines)"
+        return {"tool": "piece_strategies", "unit": full, "error": diag["error"],
+                "diagnostics": diag}
+    diag["span"] = {"start": start, "end": end}
+    try:
+        import shape_mutate as SM  # noqa: PLC0415
+    except Exception as exc:  # noqa: BLE001
+        return {"tool": "piece_strategies", "unit": full,
+                "error": f"shape_mutate unavailable: {type(exc).__name__}: {exc}"}
+    wanted = {t.strip() for t in (transforms or []) if t.strip()}
+    lo, hi = start - max(0, int(slack)), end + max(0, int(slack))
+    seen: set[str] = set()
+    kept: list[tuple[str, str, str]] = []
+    for tname, fn, _feature in SM.TRANSFORMS:
+        if wanted and tname not in wanted:
+            continue
+        try:
+            produced = fn(base, {})
+        except Exception:  # noqa: BLE001 - a transform that cannot read this body skips it
+            continue
+        for label, new_text in produced:
+            if not isinstance(new_text, str) or new_text == base:
+                continue
+            changed = _changed_lines(base, new_text)
+            if not changed or changed[0] < lo or changed[-1] > hi:
+                diag["variants"] += 1
+                continue
+            digest = f"{tname}:{label}:{len(new_text)}"
+            if new_text in seen:
+                continue
+            seen.add(new_text)
+            kept.append((tname, label, new_text))
+            diag["variants"] += 1
+    diag["in_span"] = len(kept)
+    kept = kept[:max(1, min(int(budget), 120))]
+    retail = M.retail_obj(name, module)
+    base_tuple = None
+    try:
+        out0, _ = _build(full, module, name, base, compiler, flags, post, "pstrat_base",
+                         debug=False)
+        if out0.get("built"):
+            diag["compiled"] += 0 if out0.get("cached") else 1
+            base_tuple = _tuple(Path(out0["obj"]), retail)
+    except Exception:  # noqa: BLE001
+        base_tuple = None
+    results = []
+    for index, (tname, label, new_text) in enumerate(kept):
+        out, stage = _build(full, module, name, new_text, compiler, flags, post,
+                            f"pstrat_{index}", debug=False)
+        if not out.get("built"):
+            results.append({"transform": tname, "label": label, "built": False,
+                            "error": (out.get("error") or "compile failed")[:300]})
+            continue
+        diag["compiled"] += 0 if out.get("cached") else 1
+        diag["cached"] += 1 if out.get("cached") else 0
+        tup = _tuple(Path(out["obj"]), retail)
+        delta = ([round(a - b, 4) for a, b in zip(tup, base_tuple)]
+                 if base_tuple else None)
+        results.append({
+            "transform": tname, "label": label, "built": True,
+            "source": str(stage.relative_to(ROOT)), "tuple": tup, "delta": delta,
+            "improved": next((d > 0 for d in delta if d), False) if delta else None,
+            "changed_lines": _changed_lines(base, new_text),
+        })
+    ordered = sorted(results, key=lambda r: (r.get("tuple") or [-1] * 4), reverse=True)
+    best = ordered[0] if ordered and ordered[0].get("built") else None
+    diag.update({"base_tuple": base_tuple, "tried": len(results),
+                 "built": sum(1 for r in results if r.get("built"))})
+    if not kept:
+        diag["note"] = ("no registered transform changes only this span; widen it with "
+                        "line=/end_line= or use piece_edit(variants=...) for a hand edit")
+    return {"tool": "piece_strategies", "unit": full,
+            "summary": {"span": diag["span"], "base_tuple": base_tuple,
+                        "tuple": best["tuple"] if best else None,
+                        "delta": best["delta"] if best else None,
+                        "best": ({k: best[k] for k in
+                                  ("tuple", "delta", "improved", "transform", "label",
+                                   "changed_lines") if k in best} if best else None),
+                        "in_span": diag["in_span"], "tried": len(results)},
+            "diagnostics": diag, "feedback": [],
+            "next": ("take the best transform whose delta is positive; declaration order and "
+                     "statement swap are the register levers" if best and best.get("improved")
+                     else "no transform inside this span improved the tuple; widen the span "
+                          "to the surrounding declarations"),
             "diff": {"results": ordered}}
