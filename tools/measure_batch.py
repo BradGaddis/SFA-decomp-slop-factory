@@ -52,7 +52,8 @@ def stored_post(unit: str) -> str:
 
 
 def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
-            flagsets: list[list[str]] | None = None, post: str | None = None) -> dict:
+            flagsets: list[list[str]] | None = None, post: str | None = None,
+            flags: list[str] | str | None = None) -> dict:
     """Compile every (source, compiler, flags) cell and report the install verdict per cell.
 
     `post` defaults to the unit's REGISTERED chain (None) because that is what an install
@@ -60,6 +61,19 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
     chain labelled it "not installable" with a section verdict the build never produces
     (lane127 #312).
     """
+    # `flags` is the SINGLE-set spelling, accepted because it is the obvious sibling of
+    # `compilers` and a caller that passed it was measured under the REGISTERED recipe with
+    # flags:null and no error - a wrong-recipe score in a green row (lane174 #507).
+    flags_note = None
+    if flags is not None:
+        single = ([t for t in (str(flags).split() if isinstance(flags, str) else flags)]
+                  if not isinstance(flags, str) else str(flags).split())
+        if flagsets:
+            flags_note = ("both `flags` and `flagsets` were passed; `flagsets` wins "
+                          f"(the `flags` set {single} was ignored)")
+        else:
+            flagsets = [single]
+            flags_note = f"`flags` was read as one flag set {single}; `flagsets` takes a list of sets"
     post_source = "registered" if post is None else ("explicit" if post else "none")
     if post is None:
         post = stored_post(unit)
@@ -132,6 +146,7 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
             "ranked": made, "failures": [r for r in rows if not r.get("built")],
             "cache_hits": sum(1 for r in rows if r.get("cached")),
             "post_source": post_source, "post_used": post,
+            **({"flags_note": flags_note} if flags_note else {}),
             "grading": "install predicate first, then size equal, then seq_exact"}
 
 
