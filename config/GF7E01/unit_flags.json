@@ -6116,6 +6116,9 @@
   "on"
  ],
  "auto_fn_800C92A4_text": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs",
   "-Cpp_exceptions",
   "on"
  ],
@@ -27667,5 +27670,12 @@
  ],
  "gdev_cc_read": [
   "-O4,p"
+ ],
+ "main:auto_fn_800C92A4_text": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
