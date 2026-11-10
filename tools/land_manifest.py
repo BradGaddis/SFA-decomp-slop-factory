@@ -32,9 +32,12 @@ sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 def _load(path: Path) -> list[dict]:
     data = json.loads(path.read_text())
     if isinstance(data, dict):
-        data = data.get("units") or data.get("closed") or []
+        # `rows` is the key the lane brief and several lanes use; a manifest written that way
+        # landed with "rows: 0 / nothing to land" and the unit was silently not installed
+        # (lane176's m4:fn_8_4C4E4).
+        data = data.get("units") or data.get("closed") or data.get("rows") or []
     if not isinstance(data, list):
-        raise ValueError("manifest must be a list or an object with units/closed")
+        raise ValueError("manifest must be a list or an object with units/closed/rows")
     rows = []
     for entry in data:
         if not isinstance(entry, dict) or not entry.get("unit"):
