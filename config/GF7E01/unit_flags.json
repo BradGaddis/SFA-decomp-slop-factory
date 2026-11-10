@@ -22374,6 +22374,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8005872C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocse"
+ ],
  "main:auto_fn_8005EA20_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -29343,12 +29350,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_8005872C_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on",
-  "-opt",
-  "nocse"
  ]
 }
