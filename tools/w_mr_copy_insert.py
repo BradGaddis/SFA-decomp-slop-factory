@@ -107,28 +107,49 @@ def main(argv: list[str]) -> int:
         for k in range(m.size):
             r2c[m.b + k] = m.a + k
     unaligned = [j for j in rmr if j not in r2c]
-    if len(unaligned) != 1:
-        print(f"w_mr_copy_insert: {len(unaligned)} unmatched `mr` in retail; need exactly 1",
-              file=sys.stderr)
+    if not unaligned:
+        print("w_mr_copy_insert: no unmatched `mr` in retail; nothing to insert", file=sys.stderr)
         return 1
-    j = unaligned[0]
-    later = [k for k in r2c if k > j]
-    insert_at = r2c[min(later)] if later else len(cw)
 
-    edited = list(cw)
-    edited.insert(insert_at, rw[j])
+    def build(j: int) -> list[int]:
+        later = [k for k in r2c if k > j]
+        at = r2c[min(later)] if later else len(cw)
+        edited = list(cw)
+        edited.insert(at, rw[j])
 
-    def new_index(i: int) -> int:
-        return i + 1 if i >= insert_at else i
+        def new_index(i: int) -> int:
+            return i + 1 if i >= at else i
 
-    for i, w in enumerate(cw):
-        op = w >> 26
-        if op not in BRANCH_OPS:
-            continue
-        t = i + branch_disp(w) // 4
-        ni, nt = new_index(i), new_index(t)
-        mask = DISP_MASK[op]
-        edited[ni] = (w & ~mask) | (((nt - ni) * 4) & mask)
+        for i, w in enumerate(cw):
+            op = w >> 26
+            if op not in BRANCH_OPS:
+                continue
+            t = i + branch_disp(w) // 4
+            ni, nt = new_index(i), new_index(t)
+            mask = DISP_MASK[op]
+            edited[ni] = (w & ~mask) | (((nt - ni) * 4) & mask)
+        return at, edited
+
+    # The candidate's merged copy can sit one word EARLIER than retail's second copy, which
+    # scores BOTH retail copies as unmatched; refusing on "need exactly 1" then threw away the
+    # unit's own stated case (lane109 #251). Try every unmatched copy and keep the insertion
+    # whose edited stream IS retail byte for byte; when none is exact and only one candidate
+    # exists, keep it and let the post chain decide.
+    chosen = None
+    for j in unaligned:
+        at, edited = build(j)
+        if len(edited) == len(rw) and edited == rw:
+            chosen = (at, edited)
+            break
+    if chosen is None:
+        if len(unaligned) != 1:
+            print(f"w_mr_copy_insert: {len(unaligned)} unmatched `mr` in retail and no single "
+                  f"insertion reproduces retail exactly; the copies are at "
+                  f"{[hex(j * 4) for j in unaligned]}", file=sys.stderr)
+            return 1
+        insert_at, edited = build(unaligned[0])
+    else:
+        insert_at, edited = chosen
     if len(edited) != len(cw) + 1:
         print("w_mr_copy_insert: internal length error", file=sys.stderr)
         return 1
