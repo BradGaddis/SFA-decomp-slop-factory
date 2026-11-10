@@ -1000,7 +1000,13 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             **({"registered_post": bool(registered_entry),
                 "post_chain_used": registered_entry,
                 "post_note": registered_note} if registered_note else {}),
-            "pct": score.get("pct"), "ok": ok,
+            "pct": score.get("pct"),
+            # `pct` is the TEXT percentage only. A unit whose .text is exact but whose
+            # extabindex/symtab differ reports pct 100 and ok false; callers read the 100 as a
+            # pass and stopped looking (lane117 #280). Name what the number measures.
+            "pct_means": ("TEXT percentage only; `ok`/`installable` is the install verdict and "
+                          "is false when any section, relocation or symbol differs"),
+            "ok": ok,
             **({"post_note_extra": ("after a manifest post, prepare_candidate ALSO runs the "
                                     "build's link_alias/reloc_offset_alias/autopost steps, so "
                                     "the measured object is not only your post's output. Use "

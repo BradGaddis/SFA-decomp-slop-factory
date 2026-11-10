@@ -76,6 +76,14 @@ def main(argv: list[str]) -> int:
             args.compiler = args.compiler or _comp
             if not args.flag:
                 args.flag = list(_flags)
+            # A registered recipe can be a PLACEHOLDER ("-opt off", or no -O level at all).
+            # Scoring under it prints a normal-looking pct that has nothing to do with the
+            # optimiser retail used: lane115 measured 11.52% and believed it (defect #270).
+            _flat = " ".join(str(f) for f in (args.flag or []))
+            if not any(t in _flat for t in ("-O1", "-O2", "-O3", "-O4")) or "-opt off" in _flat:
+                print(f"score_unit: WARNING the recipe for {args.unit} has no real -O level "
+                      f"({_flat or 'no flags'}); this pct is not the unit's best-case score - "
+                      f"pass --flag with a real -O level", file=sys.stderr)
         except Exception as _exc:  # noqa: BLE001 - a missing recipe must not stop a score
             if args.compiler is None:
                 print(f"score_unit: no registered recipe for {args.unit} ({_exc}); "

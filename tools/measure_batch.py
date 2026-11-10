@@ -44,12 +44,23 @@ def measure(unit: str, srcs: list[str], compilers: list[str] | None = None,
                 try:
                     out = L.prepare_candidate(unit, str(src), comp, fl, post or "")
                 except Exception as exc:  # noqa: BLE001 - a bad cell is data
-                    cell.update(built=False, error=f"{type(exc).__name__}: {exc}")
+                    cell.update(built=False, error=f"{type(exc).__name__}: {exc}",
+                                size=None, seq_exact=None, folded_exact=None,
+                                multiset_equal=False, reloc_equal=False,
+                                installable=False, not_installable=["compile failed"],
+                                classes={})
                     rows.append(cell)
                     continue
                 cell["cached"] = bool(out.get("cached"))
                 if not out.get("built"):
-                    cell.update(built=False, error=(out.get("error") or "")[-400:])
+                    # A failed cell used to carry ONLY {built, error}: a caller ranking cells
+                    # by size/seq or filtering on not_installable read an absent key as a pass
+                    # (lane112 #263).
+                    cell.update(built=False, error=(out.get("error") or "")[-400:],
+                                size=None, seq_exact=None, folded_exact=None,
+                                multiset_equal=False, reloc_equal=False,
+                                installable=False, not_installable=["compile failed"],
+                                classes={})
                     rows.append(cell)
                     continue
                 m = BR.metrics(P(out["obj"]), P(out["retail"]))
