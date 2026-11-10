@@ -5191,6 +5191,7 @@
   "on"
  ],
  "auto_fn_800950A4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28909,5 +28910,10 @@
   "noloop",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_800950A4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
