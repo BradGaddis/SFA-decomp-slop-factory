@@ -391,6 +391,83 @@ def post_chain_prunes_a_triggerless_fixer() -> None:
         return
 
 
+def class_mapping_covers_the_new_fixers() -> None:
+    from handlers import protofast  # noqa: PLC0415
+    want = {
+        "encoding": {"insn_pair", "frame_adopt"},
+        "missing-word": {"block_insert", "fpr_save_pair"},
+        "register": {"reg_copy", "frame_adopt"},
+        "branch": {"insn_pair"},
+    }
+    for cls, names in want.items():
+        mapped = set(protofast._CLASS_FIXERS.get(cls) or [])
+        missing = names - mapped
+        if missing:
+            raise RuntimeError(f"{cls} does not map {sorted(missing)}")
+    order = protofast.CANONICAL_ORDER
+    if order.index("reg_copy") > order.index("reg_split"):
+        raise RuntimeError("reg_copy must precede reg_split")
+    if order.index("frame_adopt") > order.index("reg_split"):
+        raise RuntimeError("frame_adopt must precede reg_split")
+    if order.index("section_align") < order.index("reg_split"):
+        raise RuntimeError("section_align must follow reg_split")
+
+
+def _candidates_for_class(pattern: str, limit: int = 8):
+    con = _db()
+    try:
+        return con.execute(
+            "SELECT c.unit, c.path, c.residual_class FROM candidate c "
+            "JOIN unit u ON (u.module || ':' || u.name) = c.unit "
+            "WHERE u.status != 'matched' AND c.path IS NOT NULL AND c.path != '' "
+            "AND c.residual_class LIKE ? AND c.residual_blocks BETWEEN 1 AND 30 "
+            "ORDER BY c.ts DESC LIMIT ?", (f"%{pattern}%", limit)).fetchall()
+    finally:
+        con.close()
+
+
+def _plan_with_class(pattern: str, want: str):
+    """The first candidate whose PROBED classes contain `want` (DB classes can be stale)."""
+    from handlers import protofast  # noqa: PLC0415
+    for row in _candidates_for_class(pattern):
+        plan = protofast.post_plan(row["unit"], src=row["path"])
+        if want in (plan.get("classes") or {}):
+            return plan
+    return None
+
+
+def post_plan_uses_the_new_fixers() -> None:
+    plan = _plan_with_class("missing-word", "missing-word")
+    if plan is not None:
+        planned = set(f.split()[0] for f in (plan.get("planned_fixers") or []))
+        if not ({"block_insert", "fpr_save_pair"} & planned):
+            raise RuntimeError("a probed missing-word body planned "
+                               f"{sorted(planned)[:12]}, without an insert fixer")
+    plan = (_plan_with_class("register-home", "register")
+            or _plan_with_class("color-conflict", "register"))
+    if plan is not None:
+        planned = set(f.split()[0] for f in (plan.get("planned_fixers") or []))
+        if "reg_copy" not in planned:
+            raise RuntimeError("a probed register body planned "
+                               f"{sorted(planned)[:12]}, without reg_copy")
+
+
+def post_stage_skips_far_bodies() -> None:
+    import cand_search as C  # noqa: PLC0415
+    if C.POST_MAX_RESIDUAL_BLOCKS <= 0:
+        raise RuntimeError("the post gate threshold must be positive")
+    if not C.post_allowed({"residual_blocks": 3}):
+        raise RuntimeError("a near body was gated out of post")
+    if C.post_allowed({"residual_blocks": C.POST_MAX_RESIDUAL_BLOCKS + 20,
+                       "seq_exact": 20.0}):
+        raise RuntimeError("a far body was allowed to spend a post trial")
+    if not C.post_allowed({"residual_blocks": C.POST_MAX_RESIDUAL_BLOCKS + 20,
+                           "seq_exact": 95.0}):
+        raise RuntimeError("a moved-but-aligned body was gated out of post")
+    if not C.post_allowed({}):
+        raise RuntimeError("a body with no measured distance must not be gated")
+
+
 def checks():
     return [
         ("fixers: the six new fixers are registered in canonical order",
@@ -417,4 +494,7 @@ def checks():
         ("fixers: every refusal is atomic", every_fixer_refusal_is_atomic),
         ("fixers: fixer_gaps ranks a queue", fixer_gaps_ranks_a_queue),
         ("fixers: the chain prunes a triggerless fixer", post_chain_prunes_a_triggerless_fixer),
+        ("fixers: class mapping covers the new fixers", class_mapping_covers_the_new_fixers),
+        ("fixers: post_plan honours the new classes", post_plan_uses_the_new_fixers),
+        ("fixers: the post stage skips far bodies", post_stage_skips_far_bodies),
     ]

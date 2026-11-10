@@ -917,18 +917,24 @@ def list_fixers() -> dict:
 # ---------------------------------------------------------------- post_plan
 
 _CLASS_FIXERS = {
-    "encoding": ["mr_addi", "cmp_zero", "branch_canon", "stb_index", "stw_addr", "lwz_addr", "zero_copy",
-                 "induction_defuse", "stwbrx_expand", "sched_swap", "sched_move", "mul2"],
-    "missing-word": ["ins_word", "insdel_word", "dup_const_split", "addr_unfold", "stack_subobj",
-                     "base_mat", "addr_form_pre"],
+    "encoding": ["mr_addi", "cmp_zero", "insn_pair", "branch_canon", "stb_index", "stw_addr",
+                 "lwz_addr", "zero_copy", "induction_defuse", "stwbrx_expand", "sched_swap",
+                 "sched_move", "mul2", "frame_adopt"],
+    "missing-word": ["ins_word", "insdel_word", "block_insert", "fpr_save_pair",
+                     "dup_const_split", "addr_unfold", "stack_subobj", "base_mat",
+                     "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
                    "addr_fold_pre", "addr_fold_adopt", "addr_form_pre", "reg_split"],
-    "register": ["reg_split"],
+    # reg_copy adopts retail's registers word by word and is the only plan step that can
+    # express a colour conflict; it must precede the bijection.
+    "register": ["frame_adopt", "slot_perm", "stack_subobj", "reg_subobj", "base_split",
+                 "base_mat", "reg_copy", "reg_split"],
     # `insdel_word` is the fixer that closes a unit whose only residue is one folded branch
     # plus one surplus word; leaving it out of the branch class is what made planned_fixers
-    # unusable on auto_fn_80044AD0_text (lane114 #249).
-    "branch": ["branch_canon", "branch_split", "cond_return_split", "dup_const_split",
-               "insdel_word", "reg_split"],
+    # unusable on auto_fn_80044AD0_text (lane114 #249). insn_pair covers cmpwi/cmplwi under
+    # an EQ/NE consumer.
+    "branch": ["branch_canon", "branch_split", "cond_return_split", "insn_pair",
+               "dup_const_split", "insdel_word", "reg_split"],
     "fold": ["stack_subobj", "reg_subobj", "base_split", "base_mat", "addr_form_pre"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
@@ -988,6 +994,11 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
         if any(t in _names for t in (".rodata", ".data", ".sdata")):
             fixers.append("data_split")
             reasons.append("data section differs -> data_split")
+        # A .text size/padding/alignment difference is section_align's whole job; it was
+        # falling through to "no section fixer applies" on the 4-byte padding unit.
+        if ".text" in _names:
+            fixers.append("section_align")
+            reasons.append(".text size/alignment differs -> section_align")
         if not any(t in _names for t in ("extab", ".rodata", ".data", ".sdata")):
             reasons.append(f"sections differ ({'; '.join(_diffs[:3]) or 'unclassified'}) - no "
                            f"section fixer applies; the body needs a change")

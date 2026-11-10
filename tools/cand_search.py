@@ -239,6 +239,28 @@ def _better(new: dict, old: dict | None) -> bool:
                                                                 objective(old))
 
 
+# The post stage runs a ~55-step gated chain (~3.5 s per trial). On a body 50+ blocks from
+# retail no post fixer can close, so the budget belongs to lift/acquire. Measured blocks are
+# the only distance the factory carries; the threshold is deliberately conservative and
+# overridable while it is calibrated.
+POST_MAX_RESIDUAL_BLOCKS = int(os.environ.get("SFA_POST_MAX_BLOCKS") or 12)
+
+
+def post_allowed(best) -> bool:
+    """True when a post trial is worth spending on this body.
+
+    A high order-alignment score means nearly every instruction is present but moved - the
+    sched/word_move/reg_split end of the chain can still close that even when the block count
+    is high. A body that is far in BOTH dimensions is lift/acquire work.
+    """
+    blocks = (best or {}).get("residual_blocks")
+    if blocks is None:
+        return True
+    if int(blocks) <= POST_MAX_RESIDUAL_BLOCKS:
+        return True
+    return (best.get("seq_exact") or 0.0) >= 85.0
+
+
 def _is_exact(row: dict) -> bool:
     """The search is finished only for a REAL body that passes the install predicate.
 
@@ -1139,7 +1161,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
     post = ""
-    if best and not _is_exact(best) and time.time() < deadline:
+    if best and not _is_exact(best) and not post_allowed(best):
+        ledger.append({"stage": "post", "strategy": "skipped-far", "built": True,
+                       "objective": list(objective(best)), "improved": False,
+                       "installable": False, "cost_s": 0.0,
+                       "verdict": (f"{best.get('residual_blocks')} residual blocks > "
+                                   f"{POST_MAX_RESIDUAL_BLOCKS}; a post fixer cannot close "
+                                   f"this and the budget belongs to lift/acquire")[:300],
+                       "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
+    elif best and not _is_exact(best) and time.time() < deadline:
         # The fixer chain does real work (plan + run + re-measure) but every `post` row
         # used to be written with cost_s=0.0, so post-stage yield had no cost and the
         # ladder could not see how expensive a repair is.  Time the whole block and
