@@ -306,6 +306,12 @@ def use_def(word: int) -> tuple[set[int], set[int]] | None:
         return {ra, rb}, set()
     if op == 4:                              # ps_* arithmetic (FPR only)
         return set(), set()
+    if op == 63:
+        # X-form FLOATING-POINT ops (fmr/frsp/fadd/fcmpu/mffs/...). They read and write
+        # FPRs and CR, never a GPR, so a GPR liveness scan can step over them. Returning
+        # None aborted the whole constant-deletion scan on the first one
+        # (`0xFFE00890` in auto_fn_8009145C_text, lane114 #272).
+        return set(), set()
     if op == 46:                             # lmw: defines rD..r31
         return ({ra} if ra else set()), set(range(rd, 32))
     if op == 47:                             # stmw: reads rS..r31
