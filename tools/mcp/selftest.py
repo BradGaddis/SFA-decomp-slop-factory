@@ -1286,7 +1286,10 @@ def _manifest_post(client: Client, matched: dict) -> None:
     # scoring without them rejected units the image accepts. So the contract is that
     # the manifest post ran *first*, not that it ran alone.
     ran = data.get("post") or []
-    if not ran or ran[0] != "manifest_post":
+    # The manifest post now records the STEP and whether it changed the object
+    # ("manifest_post:<fixer>[:no-change]"), which is the same detail post_chain reports.
+    # The contract this check defends is "the manifest post ran FIRST".
+    if not ran or not str(ran[0]).startswith("manifest_post"):
         raise RuntimeError(f"manifest post not applied first: {ran!r}")
     if any(not str(step).startswith(("manifest_post", "after:")) for step in ran):
         raise RuntimeError(f"unexpected post step: {ran!r}")
