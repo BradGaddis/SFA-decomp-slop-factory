@@ -4977,5 +4977,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:fn_801F64F8": "GC/1.3",
- "fn_801F64F8": "GC/1.3"
+ "fn_801F64F8": "GC/1.3",
+ "main:auto_fn_800211C0_text": "GC/2.6",
+ "auto_fn_800211C0_text": "GC/2.6"
 }
