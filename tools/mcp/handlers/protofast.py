@@ -1091,6 +1091,17 @@ FIXERS: dict[str, tuple[str, str]] = {
     # reg_split: delete one redundant word AND adopt retail's reordered block in one gated plan
     # (defect #351). It runs where del_word does, before reg_split.
     "del_word_reorder": ("w_del_word_reorder_fix.py", "cr"),
+    # lane154: a `switch` over a masked value is lowered to a binary-search DECISION TREE, and
+    # the SHAPE of that tree is a per-compiler constant. main:fn_80173C4C needs retail's LOWER-median
+    # bisect over the case VALUES {0,1,3} (7 words); every installed MWCC emits an UPPER-median
+    # bisect over the 2-bit SLOT RANGE 0..3 (8 words) for 19 compilers x 3 -O levels x ~40
+    # source spellings. Both trees compute the same value->arm map, so the fixer symbolically
+    # executes each tree over the mask domain (from the clrlwi/rlwinm before it), proves every
+    # value reaches the same aligned leaf, and only then adopts retail's tree words and
+    # re-displaces the branches that crossed it. Refuses without a finite domain or on any
+    # non-compare/branch word in the region. Runs immediately before reg_split (it is the step
+    # that makes the instruction multiset retail's).
+    "dispatch_tree": ("w_dispatch_tree_fix.py", "cr"),
     "word_move": ("w_word_move_fix.py", "cr"),
     "slot_perm": ("w_slot_perm_fix.py", "cr"),
     "mul2": ("w_mul2_alias.py", "cr"),
@@ -1138,7 +1149,11 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "slot_perm", "stack_subobj", "reg_subobj", "base_split", "frame_grow",
                    "addr_form_pre",
                    "base_mat", "addr_fold_pre", "addr_fold_adopt",
-                   "del_dup_const_pre", "reg_split", "sym_size_fix", "extab_len",
+                   "del_dup_const_pre",
+                   # lane154: the dispatch-tree rewrite makes the instruction multiset retail's,
+                   # so it must land before reg_split sees the body.
+                   "dispatch_tree",
+                   "reg_split", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
                    "drop_extab",
