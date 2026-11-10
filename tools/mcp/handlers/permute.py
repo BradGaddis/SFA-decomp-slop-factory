@@ -948,9 +948,29 @@ _SPELLINGS = [
 ]
 
 
-def _gen_spellings(text: str, budget: int, params: dict | None = None) -> list:
-    """One variant per spelling site, then pairwise combinations of two different sites."""
+def _gen_spellings(text: str, budget: int, params: dict | None = None,
+                   con=None, module: str = "") -> list:
+    """One variant per spelling site, then pairwise combinations of two different sites.
+
+    When `con` is supplied the registered spelling library (kind='spelling', already ordered
+    by measured payoff) is appended after the hardcoded `_SPELLINGS`.  The factory's spell
+    stage (`permute_spell`) used to see only the hardcoded list, so a spelling an agent
+    contributed through `spelling_add` reached the shape stage but never the spell stage.
+    A quarter of the budget is reserved for the library when it is available, otherwise a
+    body with many hardcoded sites would crowd it out and the contribution would still not
+    be tried.
+    """
     only = (params or {}).get("only")
+    # Reserve budget only for library variants that actually exist in this body: a fixed
+    # quarter reserved unconditionally cost every body with no library match a quarter of
+    # its hardcoded variants (the library is usually a miss on a given body).
+    pre_lib = []
+    if con is not None:
+        try:
+            pre_lib = _library_spellings(con, text, module, max(2, budget // 4))
+        except Exception:  # noqa: BLE001 - a bad row must not lose the hardcoded variants
+            pre_lib = []
+    hard_budget = max(1, budget - len(pre_lib))
     variants = []
     sites = []  # (label, kind_name, regex, replacement, matched_text)
     for name, rx, rep in _SPELLINGS:
@@ -966,10 +986,14 @@ def _gen_spellings(text: str, budget: int, params: dict | None = None) -> list:
             label = f"spell:{name}#{i}"
             variants.append((label, new))
             sites.append((label, name, rx, rep))
-            if len(variants) >= budget:
-                return variants[:budget]
+            if len(variants) >= hard_budget:
+                break
+        if len(variants) >= hard_budget:
+            break
     # pairwise: apply a second, different site's rewrite to the first variant's text
     for i in range(len(sites)):
+        if len(variants) >= hard_budget:
+            break
         t = variants[i][1]
         for j in range(i + 1, len(sites)):
             if sites[i][1] == sites[j][1]:
@@ -983,9 +1007,22 @@ def _gen_spellings(text: str, budget: int, params: dict | None = None) -> list:
             except (KeyError, IndexError, ValueError):
                 continue
             variants.append((f"{sites[i][0]}+{sites[j][0]}", t2))
-            if len(variants) >= budget:
-                return variants[:budget]
-    return variants[:budget]
+            if len(variants) >= hard_budget:
+                break
+    variants += pre_lib
+    # Dedupe by body text: two spellings can produce the same body, and compiling it twice
+    # is pure waste.
+    seen = set()
+    out = []
+    for label, t in variants:
+        h = _hash(t)
+        if h in seen:
+            continue
+        seen.add(h)
+        out.append((label, t))
+        if len(out) >= budget:
+            break
+    return out
 
 
 # ---------------------------------------------------------------- registered spellings
@@ -1048,10 +1085,15 @@ def _gen_registered_spelling(text: str, params: dict, budget: int):
 
 def _library_spellings(con, text: str, module: str, budget: int):
     """Registered spellings, best historical payoff first (global + this module)."""
+    # Aggregate the payoff per strategy: permute_effect is keyed (strategy, scope), so a
+    # spelling measured in several modules joined once per scope and the library yielded the
+    # (identical) variant several times, spending the budget it was meant to save.  GROUP BY
+    # makes one row per spelling with the summed payoff.
     rows = con.execute(
         "SELECT s.name, s.params, s.scope, COALESCE(e.fixed,0) AS fixed, "
         "COALESCE(e.broke,0) AS broke FROM permute_strategy s "
-        "LEFT JOIN permute_effect e ON e.strategy = s.name "
+        "LEFT JOIN (SELECT strategy, SUM(fixed) AS fixed, SUM(broke) AS broke "
+        "           FROM permute_effect GROUP BY strategy) e ON e.strategy = s.name "
         "WHERE s.kind='spelling' AND s.scope IN ('', ?) "
         "ORDER BY (COALESCE(e.fixed,0) - COALESCE(e.broke,0)) DESC, s.ts DESC",
         (module,)).fetchall()
@@ -1120,11 +1162,17 @@ def spelling_list(module: str = "") -> dict:
     """Every registered spelling with its measured payoff, best first."""
     con = _connect()
     try:
+        # permute_effect is keyed (strategy, scope); join its per-strategy aggregate or a
+        # spelling measured in several modules is listed once per module (extern_f32_to_const
+        # appeared six times).
         rows = con.execute(
             "SELECT s.name, s.params, s.notes, s.scope, s.evidence, "
             "COALESCE(e.tries,0) AS tries, COALESCE(e.fixed,0) AS fixed, "
             "COALESCE(e.broke,0) AS broke, COALESCE(e.best_pass,0) AS best_pass "
-            "FROM permute_strategy s LEFT JOIN permute_effect e ON e.strategy = s.name "
+            "FROM permute_strategy s "
+            "LEFT JOIN (SELECT strategy, SUM(tries) AS tries, SUM(fixed) AS fixed, "
+            "                  SUM(broke) AS broke, MAX(best_pass) AS best_pass "
+            "           FROM permute_effect GROUP BY strategy) e ON e.strategy = s.name "
             "WHERE s.kind='spelling' "
             "ORDER BY (COALESCE(e.fixed,0) - COALESCE(e.broke,0)) DESC, s.name").fetchall()
     finally:
@@ -1521,13 +1569,14 @@ def permute_spell(unit: str, src: str, only: list[str] | None = None,
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
     text, base_res = _base(unit, src, (compilers or [None])[0], (flags_sets or [None])[0])
-    variants = _gen_spellings(text, budget, {"only": only} if only else None)
-    if not variants:
-        return {"unit": unit, "trials": 0, "results": [],
-                "error": "no spelling site matched this body"}
     con = _connect()
     try:
         _seed(con)
+        variants = _gen_spellings(text, budget, {"only": only} if only else None,
+                                  con=con, module=module)
+        if not variants:
+            return {"unit": unit, "trials": 0, "results": [],
+                    "error": "no spelling site matched this body"}
         rows = _trial_grid(unit, module, text, _hash(unit, text), base_res["words"],
                            variants, compilers, flags_sets, jobs, con,
                            "mcp:permute_spell", paths.input_path(src).suffix.lstrip(".") or "c",
