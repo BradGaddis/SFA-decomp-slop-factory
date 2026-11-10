@@ -100,22 +100,38 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--flags", nargs=argparse.REMAINDER)
     ap.add_argument("--post", default="")
     a = ap.parse_args(argv)
-    # `--flags` is REMAINDER (a value starts with a dash), so a second `--flags` is swallowed
-    # into the first list and mwcc saw "--flags". Split the remainder on the literal token.
+    # `--flags` is REMAINDER (a value starts with a dash), so everything written AFTER it -
+    # including `--post` and a second `--flags` - was swallowed and handed to mwcc (#247):
+    # the documented call `... --flags "-O4,p" --post all` compiled with `--post all` as
+    # compiler flags. Split the remainder back out. Compiler flags are single-dash; only a
+    # DOUBLE-dash token is a tool option, so `-O4,p`/`-opt` are never mistaken for one.
     sets: list[list[str]] = []
     cur: list[str] = []
-    for tok in (a.flags or []):
+    post = a.post
+    toks = list(a.flags or [])
+    i = 0
+    while i < len(toks):
+        tok = toks[i]
         if tok == "--flags":
             if cur:
                 sets.append(cur)
             cur = []
+        elif tok == "--post":
+            if i + 1 >= len(toks):
+                raise SystemExit("measure_batch: --post needs a value")
+            post = toks[i + 1]
+            i += 1
+        elif tok.startswith("--"):
+            raise SystemExit(f"measure_batch: {tok} must come BEFORE --flags "
+                             f"(that option consumes the rest of the line)")
         else:
             cur.append(tok)
+        i += 1
     if cur:
         sets.append(cur)
     out = measure(a.unit, a.src,
                   [c for c in (a.compilers or "").split(",") if c] or None,
-                  sets or None, a.post)
+                  sets or None, post)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out["installable"] else 1
 
