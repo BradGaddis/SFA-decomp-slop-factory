@@ -185,12 +185,14 @@ def _resid(cand_obj: Path, retail_obj: Path, limit: int = 12,
         # `classes` counts ALIGNMENT residues, not the size change: a shifted tail contributes
         # residues on both sides. Say the two numbers and where the difference sits, so the
         # bucket counts cannot be read as a size contradiction (defects #266/#274).
-        _note = (f"classes imply {_net_cls:+d} word(s) but .text is {net_words:+d}; the "
-                 f"difference ({_net_cls - net_words:+d}) is residue inside shifted/reordered "
-                 f"windows, not a size change - rank on net_words and residual_blocks")
+        _note = (f"classes_net_words {_net_cls:+d} is an ALIGNMENT-residue count, not a size "
+                 f"prediction: .text is {net_words:+d} word(s). Rank on net_words and "
+                 f"residual_blocks.")
     return {"difference_count": raw_diffs, "aligned_diffs": aligned,
             "residual_blocks": blocks, "net_words": net_words,
             "classes_net_words": _net_cls,
+            "classes_net_words_means": ("extra-word residues minus missing-word residues over "
+                                        "the alignment; NOT a size delta (use net_words)"),
             **({"classes_note": _note} if _note else {}),
             "cascade_shifted_words": cascade, "classes": classes,
             "residues": residues, "words": words, "verdict": verdict,
