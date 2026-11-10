@@ -14069,7 +14069,11 @@
  "m1:fn_5_230": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m2:__destroy_global_chain": [
   "-O4,p",
