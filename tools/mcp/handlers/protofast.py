@@ -1439,8 +1439,23 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     retail = M.unit_paths(module, name)["retail"]
     scratch = Path(tempfile.mkdtemp(prefix="postchain-", dir=paths.ROOT / "build" / "scratch"))
     raw_obj = scratch / f"{name}.o"
-    raw_ok, raw_log, raw_flags = M.build_like_install(Path(paths.input_path(src)), raw_obj,
-                                                      comp, opts, retail)
+    _raw_src = Path(paths.input_path(src))
+    raw_ok, raw_log, raw_flags = M.build_like_install(_raw_src, raw_obj, comp, opts, retail)
+    if not raw_ok and _raw_src.suffix.lower() in (".cp", ".cpp", ".cc", ".cxx", ".c++"):
+        # Same rule as prepare_candidate: a `.cp` file holding C-shaped text fails only because
+        # C++ rejects an implicit declaration, and the identical body builds as .c. Reporting
+        # "does not compile" here while body_sweep (which stages by text) builds the file made
+        # the two tools disagree about the same path (lane164 #460).
+        try:
+            _txt = _raw_src.read_text(errors="replace")
+            if not L._looks_cpp(_txt):
+                _as_c = scratch / f"{name}.as-c.c"
+                _as_c.write_text(_txt)
+                _ok2, _log2, _f2 = M.build_like_install(_as_c, raw_obj, comp, opts, retail)
+                if _ok2:
+                    raw_ok, raw_log, raw_flags = _ok2, _log2, _f2
+        except Exception:  # noqa: BLE001 - the retry must not mask the real failure
+            pass
     before_pct = M.score(module, name, raw_obj, retail).get("pct") if raw_ok else None
     if not raw_ok:
         # A source that does not compile cannot be measured, and running the chain anyway

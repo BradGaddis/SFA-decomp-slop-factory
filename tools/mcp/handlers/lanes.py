@@ -797,8 +797,11 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # does not have, and the unit was refused although unit_sections called it 100 % (lane73's
     # fn_8_3258C, and lane56's four units before it).
     try:
-        if str(src.suffix).lower() in (".cp", ".cpp", ".cc", ".cxx", ".c++") and \
-                not any("Cpp_exceptions" in str(f) for f in (opts or [])):
+        # The exceptions setting is a RECIPE fact, not a language one: a C body compiled with
+        # `-Cpp_exceptions on` emits the same extab/extabindex as a .cp one (verified on
+        # auto_fn_80044E8C_text). Keep the rule for every suffix - it used to apply only to
+        # `.cp`, which made a C body's exception tables depend on the file extension.
+        if not any("Cpp_exceptions" in str(f) for f in (opts or [])):
             _have = M.section_bytes(retail) if retail.is_file() else {}
             opts = [*(opts or []), "-Cpp_exceptions",
                     "on" if ("extab" in _have or "extabindex" in _have) else "off"]
@@ -902,6 +905,27 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             pass
     effective, cpp = _cpp_mode(src, retail, obj, name)
     ok, log, used = M.build_like_install(effective, obj, comp, opts, retail)
+    if not ok and Path(effective).suffix.lower() in _CPP_SUFFIXES:
+        # A `.cp` path holding C-shaped text fails only because C++ rejects an implicit
+        # declaration ("undefined identifier 'fn_X'") while C accepts it; the same body builds
+        # as .c with the same recipe (verified: identical .text/extab/extabindex/.data). Retry
+        # once as C and say so, instead of reporting "does not compile" for a body another tool
+        # (body_sweep, which stages by text) measures fine (lane164 #460).
+        try:
+            _txt = Path(effective).read_text(errors="replace")
+            if not _looks_cpp(_txt):
+                _staged = (paths.ROOT / "scratch" / "tmp" /
+                           f"as-c-{module}-{name}.c")
+                _staged.parent.mkdir(parents=True, exist_ok=True)
+                _staged.write_text(_txt)
+                _ok2, _log2, _used2 = M.build_like_install(_staged, obj, comp, opts, retail)
+                if _ok2:
+                    ok, log, used = _ok2, _log2, _used2
+                    effective = _staged
+                    cpp = {**cpp, "reversed_suffix": True,
+                           "staged_as": str(_staged)}
+        except Exception:  # noqa: BLE001 - the retry must never mask the real error
+            pass
     # Report what the compiler really received (CFLAGS + -lang + the exceptions retry), not
     # only the caller's list: probe_body's "effective_flags" used to echo the request.
     eff_flags = M.effective_flags(Path(effective), used) if hasattr(M, "effective_flags") else used
