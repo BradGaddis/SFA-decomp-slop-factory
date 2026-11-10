@@ -3360,6 +3360,9 @@
   "on"
  ],
  "auto_fn_80044AD0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -28382,5 +28385,12 @@
  ],
  "fn_8017BAAC": [
   "-O4,p"
+ ],
+ "main:auto_fn_80044AD0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
