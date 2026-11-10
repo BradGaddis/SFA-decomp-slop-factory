@@ -38,6 +38,30 @@ def _conf_for(module: str, name: str) -> tuple[str, list, str]:
         return "", [], ""
 
 
+def _residual_class_for(sha1: str) -> str:
+    """The ledger's residual class for a stored body, by sha1.
+
+    The candidate index that `lane_brief` reads does not carry it, and it is the only signal
+    that a high folded score can hide a wrong immediate: an `s16 *` stepped by 2 instead of 1
+    scored 97 and a lane tried to "fix" that body (lane136 #350).
+    """
+    if not sha1:
+        return ""
+    import sqlite3  # noqa: PLC0415
+    try:
+        con = sqlite3.connect(Path(__file__).resolve().parents[1] / "scratch" / "data" /
+                              "project.db", timeout=10)
+        try:
+            row = con.execute("SELECT residual_class FROM candidate WHERE sha1=? "
+                              "AND residual_class IS NOT NULL AND residual_class<>'' "
+                              "ORDER BY folded_exact DESC LIMIT 1", (sha1,)).fetchone()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - advisory only
+        return ""
+    return (row[0] if row else "") or ""
+
+
 def _unindexed_bodies(name: str, cap: int = 8) -> list[str]:
     """Wave-dir bodies for this unit that the candidate index does not hold.
 
@@ -283,7 +307,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                                  "pct_kind": "positional (not seq_exact)",
                                  "pct_means": "stored positional score of THIS body, not a "
                                               "sequence-aligned measure",
-                                 "compiler": row.get("compiler"), "flags": row.get("flags")})
+                                 "compiler": row.get("compiler"), "flags": row.get("flags"),
+                                 # The stored score cannot see a WRONG IMMEDIATE: a body whose
+                                 # `s16 *` step is `+= 2` instead of `+= 1` scores 97 folded and
+                                 # led a lane to "fix" a body that was already wrong (lane136
+                                 # #350). The residual class records it, so pass it through.
+                                 "residual_class": row.get("residual_class")})
             if len(materialised) >= bodies:
                 break
     except Exception as exc:  # noqa: BLE001
@@ -441,6 +470,16 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             "rule": ("edit THIS body. Author new source only if the factory's best is "
                      "genuinely insufficient, and then say why in your finding "
                      "(rederived_reason)"),
+            "residual_class": (materialised[0].get("residual_class")
+                               or _residual_class_for(materialised[0].get("sha1") or "")),
+            **({"semantic_warning": (
+                "this body's residual class includes 'semantic': a folded score cannot see a "
+                "wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). "
+                "Check the differing words against retail before editing, and prefer a body "
+                "whose residual is register/schedule only")}
+               if "semantic" in ((materialised[0].get("residual_class")
+                                  or _residual_class_for(materialised[0].get("sha1") or ""))
+                                 or "") else {}),
         }} if materialised and materialised[0].get("src") else {}),
         **({"on_disk_bodies": _unindexed_bodies(name),
             "on_disk_bodies_note": ("bodies for this unit found in old wave work dirs that "
