@@ -223,6 +223,27 @@ def one(job) -> dict:
             "not_installable": reasons[:4]}
 
 
+def _best_per_source(rows: list[dict]) -> list[dict]:
+    """For each source body, the best row by the ranking AND the best by seq_exact."""
+    import collections as _c  # noqa: PLC0415
+    by: dict[str, list[dict]] = _c.defaultdict(list)
+    for r in rows:
+        by[str(r.get("src") or "")].append(r)
+    out = []
+    for src, group in sorted(by.items()):
+        best = _rank(group)[0]
+        by_seq = sorted(group, key=lambda r: -(r.get("seq_exact") or -1))[0]
+        def _mini(r):
+            return {"compiler": r.get("compiler"), "flags": r.get("flags"),
+                    "seq_exact": r.get("seq_exact"), "folded_exact": r.get("folded_exact"),
+                    "size_equal": r.get("size_equal"),
+                    "installable": r.get("installable")}
+        out.append({"src": Path(src).name, "best_ranked": _mini(best),
+                    "best_seq": _mini(by_seq),
+                    "cells": len(group)})
+    return out
+
+
 def _rank(rows: list[dict]) -> list[dict]:
     def key(r):
         return (0 if r.get("size_equal") else 1,
@@ -389,6 +410,11 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}
                                  for r in transcribed],
+              # The ranking is (size_equal, residual_blocks, seq, folded) on purpose, but a
+              # top-N cut then hides a body with a much better seq that is one word off - a
+              # lane read "no v_cond row" as "v_cond is worse" (lane152 #413). Name the winner
+              # per body and per metric so the cut cannot hide it.
+              "best_per_source": _best_per_source(scored),
               "installable": exact, "ranked": scored[:top],
               # Say when ranked is a slice: 32 scored cells with top=12 looked like only 12
               # were built (lane15 read the omission as missing compilers).
