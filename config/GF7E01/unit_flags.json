@@ -1912,8 +1912,9 @@
   "on"
  ],
  "auto_fn_8001A24C_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O2,p",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_8001A71C_text": [
   "-Cpp_exceptions",
@@ -28254,5 +28255,10 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_8001A24C_text": [
+  "-O2,p",
+  "-opt",
+  "nocse"
  ]
 }
