@@ -1679,9 +1679,19 @@ def permute_promote(unit: str, base_src: str, winning_src: str,
     base = paths.input_path(base_src).read_text(errors="replace")
     win = paths.input_path(winning_src).read_text(errors="replace")
     proposals = []
+    skipped_moves = []
     for h in _line_hunks(base, win):
         find, rep = h["find"], h["replace"]
         if not find or base.count(find) != 1:
+            continue
+        # A declaration MOVE shows up as a pure delete. Registering it alone produces a
+        # non-compiling body (lane85 registered `edit:bba3b24db4 = {find:"    s32 i;\n",
+        # replace:""}` from a reorder). If the deleted text survives elsewhere in the winner
+        # it was moved, not deleted - skip it and say so.
+        if not rep.strip() and find.strip() and find.strip() in win:
+            skipped_moves.append({"find": find.strip()[:60],
+                                  "why": "text survives elsewhere in the winner: a move, not a "
+                                         "delete (use decl_order)"})
             continue
         proposals.append({"name": "edit:" + _hash(find, rep)[:10], "kind": "edit",
                           "params": {"find": find, "replace": rep},
@@ -1727,6 +1737,7 @@ def permute_promote(unit: str, base_src: str, winning_src: str,
     except Exception:  # noqa: BLE001 - shape learning must not fail a promotion
         pass
     return {"unit": f"{module}:{name}", "proposals": proposals,
+            **({"skipped_moves": skipped_moves} if skipped_moves else {}),
             "registered": bool(register) and len(proposals),
             "note": ("single-site edits promote cleanly; multi-hunk diffs are skipped because "
                      "an edit strategy is one find/replace pair")}
