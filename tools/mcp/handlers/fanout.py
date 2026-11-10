@@ -481,13 +481,26 @@ def fixer_fanout(unit: str, src: str | None = None, text: str | None = None,
             rows.append({"fixer": f, "ok": False,
                          "error": f"{type(exc).__name__}: {exc}"[:200]})
             continue
+        # A trial row with an empty reason told a lane nothing, and the summary then asserted
+        # "no solo fixer moved it" although insdel_word had closed the unit (lane109 #248).
+        # Fall back to the first non-ok step's own message, then the tail of the post log.
+        reason = ((chain.get("first_blocking_reason") or {}).get("reason") or "")
+        if not reason:
+            for st in (chain.get("steps") or []):
+                msg = (st.get("message") or st.get("log") or "").strip()
+                if msg and st.get("status") not in ("ok", "skip"):
+                    reason = msg.splitlines()[-1]
+                    break
+        if not reason:
+            tail = (chain.get("post_log_tail") or chain.get("post_log") or "").strip()
+            reason = tail.splitlines()[-1] if tail else ""
         rows.append({"fixer": f,
                      "ok": bool(chain.get("after_ok")),
                      "size_equal": chain.get("after_size_equal"),
                      "seq_exact": chain.get("after_seq_exact"),
                      "folded_exact": chain.get("after_folded_exact"),
-                     "reason": (chain.get("first_blocking_reason") or {}).get("reason", "")[:200],
-                     "command": chain.get("command")})
+                     "reason": reason[:300],
+                     "command": chain.get("command") or chain.get("post_command") or ""})
     rows.sort(key=lambda r: (bool(r.get("ok")), bool(r.get("size_equal")),
                              r.get("seq_exact") or -1, r.get("folded_exact") or -1),
               reverse=True)
