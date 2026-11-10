@@ -136,14 +136,60 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
     bad = [i for i in range(words)
            if _missing(i) or a[i * 4:i * 4 + 4] != b[i * 4:i * 4 + 4]]
     rows = []
-    for i in bad[:limit]:
-        rows.append({
-            "offset": f"0x{i * 4:03X}",
-            "retail": ib[i] if i < len(ib) else "",
-            "candidate": ia[i] if i < len(ia) else "",
-            "retail_bytes": b[i * 4:i * 4 + 4].hex(),
-            "candidate_bytes": a[i * 4:i * 4 + 4].hex(),
-        })
+    pairing = "positional"
+    if len(a) == len(b):
+        for i in bad[:limit]:
+            rows.append({
+                "offset": f"0x{i * 4:03X}",
+                "retail": ib[i] if i < len(ib) else "",
+                "candidate": ia[i] if i < len(ia) else "",
+                "retail_bytes": b[i * 4:i * 4 + 4].hex(),
+                "candidate_bytes": a[i * 4:i * 4 + 4].hex(),
+            })
+    else:
+        # Positional pairing is the SCORING rule, but it is a terrible listing: one inserted
+        # word makes every later pair "differ" and a one-word delta printed ~90 rows (lane145
+        # #384). Align the streams for the listing; difference_count/text_pct stay positional
+        # so the score keeps meaning "can this install".
+        import difflib as _dl  # noqa: PLC0415
+        aw = [a[k:k + 4] for k in range(0, len(a), 4)]
+        bw = [b[k:k + 4] for k in range(0, len(b), 4)]
+        sm = _dl.SequenceMatcher(None, aw, bw, autojunk=False)
+        pairing = "sequence-aligned (sizes differ; difference_count is positional)"
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag == "equal":
+                continue
+            if tag == "replace":
+                for k in range(max(i2 - i1, j2 - j1)):
+                    ci, ri = i1 + k, j1 + k
+                    rows.append({
+                        "offset": f"0x{ri * 4:03X}",
+                        "retail": ib[ri] if ri < len(ib) else "",
+                        "candidate": ia[ci] if ci < len(ia) else "",
+                        "retail_bytes": bw[ri].hex() if ri < len(bw) else "",
+                        "candidate_bytes": aw[ci].hex() if ci < len(aw) else "",
+                        "kind": "substituted",
+                    })
+                    if len(rows) >= limit:
+                        break
+            elif tag == "delete":       # candidate-only words
+                for k in range(i1, i2):
+                    rows.append({"offset": f"0x{k * 4:03X}", "retail": "",
+                                 "candidate": ia[k] if k < len(ia) else "",
+                                 "retail_bytes": "", "candidate_bytes": aw[k].hex(),
+                                 "kind": "candidate-only"})
+                    if len(rows) >= limit:
+                        break
+            else:                        # retail-only words (an insertion)
+                for k in range(j1, j2):
+                    rows.append({"offset": f"0x{k * 4:03X}",
+                                 "retail": ib[k] if k < len(ib) else "",
+                                 "candidate": "", "retail_bytes": bw[k].hex(),
+                                 "candidate_bytes": "", "kind": "retail-only"})
+                    if len(rows) >= limit:
+                        break
+            if len(rows) >= limit:
+                break
     rel_a = M.relocations(candidate).get(".text", [])
     rel_b = M.relocations(retail).get(".text", [])
     rel_delta = [f"want {x} got {y}" for x, y in zip(sorted(rel_b), sorted(rel_a)) if x != y]
@@ -163,6 +209,7 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
         "sections_equal": sections_equal,
         "installable": bool(size_match and not bad and reloc_equal and sections_equal),
         "first_differences": rows,
+        "pairing": pairing,
         "relocation_deltas": rel_delta[:limit],
         "notes": [] if Cs is not None else ["capstone is not installed; operands come from objdump"],
     }
