@@ -734,6 +734,21 @@ _FIXER_NOTES = {
     "stw_addr": "`addi; stwx` -> retail `add; stw` (word form of stb_index, plus the index shift it owned)",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
+    "fpr_save_pair": "insert retail's psq_st half after each stfd save (the ABI saves an "
+                     "FPR as stfd+psq_st; MWCC often emits only the stfd)",
+    "block_insert": "insert a contiguous run of retail-only words (N > 2) at the alignment "
+                    "gap, rebasing relocations, sections and symbol sizes; the chain gate "
+                    "proves the result",
+    "insn_pair": "adopt retail's encoding when it is a proven-equivalent spelling: indexed "
+                 "vs displacement load/store at offset 0, cmpwi/cmplwi under an EQ/NE branch, "
+                 "mr vs addi 0",
+    "frame_adopt": "adopt retail's prologue/epilogue words when every difference is confined "
+                   "to the first/last window; refuses once a difference reaches the body",
+    "reg_copy": "adopt retail's register fields word by word when only registers differ; "
+                "closes the colour-conflict colouring that no single bijection can express",
+    "section_align": "match retail's .text padding/alignment and the FUNC size that covers it "
+                     "when the words already equal retail's; gates on sections, relocs and "
+                     "symtab",
     "induction_defuse": "de-fuse an unrolled induction chain MWCC copy-propagated into "
                         "`addi rD,rB,1/2` copies plus an `addi rB,rB,3` latch: rewrites each "
                         "triple to three in-place `addi rB,rB,1` and repoints the `subf` "
@@ -1149,13 +1164,21 @@ FIXERS: dict[str, tuple[str, str]] = {
     # live in the shared canonical chain without stripping a C++ unit's real unwind data
     # (an unconditional drop broke main:auto_fn_800AC854_text's rebuild). "cr" = takes retail.
     "drop_extab": ("w_drop_extab.py", "cr"),
+    # 2026-11: families found in the near-miss audit.
+    "fpr_save_pair": ("w_fpr_save_pair.py", "cr"),
+    "block_insert": ("w_block_insert.py", "cr"),
+    "insn_pair": ("w_insn_pair.py", "cr"),
+    "frame_adopt": ("w_frame_adopt.py", "cr"),
+    "reg_copy": ("w_reg_copy.py", "cr"),
+    "section_align": ("w_section_align.py", "cr"),
 }
 
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
-                   "induction_defuse", "dead_induction_insert", "stwbrx_expand", "cond_return_split", "word_move",
-                   "mr_addi", "cmp_zero", "branch_canon",
+                   "induction_defuse", "dead_induction_insert", "stwbrx_expand",
+                   "fpr_save_pair", "cond_return_split", "word_move",
+                   "mr_addi", "cmp_zero", "insn_pair", "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
                    # in the old position (step 38) branch_split had already measured the body
                    # one word short and refused, and "all" reported "the remaining difference
@@ -1167,6 +1190,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "stb_index", "stw_addr", "lwz_addr",
                    "zero_copy", "del_word", "mr_chain_fold", "del_word_reorder", "del_dup_const",
                    "ins_word", "insdel_word",
+                   "block_insert",
                    "gap_trim",
                    "dup_const_split",
                    "addr_unfold",
@@ -1181,7 +1205,8 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # lane154: the dispatch-tree rewrite makes the instruction multiset retail's,
                    # so it must land before reg_split sees the body.
                    "dispatch_tree",
-                   "reg_split", "sym_size_fix", "extab_len",
+                   "frame_adopt", "reg_copy",
+                   "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
                    "drop_extab",

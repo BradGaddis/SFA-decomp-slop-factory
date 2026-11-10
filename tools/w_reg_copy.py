@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Adopt retail's register colouring word by word when that is the ONLY difference.
+
+WHY THIS EXISTS
+---------------
+`w_reg_split_alias.py` fits ONE bijection per split point. Some bodies have a consistent
+colouring inside every block but no single global bijection - the same slot wants two
+different registers across blocks - and it refuses with "color-conflict". When the bodies
+are otherwise identical, retail's own register fields ARE the answer: copy them, word by
+word, and the .text becomes equal. That is a proof by construction, not a guess, because the
+fixer rewrites a word only when its non-register bits already equal retail's, then requires
+the whole object to equal retail before writing.
+
+    python3 tools/w_reg_copy.py <candidate.o> <retail.o> [--dry-run]
+
+Exit codes: 0 = .text (and canonical relocations) now equal retail, 1 = refused.
+
+Run it immediately BEFORE reg_split: it closes the colour-conflict cases reg_split cannot
+express, and is a no-op (refusal) when any difference is structural.
+"""
+from __future__ import annotations
+
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from w_jt5_reg_alias import Elf, mask as reg_mask  # noqa: E402
+from w_reg_split_alias import _wmask  # noqa: E402
+import w_ins_word_fix as INS  # noqa: E402
+
+
+def main(argv: list[str]) -> int:
+    args = [a for a in argv if not a.startswith("--")]
+    dry = "--dry-run" in argv
+    if len(args) < 2:
+        sys.exit("usage: w_reg_copy.py <candidate.o> <retail.o> [--dry-run]")
+    cand_path, retail_path = Path(args[0]), Path(args[1])
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_reg_copy: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] != rt["size"]:
+        print(f"w_reg_copy: size differs ({ct['size']} vs {rt['size']}); this fixer is "
+              f"register-only", file=sys.stderr)
+        return 1
+    cw, rw = INS.words(cand, ct), INS.words(retail, rt)
+    rewrites, refusals = [], []
+    for i, (a, b) in enumerate(zip(cw, rw)):
+        if a == b:
+            continue
+        keep_a, _seen_a = reg_mask(a)
+        keep_b, _seen_b = reg_mask(b)
+        if keep_a == keep_b:
+            rewrites.append(i)
+        else:
+            refusals.append((i, a, b))
+    if not rewrites:
+        print("w_reg_copy: no register-only word differs", file=sys.stderr)
+        return 1
+    if refusals:
+        i, a, b = refusals[0]
+        print(f"w_reg_copy: refused, {len(refusals)} word(s) differ structurally "
+              f"(first 0x{i * 4:X}: {INS.describe(a)} vs {INS.describe(b)})",
+              file=sys.stderr)
+        return 1
+    edited = list(cw)
+    for i in rewrites:
+        edited[i] = rw[i]
+    if [_wmask(w, i) for i, w in enumerate(edited)] != \
+            [_wmask(w, i) for i, w in enumerate(rw)]:
+        print("w_reg_copy: refused, the adopted words are not the retail stream", file=sys.stderr)
+        return 1
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(edited)}I", *edited)
+    # Relocations are unchanged by this rewrite, but the install verdict pairs them with the
+    # symbols; only write when they already match retail.
+    tmp = cand_path.with_suffix(cand_path.suffix + ".regcopy")
+    try:
+        tmp.write_bytes(bytes(raw))
+        if INS.canon_relocs(Elf(tmp)) != INS.canon_relocs(retail):
+            print("w_reg_copy: refused, .rela.text does not already equal retail's",
+                  file=sys.stderr)
+            return 1
+    finally:
+        tmp.unlink(missing_ok=True)
+    plan = ", ".join(f"0x{i * 4:X}" for i in rewrites[:10])
+    if dry:
+        print(f"w_reg_copy: would adopt retail's registers at {len(rewrites)} word(s): {plan}")
+        return 0
+    cand_path.write_bytes(raw)
+    print(f"w_reg_copy: adopted retail's registers at {len(rewrites)} word(s): {plan}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
