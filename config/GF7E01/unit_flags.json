@@ -9253,6 +9253,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_12_29FD0": [
+  "-O4,p",
+  "-opt",
+  "nocse,nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_12_330": [
   "-O4,p",
   "-sdata",
@@ -21008,6 +21017,15 @@
   "-sdata2",
   "0"
  ],
+ "m9:fn_12_29FD0": [
+  "-O4,p",
+  "-opt",
+  "nocse,nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "m9:fn_12_2AF7C": [
   "-O4,p"
  ],
@@ -28865,23 +28883,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "m9:fn_12_29FD0": [
-  "-O4,p",
-  "-opt",
-  "nocse,nopropagation",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_12_29FD0": [
-  "-O4,p",
-  "-opt",
-  "nocse,nopropagation",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
