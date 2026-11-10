@@ -124,6 +124,25 @@ def regfields(word: int) -> list[int]:
     return [21, 16, 11]
 
 
+# Floating-point instructions use the SAME bit positions as GPR forms, but the numbers live in
+# a separate register file: f9 and r9 are unrelated. A single bijection therefore cannot colour
+# a body that differs in BOTH (lane95: `lfs f9` vs `lfs f13` beside unrelated GPR renames was
+# refused as "not a register difference"). Fields are keyed by CLASS.
+_FP_LDST = {48, 49, 50, 51, 52, 53, 54, 55}
+
+
+def field_kind(word: int, pos: int) -> str:
+    """'f' for a floating-point register field, 'g' for a GPR/condition field."""
+    op = word >> 26
+    if op in _FP_LDST and pos == 21:
+        return "f"
+    if op == 59:
+        return "f"
+    if op == 63 and ((word >> 1) & 0x1F) <= 31:
+        return "f"
+    return "g"
+
+
 def mask(word: int) -> tuple[int, dict[int, int]]:
     keep, seen = word, {}
     for pos in regfields(word):
@@ -181,14 +200,16 @@ def main(argv: list[str]) -> int:
     folded: list[tuple[int, int]] = []
     reordered: list[tuple[int, int, list[tuple[int, int]]]] = []
 
-    def record(sa, sb) -> bool:
+    def record(sa, sb, aword: int = 0) -> bool:
+        """Add one word's field mapping. `aword` selects the register CLASS of each field."""
         for pos, av in sa.items():
             bv = sb[pos]
             if av == bv:
                 continue
-            if av in mapping and mapping[av] != bv:
+            key = (field_kind(aword, pos), av)
+            if key in mapping and mapping[key] != bv:
                 return False
-            mapping[av] = bv
+            mapping[key] = bv
         return True
 
     def reg_only(i):
@@ -257,7 +278,7 @@ def main(argv: list[str]) -> int:
     for k, got in pending:
         if isinstance(got, tuple) and got[0] == "fold":
             continue
-        if not record(got[0], got[1]):
+        if not record(got[0], got[1], cw[k]):
             print(f"w_jt5_reg_alias: word {k}: register mapping is not consistent",
                   file=sys.stderr)
             return 1
@@ -271,7 +292,7 @@ def main(argv: list[str]) -> int:
                 # global bijection; named (reg_only) words still provide it and
                 # the final byte-equality gate proves the result.
                 continue
-            if not record(mask(cw[k])[1], mask(rw[j])[1]):
+            if not record(mask(cw[k])[1], mask(rw[j])[1], cw[k]):
                 print(f"w_jt5_reg_alias: window {lo}..{hi}: register mapping is not consistent "
                       f"at word {k}", file=sys.stderr)
                 return 1
@@ -279,7 +300,7 @@ def main(argv: list[str]) -> int:
     for k, got in pending:
         if isinstance(got, tuple) and got[0] == "fold":
             sa, sb, da, db = got[1]
-            if not record(sa, sb):
+            if not record(sa, sb, cw[k]):
                 print(f"w_jt5_reg_alias: word {k}: register mapping is not consistent",
                       file=sys.stderr)
                 return 1
@@ -312,8 +333,9 @@ def main(argv: list[str]) -> int:
             # CRfD/L, not a GPR, so a bijection must not recolour them.
             if cmp_imm and pos == 21:
                 continue
-            if av in mapping:
-                w = (w & ~(31 << pos)) | (mapping[av] << pos)
+            key = (field_kind(w, pos), av)
+            if key in mapping:
+                w = (w & ~(31 << pos)) | (mapping[key] << pos)
         cw[k] = w
     for lo, hi, pairs in reordered:
         if cmp_zero_any:
@@ -371,7 +393,7 @@ def main(argv: list[str]) -> int:
 
     print(f"w_jt5_reg_alias: renamed {len(renamed)} word(s), "
           f"reordered {len(reordered)} window(s), hoisted {len(folded)} displacement(s); "
-          f"map {', '.join(f'r{a}->r{b}' for a, b in sorted(mapping.items())) or 'none'}")
+          f"map {', '.join(f'{k[0]}{a}->{k[0]}{b}' for k, b in sorted(mapping.items())) or 'none'}")
     if not dry:
         off = ct["offset"]
         cand.raw[off:off + ct["size"]] = struct.pack(f">{n}I", *cw)
