@@ -29249,5 +29249,19 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801B57C8": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801B57C8": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
