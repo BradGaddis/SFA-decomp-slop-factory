@@ -5212,5 +5212,7 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3"
+ "vprintf": "GC/1.3",
+ "m4:fn_8_4C4E4": "GC/1.3",
+ "fn_8_4C4E4": "GC/1.3"
 }
