@@ -370,6 +370,27 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
+
+    def _flags_list(fl):
+        """A `flags` STRING is one token unless it holds whitespace.
+
+        The top-level path happened to survive a string, but a variant cell passed it on and it
+        was iterated CHARACTER-wise, so mwcc got `-O4`, `p` and reported "Unexpected additional
+        argument 'p'" for every cell of an otherwise valid sweep (lane154 #418). "-O4,p" is one
+        token; "-O4,p -Cpp_exceptions on" is three.
+        """
+        if fl is None or isinstance(fl, (list, tuple)):
+            return fl
+        text = str(fl).strip()
+        if not text:
+            return []
+        return text.split() if any(c.isspace() for c in text) else [text]
+
+    flags = _flags_list(flags)
+    if flags_sets is not None:
+        flags_sets = [_flags_list(x) for x in flags_sets]
+    if variants:
+        variants = [{**v, "flags": _flags_list(v.get("flags"))} for v in variants]
     entries = variants or [{"label": "base", "src": src, "text": text,
                             "compiler": compiler, "flags": flags, "post": post}]
     defaults = {"src": src, "compiler": compiler, "flags": flags, "post": post,
