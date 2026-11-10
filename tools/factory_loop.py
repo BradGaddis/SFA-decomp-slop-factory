@@ -346,6 +346,60 @@ def _unlock() -> None:
         pass
 
 
+def _claimed_units(limit: int = 8) -> list[str]:
+    """Units live lanes currently hold. Their bodies are the ones a lane will open next."""
+    try:
+        con = _con()
+        try:
+            now = time.time()
+            rows = con.execute(
+                "SELECT unit FROM lane_claim WHERE expires_at > ? "
+                "GROUP BY unit ORDER BY MIN(ts) LIMIT ?", (now, limit)).fetchall()
+            return [r[0] for r in rows]
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return []
+
+
+def lane_scope_pass(a, index: int) -> dict | None:
+    """Sweep the units live lanes are holding BEFORE the global ascending pass.
+
+    The factory exists to lift code so lanes do not re-derive it, but a global ascending pass
+    over ~1,950 units reaches a lane's four units only once in hours. This small pass runs the
+    same search on exactly the claimed units, so a lane sees new bodies for ITS units while it
+    is still working. It never lands (the lane or the orchestrator installs) and it is bounded
+    to a handful of units so it cannot starve the open-unit sweep.
+    """
+    units = _claimed_units(limit=max(1, min(12, a.workers * 2)))
+    if not units:
+        return None
+    stamp = time.strftime("%H%M%S")
+    wave = f"{a.prefix}_lane_{stamp}"
+    log = ROOT / "scratch" / "tmp" / f"factory_lane_{stamp}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [PY, str(ROOT / "tools" / "candidate_factory.py"),
+           "--wave", wave, "--units", ",".join(units), "--include-claimed",
+           "--limit", str(len(units)), "--workers", str(a.workers),
+           "--budget-seconds", str(min(30.0, float(a.budget_seconds))),
+           "--jobs", str(a.jobs)]
+    if a.shallow:
+        cmd.append("--shallow")
+    started = time.time()
+    beat("lane-scope", index, wave, f"lane-scoped pass over {len(units)} claimed unit(s)")
+    try:
+        with open(log, "w", encoding="utf-8") as sink:
+            rc = subprocess.run(cmd, cwd=str(ROOT), stdout=sink,
+                                stderr=subprocess.STDOUT, timeout=3600).returncode
+    except subprocess.SubprocessError as exc:  # noqa: BLE001 - never stall the loop
+        return {"wave": wave, "units": units, "error": str(exc)[:200]}
+    out = {"wave": wave, "units": [u for u in units], "rc": rc,
+           "seconds": round(time.time() - started, 1),
+           "log": str(log.relative_to(ROOT))}
+    print(json.dumps(out, indent=1), flush=True)
+    return out
+
+
 def one_pass(a, index: int) -> dict:
     # Do not start a pass into a database that is not accepting writes: every worker would
     # spend its first seconds in busy_timeout and the heartbeat would blame the factory. Wait
@@ -628,6 +682,11 @@ def main(argv: list[str]) -> int:
                 except Exception as exc:  # noqa: BLE001 - a prune must not stop the sweep
                     print(json.dumps({"prune_error": f"{type(exc).__name__}: {exc}"}),
                           flush=True)
+            try:
+                lane_scope_pass(a, index)
+            except Exception as exc:  # noqa: BLE001 - a scoped pass must never stop the loop
+                print(json.dumps({"lane_scope_error": f"{type(exc).__name__}: {exc}"}),
+                      flush=True)
             row = one_pass(a, index)
             print(json.dumps(row, indent=1), flush=True)
             if a.once or (a.max_passes and index >= a.max_passes):

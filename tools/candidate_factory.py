@@ -545,7 +545,8 @@ def worker(job: dict) -> dict:
             job["unit"], wave=job["wave"], budget_s=job["budget_s"],
             shape_budget=job["shape_budget"], spell_budget=job["spell_budget"],
             deep=job["deep"], jobs=job["jobs"], rounds=job.get("rounds", 2),
-            priors=job.get("priors") or {})
+            priors=job.get("priors") or {},
+            allow_claimed=bool(job.get("allow_claimed")))
     except Exception as exc:  # noqa: BLE001 - one bad unit must not kill the wave
         return {"unit": job["unit"], "module": job["unit"].split(":", 1)[0],
                 "name": job["unit"].split(":", 1)[1], "built": False, "best": None,
@@ -951,6 +952,10 @@ def main(argv: list[str]) -> int:
              "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
              "spell_budget": a.spell_budget, "deep": not a.shallow,
              "jobs": a.jobs, "rounds": a.rounds,
+             # --include-claimed means the caller WANTS claimed units searched (a lane-scoped
+             # pass lifts a body for the unit a lane is working on). Without this the worker
+             # answered "claimed by lane X" and a 4-unit scoped pass did nothing.
+             "allow_claimed": bool(a.include_claimed),
              "priors": {"by_unit": {unit: (prior.get("by_unit") or {}).get(unit, {})},
                         "yield": prior.get("yield") or {}}}
             for unit in full]

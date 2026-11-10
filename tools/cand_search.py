@@ -649,7 +649,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              deep: bool = True, jobs: int = 2,
              compiled: list[str] | None = None, rounds: int = 2, flag_budget: int = 5,
              compiler_budget: int = 4,
-             priors: dict | None = None, tu_ready: dict | None = None) -> dict:
+             priors: dict | None = None, tu_ready: dict | None = None,
+             allow_claimed: bool = False) -> dict:
     """Search one unit.  Returns the candidate row the caller should persist.
 
     `rounds` is how many times the shape ladder may re-run on its own winner;
@@ -664,7 +665,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     resolved = resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
-    holder = claimed_by_lane(unit)
+    # A lane-scoped factory pass WANTS the units a lane is holding: the whole point is to lift
+    # a body for the unit that lane is working on next (--include-claimed). Searching writes
+    # candidate rows only, never src/, so there is nothing for the lane to collide with.
+    holder = None if allow_claimed else claimed_by_lane(unit)
     if holder:
         return {"unit": unit, "module": module, "name": name,
                 "unit_status": (resolved.get("row") or {}).get("status") or "",
