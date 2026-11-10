@@ -305,6 +305,16 @@ def main(argv: list[str]) -> int:
                                   f"pass --allow-symbol-swap (the register pass then maps the "
                                   f"word and the retarget moves the symbol) or retarget it "
                                   f"with w_reloc_offset_alias, then re-run.")
+                        if allow_symbol_swap:
+                            # --allow-symbol-swap is already on, so it is NOT the answer here:
+                            # a compiler-private pool/jumptable symbol has to be RENAMED before
+                            # this fixer can pair it (lane138 #390: '@42' vs
+                            # 'jumptable_80298180'; tested, the swap alone does not unblock).
+                            advice = (f"With --allow-symbol-swap already on this is a private "
+                                      f"symbol that must be RENAMED first: run "
+                                      f"python3 tools/w_pool_sym_rename.py <obj> <retail name> "
+                                      f"(or post_chain(renames={{...}})), then re-run this "
+                                      f"fixer.")
                     else:
                         # One side is a literal/pool operand: --allow-symbol-swap cannot help
                         # (there is no symbol to exchange), so say what would.
