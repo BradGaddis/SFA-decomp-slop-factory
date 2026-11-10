@@ -48,6 +48,10 @@ def _connect() -> sqlite3.Connection:
     con = sqlite3.connect(DB, timeout=30)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=30000")
+    try:
+        con.execute("PRAGMA journal_size_limit=268435456")  # same file: cap the WAL
+    except sqlite3.Error:
+        pass
     con.execute(SCHEMA)
     return con
 

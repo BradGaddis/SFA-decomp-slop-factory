@@ -74,8 +74,35 @@ def _count_old(con, table: str, tscol: str, keep_days: float) -> int:
     cut = time.time() - keep_days * 86400
     return con.execute(f"SELECT COUNT(*) FROM {table} WHERE {tscol} < ?", (cut,)).fetchone()[0]
 
+def _cap(con, table: str, tscol: str, max_rows: int) -> int:
+    """Keep only the newest `max_rows` rows, deleting the oldest in chunks.
 
-def plan(con, keep_days, cache_days, keep_src_days, keep_artifact_days) -> dict:
+    Age alone cannot bound a table whose rows are all fresh (permute_word generates ~13M
+    rows/day); this is the hard ceiling that keeps the database deterministic when the
+    prune timer is missed or a supervisor predates the prune hook.
+    """
+    if max_rows <= 0:
+        return 0
+    total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    excess = total - max_rows
+    if excess <= 0:
+        return 0
+    deleted = 0
+    while deleted < excess:
+        take = min(BATCH, excess - deleted)
+        cur = con.execute(
+            f"DELETE FROM {table} WHERE rowid IN ("
+            f"  SELECT rowid FROM {table} ORDER BY {tscol} ASC LIMIT ?)", (take,))
+        con.commit()
+        if not cur.rowcount:
+            break
+        deleted += cur.rowcount
+        time.sleep(SLEEP)
+    return deleted
+
+
+def plan(con, keep_days, cache_days, keep_src_days, keep_artifact_days,
+         max_rows: int = 0) -> dict:
     out = {}
     now = time.time()
     for table, tscol, default in TABLES:
@@ -102,10 +129,16 @@ def plan(con, keep_days, cache_days, keep_src_days, keep_artifact_days) -> dict:
         "SELECT COUNT(*) FROM scratch_artifact a WHERE a.wave IN "
         "(SELECT wave FROM candidate_wave WHERE finished IS NOT NULL)").fetchone()[0]
     out["scratch_artifact"]["finished_wave_rows"] = sa
+
+    if max_rows > 0:
+        for table, tscol in (("permute_word", "ts"), ("permute_pair", "last_ts")):
+            total = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            out[table]["capped_rows"] = max(0, total - max_rows)
     return out
 
 
-def apply(con, keep_days, cache_days, keep_src_days, keep_artifact_days) -> dict:
+def apply(con, keep_days, cache_days, keep_src_days, keep_artifact_days,
+          max_rows: int = 0) -> dict:
     now = time.time()
     freed: dict[str, int] = {}
     # 1. plain age-capped tables, chunked.
@@ -163,6 +196,12 @@ def apply(con, keep_days, cache_days, keep_src_days, keep_artifact_days) -> dict
         total += cur.rowcount
         time.sleep(SLEEP)
     freed["scratch_artifact_finished_wave"] = total
+
+    # 3. Hard row cap on the two unbounded per-trial tables.
+    for table in ("permute_word", "permute_pair"):
+        n = _cap(con, table, "ts" if table == "permute_word" else "last_ts", max_rows)
+        if n:
+            freed[table + "_capped"] = n
     return freed
 
 
@@ -173,6 +212,11 @@ def main(argv) -> int:
     ap.add_argument("--cache-days", type=float, default=0.5)
     ap.add_argument("--keep-src-days", type=float, default=3.0)
     ap.add_argument("--keep-artifact-days", type=float, default=7.0)
+    ap.add_argument("--max-rows", type=int, default=0,
+                    help="hard cap: keep only the newest N rows of permute_word/permute_pair "
+                         "(0 = age-only)")
+    ap.add_argument("--checkpoint", action="store_true",
+                    help="run a best-effort truncate WAL checkpoint (shrinks a grown -wal)")
     ap.add_argument("--vacuum", action="store_true")
     ap.add_argument("--offline", action="store_true",
                     help="assert the loop is stopped so VACUUM may take the lock")
@@ -182,18 +226,24 @@ def main(argv) -> int:
     before = con.execute("PRAGMA page_count").fetchone()[0] * con.execute(
         "PRAGMA page_size").fetchone()[0]
     try:
-        p = plan(con, a.keep_days, a.cache_days, a.keep_src_days, a.keep_artifact_days)
-        if not a.apply:
+        p = plan(con, a.keep_days, a.cache_days, a.keep_src_days, a.keep_artifact_days,
+                 max_rows=int(a.max_rows))
+        if not a.apply and not a.checkpoint:
             print("DRY RUN (nothing deleted):")
             for t, info in p.items():
-                extra = f"; finished-wave rows {info.get('finished_wave_rows')}" \
-                    if "finished_wave_rows" in info else ""
+                extra = ""
+                if "finished_wave_rows" in info:
+                    extra += f"; finished-wave rows {info['finished_wave_rows']}"
+                if "capped_rows" in info:
+                    extra += f"; over cap by {info['capped_rows']:,}"
                 print(f"  {t:18s} {info['rows']:>9,} rows eligible "
                       f"({info['bytes']/1e9:5.2f} GB table){extra}")
             return 0
-        freed = apply(con, a.keep_days, a.cache_days, a.keep_src_days, a.keep_artifact_days)
-        con.commit()
-        print("DELETED rows:", {k: f"{v:,}" for k, v in freed.items()})
+        if a.apply:
+            freed = apply(con, a.keep_days, a.cache_days, a.keep_src_days,
+                          a.keep_artifact_days, max_rows=int(a.max_rows))
+            con.commit()
+            print("DELETED rows:", {k: f"{v:,}" for k, v in freed.items()})
         if a.vacuum:
             if not a.offline:
                 print("refusing VACUUM while the loop may be running; pass --offline to force")
@@ -201,6 +251,15 @@ def main(argv) -> int:
             print("VACUUM (exclusive; can take minutes)...")
             con.execute("VACUUM")
             print("vacuum done")
+        if a.checkpoint:
+            # Best-effort: TRUNCATE returns busy (and changes nothing) if a writer holds the
+            # log, so this is safe against a live factory.
+            try:
+                sys.path.insert(0, str(ROOT / "tools"))
+                import db as _db
+                print("checkpoint:", _db.wal_checkpoint(truncate=True, timeout_ms=3000))
+            except Exception as exc:  # noqa: BLE001
+                print("checkpoint skipped:", f"{type(exc).__name__}: {exc}")
         after = con.execute("PRAGMA page_count").fetchone()[0] * con.execute(
             "PRAGMA page_size").fetchone()[0]
         print(f"db size {before/1e9:.2f} GB -> {after/1e9:.2f} GB "

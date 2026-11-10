@@ -238,6 +238,52 @@ def watermark() -> dict:
     return out
 
 
+_CHILD = None
+
+
+def _track_child(proc) -> None:
+    global _CHILD
+    _CHILD = proc
+
+
+def _wait_for_other_child(wave: str, max_wait: float) -> float:
+    """Seconds waited for a candidate_factory already running `wave` (never kills it)."""
+    import glob  # noqa: PLC0415
+    needle = f"candidate_factory.py --wave {wave} "
+    t0 = time.time()
+    while True:
+        others = []
+        for path in glob.glob("/proc/[0-9]*/cmdline"):
+            try:
+                with open(path, "rb") as fh:
+                    cmd = fh.read().replace(b"\x00", b" ").decode(errors="replace")
+            except OSError:
+                continue
+            if needle in cmd and "factory_loop.py" not in cmd:
+                others.append(path.split("/")[2])
+        if not others:
+            return time.time() - t0
+        if time.time() - t0 >= max_wait:
+            print(json.dumps({"adopt_wait_timeout": max_wait,
+                              "still_running": others[:4]}), flush=True)
+            return time.time() - t0
+        time.sleep(5.0)
+
+
+def _on_term(signum, frame):  # noqa: ANN001
+    # Take our OWN child down with us so a graceful stop cannot orphan it.  This never
+    # touches another supervisor's child (the user constraint) - only the process this
+    # supervisor started.
+    proc = _CHILD
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=15)
+        except Exception:  # noqa: BLE001
+            pass
+    raise SystemExit(0)
+
+
 def _prune_due(hours: float) -> bool:
     """True when the raw-evidence tables have not been pruned for `hours`."""
     try:
@@ -361,8 +407,18 @@ def one_pass(a, index: int) -> dict:
     # Run the pass as a child and poll it: a unit that becomes exact is reported the moment
     # its candidate row lands, not at the end of a 20-minute wave. The heartbeat is written on
     # every poll so the supervisor is visibly alive while the child works.
+    # A previous supervisor may have been killed while its candidate_factory was running
+    # this same wave.  That child is now an orphan and keeps writing the wave; a restarted
+    # supervisor would resume the same wave and spawn a SECOND child (measured: two children
+    # on auto_182814, double the WAL churn).  Never kill another instance - wait for it, then
+    # continue from where its writes left the wave.  The wait is bounded so a stuck orphan
+    # cannot stall the supervisor forever.
+    waited = _wait_for_other_child(wave, a.adopt_wait)
+    if waited:
+        beat("running", index, wave, f"waited {waited:.0f}s for an existing child on {wave}")
     proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True)
+    _track_child(proc)
     tail = ""
     while proc.poll() is None:
         beat("running", index, wave, f"factory pass {index} running")
@@ -451,6 +507,11 @@ def main(argv: list[str]) -> int:
                     help="how often the supervisor bounds the raw-evidence tables")
     ap.add_argument("--keep-days", type=float, default=0.5,
                     help="age window passed to db_prune when it runs (permute tables)")
+    ap.add_argument("--max-rows", type=int, default=8000000,
+                    help="hard row cap passed to db_prune for permute_word (0 = age-only)")
+    ap.add_argument("--adopt-wait", type=float, default=1800.0,
+                    help="seconds to wait for an orphaned candidate_factory on the same "
+                         "wave before starting a second one (never kills it)")
     a = ap.parse_args(argv)
 
     if a.audit:
@@ -501,6 +562,12 @@ def main(argv: list[str]) -> int:
                          indent=1))
         return 0
 
+    import signal  # noqa: PLC0415
+    for _sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(_sig, _on_term)
+        except (ValueError, OSError):
+            pass
     if not _lock():
         print(json.dumps({"error": "another factory supervisor holds the lock",
                           "lock": str(LOCK)}, indent=1))
@@ -525,7 +592,8 @@ def main(argv: list[str]) -> int:
                 try:
                     subprocess.run(
                         [PY, str(ROOT / "tools" / "db_prune.py"), "--apply",
-                         "--keep-days", str(a.keep_days)],
+                         "--keep-days", str(a.keep_days),
+                         "--max-rows", str(a.max_rows), "--checkpoint"],
                         cwd=str(ROOT), check=False, timeout=3600,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                     _prune_mark()

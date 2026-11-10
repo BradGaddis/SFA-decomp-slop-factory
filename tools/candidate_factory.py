@@ -971,11 +971,24 @@ def main(argv: list[str]) -> int:
                                   "new_installable": counts["new_installable"],
                                   "failed": counts["failed"],
                                   "elapsed_s": round(time.time() - t0, 1)}), flush=True)
+            # A live wave's row used to read `units` from the selection (715) while 1,852
+            # units had candidate rows, and exact/cpu stayed 0 until finish.  Keep the row
+            # honest as work lands so the audit and the loop's own stats agree with
+            # `--report`.
+            if counts["done"] % 50 == 0:
+                con.execute(
+                    "UPDATE candidate_wave SET units=(SELECT COUNT(DISTINCT unit) FROM "
+                    "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
+                    "  cpu_s=? WHERE wave=?",
+                    (a.wave, counts["installable"], counts["installable"],
+                     counts["new_installable"], round(counts["cost_s"], 2), a.wave))
+                con.commit()
 
     con.execute(
-        "UPDATE candidate_wave SET finished=?, exact=?, installable=?, new_installable=?, "
+        "UPDATE candidate_wave SET finished=?, units=(SELECT COUNT(DISTINCT unit) FROM "
+        "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
         "frontier=?, compiles=?, cpu_s=? WHERE wave=?",
-        (time.time(), counts["installable"], counts["installable"],
+        (time.time(), a.wave, counts["installable"], counts["installable"],
          counts["new_installable"], counts["done"] - counts["installable"],
          counts.get("compiles", 0), round(counts["cost_s"], 2), a.wave))
     # A unit a lane matched while this wave was running is not work: drop its frontier row

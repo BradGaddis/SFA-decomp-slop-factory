@@ -337,7 +337,34 @@ def connect() -> sqlite3.Connection:
     mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
     if str(mode).lower() != "wal":
         conn.execute("PRAGMA journal_mode=WAL")
+    # Cap the write-ahead log.  WAL never shrinks below its high-water mark on its own, so
+    # after a VACUUM (which writes the whole database through the WAL) the -wal file sat at
+    # 7.4 GB next to a 7.7 GB database.  journal_size_limit makes the first checkpoint past
+    # this size truncate the file instead of reusing an ever-growing one.  The cap is per
+    # connection and only matters for connections that checkpoint, but setting it everywhere
+    # is cheap and means no future connection can leave the WAL unbounded.
+    try:
+        conn.execute("PRAGMA journal_size_limit=268435456")  # 256 MB
+    except sqlite3.Error:
+        pass
     return conn
+
+
+def wal_checkpoint(truncate: bool = True, timeout_ms: int = 2000) -> dict:
+    """Best-effort WAL checkpoint. A TRUNCATE returns busy and changes nothing if a writer
+    or reader is active, so this is safe to call against a live factory; it never blocks
+    longer than `timeout_ms` and never corrupts anything. Run it when the database is idle
+    to shrink the -wal file after it has grown (e.g. post-VACUUM)."""
+    conn = sqlite3.connect(DB_PATH, timeout=max(0.1, timeout_ms / 1000))
+    try:
+        conn.execute(f"PRAGMA busy_timeout={int(timeout_ms)}")
+        conn.execute("PRAGMA journal_size_limit=268435456")
+        mode = "TRUNCATE" if truncate else "PASSIVE"
+        busy, log, done = conn.execute(f"PRAGMA wal_checkpoint({mode})").fetchone()
+        return {"mode": mode, "busy": busy, "wal_frames": log, "checkpointed": done,
+                "truncated": bool(truncate and not busy)}
+    finally:
+        conn.close()
 
 
 _SCHEMA_READY: set[str] = set()

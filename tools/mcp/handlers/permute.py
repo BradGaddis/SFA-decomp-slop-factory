@@ -40,6 +40,7 @@ def _connect():
     con.row_factory = sqlite3.Row
     try:
         con.execute("PRAGMA journal_mode=WAL")
+        con.execute("PRAGMA journal_size_limit=268435456")  # cap a post-VACUUM WAL
     except Exception:  # noqa: BLE001 - already WAL, or a lock holder; busy_timeout covers it
         pass
     con.execute("CREATE TABLE IF NOT EXISTS permute_strategy ("
