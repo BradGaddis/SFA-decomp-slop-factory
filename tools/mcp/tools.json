@@ -7299,6 +7299,49 @@
     "required": [],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "unit_workup",
+   "impl": "handlers.workup:unit_workup",
+   "side_effect": "read",
+   "timeout_s": 300,
+   "description": "One call per unit: identity, evidence, best candidate body + residual classes, prior work/dead ends, live claims, sibling shapes (indexed glob), the fixer plan from the residual classes, and ranked actions with tool/args/why/gain/cost. measure=true spends exactly ONE compile on body_piece_map (hot lines/spans); without it the pack is DB/index reads only. Optional lane+claim takes the lease first. No tree build, no install.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "lane": {
+      "type": "string"
+     },
+     "claim": {
+      "type": "boolean"
+     },
+     "measure": {
+      "type": "boolean"
+     },
+     "include": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
