@@ -29115,5 +29115,19 @@
   "0",
   "-opt",
   "nocse,nopropagation"
+ ],
+ "main:fn_801ECFFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_801ECFFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
