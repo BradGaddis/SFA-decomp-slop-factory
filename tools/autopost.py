@@ -79,10 +79,12 @@ def main(argv: list[str]) -> int:
         path = ROOT / "tools" / tool
         if not path.is_file():
             continue
-        _env = os.environ.copy()
-        _env["SFA_IN_POST_CHAIN"] = "1"
+        # NOT marked as a post chain: autopost is a SPECULATIVE repair sweep with no proof
+        # after it, so a fixer that cannot verify its own result must stay strict here.
+        # (Marking it made autopost apply inserts it previously refused and changed matched
+        # objects, turning the image red.)
         proc = subprocess.run([sys.executable, str(path), str(obj), str(retail)],
-                              capture_output=True, text=True, env=_env)
+                              capture_output=True, text=True)
         if proc.returncode == 0:
             continue
         detail = (proc.stderr or proc.stdout).strip().splitlines()
