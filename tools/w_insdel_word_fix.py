@@ -290,8 +290,10 @@ def main(argv: list[str]) -> int:
     # variable is named for what it is and the messages print the candidate's delta.
     gap = (rt["size"] - ct["size"]) // 4
     if gap not in (-1, 0, 1):
-        print(f"w_insdel_word_fix: candidate {len(cw)} vs retail {len(rw)} words "
-              f"(delta {-gap:+d}); this fixer handles one word of difference",
+        # `cw`/`rw` are assigned below this check, so the old message raised
+        # UnboundLocalError instead of explaining the refusal (lane139 #358).
+        print(f"w_insdel_word_fix: candidate {ct['size'] // 4} vs retail {rt['size'] // 4} "
+              f"words (delta {-gap:+d}); this fixer handles one word of difference",
               file=sys.stderr)
         return 1
     cw = INS.words(cand, ct)
