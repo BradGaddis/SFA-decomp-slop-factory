@@ -44,6 +44,11 @@ ALIASES = {
     "source": "source",
     "what": "kind",
     "relocs": "relocations",
+    # `src` is spelled `src` in most schemas and `source` in a few, so a caller that writes
+    # `srcs` (plural, the body_sweep habit) silently lost its sources and the tool then failed
+    # deep inside with "nothing to sweep" (lane226 #682).
+    "srcs": "src",
+    "sources": "source",
 }
 
 
@@ -65,9 +70,27 @@ def validate_args(args: dict, schema: dict) -> dict:
                     value = "relocations"
                 args[target] = value
     unknown = sorted(set(args) - set(props))
-    if unknown and schema.get("additionalProperties", False) is False:
+    if unknown:
         known = ", ".join(sorted(props)) or "(none)"
-        raise ValueError(f"unknown argument(s): {', '.join(unknown)}; accepted: {known}")
+        if schema.get("additionalProperties", False) is False:
+            # A near-miss is the common case (srcs/src, flag/flags): name the closest accepted
+            # key so the caller fixes it at the call instead of getting a deep failure with a
+            # traceback from inside the tool (lane226 #682).
+            import difflib  # noqa: PLC0415
+            hint = ""
+            for key in unknown[:2]:
+                close = difflib.get_close_matches(key, list(props), n=1, cutoff=0.6)
+                if close:
+                    hint += f"; did you mean `{close[0]}` for `{key}`?"
+            raise ValueError(f"unknown argument(s): {', '.join(unknown)}; accepted: {known}"
+                             f"{hint}")
+        # A schema that permits extras still must not let a typo of a known key vanish.
+        import difflib as _dl  # noqa: PLC0415
+        typos = [k for k in unknown
+                 if _dl.get_close_matches(k, list(props), n=1, cutoff=0.6)]
+        if typos:
+            raise ValueError(f"unknown argument(s) that look like a typo: {', '.join(typos)}; "
+                             f"accepted: {known}")
     missing = [key for key in required if key not in args]
     if missing:
         raise ValueError(f"missing required argument(s): {', '.join(missing)}")

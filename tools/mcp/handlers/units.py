@@ -1137,6 +1137,15 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                                  "orchestrator proves the image at install)"),
             **({"symtab_note": symtab_note} if symtab_note else {}),
             "post_ok": post_ok,
+            # `post_ok` follows the INSTALLER, which continues after a failing registered post,
+            # so a chain whose steps refused still read `post_ok: true` with no reason and the
+            # returned pct looked like a raw-body regression (lane226 #681). Name the step.
+            **({"post_failures": out["post_failures"],
+                "post_failures_means": out.get("post_failures_means")}
+               if out.get("post_failures") else {}),
+            "post_log_tail": ((out.get("post_log") or "").strip()[-300:]
+                              or ("; ".join(out.get("post_failures") or []))),
+            **({"post_steps": out["post_steps"]} if out.get("post_steps") else {}),
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,
             # A PASSING verification returned only `section_diff: []`, so the audit could not
