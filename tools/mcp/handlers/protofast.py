@@ -1786,6 +1786,25 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         pass
     result["pct_means"] = ("before_pct/after_pct are POSITIONAL; before_seq_exact/"
                            "after_seq_exact are the aligned measures")
+    # A chain that LOWERS the aligned score is not a repair: the canonical `all` chain kept a
+    # score-lowering `insdel_word` step on main:fn_801E7858 (57.87 -> 56.72 folded) and nothing
+    # said so, so a lane that trusted the tool stored the worse object (lane246 #739). Name the
+    # regression and the steps that ran, so the caller can drop them.
+    try:
+        _b = result.get("before_folded_exact")
+        _a = result.get("after_folded_exact")
+        if _b is not None and _a is not None and _a < _b - 0.05:
+            result["score_regressed"] = True
+            result["score_regression"] = {
+                "before_folded_exact": _b, "after_folded_exact": _a,
+                "delta": round(_a - _b, 2),
+                "steps_that_changed": result.get("changed_fixers") or [],
+                "advice": ("this chain made the body WORSE: re-run with the changed steps "
+                           "removed (they are named above), or keep the pre-chain object")}
+        elif _b is not None and _a is not None:
+            result["score_regressed"] = False
+    except Exception:  # noqa: BLE001 - advisory
+        pass
     # `post_ok` only says the chain executed: every step applied or was skipped as not
     # applicable. It is NOT the install verdict - a lane read `post_ok: true` with
     # `after_ok: false` as a contradiction. Say what each field means.
