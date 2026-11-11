@@ -700,9 +700,16 @@ def main(argv: list[str]) -> int:
                                 str(tmp), str(retail_path), "--any-zero"],
                                capture_output=True, text=True)
             if r.returncode != 0:
-                print(f"w_savereg_fold: refused, zero_copy failed: "
-                      f"{(r.stderr or r.stdout).strip().splitlines()[-1]}", file=sys.stderr)
-                return 1
+                # A chain step that finds nothing to do is a no-op inside a chain, exactly as
+                # in the --unfold path below: the byte/reloc check at the end is the verdict.
+                # Without this the whole splice was refused whenever the body happened to need
+                # no li<->mr conversion, leaving a matched unit unreproducible (m8:fn_11_3B74C,
+                # .text 996 B vs retail 972 B).
+                _low = ((r.stderr or "") + (r.stdout or "")).lower()
+                if "no li-zero" not in _low:
+                    print(f"w_savereg_fold: refused, zero_copy failed: "
+                          f"{(r.stderr or r.stdout).strip().splitlines()[-1]}", file=sys.stderr)
+                    return 1
             # The scheduler may also have emitted an order-independent pair in the other
             # order (the loop tail's `i++` / `p += 0x20` pair is the measured case). Adopt
             # retail's order inside any window whose register-masked multiset already IS

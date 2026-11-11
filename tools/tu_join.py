@@ -407,6 +407,12 @@ def relations(index: dict) -> tuple[list[tuple], dict, dict]:
     return edges, owner, users
 
 
+#: Components that the pool relation chained past MAX_TU_UNITS / MAX_TU_BYTES, with the
+#: reason, so a census can report "this many units are not in a TU" instead of printing a
+#: cluster that cannot exist.
+OVERSIZED: list[dict] = []
+
+
 def segments(members: list[tuple[str, str]], index: dict, max_gap: int = 16):
     """Split one component into runs whose `.text` ranges actually touch.
 
@@ -429,6 +435,29 @@ def segments(members: list[tuple[str, str]], index: dict, max_gap: int = 16):
             runs.append({"start": start, "end": end, "members": [m],
                          "prev_end": end})
     return runs, loose, gaps
+
+
+#: A translation unit is a BOUNDED thing, and this is the bound that keeps the pool
+#: relation honest. `segments()` splits a component only on address GAPS, but in a linked
+#: image every function is adjacent to the next - contiguity is not evidence of a shared
+#: TU, co-reference is. So one shared literal pool chained across unrelated functions
+#: produced `main:ARAlloc`: 4,804 members, 1,952 open, 2,037,308 B of .text, one 6,829-entry
+#: pool. Every lane and the factory then read "1,952 open units are one join" (defect #846).
+#: The largest genuine TU in this tree is 26,456 B (the four-unit tu_d10 cluster), so a cap
+#: five times that, and 64 members, cannot split a real TU - it only refuses to invent one.
+MAX_TU_UNITS = 64
+MAX_TU_BYTES = 0x20000
+
+
+def oversized(run: dict) -> bool:
+    """Is this run too big to be one translation unit?
+
+    Kept as a predicate so the bound is testable without rebuilding the database: the
+    failure it prevents (a 4,804-member `main:ARAlloc`) took a lane to notice, and a
+    regression check that has to write the live table would never be run.
+    """
+    return (len(run.get("members") or []) > MAX_TU_UNITS
+            or (run["end"] - run["start"]) > MAX_TU_BYTES)
 
 
 def rebuild_clusters(index: dict) -> dict[str, dict]:
@@ -455,6 +484,14 @@ def rebuild_clusters(index: dict) -> dict[str, dict]:
     for root, members in groups.items():
         runs, loose, gaps = segments(members, index)
         for run in runs:
+            if oversized(run):
+                # Not one TU. Leave the members unclustered rather than publish a cluster
+                # that says a third of the image is a single join.
+                OVERSIZED.append({"module": run["members"][0][0],
+                                  "units": len(run["members"]),
+                                  "text_start": run["start"], "text_end": run["end"],
+                                  "bytes": run["end"] - run["start"]})
+                continue
             keys = set(run["members"])
             # Support for the grouping: literals (or tables) at least two members
             # load. One shared anonymous literal is already proof of one TU.

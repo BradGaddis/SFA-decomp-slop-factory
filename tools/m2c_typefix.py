@@ -394,6 +394,15 @@ def rule_ptr_int_mismatch(text: str, line: int, msg: str) -> str | None:
     if not (0 <= ln < len(lines)):
         return None
     src = lines[ln]
+    # `<ptr> = <word>` / `call(<word>)` where the target type is the pointer named in the
+    # diagnostic: cast the operand to it. The bits do not change, only the type does.
+    m = re.search(r"conversion from '[^']*' to '([^']*\*)'", msg)
+    if m:
+        ty = m.group(1).strip()
+        mm = re.match(r"^(\s*)([A-Za-z_][\w\[\].>* ]*?)\s*=\s*(.+);\s*$", src)
+        if mm and not mm.group(2).startswith("M2C_FIELD"):
+            lines[ln] = f"{mm.group(1)}{mm.group(2)} = ({ty}) ({mm.group(3)});"
+            return "\n".join(lines)
     out = src
     for m in PTR_DECL.finditer(text):
         n = m.group(1)

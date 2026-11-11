@@ -2121,6 +2121,35 @@ def d67() -> str:
     return "rows this sweep did not re-emit are retired; the current finding survives"
 
 
+@check("d68-a-tu-cluster-has-a-size-bound")
+def d68() -> str:
+    """A cluster bigger than a translation unit is not a translation unit.
+
+    `segments()` splits a pool-relation component only on address gaps, and in a linked image
+    every function is adjacent to the next - so contiguity is not evidence of a shared TU.
+    One chained literal pool produced `main:ARAlloc`: 4,804 members, 1,952 open, 2,037,308 B,
+    which told every lane and the factory that a third of the image was one join (defect
+    #846). The bound must refuse the monster and keep the largest genuine TU (tu_d10, 4
+    members / 26,456 B).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import tu_join as T  # noqa: PLC0415
+
+    monster = {"members": [(("main"), f"fn_{i}") for i in range(4804)],
+               "start": 0x80003100, "end": 0x80003100 + 2_037_308}
+    assert T.oversized(monster), "a 2 MB, 4,804-member component was accepted as one TU"
+    genuine = {"members": [("main", f"fn_{i}") for i in range(4)],
+               "start": 0x800B4BE8, "end": 0x800B4BE8 + 26456}
+    assert not T.oversized(genuine), "the largest genuine TU (tu_d10) was refused"
+    # the bound is size AND count: a short run of very many tiny units is still not one TU
+    tiny = {"members": [("main", f"fn_{i}") for i in range(T.MAX_TU_UNITS + 1)],
+            "start": 0x80004000, "end": 0x80004000 + 64}
+    assert T.oversized(tiny), "a run of 65 adjacent units was accepted as one TU"
+    return (f"bound {T.MAX_TU_UNITS} units / 0x{T.MAX_TU_BYTES:X} B: monster refused, "
+            f"tu_d10 kept")
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
