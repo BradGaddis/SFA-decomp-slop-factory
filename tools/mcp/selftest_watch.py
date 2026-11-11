@@ -48,6 +48,8 @@ def render_shape() -> None:
     joined = "\n".join(text for text, _ in lines)
     if "FACTORY WORK" not in joined or "MONKEY WORK" not in joined:
         raise RuntimeError("the two active-work tables are missing")
+    if any("FACTORY WORK" in text and "MONKEY WORK" in text for text, _ in lines):
+        raise RuntimeError("the active-work tables are sharing one row")
 
 
 def two_selections_are_independent() -> None:
@@ -116,6 +118,24 @@ def arrow_selection_moves_and_clamps() -> None:
         raise RuntimeError("an empty list changed the selection")
     if W._move_selection(active, None, 1) != "b":
         raise RuntimeError("down from the default first row did not select the second")
+    many = [{"unit": chr(ord("a") + i)} for i in range(20)]
+    if W._move_selection(many, "a", 8) != "i":
+        raise RuntimeError("page-down did not move eight rows")
+    if W._move_selection(many, "i", -8) != "a":
+        raise RuntimeError("page-up did not move back eight rows")
+
+
+def page_scroll_moves_the_viewport() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    top = W.render(snap, 160, 40, no_color=True, scroll=0)
+    lower = W.render(snap, 160, 40, no_color=True, scroll=20)
+    if not any("FACTORY WATCH" in text for text, _ in top):
+        raise RuntimeError("the top view lost its header")
+    if any("FACTORY WATCH" in text for text, _ in lower):
+        raise RuntimeError("page scroll did not move the whole viewport")
+    if [t for t, _ in top] == [t for t, _ in lower]:
+        raise RuntimeError("page scroll returned the same lines")
 
 
 def tables_collapse() -> None:
@@ -144,4 +164,5 @@ def checks():
         ("watch: a dead pid is dead", dead_pid_is_dead),
         ("watch: arrow selection moves and clamps", arrow_selection_moves_and_clamps),
         ("watch: tables collapse and re-expand", tables_collapse),
+        ("watch: PgUp/PgDn scroll the whole viewport", page_scroll_moves_the_viewport),
     ]

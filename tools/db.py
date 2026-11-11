@@ -741,6 +741,24 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
             if column not in present:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
     conn.commit()
+    # Hot-path indexes for the live dashboard and factory readers.  Some tables
+    # (body_measure) are created lazily by their writer, so they must be guarded.
+    for table, name, cols in (
+            ("body_measure", "body_measure_ts", "ts"),
+            ("body_measure", "body_measure_unit_ts", "unit, ts"),
+            ("candidate", "candidate_unit_ts", "unit, ts"),
+            ("candidate", "candidate_unit_sha", "unit, sha1"),
+            ("candidate_try", "candidate_try_unit_ts", "unit, ts"),
+            ("finding_unit", "finding_unit_ts", "ts"),
+            ("finding_unit", "finding_unit_unit_ts", "module, unit, ts"),
+            ("integration", "integration_ts", "ts"),
+            ("progress", "progress_ts", "ts"),
+            ("lane_claim", "lane_claim_expires", "expires_at")):
+        have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                            (table,)).fetchone()
+        if have:
+            conn.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table}({cols})")
+    conn.commit()
 
 
 

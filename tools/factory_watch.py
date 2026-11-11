@@ -90,6 +90,13 @@ def _heartbeat(con, table: str) -> dict | None:
     return _one(con, f"SELECT * FROM {table} ORDER BY ts DESC LIMIT 1")
 
 
+def _f(value, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def _ago(ts, now) -> float | None:
     try:
         return round(now - float(ts), 1)
@@ -381,56 +388,56 @@ def _pick(con, active: list[dict], pinned: str | None, kind: str,
     return None
 
 
-def _acceptance(con, now: float, pending_limit: int = 10) -> dict:
-    accepted = _one(con, "SELECT COUNT(*) n FROM monkey_result WHERE accepted=1")["n"]
-    adopted = _one(con, """
-        SELECT COUNT(*) n FROM monkey_result mr WHERE mr.accepted=1 AND EXISTS (
-          SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha
-          AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)""")["n"]
-    pending_rows = _rows(con, """
-        SELECT mr.unit, mr.child_tuple, mr.ts, mr.operator,
-               (SELECT c.wave FROM best_candidate c WHERE c.unit=mr.unit) best_wave,
-               (SELECT c.seq_exact FROM best_candidate c WHERE c.unit=mr.unit) best_seq,
-               (SELECT c.folded_exact FROM best_candidate c WHERE c.unit=mr.unit) best_fold,
-               (SELECT u.status FROM unit u WHERE (u.module||':'||u.name)=mr.unit) status
-        FROM monkey_result mr
-        WHERE mr.accepted=1 AND NOT EXISTS (
-          SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha
-          AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
-          AND NOT EXISTS (SELECT 1 FROM unit u WHERE (u.module||':'||u.name)=mr.unit
-                          AND (u.status='matched' OR u.kind<>'code' OR u.text_size<8))
-        ORDER BY mr.ts DESC LIMIT ?""", (max(1, pending_limit),))
-    for row in pending_rows:
-        row["age_s"] = _ago(row.get("ts"), now)
-    pending = _one(con, """
-        SELECT COUNT(*) n FROM monkey_result mr WHERE mr.accepted=1
-          AND NOT EXISTS (SELECT 1 FROM candidate c WHERE c.unit=mr.unit
-              AND c.sha1=mr.child_sha AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
-          AND NOT EXISTS (SELECT 1 FROM unit u WHERE (u.module||':'||u.name)=mr.unit
-              AND (u.status='matched' OR u.kind<>'code' OR u.text_size<8))""")["n"]
-    superseded = _one(con, "SELECT COUNT(*) n FROM monkey_result "
-                            "WHERE accepted=1 AND superseded=1")["n"]
-    closed = _one(con, """
-        SELECT COUNT(*) n FROM monkey_result mr WHERE mr.accepted=1
-          AND NOT EXISTS (SELECT 1 FROM candidate c WHERE c.unit=mr.unit
-              AND c.sha1=mr.child_sha AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
-          AND EXISTS (SELECT 1 FROM unit u WHERE (u.module||':'||u.name)=mr.unit
-              AND (u.status='matched' OR u.kind<>'code' OR u.text_size<8))""")["n"]
-    adopted_rows = _rows(con, """
-        SELECT mr.unit, mr.child_tuple, mr.ts, mr.operator,
-               (SELECT group_concat(c.wave) FROM candidate c WHERE c.unit=mr.unit
-                AND c.sha1=mr.child_sha AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts) waves
-        FROM monkey_result mr WHERE mr.accepted=1 AND EXISTS (
-          SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha
-          AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
-        ORDER BY mr.ts DESC LIMIT 6""")
-    for row in adopted_rows:
-        row["age_s"] = _ago(row.get("ts"), now)
-    return {"accepted": accepted, "adopted": adopted, "pending": pending,
-            "superseded": superseded, "closed": closed,
-            "rate": round(adopted / accepted, 3) if accepted else None,
-            "pending_rows": pending_rows, "adopted_rows": adopted_rows}
+def _factory_adoption(con, unit: str, child_sha: str, since: float):
+    """A non-monkey factory candidate row for the same body, written after the result."""
+    return _one(con, "SELECT wave, ts FROM candidate WHERE unit=? AND sha1=? "
+                     "AND wave NOT LIKE 'monkey%' AND ts>=? ORDER BY ts LIMIT 1",
+                (unit, child_sha, since))
 
+
+def _acceptance(con, now: float, pending_limit: int = 10) -> dict:
+    rows = _rows(con, "SELECT unit, child_sha, child_tuple, ts, operator, superseded "
+                       "FROM monkey_result WHERE accepted=1 ORDER BY ts DESC")
+    adopted = []
+    pending = []
+    superseded = closed = 0
+    units: dict[str, dict] = {}
+    for row in rows:
+        unit = row.get("unit")
+        child_sha = row.get("child_sha") or ""
+        factory = _factory_adoption(con, unit, child_sha, _f(row.get("ts")))
+        if factory:
+            adopted.append({"unit": unit, "child_tuple": row.get("child_tuple"),
+                            "ts": row.get("ts"), "operator": row.get("operator"),
+                            "waves": (factory or {}).get("wave"),
+                            "age_s": _ago(row.get("ts"), now)})
+            continue
+        state = units.get(unit)
+        if state is None:
+            state = _one(con, "SELECT status, kind, text_size FROM unit "
+                              "WHERE module||':'||name=?", (unit,)) or {}
+            units[unit] = state
+        if (not state or state.get("status") == "matched" or
+                state.get("kind") != "code" or int(state.get("text_size") or 0) < 8):
+            closed += 1
+            continue
+        best = _one(con, "SELECT sha1, ts, wave FROM best_candidate WHERE unit=?", (unit,))
+        if (best and (best.get("sha1") or "") != child_sha
+                and _f(best.get("ts")) > _f(row.get("ts"))
+                and not str(best.get("wave") or "").startswith("monkey")):
+            superseded += 1
+            continue
+        pending.append({"unit": unit, "child_tuple": row.get("child_tuple"),
+                        "ts": row.get("ts"), "operator": row.get("operator"),
+                        "age_s": _ago(row.get("ts"), now),
+                        "best_seq": (best or {}).get("seq_exact") if best else None,
+                        "best_fold": (best or {}).get("folded_exact") if best else None})
+    accepted = len(rows)
+    return {"accepted": accepted, "adopted": len(adopted), "pending": len(pending),
+            "superseded": superseded, "closed": closed,
+            "rate": round(len(adopted) / accepted, 3) if accepted else None,
+            "pending_rows": pending[:max(1, pending_limit)],
+            "adopted_rows": adopted[:6]}
 
 def _events(con, now: float, limit: int = 40) -> list[dict]:
     since = now - EVENT_WINDOW
@@ -636,7 +643,8 @@ def _hstack(left: list, right: list, left_w: int) -> list:
     for i in range(height):
         ltext, lstyle = left[i] if i < len(left) else ("", "normal")
         rtext, rstyle = right[i] if i < len(right) else ("", "normal")
-        out.append((f"{ltext[:left_w]:<{left_w}}  {rtext}", lstyle))
+        style = lstyle if lstyle == rstyle else "normal"
+        out.append((f"{ltext[:left_w]:<{left_w}}  {rtext}", style))
     return out
 
 
@@ -645,7 +653,7 @@ def _selected(title: str, detail: dict | None, width: int, now: float,
     if not detail:
         return _panel(title, [("  (idle / no selected unit)", "dim")], width)
     inner = []
-    inner.append((detail["unit"], "sel"))
+    inner.append(("▶ " + detail["unit"], "normal"))
     inner.append((f"{detail.get('stage') or '-'}  "
                   f"{detail.get('operator') or detail.get('strategy') or ''}  "
                   f"age {detail.get('age_s') if detail.get('age_s') is not None else '?'}s",
@@ -688,8 +696,8 @@ def _score_rows(score: dict) -> tuple[list[list[str]], list[str]]:
     return rows, styles
 
 
-def render(snap: dict, width: int = 180, height: int = 50,
-           focus: str = "factory", show_diff: bool = True,
+def render_all(snap: dict, width: int = 180, height: int = 50,
+               focus: str = "factory", show_diff: bool = True,
            show_events: bool = True, show_accept: bool = True,
            show_score: bool = True, no_color: bool = True,
            show: dict | None = None) -> list:
@@ -756,7 +764,7 @@ def render(snap: dict, width: int = 180, height: int = 50,
                 unit = row.get("unit") or "?"
                 age = _ago(row.get("ts"), now)
                 rows.append([
-                    "*" if unit == selunit else "",
+                    "▶" if unit == selunit else " ",
                     unit,
                     row.get("stage") or "-",
                     f"{age if age is not None else '?'}s",
@@ -769,13 +777,11 @@ def render(snap: dict, width: int = 180, height: int = 50,
             return _table(title, ["", "UNIT", "STAGE", "AGE", "TUPLE"],
                           rows, [1, 32, 10, 7, 28], available, styles,
                           "no active unit")
-        if width >= 130:
-            half = max(40, (inner_w - 2) // 2)
-            out += _hstack(work_table("factory", "FACTORY WORK", half),
-                           work_table("monkey", "MONKEY WORK", half), half)
-        else:
-            out += work_table("factory", "FACTORY WORK", inner_w)
-            out += work_table("monkey", "MONKEY WORK", inner_w)
+        # Keep the two tables stacked: a side-by-side row cannot carry two
+        # different curses attributes, so a selected factory row highlighted the
+        # monkey table too.  Stacked tables have truly independent selection bars.
+        out += work_table("factory", "FACTORY WORK", inner_w)
+        out += work_table("monkey", "MONKEY WORK", inner_w)
     else:
         out += _panel("ACTIVE WORK [collapsed]",
                       [(f"{len((snap.get('active') or {}).get('factory') or [])} factory, "
@@ -832,10 +838,23 @@ def render(snap: dict, width: int = 180, height: int = 50,
             estyles.append("dim")
         out += _table("EVENT FEED", ["TIME", "K", "UNIT", "EVENT"],
                       erows, [9, 2, 38, 100], inner_w, estyles, "no recent event")
-    out.append(("q quit  p pause  Tab focus  ↑/↓ select  d diff  "
+    out.append(("q quit  p pause  Tab focus  ↑/↓ j/k select  PgUp/PgDn scroll  d diff  "
                 "s score  w work  a accept  e events  f factory  m monkey  r refresh  Esc unpin",
                 "dim"))
-    clipped = [(text[:max(1, width - 1)], style) for text, style in out[:max(1, height)]]
+    return out
+
+
+def render(snap: dict, width: int = 180, height: int = 50,
+           focus: str = "factory", show_diff: bool = True,
+           show_events: bool = True, show_accept: bool = True,
+           show_score: bool = True, no_color: bool = True,
+           show: dict | None = None, scroll: int = 0) -> list:
+    all_lines = render_all(snap, width, height, focus, show_diff, show_events,
+                           show_accept, show_score, no_color, show)
+    total = len(all_lines)
+    scroll = max(0, min(int(scroll or 0), max(0, total - max(1, height))))
+    clipped = [(text[:max(1, width - 1)], style)
+               for text, style in all_lines[scroll:scroll + max(1, height)]]
     while len(clipped) < height:
         clipped.append(("", "normal"))
     return clipped
@@ -865,6 +884,7 @@ def _curses_main(stdscr, args) -> int:
              "events": True, "factory": True, "monkey": True}
     snap = None
     last = 0.0
+    scroll = 0
     while True:
         now = time.time()
         if not paused and (snap is None or now - last >= args.interval):
@@ -885,11 +905,14 @@ def _curses_main(stdscr, args) -> int:
                         "db": {"path": str(DB), "bytes": 0, "wal_bytes": 0}}
             last = now
         height, width = stdscr.getmaxyx()
+        all_lines = render_all(
+            snap, max(40, width), max(12, height), focus, show_diff,
+            shown["events"], shown["accept"], shown["score"], args.no_color,
+            show=shown)
+        total = len(all_lines)
+        scroll = max(0, min(scroll, max(0, total - height)))
         stdscr.erase()
-        for row, (text, style) in enumerate(render(
-                snap, max(40, width), max(12, height), focus, show_diff,
-                shown["events"], shown["accept"], shown["score"], args.no_color,
-                show=shown)):
+        for row, (text, style) in enumerate(all_lines[scroll:scroll + height]):
             if row >= height:
                 break
             try:
@@ -955,6 +978,10 @@ def _curses_main(stdscr, args) -> int:
         elif key == 27:  # Esc
             pins[focus] = None
             last = 0.0
+        elif key in (curses.KEY_PPAGE, curses.KEY_NPAGE):
+            page = max(1, height - 3)
+            scroll = max(0, min(scroll + (-page if key == curses.KEY_PPAGE else page),
+                                max(0, total - height)))
         elif key in (curses.KEY_UP, curses.KEY_DOWN):
             active = (snap.get("active") or {}).get(focus) or []
             if active:
