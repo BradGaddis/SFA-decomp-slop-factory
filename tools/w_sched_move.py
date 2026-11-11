@@ -278,6 +278,15 @@ def main(argv: list[str]) -> int:
                       f"{_key(rw[masked_first], masked_first):08X} with registers folded; raw "
                       f"{cw[masked_first]:08X} vs {rw[masked_first]:08X}), so the residual is "
                       f"not a move of one word around a colouring difference.")
+        elif (not masked and masked_first is not None
+              and _wmask(cw[masked_first], masked_first)
+              == _wmask(rw[masked_first], masked_first)):
+            # Inside the canonical chain there is no way to pass --masked, so telling the
+            # caller to "re-run with --masked" meant the fold never happened (lane223 #671).
+            # Retry this same call with the flag; the masked path has its own gate.
+            print(f"w_sched_move: word {masked_first} differs only in register fields; "
+                  f"retrying with --masked", file=sys.stderr)
+            return main([*argv, "--masked"])
         else:
             detail = ("" if masked_first is None else
                       f" The raw streams differ at word {masked_first} "
