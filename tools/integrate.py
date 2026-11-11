@@ -51,7 +51,11 @@ create table if not exists integration (
 
 
 def _conn() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB)
+    # With five lanes plus the factory the submit's lane guard hit "database is locked" and the
+    # whole install was dropped after its rows had already been verified and proven (lane282).
+    # Wait for the writer instead of failing; the default timeout is 5 s.
+    conn = sqlite3.connect(DB, timeout=120)
+    conn.execute("PRAGMA busy_timeout=120000")
     conn.execute(SCHEMA)
     return conn
 
