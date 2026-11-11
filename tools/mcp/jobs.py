@@ -379,6 +379,30 @@ def cancel(job_id: str) -> dict:
     return meta
 
 
+def _compact_result(result) -> dict:
+    """A one-line shape of a job's answer, for LISTING jobs.
+
+    `job_status` deliberately returns the handler's whole answer (a whitelist once hid a lane's
+    entire output), but a default limit of 5 LIST calls then returned ~5000 lines because every
+    row inlined a body_sweep/unit_sections payload (defect #674). The list keeps each scalar and
+    replaces a container with its size; `job_status(job=...)` still gives the full answer.
+    """
+    if not isinstance(result, dict):
+        return {"value": result} if result is not None else {}
+    out: dict = {}
+    for k, v in result.items():
+        if isinstance(v, (list, tuple)):
+            out[k] = f"[{len(v)} item(s)]"
+        elif isinstance(v, dict):
+            out[k] = f"{{{len(v)} key(s)}}"
+        elif isinstance(v, str) and len(v) > 200:
+            out[k] = v[:200] + " ..."
+        else:
+            out[k] = v
+    out["full_result"] = "job_status(job=<id>) returns the complete answer"
+    return out
+
+
 def list_jobs(limit: int = 20) -> dict:
     JOBS.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -388,9 +412,14 @@ def list_jobs(limit: int = 20) -> dict:
         meta = _read(directory / "meta.json")
         if not meta:
             continue
-        rows.append(status(directory.name))
+        row = status(directory.name)
+        if isinstance(row.get("result"), dict):
+            row["result"] = _compact_result(row["result"])
+        rows.append(row)
     rows.sort(key=lambda r: r.get("started") or 0, reverse=True)
-    return {"count": len(rows), "jobs": rows[:limit], "truncated": len(rows) > limit}
+    return {"count": len(rows), "jobs": rows[:limit], "truncated": len(rows) > limit,
+            "result_means": ("each `result` here is COMPACT (scalars kept, containers sized); "
+                             "call job_status(job=<id>) for the full answer")}
 
 
 def reap() -> list[str]:

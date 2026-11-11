@@ -669,6 +669,31 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     return out
 
 
+def asm_side(unit: str, src: str, compiler: str | None = None, flags=None,
+             post: str = "", context: int = 0, max: int = 200) -> dict:
+    """The retail | candidate word-exact listing, side by side (tools/asm_side.py).
+
+    Lanes used the CLI for this because the tool was not exposed over MCP, paying a shell round
+    trip and manual flag quoting for every residual view (lane224 #675). This is the same
+    listing, with relocated operands annotated as `@reloc(<symbol>)`.
+    """
+    import subprocess  # noqa: PLC0415
+    cmd = [sys.executable, str(paths.ROOT / "tools" / "asm_side.py"), unit, src,
+           "--context", str(int(context)), "--max", str(int(max))]
+    if compiler:
+        cmd += ["--compiler", compiler]
+    fl = _flag_tokens(flags)
+    if fl:
+        cmd += ["--flags", " ".join(fl)]
+    if post:
+        cmd += ["--post", post]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    text = (proc.stdout or "") + (proc.stderr or "")
+    return {"unit": unit, "returncode": proc.returncode, "listing": text,
+            "listing_means": ("`!` marks a differing slot; the column order is retail | "
+                              "candidate; `@reloc(<symbol>)` is a relocated operand")}
+
+
 def word_repair_propose(unit: str, src: str, compiler: str | None = None,
                         flags=None, post: str = "", limit: int = 60,
                         lane: str | None = None, diagnose: int = 0) -> dict:

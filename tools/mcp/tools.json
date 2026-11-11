@@ -2948,6 +2948,47 @@
    }
   },
   {
+   "name": "asm_side",
+   "impl": "handlers.protofast:asm_side",
+   "side_effect": "compute",
+   "timeout_s": 240,
+   "description": "The retail | candidate word-exact listing side by side, the fastest residual view. `!` marks a differing slot; relocated operands print as `@reloc(<symbol>)` so a relocated displacement is not mistaken for a literal 0. `post` applies a named canonical chain (including \"all\") before disassembling. `context` also shows N matching slots around each difference.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     },
+     "compiler": {
+      "type": "string"
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "post": {
+      "type": "string"
+     },
+     "context": {
+      "type": "integer"
+     },
+     "max": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unit",
+     "src"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "body_report",
    "impl": "handlers.protofast:body_report",
    "side_effect": "compute",

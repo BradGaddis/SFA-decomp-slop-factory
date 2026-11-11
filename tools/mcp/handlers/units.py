@@ -501,6 +501,14 @@ def _apply_row_classes(result: dict, obj: Path, retail: Path, P) -> None:
         if order_only and row["class"] in ("semantic", "displacement"):
             row["merged_class"] = row["class"]
             row["class"] = "order"
+    # (offset_space, offset) is NOT unique: the same number can name an instruction in both
+    # coordinate spaces, and a substituted row and a one-sided row can share it (lane226 #665).
+    # Give every row a stable unique key so a consumer keying by it cannot lose one.
+    for n, row in enumerate(result.get("first_differences") or []):
+        row.setdefault("row_key", f"{row.get('offset_space') or 'retail'}:"
+                                 f"{row.get('offset')}#{n}")
+    if result.get("first_differences"):
+        result["row_key_means"] = "row_key is UNIQUE per row (space:offset#index)"
 
 
 def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
