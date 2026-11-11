@@ -1968,5 +1968,7 @@
  "m8:fn_11_1A580": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_1A580.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_1A580.o build/GF7E01/m8/obj/fn_11_1A580.o",
  "fn_11_1A580": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_1A580.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_1A580.o build/GF7E01/m8/obj/fn_11_1A580.o",
  "m8:fn_11_418AC": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_418AC.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_418AC.o build/GF7E01/m8/obj/fn_11_418AC.o",
- "fn_11_418AC": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_418AC.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_418AC.o build/GF7E01/m8/obj/fn_11_418AC.o"
+ "fn_11_418AC": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_418AC.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/m8/src/fn_11_418AC.o build/GF7E01/m8/obj/fn_11_418AC.o",
+ "main:auto_fn_80067828_text": "$python tools/post_step.py --object build/GF7E01/src/auto_fn_80067828_text.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80067828_text.o build/GF7E01/obj/auto_fn_80067828_text.o",
+ "auto_fn_80067828_text": "$python tools/post_step.py --object build/GF7E01/src/auto_fn_80067828_text.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/auto_fn_80067828_text.o build/GF7E01/obj/auto_fn_80067828_text.o"
 }
