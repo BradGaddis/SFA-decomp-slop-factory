@@ -78,6 +78,15 @@ def main(argv: list[str]) -> int:
                     help="keep the manifest's src path as-is instead of resolving")
     a = ap.parse_args(argv)
     rows = json.loads(Path(a.manifest).read_text())
+    # A manifest may be a bare list OR `{"rows": [...]}` - manifest_lint accepts both, so a
+    # correct dict-shaped manifest crashed the gate with "string indices must be integers"
+    # (lane251 #756).
+    if isinstance(rows, dict):
+        rows = rows.get("rows") or rows.get("clean_rows") or []
+    if not isinstance(rows, list):
+        print(f"manifest_gate: {a.manifest}: expected a list of rows or {{'rows': [...]}}",
+              file=sys.stderr)
+        return 2
     conn = sqlite3.connect(DB)
     kept, dropped = [], []
     for r in rows:
