@@ -9862,6 +9862,19 @@
   "-func_align",
   "8"
  ],
+ "fn_20_9340": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_20_A44": [
   "-O4,p",
   "-sdata",
@@ -9932,6 +9945,19 @@
   "off",
   "-func_align",
   "8"
+ ],
+ "fn_21_9360": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_21_A44": [
   "-O4,p",
@@ -23460,6 +23486,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8008A27C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_8008ADC0_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -24019,6 +24050,11 @@
   "-O2,p"
  ],
  "main:auto_fn_800E1184_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800E1714_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -29297,6 +29333,19 @@
   "-sdata",
   "0"
  ],
+ "mbg1:fn_20_9340": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "mbg1:fn_20_94C0": [
   "-O4,p",
   "-sdata",
@@ -29989,6 +30038,19 @@
   "-sdata",
   "0"
  ],
+ "mbg2:fn_21_9360": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "mbg2:fn_21_94E0": [
   "-O4,p",
   "-sdata",
@@ -30662,67 +30724,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "mbg2:fn_21_9360": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_21_9360": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-Cpp_exceptions",
-  "off"
- ],
- "mbg1:fn_20_9340": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_20_9340": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-Cpp_exceptions",
-  "off"
- ],
- "main:auto_fn_800E1714_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_8008A27C_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
