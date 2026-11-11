@@ -15,6 +15,16 @@ from __future__ import annotations
 import shlex
 
 
+def _looks_like_character_list(tokens: list[str]) -> bool:
+    """True for the `['-','O','4',',','p']` artefact written as one spaced string.
+
+    A real flag list has multi-character tokens (`-O4,p`, `-Cpp_exceptions`); this shape
+    is almost entirely single characters.  Joining it back cannot recover the boundaries,
+    so refuse it here instead of handing mwcc a usage error that looks like a bad body.
+    """
+    return len(tokens) >= 8 and sum(1 for t in tokens if len(t) == 1) >= len(tokens) * 0.8
+
+
 def normalize(flags) -> list[str]:
     """Return a clean argv list from a list, a shell string, or a character list."""
     if flags is None:
@@ -32,7 +42,12 @@ def normalize(flags) -> list[str]:
                 decoded = None
             if isinstance(decoded, list):
                 return normalize(decoded)
-        return shlex.split(text)
+        tokens = shlex.split(text)
+        if _looks_like_character_list(tokens):
+            raise ValueError(
+                "flags is a character list, not tokens (e.g. '- O 4 , p'); the writer "
+                "iterated the string instead of keeping it whole")
+        return tokens
     items = [str(f) for f in flags]
     if not items:
         return []
@@ -59,6 +74,12 @@ def self_test() -> int:
         got = normalize(given)
         if got != want:
             failures.append(f"normalize({given!r}) = {got!r}, want {want!r}")
+    try:
+        normalize("- O 4 , p - s d a t a 0 - s d a t a 2 0")
+    except ValueError:
+        pass
+    else:
+        failures.append("a character-list flags string was accepted instead of refused")
     print({"self_test": "fail" if failures else "ok", "failures": failures})
     return 1 if failures else 0
 

@@ -386,6 +386,7 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
     where = ["u.status <> 'matched'",
              "u.kind='code'", "u.text_size>=8",
              "c.path IS NOT NULL", "c.path <> ''",
+             "COALESCE(c.built,0)=1",
              "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0"]
     args: list = []
     if module:
@@ -409,6 +410,15 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
             con.execute(
                 "UPDATE monkey_queue SET state='done' WHERE state<>'done' AND unit IN (%s)"
                 % ",".join("?" * len(full)), full)
+    # A parent body that never compiled cannot be mutated into one by the permuter.  The
+    # factory's new matrix path owns those units; the monkey should not spend a turn
+    # rejecting them.
+    try:
+        con.execute(
+            "UPDATE monkey_queue SET state='done' WHERE state='open' AND unit IN ("
+            "  SELECT unit FROM best_candidate WHERE COALESCE(built,0)=0)")
+    except sqlite3.Error:
+        pass
     for row in rows:
         unit = row["unit"]
         if unit in blocked:
@@ -570,6 +580,7 @@ def _operator_candidates(con, module: str) -> list[str]:
             "       COALESCE(MAX(e.best_pass),0) bp, "
             "       COALESCE(SUM(e.tries),0) tries "
             "FROM permute_strategy s LEFT JOIN permute_effect e ON e.strategy=s.name "
+            "WHERE COALESCE(s.scope,'') <> '__retired__' "
             "GROUP BY s.name, s.kind", (module,))]
     except sqlite3.Error:
         rows = []
@@ -588,6 +599,20 @@ def _monkey_operator(con, name: str, scope: str) -> dict | None:
     row = con.execute("SELECT * FROM monkey_operator_effect WHERE operator=? AND scope=?",
                       (name, scope)).fetchone()
     return dict(row) if row else None
+
+
+def _pair_rate(con, first: str, second: str, module: str) -> float | None:
+    """Measured adoption rate for a strategy PAIR, or None with too little data."""
+    try:
+        row = con.execute(
+            "SELECT SUM(tries), SUM(adopted) FROM monkey_operator_effect "
+            "WHERE operator IN (?,?) AND scope=?",
+            (f"{first},{second}", f"{second},{first}", module)).fetchone()
+    except sqlite3.Error:
+        return None
+    if not row or not row[0] or int(row[0]) < 200:
+        return None
+    return float(row[1] or 0) / float(row[0])
 
 
 def choose_strategies(con, unit: str, module: str, rng: random.Random,
@@ -612,7 +637,19 @@ def choose_strategies(con, unit: str, module: str, rng: random.Random,
     primary = names[0] if names else ""
     picked = [primary] if primary else []
     if seeds:
-        picked.append(rng.choice(seeds))
+        # Prefer the pair the monkey's own ledger says pays.  Measured: 9,276 tries of
+        # primary+array_grow4 adopted 277, primary+decl_order 45, primary+spellings 9.
+        # Without this the seed was random and two thirds of the budget went to pairs
+        # with a ~0.1% adoption rate.
+        scored = [(rate, seed) for seed in seeds
+                  if (rate := _pair_rate(con, primary, seed, module)) is not None]
+        if scored:
+            best_rate = max(rate for rate, _ in scored)
+            floor = max(best_rate * 0.25, 0.001)
+            keep = [seed for rate, seed in scored if rate >= floor]
+            picked.append(rng.choice(keep or [max(scored)[1]]))
+        else:
+            picked.append(rng.choice(seeds))
     if len(names) > 2 and rng.random() < 0.25:
         picked.append(rng.choice(names[:min(20, len(names))]))
     out = []

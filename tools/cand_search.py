@@ -339,6 +339,20 @@ def _better(new: dict, old: dict | None) -> bool:
 POST_MAX_RESIDUAL_BLOCKS = int(os.environ.get("SFA_POST_MAX_BLOCKS") or 12)
 
 
+def _structurally_near(best) -> bool:
+    """Is this body close enough that a recipe or a spelling can plausibly close it?
+
+    Measured over 7 days: flags bought 22 installables in 167k trials and spell1 bought 2
+    in 211k, while the same budget spent on a far body's lift/shape rarely changes size.
+    A far body still gets the matrix, acquire and shape; it no longer gets the full
+    recipe/flag ladder or the spelling search.
+    """
+    if not best:
+        return False
+    return bool(best.get("size_equal") or best.get("multiset_equal")
+                or (best.get("folded_exact") or 0) >= 80.0)
+
+
 def post_allowed(best) -> bool:
     """True when a post trial is worth spending on this body.
 
@@ -407,6 +421,25 @@ def _write(wave: str, module: str, name: str, text: str, suffix: str) -> Path:
     return p
 
 
+def _char_list_flags(flags) -> bool:
+    if not isinstance(flags, str):
+        return False
+    tokens = flags.split()
+    return len(tokens) >= 8 and sum(1 for t in tokens if len(t) == 1) >= len(tokens) * 0.8
+
+
+def _registered_flags(unit: str) -> list[str] | None:
+    """The unit's configured flags, used when a stored row's flags are corrupt."""
+    try:
+        import json  # noqa: PLC0415
+        module, _, name = unit.partition(":")
+        data = json.loads((ROOT / "config" / "GF7E01" / "unit_flags.json").read_text())
+        raw = data.get(f"{module}:{name}") or data.get(name)
+        return _flags(raw) if raw else None
+    except Exception:  # noqa: BLE001 - no registry is not a failure
+        return None
+
+
 def _stored_sources(unit: str) -> list[dict]:
     """Every body the tree already holds for this unit, best-positional first.
 
@@ -424,11 +457,17 @@ def _stored_sources(unit: str) -> list[dict]:
             if not text or digest in seen:
                 continue
             seen.add(digest)
+            flags = row.get("flags") or None
+            if _char_list_flags(flags):
+                # 115 stored rows carry this artefact.  Their bodies are fine; the flags
+                # are not.  Use the unit's registered recipe instead of compiling garbage,
+                # which produced 260 "Unexpected additional argument 'p'" failures/week.
+                flags = _registered_flags(unit)
             out.append({"text": text,
                         "suffix": row.get("suffix") or ".c",
                         "kind": "stored",
                         "compiler": row.get("compiler") or None,
-                        "flags": row.get("flags") or None,
+                        "flags": flags,
                         "score": row.get("pct") or 0.0})
             if len(out) >= 6:
                 break
@@ -1068,14 +1107,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     acquired = acquire(unit, wave)
     if not acquired:
         _activity("no-body", "acquire", {}, False)
-        return {"unit": unit, "module": module, "name": name, "unit_status": unit_status,
-                "built": False, "best": None, "ledger": ledger,
-                "cost_s": round(time.time() - started, 2), "compiles": 0,
-                "error": "no body could be acquired or lifted",
-                "source_kind": "", "residual": {}, "blocker": "lift",
-                "next_lever": "write/lift a body", "tu_cluster": cluster,
-                "tu_ready": tu_ready or tu_readiness(cluster, wave),
-                "needs_new_fixer": False}
+        # Do NOT return yet.  A unit whose only stored bodies fail to compile is the
+        # largest frontier bucket (wall_atlas: no-compiling-body).  The matrix below can
+        # ask m2c a different question; returning here skipped the only lever that can
+        # produce a compiling body.
 
     tried: set[str] = set()
     for cand in acquired[:6]:
@@ -1111,8 +1146,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #    `lift_matrix` exposes to an agent - so the ladder and the tool cannot drift.
     #    Bounded to the most likely five modes; each is measured through the install
     #    path inside the matrix, and the rows are already the cand row shape.
-    if deep and best and not _is_exact(best) and (best.get("seq_exact") or 0) < 90 \
-            and time.time() < deadline:
+    if deep and time.time() < deadline and (
+            best is None or (not _is_exact(best)
+                             and (best.get("seq_exact") or 0) < 90)):
         holder = guard.check()
         if holder:
             return _claimed_result(module, name, unit, holder, unit_status,
@@ -1122,8 +1158,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             matrix = LM.run(unit, modes=["gotos", "passes1", "void", "no-andor",
                                         "no-frame"],
                             wave=wave, repair=True, record=True,
-                            compiler=best.get("compiler"),
-                            flags=_flags(best.get("flags")))
+                            compiler=(best or {}).get("compiler"),
+                            flags=_flags((best or {}).get("flags")))
         except Exception as exc:  # noqa: BLE001 - a failed matrix is data
             ledger.append({"stage": "lift", "strategy": "error", "built": False,
                            "objective": [], "improved": False, "installable": False,
@@ -1145,6 +1181,18 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                   cost=row.get("cost_s"))
             if _is_exact(best):
                 break
+
+    if best is None:
+        # Neither the stored bodies nor any matrix mode produced a compiling body.
+        return {"unit": unit, "module": module, "name": name, "unit_status": unit_status,
+                "built": False, "best": None, "ledger": ledger,
+                "cost_s": round(time.time() - started, 2), "compiles": compiles[0],
+                "error": "no acquired body or m2c matrix mode compiled",
+                "source_kind": "", "residual": {}, "blocker": "lift",
+                "next_lever": "write/lift a body; the matrix modes were exhausted",
+                "tu_cluster": cluster,
+                "tu_ready": tu_ready or tu_readiness(cluster, wave),
+                "needs_new_fixer": False}
 
     # 0.7 C++ generation.  Two different cases need it, and they need different modes:
     #     * a real vtable dispatch (two loads) cannot be expressed in C at all, so the
@@ -1215,7 +1263,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         row = resolved.get("row") or {}
         peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
         ladder = compiler_ladder(best.get("effective_compiler") or best.get("compiler"),
-                                 limit=compiler_budget)
+                                 limit=(compiler_budget if _structurally_near(best)
+                                        else min(1, compiler_budget)))
         # Explicit caller list wins; otherwise the peers' installed compiler leads the ladder.
         recipe_candidates = list(dict.fromkeys((compiled or []) + peers + list(ladder)))
     for comp in recipe_candidates:
@@ -1240,7 +1289,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     the winning compiler before spending anything on shape.
     if deep and best and not _is_exact(best):
         default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")))
-        for flagline in flag_ladder(default_flags, limit=flag_budget):
+        for flagline in flag_ladder(
+                default_flags,
+                limit=(flag_budget if _structurally_near(best)
+                       else min(2, flag_budget))):
             if time.time() >= deadline or _is_exact(best):
                 break
             flags_list = flagline.split()
@@ -1281,7 +1333,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 from handlers.permute import permute_spell, permute_run  # noqa: PLC0415
                 comp = best.get("compiler") or best.get("effective_compiler")
                 fl = _flags(best.get("flags") or best.get("effective_flags"))
-                if round_no == 1:
+                if round_no == 1 and _structurally_near(best):
                     spell = permute_spell(unit, best["src"], budget=spell_budget,
                                           jobs=jobs,
                                           compilers=[comp] if comp else None,

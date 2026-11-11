@@ -668,10 +668,21 @@ def _capture_is_thread_scoped() -> None:
 
 def _latency_ledger(client: Client) -> None:
     """Every call must leave a row, and the ledger must be readable as a tool."""
-    reply = client.call("mcp_latency", {"minutes": 10})
+    # 60 minutes, not 10: the suite can spend more than ten minutes in long checks, and a
+    # server restart mid-run then leaves the short window empty even though the ledger is
+    # healthy.  The question is "does every call leave a row", not "was one recent".
+    reply = client.call("mcp_latency", {"minutes": 60})
     if reply.get("isError"):
         raise RuntimeError(_text(reply)[:300])
     data = reply["structuredContent"]
+    if not data.get("calls"):
+        # One fresh call and one retry, in case the ledger row lands after the summary.
+        for _ in range(2):
+            client.call("db_query", {"sql": "SELECT 1 AS n"})
+            time.sleep(0.3)
+            data = client.call("mcp_latency", {"minutes": 60})["structuredContent"]
+            if data.get("calls"):
+                break
     if not data.get("calls"):
         raise RuntimeError("the latency ledger recorded no calls")
     for key in ("queue_p50_ms", "queue_p95_ms", "workers", "verdict"):

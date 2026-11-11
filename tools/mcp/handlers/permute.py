@@ -1558,12 +1558,14 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                     "       COALESCE(MAX(e.best_pass),0) bp, COALESCE(SUM(e.tries),0) tr "
                     "FROM permute_strategy s LEFT JOIN permute_effect e "
                     "ON e.strategy = s.name "
+                    "WHERE COALESCE(s.scope,'') <> '__retired__' "
                     "GROUP BY s.name "
                     "ORDER BY (mfx - mbr) DESC, (fx - br) DESC, bp DESC, tr DESC, s.name",
                     (module, module))]
             except Exception:  # noqa: BLE001 - ordering is an optimisation
                 names = [r["name"] for r in con.execute(
-                    "SELECT name FROM permute_strategy ORDER BY name")]
+                    "SELECT name FROM permute_strategy "
+                    "WHERE COALESCE(scope,'') <> '__retired__' ORDER BY name")]
         variants = []
         per = max(2, budget // max(1, len(names) or 1))
         # A named strategy that generates NOTHING is invisible otherwise: lane43 asked for
@@ -1681,7 +1683,9 @@ def permute_plan(unit: str, src: str, strategies: list[str] | None = None,
     try:
         _seed(con)
         names = strategies or [r["name"] for r in
-                               con.execute("SELECT name FROM permute_strategy ORDER BY name")]
+                               con.execute("SELECT name FROM permute_strategy "
+                                           "WHERE COALESCE(scope,'') <> '__retired__' "
+                                           "ORDER BY name")]
         variants = []
         # ONE unsupported strategy row used to abort the whole plan:
         # "strategy 'allocator_ctor_inline_base' has unsupported kind 'source'" for EVERY unit

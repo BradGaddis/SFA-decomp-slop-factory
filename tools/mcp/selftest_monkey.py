@@ -560,6 +560,54 @@ def MF_now():
     return MF._now()
 
 
+def queue_skips_unbuilt_parents() -> None:
+    """A parent that never compiled is the factory's repair job, not a monkey turn."""
+    import monkey_factory as MF  # noqa: PLC0415
+    with _temp_db() as con:
+        unit = "main:__monkey_unbuilt__"
+        _synthetic_unit(con, unit, (0, 0, 20.0, 25.0))
+        con.execute("UPDATE candidate SET built=0 WHERE unit=?", (unit,))
+        con.commit()
+        queued = {r["unit"] for r in MF.refresh_queue(con, limit=20)}
+    if unit in queued:
+        raise RuntimeError("an uncompiled parent was queued")
+
+
+def pair_selection_prefers_adopted_seed() -> None:
+    import random  # noqa: PLC0415
+    import monkey_factory as MF  # noqa: PLC0415
+    with _temp_db() as con:
+        con.execute("CREATE TABLE IF NOT EXISTS permute_strategy ("
+                    "name TEXT PRIMARY KEY, kind TEXT, params TEXT, notes TEXT, "
+                    "author TEXT, ts REAL, scope TEXT DEFAULT '', evidence TEXT DEFAULT '')")
+        con.execute("CREATE TABLE IF NOT EXISTS permute_effect ("
+                    "strategy TEXT, scope TEXT, tries INTEGER DEFAULT 0, "
+                    "fixed INTEGER DEFAULT 0, broke INTEGER DEFAULT 0, "
+                    "best_pass REAL DEFAULT 0, last_ts REAL)")
+        for name, kind in (("__p__", "edit"), ("array_grow4", "array_size"),
+                           ("spellings", "spellings")):
+            con.execute("INSERT OR REPLACE INTO permute_strategy(name,kind,params,ts) "
+                        "VALUES (?,?,'{}',1)", (name, kind))
+        con.execute("INSERT INTO monkey_operator_effect(operator, scope, tries, improved, "
+                    "adopted, mean_delta, total_delta, last_ts) VALUES "
+                    "('__p__,array_grow4','main',1000,100,100,0,0,1)")
+        con.execute("INSERT INTO monkey_operator_effect(operator, scope, tries, improved, "
+                    "adopted, mean_delta, total_delta, last_ts) VALUES "
+                    "('__p__,spellings','main',1000,0,0,0,0,1)")
+        con.commit()
+        seen = []
+        for seed in range(30):
+            out = MF.choose_strategies(con, "main:__pair__", "main",
+                                       random.Random(seed), count=1)
+            if out and out[0] != "replay_stored":
+                seen.append(out)
+    if not seen:
+        return
+    for out in seen:
+        if len(out) > 1 and out[1] != "array_grow4":
+            raise RuntimeError(f"the zero-adoption seed was chosen: {out}")
+
+
 def checks():
     return [
         ("monkey: publication/learning contract", contract_passes),
@@ -571,6 +619,9 @@ def checks():
          strategy_selection_skips_recipes),
         ("monkey: lane release reopens the newest body",
          lane_release_reopens_the_newest_body),
+        ("monkey: queue skips uncompiled parents", queue_skips_unbuilt_parents),
+        ("monkey: pair selection follows adoption",
+         pair_selection_prefers_adopted_seed),
         ("monkey: no candidate body idles", no_candidate_idles),
         ("monkey: dry-run compiles nothing", dry_run_compiles_nothing),
         ("monkey: a better child is published and adopted", a_better_child_is_published_and_adopted),
