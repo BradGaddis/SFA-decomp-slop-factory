@@ -7816,6 +7816,7 @@
   "on"
  ],
  "auto_fn_801098C8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -30273,5 +30274,10 @@
   "nopropagation,nocommonsubs",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_801098C8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
