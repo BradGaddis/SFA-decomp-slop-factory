@@ -22809,6 +22809,9 @@
   "-O4,p",
   "-D__GEKKO__"
  ],
+ "main:SIInterruptHandler": [
+  "-O4,p"
+ ],
  "main:SISetXY": [
   "-O4,p"
  ],
@@ -24711,6 +24714,13 @@
   "noloop",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_80109524_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_801098C8_text": [
   "-O4,p",
@@ -31224,15 +31234,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:SIInterruptHandler": [
-  "-O4,p"
- ],
- "main:auto_fn_80109524_text": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
