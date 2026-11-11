@@ -30133,5 +30133,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801F6CC4": [
+  "-O4,p"
+ ],
+ "fn_801F6CC4": [
+  "-O4,p"
  ]
 }
