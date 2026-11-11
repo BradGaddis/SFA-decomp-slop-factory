@@ -2467,6 +2467,10 @@
    "inputSchema": {
     "type": "object",
     "properties": {
+     "post": {
+      "type": "string",
+      "description": "Alias for `fixes` (the chain spelling every other tool uses), e.g. 'all' or 'insdel_word,reg_split'. It used to be silently dropped here, so the full canonical chain ran instead."
+     },
      "unit": {
       "type": "string"
      },

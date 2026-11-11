@@ -1360,13 +1360,20 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                diagnose: int = 0, lane: str | None = None,
                source: str | None = None, compact: bool = False,
                fields: list[str] | None = None, owner: str | None = None,
-               steps: list[str] | str | None = None) -> dict:
+               steps: list[str] | str | None = None,
+               post: str | None = None) -> dict:
     """Apply named fixers in the safe order and report before/after.
 
     `steps` is the spelling the signatures of the sibling planning tools use, and a caller that
     wrote it was silently measured with the default chain (lane101 #224); it is an alias of
     `fixes`.
     """
+    # `post` is what every other tool calls the chain (body_report, unit_score, the manifest
+    # rows), so a caller that passes it here had it silently DROPPED and the full canonical
+    # chain ran instead (lane191 #588). Accept it as an alias of `fixes`.
+    if post and not fixes and not chain and not steps:
+        import re as _re  # noqa: PLC0415
+        fixes = [seg.strip() for seg in _re.split(r"[,+]|&&", post) if seg.strip()]
     if fixes is None and steps is not None:
         fixes = steps
     # Refuses unknown fixers. Reorders a `reg_split` that was requested too early (the order is

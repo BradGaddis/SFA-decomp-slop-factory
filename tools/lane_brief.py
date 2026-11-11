@@ -188,10 +188,22 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
     t0 = _time.time()
     out: dict[str, dict] = {}
     pending: list[str] = []
+    _unit_times: list[float] = []
     for u in units:
-        if _time.time() - t0 > budget_s and u not in out:
+        _elapsed = _time.time() - t0
+        _est = (sum(_unit_times) / len(_unit_times)) if _unit_times else 0.0
+        # Refuse to START a unit that cannot finish inside the budget: checking only the
+        # elapsed time let the last unit run past it (282.8 s against budget_s=240 with two
+        # units left, no reason given - lane191 #589).
+        if _elapsed > budget_s or (_unit_times and _elapsed + _est > budget_s):
             pending.append(u)
             continue
+        _t1 = _time.time()
+        try:
+            out[u] = brief(u, out_dir, bodies, lane)
+        except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
+            out[u] = {"error": f"{type(exc).__name__}: {exc}"}
+        _unit_times.append(_time.time() - _t1)
         try:
             out[u] = brief(u, out_dir, bodies, lane)
         except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
@@ -203,7 +215,14 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
     _keep = ("unit", "status", "best_measured", "start_from", "stale", "stale_reason",
              "retail_compiler_family", "error", "cached")
     briefs = {u: {k: b[k] for k in _keep if k in b} for u, b in out.items()}
-    return {"briefs": briefs, "pending": pending, "seconds": round(_time.time() - t0, 1),
+    _pending_reason = ""
+    if pending:
+        _pending_reason = (f"{len(pending)} unit(s) not briefed: the budget ({budget_s} s) was "
+                           f"reached after {len(out)} unit(s); call again (the finished briefs "
+                           f"are cached)")
+    return {"briefs": briefs, "pending": pending,
+            **({"pending_reason": _pending_reason} if _pending_reason else {}),
+            "seconds": round(_time.time() - t0, 1),
             "briefs_cached": sum(1 for b in out.values() if b.get("cached")),
             "budget_s": budget_s,
             "summary_means": ("one compact row per unit (status, best_measured, start_from). "
