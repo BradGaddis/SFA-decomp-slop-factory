@@ -189,9 +189,7 @@ def main(argv: list[str]) -> int:
             print(f"w_indexed_disp_fix: site {i} not adopted: {why}", file=sys.stderr)
     if not sites:
         print("w_indexed_disp_fix: no indexed/displacement pair to rewrite", file=sys.stderr)
-        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
-        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
-        return 0
+        return 1
 
     new = list(cw)
     for i in sites:

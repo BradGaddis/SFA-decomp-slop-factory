@@ -113,9 +113,7 @@ def main(argv: list[str]) -> int:
 
     if not fixed:
         print("w_mul2_alias: no add-self / slwi pair to normalise", file=sys.stderr)
-        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
-        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
-        return 0
+        return 1
     remaining = [k for k in range(n) if cw[k] != rw[k]]
     if remaining and strict:
         print(f"w_mul2_alias: refused, {len(remaining)} word(s) still differ "

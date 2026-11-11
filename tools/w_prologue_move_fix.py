@@ -147,9 +147,7 @@ def main(argv: list[str]) -> int:
                   f"deleted mr 0x{q * 4:X}")
             return 0
     print("w_prologue_move_fix: no hoisted addi/mr pair reproduces retail", file=sys.stderr)
-    # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
-    # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
-    return 0
+    return 1
 
 
 def _rewrite_with_target(cand: Elf, ct, words: list[int], pos: int, moved_to: int) -> bytes:

@@ -92,9 +92,7 @@ def main(argv: list[str]) -> int:
             cw[i] = (cw[i] & ~(63 << 26)) | (r[0] << 26)
     if not fixed and not opcode_only:
         print("w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite", file=sys.stderr)
-        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
-        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
-        return 0
+        return 1
     if opcode_only:
         print(f"w_cmp_zero_fix: {len(opcode_only)} site(s) adopt the OPCODE only (registers "
               f"differ; the chain colours them): "

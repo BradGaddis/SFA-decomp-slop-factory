@@ -193,9 +193,7 @@ def main(argv: list[str]) -> int:
             cw[i] = rw[i]
     if not fixed and not fixed_rev:
         print("w_mr_addi_fix: no mr/addi-0 pair to rewrite", file=sys.stderr)
-        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
-        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
-        return 0
+        return 1
     remaining = [i for i in range(n) if cw[i] != rw[i]]
     if remaining:
         print(f"w_mr_addi_fix: refused, {len(remaining)} word(s) still differ "
