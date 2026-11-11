@@ -411,8 +411,14 @@ def main(argv: list[str]) -> int:
         return 1
     r2c = _alignment(cm, rm)
     matched_r = set(r2c)
+    # `r2c` maps RETAIL index -> CANDIDATE index, so a candidate slot is matched when it is in
+    # the VALUES. Testing candidate indices against the retail key set looked right whenever a
+    # repeated word made both sets contain 0..n, and left a genuinely surplus candidate
+    # occurrence with no slot at all ("no unmatched occurrence of the surplus candidate word")
+    # - the fixer applied one pair and could never converge (lane186 #567).
+    matched_c = set(r2c.values())
     insert_slots = [j for j, w in enumerate(rm) if w in surplus_r and j not in matched_r]
-    cand_slots = [i for i, w in enumerate(cm) if w in surplus_c and i not in matched_r]
+    cand_slots = [i for i, w in enumerate(cm) if w in surplus_c and i not in matched_c]
     if n_r and not insert_slots:
         print("w_insdel_word_fix: no unmatched occurrence of the missing retail word",
               file=sys.stderr)
