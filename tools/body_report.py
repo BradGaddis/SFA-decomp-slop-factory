@@ -142,6 +142,13 @@ def metrics(obj, retail) -> dict:
         "folded_exact": round(folded_exact * 100, 2),
         "opcode_bag": _fmt(opcode_bag),
         "opcode_bag_retail_only": _fmt(opcode_bag_r),
+        # The two deltas name the DIFFERENCE; a caller that wants the whole inventory (how many
+        # `lwz`, how many `addi`) had to rebuild it (lane243 #733). Both full bags are here.
+        "opcode_counts_candidate": dict(sorted(
+            _bag(cw, lambda mn, op: mn).items())),
+        "opcode_counts_retail": dict(sorted(_bag(rw, lambda mn, op: mn).items())),
+        "opcode_counts_means": ("full per-mnemonic counts; opcode_bag/opcode_bag_retail_only "
+                                "are the DELTAS between them"),
         "operand_bag": _fmt(operand_bag),
         "operand_bag_retail_only": _fmt(operand_bag_r),
         "branch_bag": _fmt(branch_bag),

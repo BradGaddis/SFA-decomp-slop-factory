@@ -405,11 +405,35 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
 
     noted = {_fkey(f) for f in findings if f.get("claim")}
     unnoted = [u for u in held if u not in noted]
+    # Persist the supplied rows BEFORE the gate. Refusing the batch used to DISCARD every finding
+    # in it, so an incremental caller lost the rows it had already written and had to resend them
+    # (lane243 #734). The gate still refuses and still names the units that are missing.
+    saved_before_refusal = 0
+    if held and unnoted and not force:
+        for _f in findings:
+            _claim = (_f.get("claim") or "").strip()
+            if not _claim:
+                continue
+            try:
+                DBH.finding_add(claim=_claim, topic=_f.get("topic") or (wave or lane),
+                                evidence=_f.get("evidence") or "",
+                                confidence=_f.get("confidence") or "medium",
+                                unit=_f.get("unit"), module=_f.get("module"),
+                                klass=_f.get("klass") or "general",
+                                offset=_f.get("offset"), recipe=_f.get("recipe"),
+                                wave=wave or lane, author=lane)
+                saved_before_refusal += 1
+            except Exception:  # noqa: BLE001 - a broken row must not hide the gate
+                pass
     if held and unnoted and not force:
         # One row must not clear the gate for five units: that is how a parked unit gets
         # released with no blocker, which is the state that made four units be re-diagnosed
         # by three or four lanes each.
         return {"ok": False, "held": held, "without_finding": unnoted,
+                "findings_saved": saved_before_refusal,
+                "findings_saved_means": ("the rows you sent WERE recorded (they are not lost); "
+                                        "only the units listed in without_finding still need "
+                                        "one"),
                 "error": ("refusing to finish: these held units have no finding: "
                           + ", ".join(unnoted) + ". Pass findings=[{unit, klass, claim, "
                           "evidence, confidence}] with one row per held unit (klass is the "
