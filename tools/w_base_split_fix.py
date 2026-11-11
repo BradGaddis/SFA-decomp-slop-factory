@@ -184,13 +184,19 @@ def find_sites(cw: list[int], rw: list[int], croot: int, rroot: int,
         cons = []
         for j in range(k + 1, len(rw)):
             wj = rw[j]
-            if rd(wj) == d and rw[j] >> 26 != 14:
-                break                       # d is overwritten: no more consumers
-            if base_of(wj) != d:
+            # Test the consumer BEFORE the overwrite break: the commonest interior-base shape
+            # is `addi rD,rA,K; lwz rD,d(rD)`, where the load both CONSUMES d as its base and
+            # writes it as its destination. Breaking first made that shape unreachable
+            # ("no folded interior base matched") (lane200 #611).
+            if base_of(wj) == d:
+                dd = imm(wj)
+                if 0 <= dd < K:
+                    cons.append((j, dd))
+                if rd(wj) == d and (wj >> 26) != 14:
+                    break                   # the consumer itself overwrites d
                 continue
-            dd = imm(wj)
-            if 0 <= dd < K:
-                cons.append((j, dd))
+            if rd(wj) == d and (wj >> 26) != 14:
+                break                       # d is overwritten: no more consumers
         if not cons:
             continue
         cands = []
