@@ -227,6 +227,9 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
                            f"are cached)")
     return {"briefs": briefs, "pending": pending,
             **({"pending_reason": _pending_reason} if _pending_reason else {}),
+            # The next call should ask for EXACTLY the units that did not fit, not repeat the
+            # whole wave: a 15-unit wave takes ~130 s per cold unit (lane247 #741).
+            **({"continue_with": pending} if pending else {}),
             "seconds": round(_time.time() - t0, 1),
             "briefs_cached": sum(1 for b in out.values() if b.get("cached")),
             "budget_s": budget_s,

@@ -51,7 +51,10 @@ def lane_brief(unit: str | None = None, units: list[str] | None = None,
         # takes ~20 s each, so clamp the budget below the ceiling instead of letting a too-large
         # `budget_s` outlive the transport: a 15-unit batch at budget_s=280 died at the 300 s
         # capture limit and returned NOTHING instead of degrading to `pending` (lane195 #595).
-        budget_s = max(30.0, min(float(budget_s or 240.0), 840.0))
+        # A 15-unit wave takes ~130 s per unit (each cold brief re-measures the body it hands
+        # over), so 840 s covered about six units and a wave needed three sequential calls
+        # (lane247 #741). The ceiling follows the tool's own timeout now.
+        budget_s = max(30.0, min(float(budget_s or 240.0), 1700.0))
         return _brief_many(list(units), out_dir, bodies, lane, budget_s)
     if not unit:
         raise ValueError("lane_brief: pass unit, or units=[...] for a wave")

@@ -570,6 +570,14 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     fl = _flag_tokens(flags)
     out = _lab("body_report").report(unit, src, compiler, fl, post)
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
+    if not out.get("built"):
+        # A driver that parses the answer must not read a failed compile as a scored body
+        # (lane247 #742): say it failed, with the compiler's own message.
+        return {"unit": unit, "built": False, "ok": False, "failed": True,
+                "error": (out.get("error") or "")[-1200:],
+                "hint": ("the body did NOT compile, so there is no score: fix the source "
+                         "error above - folded_exact/size are absent on purpose"),
+                **({"notices": _lane_touch(lane)} if lane else {})}
     # Return the artefact. Without it a lane has to guess which `build/scratch/*/<unit>.o` is
     # its own and can disassemble another job's object (lane127 #311).
     if obj_p:
@@ -1923,7 +1931,16 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
             r = str(st.get("reason") or "").strip()
             f = st.get("fixer")
             if f and r and r.lower().startswith(("refused", "skipped", "no change")):
-                _why.append(f"{f}: {r[:160]}")
+                # A hard 160-char cut chopped the reason mid-sentence ("Nothing to fold:
+                # retail's save words a..."), which reads like a truncated tool (lane247 #743).
+                # Keep whole sentences up to ~300 chars and mark a real truncation.
+                if len(r) <= 300:
+                    _r = r
+                else:
+                    _cut = max(r.rfind(". ", 0, 300), r.rfind("; ", 0, 300),
+                               r.rfind(" - ", 0, 300))
+                    _r = (r[:_cut + 1] if _cut > 80 else r[:300]) + " ..."
+                _why.append(f"{f}: {_r}")
         if _why:
             result["nothing_applied_because"] = _why[:6]
     result["after_ok_means"] = "the four install facts hold after the chain"
