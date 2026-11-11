@@ -259,7 +259,7 @@ def _rank(rows: list[dict]) -> list[dict]:
 def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None = None,
           compilers: str | None = None, flags: list[str] | None = None, post: str = "",
           floor: float = 0.0, top: int = 10, jobs: int = 6, record: bool = True,
-          budget_s: float = 0.0) -> dict:
+          budget_s: float = 0.0, aliases: bool = False) -> dict:
     """Sweep bodies x recipes for ONE unit. Returns ranked rows and the installable subset.
 
     With no `compilers`/`flags` the unit's REGISTERED recipe is used - the one the link will
@@ -416,10 +416,13 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
               # present so a caller writing `r["results"]` is not silently empty.
               "results": scored[:top],
               "results_means": "alias of `ranked` (the same top-N rows)",
-              # Sibling tools call the scored list `rows`; without an alias a batch read
-              # silently returned nothing (lane220 #666).
-              "rows": scored[:top],
-              "rows_means": "alias of `ranked` (the same top-N rows)",
+              # `rows` is a compatibility alias, OPT-IN: returning three identical arrays
+              # tripled the payload (lane250 #750). `results` stays because it is the name the
+              # documented shape uses; ask for `rows` with aliases=true.
+              **({"rows": scored[:top],
+                  "rows_means": "alias of `ranked` (asked for with aliases=true)"}
+                 if aliases else {"rows_means": ("not included: pass aliases=true if you read "
+                                                 "`rows`; `results`/`ranked` are the same list")}),
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}
                                  for r in transcribed],

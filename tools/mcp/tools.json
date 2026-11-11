@@ -3346,7 +3346,7 @@
    "side_effect": "compute",
    "job": true,
    "timeout_s": 1800,
-   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures. Returns a JOB ID immediately (long sweeps used to hit the 900 s capture ceiling): poll with job_status, stop with job_cancel, or pass wait=true to block for the rows. `budget_s` still bounds a sweep and returns the cells measured so far plus `remaining_cells`.",
+   "description": "Score MANY candidate bodies x recipes for one unit in one call, through the INSTALL path (lanes.prepare_candidate: C++ body conversion, manifest post, registered fixer chain), ranked by the progress tuple (size_equal, seq_exact, folded_exact). Every cell is written to the body_measure memo, so candidate_body/unit_triage see it afterwards. This replaces the per-lane sweep.py/hunks.py copies: ten lane dirs each carried their own, and they ranked by fixed-offset pct, which falls when a correction relocates a block. `src` and/or `directory` name the bodies (.c/.cp). Returns ranked rows, the exact subset, per-cell first structural word, and compile failures. Returns a JOB ID immediately (long sweeps used to hit the 900 s capture ceiling): poll with job_status, stop with job_cancel, or pass wait=true to block for the rows. `budget_s` still bounds a sweep and returns the cells measured so far plus `remaining_cells`. `aliases=true` also returns the scored list as `rows` (it is otherwise omitted: returning it three times tripled the payload).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3409,6 +3409,9 @@
      "timeout_s": {
       "type": "number",
       "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
+     },
+     "aliases": {
+      "type": "boolean"
      }
     },
     "required": [

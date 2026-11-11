@@ -3162,9 +3162,14 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
     if not manifest and lane:
         # A lane names itself everywhere else (lane_finish, lane_claim); lint asking for a path
         # the lane does not know is a round trip for nothing (lane30).
-        guess = paths.ROOT / "scratch" / "work" / f"w_{lane}" / "manifest.json"
-        if guess.is_file():
-            manifest = str(guess)
+        # A lane names itself `lane250` in some calls and `w_lane250` in others; the second
+        # spelling turned into scratch/work/w_w_lane250 and failed (lane250 #752).
+        _stem = lane if str(lane).startswith("w_") else f"w_{lane}"
+        for _g in (paths.ROOT / "scratch" / "work" / _stem / "manifest.json",
+                   paths.ROOT / "scratch" / "work" / f"w_{lane}" / "manifest.json"):
+            if _g.is_file():
+                manifest = str(_g)
+                break
     if not manifest:
         raise ValueError("manifest_lint: pass manifest (or path), or lane= whose "
                          "scratch/work/w_<lane>/manifest.json exists")
