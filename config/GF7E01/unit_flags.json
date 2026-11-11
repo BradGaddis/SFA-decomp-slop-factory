@@ -12813,6 +12813,11 @@
  "fn_8019D790": [
   "-O2"
  ],
+ "fn_8019D87C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8019DE54": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -25788,6 +25793,11 @@
  "main:fn_8019D790": [
   "-O2"
  ],
+ "main:fn_8019D87C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_8019DE54": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -30580,15 +30590,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_8019D87C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_8019D87C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
