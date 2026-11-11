@@ -49,6 +49,10 @@ ALIASES = {
     # deep inside with "nothing to sweep" (lane226 #682).
     "srcs": "src",
     "sources": "source",
+    # `probe_body` documents `file` as an alias of `src` and then answered "need src or text"
+    # for it (lane241 #726).
+    "file": "src",
+    "path": "src",
 }
 
 

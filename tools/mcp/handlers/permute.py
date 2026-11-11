@@ -377,6 +377,26 @@ def _decl_block(text: str, name: str | None = None) -> tuple[int, int, list[str]
     return (start, end, lines) if lines else None
 
 
+def _normalise_flags_sets(flags_sets):
+    """Accept BOTH spellings of `flags_sets`.
+
+    The documented form is a list of flag lists, but a nested array can fail in a client layer
+    before it reaches the server ("The called value is not a function", lane242 #730), so a flat
+    list of "flag set" STRINGS is accepted too - each element split on whitespace.
+    """
+    if not flags_sets:
+        return None
+    out = []
+    for item in flags_sets:
+        if isinstance(item, str):
+            out.append(item.split())
+        elif isinstance(item, (list, tuple)):
+            out.append([str(x) for x in item])
+        else:
+            out.append([str(item)])
+    return out
+
+
 def _gen_decl_order(text: str, budget: int, name: str | None = None):
     blk = _decl_block(text, name)
     if not blk:
@@ -1524,6 +1544,7 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                 flags_sets: list[list[str]] | None = None, jobs: int = 8,
                 budget: int = 64) -> dict:
     """Run named strategies (and their pairwise combinations) against one base body."""
+    flags_sets = _normalise_flags_sets(flags_sets)
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
@@ -1639,6 +1660,7 @@ def permute_spell(unit: str, src: str, only: list[str] | None = None,
                   flags_sets: list[list[str]] | None = None, jobs: int = 8,
                   budget: int = 64) -> dict:
     """Try spelling rewrites of the function body (single sites and pairs)."""
+    flags_sets = _normalise_flags_sets(flags_sets)
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"

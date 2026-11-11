@@ -132,9 +132,19 @@ def score_one(unit: str, module: str, lines: list[str], index: int, compiler: st
         seq_exact, folded_exact = m["seq_exact"], m["folded_exact"]
     except Exception:  # noqa: BLE001
         seq_exact = folded_exact = None
+    # `unit_score.size_equal` can disagree with the word counts (a body of exactly retail's
+    # size was reported False, lane241 #727), so take the metrics' own verdict when it exists
+    # and fall back to the score only if the measurement failed.
+    _size_eq = None
+    try:
+        _size_eq = m.get("size_equal")
+    except Exception:  # noqa: BLE001 - metrics are optional
+        _size_eq = None
+    if _size_eq is None:
+        _size_eq = r.get("size_equal")
     return {"index": index, "pct": r["pct"], "ok": r.get("ok"), "sections": r.get("sections"),
             "seq_exact": seq_exact, "folded_exact": folded_exact,
-            "size_equal": r.get("size_equal"), "src": str(src)}
+            "size_equal": _size_eq, "src": str(src)}
 
 
 def _join_dash_flags(argv: list[str], names=("--flags",)) -> list[str]:

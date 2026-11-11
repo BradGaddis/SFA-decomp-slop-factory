@@ -217,7 +217,9 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     diagnose = int(v.get("diagnose", defaults.get("diagnose") or 0) or 0)
     body = v.get("text")
     if body is None:
-        raw_src = v.get("src") or defaults.get("src")
+        # `file` is the documented alias of `src` for probe_body; it reached here as an
+        # unknown key and answered "need src or text" (lane241 #726).
+        raw_src = v.get("src") or v.get("file") or defaults.get("src") or defaults.get("file")
         if not raw_src:
             return {"label": label, "built": False, "error": "need src or text"}
         try:
@@ -388,10 +390,11 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
 
-    def _flags_list(fl):
-        """
     if file and not src:
-        src = fileA `flags` STRING is one token unless it holds whitespace.
+        src = file
+
+    def _flags_list(fl):
+        """A `flags` STRING is one token unless it holds whitespace.
 
         The top-level path happened to survive a string, but a variant cell passed it on and it
         was iterated CHARACTER-wise, so mwcc got `-O4`, `p` and reported "Unexpected additional
@@ -3247,12 +3250,14 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
                                        "can fail although the body is exact"})
         if isinstance(e.get("flags"), str):
             # lane59 wrote "-O4,p -Cpp_exceptions on" and both of its byte-exact rows were
-            # refused with size null and no reason. body_sweep splits the string now, but
-            # other consumers do not, so ask for the list form.
-            warnings.append({"unit": unit,
-                             "reason": "flags is a STRING; pass a list, e.g. "
-                                       "[\"-O4,p\"]. Most consumers treat the whole string "
-                                       "as ONE flag and the row then fails with no size"})
+            # refused with size null and no reason. body_sweep splits the string, but the
+            # INSTALL preflight does not, so a row with a string flags verifies here and dies
+            # at the gate - an ERROR, not a warning (lane241 #729).
+            errors.append({"unit": unit,
+                           "reason": "flags is a STRING; pass a list, e.g. [\"-O4,p\", "
+                                     "\"-Cpp_exceptions\", \"on\"] - most consumers treat the "
+                                     "whole string as ONE flag and the row fails with no size"})
+            continue
         # `ok` is the row's own claim. Lint used to copy everything into clean_rows, so a
         # green row for a body whose object was never verified passed lint and only
         # install_manifest caught it (lane166 #469). Ask for the measurement that backs the

@@ -149,6 +149,60 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
                      "folded_exact": row.get("folded_exact"),
                      "compiler": row.get("compiler"), "flags": row.get("flags"),
                      "ts": row.get("ts")})
+    # cand_store rows carry no aligned measurement at all (pct 1.9 positional on the bodies
+    # above), while lane_brief ranks by (size_equal, folded_exact, seq_exact) from the reuse
+    # index - so the two tools named different baselines (lane241 #728). Take the SAME recorded
+    # best the brief uses and make it bodies[0], materialised so its path exists.
+    try:
+        import hashlib as _hl  # noqa: PLC0415
+        import reuse as _reuse  # noqa: PLC0415
+        _info = _reuse.unit(full)
+        _b = _info.get("best_measured_recipe") or {}
+        _text = _b.get("src")
+        _folded = _b.get("folded_exact")
+        if _text and _folded is not None:
+            _sha = _b.get("sha1") or _hl.sha1(_text.encode("utf-8", "replace")).hexdigest()
+            _dir = M.WORK / "kit" / "kit" / name
+            _dir.mkdir(parents=True, exist_ok=True)
+            _p = _dir / f"{_sha[:10]}.c"
+            if not _p.is_file() or _p.read_text(errors="replace") != _text:
+                _p.write_text(_text)
+            _rel = str(_p.relative_to(paths.ROOT))
+            kits = [k for k in kits if k.get("src") != _rel]
+            kits.insert(0, {"src": _rel, "sha1": _sha, "pct": _b.get("pct"),
+                            "positional_pct": _b.get("pct"),
+                            "pct_kind": "recorded best (lane_brief's start_from)",
+                            "seq_exact": _b.get("seq_exact"), "folded_exact": _folded,
+                            "size_equal": _b.get("size_equal"),
+                            "compiler": _b.get("compiler"), "flags": _b.get("flags"),
+                            "ts": _b.get("ts"), "source": "reuse_index"})
+    except Exception:  # noqa: BLE001 - the recorded best is advisory
+        pass
+    # A lane is handed `lane_brief.start_from` as its non-regression baseline, so close_kit must
+    # name the SAME body. The brief caches its answer; read that (cheap, no compile) and make its
+    # start_from bodies[0] when the file exists. Different stores ranked these differently and a
+    # lane could not tell which body it must not regress (lane241 #728).
+    try:
+        import json as _json  # noqa: PLC0415
+        _cache = paths.ROOT / "scratch" / "cache" / "lane_brief" / (full.replace(":", "_") + ".json")
+        if not _cache.is_file():
+            _cache = (paths.ROOT / "scratch" / "cache" / "lane_brief"
+                      / (full.replace(":", "__") + ".json"))
+        if _cache.is_file():
+            _sf = ((_json.loads(_cache.read_text()).get("brief") or {}).get("start_from") or {})
+            _src = _sf.get("src")
+            if _src and (paths.ROOT / _src).is_file():
+                kits = [k for k in kits if k.get("src") != _src]
+                kits.insert(0, {"src": _src, "sha1": _sf.get("factory_wave") or "",
+                                "pct": None, "positional_pct": None,
+                                "pct_kind": "lane_brief start_from (live baseline)",
+                                "seq_exact": _sf.get("seq_exact"),
+                                "folded_exact": _sf.get("folded_exact"),
+                                "size_equal": _sf.get("size_equal"),
+                                "compiler": _sf.get("compiler"), "flags": _sf.get("flags"),
+                                "ts": None, "source": "lane_brief"})
+    except Exception:  # noqa: BLE001 - agreement with the brief is best-effort
+        pass
     # The factory may already hold a better body than cand_store does; surface it rather than
     # telling a lane to start from the pct-worst stored file (lane14 chased a "better stored
     # body" that did not exist while the frontier body sat in `candidate`).
@@ -190,6 +244,22 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
     except Exception:  # noqa: BLE001 - the frontier is advisory
         frontier = None
     if frontier and frontier.get("file_present", True):
+        # The frontier is only the STARTING body when it actually beats the stored bodies on
+        # the shared objective; otherwise it is information, and inserting it made close_kit
+        # and lane_brief name different baselines (lane241 #728).
+        _best_stored = max((k.get("folded_exact") if k.get("folded_exact") is not None
+                            else (k.get("seq_exact") if k.get("seq_exact") is not None else -1))
+                           for k in kits) if kits else -1
+        _f_folded = (frontier.get("folded_exact") if frontier.get("folded_exact") is not None
+                     else (frontier.get("seq_exact") if frontier.get("seq_exact") is not None
+                           else -1))
+        if _f_folded < _best_stored:
+            frontier["below_best_stored"] = True
+            frontier["note"] = ("a stored body measures better (folded " + str(_best_stored)
+                                + " vs " + str(_f_folded) + "): start from bodies[0], not "
+                                "from this row - lane_brief's start_from names the same body")
+            frontier = None
+    if frontier and frontier.get("file_present", True):
         kits.insert(0, {"src": frontier["src"], "sha1": "",
                         "pct": None, "positional_pct": None,
                         "pct_kind": "factory frontier row (see seq_exact)",
@@ -209,8 +279,16 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
         # was 49 words / 95.92%). Rank by the tuple the kits actually carry, then fall back to
         # the stored order (cand_store returns pct-descending).
         def _kit_rank(k):
+            # ONE objective, shared with lane_brief: a body with an ALIGNED measurement first,
+            # then size_equal, then folded_exact, then seq_exact, then positional pct. Ranking
+            # on seq/pct alone put a factory row measured at folded 56 ahead of a stored body
+            # at 63.52 and the two tools named DIFFERENT baselines for the same unit, so a lane
+            # could not know what it must not regress (lane241 #728).
+            measured = 1 if k.get("folded_exact") is not None else 0
             size_eq = 1 if (k.get("size_equal") or k.get("size", {}) or {}) in (True, 1) else 0
-            return (size_eq, k.get("seq_exact") if k.get("seq_exact") is not None else -1,
+            return (measured, size_eq,
+                    k.get("folded_exact") if k.get("folded_exact") is not None else -1,
+                    k.get("seq_exact") if k.get("seq_exact") is not None else -1,
                     k.get("pct") or -1)
         best = max(kits, key=_kit_rank)["src"]
         import body_report as BR  # noqa: PLC0415
