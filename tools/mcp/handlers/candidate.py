@@ -550,7 +550,8 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
     # `path` could hold the other call's text (lane164 #394).
     import time as _time  # noqa: PLC0415
     import uuid as _uuid  # noqa: PLC0415
-    out_dir = (paths.ROOT / "scratch" / "cand" / (wave or "experiment") / module /
+    wave_eff = wave or f"experiment_{int(_time.time())}"
+    out_dir = (paths.ROOT / "scratch" / "cand" / wave_eff / module /
                f"{name}-{int(_time.time())}-{_uuid.uuid4().hex[:6]}")
     out_dir.mkdir(parents=True, exist_ok=True)
     results, errors = [], []
@@ -639,36 +640,65 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
         row["rank"] = list(obj)
     results.sort(key=lambda r: CS.objective(r), reverse=True)
 
-    if wave and results:
+    if results:
         con = _connect()
         try:
             now = __import__("time").time()
+            exact = sum(1 for row in results if row.get("installable"))
             for row in results:
                 con.execute(
                     "INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, "
                     "src_sha1, built, objective, improved, installable, cost_s, verdict, ts) "
                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (wave, full, "experiment", row.get("label") or "",
+                    (wave_eff, full, "experiment", row.get("label") or "",
                      row.get("sha1") or json.dumps(row.get("objective")),
                      1 if row.get("built") else 0, json.dumps(row.get("objective")),
                      1 if (row.get("delta") and any(v and v > 0 for v in row["delta"])) else 0,
                      1 if row.get("installable") else 0, 0.0,
                      "; ".join((row.get("not_installable") or [])[:2])[:400], now))
+            # A wave row keeps factory_ops/audit and db_prune from seeing an orphan wave.
+            con.execute(
+                "INSERT OR REPLACE INTO candidate_wave(wave, started, finished, units, exact, "
+                "installable, params_json) VALUES (?,?,?,?,?,?,?)",
+                (wave_eff, now, now, 1, exact, exact,
+                 json.dumps({"stage": "experiment", "trials": len(results)})))
             con.commit()
         finally:
             con.close()
 
     best = results[0] if results else None
+    improved = bool(best and base_obj is not None and CS.objective(best) > base_obj)
+    published = None
+    if best and best.get("built") and (best.get("installable") or improved):
+        # The experiment found a better body; the factory acquires from w_cand_src, so a
+        # returned path alone is invisible to it.  Persist it before returning.
+        try:
+            from handlers.publish import publish_measured_body  # noqa: PLC0415
+            body_path = paths.ROOT / str(best.get("path") or "")
+            text = body_path.read_text(errors="replace")
+            published = publish_measured_body(
+                full, text, row=best,
+                compiler=best.get("compiler") or compiler,
+                flags=best.get("flags") or flags,
+                post=best.get("post") or post or "",
+                suffix=body_path.suffix, path=str(best.get("path") or ""),
+                wave=wave_eff, label=best.get("label") or "experiment",
+                author="mcp:experiment", previous=base_row)
+        except Exception as exc:  # noqa: BLE001 - a publish failure must not lose the result
+            published = {"published": False,
+                         "error": f"{type(exc).__name__}: {exc}"[:300]}
+    if published and not published.get("published") and improved:
+        # Say it in the result: the score is real but the next wave will not acquire it.
+        errors.append({"label": "publish", "error": published.get("error") or "not published"})
     return {"unit": full, "compiler": compiler, "flags": flags,
+            "wave": wave_eff, "published": published,
             "path_means": ("each row's `path` is the authoritative body; file names follow "
                            "TRIAL order, not the ranked order, so never reuse a name from the "
                            "ranked list as a src"),
             "base": {"path": (base_row or {}).get("path"),
                      "objective": list(base_obj) if base_obj is not None else None},
             "trials": len(trials or []), "measured": len(results), "errors": errors,
-            "rows": results, "best": best,
-            "improved": bool(best and base_obj is not None
-                             and CS.objective(best) > base_obj),
+            "rows": results, "best": best, "improved": improved,
             "next": (("installable: submit through land_manifest" if best.get("installable")
                       else "keep the best row; its delta names which dimension moved")
                      if best else "no trial compiled")}

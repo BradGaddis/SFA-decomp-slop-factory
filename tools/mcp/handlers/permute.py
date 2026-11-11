@@ -1493,6 +1493,7 @@ def permute_body(unit: str, ideas: list, compilers: list[str] | None = None,
     finally:
         con.close()
     return {"unit": unit, "trials": len(rows), "base_pct": base_res["pct"],
+            "published": _publish_pass(unit, rows, base_res, "mcp:permute", "permute"),
             "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
 
 
@@ -1522,7 +1523,33 @@ def permute_edit(unit: str, src: str, edits: list, combine: bool = True,
     finally:
         con.close()
     return {"unit": unit, "trials": len(rows), "base_pct": base_res["pct"],
+            "published": _publish_pass(unit, rows, base_res, "mcp:permute", "permute"),
             "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
+
+
+def _publish_pass(unit: str, rows: list[dict], base: dict | None, author: str,
+                  wave_prefix: str):
+    """Store the first passing body so the factory can acquire it.
+
+    permute_* recorded the trial and the finding, but the winning body stayed in
+    scratch/permute and `cand_store` never saw it: a lane had to publish by hand.
+    """
+    hit = next((r for r in rows if r.get("ok") and r.get("src")), None)
+    if not hit:
+        return None
+    try:
+        from handlers.publish import publish_measured_body  # noqa: PLC0415
+        p = paths.input_path(hit["src"])
+        return publish_measured_body(
+            unit, p.read_text(errors="replace"), row=hit,
+            compiler=hit.get("compiler"), flags=hit.get("flags") or [],
+            post="", suffix=p.suffix or ".c", path=str(hit["src"]),
+            wave=f"{wave_prefix}_{int(time.time())}",
+            label=str(hit.get("label") or "pass"), author=author,
+            previous=base, installable=True, source_kind=wave_prefix,
+            record_finding=False)
+    except Exception as exc:  # noqa: BLE001 - persistence must not fail the search
+        return {"published": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
 def permute_run(unit: str, src: str, strategies: list[str] | None = None,
@@ -1640,6 +1667,8 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                             f"strategies for this body" if exhausted else
                             "the requested budget of trials was run"),
             "base_pct": base_res["pct"], "priors": priors,
+            "published": _publish_pass(unit, rows, base_res, "mcp:permute_run",
+                                       "permute_run"),
             "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
 
 
@@ -1668,6 +1697,7 @@ def permute_spell(unit: str, src: str, only: list[str] | None = None,
     finally:
         con.close()
     return {"unit": unit, "trials": len(rows), "base_pct": base_res["pct"],
+            "published": _publish_pass(unit, rows, base_res, "mcp:permute", "permute"),
             "results": rows[:40], "passed": any(r.get("ok") for r in rows)}
 
 

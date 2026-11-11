@@ -687,7 +687,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                     c = cached[key]
                     rows.append({"label": label, "compiler": c["compiler"],
                                  "flags": c["flags"], "built": True,
-                                 "pct": c["pct"],
+                                 "src": str(path), "pct": c["pct"],
                                  "seq_exact": c.get("seq_exact"),
                                  "folded_exact": c.get("folded_exact"),
                                  "classes_means": ("a cached trial stores no residual classes; "
@@ -750,7 +750,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                              "flags": out["flags"], "built": True,
                              # The object this trial produced, so a winner can be disassembled
                              # without re-probing it (the response had no path at all).
-                             "obj": out.get("obj"),
+                             "src": str(path), "obj": out.get("obj"),
                              "pct": r["text_pct"],
                              "pct_means": "positional; rank on seq_exact/folded_exact",
                              "seq_exact": seq_exact, "folded_exact": folded_exact,
@@ -838,8 +838,26 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     flat.sort(key=lambda r: (not r.get("installable"), -(r.get("pct") or 0),
                              str(r.get("label") or ""), str(r.get("compiler") or ""),
                              " ".join(r.get("flags") or [])))
+    published = None
+    hit = next((r for r in flat
+                if r.get("installable") and r.get("src") and not r.get("base")), None)
+    if hit:
+        try:
+            import time as _time  # noqa: PLC0415
+            from handlers.publish import publish_measured_body  # noqa: PLC0415
+            pub_path = Path(hit["src"])
+            published = publish_measured_body(
+                f"{module}:{name}", texts.get(hit["label"]) or pub_path.read_text(
+                    errors="replace"), row=hit, compiler=hit.get("compiler"),
+                flags=hit.get("flags") or [], post="", suffix=pub_path.suffix or ".c",
+                path=str(pub_path), wave=f"try_body_{int(_time.time())}",
+                label=str(hit.get("label") or "try"), author="mcp:try_body",
+                previous=base_res, installable=True, source_kind="try_body",
+                record_finding=False)
+        except Exception as exc:  # noqa: BLE001 - persistence must not fail the trial
+            published = {"published": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
     return {"unit": f"{module}:{name}", "variants": len(vp), "trials": len(flat),
-            "base_label": base_label,
+            "base_label": base_label, "published": published,
             "results": flat}
 
 
