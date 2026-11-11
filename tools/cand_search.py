@@ -1259,12 +1259,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
     recipe_candidates: list[str] = []
-    if best and not _is_exact(best):
+    if best and not _is_exact(best) and _structurally_near(best):
         row = resolved.get("row") or {}
         peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
         ladder = compiler_ladder(best.get("effective_compiler") or best.get("compiler"),
-                                 limit=(compiler_budget if _structurally_near(best)
-                                        else min(1, compiler_budget)))
+                                 limit=compiler_budget)
         # Explicit caller list wins; otherwise the peers' installed compiler leads the ladder.
         recipe_candidates = list(dict.fromkeys((compiled or []) + peers + list(ladder)))
     for comp in recipe_candidates:
@@ -1287,12 +1286,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     addressing mode (default SDA21 where retail is absolute) cannot be reached by any
     #     body edit; only the flag set moves it. Try the measured-best non-default sets on
     #     the winning compiler before spending anything on shape.
-    if deep and best and not _is_exact(best):
+    if deep and best and not _is_exact(best) and _structurally_near(best):
         default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")))
-        for flagline in flag_ladder(
-                default_flags,
-                limit=(flag_budget if _structurally_near(best)
-                       else min(2, flag_budget))):
+        for flagline in flag_ladder(default_flags, limit=flag_budget):
             if time.time() >= deadline or _is_exact(best):
                 break
             flags_list = flagline.split()
@@ -1354,7 +1350,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                          best, ledger, f"shape{round_no}", started,
                                          deadline, tried, compiles, comp, fl)
                 # A+B: two winners with disjoint edits can be better than either.
-                if not _is_exact(best) and time.time() < deadline:
+                # Only for bodies a recombination can plausibly close: 3,361 trials
+                # produced 20 improvements and no exact in 7 days, at 21k CPU-s.
+                if (not _is_exact(best) and _structurally_near(best)
+                        and time.time() < deadline):
                     best, holder = _recombine_round(
                         unit, module, name, wave, best, round_rows, ledger, tried,
                         compiles, comp, fl, deadline, guard, note_fn=_note)
