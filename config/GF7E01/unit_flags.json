@@ -7820,6 +7820,7 @@
   "on"
  ],
  "auto_fn_801087A4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -31179,5 +31180,10 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_801087A4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
