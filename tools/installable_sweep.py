@@ -138,6 +138,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--prune-only", action="store_true",
                     help="only mark already-installed rows stale")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--manifests", action="store_true",
+                    help="also consider every row in scratch/work/w_lane*/manifest*.json whose "
+                         "unit is not matched - a lane's close is only real if it verifies")
     ap.add_argument("--verify", action="store_true",
                     help="run the install predicate (protofast.auto_close) on each candidate row "
                          "before offering it; a body that no longer reproduces becomes a "
@@ -148,6 +151,31 @@ def main(argv: list[str]) -> int:
     con = _con()
     _ensure(con)
     rows = best_rows(con)
+    if args.manifests:
+        import glob as _glob  # noqa: PLC0415
+        seen = {r["unit"] for r in rows}
+        for path in sorted(_glob.glob(str(ROOT / "scratch/work/w_lane*/manifest*.json"))):
+            try:
+                data = json.loads(Path(path).read_text())
+            except (OSError, ValueError):
+                continue
+            rs = data.get("rows") if isinstance(data, dict) else data
+            if not isinstance(rs, list):
+                continue
+            for r in rs:
+                unit = r.get("unit")
+                if not unit or unit in seen:
+                    continue
+                st = con.execute(
+                    "SELECT status FROM unit WHERE module||':'||name=? OR name=?",
+                    (unit, unit.rpartition(":")[2])).fetchone()
+                if st is not None and st[0] == "matched":
+                    continue
+                seen.add(unit)
+                rows.append({"unit": unit, "src": r.get("src"), "compiler": r.get("compiler"),
+                             "flags": r.get("flags"), "post": r.get("post"),
+                             "folded_exact": r.get("folded_exact") or 100.0,
+                             "status": (st[0] if st else ""), "wave": "lane-manifest"})
     matched = [r for r in rows if r["status"] == "matched"]
     open_rows = [r for r in rows if r["status"] != "matched"]
 
