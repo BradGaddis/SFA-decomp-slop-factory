@@ -103,7 +103,7 @@ _CACHE_SQL = ("CREATE TABLE IF NOT EXISTS probe_cache ("
 
 def _cache_get(unit: str, key: str) -> dict | None:
     try:
-        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
         con.execute(_CACHE_SQL)
         row = con.execute("SELECT payload FROM probe_cache WHERE unit=? AND key=?",
                           (unit, key)).fetchone()
@@ -115,7 +115,7 @@ def _cache_get(unit: str, key: str) -> dict | None:
 
 def _cache_put(unit: str, key: str, payload: dict) -> None:
     try:
-        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
         con.execute(_CACHE_SQL)
         con.execute("INSERT OR REPLACE INTO probe_cache VALUES (?,?,?,?)",
                     (unit, key, json.dumps(payload, default=str), time.time()))
@@ -2068,7 +2068,7 @@ def unit_triage(unit: str, attempts: int = 8) -> dict:
         MEMO.ensure()
     except Exception:  # noqa: BLE001
         pass
-    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
     con.row_factory = sqlite3.Row
     try:
         out["findings"] = [dict(r) for r in con.execute(
@@ -2137,7 +2137,7 @@ def family_lookup(unit: str, limit: int = 6) -> dict:
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     full = f"{module}:{name}"
-    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
     con.row_factory = sqlite3.Row
     peers: list[dict] = []
     hashes: list = []
@@ -2247,7 +2247,7 @@ def recipe_register(unit: str, compiler: str | None = None, flags=None,
     key = f"{resolved['module']}:{resolved['unit']}"
     try:
         import sqlite3  # noqa: PLC0415
-        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
         row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
                           (resolved["module"], resolved["unit"])).fetchone()
         con.close()
@@ -2673,7 +2673,7 @@ _CLAIM_SQL = [
 
 
 def _claims_conn():
-    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=60)
+    con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
     con.execute("PRAGMA busy_timeout=60000")
     for _name, ddl in _CLAIM_SQL:
         con.execute(ddl)
@@ -3182,7 +3182,7 @@ def _row_backed(row: dict, unit: str) -> bool:
         if not src.is_file():
             return False
         sha = _h.sha1(src.read_bytes()).hexdigest()
-        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        con = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
         try:
             hit = con.execute("SELECT 1 FROM body_measure WHERE unit=? AND sha1=? LIMIT 1",
                               (unit, sha)).fetchone()
@@ -3270,7 +3270,7 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
         con.close()
     matched = set()
     try:
-        dbc = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+        dbc = sqlite3.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
         matched = {f"{m}:{n}" for m, n in dbc.execute(
             "SELECT module, name FROM unit WHERE status='matched'")}
         dbc.close()

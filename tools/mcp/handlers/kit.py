@@ -524,7 +524,7 @@ def _rederived_bodies(lane: str, held: list[str], findings: list[dict]) -> list[
              if (f.get("rederived_reason") or "").strip()
              or "rederive" in (f.get("claim") or "").lower()}
     out = []
-    con = sqlite3.connect(DB, timeout=60)
+    con = sqlite3.connect(DB, timeout=120)
     con.execute("PRAGMA busy_timeout=60000")
     try:
         for row in rows:
@@ -558,7 +558,7 @@ def _factory_since_claim(lane: str, held: list[str]) -> list[dict]:
     """Per held unit: factory's best folded_exact before vs after the lane's claim."""
     if not held:
         return []
-    con = sqlite3.connect(DB, timeout=60)
+    con = sqlite3.connect(DB, timeout=120)
     con.execute("PRAGMA busy_timeout=60000")
     try:
         out = []
@@ -630,7 +630,7 @@ def _manifest_info(lane: str) -> dict:
 
 
 def _pending_notices(lane: str) -> int:
-    con = sqlite3.connect(DB, timeout=60)
+    con = sqlite3.connect(DB, timeout=120)
     con.execute("PRAGMA busy_timeout=60000")
     try:
         return con.execute("SELECT COUNT(*) FROM lane_notice WHERE lane=? "
@@ -649,7 +649,7 @@ def lane_report(lane: str) -> dict:
 
     status = PF.lane_status(lane)
     units = status.get("units", [])
-    con = sqlite3.connect(DB, timeout=60)
+    con = sqlite3.connect(DB, timeout=120)
     con.execute("PRAGMA busy_timeout=60000")
     con.row_factory = sqlite3.Row
     try:
