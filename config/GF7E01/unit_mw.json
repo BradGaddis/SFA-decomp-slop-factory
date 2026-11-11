@@ -3859,7 +3859,7 @@
  "main:__DVDPopWaitingQueue": "GC/1.0",
  "main:__DVDPushWaitingQueue": "GC/1.2.5n",
  "main:__GXFifoInit": "GC/1.0",
- "main:__GXInitGX": "GC/1.3",
+ "main:__GXInitGX": "GC/1.2.5n",
  "main:__GXInitRevisionBits": "GC/1.0",
  "main:__GXSetTmemConfig": "GC/1.2.5n",
  "main:__OSEnableBarnacle": "GC/1.2.5n",

@@ -22871,9 +22871,7 @@
   "-O4,p"
  ],
  "main:__GXInitGX": [
-  "-O4,p",
-  "-opt",
-  "off"
+  "-O4,p"
  ],
  "main:__GXInitRevisionBits": [
   "-O4,p",
