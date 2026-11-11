@@ -52,6 +52,10 @@ def main(argv: list[str]) -> int:
     if not args.quick:
         step("hashes", [str(DTK), "shasum", "-q", "-c", "config/GF7E01/build.sha1"])
     step("database sync", [PY, "tools/db.py", "sync"])
+    step("candidate factory self-test",
+         [PY, "tools/candidate_factory.py", "--self-test"])
+    step("factory ops self-test", [PY, "tools/factory_ops.py", "--self-test"])
+    step("monkey factory self-test", [PY, "tools/monkey_factory.py", "--self-test"])
     step("mcp manifest", [PY, "tools/db.py", "mcp-sync"])
     step("mcp server", [PY, "tools/mcp/selftest.py"])
     step("progress", [PY, "configure.py", "progress"])

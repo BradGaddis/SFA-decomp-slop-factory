@@ -39,6 +39,7 @@ import registry  # noqa: E402
 import selftest_fixers  # noqa: E402
 import selftest_glob  # noqa: E402
 import selftest_granular  # noqa: E402
+import selftest_monkey  # noqa: E402
 import selftest_piece  # noqa: E402
 import selftest_tools  # noqa: E402
 import selftest_workup  # noqa: E402
@@ -426,6 +427,9 @@ def _suite(client: Client, loaded: dict) -> None:
     for name, fn in battery or []:
         check(name, fn)
     battery = check("declaration/adoption battle battery loads", selftest_tools.checks)
+    for name, fn in battery or []:
+        check(name, fn)
+    battery = check("monkey battle battery loads", selftest_monkey.checks)
     for name, fn in battery or []:
         check(name, fn)
     check("a call ledger row carries the unit the call touched",

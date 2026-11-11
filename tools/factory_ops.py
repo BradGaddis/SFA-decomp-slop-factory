@@ -630,6 +630,42 @@ def audit(verify_installable: int = 0) -> dict:
         add("frontier-accumulation", status,
             f"{fr[0]} frontier rows for {fr[2]} units, up to {fr[1]} per unit",
             "prune finished-wave frontier rows to the newest per unit" if fr[1] > 6 else "")
+
+        # The monkey is optional: absent tables mean it has never run, which is not a
+        # factory problem.  When present, an unadopted improvement or a dead loop is
+        # visible here without the candidate factory reading any monkey table.
+        try:
+            has_monkey = con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='monkey_run'"
+            ).fetchone()
+        except sqlite3.Error:
+            has_monkey = None
+        if has_monkey:
+            now = time.time()
+            last = con.execute("SELECT * FROM monkey_run ORDER BY ts DESC LIMIT 1").fetchone()
+            pending = con.execute(
+                "SELECT COUNT(*) FROM monkey_result WHERE accepted=1 AND adopted=0 "
+                "AND ts < ?", (now - 3600,)).fetchone()[0]
+            heartbeat = con.execute("SELECT MAX(ts) FROM monkey_heartbeat").fetchone()[0]
+            lock = (ROOT / "build" / "scratch" / "queue" / "monkey.lock").is_file()
+            if pending:
+                add("monkey-feedback", "warn",
+                    f"{pending} accepted monkey result(s) older than 1 h are not adopted by "
+                    f"the factory's best body",
+                    "run monkey_reconcile; if they are superseded the monkey should move on")
+            elif last and last["status"] == "running" and \
+                    now - (last["ts"] or now) > 3600:
+                add("monkey-feedback", "warn",
+                    f"monkey run {last['id']} has been 'running' for over an hour",
+                    "check the monkey lock/process; run monkey_reconcile")
+            elif lock and not heartbeat:
+                add("monkey-feedback", "warn",
+                    "monkey lock exists but no heartbeat was ever written",
+                    "remove a stale lock or start monkey_factory --loop")
+            else:
+                add("monkey-feedback", "ok" if last else "info",
+                    ("monkey has run and its latest result is reconciled" if last else
+                     "monkey tables exist but no run yet"))
     finally:
         con.close()
 
