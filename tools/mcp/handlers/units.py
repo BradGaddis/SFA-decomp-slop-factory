@@ -486,6 +486,16 @@ def _apply_row_classes(result: dict, obj: Path, retail: Path, P) -> None:
                                 "retail's: the remaining rows are MOVED instructions, so an "
                                 "ordering fixer is the repair - do not rewrite the expressions")
     for row in result.get("first_differences") or []:
+        # `class` is the semantic repair class; `kind` is the STRUCTURAL shape the insn_diff
+        # vocabulary documents (substituted / candidate-only / retail-only). Most rows carried
+        # only `class`, so a consumer reading `kind` got None for them (lane230 #694).
+        if not row.get("kind"):
+            if not row.get("candidate") and row.get("retail"):
+                row["kind"] = "retail-only"
+            elif row.get("candidate") and not row.get("retail"):
+                row["kind"] = "candidate-only"
+            else:
+                row["kind"] = "substituted"
         row["class"] = P._classify_pair(row.get("candidate", ""),
                                         row.get("retail", "")) or "semantic"
         if order_only and row["class"] in ("semantic", "displacement"):

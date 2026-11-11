@@ -764,7 +764,14 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             "factory_wave": materialised[0].get("factory_wave"),
             "folded_exact": materialised[0].get("folded_exact"),
             "seq_exact": materialised[0].get("seq_exact"),
-            "size_equal": materialised[0].get("size_equal"),
+            # `start_from.size_equal` came from the candidate row and was null whenever that
+            # row never recorded it, while `best_measured.size_equal` beside it was a boolean -
+            # a lane could not tell "same size" from "unknown" (lane230 #695).
+            "size_equal": (materialised[0].get("size_equal")
+                           if materialised[0].get("size_equal") is not None else
+                           (best or {}).get("size_equal")),
+            "size_equal_means": ("true/false from the recorded tuple (candidate words == "
+                                 "retail words); null only when neither record has it"),
             # The tuple the body was measured under. Without it a lane "measures with the
             # registered recipe" and silently regresses the unit (lane178's fn_801D919C:
             # 91.26 -> 74.51 when the registered flags were used instead of the body's own).
