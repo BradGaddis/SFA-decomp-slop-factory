@@ -1712,5 +1712,7 @@
  "m8:fn_11_27130": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_27130.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/m8/src/fn_11_27130.o build/GF7E01/m8/obj/fn_11_27130.o --allow-reorder --no-chain-check",
  "fn_11_27130": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_27130.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/m8/src/fn_11_27130.o build/GF7E01/m8/obj/fn_11_27130.o --allow-reorder --no-chain-check",
  "main:fn_801B1BD4": "$python tools/post_step.py --object build/GF7E01/src/fn_801B1BD4.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801B1BD4.o build/GF7E01/obj/fn_801B1BD4.o",
- "fn_801B1BD4": "$python tools/post_step.py --object build/GF7E01/src/fn_801B1BD4.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801B1BD4.o build/GF7E01/obj/fn_801B1BD4.o"
+ "fn_801B1BD4": "$python tools/post_step.py --object build/GF7E01/src/fn_801B1BD4.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801B1BD4.o build/GF7E01/obj/fn_801B1BD4.o",
+ "main:fn_8017703C": "$python tools/post_step.py --object build/GF7E01/src/fn_8017703C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_8017703C.o build/GF7E01/obj/fn_8017703C.o",
+ "fn_8017703C": "$python tools/post_step.py --object build/GF7E01/src/fn_8017703C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_8017703C.o build/GF7E01/obj/fn_8017703C.o"
 }
