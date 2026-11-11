@@ -29639,5 +29639,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8017AF20": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8017AF20": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
