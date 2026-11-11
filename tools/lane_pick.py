@@ -81,7 +81,7 @@ def manifest_units(cut: float) -> set[str]:
     return out
 
 
-def pick(count: int, hours: float, offset: int) -> dict:
+def pick(count: int, hours: float, offset: int, allow_asm: bool = False) -> dict:
     cut = time.time() - hours * 3600
     con = sqlite3.connect(DB)
     best = dict(con.execute(
@@ -97,20 +97,26 @@ def pick(count: int, hours: float, offset: int) -> dict:
         "select distinct unit from lane_claim_event where ts>?", (cut,))}
     recent = {full(m, u) for (m, u) in con.execute(
         "select distinct module, unit from finding_unit where ts>?", (cut,))}
+    # A unit whose only bodies are asm transcriptions can never be installed from C, so
+    # assigning it spends a lane slot on work the gate will refuse (lane193 #590: 13 of the 15
+    # it probed). Keep it out of the default pick; --allow-asm asks for them deliberately.
+    asm_only = {u for (u,) in con.execute(
+        "select unit from candidate where asm_block=1 group by unit")}
     con.close()
     denied = deny_list()
     busy = manifest_units(cut) | claimed_recent | recent
-    ranked = sorted(
-        ((best.get(u) or 0.0, seq.get(u) or 0.0, u) for u in open_units
-         if u not in live and u not in denied and u not in busy),
-        reverse=True)
+    _pool = [u for u in open_units
+             if u not in live and u not in denied and u not in busy
+             and (allow_asm or u not in asm_only)]
+    ranked = sorted(((best.get(u) or 0.0, seq.get(u) or 0.0, u) for u in _pool), reverse=True)
     chosen = ranked[offset:offset + count]
     return {
         "units": [u for _f, _s, u in chosen],
         "ranked_total": len(ranked),
         "excluded": {"live_claims": len(live), "claimed_recent": len(claimed_recent),
                      "recent_findings": len(recent), "denied": len(denied),
-                     "manifest_units": len(manifest_units(cut))},
+                     "manifest_units": len(manifest_units(cut)),
+                     "asm_only_units": 0 if allow_asm else len(asm_only)},
         "hours": hours,
         "offset": offset,
     }
@@ -123,13 +129,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--hours", type=float, default=24.0,
                     help="how far back a claim/finding/manifest marks a unit as worked")
     ap.add_argument("--lane", default="")
+    ap.add_argument("--allow-asm", action="store_true",
+                    help="include units whose only bodies are asm transcriptions (they cannot "
+                         "install from C, so they are excluded by default)")
     ap.add_argument("--units-only", action="store_true",
                     help="print only the comma-joined unit list (for --units)")
     ap.add_argument("--claim", default=None, metavar="LANE",
                     help="claim the picked units for this lane in the SAME step, so two lanes "
                          "dispatched from the same pick cannot be handed the same units")
     a = ap.parse_args(argv)
-    report = pick(a.count, a.hours, a.offset)
+    report = pick(a.count, a.hours, a.offset, allow_asm=a.allow_asm)
     if a.lane:
         report["lane"] = a.lane
     if a.claim:
