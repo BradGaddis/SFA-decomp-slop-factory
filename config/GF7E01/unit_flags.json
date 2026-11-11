@@ -30021,5 +30021,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801B1BD4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801B1BD4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
