@@ -336,13 +336,22 @@ def main(argv: list[str]) -> int:
                           f"relocation it carries: candidate {cl or 'none'} vs retail "
                           f"{rl or 'none'}. {advice}", file=sys.stderr)
                     return 1
+            # Name the case a caller can act on: the SAME instruction multiset in another
+            # order is a transposition (sched_swap/sched_move territory), not a source
+            # semantic, and calling it "the source must change" sent a lane hunting a source
+            # bug that did not exist (lane227 #685).
+            import collections as _col  # noqa: PLC0415
+            _same_bag = (_col.Counter(_wmask(w, k) for k, w in enumerate(cw))
+                         == _col.Counter(_wmask(w, k) for k, w in enumerate(rw)))
+            _advice = ("the two streams hold the SAME instructions in a different ORDER, so "
+                       "this is a transposition, not a semantic difference - run "
+                       "`w_sched_swap --masked` / `w_sched_move --masked --partial` for that "
+                       "pair" if _same_bag else
+                       "the instruction multisets differ, so a class is missing or extra - "
+                       "ins_word/insdel_word add or delete one, or the source must change")
             print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is not a "
                   f"register, displacement or reorder difference in any of the abs/content/"
-                  f"loose windows. If the block around it is the same instructions in another "
-                  f"order, the pairing failed on a branch TARGET whose instruction also moved "
-                  f"(the loose scan ignores the target; a branch-key mismatch inside the "
-                  f"window is the remaining case) - otherwise this is a semantic residual and "
-                  f"the source must change.", file=sys.stderr)
+                  f"loose windows: {_advice}", file=sys.stderr)
             return 1
         lo, hi, cm, rm = win
         if content_used:

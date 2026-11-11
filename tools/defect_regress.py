@@ -1049,6 +1049,47 @@ def d26() -> str:
     return "a uniform slot shift on a stwux frame is permuted back to retail"
 
 
+@check("d27-cmp-zero-adopts-an-opcode-at-every-site")
+def d27() -> str:
+    """cmp_zero must adopt the opcode even when the site's registers are coloured differently.
+
+    Requiring identical register fields is why a body with two identical null tests had one site
+    adopted and the other left as `cmpwi` while the fixer reported success (lane227 #684).
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "OS.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    w = list(struct.unpack(f">{t['size'] // 4}I",
+                           bytes(e.raw[t["offset"]:t["offset"] + t["size"]])))
+    site = next(i for i, x in enumerate(w) if (x >> 26) == 10 and (x & 0xFFFF) == 0)
+    x = w[site]
+    cmpwi = (x & ~(63 << 26)) | (11 << 26)
+    other = ((x >> 16) & 31) + 1 & 31
+    body = list(w)
+    body[site] = (cmpwi & ~(31 << 16)) | (other << 16)
+    raw = bytearray(e.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = struct.pack(f">{len(body)}I", *body)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "cmpzero.o"
+        cand.write_bytes(bytes(raw))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_cmp_zero_fix.py"),
+                            str(cand), str(retail_p)], capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-400:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        cw = list(struct.unpack(f">{at['size'] // 4}I",
+                                bytes(a.raw[at["offset"]:at["offset"] + at["size"]])))
+    assert (cw[site] >> 26) == 10, "the opcode was not adopted"
+    assert ((cw[site] >> 16) & 31) == other, "the candidate's registers must be kept"
+    return "the opcode is adopted at a register-mismatched site"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

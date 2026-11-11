@@ -53,17 +53,33 @@ def main(argv: list[str]) -> int:
     n = ct["size"] // 4
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
     rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
-    fixed = []
+    fixed: list[int] = []
+    opcode_only: list[int] = []
     for i in range(n):
         if cw[i] == rw[i]:
             continue
         c, r = fields(cw[i]), fields(rw[i])
-        if c and r and c[0] == 11 and r[0] == 10 and c[1:] == r[1:]:
+        if not (c and r and c[0] == 11 and r[0] == 10):
+            continue
+        if c[1:] == r[1:]:
             fixed.append(i)
             cw[i] = rw[i]
-    if not fixed:
+        else:
+            # The registers differ, so the two words are not identical - but the SITE is the
+            # same compare, and the encoding difference is the primary opcode alone. Change
+            # ONLY that: keep the candidate's register fields and let reg_split / reg_copy
+            # colour the rest. Requiring identical registers is why a body with two identical
+            # null tests got one site adopted and the other left as cmpwi while the fixer
+            # reported success (lane227 #684).
+            opcode_only.append(i)
+            cw[i] = (cw[i] & ~(63 << 26)) | (r[0] << 26)
+    if not fixed and not opcode_only:
         print("w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite", file=sys.stderr)
         return 1
+    if opcode_only:
+        print(f"w_cmp_zero_fix: {len(opcode_only)} site(s) adopt the OPCODE only (registers "
+              f"differ; the chain colours them): "
+              + ", ".join(f"0x{i * 4:X}" for i in opcode_only), file=sys.stderr)
     remaining = [i for i in range(n) if cw[i] != rw[i]]
     register_rest = "--allow-register-rest" in argv
     if remaining and register_rest:
@@ -71,6 +87,14 @@ def main(argv: list[str]) -> int:
         # words that differ in register fields alone (same opcode/immediate).
         from w_jt5_reg_alias import mask  # noqa: PLC0415
         remaining = [i for i in remaining if mask(cw[i])[0] != mask(rw[i])[0]]
+    from w_jt5_reg_alias import mask as _regmask  # noqa: PLC0415
+    if remaining and "--partial" not in argv and all(
+            # a word that differs only in register fields is reg_split's business
+            _regmask(cw[i])[0] == _regmask(rw[i])[0] for i in remaining):
+        print(f"w_cmp_zero_fix: wrote the cmp rewrite(s); the {len(remaining)} remaining "
+              f"word(s) differ only in register fields (reg_split's job)",
+              file=sys.stderr)
+        remaining = []
     if remaining and "--partial" not in argv:
         print(f"w_cmp_zero_fix: refused, {len(remaining)} word(s) still differ "
               f"(first at 0x{remaining[0] * 4:X}). The cmpwi/cmplwi encoding of an EQ/NE "
