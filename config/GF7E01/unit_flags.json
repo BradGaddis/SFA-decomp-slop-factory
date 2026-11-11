@@ -4967,6 +4967,7 @@
   "on"
  ],
  "auto_fn_8008E018_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -29577,5 +29578,10 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_8008E018_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
