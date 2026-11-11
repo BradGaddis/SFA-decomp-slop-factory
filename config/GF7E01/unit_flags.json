@@ -30259,5 +30259,19 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8017574C": [
+  "-O4,s",
+  "-opt",
+  "nopropagation,nocommonsubs",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8017574C": [
+  "-O4,s",
+  "-opt",
+  "nopropagation,nocommonsubs",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
