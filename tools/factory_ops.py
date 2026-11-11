@@ -647,7 +647,10 @@ def audit(verify_installable: int = 0) -> dict:
                 "SELECT COUNT(*) FROM monkey_result mr WHERE mr.accepted=1 "
                 "AND mr.ts < ? AND COALESCE(mr.superseded,0)=0 AND NOT EXISTS ("
                 "  SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha "
-                "  AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)",
+                "  AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts) "
+                "AND NOT EXISTS (SELECT 1 FROM unit u "
+                "  WHERE (u.module||':'||u.name)=mr.unit AND "
+                "        (u.status='matched' OR u.kind<>'code' OR u.text_size<8))",
                 (now - 3600,)).fetchone()[0]
             heartbeat = con.execute("SELECT MAX(ts) FROM monkey_heartbeat").fetchone()[0]
             lock = (ROOT / "build" / "scratch" / "queue" / "monkey.lock").is_file()

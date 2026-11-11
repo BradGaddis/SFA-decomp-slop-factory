@@ -421,6 +421,31 @@ def idle_does_not_stop_the_while_factory_loop() -> None:
         raise RuntimeError(f"loop did not stop at max_runs: {out.get('status')}")
 
 
+def a_matched_unit_is_not_pending() -> None:
+    import monkey_factory as MF  # noqa: PLC0415
+    real = MF.measure_parent
+    MF.measure_parent = _fake_measure((1, 0, 90.0, 90.0))
+    try:
+        with _temp_db() as con:
+            unit = "main:__monkey_matched_late__"
+            _synthetic_unit(con, unit, (1, 0, 80.0, 75.0))
+            out = MF.run_once(units=1, budget=2, seed=5, unit=unit,
+                              strategies=["fake_edit"], run_reconcile=False)
+            if not out.get("improved"):
+                raise RuntimeError(f"child was not published: {out}")
+            con.execute("UPDATE unit SET status='matched' WHERE name='__monkey_matched_late__'")
+            con.commit()
+            rec = MF.reconcile(con, limit=10)
+            if rec.get("pending"):
+                raise RuntimeError("a matched unit was left pending")
+            row = con.execute("SELECT adopted, superseded FROM monkey_result WHERE unit=?",
+                              (unit,)).fetchone()
+            if row["adopted"] or not row["superseded"]:
+                raise RuntimeError(f"matched result was not superseded: {dict(row)}")
+    finally:
+        MF.measure_parent = real
+
+
 def checks():
     return [
         ("monkey: publication/learning contract", contract_passes),
@@ -428,6 +453,7 @@ def checks():
         ("monkey: dry-run compiles nothing", dry_run_compiles_nothing),
         ("monkey: a better child is published and adopted", a_better_child_is_published_and_adopted),
         ("monkey: a worse child is not published", a_worse_child_is_not_published),
+        ("monkey: a matched unit is not pending", a_matched_unit_is_not_pending),
         ("monkey: build/install guard", build_guard_refuses_install_and_build),
         ("monkey: factories are independent", factories_are_independent),
         ("monkey: the factory re-opens a monkey-stale unit", factory_selection_honours_the_signal),

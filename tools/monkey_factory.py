@@ -943,6 +943,43 @@ def _operator_adopted(con, operator: str, scope: str, delta: int) -> None:
             "WHERE operator=? AND scope=?", (_now(), operator, scope))
 
 
+def _denied_units() -> set[str]:
+    global _DENY_CACHE
+    if _DENY_CACHE is not None:
+        return _DENY_CACHE
+    out: set[str] = set()
+    for name in ("unit_deny.json", "blacklist.json"):
+        path = ROOT / "config" / "GF7E01" / name
+        try:
+            data = json.loads(path.read_text()) if path.is_file() else {}
+        except (OSError, ValueError):
+            continue
+        keys = data.keys() if isinstance(data, dict) else data
+        for key in keys or []:
+            text = str(key)
+            out.add(text if ":" in text else f"main:{text}")
+    _DENY_CACHE = out
+    return out
+
+
+def _unit_closed_reason(con, unit: str) -> str | None:
+    """Why a unit can no longer be factory work, or None if it still is."""
+    row = con.execute("SELECT status, text_size, kind FROM unit "
+                      "WHERE module||':'||name=?", (unit,)).fetchone()
+    if not row:
+        return "unit-missing"
+    if row["status"] == "matched":
+        return "unit-matched"
+    if row["kind"] != "code" or int(row["text_size"] or 0) < 8:
+        return "unit-data"
+    if unit in _denied_units():
+        return "unit-denied"
+    return None
+
+
+_DENY_CACHE: set[str] | None = None
+
+
 def _adopted_count(con) -> int:
     """Authoritative adoption count: a non-monkey candidate row with the child body."""
     return con.execute(
@@ -978,6 +1015,17 @@ def reconcile(con, limit: int = 200) -> dict:
                             "superseded=0 WHERE id=?", (_f(factory["ts"]), row["id"]))
             continue
         # No factory row: the monkey row alone never counts as acceptance.
+        closed = _unit_closed_reason(con, row["unit"])
+        if closed:
+            # The unit closed (or is denied/data-only) while the result sat in the queue.
+            if row.get("adopted"):
+                _operator_adopted(con, row.get("operator") or "",
+                                  row.get("scope") or "", -1)
+                corrected += 1
+            con.execute("UPDATE monkey_result SET adopted=0, adopted_ts=NULL, "
+                        "superseded=1 WHERE id=?", (row["id"],))
+            superseded += 1
+            continue
         if row.get("adopted"):
             con.execute("UPDATE monkey_result SET adopted=0, adopted_ts=NULL WHERE id=?",
                         (row["id"],))
@@ -1251,10 +1299,16 @@ def report(run_id: int | None = None, limit: int = 20) -> dict:
         for item in results:
             factory = _factory_adoption(con, item["unit"], item["child_sha"],
                                         _f(item["ts"]))
+            unit_row = con.execute("SELECT status FROM unit WHERE module||':'||name=?",
+                                   (item["unit"],)).fetchone()
+            item["unit_status"] = unit_row["status"] if unit_row else None
+            item["unit_closed"] = _unit_closed_reason(con, item["unit"])
             item["factory_adopted"] = bool(factory)
             item["adopted"] = 1 if factory else 0
             if factory:
                 item["adopted_state"] = "factory-candidate"
+            elif item["unit_closed"]:
+                item["adopted_state"] = item["unit_closed"]
             elif item.get("superseded"):
                 item["adopted_state"] = "superseded"
             elif item.get("accepted"):
@@ -1281,6 +1335,9 @@ def _insert_synthetic_candidate(con, unit: str, path: str, sha: str, text_size: 
                                 wave: str = "__monkey_selftest__",
                                 tuple_value=(1, 0, 80.0, 75.0)) -> None:
     module, name = _split(unit)
+    con.execute("INSERT OR IGNORE INTO unit(name, module, kind, text_size, data_size, "
+                "functions, status) VALUES (?,?,?,?,?,?,?)",
+                (name, module, "code", max(8, int(text_size or 8)), 0, 1, "asm"))
     con.execute(
         "INSERT OR REPLACE INTO candidate(wave, unit, module, name, unit_status, path, sha1, "
         "suffix, compiler, flags, post, built, size_equal, multiset_equal, seq_exact, "
