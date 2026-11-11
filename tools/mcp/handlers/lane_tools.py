@@ -38,7 +38,7 @@ from lane_brief import brief_many as _brief_many  # noqa: E402
 
 def lane_brief(unit: str | None = None, units: list[str] | None = None,
                out_dir: str | None = None, bodies: int = 2, lane: str | None = None,
-               since_ts: float | None = None, budget_s: float = 240.0) -> dict:
+               since_ts: float | None = None, budget_s: float = 90.0) -> dict:
     """One unit, or a whole wave in one call.
 
     Ten parallel single-unit calls each take ~20 s and the server timed eight of them out
@@ -54,7 +54,10 @@ def lane_brief(unit: str | None = None, units: list[str] | None = None,
         # A 15-unit wave takes ~130 s per unit (each cold brief re-measures the body it hands
         # over), so 840 s covered about six units and a wave needed three sequential calls
         # (lane247 #741). The ceiling follows the tool's own timeout now.
-        budget_s = max(30.0, min(float(budget_s or 240.0), 1700.0))
+        # Keep a wave inside a few minutes: 90 s of work now buys ~30 units (the archive walk
+        # is an index, not a per-unit scan), and a caller that asks for more than this should
+        # get `pending` and call again rather than hold a read worker for half an hour.
+        budget_s = max(30.0, min(float(budget_s or 90.0), 300.0))
         return _brief_many(list(units), out_dir, bodies, lane, budget_s)
     if not unit:
         raise ValueError("lane_brief: pass unit, or units=[...] for a wave")

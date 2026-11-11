@@ -298,6 +298,7 @@ def _suite(client: Client, loaded: dict) -> None:
     check("jobs lock the tree they write", _job_locks_cover_shared_tree)
     check("a bounded post step is killed at its deadline", _bounded_step_dies)
     check("a running job reports what it waits on", _waiting_on_is_reported)
+    check("the wave index serves briefs", _wave_index_serves_briefs)
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
@@ -849,6 +850,31 @@ def _waiting_on_is_reported() -> None:
     finally:
         proc.kill()
         proc.wait(timeout=5)
+
+
+def _wave_index_serves_briefs() -> None:
+    """A brief must not re-walk the wave archive: 469k files, 7.7 GB, 13s per call idle.
+
+    The walk is the same for every unit, so it lives in scratch/data/wave_index.db and a
+    query costs milliseconds. This check fails if a brief falls back to the recursive glob.
+    """
+    import lane_brief as LB  # noqa: PLC0415
+
+    con = LB._wave_conn()
+    try:
+        rows = con.execute("SELECT COUNT(*) FROM body").fetchone()[0]
+        if rows == 0:
+            if not LB.refresh_wave_index(con, force=True):
+                raise RuntimeError("the wave index could not be built")
+        started = time.time()
+        got = LB._unindexed_bodies("fn_801D66D8", wave=con)
+        took = time.time() - started
+        if took > 2.0:
+            raise RuntimeError(f"a wave-body query took {took:.1f}s: the index is not being used")
+        if not isinstance(got, list):
+            raise RuntimeError(f"the index returned {type(got).__name__}, expected a list")
+    finally:
+        con.close()
 
 
 def _module_flag_shim() -> None:

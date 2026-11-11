@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -96,18 +97,61 @@ def _residual_class_for(sha1: str) -> str:
     return (row[0] if row else "") or ""
 
 
-def _unindexed_bodies(name: str, cap: int = 8) -> list[str]:
-    """Wave-dir bodies for this unit that the candidate index does not hold.
+WAVE_DB = ROOT / "scratch" / "data" / "wave_index.db"
+# A walk of the whole wave archive is a snapshot, not a per-call computation: 469,541 files
+# across 639 wave dirs. Fifteen minutes is short enough that a body a lane just wrote shows
+# up, long enough that a wave of briefs pays for it once.
+WAVE_TTL = float(os.environ.get("SFA_WAVE_INDEX_TTL", "900"))
 
-    `lane_brief` pointed a lane at an 87.94 body while a verified 100% body for the same unit
-    sat un-landed in another wave's work dir and was found only by hand (lane130 #319).
+
+def _wave_conn():
+    """The wave-body index, in its own database so it never takes project.db's write lock."""
+    import sqlite3  # noqa: PLC0415
+
+    WAVE_DB.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(WAVE_DB, timeout=30)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("CREATE TABLE IF NOT EXISTS body("
+                "path TEXT PRIMARY KEY, name TEXT NOT NULL, mtime REAL NOT NULL)")
+    con.execute("CREATE INDEX IF NOT EXISTS body_name ON body(name)")
+    con.execute("CREATE TABLE IF NOT EXISTS meta("
+                "id INTEGER PRIMARY KEY CHECK(id=1), ts REAL NOT NULL, rows INTEGER NOT NULL)")
+    return con
+
+
+def refresh_wave_index(con, force: bool = False) -> bool:
+    """Rewrite the wave-body index, at most once per WAVE_TTL.
+
+    `_unindexed_bodies` used to run three recursive globs over `scratch/work` per call,
+    twice per brief: 469,541 files and 7.7 GB, measured at 13.4 s idle and minutes under a
+    build load. The walk does not depend on the unit, so it is done once here and read by
+    every brief afterwards.
     """
+    import time as _t  # noqa: PLC0415
+
+    now = _t.time()
+    row = con.execute("SELECT ts FROM meta WHERE id=1").fetchone()
+    if not force and row and now - float(row[0]) < WAVE_TTL:
+        return False
+    rows = []
+    for suffix in (".c", ".cp", ".cpp"):
+        for p in ROOT.glob(f"scratch/work/**/*{suffix}"):
+            try:
+                if not p.is_file():
+                    continue
+                rows.append((str(p.relative_to(ROOT)), p.name, p.stat().st_mtime))
+            except OSError:
+                continue
+    con.execute("DELETE FROM body")
+    con.executemany("INSERT OR REPLACE INTO body(path,name,mtime) VALUES(?,?,?)", rows)
+    con.execute("INSERT OR REPLACE INTO meta(id,ts,rows) VALUES(1,?,?)", (now, len(rows)))
+    con.commit()
+    return True
+
+
+def _scan_bodies(name: str, cap: int = 8) -> list[str]:
+    """The old walk, kept as the fallback when the index cannot be used."""
     out = []
-    # Archives name their bodies whatever the lane called them (`u1_vol.cp`,
-    # `best_fn_801D7B0C.c`, `bodies/<hash>.cp`), so match the unit name ANYWHERE in the file
-    # name and descend the whole work tree. The old `<name>*` pattern in one directory left
-    # `on_disk_bodies` empty for a unit with 155 sources on disk, hiding a verified body from
-    # the next lane (lane164 #439, lane171 #500).
     try:
         for pat in ("*.c", "*.cp", "*.cpp"):
             for p in ROOT.glob(f"scratch/work/**/{pat}"):
@@ -127,6 +171,38 @@ def _unindexed_bodies(name: str, cap: int = 8) -> list[str]:
         if len(picked) >= cap:
             break
     return picked
+
+
+def _unindexed_bodies(name: str, cap: int = 8, wave=None) -> list[str]:
+    """Wave-dir bodies for this unit that the candidate index does not hold.
+
+    `lane_brief` pointed a lane at an 87.94 body while a verified 100% body for the same unit
+    sat un-landed in another wave's work dir and was found only by hand (lane130 #319).
+
+    Served from the wave index. `wave` lets a wave of briefs share one connection (and one
+    refresh); without it the index is opened, and refreshed only if it is due.
+    """
+    con = wave
+    own = False
+    try:
+        if con is None:
+            con = _wave_conn()
+            own = True
+        refresh_wave_index(con)
+        like = "%" + name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        rows = con.execute(
+            "SELECT path FROM body WHERE name LIKE ? ESCAPE '\\' ORDER BY mtime DESC LIMIT ?",
+            (like, cap * 4)).fetchall()
+        return [r[0] for r in rows if name in r[0]][:cap]
+    except Exception:  # noqa: BLE001 - the index is an optimisation, never a reason to fail
+        return _scan_bodies(name, cap)
+    finally:
+        if own and con is not None:
+            try:
+                con.close()
+            except Exception:  # noqa: BLE001
+                pass
+
 
 
 def _brief_key(unit: str, out_dir: str | None, bodies: int,
@@ -181,7 +257,7 @@ def _cache_path(unit: str) -> Path:
 
 
 def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
-               lane: str | None = None, budget_s: float = 240.0) -> dict:
+               lane: str | None = None, budget_s: float = 90.0) -> dict:
     """Brief several units in ONE call, within a wall-clock budget.
 
     Ten parallel `lane_brief` calls each took ~21 s and the MCP server timed out eight of them
@@ -194,25 +270,36 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
     out: dict[str, dict] = {}
     pending: list[str] = []
     _unit_times: list[float] = []
-    for u in units:
-        _elapsed = _time.time() - t0
-        _est = (sum(_unit_times) / len(_unit_times)) if _unit_times else 0.0
-        # Refuse to START a unit that cannot finish inside the budget: checking only the
-        # elapsed time let the last unit run past it (282.8 s against budget_s=240 with two
-        # units left, no reason given - lane191 #589).
-        if _elapsed > budget_s or (_unit_times and _elapsed + _est > budget_s):
-            pending.append(u)
-            continue
-        _t1 = _time.time()
-        try:
-            out[u] = brief(u, out_dir, bodies, lane)
-        except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
-            out[u] = {"error": f"{type(exc).__name__}: {exc}"}
-        _unit_times.append(_time.time() - _t1)
-        try:
-            out[u] = brief(u, out_dir, bodies, lane)
-        except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
-            out[u] = {"error": f"{type(exc).__name__}: {exc}"}
+    # One archive walk for the whole wave, not one per unit: the walk is a snapshot and every
+    # unit reads the same files.
+    wave = None
+    try:
+        wave = _wave_conn()
+        refresh_wave_index(wave)
+    except Exception:  # noqa: BLE001 - the index is an optimisation
+        wave = None
+    try:
+        for u in units:
+            _elapsed = _time.time() - t0
+            _est = (sum(_unit_times) / len(_unit_times)) if _unit_times else 0.0
+            # Refuse to START a unit that cannot finish inside the budget: checking only the
+            # elapsed time let the last unit run past it (282.8 s against budget_s=240 with two
+            # units left, no reason given - lane191 #589).
+            if _elapsed > budget_s or (_unit_times and _elapsed + _est > budget_s):
+                pending.append(u)
+                continue
+            _t1 = _time.time()
+            try:
+                out[u] = brief(u, out_dir, bodies, lane, wave=wave)
+            except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
+                out[u] = {"error": f"{type(exc).__name__}: {exc}"}
+            _unit_times.append(_time.time() - _t1)
+    finally:
+        if wave is not None:
+            try:
+                wave.close()
+            except Exception:  # noqa: BLE001
+                pass
     # Return a SUMMARY per unit, not the whole brief: ten full briefs is a large payload and
     # carrying it on one long handler closed the MCP connection (lane190 #579). Every brief was
     # written to the cache above, so `lane_brief(unit=...)` is now a file read - the caller asks
@@ -239,7 +326,8 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
 
 
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
-          lane: str | None = None, since_ts: float | None = None) -> dict:
+          lane: str | None = None, since_ts: float | None = None,
+          wave=None) -> dict:
     import reuse  # noqa: PLC0415
 
     module, name = _split(unit)
@@ -769,6 +857,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                              f"{_m2} {' '.join(_f2 or [])} - try that compiler/flags first")
     except Exception:  # noqa: BLE001
         pass
+    # One walk per brief, not two: the same call was evaluated twice in this dict and the
+    # second evaluation repeated the whole archive scan.
+    _ondisk = _unindexed_bodies(name, wave=wave)
     result = {
         "unit": full,
         "status": info.get("status"),
@@ -891,11 +982,11 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                                   or _residual_class_for(materialised[0].get("sha1") or ""))
                                  or "") else {}),
         }} if materialised and materialised[0].get("src") else {}),
-        **({"on_disk_bodies": _unindexed_bodies(name),
+        **({"on_disk_bodies": _ondisk,
             "on_disk_bodies_note": ("bodies for this unit found in old wave work dirs that "
                                     "the candidate index does not hold; a previous lane may "
                                     "already have verified one - measure before re-deriving")}
-           if _unindexed_bodies(name) else {}),
+           if _ondisk else {}),
         **({"factory_lifted_since": factory_new,
             "factory_lifted_since_note": (
                 f"{len(factory_new)} body/bodies were lifted by the factory at or after "
