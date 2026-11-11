@@ -924,12 +924,24 @@ def _label_claim(f):
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("unit")
+    ap.add_argument("unit", nargs="?")
+    # `--units a,b,c` is the CLI twin of the MCP batch: a lane whose MCP server predates the
+    # compact/batch form can run this directly and get the same compact rows (lane201 #613 saw
+    # full nested briefs from a server that had not reloaded).
+    ap.add_argument("--units", default=None, help="comma-separated wave for one compact batch")
+    ap.add_argument("--budget", type=float, default=600.0)
     ap.add_argument("--out-dir")
     ap.add_argument("--bodies", type=int, default=2)
     ap.add_argument("--since_ts", "--since-ts", dest="since_ts", type=float, default=None,
                     help="only report factory bodies lifted at/after this epoch time")
     a = ap.parse_args(argv)
+    if a.units:
+        units = [u.strip() for u in a.units.split(",") if u.strip()]
+        print(json.dumps(brief_many(units, a.out_dir, a.bodies, None, a.budget),
+                         indent=1, default=str))
+        return 0
+    if not a.unit:
+        ap.error("pass a unit, or --units a,b,c")
     print(json.dumps(brief(a.unit, a.out_dir, a.bodies, since_ts=a.since_ts),
                      indent=1, default=str))
     return 0
