@@ -65,6 +65,11 @@ scratch/analysis/*.txt
 config/GF7E01/config.json
 objdiff.json
 compile_commands.json
+# Authored source that lives under an ignored directory: m2c is vendored here (not fetched) and
+# include/m2c_macros.h is our own macro set, not a CodeWarrior header. Both are part of the build,
+# so a fresh checkout must have them.
+!tools/m2c/
+!include/m2c_macros.h
 __pycache__/
 *.pyc
 

@@ -551,7 +551,7 @@ def rhs_span(line: str) -> tuple[int, int] | None:
 # identifiers that are *macros* in include/m2c_macros.h: declaring one as a
 # symbol replaces the macro and every use of it becomes a syntax error, which is
 # how a lift that only needed a cast died at `extern M2C_UNK M2C_ERROR();`.
-MACROS = {"M2C_FIELD", "M2C_BITWISE", "M2C_LWL", "M2C_FIRST3BYTES", "M2C_UNALIGNED32",
+MACROS = {"M2C_FIELD", "M2C_BITWISE", "M2C_LWL", "M2C_FIRST3BYTES", "M2C_UNALIGNED32", "M2C_F32_BITS", "M2C_BITS_F32",
           "M2C_ERROR", "M2C_TRAP_IF", "M2C_BREAK", "M2C_SYNC", "M2C_DCACHE_CLEAN",
           "M2C_DCACHE_INVALIDATE", "M2C_DCACHE_CLEAN_INVALIDATE",
           "M2C_DCACHE_BLOCK_SETZERO", "M2C_DCACHE_BLOCK_SETZERO_LOCKED",
