@@ -29941,5 +29941,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_03_8001DA20_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_8001DA20_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
