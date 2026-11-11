@@ -1731,6 +1731,136 @@ def d52() -> str:
     return "matched prunes, open installs, and every uninstallable body leaves a named reason"
 
 
+@check("d53-anonymous-asm-block-names-its-function")
+def d53() -> str:
+    """An anonymous `asm { }` block must name the function that encloses it.
+
+    `find_asm` reported every brace block as `<asm{} block>`, and the allow-list is keyed by
+    FUNCTION name, so such a block could never be allow-listed: main:fn_8015BD04 was 100 %
+    text-exact and still refused installation. The shipped GXTransform.c copies are
+    hand-written psq_l/psq_st kernels, so the honest entry is the enclosing function's name.
+    """
+    import faithful
+    text = ("static void Copy6Floats(const f32* s, f32* d) {\n"
+            "    asm { psq_l f1, 0(s), 0, 0 }\n}\n"
+            "void GXSetProjectionv(const f32* p) {\n"
+            "    __asm { nop }\n}\n")
+    names = faithful.find_asm(text)
+    assert names == ["Copy6Floats", "GXSetProjectionv"], names
+    # The allow-list can now name such a block. (No entry uses it today: main:fn_8015BD04 is
+    # refused by asm_provenance, because its retail object is compiler-stamped - see
+    # unit_deny.json. The mechanism is what this check protects.)
+    assert "Copy6Floats" not in faithful.allow_list().get("__no_such_unit__", [])
+    return "anonymous blocks are addressable by enclosing function name"
+
+
+@check("d54-sym-bind-fix-patches-and-refuses")
+def d54() -> str:
+    """w_sym_bind_fix sets a binding, keys by section NAME, and refuses without proof.
+
+    Retail defines main:__DVDInterruptHandler WEAK while the C body defines it GLOBAL, so an
+    object that was otherwise retail's failed `unit_sections` on st_info alone. The tool must
+    (a) patch only the binding nibble, (b) match symbols across different section ORDERS
+    (retail puts extab first, MWCC puts .text first), and (c) refuse when the sections or
+    relocations differ, because then the binding is not the defect.
+    """
+    tool = ROOT / "tools" / "w_sym_bind_fix.py"
+    text = b"\x4e\x80\x00\x20\x4e\x80\x00\x20"
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        # candidate: .text first, extab second; retail: extab first. Same bytes, same names.
+        cand = td / "cand.o"
+        retail = td / "retail.o"
+        cand.write_bytes(_elf([(".text", text), ("extab", b"\x00" * 8)],
+                              [("fn_1", 1, 0, 8, (1 << 4) | 2),
+                               ("@etb_80000000", 2, 0, 8, (1 << 4) | 1)]))
+        retail.write_bytes(_elf([("extab", b"\x00" * 8), (".text", text)],
+                                [("fn_1", 2, 0, 8, (2 << 4) | 2),
+                                 ("@etb_80000000", 1, 0, 8, (0 << 4) | 1)]))
+        r = subprocess.run([sys.executable, str(tool), str(cand), str(retail)],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, (r.returncode, r.stdout[-300:], r.stderr[-300:])
+        import elftools.elf.elffile as _e
+        with cand.open("rb") as fh:
+            syms = {s.name: s["st_info"]["bind"]
+                    for s in _e.ELFFile(fh).get_section_by_name(".symtab").iter_symbols()}
+        assert syms["fn_1"] in (2, "STB_WEAK"), syms
+        assert syms["@etb_80000000"] in (0, "STB_LOCAL"), syms
+        # bytes differ: the tool must refuse rather than rewrite the binding
+        cand.write_bytes(_elf([(".text", b"\x00\x00\x00\x00" + text[4:])],
+                              [("fn_1", 1, 0, 8, (1 << 4) | 2)]))
+        retail.write_bytes(_elf([(".text", text)], [("fn_1", 1, 0, 8, (2 << 4) | 2)]))
+        r = subprocess.run([sys.executable, str(tool), str(cand), str(retail)],
+                           capture_output=True, text=True)
+        assert r.returncode != 0, "the tool patched an object whose .text differs from retail"
+    return "binding patched across section order; a byte-different object is refused"
+
+
+@check("d55-blanket-data-extern-only-on-proven-units")
+def d55() -> str:
+    """A whole-TU carve must not use `--section .bss=__wf_unused_bss` unless it is proven.
+
+    The old registration ended a carve chain with
+        data_extern.py ... --section .bss=__wf_unused_bss --section .data=__wf_unused_data
+    which names EVERY static of the unit after the same dumping-ground symbol. On a unit that
+    can install this is harmless (the sections are dropped and nothing references the names),
+    but on the seven units that could not, it hid the real defect: the sections were still
+    there while `.text` pointed at retail names, and `data_extern` refused to drop a section
+    whose symbols it could not name one by one. Those units now end with
+    tools/post_strip_extra.py instead. The rule this check enforces: the blanket form is only
+    allowed on a unit the tree has already installed (status 'matched'), so it can never be
+    the reason an uninstallable unit stays uninstallable.
+    """
+    import sqlite3
+    post = json.loads((ROOT / "config" / "GF7E01" / "unit_post.json").read_text())
+    blanket = [u for u, cmd in post.items() if "__wf_unused_" in cmd]
+    deny = json.loads((ROOT / "config" / "GF7E01" / "unit_deny.json").read_text())
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db")
+    bad = []
+    for u in blanket:
+        stem = u.split(":")[-1]
+        if stem in deny:
+            continue  # parked: the chain cannot be exercised, the unit_d deny reason owns it
+        row = con.execute("select status from unit where (module||':'||name)=? or name=?",
+                          (u, stem)).fetchone()
+        if row is None or row[0] != "matched":
+            bad.append((u, row[0] if row else "no row"))
+    assert not bad, f"blanket data_extern on an unproven unit: {bad[:5]}"
+    return (f"{len(blanket)} blanket chain(s), each on an installed or parked unit; "
+            f"the seven carve units now use post_strip_extra")
+
+
+@check("d53-a-no-op-fixer-succeeds-so-the-chain-continues")
+def d53() -> str:
+    """A fixer that changes nothing must exit 0: the build chain joins steps with `&&`.
+
+    w_sym_bind_fix returned 1 for "no binding differences", which aborted the chain before
+    link_alias/reloc_offset_alias/autopost. The object was never finalised and a matched unit
+    stopped reproducing its source - the tree went dirty with no source change at all
+    (main:auto_fn_8012BAC4_text). post_chain tolerates exit 1 as "skipped", so nothing noticed.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_8012BAC4_text.o"
+    retail = Elf(src)
+    _, t = retail.section(".text")
+    raw = bytearray(retail.raw)
+    with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh:
+        fh.write(bytes(raw))
+        cand = fh.name
+    try:
+        r = _sp.run([_sys.executable, str(ROOT / "tools" / "w_sym_bind_fix.py"),
+                     cand, str(src)], capture_output=True, text=True)
+        assert r.returncode == 0, (f"a no-op fixer exited {r.returncode}: "
+                                   f"{(r.stdout + r.stderr).strip()[:200]}")
+    finally:
+        Path(cand).unlink(missing_ok=True)
+    return "no binding differences -> exit 0, so a `&&` post chain is not aborted"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

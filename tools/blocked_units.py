@@ -76,9 +76,15 @@ def blocked_units() -> set[str]:
         import sys  # noqa: PLC0415
         if str(ROOT / "tools") not in sys.path:
             sys.path.insert(0, str(ROOT / "tools"))
-        from unit_sections import KNOWN_BUILD_BREAKING  # noqa: PLC0415
-        for key in KNOWN_BUILD_BREAKING or ():
-            out |= _variants(str(key))
+        # Only a STRUCTURAL deny may block a producer. A deny whose reason is a body
+        # measurement ("its object's sections differ ...") is a cache: it must not veto a
+        # body before that body is measured, or a unit with a byte-exact body is refused at
+        # prepare/preflight no matter what its source says (lane271 #815: fn_80148D18 was
+        # blocked by "the body contains asm blocks" while the current C body has none).
+        from unit_sections import KNOWN_BUILD_BREAKING, deny_class  # noqa: PLC0415
+        for key, why in (KNOWN_BUILD_BREAKING or {}).items():
+            if deny_class(str(why)) == "structural":
+                out |= _variants(str(key))
     except Exception:  # noqa: BLE001 - a missing registry must not block every unit
         pass
     _CACHE = out
