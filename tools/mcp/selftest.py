@@ -300,6 +300,8 @@ def _suite(client: Client, loaded: dict) -> None:
     check("a bounded post step is killed at its deadline", _bounded_step_dies)
     check("a running job reports what it waits on", _waiting_on_is_reported)
     check("the wave index serves briefs", _wave_index_serves_briefs)
+    check("registered flags reach the factory ladder",
+          _registered_flags_reach_the_ladder)
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
@@ -884,6 +886,33 @@ def _wave_index_serves_briefs() -> None:
             raise RuntimeError(f"the index returned {type(got).__name__}, expected a list")
     finally:
         con.close()
+
+
+def _registered_flags_reach_the_ladder() -> None:
+    """An agent-contributed flags row must be a real factory search dimension."""
+    import cand_search as CS  # noqa: PLC0415
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("CREATE TABLE permute_strategy ("
+                    "name TEXT PRIMARY KEY, kind TEXT, params TEXT, notes TEXT, "
+                    "author TEXT, ts REAL, scope TEXT DEFAULT '', evidence TEXT DEFAULT '')")
+        con.execute("CREATE TABLE body_measure ("
+                    "flags TEXT, size_equal INTEGER, seq_exact REAL, folded_exact REAL)")
+        con.execute("INSERT INTO permute_strategy(name,kind,params,ts) VALUES "
+                    "('selftest_flags','flags','{\"flags\":\"-opt selftest_return\"}',1)")
+        con.commit()
+        ladder = CS.flag_ladder("-O4,p", limit=5, con=con)
+    finally:
+        con.close()
+    want = "-O4,p -opt selftest_return"
+    if want not in ladder:
+        raise RuntimeError(f"a registered flag did not reach the ladder: {ladder}")
+    if want not in ladder[:2]:
+        raise RuntimeError(f"an unmeasured registered flag was not explored: {ladder}")
+    merged = CS._flag_lines_from_params({"flag": "-opt selftest_return"}, "-O4,p")
+    if merged != [want]:
+        raise RuntimeError(f"the fragment merge changed: {merged}")
 
 
 def _module_flag_shim() -> None:

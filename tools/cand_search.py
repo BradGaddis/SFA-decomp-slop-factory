@@ -37,6 +37,7 @@ import argparse
 import hashlib
 import json
 import os
+import sqlite3
 import sys
 import time
 import traceback
@@ -99,6 +100,10 @@ CANONICAL_FLAGSETS = [
 ]
 
 _COMPILER_RATES: dict[str, tuple[int, int]] | None = None
+#: Flag sets already attempted by THIS factory process.  A pass runs hundreds of units in
+#: one process, so a set that is measured on unit 1 must not keep taking the exploratory
+#: slot on unit 2 just because `_FLAG_RATES` was cached before the memo flush.
+_FLAG_TRIED: set[str] = set()
 
 
 def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
@@ -149,8 +154,83 @@ def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
 _FLAG_RATES: dict[str, tuple[int, int]] | None = None
 
 
-def flag_ladder(default: str = "", limit: int = 5) -> list[str]:
-    """The canonical flag ladder, ordered by its MEASURED exact rate.
+def _flag_rates(con) -> dict[str, tuple[int, int]]:
+    rates: dict[str, tuple[int, int]] = {}
+    for flags, tries, exact in con.execute(
+            "SELECT flags, COUNT(*), "
+            "SUM(CASE WHEN size_equal=1 AND seq_exact>=100 AND folded_exact>=100 "
+            "THEN 1 ELSE 0 END) FROM body_measure WHERE flags<>'' GROUP BY flags"):
+        rates[(flags or "").strip()] = (int(tries or 0), int(exact or 0))
+    return rates
+
+
+def _has_opt_level(line: str) -> bool:
+    return any(tok.startswith("-O") and len(tok) > 2 and tok[2].isdigit()
+               for tok in line.split())
+
+
+def _flag_lines_from_params(params, default: str = "") -> list[str]:
+    """The normalized flag lines a strategy row's params contribute.
+
+    Agent-contributed rows use several spellings: `flags` (list or string), `flag` (string),
+    `ladder` (list of complete sets) and the seeded `example_flags` list.  A fragment without
+    an optimisation level (e.g. `-opt nocommonsubs`) is an ADDITION to the unit's default
+    flags, not a replacement: the notes on those rows read "add -opt nocommonsubs when ...".
+    One parser here so a new row shape cannot silently fail to reach the ladder.
+    """
+    if not isinstance(params, dict):
+        return []
+    raw: list[str] = []
+    for key in ("flags", "flag"):
+        value = params.get(key)
+        if isinstance(value, str):
+            raw.append(value)
+        elif isinstance(value, list):
+            raw.append(" ".join(str(x) for x in value))
+    ladder = params.get("ladder")
+    if isinstance(ladder, list):
+        raw.extend(str(x) for x in ladder)
+    example = params.get("example_flags")
+    if isinstance(example, list):
+        raw.append(" ".join(str(x) for x in example))
+    out: list[str] = []
+    for line in raw:
+        norm = " ".join(_flags(line) or [])
+        if norm and default and not _has_opt_level(norm):
+            norm = " ".join(_flags(f"{default} {norm}") or [])
+        if norm and norm not in out:
+            out.append(norm)
+    return out
+
+
+def _registered_flag_lines(con, default: str = "") -> list[str]:
+    """Flag sets contributed as `permute_strategy` rows (kind flags/flag/recipe).
+
+    Newest rows first, so the two exploratory slots in `flag_ladder` go to the most recent
+    contribution rather than to whichever name sorts first.
+    """
+    out: list[str] = []
+    try:
+        rows = con.execute(
+            "SELECT name, params, ts FROM permute_strategy "
+            "WHERE kind IN ('flags','flag','recipe') "
+            "ORDER BY COALESCE(ts,0) DESC, name").fetchall()
+    except sqlite3.Error:
+        return out
+    for row in rows:
+        try:
+            params = json.loads(row["params"] or "{}")
+        except (TypeError, ValueError):
+            continue
+        for line in _flag_lines_from_params(params, default):
+            if line not in out:
+                out.append(line)
+    return out
+
+
+def flag_ladder(default: str = "", limit: int = 5,
+                con: sqlite3.Connection | None = None) -> list[str]:
+    """The canonical flag ladder plus agent-registered sets, ordered by measured exact rate.
 
     The recipe stage varied only the compiler and always kept the module's default flags,
     so an optimisation level was never a search dimension. Lane18 closed
@@ -158,35 +238,48 @@ def flag_ladder(default: str = "", limit: int = 5) -> list[str]:
     blocks there) and lane23 needed -sdata 0 -sdata2 0; neither is the default, so the
     factory could never have found either.
 
-    Only project-canonical sets are candidates, so this cannot invent a recipe the ladder
-    has not already justified. Each is ranked by a smoothed exact rate from `body_measure`
-    (`(exact+1)/(tries+40)`) so a 3-of-5 fluke cannot outrank 209-of-18413; a set the
-    ledger has never measured keeps its canonical position (tries=0 sorts last).
+    Only project-canonical sets and REGISTERED rows are candidates, so this cannot invent a
+    recipe no tool justified. Each is ranked by a smoothed exact rate from `body_measure`
+    (`(exact+1)/(tries+40)`) so a 3-of-5 fluke cannot outrank 209-of-18413; an unmeasured
+    registered set gets one exploratory first look, otherwise a new row would sort behind
+    every measured canonical set and never be tried.
     """
     global _FLAG_RATES
-    if _FLAG_RATES is None:
-        rates: dict[str, tuple[int, int]] = {}
-        try:
+    default = " ".join(_flags(default) or [])
+    own = con is None
+    rates: dict[str, tuple[int, int]] = _FLAG_RATES or {}
+    registered: list[str] = []
+    try:
+        if own:
             con = db.connect()
-            try:
-                for flags, tries, exact in con.execute(
-                        "SELECT flags, COUNT(*), "
-                        "SUM(CASE WHEN size_equal=1 AND seq_exact>=100 AND folded_exact>=100 "
-                        "THEN 1 ELSE 0 END) FROM body_measure WHERE flags<>'' GROUP BY flags"):
-                    rates[(flags or "").strip()] = (int(tries or 0), int(exact or 0))
-            finally:
-                con.close()
-        except Exception:  # noqa: BLE001 - a missing ledger must not break a search
-            rates = {}
-        _FLAG_RATES = rates
+        if own and _FLAG_RATES is not None:
+            rates = _FLAG_RATES
+        else:
+            rates = _flag_rates(con)
+            if own:
+                _FLAG_RATES = rates
+        registered = _registered_flag_lines(con, default)
+    except Exception:  # noqa: BLE001 - a missing ledger must not break a search
+        registered = []
+    finally:
+        if own and con is not None:
+            con.close()
+    canonical = [f for f in CANONICAL_FLAGSETS if f != default]
+    known = set(canonical)
+    extra = [f for f in registered if f != default and f not in known]
     order = {f: i for i, f in enumerate(CANONICAL_FLAGSETS)}
-    candidates = [f for f in CANONICAL_FLAGSETS if f != default]
-    # Default flags are the module's own recipe; a set that is a superset duplicate is
-    # still distinct and worth measuring, so only exact equality is excluded.
-    candidates.sort(key=lambda f: (-((_FLAG_RATES.get(f, (0, 0))[1] + 1) /
-                                    (_FLAG_RATES.get(f, (0, 0))[0] + 40)),
-                                  order[f]))
-    return candidates[:max(0, limit)]
+    extra_pos = {f: i for i, f in enumerate(extra)}
+    # At most two first looks per ladder.  Boosting every unmeasured contribution would
+    # crowd out the measured canonical sets; boosting none would never measure a new row.
+    boost = [f for f in extra
+             if rates.get(f, (0, 0))[0] == 0 and f not in _FLAG_TRIED][:2]
+
+    def _key(flags: str) -> tuple:
+        tries, exact = rates.get(flags, (0, 0))
+        rate = 1.0 if flags in boost else (exact + 1) / (tries + 40)
+        return (-rate, order.get(flags, len(order) + extra_pos.get(flags, 0)))
+
+    return sorted(canonical + extra, key=_key)[:max(0, int(limit))]
 
 
 def _sha(text: str) -> str:
@@ -283,6 +376,25 @@ def measure(unit: str, src: str | Path, compiler: str | None = None,
     if post:
         row["post"] = post
     return row
+
+
+def _memo_flag_failure(unit: str, src, compiler, flags, post: str = "") -> None:
+    """Record a flag cell that did not build, so the ladder learns from it.
+
+    `body_sweep.one` writes `body_measure` only for a built object, so an invalid flag set
+    had no row and stayed at tries=0 forever.  The ladder's exploratory slot would then keep
+    choosing it for every unit.  A zero-score row is the honest record of "this set did not
+    produce an object for this unit" and makes `_flag_rates` see the attempt.
+    """
+    try:
+        import handlers.memo as MEMO  # noqa: PLC0415
+        text = Path(src).read_text(errors="replace")
+        MEMO.record(unit, _sha(text), compiler, flags, post,
+                    {"size_equal": 0, "multiset_equal": 0, "seq_exact": 0.0,
+                     "folded_exact": 0.0, "positional_pct": 0.0},
+                    tool="factory:flags")
+    except Exception:  # noqa: BLE001 - the memo is a cache, never a reason to fail
+        pass
 
 
 def _write(wave: str, module: str, name: str, text: str, suffix: str) -> Path:
@@ -1132,11 +1244,19 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if time.time() >= deadline or _is_exact(best):
                 break
             flags_list = flagline.split()
+            _FLAG_TRIED.add(flagline)
             try:
                 row = _timed_measure(best["src"], best.get("effective_compiler")
                                      or best.get("compiler"), flags_list)
             except Exception:  # noqa: BLE001 - a flag the compiler rejects is data
+                _memo_flag_failure(unit, best["src"],
+                                   best.get("effective_compiler") or best.get("compiler"),
+                                   flags_list)
                 continue
+            if not row.get("built"):
+                _memo_flag_failure(unit, best["src"],
+                                   best.get("effective_compiler") or best.get("compiler"),
+                                   flags_list)
             improved = _better(row, best)
             if improved:
                 best = row

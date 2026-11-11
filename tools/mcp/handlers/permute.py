@@ -30,6 +30,7 @@ from pathlib import Path
 
 import match as M
 import paths
+from permute_kinds import RECIPE_KINDS, RECALL_KINDS, strategy_kind_reason
 
 
 # ---------------------------------------------------------------- storage
@@ -869,24 +870,9 @@ def _source_fn_name(text: str, name: str | None) -> str | None:
     return m.group(1) if m else None
 
 
-#: Kinds that describe a RECIPE (flags/compiler/post chain) rather than a source rewrite:
-#: the factory's recipe search applies these, a source permuter cannot.
-RECIPE_KINDS = frozenset({"recipe", "flags", "flag", "post", "post_chain", "post-fixer",
-                          "fixer-chain", "post_fixer", "measure", "compiler-selection"})
-#: Kinds that are RECALL ROWS - a prose rule plus evidence, with no generator parameters.
-RECALL_KINDS = frozenset({"rewrite", "source", "source-shape", "shape", "body", "body-shape",
-                          "body_transform", "source_edit", "source_spelling", "source-type",
-                          "source-qualifier", "opcode-class", "slot", "source+post"})
-
-
-def strategy_kind_reason(kind: str) -> str | None:
-    """Why a strategy kind generates no source variants, or None if it does generate."""
-    if kind in RECIPE_KINDS:
-        return ("a RECIPE strategy (flags/compiler/post chain): the factory's recipe search "
-                "applies it, a source permuter cannot")
-    if kind in RECALL_KINDS:
-        return "a RECALL row (a prose rule with evidence, no generator parameters)"
-    return None
+#: Kinds that describe a RECIPE (flags/compiler/post chain), not a source rewrite:
+#: see permute_kinds.  The factory's flag ladder applies these, a source permuter cannot.
+#: RECIPE_KINDS and RECALL_KINDS are imported at the top so the monkey shares one definition.
 
 
 def _gen_strategy(con, text: str, strategy: str, budget: int, name: str | None = None):
@@ -1785,6 +1771,12 @@ def permute_add_strategy(name: str, kind: str, params: dict | None = None,
     `scope` ties it to where it was learned (module like 'm4', or '' for global) so
     permute_plan can prefer strategies that paid off in the same module; `evidence` names
     the unit/word that produced it.
+
+    A `flags`/`flag`/`recipe` row is a RECIPE contribution, not a source generator:
+    `cand_search.flag_ladder` merges its params (`flags`/`flag`/`ladder`/`example_flags`)
+    into every unit's flag ladder.  A fragment without an optimisation level, such as
+    `-opt nocommonsubs`, is appended to the unit's default flags; up to two unmeasured
+    contributions are given an exploratory first look, then they rank by measured yield.
     """
     params = dict(params or {})
     if kind == "edit":

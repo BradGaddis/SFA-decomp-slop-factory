@@ -53,6 +53,7 @@ for _p in (ROOT / "tools", ROOT / "tools" / "mcp"):
 
 import db  # noqa: E402
 import paths  # noqa: E402
+from permute_kinds import RECIPE_KINDS, RECALL_KINDS  # noqa: E402
 
 MONKEY = ROOT / "scratch" / "monkey"
 LOCK = ROOT / "build" / "scratch" / "queue" / "monkey.lock"
@@ -572,6 +573,11 @@ def _operator_candidates(con, module: str) -> list[str]:
             "GROUP BY s.name, s.kind", (module,))]
     except sqlite3.Error:
         rows = []
+    # A RECIPE/RECALL row generates no source variants.  Selecting one cost a turn: the
+    # name went to permute_run, which skipped it, and the monkey fell back to local edits.
+    # Flags rows are consumed by the factory's flag ladder instead.
+    rows = [r for r in rows if (r.get("kind") or "") not in RECIPE_KINDS
+            and (r.get("kind") or "") not in RECALL_KINDS]
     rows = [r for r in rows if r["name"] not in ("body",)]
     rows.sort(key=lambda r: (-_f(r["mnet"]), -_f(r["net"]), -_f(r["bp"]), -_f(r["tries"]),
                              r["name"]))

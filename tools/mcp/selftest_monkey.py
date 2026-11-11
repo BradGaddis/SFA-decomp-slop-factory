@@ -464,6 +464,31 @@ def blocked_units_are_closed_and_not_queued() -> None:
         raise RuntimeError(f"a blocked unit was not closed: {unit}")
 
 
+def strategy_selection_skips_recipes() -> None:
+    """A flags/recipe row must not be handed to a source permuter."""
+    import monkey_factory as MF  # noqa: PLC0415
+    with _temp_db() as con:
+        con.execute("CREATE TABLE IF NOT EXISTS permute_strategy ("
+                    "name TEXT PRIMARY KEY, kind TEXT, params TEXT, notes TEXT, "
+                    "author TEXT, ts REAL, scope TEXT DEFAULT '', evidence TEXT DEFAULT '')")
+        con.execute("CREATE TABLE IF NOT EXISTS permute_effect ("
+                    "strategy TEXT, scope TEXT, tries INTEGER DEFAULT 0, "
+                    "fixed INTEGER DEFAULT 0, broke INTEGER DEFAULT 0, "
+                    "best_pass REAL DEFAULT 0, last_ts REAL)")
+        con.execute("INSERT OR REPLACE INTO permute_strategy(name,kind,params,ts) "
+                    "VALUES ('__edit__','edit','{}',1)")
+        con.execute("INSERT OR REPLACE INTO permute_strategy(name,kind,params,ts) "
+                    "VALUES ('__flags__','flags','{}',2)")
+        con.execute("INSERT OR REPLACE INTO permute_strategy(name,kind,params,ts) "
+                    "VALUES ('__recipe__','recipe','{}',3)")
+        con.commit()
+        names = MF._operator_candidates(con, "main")
+    if "__edit__" not in names:
+        raise RuntimeError(f"the generator row was dropped: {names}")
+    if "__flags__" in names or "__recipe__" in names:
+        raise RuntimeError(f"a recipe row reached the source permuter: {names}")
+
+
 def a_factory_sweep_supersedes_the_monkey_row() -> None:
     import monkey_factory as MF  # noqa: PLC0415
     real = MF.measure_parent
@@ -542,6 +567,8 @@ def checks():
          blocked_units_are_closed_and_not_queued),
         ("monkey: a later factory body supersedes the result",
          a_factory_sweep_supersedes_the_monkey_row),
+        ("monkey: strategy selection skips recipe rows",
+         strategy_selection_skips_recipes),
         ("monkey: lane release reopens the newest body",
          lane_release_reopens_the_newest_body),
         ("monkey: no candidate body idles", no_candidate_idles),
