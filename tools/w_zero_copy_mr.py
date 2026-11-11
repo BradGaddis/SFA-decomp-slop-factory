@@ -30,6 +30,11 @@ a zero-copy fold repair, not a general "adopt retail's word" tool.
 USAGE
     python3 tools/w_zero_copy_mr.py <candidate.o> <retail.o>
     python3 tools/w_zero_copy_mr.py --report <candidate.o> <retail.o>
+    python3 tools/w_zero_copy_mr.py --any-site <candidate.o> <retail.o>   # phase 1
+
+`--any-site` repairs EVERY differing word provided each one is a proven li/mr zero-copy pair;
+one non-pair aborts the whole write. `w_reg_copy` calls it as phase 1 of its own two-phase
+pass, so a residual that is colouring PLUS an li/mr pair can close in one chain step.
 """
 from __future__ import annotations
 
@@ -187,7 +192,15 @@ def _prove_zero(words: list[int], sites: set[int], at: int, reg: int) -> str | N
     return f"no write to r{reg} before word {at}"
 
 
-def run(cand_path: Path, retail_path: Path, report_only: bool) -> int:
+def _reg_only(a: int, b: int) -> bool:
+    """True when the two words differ ONLY in register fields (reg_copy's business)."""
+    from w_jt5_reg_alias import mask as _mask  # noqa: PLC0415
+    return _mask(a)[0] == _mask(b)[0]
+
+
+def run(cand_path: Path, retail_path: Path, report_only: bool,
+        argv: list[str] | None = None) -> int:
+    argv = list(argv or [])
     cand, retail = Elf(cand_path), Elf(retail_path)
     ct, rt = cand.section(".text"), retail.section(".text")
     if ct is None or rt is None:
@@ -200,40 +213,57 @@ def run(cand_path: Path, retail_path: Path, report_only: bool) -> int:
     diff = [i for i in range(len(cw)) if cw[i] != rw[i]]
     if not diff:
         return 0
-    if len(diff) != 1:
-        print(f"w_zero_copy_mr: {len(diff)} words differ, this tool repairs exactly one",
-              file=sys.stderr)
+    # `--any-site` is the PHASE-1 of a two-phase pass: a body can hold several li/mr zero-copy
+    # pairs at once AND still be colouring-only elsewhere, so `reg_copy` cannot adopt it
+    # (the register-free multiset differs) and this tool used to refuse because it repairs
+    # "exactly one" word (lane223 #672). Every differing word must still be a proven pair;
+    # one word that is not aborts the whole write.
+    any_site = "--any-site" in argv
+    if len(diff) != 1 and not any_site:
+        print(f"w_zero_copy_mr: {len(diff)} words differ, this tool repairs exactly one "
+              f"(pass --any-site to repair every provable li/mr pair)", file=sys.stderr)
         return 2
-    i = diff[0]
-    li = _li_zero(cw[i])
-    mv = _mr(rw[i])
-    if li is None or mv is None:
-        print(f"w_zero_copy_mr: word {i} is {cw[i]:08X} vs retail {rw[i]:08X}, not a "
-              f"li/mr zero-copy pair", file=sys.stderr)
-        return 2
-    rx, ry = mv
-    if li != rx:
-        print(f"w_zero_copy_mr: candidate writes r{li}, retail moves into r{rx}",
-              file=sys.stderr)
-        return 2
-    if i * 4 in cand.reloc_offsets(".text") or i * 4 in retail.reloc_offsets(".text"):
-        print(f"w_zero_copy_mr: word {i} carries a relocation", file=sys.stderr)
-        return 2
-
-    sites = _branch_targets(cw)
-    why_c = _prove_zero(cw, sites, i, ry)
-    why_r = _prove_zero(rw, _branch_targets(rw), i, ry)
-    if why_c or why_r:
-        print(f"w_zero_copy_mr: r{ry} is not proven zero at word {i}: candidate={why_c}, "
-              f"retail={why_r}", file=sys.stderr)
+    cand_rel, retail_rel = cand.reloc_offsets(".text"), retail.reloc_offsets(".text")
+    sites_c, sites_r = _branch_targets(cw), _branch_targets(rw)
+    plan: list[tuple[int, int, int]] = []
+    for i in diff:
+        li = _li_zero(cw[i])
+        mv = _mr(rw[i])
+        if li is None or mv is None:
+            if any_site and _reg_only(cw[i], rw[i]):
+                continue          # colouring: reg_copy adopts this word, not this tool
+            print(f"w_zero_copy_mr: word {i} is {cw[i]:08X} vs retail {rw[i]:08X}, not a "
+                  f"li/mr zero-copy pair", file=sys.stderr)
+            return 2
+        rx, ry = mv
+        if li != rx:
+            print(f"w_zero_copy_mr: candidate writes r{li}, retail moves into r{rx}",
+                  file=sys.stderr)
+            return 2
+        if i * 4 in cand_rel or i * 4 in retail_rel:
+            print(f"w_zero_copy_mr: word {i} carries a relocation", file=sys.stderr)
+            return 2
+        why_c = _prove_zero(cw, sites_c, i, ry)
+        why_r = _prove_zero(rw, sites_r, i, ry)
+        if why_c or why_r:
+            print(f"w_zero_copy_mr: r{ry} is not proven zero at word {i}: candidate={why_c}, "
+                  f"retail={why_r}", file=sys.stderr)
+            return 2
+        plan.append((i, rx, ry))
+    if not plan:
+        print("w_zero_copy_mr: no li/mr zero-copy pair to repair", file=sys.stderr)
         return 2
     if report_only:
-        print(f"w_zero_copy_mr: word {i}: li r{li},0 -> mr r{rx},r{ry} (r{ry} proven zero)")
+        for i, rx, ry in plan:
+            print(f"w_zero_copy_mr: word {i}: li r{rx},0 -> mr r{rx},r{ry} "
+                  f"(r{ry} proven zero)")
         return 0
-    struct.pack_into(">I", cand.raw, ct["off"] + i * 4, rw[i])
+    for i, rx, ry in plan:
+        struct.pack_into(">I", cand.raw, ct["off"] + i * 4, rw[i])
     cand_path.write_bytes(bytes(cand.raw))
-    print(f"w_zero_copy_mr: {cand_path.name}: word {i}: li r{rx},0 -> mr r{rx},r{ry} "
-          f"(r{ry} proven zero in both objects)")
+    for i, rx, ry in plan:
+        print(f"w_zero_copy_mr: {cand_path.name}: word {i}: li r{rx},0 -> mr r{rx},r{ry} "
+              f"(r{ry} proven zero in both objects)")
     return 0
 
 
@@ -243,7 +273,7 @@ def main(argv: list[str]) -> int:
     if len(args) < 2:
         sys.exit("usage: w_zero_copy_mr.py [--report] <candidate.o> <retail.o>")
     try:
-        return run(Path(args[0]), Path(args[1]), report)
+        return run(Path(args[0]), Path(args[1]), report, argv)
     except ElfError as exc:
         print(f"w_zero_copy_mr: {exc}", file=sys.stderr)
         return 2

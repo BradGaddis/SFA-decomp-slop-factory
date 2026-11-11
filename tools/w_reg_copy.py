@@ -93,6 +93,21 @@ def main(argv: list[str]) -> int:
     if not rewrites:
         print("w_reg_copy: no register-only word differs", file=sys.stderr)
         return 1
+    if refusals and "--after-zero-copy" not in argv:
+        # PHASE 1 of a two-phase pass: a residual that is colouring PLUS a li/mr zero-copy
+        # pair satisfies neither fixer alone - `--aligned` needs the same register-free
+        # multiset, so the pair blocks the colouring adoption, and zero_copy refuses a body
+        # with any other difference (lane223 #672). Run zero_copy first, then re-enter this
+        # same call; its own proof gates every rewritten word.
+        import subprocess as _sp  # noqa: PLC0415
+        zc = _sp.run([sys.executable, str(Path(__file__).resolve().parent / "w_zero_copy_mr.py"),
+                      "--any-site", str(cand_path), str(retail_path)],
+                     capture_output=True, text=True)
+        if zc.returncode == 0 and (zc.stdout or "").strip():
+            sys.stderr.write((zc.stdout or "") + (zc.stderr or ""))
+            print("w_reg_copy: phase 1 (zero_copy) applied; re-running the register pass",
+                  file=sys.stderr)
+            return main([*argv, "--after-zero-copy"])
     if refusals and not aligned and "--no-auto-aligned" not in argv:
         # Inside the canonical chain there is no way to pass --aligned, so a word-order
         # residual made the chain report "retry with --aligned" and never retry (lane216

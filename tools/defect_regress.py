@@ -951,6 +951,61 @@ def d24() -> str:
     return "an equivalent clrlwi is rewritten to retail's andi exactly"
 
 
+@check("d25-two-phase-zero-copy-then-colouring")
+def d25() -> str:
+    """reg_copy must compose zero_copy + its own colouring pass in one chain step.
+
+    A residual that is colouring PLUS a `li`/`mr` zero-copy pair satisfies neither fixer alone:
+    `--aligned` needs the same register-free multiset, so the pair blocks it, and zero_copy
+    (one pair, no other difference) refused the body (lane223 #672). Fixture: a retail object
+    with one proven `mr` rewritten to `li` and one word's register field perturbed.
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    import w_zero_copy_mr as Z  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "CARDCreateAsync.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    w = list(struct.unpack(f">{t['size'] // 4}I",
+                           bytes(e.raw[t["offset"]:t["offset"] + t["size"]])))
+    rel = {r["offset"] & ~3 for r in e.relocs()}
+    sites = Z._branch_targets(w)
+    site = None
+    for i, x in enumerate(w):
+        mv = Z._mr(x)
+        if mv and i * 4 not in rel and Z._prove_zero(w, sites, i, mv[1]) is None:
+            site = (i, mv)
+            break
+    assert site is not None, "fixture: no provable mr in CARDCreateAsync.o"
+    i, mv = site
+    body = list(w)
+    body[i] = (14 << 26) | (mv[0] << 21)          # li rX,0 where retail has mr rX,rY
+    k = next(n for n, x in enumerate(w)
+             if n != i and (x >> 26) in (32, 34, 36, 40, 42, 44, 46, 48)
+             and ((x >> 21) & 31))
+    rd = (w[k] >> 21) & 31
+    body[k] = (w[k] & ~(31 << 21)) | (((rd + 1) & 31) << 21)
+    raw = bytearray(e.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = struct.pack(f">{len(body)}I", *body)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "twophase.o"
+        cand.write_bytes(bytes(raw))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_reg_copy.py"),
+                            str(cand), str(retail_p)], capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-500:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert (bytes(a.raw[at["offset"]:at["offset"] + at["size"]])
+                == bytes(e.raw[t["offset"]:t["offset"] + t["size"]])), "text differs"
+        assert INS.canon_relocs(a) == INS.canon_relocs(e), "relocations differ"
+    return "one chain step closed the zero-copy pair AND the colouring"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
