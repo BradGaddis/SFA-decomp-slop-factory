@@ -73,8 +73,18 @@ def manifest_units(cut: float) -> set[str]:
             data = json.loads(p.read_text())
         except (OSError, ValueError):
             continue
-        rows = data if isinstance(data, list) else (
-            (data.get("rows") or []) + (data.get("best_bodies") or []))
+        def _rows(v):
+            """Lane manifests are hand-authored: `rows`/`best_bodies` may be a list of dicts,
+            a dict keyed by unit, or absent (lane194's best_bodies is a dict)."""
+            if isinstance(v, list):
+                return [x for x in v if isinstance(x, dict)]
+            if isinstance(v, dict):
+                return [{"unit": k, **(x if isinstance(x, dict) else {})}
+                        for k, x in v.items()]
+            return []
+
+        rows = (data if isinstance(data, list) else
+                _rows(data.get("rows")) + _rows(data.get("best_bodies")))
         for r in rows:
             if isinstance(r, dict) and r.get("unit"):
                 out.add(full("main", r["unit"]))
