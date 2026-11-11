@@ -1,0 +1,86 @@
+#include "types.h"
+
+extern f32 lbl_802FA1F0[];
+extern f32 lbl_802FA230[];
+extern f32 lbl_803868F8;
+extern f32 lbl_803868FC;
+extern f32 lbl_80386900;
+extern f32 lbl_80386904;
+extern const f32 lbl_8038AE90;
+extern const f32 lbl_8038AE94;
+extern const f32 lbl_8038AE98;
+extern const f32 lbl_8038AEA8;
+extern const f32 lbl_8038AEAC;
+extern const f32 lbl_8038AEB0;
+
+extern f32 fn_8015EFD0(s32);
+extern f32 fn_8015F068(s32);
+extern f64 fn_801FF244(f32);
+extern void fn_8017508C(void);
+extern void fn_80180D0C(f32 *, f32 *, f32, f32);
+extern void fn_80174E28(void);
+
+void fn_801803D0(s32 arg0, f32 farg0, f32 farg1, f32 farg2) {
+    f32 temp_f0;
+    f32 temp_f0_2;
+    f32 temp_f1;
+    f32 temp_f28;
+    f32 temp_f29;
+    f32 temp_f29_2;
+    f32 temp_f2;
+    f32 temp_f2_2;
+    f32 temp_f5;
+    s32 temp_r31;
+
+    temp_r31 = arg0 / 2;
+    lbl_80386904 = farg1;
+    lbl_80386900 = farg2;
+    temp_f29 = fn_8015EFD0(temp_r31);
+    temp_f0 = fn_8015F068(temp_r31) / temp_f29;
+    temp_f1 = (f32) fn_801FF244(temp_f0 / farg0);
+    lbl_803868F8 = farg0;
+    lbl_803868FC = lbl_8038AEA8 * (lbl_8038AEAC * temp_f1) / lbl_8038AEB0;
+    temp_f29 = fn_8015EFD0(temp_r31);
+    temp_f2 = fn_8015F068(temp_r31) / temp_f29;
+    temp_f5 = -farg2;
+    temp_f0 = temp_f2 / farg0;
+    temp_f2_2 = lbl_8038AE90 / temp_f2;
+    temp_f0_2 = lbl_8038AE90 / temp_f0;
+    lbl_802FA1F0[4] = lbl_8038AE94;
+    lbl_802FA230[1] = lbl_8038AE94;
+    lbl_802FA1F0[8] = lbl_8038AE94;
+    lbl_802FA230[2] = lbl_8038AE94;
+    lbl_802FA1F0[0xC] = lbl_8038AE94;
+    lbl_802FA230[3] = lbl_8038AE94;
+    lbl_802FA1F0[1] = lbl_8038AE94;
+    lbl_802FA230[4] = lbl_8038AE94;
+    lbl_802FA1F0[0] = temp_f2_2;
+    lbl_802FA230[0] = temp_f2_2;
+    lbl_802FA1F0[9] = lbl_8038AE94;
+    lbl_802FA230[6] = lbl_8038AE94;
+    lbl_802FA1F0[0xD] = lbl_8038AE94;
+    lbl_802FA1F0[5] = temp_f0_2;
+    lbl_802FA230[5] = temp_f0_2;
+    lbl_802FA230[7] = lbl_8038AE94;
+    lbl_802FA1F0[2] = lbl_8038AE94;
+    lbl_802FA230[8] = lbl_8038AE94;
+    lbl_802FA1F0[6] = lbl_8038AE94;
+    lbl_802FA230[9] = lbl_8038AE94;
+    temp_f29_2 = farg2 - farg1;
+    temp_f28 = (temp_f5 * farg1) / temp_f29_2;
+    lbl_802FA230[0xA] = temp_f5 / temp_f29_2;
+    lbl_802FA1F0[0xE] = lbl_8038AE98;
+    lbl_802FA230[0xB] = lbl_8038AE98;
+    lbl_802FA1F0[3] = lbl_8038AE94;
+    lbl_802FA230[0xC] = lbl_8038AE94;
+    lbl_802FA1F0[7] = lbl_8038AE94;
+    lbl_802FA230[0xD] = lbl_8038AE94;
+    lbl_802FA230[0xE] = temp_f28;
+    lbl_802FA1F0[0xF] = lbl_8038AE94;
+    lbl_802FA230[0xF] = lbl_8038AE94;
+    fn_8017508C();
+    lbl_802FA1F0[0xB] = temp_f28;
+    lbl_802FA1F0[0xA] = -farg1 / temp_f29_2;
+    fn_80180D0C(lbl_802FA230, lbl_802FA1F0, farg1, farg2);
+    fn_80174E28();
+}
