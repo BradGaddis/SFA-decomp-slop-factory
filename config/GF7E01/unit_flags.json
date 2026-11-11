@@ -30738,5 +30738,15 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8015EE30": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8015EE30": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
