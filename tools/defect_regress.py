@@ -2289,6 +2289,38 @@ def d69() -> str:
     return "a crash with an unchanged object stops the chain; 'no ... differs' still skips"
 
 
+@check("d71-a-placeholder-recipe-is-not-a-measurement")
+def d71() -> str:
+    """`-opt off` is a placeholder, and measuring under it is not a measurement.
+
+    74 registry entries carry `-O4,p -opt off -sdata 0 -sdata2 0`; the measuring tools used it
+    silently, so m9:fn_12_26A14 scored 3.59 % where the same body scores 55.99 % with a real
+    recipe (defect #875). It must be dropped for a unit that is NOT BUILT (nothing to disagree
+    with), and preserved when the caller asks for it explicitly (a lane may have closed a body
+    that way, and then the flag is the recipe).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.lanes import (_has_opt_off, _drop_opt_off, resolve_recipe,  # noqa: PLC0415
+                                _is_built)
+
+    off = ["-O4,p", "-opt", "off", "-sdata", "0", "-sdata2", "0"]
+    assert _has_opt_off(off), "the -opt off pair was not recognised as a token pair"
+    assert _drop_opt_off(off) == ["-O4,p", "-sdata", "0", "-sdata2", "0"],         _drop_opt_off(off)
+    assert not _has_opt_off(["-O4,p"]), "a real recipe was called a placeholder"
+    # an open unit registered with the placeholder is measured without it (with a warning)
+    comp, opts = resolve_recipe("m9", "fn_12_26A14")
+    assert not _has_opt_off(opts), f"an open unit was measured under -opt off: {opts}"
+    assert "-sdata" in opts, f"the memory model was lost with the placeholder: {opts}"
+    # an explicit request is the caller's recipe and must survive
+    _comp2, explicit = resolve_recipe("m9", "fn_12_26A14", None, list(off))
+    assert _has_opt_off(explicit), f"an explicitly requested -opt off was stripped: {explicit}"
+    # an installed unit keeps the registry entry it was built with
+    assert _is_built("main", "OSGetTick"), "a built unit was reported as open"
+    return "placeholder dropped for open units, kept when explicitly requested"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

@@ -475,6 +475,37 @@ def _flag_provenance(requested: list[str] | None, effective: list[str],
     }
 
 
+def _has_opt_off(opts: list) -> bool:
+    toks = [str(x) for x in (opts or [])]
+    return any(a == "-opt" and b == "off" for a, b in zip(toks, toks[1:]))
+
+
+def _drop_opt_off(opts: list) -> list:
+    """Remove the `-opt off` pair, keeping every other flag (memory model, exceptions)."""
+    out: list = []
+    toks = list(opts or [])
+    i = 0
+    while i < len(toks):
+        if (i + 1 < len(toks) and str(toks[i]) == "-opt" and str(toks[i + 1]) == "off"):
+            i += 2
+            continue
+        out.append(toks[i])
+        i += 1
+    return out
+
+
+def _is_built(module: str, name: str) -> bool:
+    """Does the tree have a source for this unit? If so the registry is the build's recipe."""
+    root = Path(__file__).resolve().parents[3]
+    dirs = [root / "src" / "GF7E01"] if module == "main" else [
+        root / "src" / "GF7E01" / module, root / "src" / "GF7E01"]
+    for d in dirs:
+        for ext in (".c", ".cp", ".s"):
+            if (d / f"{name}{ext}").is_file():
+                return True
+    return False
+
+
 def resolve_recipe(module: str, name: str, compiler: str | None = None,
                    flags: list[str] | None = None) -> tuple[str, list[str]]:
     """The exact (compiler, flags) a scoring call will use, without compiling.
@@ -515,6 +546,17 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
     # hole as the recipe to use (lane131 #318). Complete it with the build's own level.
     if not any(str(tok).startswith(("-O1", "-O2", "-O3", "-O4")) for tok in opts):
         opts = ["-O4,p", *opts]
+    # A PLACEHOLDER recipe for a unit that is NOT BUILT: `-opt off` turns every optimisation
+    # pass off, so the score is not the body's best case and is not comparable with the rest of
+    # the project. 74 registry entries carry it, and it made m9:fn_12_26A14 look like 3.59 %
+    # when the same body scores 55.99 % under a real recipe (defect #875). Only for an open
+    # unit: for an installed one the registry IS the build's recipe, and changing it here would
+    # make the measurement disagree with the link - the exact class this function exists to stop.
+    if not flags and _has_opt_off(opts) and not _is_built(module, name):
+        print(f"resolve_recipe: {module}:{name} is registered with `-opt off` (a placeholder); "
+              f"measuring with the optimiser on - this score is not comparable otherwise",
+              file=sys.stderr)
+        opts = _drop_opt_off(opts)
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
     # makes relocation equality unreachable whatever the body says.
