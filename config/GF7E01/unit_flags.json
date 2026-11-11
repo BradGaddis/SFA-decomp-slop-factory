@@ -7931,6 +7931,7 @@
   "on"
  ],
  "auto_fn_80110540_text": [
+  "-O1,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -29583,5 +29584,10 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_80110540_text": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
