@@ -931,6 +931,38 @@ def main(argv: list[str]) -> int:
                 return True
         return False
 
+
+    def satisfied_indexed(cw: list[int], site: dict) -> bool:
+        """True when the candidate already materialises this indexed base.
+
+        Mirror of `satisfied` for the X-form shape. A retail `addi rD,rB,K` that
+        feeds an X-form access is only a defect while the candidate FOLDS it; MWCC
+        can fold a constant into an X-form access only by computing `add rT,rB,rIdx`
+        and using K as a D-form displacement. When the candidate already carries the
+        same `addi rD,rB,K` + indexed consumer (main:fn_801AAEE8 retail 0x74
+        `addi r3,r31,0xD8` / `stwx r29,r3,r4` is byte-identical in the candidate),
+        the indexed-site matcher found no "candidate add" and refused the WHOLE unit,
+        including the two D-form bases it exists to materialise.
+        """
+        K, acc, rb = site["K"], site["acc"], site["rb"]
+        for c, w in enumerate(cw):
+            if (w >> 26) != 14:
+                continue
+            rd, ra = (w >> 21) & 31, (w >> 16) & 31
+            if rd in (0, 1) or ra != rb or disp_of(w) != K:
+                continue
+            for j in range(c + 1, min(len(cw), c + 80)):
+                wj = cw[j]
+                u = ud(wj)
+                if u is None:
+                    break
+                if (wj >> 26) == 31 and ((wj >> 16) & 31) == rd:
+                    if ((wj >> 1) & 0x3FF) == acc[0]:
+                        return True
+                if rd in u[1] and (wj >> 26) != 14:
+                    break
+        return False
+
     # ---- 2. match each site to a candidate folded cluster -----------------
     plans: list[dict] = []
     rebase_plans: list[dict] = []
@@ -1130,6 +1162,8 @@ def main(argv: list[str]) -> int:
     for s in indexed_sites:
         acc, K = s["acc"], s["K"]
         if acc[0] not in XSTORE_XO:
+            continue
+        if satisfied_indexed(cw, s):
             continue
         best = None
         for c, w in enumerate(cw):

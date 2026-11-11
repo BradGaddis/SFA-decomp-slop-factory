@@ -935,6 +935,14 @@ def sweep_stale_sources(units: list[dict]) -> int:
         if p.relative_to(ROOT).as_posix() in tracked:
             kept_tracked += 1
             return
+        # The `tracked` set is a snapshot taken when this sweep started. Two installs running
+        # back to back (or a manual drain beside a queued one) meant the second sweep predated
+        # the first's `git add`, and it deleted two freshly installed sources
+        # (src/GF7E01/fn_80194BD4.c, fn_801BC1FC.c) that had just gone green. Ask git at the
+        # moment of deletion; fail closed.
+        if source_is_tracked(p):
+            kept_tracked += 1
+            return
         p.unlink()
         removed += 1
 
