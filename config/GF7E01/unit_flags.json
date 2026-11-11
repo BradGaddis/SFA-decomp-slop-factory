@@ -29785,5 +29785,15 @@
   "-O2,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801FA700": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801FA700": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
