@@ -31195,5 +31195,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m8:fn_11_36FCC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_11_36FCC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
