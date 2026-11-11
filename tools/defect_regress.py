@@ -1090,6 +1090,48 @@ def d27() -> str:
     return "the opcode is adopted at a register-mismatched site"
 
 
+@check("d28-reloc-shift-uses-old-word-indices")
+def d28() -> str:
+    """`shift_word_offsets` points are OLD word indices (insertion AFTER that word).
+
+    branch_split passed NEW stream indices, which are one larger per earlier insertion, so a
+    relocation whose old word lies between the two spellings kept an offset one word low
+    (lane234 #705: auto_fn_80090EBC_text's sda21 reloc stayed at 0xDC where retail has 0xE0).
+    Two sites make the two spellings disagree: with sites at old words 0 and b, the correct
+    points are [1, b+1] and the buggy ones [1, b+2].
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "OS.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    rel = sorted(r["offset"] for r in e.relocs() if r["offset"] >= 12)
+    assert rel, "fixture: OS.o has no usable .text relocation"
+    target = rel[0]
+    b = target // 4 - 1                      # site word whose insertion precedes the reloc
+
+    def offsets(points):
+        raw = bytearray(e.raw)
+        INS.shift_word_offsets(raw, points)
+        import tempfile as _tf  # noqa: PLC0415
+        with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh:
+            fh.write(raw)
+            path = Path(fh.name)
+        try:
+            return {x["offset"] for x in Elf(path).relocs()}
+        finally:
+            path.unlink(missing_ok=True)
+
+    correct = offsets([1, b + 1])
+    buggy = offsets([1, b + 2])
+    assert target + 8 in correct, "the correct old-space points must shift this reloc by 8"
+    assert target + 4 in buggy, "the new-index spelling under-shifts by one word (the defect)"
+    return "insertion points are old word indices; the new-index spelling under-shifts"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

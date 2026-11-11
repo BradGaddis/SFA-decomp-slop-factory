@@ -389,7 +389,12 @@ def main(argv: list[str]) -> int:
             return 1
     obj_bytes = splice(cand_path, ct, cand.sections.index(ct), out)
     raw = bytearray(obj_bytes)
-    shift_word_offsets(raw, inserted)
+    # `inserted` holds NEW stream indices, but shift_word_offsets compares its points against
+    # OLD byte offsets (`off >= p * 4`). Passing the new indices shifted every relocation after
+    # the first site one word too few (lane234 #705: in auto_fn_80090EBC_text a sda21 reloc
+    # stayed at 0xDC where retail has 0xE0). The insertion happens AFTER old word i, so the
+    # old-space insertion point is `i + 1`.
+    shift_word_offsets(raw, sorted(i + 1 for i in site_map))
     obj_bytes = bytes(raw)
     # The word budget is "words missing overall". When every one of those words is a folded
     # branch this fixer explains (len(plan) == delta), the SPLIT is proved: the inverted
@@ -419,6 +424,28 @@ def main(argv: list[str]) -> int:
               f".text {ct['size']} -> {rt['size']}")
         return 0
     cand_path.write_bytes(obj_bytes)
+    # The split grows .text but not the function-length word in .extabindex, which the compiler
+    # computed from the body it emitted - so the object's .text could be exactly retail's while
+    # the section still differed and the install dropped it (lane234 #697). Repair it AFTER the
+    # write, where the new bytes exist; the fixer refuses unless .text already equals retail.
+    try:
+        _ei = next((sec for sec in cand.sections if sec["name"] == ".extabindex"), None)
+        if _ei is not None:
+            import subprocess as _sp  # noqa: PLC0415
+            _r = _sp.run([sys.executable,
+                          str(Path(__file__).resolve().parent / "w_extab_len_fix.py"),
+                          str(cand_path), str(retail_path)], capture_output=True, text=True)
+            if _r.returncode == 0:
+                print("w_branch_split_fix: repaired the .extabindex function length",
+                      file=sys.stderr)
+            else:
+                _msg = ((_r.stdout or "") + (_r.stderr or "")).strip().splitlines()
+                print("w_branch_split_fix: extab_len not applied ("
+                      + ((_msg[-1] if _msg else "no reason")[:160]) + ")", file=sys.stderr)
+    except Exception as _exc:  # noqa: BLE001 - metadata repair is best-effort, never fatal
+        print(f"w_branch_split_fix: extab_len skipped ({type(_exc).__name__}: {_exc})",
+              file=sys.stderr)
+    obj_bytes = cand_path.read_bytes()
     check = Elf(cand_path)
     _, vt = check.section(".text")
     if vt["size"] != rt["size"]:

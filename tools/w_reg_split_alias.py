@@ -331,10 +331,32 @@ def main(argv: list[str]) -> int:
                                   f"operand is a DIFFERENT constant, not a recoloured "
                                   f"register. If .text already matches, w_pool_sym retargets "
                                   f"the pool entry; otherwise the source constant differs.")
+                    # An off-by-one reloc offset is not a wrong constant: it is the signature of
+                    # an earlier insert fixer that shifted relocations by one word too few/too
+                    # many, and blaming the source sent a lane down the wrong path (lane234
+                    # #706). Name it when the SAME symbol sits one word away on the other side.
+                    _near = ""
+                    try:
+                        _want = None
+                        for _r in (retail.relocs() if hasattr(retail, "relocs") else []):
+                            if _r["offset"] // 4 in (i + 1, i - 1):
+                                _nm = retail.symbols()[_r["sym"]]["name"] if _r["sym"] < len(
+                                    retail.symbols()) else ""
+                                if _nm and _nm == (cl or rl):
+                                    _want = _r["offset"]
+                        if _want is not None:
+                            _near = (f" The SAME symbol also sits at 0x{_want:X} in retail, one "
+                                     f"word away: the relocation OFFSET looks one word off, "
+                                     f"which an earlier insert fixer (ins_word / "
+                                     f"insdel_word / branch_split) produces - re-run it with the "
+                                     f"old-space insertion points rather than changing the source "
+                                     f"constant.")
+                    except Exception:  # noqa: BLE001
+                        _near = ""
                     print(f"w_reg_split_alias: word {i} ({cw[i]:08X} vs {rw[i]:08X}) is the "
                           f"same opcode with the same immediates and differs only in the "
                           f"relocation it carries: candidate {cl or 'none'} vs retail "
-                          f"{rl or 'none'}. {advice}", file=sys.stderr)
+                          f"{rl or 'none'}. {advice}{_near}", file=sys.stderr)
                     return 1
             # Name the case a caller can act on: the SAME instruction multiset in another
             # order is a transposition (sched_swap/sched_move territory), not a source
