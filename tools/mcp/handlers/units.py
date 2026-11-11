@@ -1201,6 +1201,25 @@ def _parse(text: str) -> dict:
         mr = _MR.search(line)
         if mr and mr.group(1) != mr.group(2):
             moves.append(f"{mr.group(1)}<-{mr.group(2)}")
+    if not saves:
+        # A prologue that saves four or five callee-saved registers one `stw` at a time has no
+        # stmw, so `save_windows` reported [] and a lane read that as "nothing saved" (lane192
+        # #581). Report the same window from the individual r1-relative stores.
+        indiv = []
+        for off, ent in sorted(slots.items()):
+            if off <= 0 or ent.get("base") != "r1":
+                continue
+            for reg in ent["stores"]:
+                num = reg[1:] if reg.startswith("r") else ""
+                if num.isdigit() and int(num) >= 13:
+                    indiv.append((int(num), off))
+        if indiv:
+            saves.append({
+                "mnemonic": "stw", "first": min(r for r, _ in indiv), "count": len(indiv),
+                "base_off": f"{min(o for _, o in indiv):#x}", "individual": True,
+                "registers": [f"r{r}@{o:#x}" for r, o in sorted(indiv)],
+                "note": ("individual `stw` saves (no stmw): the same save window, written one "
+                         "word at a time")})
     ordered = [{"off": f"{o:#x}", "stores": v["stores"], "loads": v["loads"],
                 "width": v["width"], "base": v.get("base", "r1"),
                 **({"address_taken": v["address_taken"]} if v.get("address_taken") else {})}

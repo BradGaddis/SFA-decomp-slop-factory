@@ -174,6 +174,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--max", type=int, default=720, help="attempt cap (6! default; 7! = 5040)")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--out")
+    ap.add_argument("--json", action="store_true",
+                    help="print the full result blob; the default is a short summary")
     args, unknown = ap.parse_known_args(argv)
     raw_flags = " ".join([args.flags or ""] + unknown).strip()
 
@@ -227,9 +229,20 @@ def main(argv: list[str]) -> int:
     if best:
         out.write_text(Path(best["src"]).read_text())
         _store(module, unit, out, compiler, flags, best["pct"])
-    print(json.dumps({"attempts": len(results), "best": best, "best_written": str(out),
-                      "ranking": "size_equal, then seq_exact, then folded_exact",
-                      "top": results[:5]}, indent=1))
+    if args.json:
+        print(json.dumps({"attempts": len(results), "best": best, "best_written": str(out),
+                          "ranking": "size_equal, then seq_exact, then folded_exact",
+                          "top": results[:5]}, indent=1))
+    else:
+        # A 720-attempt run used to answer with a blob that buried the verdict; a lane wants
+        # "what is the best order and is it installable" first (lane192 #582).
+        _b = best or {}
+        print(f"decl_permute: {unit}: {len(results)} order(s) tried, "
+              f"compiler {args.compiler or 'GC/1.3'} -> best words "
+              f"{_b.get('seq_exact')} seq / {_b.get('folded_exact')} folded, "
+              f"size_equal {bool(_b.get('size_equal'))}, installable {bool(_b.get('ok'))}; "
+              f"best body at {out}"
+              + ("" if args.json else " (pass --json for the ranking)"))
     return 0 if best and best.get("ok") else 2
 
 
