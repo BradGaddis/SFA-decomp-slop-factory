@@ -59,11 +59,22 @@ candidate, inserts retail's word there, rebases the branches/relocs/symbol sizes
 prologue materialisation.  Every insertion candidate is gated on the same chain
 reproduction.
 
+MULTIPLE BASES
+--------------
+A body can need two or three interior bases (`mr r31,r30` / `addi r31,r31,0x60` /
+`addi r30,r30,0x5c`); the fixer then inserts ONE base per detected cluster in a single
+pass (word-aligned merge, branches/relocs/symbol sizes rebased by the total growth),
+adopts retail's front-extended save range by however many registers it grew, and gates
+the result on the same chain reproduction. `--scratch rA,rB` names the registers to
+materialise into when the candidate does not save an extra register per base (or when a
+lane already knows retail's own registers).
+
 Idempotent: on an object that already has retail's materialisation there is no
 folded cluster to rewrite and the tool is a no-op.
 
     python3 tools/w_reg_subobj_fix.py <candidate.o> <retail.o> [--dry-run]
                                       [--no-chain-check]
+                                      [--scratch r19,r20]
                                       [--then addr_form_pre ...]
 
 Exit codes: 0 = the object now passes the gate (or is already fixed), 1 = refused.
@@ -188,9 +199,162 @@ def find_recompute_insert(cw: list[int], rw: list[int],
             yield k, at, w
 
 
+def splice_insert_many(cand: Elf, ct, body: list[int], ats: list[int]) -> bytes:
+    """Write the grown .text and shift every later section, reloc and symbol.
+
+    The multi-base twin of `splice_insert`: N words are inserted at the ORIGINAL candidate
+    word indices in `ats` (ascending), so a word at index w moves to w + #{a in ats: a <= w}.
+    """
+    relocs = cand.relocs()
+    _, stab = cand.section(".symtab")
+    stab_off, stab_size = (stab["offset"], stab["size"]) if stab else (0, 0)
+    text_idx = cand.sections.index(ct)
+    grow = 4 * len(ats)
+    old_size = ct["size"]
+
+    def moved(off: int) -> int:
+        return off + 4 * sum(1 for a in ats if a * 4 <= off)
+
+    raw = (bytearray(cand.raw[:ct["offset"]])
+           + bytearray(struct.pack(f">{len(body)}I", *body))
+           + bytearray(cand.raw[ct["offset"] + old_size:]))
+    for i, s in enumerate(cand.sections):
+        if i != text_idx:
+            s["offset"] = moved(s["offset"])
+    e_shoff = struct.unpack(">I", raw[0x20:0x24])[0] + grow
+    struct.pack_into(">I", raw, 0x20, e_shoff)
+    entsize, shnum, _ = struct.unpack(">HHH", raw[0x2E:0x34])
+    for i, s in enumerate(cand.sections):
+        base = e_shoff + i * entsize
+        struct.pack_into(">I", raw, base + 16, s["offset"])
+        if i == text_idx:
+            struct.pack_into(">I", raw, base + 20, len(body) * 4)
+    # .rela.text entries: every entry lives after .text, so the entry moves by `grow`; the
+    # instruction it targets moves with its word.
+    for r in relocs:
+        struct.pack_into(">I", raw, r["at"] + grow, moved(r["offset"]))
+    if stab is not None:
+        here = moved(stab_off)
+        for off in range(0, stab_size, 16):
+            e = here + off
+            val, size = struct.unpack(">II", raw[e + 4:e + 12])
+            shndx = struct.unpack(">H", raw[e + 14:e + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            nv = val + 4 * sum(1 for a in ats if a * 4 <= val)
+            ns = size + 4 * sum(1 for a in ats if val < a * 4 <= val + size)
+            struct.pack_into(">I", raw, e + 4, nv)
+            struct.pack_into(">I", raw, e + 8, ns)
+    return bytes(raw)
+
+
+def insert_bases(cw: list[int], rw: list[int], clusters: list[dict],
+                 regs_override: list[int] | None = None):
+    """Insert ONE materialised base per cluster, rewriting every folded consumer.
+
+    Returns (body, plan, ats, err). `ats` are the insertion points in ORIGINAL candidate
+    indexing, ascending; `body` is word-aligned with retail (len(body) == len(rw)).
+    """
+    clusters = sorted(clusters, key=lambda c: c["k"])
+    regs: list[int] = []
+    if regs_override:
+        if len(regs_override) != len(clusters):
+            return (None, "", [],
+                    f"--scratch names {len(regs_override)} register(s) for "
+                    f"{len(clusters)} bases")
+        regs = list(regs_override)
+        save_first = None
+    else:
+        save_first = None
+        for w in cw:
+            if (w >> 26) == 46:
+                save_first = (w >> 21) & 31
+                break
+        if save_first is None or save_first <= 1:
+            return None, "", [], "no stmw to derive a scratch register from"
+    used = set()
+    for w in cw:
+        for val in mask(w)[1].values():
+            used.add(val)
+    # One scratch register per cluster, taken from the registers retail's save range adds at
+    # the front (candidate stmw start - 1, -2, ...). reg_split re-colours afterwards, so any
+    # register free in the candidate works; preferring retail's is what makes the masked
+    # multiset pair.
+    if not regs_override:
+        r = save_first - 1
+        while len(regs) < len(clusters) and r > 1:
+            if r not in used:
+                regs.append(r)
+            r -= 1
+        if len(regs) < len(clusters):
+            return (None, "", [],
+                    f"only {len(regs)} free scratch register(s) for {len(clusters)} bases "
+                    f"- pass --scratch rN,rM to name them")
+    ats: list[int] = []
+    for ci, cl in enumerate(clusters):
+        k = cl["k"]
+        at = k - ci                       # ci insertions already precede this retail index
+        nxt = rw[k + 1]
+        nop, nd = nxt >> 26, s16(nxt & 0xFFFF)
+        hits = [i for i, w in enumerate(cw)
+                if (w >> 26) == nop and s16(w & 0xFFFF) == nd]
+        # The alignment is authoritative (the candidate is retail minus these bases), so a
+        # non-unique marker is not fatal - the masked-multiset and chain gates below decide.
+        # When the marker IS unique it must agree, which catches a mis-derived delta.
+        if len(hits) == 1 and hits[0] != at:
+            return (None, "", [],
+                    f"insertion {ci} would go at candidate word {hits[0]}, but retail gap "
+                    f"{k} implies {at}")
+        ats.append(at)
+    ins = {at: cl for at, cl in zip(ats, clusters)}
+    body: list[int] = []
+    for i, w in enumerate(cw):
+        cl = ins.get(i)
+        if cl is not None:
+            reg = regs[ats.index(i)]
+            body.append((rw[cl["k"]] & ~(31 << 21)) | (reg << 21))
+        body.append(w)
+    if len(body) != len(rw):
+        return (None, "", [], f"internal: merged body is {len(body)} words, retail {len(rw)}")
+    for (at, cl), reg in zip(zip(ats, clusters), regs):
+        ra, K = cl["ra"], cl["K"]
+        for (j, _op, d), (jj, hit, dd) in zip(cl["users"], cl["folded"]):
+            ni = hit + sum(1 for a in ats if a <= hit)
+            wi = body[ni]
+            if base_of(wi) != ra or s16(wi & 0xFFFF) != s16(K + d):
+                return (None, "", [],
+                        f"word {ni} ({wi:08X}) is not the folded consumer of retail "
+                        f"{rw[j]:08X}")
+            body[ni] = (wi & ~(31 << 16)) | (reg << 16)
+            body[ni] = (body[ni] & 0xFFFF0000) | (d & 0xFFFF)
+    # Adopt retail's save/restore words: each inserted live base pushes an address value into
+    # a callee-saved register, so retail's range may be the candidate's plus N at the front.
+    for j, w in enumerate(rw):
+        if (w >> 26) not in SAVE_OPS or body[j] == w:
+            continue
+        if (body[j] >> 26) != (w >> 26):
+            return (None, "", [], f"save word {j} opcode differs ({body[j]:08X} vs {w:08X})")
+        first_b, disp_b = save_range(body[j])
+        first_r, disp_r = save_range(w)
+        extra = first_b - first_r
+        if extra >= 1 and disp_r == disp_b - 4 * extra:
+            body[j] = w
+            continue
+        return (None, "", [],
+                f"save/restore word {j} ({body[j]:08X} vs {w:08X}) is not a "
+                f"range extension")
+    plan = (f"insert {len(clusters)} materialised base(s) at "
+            + ", ".join(f"0x{a * 4:X}" for a in ats)
+            + f" (r{',r'.join(str(x) for x in regs)}); rewrite "
+            + str(sum(len(c["folded"]) for c in clusters))
+            + " folded consumer(s); reg_split recolours")
+    return body, plan, ats, ""
+
+
 def main(argv: list[str]) -> int:
     args: list[str] = []
     dry = no_chain = False
+    scratch: list[int] = []
     then: list[str] = []
     then_given = False
     it = iter(argv)
@@ -199,6 +363,16 @@ def main(argv: list[str]) -> int:
             dry = True
         elif a == "--no-chain-check":
             no_chain = True
+        elif a == "--scratch":
+            v = next(it, None)
+            if not v:
+                sys.exit("w_reg_subobj_fix: --scratch needs a comma list of registers, "
+                         "e.g. --scratch r19,r20")
+            for tok in v.split(","):
+                tok = tok.strip().lstrip("rR")
+                if not tok.isdigit() or not 0 <= int(tok) <= 31:
+                    sys.exit(f"w_reg_subobj_fix: bad register {tok!r} in --scratch")
+                scratch.append(int(tok))
         elif a == "--then":
             v = next(it, None)
             if v not in THEN_SCRIPTS:
@@ -236,16 +410,13 @@ def main(argv: list[str]) -> int:
               f"({len(cw)} vs {len(rw)} words); this fixer only INSERTS a materialised base",
               file=sys.stderr)
         return 1
-    if delta > 1:
-        # Accept the delta so the cluster search can report what it sees: the old
-        # "expected exactly +1" refusal fired before any diagnosis and told a lane with two
-        # or three interior bases nothing (lane105 #43, #48). This fixer still inserts ONE
-        # base per run, which the multiset message below states when it cannot close.
-        print(f"w_reg_subobj_fix: retail has {delta} more words than the candidate - this fixer "
-              f"inserts ONE materialised base per run; attempting the first", file=sys.stderr)
     crel_offs = {r["offset"] & ~3 for r in cand.relocs()}
     rrel_offs = {r["offset"] & ~3 for r in retail.relocs()}
     clusters = find_cluster(cw, rw, crel_offs, rrel_offs)
+    if delta > 1 and len(clusters) < delta:
+        print(f"w_reg_subobj_fix: retail has {delta} more words than the candidate but only "
+              f"{len(clusters)} interior base(s) were detected; the remaining "
+              f"{delta - len(clusters)} word(s) belong to another fixer", file=sys.stderr)
     if not clusters:
         # Second shape: the base is *recomputed* at the dispatch site rather
         # than folded into the stores.  Insert retail's missing addi and let
@@ -292,9 +463,42 @@ def main(argv: list[str]) -> int:
               f"{ct['size'] + 4} (reg_split pending)")
         return 0
     if len(clusters) > 1:
-        print(f"w_reg_subobj_fix: {len(clusters)} clusters found; this fixer "
-              f"handles one per run", file=sys.stderr)
-        return 1
+        body, plan, ats, err = insert_bases(cw, rw, clusters,
+                                            scratch if scratch else None)
+        if body is None:
+            print(f"w_reg_subobj_fix: {len(clusters)} clusters: {err}", file=sys.stderr)
+            return 1
+        if Counter(mask(w)[0] for w in body) != Counter(mask(w)[0] for w in rw):
+            cm = Counter(mask(w)[0] for w in body)
+            rm = Counter(mask(w)[0] for w in rw)
+            diffs = [hex(w) for w in (cm - rm)] + [hex(w) for w in (rm - cm)]
+            print(f"w_reg_subobj_fix: {len(clusters)} bases inserted, masked instruction "
+                  f"multiset still differs: {diffs[:8]}", file=sys.stderr)
+            return 1
+        obj_bytes = splice_insert_many(cand, ct, body, ats)
+        if not no_chain:
+            good, why = run_chain(obj_bytes, retail_path, cand_path, then)
+            if not good:
+                print(f"w_reg_subobj_fix: {len(clusters)} bases inserted, the chain does "
+                      f"not reproduce retail: {why}", file=sys.stderr)
+                return 1
+        if dry:
+            print(f"w_reg_subobj_fix: would {plan}; .text {ct['size']} -> "
+                  f"{ct['size'] + 4 * len(clusters)}")
+            return 0
+        cand_path.write_bytes(obj_bytes)
+        check = Elf(cand_path)
+        _, vt = check.section(".text")
+        if vt["size"] != ct["size"] + 4 * len(clusters):
+            print("w_reg_subobj_fix: post-write section size is wrong", file=sys.stderr)
+            return 1
+        if not no_chain and not run_chain(cand_path.read_bytes(), retail_path,
+                                          cand_path, then)[0]:
+            print("w_reg_subobj_fix: post-write verification failed", file=sys.stderr)
+            return 1
+        print(f"w_reg_subobj_fix: {plan}; .text {ct['size']} -> "
+              f"{ct['size'] + 4 * len(clusters)} (reg_split pending)")
+        return 0
     cl = clusters[0]
     k, rd, ra, K = cl["k"], cl["rd"], cl["ra"], cl["K"]
     # Insertion point: the candidate instruction retail placed right after the

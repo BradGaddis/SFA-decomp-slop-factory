@@ -653,6 +653,111 @@ def d19() -> str:
     return "a fused stmw/lmw is expanded back to retail's stw/lwz run exactly"
 
 
+@check("d20-reg-subobj-multi-base-plan")
+def d20() -> str:
+    """`w_reg_subobj_fix` must insert EVERY interior base, not one per run.
+
+    Builds a two-base fixture from a real retail object (m4:fn_8_10770: fold the bases at
+    words 6 and 20 back into `(K+d)(rA)` form, drop the two `addi` words and re-splice a valid
+    object), then requires the fixer with `--scratch` naming retail's own registers to
+    reconstruct retail's .text and canonical .rela.text exactly. This is lane105 #43/#48.
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf, s16  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    import w_reg_subobj_fix as R  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "m4" / "obj" / "fn_8_10770.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    rw = R.words(e, t)
+    rel = {x["offset"] & ~3 for x in e.relocs()}
+    cls = []
+    for k, w in enumerate(rw):
+        if not R.is_addi(w) or k * 4 in rel:
+            continue
+        rd, ra, K = R.addi_fields(w)
+        if ra in (0, 1) or rd == 0 or K == 0:
+            continue
+        users = [(j, rw[j] >> 26, s16(rw[j] & 0xFFFF)) for j in range(k + 1, len(rw))
+                 if R.base_of(rw[j]) == rd and 0 <= s16(rw[j] & 0xFFFF) < K]
+        if len(users) >= 2:
+            cls.append({"k": k, "rd": rd, "ra": ra, "K": K, "users": users,
+                        "folded": [(j, j, d) for (j, _o, d) in users]})
+    assert len(cls) >= 2, "fixture: no two interior bases in fn_8_10770"
+    pick = cls[:2]
+    drop = {c["k"] for c in pick}
+    idx, body = {}, []
+    for i, w in enumerate(rw):
+        if i in drop:
+            continue
+        idx[i] = len(body)
+        body.append(w)
+    for c in pick:
+        for (j, _op, d) in c["users"]:
+            ni = idx[j]
+            body[ni] = (body[ni] & ~(31 << 16)) | (c["ra"] << 16)
+            body[ni] = (body[ni] & 0xFFFF0000) | (s16(c["K"] + d) & 0xFFFF)
+    ats = sorted(drop)
+    _, stab = e.section(".symtab")
+    stab_off, stab_size = (stab["offset"], stab["size"]) if stab else (0, 0)
+    text_idx = e.sections.index(t)
+    shrink = 4 * len(ats)
+    old_size = t["size"]
+
+    def moved(off: int) -> int:
+        return off - 4 * sum(1 for a in ats if a * 4 < off)
+
+    raw = (bytearray(e.raw[:t["offset"]]) + bytearray(struct.pack(f">{len(body)}I", *body))
+           + bytearray(e.raw[t["offset"] + old_size:]))
+    secs = [dict(x) for x in e.sections]
+    for i, x in enumerate(secs):
+        if i != text_idx:
+            x["offset"] = moved(x["offset"])
+    old_tab = struct.unpack(">I", e.raw[0x20:0x24])[0]
+    e_shoff = old_tab - shrink
+    struct.pack_into(">I", raw, 0x20, e_shoff)
+    entsize, shnum, _ = struct.unpack(">HHH", raw[0x2E:0x34])
+    raw[e_shoff:e_shoff + entsize * shnum] = e.raw[old_tab:old_tab + entsize * shnum]
+    for i, x in enumerate(secs):
+        base = e_shoff + i * entsize
+        struct.pack_into(">I", raw, base + 16, x["offset"])
+        if i == text_idx:
+            struct.pack_into(">I", raw, base + 20, len(body) * 4)
+    for r in e.relocs():
+        struct.pack_into(">I", raw, r["at"] - shrink, moved(r["offset"]))
+    if stab is not None:
+        here = moved(stab_off)
+        for off in range(0, stab_size, 16):
+            p2 = here + off
+            val, size = struct.unpack(">II", raw[p2 + 4:p2 + 12])
+            shndx = struct.unpack(">H", raw[p2 + 14:p2 + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            struct.pack_into(">I", raw, p2 + 4,
+                             val - 4 * sum(1 for a in ats if a * 4 < val))
+            struct.pack_into(">I", raw, p2 + 8,
+                             size - 4 * sum(1 for a in ats if val < a * 4 < val + size))
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "two_bases.o"
+        cand.write_bytes(bytes(raw))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_reg_subobj_fix.py"),
+                            str(cand), str(retail_p),
+                            "--scratch", f"r{pick[0]['rd']},r{pick[1]['rd']}"],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-600:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert at["size"] == t["size"], f".text {at['size']} B vs retail {t['size']} B"
+        assert (bytes(a.raw[at["offset"]:at["offset"] + at["size"]])
+                == bytes(e.raw[t["offset"]:t["offset"] + t["size"]])), "text differs"
+        assert INS.canon_relocs(a) == INS.canon_relocs(e), "relocations differ"
+    return "two interior bases are inserted in one plan and reproduce retail exactly"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

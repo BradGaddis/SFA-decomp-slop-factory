@@ -863,7 +863,10 @@ _FIXER_NOTES = {
     "reg_subobj": "materialise a register-relative interior base retail builds as "
                   "`addi rD,rA,K` (and a second `addi rD,rD,J` chain), rewrite the folded "
                   "`(K+d)(rA)` consumers to `d(rD)`, and adopt retail's callee-save range "
-                  "when the new base needs a slot the candidate never saved",
+                  "when the new base needs a slot the candidate never saved; inserts EVERY "
+                  "detected base in one plan (a two- or three-base body is one run), and "
+                  "`--scratch rA,rB` names the registers to build them in when the candidate "
+                  "does not save an extra one per base",
     "base_split": "materialise N (>1) interior array bases in ONE atomic plan: retail builds "
                   "them as `addi rD,rA,K` (folded consumers `d(rD)` vs candidate `(K+d)(rA)`) "
                   "and as a two-step `addi rD,rA,K` + `addi rD,rD,J` chain where the candidate "
