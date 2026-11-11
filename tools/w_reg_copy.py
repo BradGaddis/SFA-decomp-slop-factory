@@ -115,20 +115,51 @@ def main(argv: list[str]) -> int:
     tmp = cand_path.with_suffix(cand_path.suffix + ".regcopy")
     try:
         tmp.write_bytes(bytes(raw))
-        if INS.canon_relocs(Elf(tmp)) != INS.canon_relocs(retail):
-            print("w_reg_copy: refused, .rela.text does not already equal retail's",
-                  file=sys.stderr)
-            return 1
+        crel = INS.canon_relocs(Elf(tmp))
+        rrel = INS.canon_relocs(retail)
+        if crel != rrel:
+            if not aligned:
+                print("w_reg_copy: refused, .rela.text does not already equal retail's",
+                      file=sys.stderr)
+                return 1
+            # --aligned exists for a residual that is WORD ORDER: the same relocated words sit
+            # at different offsets because the blocks themselves are permuted, so offset
+            # equality is impossible before a reorder fixer runs. Require instead that the SAME
+            # relocations (type, symbol, addend) ride the SAME opcode class - a genuine
+            # ordering difference - and let the reorder fixer finish (lane183 #545).
+            # Offsets and local label NAMES are two other fixers' domains: a reorder fixer
+            # moves the words (and their relocations), `local_sym_alias` renames the compiler's
+            # private `@N` labels to retail's `lbl_...`. What must hold HERE is that the same
+            # relocations (type, addend) ride the same opcode class - i.e. nothing about the
+            # code changed, only where the compiler parked it and what it called the label
+            # (lane183 #545: fn_80178E98's residual is exactly @111 -> lbl_8038AE30).
+            csig = sorted((t, add, edited[off // 4] >> 26) for (off, t, _sym, add) in crel)
+            rsig = sorted((t, add, rw[off // 4] >> 26) for (off, t, _sym, add) in rrel)
+            if csig != rsig:
+                print("w_reg_copy: refused, .rela.text differs from retail's by more than "
+                      "word order and local label naming (the relocation types, addends or "
+                      "their opcode classes do not match)", file=sys.stderr)
+                return 1
+            _offs = sum(1 for a, b in zip(crel, rrel) if a[0] != b[0])
+            _names = sum(1 for a, b in zip(crel, rrel) if a[2] != b[2])
+            _reloc_note = (f"; {_offs} relocation(s) still sit at a different offset (a "
+                           f"reorder fixer owns them)"
+                           if _offs else "")
+            if _names:
+                _reloc_note += (f"; {_names} local label name(s) differ - run "
+                                f"local_sym_alias / pool_sym afterwards")
     finally:
         tmp.unlink(missing_ok=True)
     plan = ", ".join(f"0x{i * 4:X}" for i in rewrites[:10])
     _left = sum(1 for i in range(len(edited)) if edited[i] != rw[i])
+    _tail = (f"; {_left} moved word(s) left for a reorder fixer" if _left else "")
+    _tail += locals().get("_reloc_note", "")
     if dry:
         print(f"w_reg_copy: would adopt retail's registers at {len(rewrites)} word(s): {plan}"
-              + (f"; {_left} moved word(s) left for a reorder fixer" if _left else ""))
+              + _tail)
         return 0
     cand_path.write_bytes(raw)
-    print(f"w_reg_copy: adopted retail's registers at {len(rewrites)} word(s): {plan}")
+    print(f"w_reg_copy: adopted retail's registers at {len(rewrites)} word(s): {plan}" + _tail)
     return 0
 
 
