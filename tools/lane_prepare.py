@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 
 def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
-            jobs: int = 1) -> dict:
+            jobs: int = 1, lane: str = "") -> dict:
     wave = f"lane_prep_{time.strftime('%H%M%S')}"
     log = ROOT / "scratch" / "tmp" / f"{wave}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -82,7 +82,10 @@ def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
                 mod, _, nm = u.partition(":")
                 row = _con.execute("select lane, expires_at from lane_claim where unit=?",
                                    (u,)).fetchone()
-                if row and (row[1] is None or row[1] > _now):
+                # A claim held by THIS lane is the reservation that made the wave, not a
+                # conflict: counting it as taken turned every atomically-claimed wave into
+                # `ready: false` with no bodies at all.
+                if row and (row[1] is None or row[1] > _now) and row[0] != lane:
                     taken[u] = f"live claim by {row[0]}"
                     continue
                 st = _con.execute("select status from unit where module=? and name=?",
@@ -111,6 +114,7 @@ def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--units", required=True, help="comma-separated module:name list")
+    ap.add_argument("--lane", default="", help="the lane this wave is for: its own claims are not conflicts")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--budget-seconds", type=float, default=30.0)
     ap.add_argument("--jobs", type=int, default=1)
@@ -118,7 +122,7 @@ def main(argv: list[str]) -> int:
     units = [u.strip() for u in a.units.split(",") if u.strip()]
     if not units:
         raise SystemExit("--units is empty")
-    out = prepare(units, a.workers, a.budget_seconds, a.jobs)
+    out = prepare(units, a.workers, a.budget_seconds, a.jobs, a.lane)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out["ready"] else 2
 
