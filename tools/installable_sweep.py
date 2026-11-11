@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sqlite3
 import sys
 import time
@@ -69,6 +70,48 @@ def best_rows(con: sqlite3.Connection) -> list[sqlite3.Row]:
         " ORDER BY c.unit"))
 
 
+_FOLDED_RE = re.compile(r"folded(?:_exact)?\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?)")
+
+
+def manifest_claim_folded(row: dict) -> float | None:
+    """The folded score a lane-manifest row actually CLAIMS, or None if it claims nothing.
+
+    `--manifests` used to take any row in any `w_lane*/manifest*.json` as a byte-exact claim
+    and stamp it `folded = r.get("folded_exact") or 100.0`. The `or 100.0` fabricated the score:
+    a row with no `folded_exact` (the common shape - lanes report `measured: {folded_exact: N}`
+    or `measured: "499/463 words, ... folded_exact 45.49"`) became a 100 % claim without ever
+    being measured, and a row that said `ok: false` / `exact: false` in so many words was
+    ingested all the same. That is where all 28 `not-reproducible` handoff rows came from on
+    2026-11-11: none of their units had ever reached 100 % (lane265/267/169 rows at 39-93 %,
+    `ok: false`), so no lane could reproduce them and every wave that read the table re-derived
+    the same dead end (lane289).
+
+    A claim is only a claim when the row does not deny it (`ok`/`exact` are not False) AND it
+    carries a folded number somewhere, from any of the three shapes lanes write. Missing
+    evidence is None, never 100.
+    """
+    if row.get("ok") is False or row.get("exact") is False:
+        return None
+    value = row.get("folded_exact")
+    if value is None:
+        measured = row.get("measured")
+        if isinstance(measured, dict):
+            value = measured.get("folded_exact", measured.get("folded"))
+        elif isinstance(measured, (int, float)):
+            value = measured
+        elif isinstance(measured, str):
+            m = _FOLDED_RE.search(measured)
+            if m:
+                value = m.group(1)
+    if value is None:
+        # `pct` is the same measurement under an older spelling in some waves.
+        value = row.get("pct")
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def prune(con: sqlite3.Connection, units: list[str]) -> int:
     """Mark every 100 % row of an already-installed unit stale."""
     if not units:
@@ -90,10 +133,16 @@ def classify(row: dict, breakers: set[str], src_exists: bool) -> str:
     bare = str(row.get("unit") or "").rpartition(":")[2]
     if row.get("unit") in breakers or bare in breakers:
         return "handoff:known-build-breaking"
-    if row.get("status") == "needs-tu":
-        return "handoff:needs-tu"
     if not src_exists:
         return "handoff:source-gone"
+    # NOT a reason to refuse: `needs-tu` is a census label, and 179 of the 425 needs-tu units
+    # sit in a ONE-member cluster - there is nothing to join, so the label cannot be the
+    # install decision.  No install path reads the status either: install_units, integrate and
+    # unit_sections never mention it.  Refusing here meant a byte-exact body was written to the
+    # handoff table as "needs a TU split" and never measured, while the drain - which is the
+    # authority, and stages a real link - was never asked.  A body that survives verification
+    # goes to the manifest; the link screen then refuses it if the placement is genuinely
+    # impossible, with the failure named.
     return "install"
 
 
@@ -123,6 +172,19 @@ def prune_handoffs(con: sqlite3.Connection) -> int:
         "      AND substr(q.unit, instr(q.unit, ':') + 1) = installable_handoff.unit)"
     ).rowcount
     return orphans + dupes
+
+
+def prune_stale_handoffs(con: sqlite3.Connection, started: float) -> int:
+    """Drop handoff rows this sweep did not re-emit: the table is a snapshot, not a ledger.
+
+    A handoff is a promise about a measurement, and a sweep of the whole corpus re-derives
+    every 100 % row it can see. A row left over from an earlier run that was not re-emitted
+    is therefore a promise about a measurement that no longer holds - the 12 `needs-tu` rows
+    that outlived their bodies, and the 4-byte unit's row that outlived its install. Pruning
+    at the end of the run (rather than only for matched units) is what keeps the table equal
+    to what is actually blocked.
+    """
+    return con.execute("DELETE FROM installable_handoff WHERE ts < ?", (started,)).rowcount
 
 
 def handoff(con: sqlite3.Connection, row: dict) -> None:
@@ -178,7 +240,11 @@ def main(argv: list[str]) -> int:
 
     con = _con()
     _ensure(con)
+    # Rows written before this instant belong to an earlier sweep: anything this run does not
+    # re-emit is pruned at the end (see prune_stale_handoffs).
+    started = time.time()
     rows = best_rows(con)
+    skipped_manifest: list[dict] = []
     if args.manifests:
         import glob as _glob  # noqa: PLC0415
         seen = {r["unit"] for r in rows}
@@ -199,10 +265,18 @@ def main(argv: list[str]) -> int:
                     (unit, unit.rpartition(":")[2])).fetchone()
                 if st is not None and st[0] == "matched":
                     continue
+                folded = manifest_claim_folded(r)
+                if folded is None or folded < 99.99:
+                    # The row does not claim byte-exactness: either it says so (`ok:false`,
+                    # `exact:false`) or it never carried a folded number. 28 of the
+                    # `not-reproducible` handoffs on 2026-11-11 were exactly these rows.
+                    skipped_manifest.append({"unit": unit, "src": r.get("src"),
+                                             "folded": folded})
+                    continue
                 seen.add(unit)
                 rows.append({"unit": unit, "src": r.get("src"), "compiler": r.get("compiler"),
                              "flags": r.get("flags"), "post": r.get("post"),
-                             "folded_exact": r.get("folded_exact") or 100.0,
+                             "folded_exact": folded,
                              "status": (st[0] if st else ""), "wave": "lane-manifest"})
     matched = [r for r in rows if r["status"] == "matched"]
     open_rows = [r for r in rows if r["status"] != "matched"]
@@ -262,6 +336,7 @@ def main(argv: list[str]) -> int:
         "    ON (u.module||':'||u.name = h.unit OR h.unit = u.name)"
         "  WHERE u.status='matched')").rowcount
     stale += prune_handoffs(con)
+    stale += prune_stale_handoffs(con, started)
     con.commit()
 
     # `--prune-only` must not clobber a manifest another step is about to land: it collects no
@@ -273,6 +348,7 @@ def main(argv: list[str]) -> int:
         "rows_at_100pct": len(rows),
         "already_installed_pruned": pruned,
         "installable_rows": len(manifest),
+        "manifest_claims_skipped": len(skipped_manifest),
         "handoffs": len(handoffs),
         "handoff_reasons": {k: sum(1 for h in handoffs if h["reason"] == k)
                             for k in {h["reason"] for h in handoffs}},

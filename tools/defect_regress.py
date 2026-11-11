@@ -1363,10 +1363,32 @@ def d61() -> str:
     assert U.deny_class("4-byte .text padding unit: unit_sections passes ... link refuses") \
         == "structural", "split padding must stay structural"
     structural = U.structural_denials()
-    assert set(structural) == {"auto_03_801ED3EC_text", "auto_fn_80070A88_text"}, structural
-    # the registry still refuses the structural ones up front, by name
-    ok, why = U.verdict("auto_03_801ED3EC_text", "x.c", {"obj": "none"}, "")
-    assert not ok and "build-breaking" in why[0], why
+    assert set(structural) == {k for k, v in U.KNOWN_BUILD_BREAKING.items()
+                               if U.deny_class(v) == "structural"}, structural
+    # A deny that names an ALREADY-INSTALLED unit is a lie the next reader believes, and it
+    # short-circuits measurement, so the unit can never install however good the body is.
+    # `auto_fn_80070A88_text` (248 B) stayed denied after it matched, and the 4-byte padding
+    # unit stayed denied after a fresh link screen came back SAFE. Both were removed; this
+    # assertion is what stops the next one from lingering.
+    import sqlite3 as _sq  # noqa: PLC0415
+    _c = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+    try:
+        _matched = {n for (n,) in _c.execute("SELECT name FROM unit WHERE status='matched'")}
+    finally:
+        _c.close()
+    stale = sorted(k for k in U.KNOWN_BUILD_BREAKING if str(k).rpartition(":")[2] in _matched)
+    assert not stale, f"deny entries name already-matched units: {stale}"
+    # the registry still refuses a structural deny up front, by name - tested on a synthetic
+    # entry so the live file can be empty without weakening the predicate
+    saved = dict(U.KNOWN_BUILD_BREAKING)
+    U.KNOWN_BUILD_BREAKING["probe_pad_unit"] = (
+        "4-byte .text padding unit: it is not a link object")
+    try:
+        ok, why = U.verdict("probe_pad_unit", "x.c", {"obj": "none"}, "")
+        assert not ok and "build-breaking" in why[0], why
+    finally:
+        U.KNOWN_BUILD_BREAKING.clear()
+        U.KNOWN_BUILD_BREAKING.update(saved)
     return (f"{len(U.KNOWN_BUILD_BREAKING)} denials: {len(structural)} structural, "
             f"{len(U.KNOWN_BUILD_BREAKING) - len(structural)} re-measurable")
 
@@ -1726,7 +1748,12 @@ def d52() -> str:
     assert classify({"unit": "main:fn_1", "status": "asm"}, kb, True) == "install"
     assert classify({"unit": "main:auto_03_801ED3EC_text", "status": "asm"}, kb, True) \
         == "handoff:known-build-breaking"
-    assert classify({"unit": "m9:fn_2", "status": "needs-tu"}, kb, True) == "handoff:needs-tu"
+    # `needs-tu` is a CENSUS label, not an install refusal: 179 of the 425 needs-tu units sit in
+    # a one-member cluster, and no install path reads the status - the drain's link screen is
+    # the authority. The assertion here still demanded the old refusal and left the whole suite
+    # red on HEAD (lane289). A verified body goes to the manifest; a genuinely impossible
+    # placement is refused by link_screen with a named reason.
+    assert classify({"unit": "m9:fn_2", "status": "needs-tu"}, kb, True) == "install"
     assert classify({"unit": "main:fn_3", "status": "asm"}, kb, False) == "handoff:source-gone"
     return "matched prunes, open installs, and every uninstallable body leaves a named reason"
 
@@ -2002,6 +2029,96 @@ def d64() -> str:
         else:
             raise AssertionError("an unknown manifest shape was accepted silently")
     return "bare list and {'rows': [...]} both load; an unknown shape is refused"
+
+
+@check("d65-a-manifest-row-claims-only-what-it-measured")
+def d65() -> str:
+    """installable_sweep must not turn a lane manifest row into a 100 % claim.
+
+    `--manifests` read `r.get("folded_exact") or 100.0` and ignored `ok`/`exact`, so every row
+    of every `w_lane*/manifest*.json` became a byte-exact claim. That fabricated score is what
+    filled `installable_handoff` with 28 `not-reproducible` rows on 2026-11-11: their lane rows
+    carried `ok: false` and a folded score between 33 and 93, and no lane could ever reproduce
+    them because nothing had ever matched (lane289).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import installable_sweep as S  # noqa: PLC0415
+
+    # No measurement anywhere: not a claim. This is the row that used to become 100.
+    assert S.manifest_claim_folded({"unit": "main:fn_1", "src": "x.c"}) is None
+    # An explicit denial outweighs any number the row carries.
+    assert S.manifest_claim_folded({"unit": "main:fn_1", "ok": False,
+                                    "folded_exact": 100.0}) is None
+    assert S.manifest_claim_folded({"unit": "main:fn_1", "exact": False,
+                                    "folded_exact": 100.0}) is None
+    # The three shapes lanes actually write.
+    assert S.manifest_claim_folded({"unit": "u", "folded_exact": 100.0}) == 100.0
+    assert S.manifest_claim_folded(
+        {"unit": "u", "measured": {"folded_exact": 85.4}}) == 85.4
+    assert S.manifest_claim_folded(
+        {"unit": "u", "measured": "499/463 words, seq_exact 24.05, folded_exact 45.49"}) == 45.49
+    # A real sub-100 measurement is a claim of that number, not of 100.
+    low = S.manifest_claim_folded({"unit": "u", "measured": {"folded_exact": 39.88}})
+    assert low == 39.88, low
+    # `pct` is the older spelling of the same number.
+    assert S.manifest_claim_folded({"unit": "u", "pct": 100.0}) == 100.0
+    return "ok:false / exact:false / missing folded never become 100"
+
+
+@check("d66-a-census-label-is-not-an-install-decision")
+def d66() -> str:
+    """`needs-tu` must not refuse an installable body; only a real property of the unit may.
+
+    425 units carry status `needs-tu` and 179 of them sit in a ONE-member TU cluster - there is
+    nothing to join, so the label cannot decide the install. No install path reads the status
+    either (install_units, integrate and unit_sections never mention it), yet
+    installable_sweep.classify() turned every needs-tu 100 % body into `handoff:needs-tu`
+    without measuring it - a byte-exact body parked in the handoff table for a reason the
+    drain was never asked to confirm.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import installable_sweep as S  # noqa: PLC0415
+
+    row = {"unit": "main:probe_tu", "status": "needs-tu"}
+    assert S.classify(dict(row), set(), True) == "install",         "a needs-tu body was refused before it could be measured"
+    assert S.classify(dict(row, status="matched"), set(), True) == "prune"
+    assert S.classify(dict(row, unit="main:auto_03_801ED3EC_text"), 
+                      {"auto_03_801ED3EC_text"}, True) == "handoff:known-build-breaking"
+    assert S.classify(dict(row, src=None), set(), False) == "handoff:source-gone"
+    return "needs-tu verifies and installs; matched prunes; a real breaker still hands off"
+
+
+@check("d67-a-handoff-table-is-a-snapshot-not-a-ledger")
+def d67() -> str:
+    """A handoff row is a promise about a measurement; a later sweep must retire it.
+
+    The table accumulated promises nobody could keep, twice: nine orphan rows (units merged
+    into joined TUs), then twelve `needs-tu` rows whose 100 % bodies no longer existed plus
+    the 4-byte unit's row that outlived its install. Pruning only matched units was not
+    enough, because a row can go stale without its unit being matched. A whole-corpus sweep
+    re-derives every 100 % row it can see, so a row it did NOT re-emit describes a
+    measurement that no longer holds.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import installable_sweep as S  # noqa: PLC0415
+
+    con = _sq.connect(":memory:")
+    con.execute("CREATE TABLE installable_handoff(unit TEXT PRIMARY KEY, ts REAL, reason TEXT)")
+    started = 1000.0
+    con.executemany("INSERT INTO installable_handoff VALUES(?,?,?)", [
+        ("main:re_emitted", started + 1, "needs-tu"),     # this sweep's finding: keep
+        ("main:from_last_run", started - 5, "needs-tu"),  # not re-measured this run: retire
+        ("main:older", started - 500, "not-reproducible"),
+    ])
+    gone = S.prune_stale_handoffs(con, started)
+    left = sorted(r[0] for r in con.execute("SELECT unit FROM installable_handoff"))
+    assert left == ["main:re_emitted"], left
+    assert gone == 2, f"retired {gone} rows, expected 2"
+    return "rows this sweep did not re-emit are retired; the current finding survives"
 
 
 def main(argv: list[str]) -> int:
