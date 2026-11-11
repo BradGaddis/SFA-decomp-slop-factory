@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Turn 100 % factory bodies into either an install or a named handoff - never a stale row.
+
+WHY THIS EXISTS
+---------------
+The factory keeps every body it measured, and `folded_exact >= 99.99` is its "this looks
+installable" signal. Nothing consumed that signal systematically: the same rows reappeared in
+every `factory_heartbeat` (pending_installable / installable_not_landed) long after their unit was
+already installed, and a body that could NOT be installed sat there looking like work in hand
+instead of a defect report. Measured 2026-11-11: 245 rows at 100 %, of which only 28 joined a unit
+that was not matched - the rest were already-installed units being re-offered every pass.
+
+WHAT IT DOES, per 100 % unit (the newest row wins):
+  * MATCHED          -> prune: mark the row stale so no installable list offers it again (the
+                        evidence stays for the record; nothing is deleted).
+  * open + source    -> emit a manifest row (compiler/flags/post read from the row itself, flags
+                        as a LIST, post as the named chain "all") for `land_manifest --confirm`.
+  * open + no source -> record a handoff: the row's file is gone, so the unit needs a subagent.
+  * open + needs-tu  -> record a handoff with that reason (it needs a TU split before install).
+
+The manifest is written to scratch/work/installable_sweep/manifest.json and the handoffs to the
+`installable_handoff` table, which is what a lane is given. Nothing is installed here: install is
+`tools/land_manifest.py --confirm`, run by the orchestrator.
+
+    python3 tools/installable_sweep.py [--manifest PATH] [--prune-only] [--limit N]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DB = ROOT / "scratch" / "data" / "project.db"
+OUT = ROOT / "scratch" / "work" / "installable_sweep"
+
+
+def _con() -> sqlite3.Connection:
+    con = sqlite3.connect(DB, timeout=60)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def _ensure(con: sqlite3.Connection) -> None:
+    con.execute(
+        "CREATE TABLE IF NOT EXISTS installable_handoff("
+        " unit TEXT PRIMARY KEY, ts REAL, reason TEXT, detail TEXT, src TEXT,"
+        " compiler TEXT, flags TEXT, folded REAL)")
+    con.commit()
+
+
+def best_rows(con: sqlite3.Connection) -> list[sqlite3.Row]:
+    """The newest 100 % body for every unit, with the unit's status."""
+    return list(con.execute(
+        "SELECT c.unit, c.path AS src, c.compiler, c.flags, c.post, c.folded_exact,"
+        "       c.seq_exact, c.wave, c.ts, u.status, u.module, u.name, u.text_size"
+        "  FROM candidate c"
+        "  JOIN (SELECT unit, MAX(ts) AS ts FROM candidate"
+        "         WHERE COALESCE(folded_exact,0) >= 99.99 GROUP BY unit) newest"
+        "    ON newest.unit = c.unit AND newest.ts = c.ts"
+        # A manifest may key a main unit as "main:fn_X" while `unit` stores it bare (and the
+        # other way round); joining on only one spelling silently turned an installed unit into
+        # an "open" row and re-offered it for install.
+        "  LEFT JOIN unit u ON (u.module || ':' || u.name = c.unit OR c.unit = u.name)"
+        " WHERE COALESCE(c.folded_exact,0) >= 99.99"
+        " ORDER BY c.unit"))
+
+
+def prune(con: sqlite3.Connection, units: list[str]) -> int:
+    """Mark every 100 % row of an already-installed unit stale."""
+    if not units:
+        return 0
+    q = ("UPDATE candidate SET stale=1 WHERE COALESCE(folded_exact,0)>=99.99"
+         " AND unit IN (%s) AND stale=0" % ",".join("?" * len(units)))
+    return con.execute(q, units).rowcount
+
+
+def classify(row: dict, breakers: set[str], src_exists: bool) -> str:
+    """What should happen to a 100 % body: install, prune, or a handoff with a named reason.
+
+    Kept as one function so the decision can be tested without a database: "already installed"
+    must never be offered again, and a body that cannot install must come back with a reason a
+    lane can act on rather than sitting in the installable list forever.
+    """
+    if row.get("status") == "matched":
+        return "prune"
+    bare = str(row.get("unit") or "").rpartition(":")[2]
+    if row.get("unit") in breakers or bare in breakers:
+        return "handoff:known-build-breaking"
+    if row.get("status") == "needs-tu":
+        return "handoff:needs-tu"
+    if not src_exists:
+        return "handoff:source-gone"
+    return "install"
+
+
+def handoff(con: sqlite3.Connection, row: dict) -> None:
+    con.execute(
+        "INSERT OR REPLACE INTO installable_handoff"
+        "(unit, ts, reason, detail, src, compiler, flags, folded)"
+        " VALUES(?,?,?,?,?,?,?,?)",
+        (row["unit"], time.time(), row["reason"], row["detail"], row.get("src"),
+         row.get("compiler"), json.dumps(row.get("flags") or []), row.get("folded")))
+
+
+def known_breakers() -> set[str]:
+    """Units every gate already refuses, in both bare and qualified spellings."""
+    try:
+        import sys as _sys  # noqa: PLC0415
+        _sys.path.insert(0, str(ROOT / "tools"))
+        from unit_sections import KNOWN_BUILD_BREAKING as K  # noqa: PLC0415
+        return {str(k) for k in K}
+    except Exception:  # noqa: BLE001 - a missing list is not an error
+        return set()
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--manifest", default=str(OUT / "manifest.json"))
+    ap.add_argument("--prune-only", action="store_true",
+                    help="only mark already-installed rows stale")
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args(argv)
+
+    con = _con()
+    _ensure(con)
+    rows = best_rows(con)
+    matched = [r for r in rows if r["status"] == "matched"]
+    open_rows = [r for r in rows if r["status"] != "matched"]
+
+    pruned = prune(con, [r["unit"] for r in matched])
+    manifest: list[dict] = []
+    handoffs: list[dict] = []
+    for r in open_rows:
+        if args.prune_only:
+            continue
+        src = Path(r["src"]) if r["src"] else None
+        kb = known_breakers()
+        verdict = classify(dict(r), kb, bool(src and src.is_file()))
+        if verdict.startswith("handoff:"):
+            reason = verdict.split(":", 1)[1]
+            handoffs.append({"unit": r["unit"], "src": r["src"], "compiler": r["compiler"],
+                             "flags": r["flags"], "folded": r["folded_exact"],
+                             "reason": reason,
+                             "detail": {
+                                 "known-build-breaking":
+                                     "byte-exact, but the unit is in "
+                                     "unit_sections.KNOWN_BUILD_BREAKING: no gate will install it "
+                                     "until that cause is fixed",
+                                 "needs-tu":
+                                     "byte-exact, but the unit needs a TU split before it can "
+                                     "install (status needs-tu)",
+                                 "source-gone":
+                                     f"the recorded row names {r['src']}, which is no longer on "
+                                     f"disk; the body must be re-authored",
+                             }.get(reason, reason)})
+        elif verdict == "install":
+            flags = r["flags"]
+            toks = flags.split() if isinstance(flags, str) else list(flags or [])
+            manifest.append({"unit": r["unit"], "src": str(src), "compiler": r["compiler"],
+                             "flags": toks, "post": (r["post"] or "all"), "ok": True})
+        if args.limit and len(manifest) >= args.limit:
+            break
+
+    for h in handoffs:
+        handoff(con, h)
+    con.commit()
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    Path(args.manifest).write_text(json.dumps({"rows": manifest}, indent=1) + "\n")
+    print(json.dumps({
+        "rows_at_100pct": len(rows),
+        "already_installed_pruned": pruned,
+        "installable_rows": len(manifest),
+        "handoffs": len(handoffs),
+        "handoff_reasons": {k: sum(1 for h in handoffs if h["reason"] == k)
+                            for k in {h["reason"] for h in handoffs}},
+        "manifest": args.manifest,
+        "handoff_table": "installable_handoff",
+        "next": "run tools/land_manifest.py <manifest> --confirm; then hand the handoff rows to a lane",
+    }, indent=1))
+    return 0 if not handoffs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

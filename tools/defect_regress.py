@@ -1343,6 +1343,98 @@ def d34() -> str:
     return "a drop without a pre-stage skip is attributed to the build, not to configuration"
 
 
+@check("d61-a-stale-deny-does-not-veto-a-body")
+def d61() -> str:
+    """A deny that describes a REVERTED body must not refuse a new one before it is measured.
+
+    41 of the 47 entries in config/GF7E01/unit_deny.json say "its object's sections differ from
+    retail ... source reverted to asm": a verdict about a body that no longer exists, taken
+    before extab folding, data units, section alignment and the canonical reloc chain landed.
+    verdict() returned False on the reason string alone, so such a unit could be byte-exact and
+    still never install, and every factory selection skipped it. Only a deny that is a property
+    of the UNIT (split padding, a placement that needs a joined TU) may short-circuit.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import unit_sections as U  # noqa: PLC0415
+
+    assert U.deny_class("its object's sections differ from retail (text/extab/sdata2/bss)") \
+        == "measured", "a body-level measurement was treated as structural"
+    assert U.deny_class("4-byte .text padding unit: unit_sections passes ... link refuses") \
+        == "structural", "split padding must stay structural"
+    structural = U.structural_denials()
+    assert set(structural) == {"auto_03_801ED3EC_text", "auto_fn_80070A88_text"}, structural
+    # the registry still refuses the structural ones up front, by name
+    ok, why = U.verdict("auto_03_801ED3EC_text", "x.c", {"obj": "none"}, "")
+    assert not ok and "build-breaking" in why[0], why
+    return (f"{len(U.KNOWN_BUILD_BREAKING)} denials: {len(structural)} structural, "
+            f"{len(U.KNOWN_BUILD_BREAKING) - len(structural)} re-measurable")
+
+
+@check("d60-a-configuration-skip-needs-a-staged-source")
+def d60() -> str:
+    """A configure skip is a build breaker ONLY when the source is on disk where the build reads it.
+
+    configure prints `Missing configuration for <unit>` for every unit with no source - 964 of
+    1646 open units - and the gate reported all of them as unbuildable, while a source staged at
+    `src/<ver>/main/<stem>.c` for a MAIN unit (which discover_main_units() never globs) was
+    invisible. Two defects in one predicate: the parse regex lacked re.MULTILINE, so it matched
+    NOTHING and certified every tree as clean; and the verdict did not distinguish "nothing
+    staged" from "staged in the wrong directory".
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import config_gate as G  # noqa: PLC0415
+
+    # 1. the parse must read a multi-line transcript, not just a one-line string
+    got = G.parse_skips("noise\nMissing configuration for fn_A\n"
+                        "Missing configuration for mb\nMissing configuration for fn_A\n"
+                        "configure: 23 registered post recipe(s)\n")
+    assert got == {"fn_A", "mb"}, f"the skip parse lost names: {got}"
+
+    stem = "probe_lane264_cfg"
+    saved_root, saved_srcs = G.SRC_ROOT, G._SOURCES
+    with _tf.TemporaryDirectory() as tmp:
+        G.SRC_ROOT = Path(tmp)
+        G._SOURCES = None
+        try:
+            # 2. nothing staged: the queue, not a defect
+            assert G.reason("main", stem, skipped={stem}) is None, \
+                "an unstaged unit was called a config defect"
+            (Path(tmp) / f"{stem}.c").write_text("void f(void) {}\n")
+            G._SOURCES = None
+            # 3. staged where the build reads it: not a defect at all...
+            assert G.reason("main", stem, skipped=set()) is None, \
+                "a correctly staged main unit was refused"
+            # ...but if configure STILL skips it there, that is a genuine breaker
+            why = G.reason("main", stem, skipped={stem})
+            assert why and "still has no object" in why, f"wrong cause: {why}"
+            # 4. staged under a directory the build never globs: named, with the real cause
+            (Path(tmp) / f"{stem}.c").unlink()
+            (Path(tmp) / "main").mkdir()
+            (Path(tmp) / "main" / f"{stem}.c").write_text("void f(void) {}\n")
+            G._SOURCES = None
+            why = G.reason("main", stem, skipped={stem})
+            assert why and "main/" in why and "never globs" in why, f"wrong cause: {why}"
+            # 5. and the intersection is what `missing()` reports
+            saved_unc = G.unconfigured
+            G.unconfigured = lambda refresh=False: {stem}
+            try:
+                rows = G.missing([f"main:{stem}", "main:not_staged_at_all"])
+                names = [r["name"] for r in rows]
+                assert names == [stem], f"the gate reported the wrong set: {names}"
+                assert "never globs" in rows[0]["reason"], rows[0]["reason"]
+                # the queue (no source anywhere) is never reported, even when skipped
+                assert G.missing(["main:not_staged_at_all"]) == [], \
+                    "an unstaged queued unit was reported as a defect"
+            finally:
+                G.unconfigured = saved_unc
+        finally:
+            G.SRC_ROOT, G._SOURCES = saved_root, saved_srcs
+    return "a skip is a breaker only with a staged source, and a mis-staged main unit is named"
+
+
 @check("d35-a-longer-candidate-is-not-an-indexerror")
 def d35() -> str:
     """A candidate with MORE words than retail must refuse cleanly, never crash.
@@ -1377,6 +1469,266 @@ def d35() -> str:
     finally:
         Path(short).unlink(missing_ok=True)
     return "a candidate longer than retail refuses with a diagnosis instead of IndexError"
+
+
+@check("d36-a-wall-atlas-row-is-never-already-closed")
+def d36() -> str:
+    """A wall-atlas row must not describe work that is already in the tree.
+
+    `wall_atlas.py --build` snapshots the unmatched units and nothing invalidates the rows
+    afterwards, so an installed unit keeps its `text+reloc-exact  installable now` row and
+    every later lane re-derives it. Measured (lane266): 1636 of 3272 atlas rows already
+    closed, including all 28 in `text+reloc-exact` - 22 installed and 6 functions inside
+    matched TUs. The closure is proved without a compile (unit.status, or the address inside
+    a matched block), so this check is SQL plus a bisect.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import wall_atlas_reconcile as _W  # noqa: PLC0415
+    db = ROOT / "scratch" / "data" / "project.db"
+    con = _sq.connect(db, timeout=60)
+    try:
+        if not con.execute("SELECT count(*) FROM sqlite_master WHERE name='wall_atlas_unit'"
+                           ).fetchone()[0]:
+            return "no wall_atlas_unit table yet (nothing to reconcile)"
+        _W.load_matchers(con)
+        stale = []
+        for module, unit, wall in con.execute(
+                "SELECT module,unit,wall FROM wall_atlas_unit"):
+            reason, why = _W.classify(con, {"module": module, "unit": unit, "wall": wall})
+            if reason != "open":
+                stale.append(f"{module}:{unit} [{wall}] {reason}: {why}")
+        assert not stale, (
+            f"{len(stale)} wall-atlas row(s) are already closed - run "
+            f"tools/wall_atlas_reconcile.py --apply. First: " + "; ".join(stale[:3]))
+    finally:
+        con.close()
+    return "every wall_atlas_unit row still names an open unit"
+
+
+@check("d42-a-readonly-literal-is-not-a-symbol-mismatch")
+def d42() -> str:
+    """`nm`'s D-vs-R letter is a section flag, not a symbol difference.
+
+    MWCC emits `.sdata2` as a writable section, so the same literal reads `D` in the candidate
+    object and `R` in retail's split object. Comparing the letters made every unit with an
+    `.sdata2` literal report `symtab_equal=false`, and because `unit_sections` folds that into
+    `ok` an installed, byte-exact unit was reported "not installable" (lane266: tu_gxframebuf,
+    tu_80159928). The section bytes are already compared separately, so the letters fold.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.lanes import comparable_symbols  # noqa: PLC0415
+    a = [("lbl_8038AA70", "D", 0, 4), ("fn_1", "T", 0x20, 12)]
+    b = [("lbl_8038AA70", "R", 0, 4), ("fn_1", "T", 0x20, 12)]
+    assert comparable_symbols(a) == comparable_symbols(b), \
+        "a read-only literal is still a symbol mismatch"
+    # ...and a symbol that really moved from code to data must still be caught.
+    c = [("fn_1", "D", 0x20, 12)]
+    assert comparable_symbols(a) != comparable_symbols(c), \
+        "folding hides a code/data move"
+    # ...and a real value/size difference must still be caught.
+    d = [("lbl_8038AA70", "R", 4, 4), ("fn_1", "T", 0x20, 12)]
+    assert comparable_symbols(a) != comparable_symbols(d), "folding hides a moved symbol"
+    return "D/R fold to one data class; code/data moves and value changes still differ"
+
+
+def _wall_object() -> tuple[Path, Path]:
+    """A real installed object from the reloc-addend-folding wall, with its retail split."""
+    import sqlite3 as _sq  # noqa: PLC0415
+    db = ROOT / "scratch" / "data" / "project.db"
+    con = _sq.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = con.execute(
+            "SELECT module,unit FROM wall_atlas_closed WHERE wall='reloc-addend-folding' "
+            "ORDER BY unit").fetchall()
+    finally:
+        con.close()
+    for module, unit in rows:
+        base = ROOT / "build" / "GF7E01" if module == "main" else \
+            ROOT / "build" / "GF7E01" / module
+        src, retail = base / "src" / f"{unit}.o", base / "obj" / f"{unit}.o"
+        if src.is_file() and retail.is_file():
+            return src, retail
+    raise AssertionError("no built object for the reloc-addend-folding wall")
+
+
+@check("d51-a-wall-proof-must-run-the-install-predicate")
+def d51() -> str:
+    """`atlas_truth --store-wall` must prove with auto_close, not with unit_sections alone.
+
+    The first version of the store revalidation called `units.unit_sections` directly. It
+    reported `ok=False` for bodies `auto_close` proves byte-exact, because a stored body that
+    needs one canonical fixer is exactly what the wall is made of - so the tool would have
+    rebuilt the atlas's own mistake in the opposite direction and marked every closable unit
+    as open. The proof path is the contract here, so it is asserted on a real unit: a stored
+    body that the canonical chain closes must come back ok=1, with a recipe a manifest can
+    carry (a .c/.cp source on disk, flags as a list, not "None").
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import atlas_truth as A  # noqa: PLC0415
+    import cand_store  # noqa: PLC0415
+
+    unit = "m4:fn_8_37E5C"
+    body = cand_store.get(unit, min_pct=0.0, limit=1)
+    assert body, f"{unit} has no stored body; the store lost the body the wall proves with"
+    got = A.store_prove({"module": "m4", "unit": "fn_8_37E5C", "wall": "self-check",
+                         "best_pct": None, "words_off": None, "best_compiler": None}, 2)
+    rec, entry = got["rec"], got["entry"]
+    assert rec["ok"] == 1, f"the store proof did not close a known-exact body: {rec['note']}"
+    assert entry and Path(entry["src"]).is_file(), "no source written for the manifest row"
+    assert entry["compiler"] and isinstance(entry["flags"], list), (
+        f"recipe not manifest-ready: {entry['compiler']!r} {entry['flags']!r}")
+    return "a stored exact body proves through the install predicate and yields a manifest row"
+
+
+@check("d46-reloc-canon-adopts-an-addend")
+def d38() -> str:
+    """The addend-only relocation case must be fixable by one canonical step.
+
+    `reloc_offset_alias.py` skips a slot whose symbol name already equals retail's
+    (`if a["sym"] == b["sym"]: continue`), and `reloc_addend.py` was not in
+    `CANONICAL_ORDER`, so a slot with the right symbol and the wrong addend had no canonical
+    fixer: it needed a hand-written `unit_post.json` entry. `tools/reloc_canon.py` is that
+    fixer, and this check mutates a real installed object's addend and requires the fixer to
+    restore retail's table byte for byte.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    import reloc_canon as _RC  # noqa: PLC0415
+    from reloc_offset_alias import Elf32 as _Elf  # noqa: PLC0415
+
+    src, retail = _wall_object()
+    blob = bytearray(src.read_bytes())
+    elf = _Elf(bytes(blob))
+    rela = next(s for s in elf.sections if s["type"] == 4)
+    _off, _info, addend = struct.unpack_from(elf.e + "IIi", blob, rela["offset"])
+    struct.pack_into(elf.e + "i", blob, rela["offset"] + 8, addend + 0x10)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / src.name
+        cand.write_bytes(bytes(blob))
+        res = _RC.plan(cand, retail)
+        assert res["verdict"] == "plans", f"mutated addend not detected: {res['verdict']}"
+        assert any(p["mode"] == "addend" for p in res["plans"]), \
+            f"mutation not classified as an addend fix: {res['plans']}"
+        rc = _RC.apply(res, cand, retail)
+        assert rc == 0, f"reloc_canon refused the addend case (rc={rc})"
+        got = _Elf(cand.read_bytes())
+        assert got.bytes_of(".text") == _Elf(retail.read_bytes()).bytes_of(".text"), \
+            ".text changed while fixing an addend"
+        assert M.relocations(cand) == M.relocations(retail), \
+            "addend fix did not reproduce retail's relocation list"
+        again = _RC.plan(cand, retail)
+        assert again["verdict"] == "canonical", \
+            f"not idempotent: second plan says {again['verdict']}"
+    return "a same-symbol addend difference is adopted from retail, and the step is idempotent"
+
+
+@check("d47-reloc-canon-refuses-an-unproven-symbol")
+def d39() -> str:
+    """A rename may only be adopted when the split proves the addresses are equal."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import reloc_canon as _RC  # noqa: PLC0415
+    from reloc_offset_alias import Elf32 as _Elf  # noqa: PLC0415
+
+    src, retail = _wall_object()
+    blob = bytearray(src.read_bytes())
+    elf = _Elf(bytes(blob))
+    syms = elf.symbols()
+    alternate = next((s["index"] for s in syms
+                      if s["index"] > 0 and not s["name"]), 0)
+    rela = next(s for s in elf.sections if s["type"] == 4)
+    _off, info, _add = struct.unpack_from(elf.e + "IIi", blob, rela["offset"])
+    struct.pack_into(elf.e + "I", blob, rela["offset"] + 4,
+                     (alternate << 8) | (info & 0xFF))
+    before = bytes(blob)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / src.name
+        cand.write_bytes(before)
+        res = _RC.plan(cand, retail)
+        assert res["verdict"] == "illegal", \
+            f"an unprovable symbol was not refused: {res['verdict']}"
+        rc = _RC.apply(res, cand, retail) if res["verdict"] == "plans" else 1
+        assert rc != 0, "reloc_canon rewrote an unproven symbol"
+        assert cand.read_bytes() == before, "a refused rewrite still changed the object"
+    return "a symbol that is not address-equivalent is refused and the object is untouched"
+
+
+@check("d48-canonical-chain-ends-with-the-reloc-table")
+def d40() -> str:
+    """The relocation table is the last word of the canonical chain."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import handlers.protofast as _P  # noqa: PLC0415
+    assert "reloc_canon" in _P.FIXERS, "reloc_canon is not a registered fixer"
+    assert _P.CANONICAL_ORDER[-1] == "reloc_canon", (
+        f"reloc_canon must run last (it needs .text equal); order ends "
+        f"{_P.CANONICAL_ORDER[-3:]}")
+    return "reloc_canon is registered and closes the canonical post chain"
+
+
+@check("d49-the-reloc-addend-wall-stays-closed")
+def d41() -> str:
+    """Every unit closed under `reloc-addend-folding` must still have a canonical table.
+
+    This is the wall's own regression: 30 rows sat on it because the relocation table was
+    never made canonical by a general step. The units are installed now; if any installed
+    object's `.text` or relocation table drifts from retail, this fails without compiling.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import reloc_canon as _RC  # noqa: PLC0415
+
+    db = ROOT / "scratch" / "data" / "project.db"
+    con = _sq.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = con.execute(
+            "SELECT module,unit FROM wall_atlas_closed WHERE wall='reloc-addend-folding'"
+        ).fetchall()
+    finally:
+        con.close()
+    assert rows, "no closed rows recorded for the reloc-addend-folding wall"
+    checked, skipped, bad = 0, 0, []
+    for module, unit in rows:
+        base = ROOT / "build" / "GF7E01" if module == "main" else \
+            ROOT / "build" / "GF7E01" / module
+        src, retail = base / "src" / f"{unit}.o", base / "obj" / f"{unit}.o"
+        if not src.is_file() or not retail.is_file():
+            skipped += 1   # a function inside a matched TU has no object of its own
+            continue
+        res = _RC.plan(src, retail)
+        checked += 1
+        if res["verdict"] != "canonical":
+            bad.append(f"{module}:{unit} {res['verdict']} {res.get('message', '')}")
+    assert not bad, (f"{len(bad)} unit(s) of the reloc-addend-folding wall no longer have "
+                     f"retail's relocation table: " + "; ".join(bad[:4]))
+    return (f"{checked} installed object(s) canonical, {skipped} covered by a matched TU")
+
+
+@check("d52-a-100pct-body-is-installed-pruned-or-handed-off")
+def d52() -> str:
+    """Every 100 % factory body must become an install, a prune, or a named handoff.
+
+    `factory_heartbeat` re-offered the same rows every pass: 245 rows at 100 % on 2026-11-11, of
+    which most were already-installed units, and a body that could not install sat there looking
+    like work in hand instead of a defect report. The classifier is the decision that fixes it.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from installable_sweep import classify  # noqa: PLC0415
+    kb = {"auto_03_801ED3EC_text"}
+    assert classify({"unit": "main:fn_1", "status": "matched"}, kb, True) == "prune"
+    assert classify({"unit": "main:fn_1", "status": "asm"}, kb, True) == "install"
+    assert classify({"unit": "main:auto_03_801ED3EC_text", "status": "asm"}, kb, True) \
+        == "handoff:known-build-breaking"
+    assert classify({"unit": "m9:fn_2", "status": "needs-tu"}, kb, True) == "handoff:needs-tu"
+    assert classify({"unit": "main:fn_3", "status": "asm"}, kb, False) == "handoff:source-gone"
+    return "matched prunes, open installs, and every uninstallable body leaves a named reason"
 
 
 def main(argv: list[str]) -> int:
