@@ -1052,6 +1052,9 @@ _FIXER_NOTES = {
     "reloc_canon": "make the whole relocation table canonical (offset, type, symbol, "
                    "addend); runs last, needs .text equal",
     "reg_split": "split-aware register bijection + reorder (requires identical multiset)",
+    "mask_fold_split": "un-fuse MWCC's one-word `(x >> n) & ~1` rlwinm into retail's "
+                       "`rlwinm` shift + `clrrwi` index pair (size-neutral; hands the "
+                       "colouring to reg_split)",
 }
 
 
@@ -1096,7 +1099,7 @@ _CLASS_FIXERS = {
     # reg_copy adopts retail's registers word by word and is the only plan step that can
     # express a colour conflict; it must precede the bijection.
     "register": ["frame_adopt", "slot_perm", "stack_subobj", "reg_subobj", "base_split",
-                 "base_mat", "reg_copy", "reg_split"],
+                 "base_mat", "reg_copy", "mask_fold_split", "reg_split"],
     # `insdel_word` is the fixer that closes a unit whose only residue is one folded branch
     # plus one surplus word; leaving it out of the branch class is what made planned_fixers
     # unusable on auto_fn_80044AD0_text (lane114 #249). insn_pair covers cmpwi/cmplwi under
@@ -1345,6 +1348,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     # the text already agrees with. reloc_offset_alias skips a slot whose symbol name is
     # equal, so the addend-only case had no canonical fixer at all (lane265).
     "reloc_canon": ("reloc_canon.py", "cr"),
+    # MWCC fuses `x >> n` and the following `& ~1` into ONE rlwinm, while retail keeps
+    # `srwi` + `clrrwi` (two words either way, so the body is size-equal). reg_split
+    # refuses on the masked multiset and no encoding fixer owns a rotate-mask split
+    # (defect #850). It rewrites the pair from its own fields and hands the colouring
+    # to reg_split, so it must run immediately before reg_split.
+    "mask_fold_split": ("mask_fold_split.py", "cr"),
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
@@ -1404,6 +1413,9 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # It changes the word count, so it must run before reg_copy/reg_split; it
                    # composes zero_copy + reg_copy internally to prove the result.
                    "savereg_fold", "reg_copy",
+                   # lane288: the rotate-mask split makes the instruction multiset
+                   # retail's, so it must land before reg_split sees the body.
+                   "mask_fold_split",
                    "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.

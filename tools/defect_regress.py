@@ -1861,6 +1861,70 @@ def d53() -> str:
     return "no binding differences -> exit 0, so a `&&` post chain is not aborted"
 
 
+@check("d62-mask-fold-split-unfuses-the-index-mask")
+def d62() -> str:
+    """MWCC's fused `(x >> n) & ~1` rlwinm must split back into retail's two words.
+
+    Defect #850: retail keeps `srwi x` + `clrrwi idx`, MWCC emits one `rlwinm` that
+    fuses the shift with `& ~1` (plus the separate `x` word), so the body is
+    size-equal and `reg_split` refuses on the instruction multiset. The fixture is
+    main:fn_801C69C4's retail object with its four op-0 sites rewritten to the
+    fused encodings the compiler emits; the fixer must restore retail byte for
+    byte, and must refuse a site whose mask is not the one retail proves.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "build" / "GF7E01" / "obj" / "fn_801C69C4.o"
+    retail = Elf(src)
+    _, t = retail.section(".text")
+    w = list(struct.unpack(f">{t['size'] // 4}I",
+                           bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])))
+    # the observed candidate encodings at the four sites (fused idx, separate x)
+    sites = [(0x34A0 // 4, 0x34A8 // 4), (0x34C4 // 4, 0x34CC // 4),
+             (0x34E8 // 4, 0x34F0 // 4), (0x3504 // 4, 0x350C // 4)]
+    fused = [0x55806CFC, 0x55809EFC, 0x5580A6FC, 0x5580AEFC]
+    xword = [0x558C6CFE, 0x558C9EFE, 0x558CA6FE, 0x558CAEFE]
+    mut = list(w)
+    for (i, j), f, x in zip(sites, fused, xword):
+        mut[i], mut[j] = f, x
+    raw = bytearray(retail.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = struct.pack(f">{len(mut)}I", *mut)
+    with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh:
+        fh.write(bytes(raw))
+        path = fh.name
+    try:
+        r = _sp.run([_sys.executable, str(ROOT / "tools" / "mask_fold_split.py"),
+                     path, str(src)], capture_output=True, text=True)
+        assert r.returncode == 0, (r.stdout + r.stderr).strip()[:300]
+        fixed = Elf(Path(path))
+        _, ft = fixed.section(".text")
+        got = bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]])
+        want = bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])
+        assert got == want, "the fused index masks were not split back to retail's words"
+        # a mask retail does not prove must be refused, not adopted
+        broken = list(mut)
+        # same shape, but the `x` word's shift no longer pairs with the fused mask:
+        # the site is not retail's construct and must not be "repaired".
+        broken[sites[0][1]] = 0x558C64FE
+        raw2 = bytearray(retail.raw)
+        raw2[t["offset"]:t["offset"] + t["size"]] = struct.pack(f">{len(broken)}I", *broken)
+        with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh2:
+            fh2.write(bytes(raw2))
+            path2 = fh2.name
+        try:
+            r2 = _sp.run([_sys.executable, str(ROOT / "tools" / "mask_fold_split.py"),
+                          path2, str(src)], capture_output=True, text=True)
+            assert r2.returncode != 0, "an unexplained mask was adopted"
+        finally:
+            Path(path2).unlink(missing_ok=True)
+    finally:
+        Path(path).unlink(missing_ok=True)
+    return "four fused index masks restore retail; an unexplained mask is refused"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
