@@ -555,6 +555,20 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
               f"defined symbols equal; ownership preflights pass")
         return 0
     print(f"{unit}: {pct:.2f}% text, but not installable:")
+    # A FAILED post chain is not a property of the body, and reporting only the section diff
+    # hides it: a lane then edits source to fix a section that its chain was supposed to drop
+    # (defect #864 - `drop_data` died inside objcopy while the measurement looked like a plain
+    # "not installable"). Name the failing step and what it said.
+    if not out.get("post_ok", True):
+        failed = [st for st in (out.get("post_steps") or [])
+                  if str(st.get("status", "")).startswith("failed")
+                  or st.get("status") == "refused"]
+        named = ", ".join(f"{st.get('step')}:{st.get('status')}" for st in failed) or "unknown step"
+        print(f"  post chain FAILED ({named}) - the object was not transformed; "
+              f"fix the chain before reading the diff")
+        tail = [ln for ln in (out.get("post_log") or "").splitlines() if ln.strip()][-2:]
+        for line in tail:
+            print(f"  {line[:220]}")
     for line in diff:
         print(f"  {line}")
     return 1

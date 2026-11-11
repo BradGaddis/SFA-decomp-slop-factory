@@ -47,6 +47,28 @@ def _usage_error(out: str) -> bool:
     return any(marker in text for marker in _USAGE_MARKERS)
 
 
+#: A fixer that exits non-zero and left the object alone is usually "not applicable", but the
+#: same shape also covers a tool that CRASHED before it could write. The difference is in what
+#: it said, so the skip is only taken on an explicit not-applicable phrasing; anything else is
+#: a broken step. Without this, `drop_data .data .sdata2` failing inside objcopy
+#: ("symbol `@447' required but not present") was reported as "skipped (no change)" and the
+#: caller's `post_ok` stayed true while the chain had done nothing (defect #864).
+_SKIP_MARKERS = (
+    "nothing to do", "nothing to redirect", "no change", "unchanged", "not applicable",
+    "does not apply", "no-op", "already ", "skipped", "nothing to drop", "no ... differs",
+    "no slot", "no multiply-defined", "no single-word", "no fixer", "no candidate",
+)
+
+
+def _not_applicable(out: str) -> bool:
+    text = (out or "").lower()
+    if any(marker in text for marker in _SKIP_MARKERS):
+        return True
+    # the dominant real shape is "no <something> differs|differs from retail|to do"
+    import re as _re  # noqa: PLC0415
+    return bool(_re.search(r"\bno\b[^\n]{0,80}\b(differ|found|match|to)\b", text))
+
+
 def _sha(path: str) -> str | None:
     try:
         with open(path, "rb") as handle:
@@ -103,6 +125,13 @@ def main(argv: list[str]) -> int:
             # (mid19's reg_split without its retail argument).
             print(f"post_step: {ours.name} did not run: {reason[:300]} - stopping the chain",
                   file=sys.stderr)
+            return 2
+        if not _not_applicable(out):
+            # It exited non-zero, changed nothing, and did not say it was inapplicable - so it
+            # failed before it could write. Reporting that as "skipped, continuing" makes the
+            # whole chain a silent no-op and post_ok a lie (defect #864).
+            print(f"post_step: {ours.name} FAILED before touching the object (exit "
+                  f"{proc.returncode}): {reason[:300]} - stopping the chain", file=sys.stderr)
             return 2
         print(f"post_step: {ours.name} skipped (no change; exit {proc.returncode})"
               + (f" - {reason[:200]}" if reason else " - not applicable to this body")

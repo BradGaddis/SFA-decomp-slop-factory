@@ -16,7 +16,10 @@ WHAT IT DOES, per 100 % unit (the newest row wins):
   * open + source    -> emit a manifest row (compiler/flags/post read from the row itself, flags
                         as a LIST, post as the named chain "all") for `land_manifest --confirm`.
   * open + no source -> record a handoff: the row's file is gone, so the unit needs a subagent.
-  * open + needs-tu  -> record a handoff with that reason (it needs a TU split before install).
+
+    `needs-tu` is NOT a reason to hand off: it is a census label (179 of 425 such units sit in
+    a one-member cluster) and no install path reads it, so a verifying body goes to the
+    manifest and the link screen decides.
 
 The manifest is written to scratch/work/installable_sweep/manifest.json and the handoffs to the
 `installable_handoff` table, which is what a lane is given. Nothing is installed here: install is
@@ -304,9 +307,6 @@ def main(argv: list[str]) -> int:
                                      "byte-exact, but the unit is in "
                                      "unit_sections.KNOWN_BUILD_BREAKING: no gate will install it "
                                      "until that cause is fixed",
-                                 "needs-tu":
-                                     "byte-exact, but the unit needs a TU split before it can "
-                                     "install (status needs-tu)",
                                  "source-gone":
                                      f"the recorded row names {r['src']}, which is no longer on "
                                      f"disk; the body must be re-authored",

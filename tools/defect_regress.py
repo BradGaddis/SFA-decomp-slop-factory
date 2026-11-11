@@ -2150,6 +2150,39 @@ def d68() -> str:
             f"tu_d10 kept")
 
 
+@check("d69-a-broken-post-step-is-not-skipped")
+def d69() -> str:
+    """A fixer that died before writing must stop the chain, not be skipped as inapplicable.
+
+    post_step's contract is "exit non-zero with an UNCHANGED object means not applicable", which
+    is right for a precondition miss and wrong for a crash: `drop_data .data .sdata2` died
+    inside objcopy ("symbol `@447' required but not present") without modifying the object, so
+    the step was reported "skipped (no change)" and the caller's post_ok stayed true while the
+    chain had done nothing (defect #864). The step must say it is inapplicable to be skipped.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+
+    with _tf.TemporaryDirectory() as tmp:
+        obj = Path(tmp) / "probe.o"
+        obj.write_bytes(b"not-an-elf-but-byte-stable")
+        base = [_sys.executable, str(ROOT / "tools" / "post_step.py"),
+                "--object", str(obj), "--name", "probe", "--"]
+        crashed = _sp.run(base + ["sh", "-c",
+                                  'echo "objcopy: symbol @447 required but not present"; exit 1'],
+                          capture_output=True, text=True)
+        assert crashed.returncode != 0, "a crashed step was reported as a skip"
+        assert "FAILED before touching the object" in crashed.stderr, crashed.stderr[-200:]
+        noop = _sp.run(base + ["sh", "-c", "echo 'no slot displacement differs'; exit 1"],
+                       capture_output=True, text=True)
+        assert noop.returncode == 0, "a genuine not-applicable step stopped the chain"
+        applied = _sp.run(base + ["sh", "-c", f"printf x >> {obj}; exit 0"],
+                          capture_output=True, text=True)
+        assert applied.returncode == 0, "a step that changed the object and exited 0 stopped it"
+    return "a crash with an unchanged object stops the chain; 'no ... differs' still skips"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
