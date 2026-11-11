@@ -963,6 +963,7 @@ _FIXER_NOTES = {
     "addr_unfold": "unfold a folded ADDR16_LO address materialisation (`lwz/lfs sym@l(rX)` -> "
                    "`lis`/`addi`/load) at the sites retail materialises, then normalise the "
                    "remaining colouring/scheduling to retail",
+    "dead_cmp_insert": "insert retail's DEAD comparison pairs (`cmpwi` + `bc` whose two outcomes reach the same PC, which this MWCC deletes and retail keeps) and split the folded branch diamond that accompanies them, walking both register-masked streams in order; the source cannot express it (every `-opt` spelling still folds the empty arm) and the folded multiset is balanced so the surplus-word inserters see nothing; gates on `jumptable_sym`/`reg_split` reproducing retail",
     "dead_branch_insert": "insert retail's dead unconditional-branch words (`b`) that the "
                           "optimiser deleted, at the alignment gap, retargeting crossed "
                           "branches and refusing a relocated insert; it is not a proof on its "
@@ -1237,6 +1238,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
     "branch_split": ("w_branch_split_fix.py", "cr"),
+    "dead_cmp_insert": ("w_dead_cmp_insert.py", "cr"),
     "dead_branch_insert": ("w_dead_branch_insert.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
     "stw_addr": ("w_stw_addr_fix.py", "cr"),
@@ -1388,6 +1390,12 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # needs a source change" on a unit whose explicit order closes it
                    # (lane144 #387).
                    "mr_copy_insert",
+                   # dead_cmp_insert inserts retail's dead comparison pairs AND splits the
+                   # folded diamonds that come with them, so it must run before
+                   # branch_split/dead_branch_insert would try the same body one word at a
+                   # time (each of those gates on reg_split reproducing retail, which a
+                   # body still short by the comparison pairs cannot pass).
+                   "dead_cmp_insert",
                    "branch_split",
                    "dead_branch_insert",
                    "stb_index", "stw_addr", "lwz_addr",
