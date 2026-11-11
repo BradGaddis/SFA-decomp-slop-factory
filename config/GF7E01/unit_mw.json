@@ -757,6 +757,7 @@
  "auto_fn_800F0FF0_text": "GC/1.3",
  "auto_fn_800F1134_text": "GC/2.6",
  "auto_fn_800F156C_text": "GC/1.3",
+ "auto_fn_800F2170_text": "GC/2.6",
  "auto_fn_800F24CC_text": "GC/1.3",
  "auto_fn_800F27C4_text": "GC/2.6",
  "auto_fn_800F4128_text": "GC/1.3",
@@ -2169,6 +2170,7 @@
  "fn_801EA08C": "GC/1.3",
  "fn_801EAE0C": "GC/1.3",
  "fn_801EAE84": "GC/2.6",
+ "fn_801EAFAC": "GC/2.6",
  "fn_801EB0BC": "GC/2.6",
  "fn_801EB1A4": "GC/2.6",
  "fn_801EB7A8": "GC/2.6",
@@ -4087,6 +4089,7 @@
  "main:auto_fn_800F0FF0_text": "GC/1.3",
  "main:auto_fn_800F1134_text": "GC/2.6",
  "main:auto_fn_800F156C_text": "GC/1.3",
+ "main:auto_fn_800F2170_text": "GC/2.6",
  "main:auto_fn_800F24CC_text": "GC/1.3",
  "main:auto_fn_800F27C4_text": "GC/2.6",
  "main:auto_fn_800F4128_text": "GC/1.3",
@@ -4793,6 +4796,7 @@
  "main:fn_801EA08C": "GC/1.3",
  "main:fn_801EAE0C": "GC/1.3",
  "main:fn_801EAE84": "GC/2.6",
+ "main:fn_801EAFAC": "GC/2.6",
  "main:fn_801EB0BC": "GC/2.6",
  "main:fn_801EB1A4": "GC/2.6",
  "main:fn_801EB7A8": "GC/2.6",
@@ -5419,9 +5423,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:auto_fn_800F2170_text": "GC/2.6",
- "auto_fn_800F2170_text": "GC/2.6",
- "main:fn_801EAFAC": "GC/2.6",
- "fn_801EAFAC": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
