@@ -604,6 +604,13 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         out["post_log"] = (out.get("post_log") or "")[-1200:]
         if isinstance(out.get("size"), dict) and "unit" not in out["size"]:
             out["size"]["unit"] = "words (.text)"
+        # `size.cand` is measured on the object AFTER the post chain ran, so the same source can
+        # report two different sizes with `--post ''` and `--post all` and the field name said
+        # nothing about it (lane233 #701).
+        if isinstance(out.get("size"), dict):
+            out["size"]["measured_after_post"] = bool(post or out.get("post_ran"))
+            out["size"]["means"] = ("cand/retail word counts of the object AFTER the post chain; "
+                                    "pass post='' to see the raw body's size")
         out["pct_means"] = ("`pct` is POSITIONAL; rank on seq_exact/folded_exact (a body at "
                             "pct 5.05 can be 74.26 seq)")
         if out.get("first_structural"):

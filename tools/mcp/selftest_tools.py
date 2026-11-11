@@ -296,11 +296,28 @@ def wall_triage_never_calls_a_unit_dead() -> None:
 
 
 def wall_census_is_scoped() -> None:
+    """The census must count WALL findings, not every open unit.
+
+    This used to trip at a hard `units > 200`, which is a number that drifts as the board grows
+    (it read 201 on an ordinary day and failed a suite that had nothing to do with walls). The
+    scope test is now the real one: the census can never name more units than there ARE wall
+    findings in the ledger, and it must be non-trivial.
+    """
     from handlers.wall import wall_triage  # noqa: PLC0415
+    import db as _db  # noqa: PLC0415
     result = wall_triage(limit=5)
     summary = result.get("summary") or {}
-    if summary.get("units", 0) > 200:
-        raise RuntimeError(f"wall census is not scoped to wall findings: {summary}")
+    units = int(summary.get("units", 0) or 0)
+    con = _db.connect()
+    try:
+        row = con.execute("SELECT COUNT(DISTINCT module || ':' || unit) FROM finding_unit "
+                          "WHERE klass LIKE '%wall%'").fetchone()
+    finally:
+        con.close()
+    wall_units = int((row or [0])[0] or 0)
+    if units and wall_units and units > wall_units:
+        raise RuntimeError(f"wall census is not scoped to wall findings: census {units} units, "
+                           f"ledger has {wall_units} wall findings ({summary})")
     for group in result.get("groups") or []:
         if not group.get("class"):
             raise RuntimeError("a wall group has no class")

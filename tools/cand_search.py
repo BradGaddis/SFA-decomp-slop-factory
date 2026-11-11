@@ -709,8 +709,12 @@ def peer_compilers(unit: str, module: str, text_size: int, limit: int = 3) -> li
         return []
 
 
-def claimed_by_lane(unit: str) -> str:
+def claimed_by_lane(unit: str, own_lane: str = "") -> str:
     """The lane holding a LIVE lease on this unit, or "".
+
+    `own_lane` is the caller's own lane: a lane searching ITS OWN claimed unit must not be
+    refused (the orchestrator's lane_claim makes every wave unit claimed, so without this a
+    lane could not search any unit it was given - lane233 #699).
 
     Selection already skips live leases, but a lane can claim a unit after the pass started;
     the search would then spend its budget on work the lane is doing at the same time (and its
@@ -722,7 +726,10 @@ def claimed_by_lane(unit: str) -> str:
             row = con.execute(
                 "SELECT lane FROM lane_claim WHERE unit=? AND expires_at > ?",
                 (unit, time.time())).fetchone()
-            return (row[0] or "") if row else ""
+            holder = (row[0] or "") if row else ""
+            if holder and own_lane and holder == own_lane:
+                return ""
+            return holder
         finally:
             con.close()
     except Exception:  # noqa: BLE001 - the guard must never stop a search
@@ -737,10 +744,12 @@ class _ClaimGuard:
     at the next stage boundary, and the caller re-checks before persisting.
     """
 
-    def __init__(self, unit: str, enabled: bool = True, ttl: float = 1.5):
+    def __init__(self, unit: str, enabled: bool = True, ttl: float = 1.5,
+                 own_lane: str = ""):
         self.unit = unit
         self.enabled = enabled
         self.ttl = ttl
+        self.own_lane = own_lane
         self._last = -1e9
         self._holder = ""
 
@@ -750,7 +759,7 @@ class _ClaimGuard:
         now = time.time()
         if now - self._last < self.ttl:
             return self._holder
-        self._holder = claimed_by_lane(self.unit)
+        self._holder = claimed_by_lane(self.unit, self.own_lane)
         self._last = now
         return self._holder
 
@@ -852,7 +861,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              compiled: list[str] | None = None, rounds: int = 2, flag_budget: int = 5,
              compiler_budget: int = 4,
              priors: dict | None = None, tu_ready: dict | None = None,
-             allow_claimed: bool = False) -> dict:
+             allow_claimed: bool = False, own_lane: str = "") -> dict:
     """Search one unit.  Returns the candidate row the caller should persist.
 
     `rounds` is how many times the shape ladder may re-run on its own winner;
@@ -870,7 +879,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # A lane-scoped factory pass WANTS the units a lane is holding: the whole point is to lift
     # a body for the unit that lane is working on next (--include-claimed). Searching writes
     unit_status = (resolved.get("row") or {}).get("status") or ""
-    guard = _ClaimGuard(unit, enabled=not allow_claimed)
+    guard = _ClaimGuard(unit, enabled=not allow_claimed, own_lane=own_lane)
     holder = guard.check()
     if holder:
         return _claimed_result(module, name, unit, holder, unit_status)
@@ -1310,6 +1319,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--shallow", action="store_true")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--lane", default="",
+                    help="your own lane name: your OWN live claims are searchable")
+    ap.add_argument("--allow-claimed", action="store_true",
+                    help="ignore every lane's claim (the factory's lane-scoped pass)")
     a = ap.parse_args(argv)
     if a.self_test:
         # The objective is the one thing every consumer depends on: a body that is
@@ -1367,7 +1380,8 @@ def main(argv: list[str]) -> int:
     try:
         out = run_unit(a.unit, wave=a.wave, budget_s=a.budget_seconds,
                        shape_budget=a.shape_budget, spell_budget=a.spell_budget,
-                       deep=not a.shallow, jobs=a.jobs)
+                       deep=not a.shallow, jobs=a.jobs,
+                       allow_claimed=a.allow_claimed, own_lane=a.lane)
     except Exception:  # noqa: BLE001 - a crash is a result, not a stack trace to the user
         out = {"unit": a.unit, "error": traceback.format_exc()[-2000:]}
     print(json.dumps(out, indent=1, default=str))
