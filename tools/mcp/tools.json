@@ -4127,7 +4127,7 @@
    "name": "lane_brief",
    "impl": "handlers.lane_tools:lane_brief",
    "side_effect": "read",
-   "timeout_s": 300,
+   "timeout_s": 900,
    "description": "One call that replaces a lane's opening sequence: registered recipe, best stored body written to a path, its measured tuple with the recipe and age behind it, dead-ends already tried, twins/transplant options, prior findings, and four concrete next steps. best_measured is labelled stale when the indexed body no longer reproduces its score.",
    "inputSchema": {
     "type": "object",
