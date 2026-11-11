@@ -36,6 +36,11 @@ from lane_brief import brief as _brief_one  # noqa: E402
 from lane_brief import brief_many as _brief_many  # noqa: E402
 
 
+# One MCP call briefs at most this many units: a larger batch closed the transport twice before
+# answering while the CLI twin finished in seconds (#765). Module level so every branch can use it.
+_MAX_UNITS = 8
+
+
 def lane_brief(unit: str | None = None, units: list[str] | None = None,
                out_dir: str | None = None, bodies: int = 2, lane: str | None = None,
                since_ts: float | None = None, budget_s: float = 90.0) -> dict:
@@ -61,7 +66,6 @@ def lane_brief(unit: str | None = None, units: list[str] | None = None,
         # A call also has a TRANSPORT cost, not only a budget: a 15-unit batch closed the MCP
         # connection twice before answering (lane252/254/255 #765) while the CLI twin finished
         # in seconds. Bound the batch and hand the rest back as `pending`/`continue_with`.
-        _MAX_UNITS = 8
         if len(units) > _MAX_UNITS:
             _rest = list(units[_MAX_UNITS:])
             out = _brief_many(list(units[:_MAX_UNITS]), out_dir, bodies, lane, budget_s)
@@ -74,7 +78,28 @@ def lane_brief(unit: str | None = None, units: list[str] | None = None,
             return out
         return _brief_many(list(units), out_dir, bodies, lane, budget_s)
     if not unit:
-        raise ValueError("lane_brief: pass unit, or units=[...] for a wave")
+        # `lane_brief(lane="laneN", max=...)` is how the dispatch contract tells a lane to ask for
+        # its own wave, and it raised ValueError instead of answering (lane278). Brief the units
+        # the lane holds, in claim order, and say that is what happened.
+        if lane:
+            import sqlite3 as _sq  # noqa: PLC0415
+            import paths as _paths  # noqa: PLC0415
+            con = _sq.connect(_paths.ROOT / "scratch" / "data" / "project.db", timeout=120)
+            try:
+                held = [r[0] for r in con.execute(
+                    "SELECT unit FROM lane_claim WHERE lane=? AND expires_at>?"
+                    " ORDER BY ts, unit", (lane, __import__("time").time()))]
+            finally:
+                con.close()
+            if held:
+                out = _brief_many(held[:_MAX_UNITS], out_dir, bodies, lane,
+                                  max(30.0, min(float(budget_s or 90.0), 300.0)))
+                out["units_source"] = f"the units {lane} holds (lane_claim)"
+                if len(held) > _MAX_UNITS:
+                    out["pending"] = held[_MAX_UNITS:]
+                    out["continue_with"] = out["pending"]
+                return out
+        raise ValueError("lane_brief: pass unit, units=[...], or a lane that holds units")
     return _brief_one(unit, out_dir, bodies, lane, since_ts)
 from near_twin import families as near_twin  # noqa: E402,F401
 from land_manifest import land as _land  # noqa: E402
