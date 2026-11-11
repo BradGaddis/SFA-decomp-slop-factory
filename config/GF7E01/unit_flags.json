@@ -30488,5 +30488,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8015FEC0": [
+  "-O4,p",
+  "-opt",
+  "nocse"
+ ],
+ "fn_8015FEC0": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ]
 }
