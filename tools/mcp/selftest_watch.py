@@ -31,6 +31,15 @@ def snapshot_shape() -> None:
         raise RuntimeError("factory active is not a list")
     if not isinstance(snap["acceptance"]["pending"], int):
         raise RuntimeError("pending is not an integer")
+    score = snap["scoreboard"]
+    for key in ("remaining_units", "remaining_bytes", "remaining_score",
+                "hypothetical_pct"):
+        if key not in score:
+            raise RuntimeError(f"scoreboard missing {key}")
+    if not 0.0 <= float(score["remaining_score"]) <= 100.0:
+        raise RuntimeError(f"remaining score out of range: {score['remaining_score']}")
+    if not float(score["code_pct"]) <= float(score["hypothetical_pct"]) <= 100.0:
+        raise RuntimeError(f"hypothetical completion out of range: {score['hypothetical_pct']}")
 
 
 def render_shape() -> None:
@@ -44,6 +53,8 @@ def render_shape() -> None:
     joined = "\n".join(text for text, _ in lines)
     if "FACTORY SELECTED" in joined or "MONKEY SELECTED" in joined:
         raise RuntimeError("the retired selected tables are still rendered")
+    if "potential" not in joined or "left @" not in joined:
+        raise RuntimeError("the hypothetical completion row is missing")
     if "FACTORY WORK" not in joined or "MONKEY WORK" not in joined:
         raise RuntimeError("the two active-work tables are missing")
     if any("FACTORY WORK" in text and "MONKEY WORK" in text for text, _ in lines):

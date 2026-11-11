@@ -217,6 +217,35 @@ def _scoreboard(con, now: float) -> dict:
                           "ORDER BY ts DESC LIMIT 5")
     for item in installs:
         item["age_s"] = _ago(item.get("ts"), now)
+    # Hypothetical completion: if every remaining unit landed at its current best
+    # folded_exact, what share of the code bytes would be exact?  A unit with no stored
+    # body contributes 0, so the number is a floor on the frontier's quality, not a wish.
+    rem = _one(con, """
+        WITH open AS (
+            SELECT module||':'||name AS unit, text_size
+            FROM unit
+            WHERE status!='matched' AND kind='code' AND text_size>0
+        ), best AS (
+            SELECT c.unit, c.folded_exact,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.unit
+                       ORDER BY COALESCE(c.asm_block,0) ASC, c.size_equal DESC,
+                                c.multiset_equal DESC, COALESCE(c.seq_exact,-1) DESC,
+                                COALESCE(c.folded_exact,-1) DESC, c.ts DESC
+                   ) AS rn
+            FROM candidate c JOIN open o ON o.unit=c.unit
+        )
+        SELECT COUNT(*) units,
+               COALESCE(SUM(o.text_size),0) bytes,
+               COALESCE(SUM(COALESCE(b.folded_exact,0) * o.text_size),0) weighted
+        FROM open o
+        LEFT JOIN best b ON b.unit=o.unit AND b.rn=1""") or {}
+    remaining_units = rem.get("units") or 0
+    remaining_bytes = rem.get("bytes") or 0
+    remaining_weighted = rem.get("weighted") or 0
+    remaining_score = (remaining_weighted / remaining_bytes if remaining_bytes else 0.0)
+    hypothetical_pct = (100.0 * (matched + remaining_weighted / 100.0) / total
+                        if total else 0.0)
     return {
         "total_code": total, "code_bytes": matched,
         "code_pct": 100.0 * matched / total if total else 0.0,
@@ -224,6 +253,8 @@ def _scoreboard(con, now: float) -> dict:
         "data_pct": 100.0 * matched_data / total_data if total_data else 0.0,
         "total_units": total_units, "matched_units": matched_units,
         "unit_pct": 100.0 * matched_units / total_units if total_units else 0.0,
+        "remaining_units": remaining_units, "remaining_bytes": remaining_bytes,
+        "remaining_score": remaining_score, "hypothetical_pct": hypothetical_pct,
         "delta_bytes": delta_bytes, "delta_units": delta_units,
         "last_sample_ts": last.get("ts") if last else None,
         "last_sample_pct": last.get("code_pct") if last else None,
@@ -695,8 +726,12 @@ def _score_rows(score: dict) -> tuple[list[list[str]], list[str]]:
          _bar(score.get("unit_pct") or 0.0),
          f"{score.get('matched_units', 0)}/{score.get('total_units', 0)} "
          f"({score.get('delta_units', 0):+d})"],
+        ["potential", f"{score.get('hypothetical_pct', 0):6.2f}%",
+         _bar(score.get("hypothetical_pct") or 0.0),
+         f"{score.get('remaining_units', 0):,} left @ "
+         f"{score.get('remaining_score', 0):.1f}% best"],
     ]
-    styles = ["ok", "ok", "ok"]
+    styles = ["ok", "ok", "ok", "warn"]
     return rows, styles
 
 
@@ -736,7 +771,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     if show_score:
         srows, sstyles = _score_rows(score)
         out += _table("SCOREBOARD", ["METRIC", "VALUE", "BAR", "MATCHED / Δ"],
-                      srows, [8, 9, 30, 28], inner_w, sstyles)
+                      srows, [10, 9, 30, 28], inner_w, sstyles)
         modules = score.get("modules") or []
         if modules and height >= 62:
             mrows = [[x.get("module") or "?", f"{x.get('code_pct', 0):5.1f}%",
