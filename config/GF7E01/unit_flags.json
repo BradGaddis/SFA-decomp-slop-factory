@@ -4273,6 +4273,9 @@
   "on"
  ],
  "auto_fn_8006DFFC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -30155,6 +30158,13 @@
  ],
  "main:auto_fn_801066A0_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8006DFFC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ]
