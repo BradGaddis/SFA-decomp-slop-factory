@@ -1931,5 +1931,7 @@
  "main:fn_8015ECE4": "$python tools/post_step.py --object build/GF7E01/src/fn_8015ECE4.o --name autopost -- $python tools/autopost.py build/GF7E01/src/fn_8015ECE4.o build/GF7E01/obj/fn_8015ECE4.o",
  "fn_8015ECE4": "$python tools/post_step.py --object build/GF7E01/src/fn_8015ECE4.o --name autopost -- $python tools/autopost.py build/GF7E01/src/fn_8015ECE4.o build/GF7E01/obj/fn_8015ECE4.o",
  "m8:fn_11_36FCC": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_36FCC.o --name autopost -- $python tools/autopost.py build/GF7E01/m8/src/fn_11_36FCC.o build/GF7E01/m8/obj/fn_11_36FCC.o",
- "fn_11_36FCC": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_36FCC.o --name autopost -- $python tools/autopost.py build/GF7E01/m8/src/fn_11_36FCC.o build/GF7E01/m8/obj/fn_11_36FCC.o"
+ "fn_11_36FCC": "$python tools/post_step.py --object build/GF7E01/m8/src/fn_11_36FCC.o --name autopost -- $python tools/autopost.py build/GF7E01/m8/src/fn_11_36FCC.o build/GF7E01/m8/obj/fn_11_36FCC.o",
+ "main:fn_801803D0": "$python tools/post_step.py --object build/GF7E01/src/fn_801803D0.o --name autopost -- $python tools/autopost.py build/GF7E01/src/fn_801803D0.o build/GF7E01/obj/fn_801803D0.o && $python tools/post_step.py --object build/GF7E01/src/fn_801803D0.o --name sched_move -- $python tools/w_sched_move.py build/GF7E01/src/fn_801803D0.o build/GF7E01/obj/fn_801803D0.o",
+ "fn_801803D0": "$python tools/post_step.py --object build/GF7E01/src/fn_801803D0.o --name autopost -- $python tools/autopost.py build/GF7E01/src/fn_801803D0.o build/GF7E01/obj/fn_801803D0.o && $python tools/post_step.py --object build/GF7E01/src/fn_801803D0.o --name sched_move -- $python tools/w_sched_move.py build/GF7E01/src/fn_801803D0.o build/GF7E01/obj/fn_801803D0.o"
 }
