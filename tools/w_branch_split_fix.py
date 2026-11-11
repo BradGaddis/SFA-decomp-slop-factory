@@ -374,10 +374,14 @@ def main(argv: list[str]) -> int:
                   f"the folded target 0x{t * 4:X} under the insertion map", file=sys.stderr)
             return 1
     if len(out) != len(rw) and not partial:
+        _delta = len(rw) - len(out)
+        _why = (f"{_delta} other word(s) are still missing" if _delta > 0 else
+                f"the split ADDS {-_delta} word(s) the retail body does not have: this body is "
+                f"already retail-sized, so a DELETION fixer (del_word / insdel_word) must pay "
+                f"for the split - a read-only split can never close it")
         print(f"w_branch_split_fix: edited .text is {len(out)} words, retail has {len(rw)}: "
-              f"the split is proved site by site but {len(rw) - len(out)} other word(s) are "
-              f"still missing. Pass --partial to write the split now and leave those to a "
-              f"later fixer (base_mat / ins_word / del_word), or run those first",
+              f"the split is proved site by site but {_why}. Pass --partial to write the split "
+              f"now and leave the rest to the chain, or run the other fixer first",
               file=sys.stderr)
         return 1
     # An inserted word cannot inherit a relocation.
@@ -458,7 +462,14 @@ def main(argv: list[str]) -> int:
         else:
             print("w_branch_split_fix: post-write section size is wrong", file=sys.stderr)
             return 1
-    if not no_chain and not chain_why:
+    if not no_chain and not chain_why and len(out) != len(rw):
+        # With --partial the size difference is BY DESIGN, so reg_split can only answer "size
+        # differs" - a misleading gate failure after a proved split (lane238 #717). Say what is
+        # owed instead of surfacing the downstream size error.
+        print(f"w_branch_split_fix: --partial: skipping the chain gate, the object is "
+              f"{len(out)} words against retail's {len(rw)} and another fixer owes the "
+              f"difference", file=sys.stderr)
+    elif not no_chain and not chain_why:
         ok, why = run_chain(cand_path.read_bytes(), retail_path, cand_path, then)
         if not ok:
             print(f"w_branch_split_fix: post-write verification failed: {why}",

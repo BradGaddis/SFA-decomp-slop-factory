@@ -120,7 +120,8 @@ def s16(v: int) -> int:
     return v - 0x10000 if v & 0x8000 else v
 
 
-def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
+def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub,
+                    max_sub_explicit: bool = False):
     """Return ((cand_index, retail_index) | None, [retail indices], error | None).
 
     `surplus_r`/`surplus_c` are the register-folded multiset differences. A candidate-only
@@ -129,6 +130,17 @@ def plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c, max_sub):
     """
     delta = len(rm) - len(cm)
     n_extra = sum(surplus_c.values())
+    # `--max-sub N` is a SAFETY budget, not part of the fix's proof: every substitution is
+    # still gated by the whole-stream equality and the relocation check at the end. Asking the
+    # caller to pass the flag was unreachable from the canonical chain (post_chain cannot
+    # forward it, and a hand-written manifest command is not allowed), so a unit that needed
+    # 4-6 pairings simply could not be closed (lane238 #718). Auto-raise to the count the body
+    # actually needs and say so; an explicit `--max-sub` still wins.
+    if n_extra > max_sub and not max_sub_explicit:
+        print(f"w_ins_word_fix: raising the substitution budget {max_sub} -> {n_extra} for "
+              f"this body (the stream-equality and relocation gates still decide)",
+              file=sys.stderr)
+        max_sub = n_extra
     if n_extra > max_sub:
         # "substitution budget is 3" left a lane guessing whether to raise a limit or change the
         # source (lane141 #367): say which, and say what the extra words look like.
@@ -614,8 +626,9 @@ def main(argv: list[str]) -> int:
     for m in sm.get_matching_blocks():
         for k in range(m.size):
             r2c[m.b + k] = m.a + k
+    _explicit_sub = any(a == "--max-sub" or a.startswith("--max-sub=") for a in argv)
     subs, ins_idx, err = plan_insertions(cw, rw, cm, rm, surplus_r, surplus_c, r2c,
-                                         max_sub)
+                                         max_sub, _explicit_sub)
     if err:
         print(f"w_ins_word_fix: {err}", file=sys.stderr)
         return 1
