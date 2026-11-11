@@ -10814,8 +10814,7 @@
   "include"
  ],
  "fn_80148D18": [
-  "-O4",
-  "p",
+  "-O4,p",
   "-fp_contract",
   "off"
  ],
@@ -30969,6 +30968,11 @@
   "-sdata2",
   "0",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "main:fn_80148D18": [
+  "-O4,p",
+  "-fp_contract",
   "off"
  ]
 }
