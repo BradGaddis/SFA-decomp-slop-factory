@@ -5014,6 +5014,7 @@
   "on"
  ],
  "auto_fn_8008DD88_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -30652,6 +30653,11 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8008DD88_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ]
