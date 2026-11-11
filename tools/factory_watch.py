@@ -504,6 +504,15 @@ def _wrapped(text: str, width: int) -> list[str]:
     return out
 
 
+def _move_selection(active: list[dict], current: str | None, delta: int) -> str | None:
+    """Move the selected unit within an active list, clamped at both ends."""
+    if not active:
+        return current
+    idx = next((i for i, row in enumerate(active) if row.get("unit") == current), 0)
+    idx = max(0, min(len(active) - 1, idx + int(delta)))
+    return active[idx].get("unit")
+
+
 def _hstack(left: list, right: list, left_w: int) -> list:
     height = max(len(left), len(right))
     out = []
@@ -621,6 +630,7 @@ def render(snap: dict, width: int = 180, height: int = 50,
 
 def _curses_main(stdscr, args) -> int:
     curses.curs_set(0)
+    stdscr.keypad(True)
     stdscr.nodelay(True)
     stdscr.timeout(100)
     if curses.has_colors() and not args.no_color:
@@ -678,6 +688,20 @@ def _curses_main(stdscr, args) -> int:
             key = stdscr.getch()
         except curses.error:
             key = -1
+        if key == 27:
+            # Some terminals still send an ESC sequence even with keypad(True).
+            seq = []
+            for _ in range(3):
+                nxt = stdscr.getch()
+                if nxt == -1:
+                    break
+                seq.append(nxt)
+                if nxt in (ord("A"), ord("B"), ord("C"), ord("D")):
+                    break
+            if seq[-2:] == [ord("["), ord("A")]:
+                key = curses.KEY_UP
+            elif seq[-2:] == [ord("["), ord("B")]:
+                key = curses.KEY_DOWN
         if key in (ord("q"), ord("Q")):
             return 0
         if key == ord("p"):
@@ -703,11 +727,10 @@ def _curses_main(stdscr, args) -> int:
         elif key in (curses.KEY_UP, curses.KEY_DOWN):
             active = (snap.get("active") or {}).get(focus) or []
             if active:
-                current = pins[focus]
-                idx = next((i for i, row in enumerate(active)
-                            if row.get("unit") == current), 0)
-                idx = max(0, min(len(active) - 1, idx + (1 if key == curses.KEY_DOWN else -1)))
-                pins[focus] = active[idx].get("unit")
+                current = pins[focus] or (snap.get("selected") or {}).get(focus, {}).get("unit")
+                pins[focus] = _move_selection(active, current,
+                                              1 if key == curses.KEY_DOWN else -1)
+                last = 0.0
 
 
 def _plain(snap: dict, args) -> int:

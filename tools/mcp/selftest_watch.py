@@ -98,6 +98,23 @@ def dead_pid_is_dead() -> None:
         raise RuntimeError("None was reported alive")
 
 
+def arrow_selection_moves_and_clamps() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    active = [{"unit": "a"}, {"unit": "b"}, {"unit": "c"}]
+    if W._move_selection(active, "a", 1) != "b":
+        raise RuntimeError("down from a did not select b")
+    if W._move_selection(active, "b", 1) != "c":
+        raise RuntimeError("down from b did not select c")
+    if W._move_selection(active, "c", 1) != "c":
+        raise RuntimeError("down at the end did not clamp")
+    if W._move_selection(active, "a", -1) != "a":
+        raise RuntimeError("up at the start did not clamp")
+    if W._move_selection([], "a", 1) != "a":
+        raise RuntimeError("an empty list changed the selection")
+    if W._move_selection(active, None, 1) != "b":
+        raise RuntimeError("down from the default first row did not select the second")
+
+
 def checks():
     return [
         ("watch: snapshot shape", snapshot_shape),
@@ -106,4 +123,5 @@ def checks():
         ("watch: tuple and delta formatting", tuple_formatting),
         ("watch: body pane skips the prelude", body_slice_skips_prelude),
         ("watch: a dead pid is dead", dead_pid_is_dead),
+        ("watch: arrow selection moves and clamps", arrow_selection_moves_and_clamps),
     ]
