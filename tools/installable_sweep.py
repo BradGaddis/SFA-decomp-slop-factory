@@ -97,6 +97,34 @@ def classify(row: dict, breakers: set[str], src_exists: bool) -> str:
     return "install"
 
 
+def prune_handoffs(con: sqlite3.Connection) -> int:
+    """Drop the handoff rows nobody can act on: no unit, or a second key for the same unit.
+
+    A handoff is a promise to a lane, so a row that names a symbol with no unit row is a broken
+    promise, not work. Nine of them sat in the table: six functions had been merged into joined
+    TUs (matched, and no longer present in `unit` under their own names), one carried a `.cpp`
+    suffix that leaked into the unit name, and two were keyed without their module while the
+    qualified row for the same unit sat next to them. Every lane that read the table had to
+    re-derive that they were unfixable - and the audit's own "handoffs: N" count reported them
+    as blocked installs. The delete is by resolution, not by list, so it stays right as TUs merge.
+    """
+    orphans = con.execute(
+        "DELETE FROM installable_handoff"
+        " WHERE NOT EXISTS (SELECT 1 FROM unit u"
+        "                    WHERE u.module || ':' || u.name = installable_handoff.unit"
+        "                       OR u.name = installable_handoff.unit)").rowcount
+    # The same unit under two spellings is one promise: keep the qualified key, which is the one
+    # a manifest remembers.
+    dupes = con.execute(
+        "DELETE FROM installable_handoff"
+        " WHERE instr(unit, ':') = 0 AND EXISTS ("
+        "   SELECT 1 FROM installable_handoff q"
+        "    WHERE instr(q.unit, ':') > 0"
+        "      AND substr(q.unit, instr(q.unit, ':') + 1) = installable_handoff.unit)"
+    ).rowcount
+    return orphans + dupes
+
+
 def handoff(con: sqlite3.Connection, row: dict) -> None:
     con.execute(
         "INSERT OR REPLACE INTO installable_handoff"
@@ -233,6 +261,7 @@ def main(argv: list[str]) -> int:
         "  SELECT h.unit FROM installable_handoff h JOIN unit u"
         "    ON (u.module||':'||u.name = h.unit OR h.unit = u.name)"
         "  WHERE u.status='matched')").rowcount
+    stale += prune_handoffs(con)
     con.commit()
 
     # `--prune-only` must not clobber a manifest another step is about to land: it collects no

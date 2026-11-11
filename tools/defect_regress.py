@@ -1925,6 +1925,85 @@ def d62() -> str:
     return "four fused index masks restore retail; an unexplained mask is refused"
 
 
+@check("d63-a-handoff-must-name-a-unit")
+def d63() -> str:
+    """A handoff row for a symbol with no unit is a broken promise, not blocked work.
+
+    The table accumulated nine of them: six functions that had been merged into joined TUs (so
+    their own unit rows were gone), one name with a `.cpp` suffix baked in, and two keyed without
+    their module while the qualified key sat beside them. installable_sweep counted them in its
+    "handoffs" total, so the audit reported 9 blocked installs that no lane could ever close.
+    Resolution, not a name list, is what keeps the table honest as TUs merge.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import installable_sweep as S  # noqa: PLC0415
+
+    con = _sq.connect(":memory:")
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT)")
+    con.execute("CREATE TABLE installable_handoff(unit TEXT PRIMARY KEY, reason TEXT)")
+    con.executemany("INSERT INTO unit VALUES(?,?,?)", [
+        ("main", "fn_open", "asm"),          # a real open unit, qualified key below
+        ("main", "fn_bare_only", "asm"),     # a real open unit, only a bare key below
+        ("main", "fn_dup", "asm"),           # the same unit is in the table twice
+    ])
+    con.executemany("INSERT INTO installable_handoff VALUES(?,?)", [
+        ("main:fn_open", "not-reproducible"),         # keep: resolves
+        ("fn_bare_only", "needs-tu"),                 # keep: resolves, no qualified rival
+        ("main:fn_merged_away", "not-reproducible"),  # drop: no unit row (merged into a TU)
+        ("main:fn_x.cpp", "not-reproducible"),        # drop: suffix baked into the key
+        ("fn_dup", "needs-tu"),                       # drop: duplicate spelling of main:fn_dup
+        ("main:fn_dup", "needs-tu"),                  # keep: qualified
+    ])
+    gone = S.prune_handoffs(con)
+    left = sorted(r[0] for r in con.execute("SELECT unit FROM installable_handoff"))
+    assert left == ["fn_bare_only", "main:fn_dup", "main:fn_open"], left
+    assert gone == 3, f"pruned {gone} rows, expected 3 orphans/duplicates"
+    # a bare key whose unit exists only QUALIFIED is still resolvable and must survive: that was
+    # the case that a naive "no colon, delete" rule would have broken.
+    con2 = _sq.connect(":memory:")
+    con2.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT)")
+    con2.execute("CREATE TABLE installable_handoff(unit TEXT PRIMARY KEY, reason TEXT)")
+    con2.execute("INSERT INTO unit VALUES('m4','fn_8_36E0','asm')")
+    con2.execute("INSERT INTO installable_handoff VALUES('fn_8_36E0','not-reproducible')")
+    assert S.prune_handoffs(con2) == 0, "a resolvable bare key was dropped"
+    return "orphan and duplicate handoff rows are pruned; resolvable keys survive"
+
+
+@check("d64-both-manifest-shapes-merge")
+def d64() -> str:
+    """manifest_resolve must read the same two manifest shapes manifest_gate accepts.
+
+    The gate accepts a bare list and `{"rows": [...]}`; the resolver iterated the JSON value
+    directly, so a `{"rows": ...}` manifest crashed the merge with
+    `AttributeError: 'str' object has no attribute 'get'` - it was iterating the dict's keys.
+    A manifest that passes one gate and dies at the next step is a false green.
+    """
+    import json as _json  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import manifest_resolve as M  # noqa: PLC0415
+
+    rows = [{"unit": "main:probe_shapes", "src": "/dev/null", "compiler": "GC/2.6",
+             "flags": ["-O4,p"], "post": "all", "ok": True}]
+    with _tf.TemporaryDirectory() as tmp:
+        for shape, payload in (("bare", rows), ("wrapped", {"rows": rows})):
+            p = Path(tmp) / f"{shape}.json"
+            p.write_text(_json.dumps(payload))
+            assert M.load_manifest(p) == rows, f"{shape} shape lost rows"
+        bad = Path(tmp) / "bad.json"
+        bad.write_text('{"units": []}')
+        try:
+            M.load_manifest(bad)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("an unknown manifest shape was accepted silently")
+    return "bare list and {'rows': [...]} both load; an unknown shape is refused"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

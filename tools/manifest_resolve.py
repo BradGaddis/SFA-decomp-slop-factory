@@ -42,6 +42,21 @@ def resolve(conn: sqlite3.Connection, module: str, unit: str) -> str:
     return cand if have else unit
 
 
+def load_manifest(path: Path) -> list[dict]:
+    """Rows of a manifest in either accepted shape.
+
+    `manifest_gate` accepts a bare list AND `{"rows": [...]}`; this tool accepted only the list,
+    so a gate-clean manifest crashed the merge with `'str' object has no attribute 'get'` (the
+    dict was iterated as its keys). Both readers must agree on the shape, or a manifest passes
+    one gate and dies at the next step.
+    """
+    data = json.loads(path.read_text())
+    rows = data.get("rows") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        raise SystemExit(f"{path}: manifest is neither a list nor {{'rows': [...]}}")
+    return [r for r in rows if isinstance(r, dict)]
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("manifests", nargs="+")
@@ -57,7 +72,7 @@ def main(argv: list[str]) -> int:
         if not p.is_file():
             print(f"  (no manifest at {path})", file=sys.stderr)
             continue
-        for u in json.loads(p.read_text()):
+        for u in load_manifest(p):
             module = u.get("module", "main")
             old = u["unit"]
             new = resolve(conn, module, old)
