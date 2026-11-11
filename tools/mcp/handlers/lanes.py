@@ -1010,6 +1010,20 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         ran += [f"after:{x}" for x in extra]
     else:
         ran, post_command = _apply_post(obj, retail, name, module)
+    # The build chain's outcome was only visible as a marker inside `ran`, so a unit whose
+    # REGISTERED chain refused reported `post_ok: true` with empty `post_steps`/`post_log` and a
+    # lane could not tell "refused" from "ran, no change" - it burned ten fixer calls on one
+    # unit (lane214 #651). Keep post_ok as the installer's semantics (the installer continues
+    # after a failing registered post), but SAY which steps refused.
+    post_failures = [x for x in ran
+                     if ("_failed(" in x or x.endswith("_timeout"))]
+    _step_failures = [st for st in post_steps if str(st.get("status", "")).startswith("failed")]
+    if _step_failures:
+        post_failures += [f"{st['step']}:{st['status']}" for st in _step_failures]
+    if post_failures:
+        post_steps = [*post_steps,
+                      {"step": "registered_chain", "status": "refused",
+                       "applied": False, "detail": ", ".join(post_failures[:5])}]
     score = M.score(module, name, obj)
     M.record(score, "mcp lane", _tool())
     # Symbol linkage is not part of the section score: a `.cp` body that forgot extern "C"
@@ -1046,6 +1060,11 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
            "flags": used, "effective_flags": eff_flags,
            "post": ran, "post_ok": post_ok, "post_log": post_log,
            **({"post_steps": post_steps} if post_steps else {}),
+           **({"post_failures": post_failures,
+               "post_failures_means": ("a post/registered-chain step REFUSED (non-zero). "
+                                      "post_ok follows the installer, which continues after a "
+                                      "failing registered post - read this to see what refused")}
+              if post_failures else {}),
            "post_command": post_command, "obj": str(obj), "retail": str(retail),
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
