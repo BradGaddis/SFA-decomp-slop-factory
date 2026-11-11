@@ -810,6 +810,33 @@ def d21() -> str:
     return "the staged addi/mr pair collapses into retail's single addi exactly"
 
 
+@check("d22-proposals-keep-one-sided-rows-one-sided")
+def d22() -> str:
+    """A candidate-only/retail-only proposal row must not invent the other side.
+
+    The one-sided loops of `word_repair_propose` classified `(k, cw, rw, k, j2)`, so the
+    missing side was filled with the word at the END of the retail block - producing rows like
+    "retail li r3, 0 vs candidate mtctr r0" whose two words sit one position apart, and a lane
+    hunted the wrong site (lane184 #550).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import word_repair_propose as W  # noqa: PLC0415
+    addi = (14 << 26) | (3 << 21) | (0 << 16)          # li r3,0
+    mtctr = (31 << 26) | (9 << 21) | (467 << 1)        # mtctr r9
+    cw = [addi, addi, mtctr]
+    rw = [addi, mtctr, addi]
+    c = W._classify(2, cw, rw, only="cand")
+    assert c["cand"], "candidate-only row lost its candidate word"
+    assert c["retail"] == "", f"candidate-only row invented retail {c['retail']!r}"
+    r = W._classify(1, cw, rw, only="retail")
+    assert r["retail"] and r["cand"] == "", f"retail-only row invented cand {r['cand']!r}"
+    # and a genuine pair must still show both sides
+    p = W._classify(0, [addi], rw)
+    assert p["cand"] and p["retail"], "a paired row lost a side"
+    return "one-sided proposal rows leave the absent side empty"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

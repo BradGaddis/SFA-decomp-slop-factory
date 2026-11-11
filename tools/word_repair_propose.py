@@ -119,9 +119,19 @@ def _dup_const(cw: list[int], k: int) -> int | None:
 
 
 def _classify(i: int, cw: list[int], rw: list[int], ci: int | None = None,
-              ri: int | None = None) -> dict:
+              ri: int | None = None, only: str | None = None) -> dict:
+    """Classify the difference at word `i`.
+
+    `only='cand'` / `only='retail'` marks a ONE-SIDED row: the other side is absent, not
+    "whatever word happens to sit at that index". Filling it in fabricated a pairing of two
+    words one position apart and read as a real repair site (lane184 #550).
+    """
     ci = i if ci is None else ci
     ri = i if ri is None else ri
+    if only == "cand":
+        ci, ri = i, len(rw)
+    elif only == "retail":
+        ci, ri = len(cw), i
     c = cw[ci] if ci < len(cw) else None
     r = rw[ri] if ri < len(rw) else None
     cm, co = _dis(c) if c is not None else ("", "")
@@ -216,7 +226,11 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
             if row.get("class") != "register-home":
                 bad.append(row)
         for k in range(i1 + paired, i2):
-            row = _classify(k, cw, rw, k, j2)
+            # ONE-SIDED: do not fill the missing side from rw[j2], which is the word at the
+            # END of the retail block - that fabricated a pairing ("retail li r3,0 vs
+            # candidate mtctr r0") whose two words are one position apart and sent a lane
+            # hunting the wrong site (lane184 #550).
+            row = _classify(k, cw, rw, only="cand")
             dup = _dup_const(cw, k)
             if dup is not None:
                 row["class"] = "dup-const"
@@ -231,7 +245,7 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
                               "artefact unless the residual really deletes a word")
             bad.append(row)
         for k in range(j1 + paired, j2):
-            row = _classify(i2, cw, rw, i2, k)
+            row = _classify(i2, cw, rw, only="retail")
             row["class"] = "del_word"
             row["fixer"] = "del_word"
             row["cascade"] = True

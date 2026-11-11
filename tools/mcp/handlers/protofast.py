@@ -2188,7 +2188,10 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
             "candidate_words": len(ca), "retail_words": len(ra),
             "means": ("registers masked (and `mr`/`addi 0` canonicalised, branch "
                       "displacements dropped): the instruction multiset delta is the "
-                      "edit list when the positional residue is a cascade"),
+                      "edit list when the positional residue is a cascade. EACH KEY IS A "
+                      "CANONICAL FORM with every register field zeroed - `li r3,0` reads back "
+                      "as `li r0, 0` and a `mr` as an `addi` - so read the mnemonic and the "
+                      "immediates, never the registers or a site from this map"),
         }
     except Exception:  # noqa: BLE001 - a multiset hint must never break the report
         multiset = None
