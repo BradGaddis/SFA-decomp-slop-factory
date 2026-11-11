@@ -1427,6 +1427,17 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
 
     def check(src: Path):
         stem = src.stem
+        # The project names units `module:unit` everywhere else (lane_brief, probe_body,
+        # unit_sections), so a lane names its files the same way: `m8:fn_11_13240.c` or
+        # `m8__fn_11_13240.c`. Matching only the bare stem skipped them as "stem matches no
+        # unit" (lane187 #561).
+        mod_hint = None
+        if ":" in stem:
+            mod_hint, _, stem = stem.partition(":")
+        elif "__" in stem:
+            _m, _, _rest = stem.partition("__")
+            if _m and _rest:
+                mod_hint, stem = _m, _rest
         # a crashed lane names variants fn_8_37AC_b.cp / fn_8_93B4_v3.c: strip the trailing
         # variant tag and retry, so harvest covers the winning spellings too.
         cands = [stem, re.sub(r"_(?:v?\d+|[a-z]+)$", "", stem)]
@@ -1435,8 +1446,9 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
             rows = unit_rows.get(c, [])
             if rows:
                 break
-        if module:
-            rows = [r for r in rows if r[0] == module]
+        want_mod = module or mod_hint
+        if want_mod:
+            rows = [r for r in rows if r[0] == want_mod]
         if not rows:
             return {"src": str(src), "skipped": "stem matches no unit"}
         if len(rows) > 1:

@@ -416,8 +416,9 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
         # `compilers`/`flags_sets` expand the grid. Without this the arguments were accepted
         # by the schema for try_body but silently dropped here, so a lane that asked for six
         # compilers got one row with compiler null.
-        if compilers or flags_sets:
-            for comp in (compilers or [v.get("compiler") or compiler]):
+        _comps = _compiler_tokens(compilers)
+        if _comps or flags_sets:
+            for comp in (_comps or [v.get("compiler") or compiler]):
                 for fl in (flags_sets or [v.get("flags") or flags]):
                     cell = dict(v)
                     cell["compiler"] = comp
@@ -460,7 +461,8 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                                 "error": f"{type(exc).__name__}: {exc}"})
     out = {"unit": unit, "count": len(results), "results": results,
            **({"jobs_note": jobs_note} if jobs_note else {}),
-           "grid": {"compilers": compilers or [compiler], "flags_sets": flags_sets or [flags],
+           "grid": {"compilers": _compiler_tokens(compilers) or [compiler],
+                    "flags_sets": flags_sets or [flags],
                     "cells": len(labled)},
            "taxonomy": "probe_body: body/encoding/fold/register/operand "
                        "(diff_report uses word-level classes: "
@@ -504,6 +506,28 @@ def _default_source(module: str, name: str) -> str:
         return str(installed.relative_to(paths.ROOT))
     raise ValueError("pass src: no stored body defines this unit and it has no installed "
                      "source")
+
+
+def _compiler_tokens(compilers) -> list[str]:
+    """Normalise a compiler argument to a list of NAMES.
+
+    `--compilers` is documented comma-separated, but the spelling `--flags` uses (a
+    space-separated string) was accepted and became ONE compiler called "GC/1.0 GC/1.1 ...", so
+    every cell of the grid reported that name and the sweep looked like it produced one row
+    (lane187 #562). Split on commas AND whitespace, and reject an empty list.
+    """
+    if compilers is None:
+        return []
+    if isinstance(compilers, str):
+        items = [compilers]
+    else:
+        items = [str(x) for x in compilers]
+    out: list[str] = []
+    for item in items:
+        for tok in item.replace(",", " ").split():
+            if tok and tok not in out:
+                out.append(tok)
+    return out
 
 
 def _flag_tokens(flags) -> list[str]:
