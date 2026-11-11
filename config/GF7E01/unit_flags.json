@@ -9427,6 +9427,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_12_3F10": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_12_4114": [
   "-O4,p",
   "-sdata",
@@ -12508,6 +12517,11 @@
  "fn_80196AC8": [
   "-O1,p"
  ],
+ "fn_80196B4C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_80196D8C": [
   "-O4,p"
  ],
@@ -13754,6 +13768,11 @@
  ],
  "fn_801FA628": [
   "-O2,p"
+ ],
+ "fn_801FA700": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801FA8A0": [
   "-O4,p"
@@ -21597,6 +21616,15 @@
  "m9:fn_12_3DC8": [
   "-O4,p"
  ],
+ "m9:fn_12_3F10": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m9:fn_12_4114": [
   "-O4,p",
   "-sdata",
@@ -22548,6 +22576,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_8003CA20_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_8003CB48_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -22781,6 +22814,11 @@
   "on"
  ],
  "main:auto_fn_80077328_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80078F8C_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -25009,6 +25047,11 @@
   "-opt",
   "nocommonsubs"
  ],
+ "main:fn_80196B4C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_80196F34": [
   "-O4,p"
  ],
@@ -26016,6 +26059,11 @@
  ],
  "main:fn_801FA628": [
   "-O2,p"
+ ],
+ "main:fn_801FA700": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801FA8E4": [
   "-O4,p"
@@ -29757,53 +29805,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "m9:fn_12_3F10": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_12_3F10": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "main:auto_fn_80078F8C_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_8003CA20_text": [
-  "-O2,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:fn_801FA700": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_801FA700": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "main:fn_80196B4C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_80196B4C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
