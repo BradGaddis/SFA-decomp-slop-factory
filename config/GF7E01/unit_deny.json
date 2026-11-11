@@ -1,7 +1,4 @@
 {
- "SIInterruptHandler": "measdeny: the stored body is the whole 7,256 B SI TU against an 836 B retail unit, defines SIGetType (owned by another unit) and needs OSCancelAlarm/OSGetWirelessID/OSSetWirelessID/VIGetCurrentLine, none of which the tree defines",
- "__GXInitGX": "measdeny: the only stored body does not compile standalone (declaration syntax error); the unit needs a hand-authored body before it can be measured",
  "auto_03_801ED3EC_text": "4-byte .text padding unit: unit_sections passes (a section-qualified const u8[4]) but the link refuses it, and the hash gate fails for every image when it is staged - it is padding in the split, not a function",
- "auto_fn_80070A88_text": "passes every object check and fails the 23-file hash gate alone (placement), so it cannot be installed per-unit",
- "fn_8015BD04": "measurement-only blocker: the object is byte-exact (unit_sections ok, .text 140/140) and the unit is installed and green, but the whole-TU carve src/GF7E01/fn_8015BD04.c carries two `asm { psq_l/psq_st }` helpers in functions trim_dead removes; the installer's asm gate (faithful.find_asm) refuses them and tools/asm_provenance refuses an allow-list entry because the retail object is CodeWarrior-stamped and has no privileged opcode. Next lever: move Copy6Floats/WriteProjPS into a header __inline so the .c owns no asm block, or hand-author a reduced body"
+ "auto_fn_80070A88_text": "passes every object check and fails the 23-file hash gate alone (placement), so it cannot be installed per-unit"
 }
