@@ -11754,6 +11754,8 @@
  "fn_80178E98": [
   "-O4,p",
   "-opt",
+  "nocse",
+  "-Cpp_exceptions",
   "off"
  ],
  "fn_80179A94": [
@@ -24557,6 +24559,8 @@
  "main:fn_80178E98": [
   "-O4,p",
   "-opt",
+  "nocse",
+  "-Cpp_exceptions",
   "off"
  ],
  "main:fn_80179A94": [
