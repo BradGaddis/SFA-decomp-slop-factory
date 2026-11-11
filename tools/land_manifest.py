@@ -57,7 +57,8 @@ def _run(command: list[str], timeout: int = 2400) -> dict:
 
 
 def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool = False,
-         limit: int | None = None, lane: str = "orchestrator") -> dict:
+         limit: int | None = None, lane: str = "orchestrator",
+         force: bool = False) -> dict:
     path = Path(manifest)
     if not path.is_absolute():
         path = ROOT / path
@@ -129,7 +130,7 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # the close silently left the unit unlanded while its other rows installed.
     submit_cmd = [sys.executable, "tools/integrate.py", "--submit", str(clean_path),
                   "--wave", wave, "--lane", lane]
-    if a.force:
+    if force:
         submit_cmd.append("--force")
     submit = _run(submit_cmd, timeout=600)
     out["submit"] = {"rc": submit["rc"], "out": submit["out"][-1500:]}
@@ -202,7 +203,7 @@ def main(argv: list[str]) -> int:
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path, "w") as _lk:
         fcntl.flock(_lk, fcntl.LOCK_EX)
-        out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane)
+        out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane, a.force)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out.get("ok", True) else 1
 

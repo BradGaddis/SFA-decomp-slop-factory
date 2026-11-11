@@ -434,10 +434,28 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
             "SELECT ts, klass, claim, evidence, confidence, wave, author FROM finding_unit "
             "WHERE (module=? AND unit=?) OR unit=? ORDER BY ts DESC LIMIT ?",
             (module, name, key, limit))]
-        bodies = [dict(r) for r in con.execute(
-            "SELECT sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal, "
-            "seq_exact, folded_exact, multiset_equal, classes, ts FROM body_measure WHERE unit=? "
-            "ORDER BY size_equal DESC, seq_exact DESC, pct DESC LIMIT ?", (key, limit))]
+        # A PLACEHOLDER recipe must never outrank a real one. A row measured under `-opt off`
+        # (or any other placeholder) can carry a high seq/folded number for a body no real recipe
+        # reproduces, and `lane_brief` presents the top row as "the best measured recipe" - so a
+        # lane spent a compile round on a 100 %/-opt off row that measures 3 % today (lane276
+        # #832). Placeholder rows sort last and are flagged.
+        bodies = []
+        for r in con.execute(
+                "SELECT sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal, "
+                "seq_exact, folded_exact, multiset_equal, classes, ts FROM body_measure "
+                "WHERE unit=? ORDER BY size_equal DESC, seq_exact DESC, pct DESC LIMIT ?",
+                (key, limit)):
+            row = dict(r)
+            # A row with NO compiler/flags is not a recipe at all: it is a measurement made
+            # with whatever defaults the tool had, and it must not be presented as the body's
+            # best recipe either (same defect, #832: an empty-recipe row at seq 100 outranked a
+            # real one).
+            _flags = str(row.get("flags") or "")
+            row["placeholder_recipe"] = bool(
+                not row.get("compiler") or not _flags
+                or re.search(r"-opt\s+off\b|\bplaceholder\b", _flags))
+            bodies.append(row)
+        bodies.sort(key=lambda b: (b.get("placeholder_recipe") or False))
         twins = [dict(r) for r in con.execute(
             "SELECT unit, status, text_size FROM twin_cluster WHERE cluster=?",
             (base.get("twin_cluster"),))] if base.get("twin_cluster") else []
@@ -505,6 +523,7 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
                 "flags": (bodies[0].get("flags") if bodies else None),
                 "post": (bodies[0].get("post") if bodies else None),
                 "seq_exact": base.get("seq_exact"),
+                "placeholder_recipe": (bodies[0].get("placeholder_recipe") if bodies else None),
                 "seq_exact_means": ("sequence-aligned percentage with register names "
                                     "folded; NOT the positional text_pct that diff_report "
                                     "prints"),
