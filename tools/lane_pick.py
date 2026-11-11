@@ -103,7 +103,17 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
         "where seq_exact is not null group by unit"))
     open_units = [u for (u,) in con.execute(
         "select module||':'||name from unit where status!='matched'")]
-    live = {u for (u,) in con.execute("select unit from lane_claim")}
+    # A lease that has EXPIRED is not a live claim: a returned lane's rows linger in
+    # lane_claim until something reaps them, and treating them as live shadowed those units for
+    # every later wave (the orchestrator had to release them by hand).
+    _now = time.time()
+    live = set()
+    expired = 0
+    for u, exp in con.execute("select unit, expires_at from lane_claim"):
+        if exp is None or exp > _now:
+            live.add(u)
+        else:
+            expired += 1
     claimed_recent = {full("main", u) for (u,) in con.execute(
         "select distinct unit from lane_claim_event where ts>?", (cut,))}
     recent = {full(m, u) for (m, u) in con.execute(
@@ -125,7 +135,8 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
         "select module, name from unit where status='needs-tu'") for u in [f"{m}:{n}"]}
     con.close()
     denied = deny_list()
-    busy = manifest_units(cut) | claimed_recent | recent
+    _manifest = manifest_units(cut)
+    busy = _manifest | claimed_recent | recent
     _pool = [u for u in open_units
              if u not in live and u not in denied and u not in busy
              and (allow_asm or u not in asm_only)
@@ -138,7 +149,8 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
         "ranked_total": len(ranked),
         "excluded": {"live_claims": len(live), "claimed_recent": len(claimed_recent),
                      "recent_findings": len(recent), "denied": len(denied),
-                     "manifest_units": len(manifest_units(cut)),
+                     "manifest_units": len(_manifest),
+                     "expired_claims": expired,
                      "asm_only_units": 0 if allow_asm else len(asm_only),
                      "tu_units": 0 if allow_tu else len(tu_units),
                      "needs_tu_units": len(needs_tu),
