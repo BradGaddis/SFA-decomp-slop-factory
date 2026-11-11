@@ -5882,6 +5882,7 @@
   "on"
  ],
  "auto_fn_800A9C90_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -30463,6 +30464,11 @@
   "src/sdk/os"
  ],
  "main:auto_fn_8004363C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800A9C90_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
