@@ -248,7 +248,41 @@ def main(argv: list[str]) -> int:
     cf = [w for w in cw if is_frame_stwu(w)]
     rf = [w for w in rw if is_frame_stwu(w)]
     if not cf or not rf or cf[0] != rf[0]:
-        print("w_slot_perm_fix: the frame (stwu r1,frame(r1)) differs", file=sys.stderr)
+        # Print the numbers: a uniform frame shift is the next source edit, and a lane had to
+        # hand-disassemble both prologues to find it (lane178 #530).
+        def _disp(w: int) -> int:
+            d = w & 0xFFFF
+            return d - 0x10000 if d & 0x8000 else d
+
+        def _slots(ws: list[int]) -> list[int]:
+            out = set()
+            for w in ws:
+                if (w >> 26) in (32, 36, 40, 44, 48, 52) and ((w >> 16) & 31) == 1:
+                    out.add(_disp(w))
+            return sorted(out)
+
+        cframe = _disp(cf[0]) if cf else None
+        rframe = _disp(rf[0]) if rf else None
+        cslots, rslots = _slots(cw), _slots(rw)
+        if cframe is None or rframe is None:
+            # Retail may allocate the frame with `addi r1,r1,-N` / `subfic` instead of a
+            # `stwu`, so there is no immediate to compare; the slot sets still say how much
+            # the frame must grow.
+            detail = ("no `stwu r1,frame(r1)` on "
+                      + ("both sides" if (cframe is None and rframe is None)
+                         else "the retail side" if rframe is None else "the candidate side"))
+        else:
+            detail = f"frame retail {rframe} vs candidate {cframe}"
+            detail += f" (shift {-rframe + cframe:+d})"
+        detail += (f"; candidate prologue {[f'0x{w:08X}' for w in cw[:3]]} retail prologue "
+                   f"{[f'0x{w:08X}' for w in rw[:3]]}")
+        detail += f"; r1-relative slots retail {rslots} candidate {cslots}"
+        if cslots and rslots and len(cslots) == len(rslots):
+            deltas = {r - c for r, c in zip(rslots, cslots)}
+            if len(deltas) == 1:
+                detail += f"; UNIFORM slot shift {deltas.pop():+#x} - grow the frame by that much"
+        print(f"w_slot_perm_fix: the frame (stwu r1,frame(r1)) differs: {detail}",
+              file=sys.stderr)
         return 1
 
     fwd, err = derive_map(cw, rw, fold_regs)

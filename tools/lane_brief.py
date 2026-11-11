@@ -602,6 +602,8 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                and materialised and materialised[0].get("seq_exact") is not None
                and (materialised[0].get("folded_exact") or 0) > 50) else {}),
         "recipe": recipe,
+        **({"recipe_warning": _recipe_flag_warning(recipe.get("flags") or [])}
+           if _recipe_flag_warning(recipe.get("flags") or []) else {}),
         # The .comment header identifies the compiler FAMILY that built retail (tools/
         # comment_version.py). Every main retail object is the gc-1.x family, yet most stored
         # recipes use 2.6/1.3 substitutes - so a unit stuck behind an inlining/LICM wall should
@@ -632,6 +634,17 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             "folded_exact": materialised[0].get("folded_exact"),
             "seq_exact": materialised[0].get("seq_exact"),
             "size_equal": materialised[0].get("size_equal"),
+            # The tuple the body was measured under. Without it a lane "measures with the
+            # registered recipe" and silently regresses the unit (lane178's fn_801D919C:
+            # 91.26 -> 74.51 when the registered flags were used instead of the body's own).
+            "compiler": materialised[0].get("compiler"),
+            "flags": materialised[0].get("flags"),
+            "post": materialised[0].get("post"),
+            "recipe_note": ("these are the compiler/flags/post that produced the scores above; "
+                            "the registered `recipe` can differ - measure with the body's own "
+                            "tuple before concluding it regressed"),
+            **({"flags_warning": _recipe_flag_warning(materialised[0].get("flags") or [])}
+               if _recipe_flag_warning(materialised[0].get("flags") or []) else {}),
             "rule": ("edit THIS body. Author new source only if the factory's best is "
                      "genuinely insufficient, and then say why in your finding "
                      "(rederived_reason)"),
@@ -714,6 +727,18 @@ def _latest_claims(findings, limit: int = 3) -> list:
             plain.append(f)
     ordered = sorted(newest.values(), key=lambda f: -(f.get("ts") or 0))
     return [*ordered, *plain][:limit]
+
+
+def _recipe_flag_warning(flags: list) -> str:
+    """Flags that are known to produce code retail cannot contain."""
+    f = flags.split() if isinstance(flags, str) else [str(x) for x in flags]
+    bad = []
+    if any(x == "-opt" and i + 1 < len(f) and f[i + 1] in ("nopeephole", "nocommonsubs")
+           for i, x in enumerate(f)):
+        bad.append("-opt nopeephole/-opt nocommonsubs (measured: saves LR before allocating the "
+                   "frame, which no retail prologue does)")
+    return ("these flags contain " + "; ".join(bad) +
+            " - treat a measurement under them as a compiler artefact, not a body result") if bad else ""
 
 
 def _is_asm_transcription(text: str, module: str, name: str) -> bool:
