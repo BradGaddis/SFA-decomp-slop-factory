@@ -918,13 +918,25 @@ def sync(conn: sqlite3.Connection) -> None:
                 src_dirs.insert(0, ROOT / "src" / "GF7E01" / module_name)
             src = None
             for d in src_dirs:
-                for ext in (".c", ".cp"):
+                for ext in (".c", ".cp", ".s"):
                     cand = d / (unit["name"] + ext)
                     if cand.is_file():
                         src = cand
                         break
                 if src:
                     break
+            # A `.s` source counts ONLY when provenance is proven (asm_allowed.json): an asm body
+            # that the original developers did not write is not a match, however well it links.
+            if src is not None and src.suffix == ".s":
+                try:
+                    import json as _json  # noqa: PLC0415
+                    _allowed = _json.loads(
+                        (ROOT / "config" / "GF7E01" / "asm_allowed.json").read_text())
+                    _names = {str(x).rpartition(":")[2] for x in _allowed}
+                    if unit["name"] not in _names:
+                        src = None
+                except (OSError, ValueError):
+                    src = None
             matched = 1 if src else 0
             conn.execute(
                 UNIT_UPSERT,
