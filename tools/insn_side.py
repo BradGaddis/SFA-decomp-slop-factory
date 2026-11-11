@@ -114,7 +114,26 @@ def retail(unit: str) -> list[str]:
     return ins
 
 
+def _join_flag_values(argv: list[str]) -> list[str]:
+    """Rewrite `--flag -O4,p` to `--flag=-O4,p` before argparse sees it.
+
+    argparse reads a leading `-` as the next option, so `--flag -O4,p` died with "argument
+    --flag: expected one argument" and only `--flag=-O4,p` worked (lane190 #578).
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--flag" and i + 1 < len(argv):
+            out.append(f"--flag={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
 def main(argv: list[str]) -> int:
+    argv = _join_flag_values(list(argv))
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", required=True, help="module:unit")
     ap.add_argument("--source")

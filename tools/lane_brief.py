@@ -196,9 +196,19 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
             out[u] = brief(u, out_dir, bodies, lane)
         except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
             out[u] = {"error": f"{type(exc).__name__}: {exc}"}
-    return {"briefs": out, "pending": pending, "seconds": round(_time.time() - t0, 1),
+    # Return a SUMMARY per unit, not the whole brief: ten full briefs is a large payload and
+    # carrying it on one long handler closed the MCP connection (lane190 #579). Every brief was
+    # written to the cache above, so `lane_brief(unit=...)` is now a file read - the caller asks
+    # for the full detail of the units it actually starts on.
+    _keep = ("unit", "status", "best_measured", "start_from", "stale", "stale_reason",
+             "retail_compiler_family", "error", "cached")
+    briefs = {u: {k: b[k] for k in _keep if k in b} for u, b in out.items()}
+    return {"briefs": briefs, "pending": pending, "seconds": round(_time.time() - t0, 1),
             "briefs_cached": sum(1 for b in out.values() if b.get("cached")),
-            "budget_s": budget_s}
+            "budget_s": budget_s,
+            "summary_means": ("one compact row per unit (status, best_measured, start_from). "
+                              "The FULL brief for each is cached on disk: call "
+                              "lane_brief(unit=...) for it - it is a file read, not a compile")}
 
 
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,

@@ -1848,6 +1848,12 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                  "source_mode": "source_mode"}
         wanted_extra = {alias.get(k, k) for k in wanted}
         # Synthesise BEFORE the projection, or the key the caller asked for is narrowed away.
+        if "first_blocking_reason" in wanted_extra and "first_blocking_reason" not in result:
+            # Ask for it and get `fields_missing` reads as a tool bug, but a chain that never
+            # blocked has no first blocker (lane190 #580). Answer the question instead.
+            result["first_blocking_reason"] = None
+            result["first_blocking_reason_means"] = (
+                "the chain did not block: every step applied or exited as a no-op")
         if "after_verdict" in wanted_extra and "after_verdict" not in result:
             result["after_verdict"] = ("installable" if result.get("after_ok")
                                        else str(result.get("first_blocking_reason") or
