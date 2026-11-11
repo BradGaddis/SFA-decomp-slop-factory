@@ -29827,5 +29827,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_03_8008D454_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_8008D454_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
