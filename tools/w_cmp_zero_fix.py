@@ -69,7 +69,10 @@ def main(argv: list[str]) -> int:
         if cw[i] == rw[i]:
             continue
         c, r = fields(cw[i]), fields(rw[i])
-        if not (c and r and c[0] == 11 and r[0] == 10):
+        # BOTH directions: a candidate `cmplwi` where retail has `cmpwi` is the same EQ/NE
+        # comparison against zero in the other encoding, and the fixer used to ignore it, which
+        # left a one-word residual it exists for (lane216 #654).
+        if not (c and r and {c[0], r[0]} == {10, 11}):
             continue
         if c[1:] == r[1:]:
             fixed.append(i)
@@ -121,7 +124,7 @@ def main(argv: list[str]) -> int:
         return 0
     cand.raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{n}I", *cw)
     Path(argv[0]).write_bytes(cand.raw)
-    print(f"w_cmp_zero_fix: rewrote {len(fixed)} cmpwi -> cmplwi at "
+    print(f"w_cmp_zero_fix: rewrote {len(fixed)} cmp compare(s) (EQ/NE against zero) at "
           + ", ".join(f"0x{i * 4:X}" for i in fixed))
     return 0
 

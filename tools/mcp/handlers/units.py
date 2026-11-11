@@ -1154,6 +1154,15 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                                  "or a lane call: lanes verify OBJECT-level only and the "
                                  "orchestrator proves the image at install)"),
             **({"symtab_note": symtab_note} if symtab_note else {}),
+            # The INSTALLER always runs the canonical prefix (link_alias, reloc_offset_alias,
+            # autopost) after a row's post; a verification with no post does not, so a body can
+            # read a few points low and look like a bad transcription (lane256 #769). Say it.
+            **({"post_prefix_note": (
+                "no `post` argument was given, so the canonical PREFIX (link_alias, "
+                "reloc_offset_alias, autopost - which the installer always runs after a row's "
+                "post) has NOT been applied: a byte-exact body can read a few points low. "
+                "Re-run with post='all' before concluding the body is wrong")}
+               if not post else {}),
             "post_ok": post_ok,
             # `post_ok` follows the INSTALLER, which continues after a failing registered post,
             # so a chain whose steps refused still read `post_ok: true` with no reason and the
