@@ -202,10 +202,36 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--compiler")
     ap.add_argument("--flags", default="")
     ap.add_argument("--post", default="")
+    # The CLI twin is what a lane actually runs, and it printed the whole expanded post chain
+    # (~6-12 KB for `--post all`) plus every post_steps row (lane228 #689, lane226 #683). Compact
+    # by default, exactly like the MCP tool; `--full` restores the raw payload.
+    ap.add_argument("--fields", default=None,
+                    help="comma list: return only these keys (plus built/unit/obj)")
+    ap.add_argument("--full", action="store_true", help="do not compact")
     from argvutil import parse  # --flags -O4,p
     a = parse(ap, argv)
     flags = a.flags.split() if a.flags else None
     r = report(a.unit, a.src, a.compiler, flags, a.post)
+    if not a.full:
+        cmd = r.get("post_command") or ""
+        if isinstance(cmd, str) and len(cmd) > 300:
+            r["post_command"] = cmd[:160] + f" ... [{len(cmd)} chars; --full for all]"
+        steps = r.get("post_steps") or []
+        if steps:
+            r["post_steps_summary"] = {
+                "steps": len(steps),
+                "applied": [st.get("step") for st in steps if st.get("applied")],
+                "failed": [st.get("step") for st in steps
+                           if str(st.get("status", "")).startswith("failed")],
+                "skipped": sum(1 for st in steps if str(st.get("status")) == "skipped"),
+                "note": "per-step rows dropped: pass --full",
+            }
+            r.pop("post_steps", None)
+    if a.fields:
+        want = [f.strip() for f in a.fields.split(",") if f.strip()]
+        keep = {"unit", "built", "obj", "retail_obj", "installable", "not_installable"}
+        r = {k: v for k, v in r.items() if k in keep or k in want}
+        r["fields_means"] = "only the requested fields (plus identity/verdict keys)"
     print(json.dumps(r, indent=1))
     return 0 if r.get("built") else 1
 
