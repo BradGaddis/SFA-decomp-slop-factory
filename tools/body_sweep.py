@@ -407,6 +407,15 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
               "duplicate_group_count": len(duplicate_object_groups),
               "duplicate_source_count": sum(len(g) for g in duplicate_object_groups),
               "failed_cells": len(failed),
+              # `size: null` with no per-cell reason left a summariser guessing (lane213 #647).
+              "failed": [{"src": Path(r.get("src") or "").name,
+                          "compiler": r.get("compiler"), "flags": r.get("flags"),
+                          "error": (r.get("error") or r.get("log") or "")[-200:]}
+                         for r in failed[:10]],
+              # `results` is the name the sibling tools use; `ranked` is the same list. Both are
+              # present so a caller writing `r["results"]` is not silently empty.
+              "results": scored[:top],
+              "results_means": "alias of `ranked` (the same top-N rows)",
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}
                                  for r in transcribed],
