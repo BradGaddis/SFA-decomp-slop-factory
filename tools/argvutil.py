@@ -36,19 +36,45 @@ import argparse
 DEFAULT_NAMES = ("--flags", "--compiler", "--post", "--post-after")
 
 
+#: mwcc flags whose VALUE does not start with a dash (`-sdata 0`), so a bare token after them
+#: belongs to the flag set rather than to the positional arguments.
+_VALUE_FLAGS = ("-sdata", "-sdata2", "-opt", "-func_align", "-align", "-fp_contract",
+                "-use_lmw_stmw", "-Cpp_exceptions", "-lang", "-enum")
+
+
 def join_dash_values(argv: list[str], ap: argparse.ArgumentParser,
                      names: tuple[str, ...] = DEFAULT_NAMES) -> list[str]:
-    """`--flags`, `-O4,p` -> `--flags=-O4,p` (only when the value is not an option)."""
+    """`--flags`, `-O4,p`, `-sdata 0`, ... -> ONE `--flags=...` value.
+
+    Only the FIRST token was joined, so `--flags -O4,p -sdata 0 -sdata2 0` left the rest as
+    stray positionals and argparse rejected the call - eleven of one lane's fifteen sweep
+    invocations died that way (lane213 #646). The whole run is now consumed up to the next
+    KNOWN option, including the bare value after a value-taking compiler flag.
+    """
     known = {opt for action in ap._actions for opt in action.option_strings}
     out: list[str] = []
     i = 0
     while i < len(argv):
         tok = argv[i]
         if tok in names and i + 1 < len(argv):
-            nxt = argv[i + 1]
-            if nxt.startswith("-") and nxt not in known:
-                out.append(f"{tok}={nxt}")
-                i += 2
+            vals: list[str] = []
+            j = i + 1
+            while j < len(argv):
+                nxt = argv[j]
+                if nxt in known:
+                    break
+                if nxt.startswith("-"):
+                    vals.append(nxt)
+                    j += 1
+                    continue
+                if vals and vals[-1] in _VALUE_FLAGS:
+                    vals.append(nxt)
+                    j += 1
+                    continue
+                break
+            if vals:
+                out.append(f"{tok}={' '.join(vals)}")
+                i = j
                 continue
         out.append(tok)
         i += 1
