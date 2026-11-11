@@ -249,12 +249,25 @@ def main(argv: list[str]) -> int:
         first = next((i for i in range(n) if cw[i] != rw[i]), None)
         if first is None:
             return 0
+        _extra = ""
+        if masked:
+            # With --masked the tool folds register fields, so the first RAW difference can be
+            # a word it would happily adopt - reporting that as "the first residual" sent a
+            # lane chasing a register rename at word 17 while the real (folded) residual was at
+            # word 2536 (lane186 #568).
+            from w_reg_split_alias import _wmask as _wm2  # noqa: PLC0415
+            _folded_first = next((i for i in range(n)
+                                  if _wm2(cw[i], i) != _wm2(rw[i], i)), None)
+            if _folded_first is not None and _folded_first != first:
+                _extra = (f" (word {first} differs only by register fields, which --masked "
+                          f"folds: the first REGISTER-FOLDED residual is word "
+                          f"{_folded_first})")
         print(f"w_sched_swap: tried every adjacent transposition ({n - 1} pairs); none "
               f"reproduces retail. First residual is word {first}: {cw[first]:08X} vs "
-              f"{rw[first]:08X} - a locator, not the only site. A move longer than one word, "
-              f"or a register difference at the first residual, is not a scheduling swap. "
-              f"For a longer move try w_sched_move (one word re-inserted at retail's slot); "
-              f"for an address-form reorder try w_addr_form_fix --allow-reorder. If the "
+              f"{rw[first]:08X}{_extra} - a locator, not the only site. A move longer than one "
+              f"word, or a register difference at the first residual, is not a scheduling "
+              f"swap. For a longer move try w_sched_move (one word re-inserted at retail's "
+              f"slot); for an address-form reorder try w_addr_form_fix --allow-reorder. If the "
               f"pair differs only by register colouring, retry with --masked.",
               file=sys.stderr)
         return 1

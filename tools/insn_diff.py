@@ -87,6 +87,31 @@ def _reloc_immediates(obj: Path) -> dict[int, str]:
     return out
 
 
+def _fold_flags(argv: list[str]) -> list[str]:
+    """Collect every token after `--flags` into one value, up to the next known option.
+
+    A flagset is a list of argv tokens whose VALUES also matter (`-sdata 0`), and argparse can
+    take neither a leading `-` nor a bare `0` as the value of `--flags` (lane189 #573).
+    """
+    known = {"--unit", "--source", "--candidate", "--retail", "--compiler", "--flags",
+             "--limit", "--align"}
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--flags":
+            vals: list[str] = []
+            j = i + 1
+            while j < len(argv) and not (argv[j].startswith("--") and argv[j] in known):
+                vals.append(argv[j])
+                j += 1
+            out.append("--flags=" + " ".join(vals) if vals else "--flags")
+            i = j
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
 def instructions(obj: Path) -> list[str]:
     code = _text(obj)
     rows = _capstone(code) if Cs is not None else _objdump(obj)
@@ -307,13 +332,18 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--align", action="store_true",
                     help="print a sequence alignment of the two instruction streams "
                          "instead of the word-index diff")
-    args = ap.parse_args(_args.join_option_values(argv, _args.FLAG_OPTIONS))
-    # `--flags "-O4,p -sdata 0"` arrives as ONE string after join_option_values, and passing
-    # it through unchanged hands mwcc the single argument "-O4,p -sdata 0", which it reads as
-    # `-O4` followed by junk and aborts. Split every element: the flagset is a list of argv
-    # tokens, and a wave that writes it naturally should get the recipe it wrote.
+    # A flagset is a LIST of argv tokens, and every token after `--flags` starts with `-`, so
+    # argparse hands them back as unknown options rather than as the value of `--flags`
+    # (`--flags -O4,p -sdata 0 ...` mangled into `-O` and lost the rest - lane189 #573). Take
+    # the unknown tokens as the rest of the flagset instead of pre-joining only the first one.
+    args, unknown = ap.parse_known_args(_fold_flags(argv))
     if args.flags:
         args.flags = [tok for f in args.flags for tok in f.split()]
+    for tok in unknown:
+        if tok.startswith("-"):
+            args.flags = [*(args.flags or []), tok]
+        else:
+            print(f"insn_diff: ignoring unexpected argument {tok!r}", file=sys.stderr)
 
     retail = Path(args.retail) if args.retail else None
     if args.unit:
