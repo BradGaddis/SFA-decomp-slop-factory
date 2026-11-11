@@ -31225,6 +31225,7 @@
   "-O4,p"
  ],
  "tu_d19": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -31359,5 +31360,10 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:tu_d19": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
