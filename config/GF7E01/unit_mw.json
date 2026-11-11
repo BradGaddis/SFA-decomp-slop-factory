@@ -5437,5 +5437,7 @@
  "main:fn_8015FEC0": "GC/2.6",
  "fn_8015FEC0": "GC/2.6",
  "main:auto_fn_80092FB8_text": "GC/3.0a3",
- "auto_fn_80092FB8_text": "GC/3.0a3"
+ "auto_fn_80092FB8_text": "GC/3.0a3",
+ "main:auto_fn_8003B5A8_text": "GC/2.6",
+ "auto_fn_8003B5A8_text": "GC/2.6"
 }
