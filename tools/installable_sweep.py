@@ -226,6 +226,13 @@ def main(argv: list[str]) -> int:
 
     for h in handoffs:
         handoff(con, h)
+    # A handoff is a promise to a lane: drop the rows whose unit has since been installed, or the
+    # table fills with "not reproducible" entries for units that are already matched and green.
+    stale = con.execute(
+        "DELETE FROM installable_handoff WHERE unit IN ("
+        "  SELECT h.unit FROM installable_handoff h JOIN unit u"
+        "    ON (u.module||':'||u.name = h.unit OR h.unit = u.name)"
+        "  WHERE u.status='matched')").rowcount
     con.commit()
 
     # `--prune-only` must not clobber a manifest another step is about to land: it collects no
