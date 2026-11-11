@@ -5242,7 +5242,7 @@
  "mb10a:fn_18_5E3C": "GC/2.6",
  "mb10a:fn_18_5E68": "GC/1.3",
  "mb10a:fn_18_AB8": "GC/2.6",
- "mb10a:fn_18_AD8": "GC/1.3",
+ "mb10a:fn_18_AD8": "GC/2.6",
  "mbg0:__destroy_global_chain": "GC/1.3",
  "mbg0:__init_cpp_exceptions": "GC/1.3",
  "mbg0:_epilog": "GC/1.3",
@@ -5582,5 +5582,6 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3"
+ "vprintf": "GC/1.3",
+ "fn_18_AD8": "GC/2.6"
 }
