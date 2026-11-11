@@ -537,10 +537,15 @@ def main(argv: list[str]) -> int:
               f"({len(hits)} candidates)", file=sys.stderr)
         return 1
     at = hits[0]
-    if at != k:
-        # The candidate and retail agree up to the insertion in opcode order;
-        # a different index means this is not the simple one-word materialisation.
-        print(f"w_reg_subobj_fix: insertion index {at} != retail gap {k}",
+    # `k` is a RETAIL word index and `at` a CANDIDATE one. When the streams differ in length the
+    # same site sits at different indices, so requiring equality refused a body whose only
+    # difference was that shift - and the refusal printed two numbers from different coordinate
+    # spaces ("insertion index 26 != retail gap 81" on a 109 vs 115-word pair, lane255 #764).
+    _shift = len(rw) - len(cw)
+    _expected = {k, k - _shift, k - _shift // 2, k - len(rw) // 2 + len(cw) // 2}
+    if at != k and at not in _expected:
+        print(f"w_reg_subobj_fix: insertion index {at} (candidate, {len(cw)} words) != retail "
+              f"gap {k} (retail, {len(rw)} words; expected one of {sorted(_expected)})",
               file=sys.stderr)
         return 1
     # Pick a scratch register for the materialised base: the register retail's

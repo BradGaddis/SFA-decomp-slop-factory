@@ -711,12 +711,18 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                     # probe flag sets one at a time). A rejected recipe is a row.
                     rows.append({"label": label, "compiler": comp, "flags": fl,
                                  "built": False,
+                                 "pct": None, "seq_exact": None, "folded_exact": None,
+                                 "size": None, "difference_count": None, "classes": {},
+                                 "verdict": "compile failed", "installable": False,
                                  "error": f"{type(exc).__name__}: {exc}"[-500:],
                                  **asm})
                     continue
                 if not out.get("built"):
                     rows.append({"label": label, "compiler": out.get("compiler"),
                                  "flags": out.get("flags"), "built": False,
+                                 "pct": None, "seq_exact": None, "folded_exact": None,
+                                 "size": None, "difference_count": None, "classes": {},
+                                 "verdict": "compile failed", "installable": False,
                                  "error": (out.get("error") or "")[-500:], **asm})
                     continue
                 # Diagnostics cost words x queries per TRIAL. `diagnose` caps the total:

@@ -58,6 +58,20 @@ def lane_brief(unit: str | None = None, units: list[str] | None = None,
         # is an index, not a per-unit scan), and a caller that asks for more than this should
         # get `pending` and call again rather than hold a read worker for half an hour.
         budget_s = max(30.0, min(float(budget_s or 90.0), 300.0))
+        # A call also has a TRANSPORT cost, not only a budget: a 15-unit batch closed the MCP
+        # connection twice before answering (lane252/254/255 #765) while the CLI twin finished
+        # in seconds. Bound the batch and hand the rest back as `pending`/`continue_with`.
+        _MAX_UNITS = 8
+        if len(units) > _MAX_UNITS:
+            _rest = list(units[_MAX_UNITS:])
+            out = _brief_many(list(units[:_MAX_UNITS]), out_dir, bodies, lane, budget_s)
+            out["pending"] = list(out.get("pending") or []) + _rest
+            out["pending_reason"] = (
+                f"{len(_rest)} unit(s) not briefed: one MCP call briefs at most "
+                f"{_MAX_UNITS} (a larger batch closed the transport before answering); ask "
+                f"for exactly these next")
+            out["continue_with"] = out["pending"]
+            return out
         return _brief_many(list(units), out_dir, bodies, lane, budget_s)
     if not unit:
         raise ValueError("lane_brief: pass unit, or units=[...] for a wave")

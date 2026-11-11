@@ -1007,21 +1007,32 @@ def main(argv: list[str]) -> int:
         if existing is not None:
             need = collections.Counter((op, K + d) for op, d in cons)
             cand_idx: list[int] = []
+            already: list[int] = []
             ok = True
             for key, cnt in need.items():
+                # A consumer is either still FOLDED onto the root (`disp = K+d`, base rb) or the
+                # candidate has already materialised the base and the consumer uses IT
+                # (`disp = d`, base rd). The second shape used to be invisible here, so a body
+                # that materialised the base one slot earlier was refused although the site was
+                # present (mbg0:fn_19_8340, lane255 #763).
                 got = [j for j in range(existing, min(len(cw), existing + 96))
                        if j not in used and j not in cand_idx
-                       and (cw[j] >> 26) == key[0] and disp_of(cw[j]) == key[1]
-                       and ((cw[j] >> 16) & 31) == s["rb"]]
+                       and (cw[j] >> 26) == key[0]
+                       and (((disp_of(cw[j]) == key[1]) and ((cw[j] >> 16) & 31) == s["rb"])
+                            or ((disp_of(cw[j]) == key[1] - K)
+                                and ((cw[j] >> 16) & 31) == s["rd"]))]
                 if len(got) < cnt:
                     ok = False
                     break
-                cand_idx.extend(got[:cnt])
+                for j in got[:cnt]:
+                    cand_idx.append(j)
+                    if ((cw[j] >> 16) & 31) == s["rd"]:
+                        already.append(j)
             if ok and cand_idx:
                 used.update(cand_idx)
                 used.add(existing)
                 rebase_plans.append({"site": s, "idx": cand_idx, "rd": s["rd"],
-                                     "K": K, "existing": existing})
+                                     "K": K, "existing": existing, "already": already})
                 continue
         best = None
         cands: list = []
@@ -1339,7 +1350,10 @@ def main(argv: list[str]) -> int:
     for p in rebase_plans:
         s = p["site"]
         K, rd = s["K"], s["rd"]
+        already = set(p.get("already") or ())
         for j in p["idx"]:
+            if j in already:
+                continue          # the consumer already uses the materialised register
             d = disp_of(cw[j]) - K
             modifies[j] = (cw[j] & 0xFFFF0000) | (rd << 16) | (d & 0xFFFF)
 
