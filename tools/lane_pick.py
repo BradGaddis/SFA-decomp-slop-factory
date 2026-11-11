@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Pick the next wave of units for a lane, from the database only.
+
+WHY THIS EXISTS
+---------------
+Lane selection was re-derived by hand in a shell heredoc every wave, and the copies
+disagreed.  Two of them silently picked the SAME ten units for two live lanes because
+`finding_unit.unit` stores the bare stem for `main` units while the unit table stores
+`module:name`, so the "already worked recently" exclusion matched nothing for `main`
+(seen this session: lane187 and lane189 were handed nine units in common).  A wave that
+duplicates another lane's work costs a whole lane, so the rule lives in one place.
+
+The ranking is the factory's own evidence: the best measured `folded_exact` per unit
+(`candidate`), then `seq_exact`.  A unit is excluded when
+
+  * it is already matched (`unit.status`),
+  * another lane holds a live claim (`lane_claim`),
+  * a lane claimed it within `--hours` (`lane_claim_event`; `claim`/`release`/`finish`),
+  * a lane recorded a finding for it within `--hours` (`finding_unit`, prefixed here),
+  * it is on the deny list (`config/GF7E01/unit_deny.json`),
+  * it is named in a lane manifest written within `--hours` (`scratch/work/w_*/manifest*.json`
+    `rows` and `best_bodies`; lanes leave near-miss bodies there).
+
+    python3 tools/lane_pick.py --count 10            # the next wave
+    python3 tools/lane_pick.py --count 10 --offset 10  # the wave after that
+
+`--lane` only labels the report and is echoed in the JSON so a caller can log which lane
+the wave was built for.  A JSON report goes to stdout unless `--units-only`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "scratch" / "data" / "project.db"
+sys.path.insert(0, str(ROOT / "tools"))
+
+
+def full(module: str, unit: str) -> str:
+    return unit if ":" in unit else f"{module}:{unit}"
+
+
+def deny_list() -> set[str]:
+    f = ROOT / "config" / "GF7E01" / "unit_deny.json"
+    if not f.is_file():
+        return set()
+    try:
+        data = json.loads(f.read_text())
+    except ValueError:
+        return set()
+    out = set()
+    if isinstance(data, dict):
+        for key, val in data.items():
+            if isinstance(val, bool) and not val:
+                continue
+            out.add(full("main", key))
+    elif isinstance(data, list):
+        out = {full("main", x) for x in data}
+    return out
+
+
+def manifest_units(cut: float) -> set[str]:
+    out: set[str] = set()
+    for p in (ROOT / "scratch" / "work").glob("w_*/manifest*.json"):
+        try:
+            if p.stat().st_mtime < cut:
+                continue
+            data = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        rows = data if isinstance(data, list) else (
+            (data.get("rows") or []) + (data.get("best_bodies") or []))
+        for r in rows:
+            if isinstance(r, dict) and r.get("unit"):
+                out.add(full("main", r["unit"]))
+    return out
+
+
+def pick(count: int, hours: float, offset: int) -> dict:
+    cut = time.time() - hours * 3600
+    con = sqlite3.connect(DB)
+    best = dict(con.execute(
+        "select unit, max(folded_exact) from candidate "
+        "where folded_exact is not null group by unit"))
+    seq = dict(con.execute(
+        "select unit, max(seq_exact) from candidate "
+        "where seq_exact is not null group by unit"))
+    open_units = [u for (u,) in con.execute(
+        "select module||':'||name from unit where status!='matched'")]
+    live = {u for (u,) in con.execute("select unit from lane_claim")}
+    claimed_recent = {full("main", u) for (u,) in con.execute(
+        "select distinct unit from lane_claim_event where ts>?", (cut,))}
+    recent = {full(m, u) for (m, u) in con.execute(
+        "select distinct module, unit from finding_unit where ts>?", (cut,))}
+    con.close()
+    denied = deny_list()
+    busy = manifest_units(cut) | claimed_recent | recent
+    ranked = sorted(
+        ((best.get(u) or 0.0, seq.get(u) or 0.0, u) for u in open_units
+         if u not in live and u not in denied and u not in busy),
+        reverse=True)
+    chosen = ranked[offset:offset + count]
+    return {
+        "units": [u for _f, _s, u in chosen],
+        "ranked_total": len(ranked),
+        "excluded": {"live_claims": len(live), "claimed_recent": len(claimed_recent),
+                     "recent_findings": len(recent), "denied": len(denied),
+                     "manifest_units": len(manifest_units(cut))},
+        "hours": hours,
+        "offset": offset,
+    }
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--count", type=int, default=10)
+    ap.add_argument("--offset", type=int, default=0)
+    ap.add_argument("--hours", type=float, default=24.0,
+                    help="how far back a claim/finding/manifest marks a unit as worked")
+    ap.add_argument("--lane", default="")
+    ap.add_argument("--units-only", action="store_true",
+                    help="print only the comma-joined unit list (for --units)")
+    a = ap.parse_args(argv)
+    report = pick(a.count, a.hours, a.offset)
+    if a.lane:
+        report["lane"] = a.lane
+    if a.units_only:
+        print(",".join(report["units"]))
+        return 0
+    print(json.dumps(report, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
