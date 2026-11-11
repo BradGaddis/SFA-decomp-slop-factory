@@ -613,6 +613,40 @@ def body_report(unit: str, src: str, compiler: str | None = None,
                                     "pass post='' to see the raw body's size")
         out["pct_means"] = ("`pct` is POSITIONAL; rank on seq_exact/folded_exact (a body at "
                             "pct 5.05 can be 74.26 seq)")
+        # `folded_exact: 100` with `first_structural: null` reads as "done" even when the words
+        # still differ in their REGISTER fields (lane239 #721). Name that residue: it is a
+        # recolouring job (reg_split / reg_copy), not a match.
+        if obj_p and ret_p:
+            try:
+                import struct as _st  # noqa: PLC0415
+                from w_jt5_reg_alias import Elf as _Elf  # noqa: PLC0415
+                _c = _Elf(Path(obj_p))
+                _r = _Elf(Path(ret_p))
+                _, _ct = _c.section(".text")
+                _, _rt = _r.section(".text")
+                if _ct and _rt:
+                    _cw = list(_st.unpack(f">{_ct['size'] // 4}I",
+                                          bytes(_c.raw[_ct["offset"]:_ct["offset"] + _ct["size"]])))
+                    _rw = list(_st.unpack(f">{_rt['size'] // 4}I",
+                                          bytes(_r.raw[_rt["offset"]:_rt["offset"] + _rt["size"]])))
+                    _n = min(len(_cw), len(_rw))
+                    _cw, _rw = _cw[:_n], _rw[:_n]
+                    from w_jt5_reg_alias import mask as _rmask  # noqa: PLC0415
+                    _reg = [i for i, (a, b) in enumerate(zip(_cw, _rw))
+                            if a != b and _rmask(a)[0] == _rmask(b)[0]]
+                    out["register_only_words"] = len(_reg)
+                    out["register_only_first"] = (f"0x{_reg[0] * 4:X}" if _reg else None)
+                    if _reg and not any(a != b for i, (a, b) in enumerate(zip(_cw, _rw))
+                                        if i not in _reg):
+                        out["register_only_means"] = (
+                            "EVERY differing word is a register field: the body is complete and "
+                            "needs a recolouring pass (reg_split, then reg_copy)")
+                    elif _reg:
+                        out["register_only_means"] = (
+                            f"{len(_reg)} differing word(s) differ ONLY in register fields - "
+                            f"recolour those; the rest are structural")
+            except Exception:  # noqa: BLE001 - advisory
+                pass
         if out.get("first_structural"):
             out["first_structural"]["off_unit"] = ".text byte offset, hex"
         out["obj_note"] = ("`obj` is a TEMP compile. build/GF7E01/<module>/src/<unit>.o is "
