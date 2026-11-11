@@ -294,8 +294,33 @@ def main(argv: list[str]) -> int:
             print("w_slot_perm_fix: candidate .text already equals retail - nothing to permute",
                   file=sys.stderr)
         else:
-            print("w_slot_perm_fix: no slot displacement differs - this is not a stack-slot "
-                  "permutation", file=sys.stderr)
+            # "not a stack-slot permutation" was the whole answer, even when every slot differs
+            # by the SAME amount - which is a frame-size difference, not a permutation, and has
+            # a concrete source fix (lane183 #547).
+            def _d2(w: int) -> int:
+                d = w & 0xFFFF
+                return d - 0x10000 if d & 0x8000 else d
+
+            def _sl(ws: list[int]) -> list[int]:
+                return sorted({_d2(w) for w in ws
+                               if (w >> 26) in (32, 36, 40, 44, 48, 52)
+                               and ((w >> 16) & 31) == 1})
+
+            _cs, _rs = _sl(cw), _sl(rw)
+            _uni = None
+            if _cs and len(_cs) == len(_rs):
+                _dl = {r - c for r, c in zip(_rs, _cs)}
+                if len(_dl) == 1:
+                    _uni = _dl.pop()
+            if _uni is not None and _uni != 0:
+                print(f"w_slot_perm_fix: every r1-relative slot differs by the SAME amount "
+                      f"({_uni:+#x}); that is a frame-size difference, not a slot permutation - "
+                      f"shift the source's stack offsets by {_uni:+#x} (and grow/shrink the "
+                      f"frame array to match), then re-compile. No fixer can do this in place",
+                      file=sys.stderr)
+            else:
+                print("w_slot_perm_fix: no slot displacement differs - this is not a stack-slot "
+                      "permutation", file=sys.stderr)
         return 1
     if len(set(fwd.values())) != len(fwd):
         print("w_slot_perm_fix: the offset map is not a bijection", file=sys.stderr)
