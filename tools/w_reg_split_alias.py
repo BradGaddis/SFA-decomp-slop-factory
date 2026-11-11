@@ -137,6 +137,9 @@ def main(argv: list[str]) -> int:
     n = ct["size"] // 4
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
     rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+    # The fixer's PRIMARY work is adopting retail's register fields; that changes words without
+    # moving a relocation, so the "did anything change" test must count words too.
+    _cw_before = list(cw)
     if cw == rw:
         # Returning 0 here made post_step report "applied: true" while the log said
         # "0 relocation(s) moved, 0 folded, 0 retargeted" - a no-op read as a repair
@@ -456,9 +459,11 @@ def main(argv: list[str]) -> int:
                   f"{rsyms[rr['sym']]['name']}", file=sys.stderr)
             return 1
 
-    _did = len(moved_relocs) + len(folded) + retargeted
+    _words = sum(1 for a, b in zip(_cw_before, cw) if a != b)
+    _did = len(moved_relocs) + len(folded) + retargeted + _words
     print(f"w_reg_split_alias: moved {len(moved_relocs)} relocation(s), folded "
-          f"{len(folded)} displacement(s), retargeted {retargeted} symbol(s)"
+          f"{len(folded)} displacement(s), retargeted {retargeted} symbol(s), recoloured "
+          f"{_words} word(s)"
           + ("" if _did else " - the stream already matched, nothing changed"))
     if not _did and not dry:
         return 1
