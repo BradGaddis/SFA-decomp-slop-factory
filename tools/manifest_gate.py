@@ -33,6 +33,30 @@ import match as M  # noqa: E402
 DB = ROOT / "scratch/data/project.db"
 
 
+def _named_chain_command(spec: str, module: str, name: str) -> str | None:
+    """Expand the NAMED canonical chain a manifest row is required to carry.
+
+    The lane contract says a row's `post` is `"all"`, `"addr_form_pre --allow-reorder"` or a
+    comma list of fixer names - and then this gate ran that string through /bin/sh, so every row
+    of a correct manifest was dropped with `all: command not found` while manifest_lint resolved
+    it fine (lane240 #724). A genuine shell command (it names a path or $python) is left alone.
+    """
+    text = (spec or "").strip()
+    if not text or "$python" in text or "/" in text or text.startswith(("build/", "objcopy")):
+        return None
+    try:
+        sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        from handlers.protofast import (  # noqa: PLC0415
+            CANONICAL_ORDER, _post_command, canonical_fixer_names)
+    except Exception:  # noqa: BLE001 - the registry is optional for a standalone run
+        return None
+    names = [x.strip() for x in text.replace("&&", ",").split(",") if x.strip()]
+    if names == ["all"] or not names:
+        names = list(CANONICAL_ORDER)
+    names = canonical_fixer_names(names)
+    return _post_command(module, name, names)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("manifest")
@@ -80,7 +104,8 @@ def main(argv: list[str]) -> int:
             try:
                 sys.path.insert(0, str(ROOT / "tools" / "mcp"))
                 from handlers.lanes import _retarget_post  # noqa: PLC0415
-                cmd = _retarget_post(r["post"], module, name, obj, retail)
+                cmd = _named_chain_command(r["post"], module, name) or r["post"]
+                cmd = _retarget_post(cmd, module, name, obj, retail)
             except Exception:  # noqa: BLE001 - a CLI without the MCP path still gets the rule
                 cmd = r["post"]
             import subprocess as _sp

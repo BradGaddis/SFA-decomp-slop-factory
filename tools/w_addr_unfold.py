@@ -202,15 +202,40 @@ def main(argv: list[str]) -> int:
     # next to something else (a `bl`, say) has consumed the load instead of materialising its
     # address: the two-word addi+load pair is never present and the rewrite buys nothing
     # (lane235 #709: main:auto_fn_8011E66C_text ended up with addi+bl).
+    def _consumed_from(new: list[int], at: int, dst: int) -> bool:
+        """Is the inserted addi's destination consumed before it is clobbered?
+
+        The consumer is NOT always the next word: retail materialises the address early and the
+        scheduler fills the intervening slots, so m0:fn_4_4198 consumes it 18 words later
+        (lane240 #723). Walk forward while it is safe - stop at a branch or at any other write
+        to the destination register - and accept a load/store based on it.
+        """
+        j = at + 1
+        while j < len(new) and j - at <= 64:
+            w = new[j]
+            op = w >> 26
+            if op in (16, 18):
+                return False                      # a branch ends the block
+            if op in (LOAD_OPS | STORE_OPS) and ((w >> 16) & 31) == dst:
+                return True
+            # any other instruction that writes the destination ends the window
+            rd = (w >> 21) & 31
+            if op in LOAD_OPS or op in STORE_OPS:
+                if op in LOAD_OPS and rd == dst:
+                    return False
+            elif op in (14, 15) and rd == dst:
+                return False
+            j += 1
+        return False
+
     for _s in sites:
         _at = old2new[_s["p"]]
         _dst = (_s["rword"] >> 21) & 31
-        _nxt = new[_at + 1] if _at + 1 < len(new) else None
-        if _nxt is None or (_nxt >> 26) not in (LOAD_OPS | STORE_OPS) \
-                or ((_nxt >> 16) & 31) != _dst:
+        if not _consumed_from(new, _at, _dst):
             print(f"w_addr_unfold: refused, the addi for {_s['sym']} at 0x{_s['p'] * 4:X} is "
-                  f"not followed by the load/store that uses r{_dst} - the pairing would "
-                  f"consume the access instead of materialising its address", file=sys.stderr)
+                  f"never consumed as an address (r{_dst} is clobbered or a branch intervenes "
+                  f"first) - the pairing would consume the access instead of materialising its "
+                  f"address", file=sys.stderr)
             return 1
     for i, w in enumerate(cw):
         op = w >> 26
