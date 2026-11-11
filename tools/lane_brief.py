@@ -114,6 +114,16 @@ def _wave_conn():
     con.execute("CREATE TABLE IF NOT EXISTS body("
                 "path TEXT PRIMARY KEY, name TEXT NOT NULL, mtime REAL NOT NULL)")
     con.execute("CREATE INDEX IF NOT EXISTS body_name ON body(name)")
+    # The query that matters is "bodies for THIS unit", and the unit is the file's PARENT
+    # directory. `name` holds the file name (a sha), so `name LIKE '%unit%'` could never use an
+    # index: 469k rows, a full scan and a sort took 24 s and the selftest caught it. Add the
+    # directory column and index it; a schema change forces one rebuild.
+    cols = {r[1] for r in con.execute("PRAGMA table_info(body)")}
+    if "dir" not in cols:
+        con.execute("ALTER TABLE body ADD COLUMN dir TEXT")
+        con.execute("DELETE FROM meta")
+    con.execute("CREATE INDEX IF NOT EXISTS body_dir ON body(dir)")
+    con.execute("CREATE INDEX IF NOT EXISTS body_dir_mtime ON body(dir, mtime DESC)")
     con.execute("CREATE TABLE IF NOT EXISTS meta("
                 "id INTEGER PRIMARY KEY CHECK(id=1), ts REAL NOT NULL, rows INTEGER NOT NULL)")
     return con
@@ -139,11 +149,12 @@ def refresh_wave_index(con, force: bool = False) -> bool:
             try:
                 if not p.is_file():
                     continue
-                rows.append((str(p.relative_to(ROOT)), p.name, p.stat().st_mtime))
+                rows.append((str(p.relative_to(ROOT)), p.name, p.stat().st_mtime,
+                             p.parent.name))
             except OSError:
                 continue
     con.execute("DELETE FROM body")
-    con.executemany("INSERT OR REPLACE INTO body(path,name,mtime) VALUES(?,?,?)", rows)
+    con.executemany("INSERT OR REPLACE INTO body(path,name,mtime,dir) VALUES(?,?,?,?)", rows)
     con.execute("INSERT OR REPLACE INTO meta(id,ts,rows) VALUES(1,?,?)", (now, len(rows)))
     con.commit()
     return True
@@ -189,10 +200,18 @@ def _unindexed_bodies(name: str, cap: int = 8, wave=None) -> list[str]:
             con = _wave_conn()
             own = True
         refresh_wave_index(con)
-        like = "%" + name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        # Exact parent-directory match first: that is the normal layout
+        # (`scratch/work/w_<lane>/<unit>/<sha>.c`), it uses body_dir_mtime, and it returns in
+        # milliseconds. Only when nothing is indexed under that directory name do we fall back
+        # to the old substring scan.
         rows = con.execute(
-            "SELECT path FROM body WHERE name LIKE ? ESCAPE '\\' ORDER BY mtime DESC LIMIT ?",
-            (like, cap * 4)).fetchall()
+            "SELECT path FROM body WHERE dir = ? ORDER BY mtime DESC LIMIT ?",
+            (name, cap * 4)).fetchall()
+        if not rows:
+            like = "%" + name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            rows = con.execute(
+                "SELECT path FROM body WHERE path LIKE ? ESCAPE '\\' ORDER BY mtime DESC "
+                "LIMIT ?", (like, cap * 4)).fetchall()
         return [r[0] for r in rows if name in r[0]][:cap]
     except Exception:  # noqa: BLE001 - the index is an optimisation, never a reason to fail
         return _scan_bodies(name, cap)
