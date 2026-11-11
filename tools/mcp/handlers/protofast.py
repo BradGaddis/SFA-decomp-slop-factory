@@ -880,6 +880,7 @@ _FIXER_NOTES = {
                        "CR0). Gated on the whole stream equalling retail and relocations "
                        "unchanged",
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
+    "indexed_disp": "`addi rI,rI,K; lXx fD,rB,rI` -> `add rD,rA,rI; lX K(rD)` (size-neutral)",
     "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
     "branch_split": "expand ONE folded conditional branch into retail's "
                     "`b<inv-cc> fallthrough; b target` pair at every site the word budget "
@@ -1081,7 +1082,8 @@ def list_fixers() -> dict:
 # ---------------------------------------------------------------- post_plan
 
 _CLASS_FIXERS = {
-    "encoding": ["mr_addi", "cmp_zero", "insn_pair", "branch_canon", "stb_index", "stw_addr",
+    "encoding": ["mr_addi", "cmp_zero", "indexed_disp", "insn_pair", "branch_canon",
+                 "stb_index", "stw_addr",
                  "lwz_addr", "zero_copy", "induction_defuse", "stwbrx_expand", "sched_swap",
                  "sched_move", "mul2", "frame_adopt"],
     "missing-word": ["ins_word", "insdel_word", "block_insert", "fpr_save_pair",
@@ -1291,6 +1293,11 @@ FIXERS: dict[str, tuple[str, str]] = {
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
     "addr_form_pre": ("w_addr_form_fix.py", "cr", ["--allow-reorder"]),
+    # Size-neutral indexed -> displacement conversion: `addi rI,rI,K; lXx fD,rB,rI` becomes
+    # retail's `add rD,rA,rI; lX K(rD)`. It changes the instruction multiset by construction,
+    # so addr_form_pre refuses it and reg_split cannot survive it: it must run BEFORE those
+    # (#702).
+    "indexed_disp": ("w_indexed_disp_fix.py", "cr"),
     "reloc_addend": ("reloc_addend.py", "cr"),
     # takes "c" (object only); the new symbol name arrives as a per-call flag.
     "pool_rename": ("w_pool_sym_rename.py", "c"),
@@ -1358,7 +1365,8 @@ FIXERS: dict[str, tuple[str, str]] = {
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "induction_defuse", "dead_induction_insert", "stwbrx_expand",
                    "fpr_save_pair", "cond_return_split", "word_move",
-                   "mr_addi", "opcode_spelling", "cmp_zero", "insn_pair", "branch_canon",
+                   "mr_addi", "opcode_spelling", "cmp_zero", "indexed_disp", "insn_pair",
+                   "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
                    # in the old position (step 38) branch_split had already measured the body
                    # one word short and refused, and "all" reported "the remaining difference

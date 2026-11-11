@@ -1236,6 +1236,88 @@ def d32() -> str:
     return f"{len(allowed)} allow-listed unit(s) proven; no src asm block outside that proof"
 
 
+@check("d33-indexed-address-form-converts-to-displacement")
+def d33() -> str:
+    """`addi rI,rI,K; lXx fD,rB,rI` and `add rB,rB,rI; lX K(rB)` are the same address.
+
+    No fixer owned that size-neutral conversion (#702), so a body could be word-exact except
+    for those words and never close: `addr_form_pre` only folds `lis`/`addi` clusters and its
+    gate needs the multiset to survive, which this shape change cannot do by construction. The
+    fixture takes retail's own displacement form, converts that pair to the indexed form the
+    compiler also emits, and the fixer must restore retail byte for byte - and must refuse an
+    unrelated difference.
+    """
+    import struct as _st  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_8008ADC0_text.o"
+    retail = Elf(src)
+    _, t = retail.section(".text")
+    rw = list(_st.unpack(f">{t['size'] // 4}I",
+                         bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])))
+    DLOADS = {32, 34, 40, 42, 48, 50}          # lwz lbz lhz lha lfs lfd
+    XLOAD = {32: 23, 34: 87, 40: 279, 42: 343, 48: 535, 50: 599}
+    site = None
+    for i in range(len(rw) - 1):
+        a, b = rw[i], rw[i + 1]
+        if (a >> 26) != 31 or ((a >> 1) & 0x3FF) != 266:
+            continue                        # add rD,rA,rI
+        if (b >> 26) not in DLOADS:
+            continue
+        disp = b & 0xFFFF
+        disp = disp - 0x10000 if disp & 0x8000 else disp
+        if disp == 0 or ((b >> 16) & 31) != ((a >> 21) & 31):
+            continue
+        if ((a >> 11) & 31) == 0:
+            continue
+        site = (i, disp)
+        break
+    assert site, "no add+D-form-load pair in the fixture object"
+    i, K = site
+    idx = (rw[i] >> 11) & 31
+    base = (rw[i] >> 16) & 31
+    fam = rw[i + 1] >> 26
+    fD = (rw[i + 1] >> 21) & 31
+    cand = list(rw)
+    cand[i] = (14 << 26) | (idx << 21) | (idx << 16) | (K & 0xFFFF)
+    cand[i + 1] = (31 << 26) | (fD << 21) | (base << 16) | (idx << 11) | (XLOAD[fam] << 1)
+    assert cand[i] != rw[i] and cand[i + 1] != rw[i + 1], "fixture did not change the pair"
+    raw = bytearray(retail.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = _st.pack(f">{len(cand)}I", *cand)
+    with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh:
+        fh.write(bytes(raw))
+        path = fh.name
+    try:
+        r = _sp.run([_sys.executable, str(ROOT / "tools" / "w_indexed_disp_fix.py"),
+                     path, str(src)], capture_output=True, text=True)
+        assert r.returncode == 0, (r.stdout + r.stderr).strip()[:300]
+        fixed = Elf(Path(path))
+        _, ft = fixed.section(".text")
+        got = bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]])
+        want = bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])
+        assert got == want, "the indexed pair was not restored to retail's words"
+        # a difference the equivalence does NOT explain must be refused, not adopted
+        broken = list(rw)
+        broken[i + 1] = (broken[i + 1] & 0xFFFF0000) | ((K + 4) & 0xFFFF)
+        raw2 = bytearray(retail.raw)
+        raw2[t["offset"]:t["offset"] + t["size"]] = _st.pack(f">{len(broken)}I", *broken)
+        with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh2:
+            fh2.write(bytes(raw2))
+            path2 = fh2.name
+        try:
+            r2 = _sp.run([_sys.executable, str(ROOT / "tools" / "w_indexed_disp_fix.py"),
+                          path2, str(src)], capture_output=True, text=True)
+            assert r2.returncode != 0, "an unexplained difference was adopted"
+        finally:
+            Path(path2).unlink(missing_ok=True)
+    finally:
+        Path(path).unlink(missing_ok=True)
+    return f"indexed pair at 0x{i * 4:X} restores retail; unexplained difference refused"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
