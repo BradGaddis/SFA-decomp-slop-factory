@@ -724,10 +724,28 @@ def main(argv: list[str]) -> int:
         seq_bad = next((i for i in range(min(len(last_edited), len(rw)))
                         if _wmask(last_edited[i], i) != rm[i]), None)
         if seq_bad is not None:
-            print(f"w_ins_word_fix: the folded words are present but their ORDER differs from "
-                  f"retail at 0x{seq_bad * 4:X} (candidate {describe(last_edited[seq_bad])}, "
-                  f"retail {describe(rw[seq_bad])}); insertion cannot move a block - use "
-                  f"sched_swap/reg_split for this unit", file=sys.stderr)
+            # "ORDER differs" is only true when the two streams hold the SAME instructions.
+            # When an opcode is absent from the candidate (`xoris` occurred nowhere) the
+            # multiset differs and the ordering advice sends the lane to a reorder fixer that
+            # cannot help (lane202 #617).
+            import collections as _col  # noqa: PLC0415
+            _cm = _col.Counter(_wmask(w, i) for i, w in enumerate(last_edited))
+            _rm = _col.Counter(_wmask(w, i) for i, w in enumerate(rw))
+            if _cm == _rm:
+                print(f"w_ins_word_fix: the folded words are present but their ORDER differs "
+                      f"from retail at 0x{seq_bad * 4:X} (candidate "
+                      f"{describe(last_edited[seq_bad])}, retail "
+                      f"{describe(rw[seq_bad])}); insertion cannot move a block - use "
+                      f"sched_swap/reg_split for this unit", file=sys.stderr)
+                return 1
+            _miss = [describe(w) for w in list((_rm - _cm).elements())[:4]]
+            _extra = [describe(w) for w in list((_cm - _rm).elements())[:4]]
+            print(f"w_ins_word_fix: word 0x{seq_bad * 4:X} differs (candidate "
+                  f"{describe(last_edited[seq_bad])}, retail {describe(rw[seq_bad])}) and the "
+                  f"register-folded MULTISET does not match either: retail-only "
+                  f"{_miss or '-'}, candidate-only {_extra or '-'} - that is a missing/extra "
+                  f"INSTRUCTION, not an ordering difference; ins_word cannot add or remove a "
+                  f"class it does not already name", file=sys.stderr)
             return 1
         print(f"w_ins_word_fix: no placement of the inserted word(s) reproduces retail's "
               f"relocations ({first_refusal}); tried {len(variants)} placement(s) around "
