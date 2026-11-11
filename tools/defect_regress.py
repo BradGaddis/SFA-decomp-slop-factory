@@ -1318,6 +1318,31 @@ def d33() -> str:
     return f"indexed pair at 0x{i * 4:X} restores retail; unexplained difference refused"
 
 
+@check("d34-a-failed-chunk-is-not-blamed-on-configuration")
+def d34() -> str:
+    """Only a skip measured WHILE the source was staged may be called a configuration problem.
+
+    A chunk that failed the image-staleness gate reported `no build configuration` for the unit
+    (lane260 #793): the drop path re-ran configure after the bisect had unstaged the source, where
+    a module unit legitimately looks unconfigured. The next lane was then told the unit could
+    never install, and the real cause was a concurrent build.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import install_units as I  # noqa: PLC0415
+    I._TRUSTED_SKIPS.clear()
+    unloved = I.drop_reason("fn_11_2C230")
+    assert "no build configuration" not in unloved, f"blames configuration: {unloved}"
+    assert "build or a gate failed" in unloved, f"does not name the real cause: {unloved}"
+    I._TRUSTED_SKIPS.add("fn_11_2C230")
+    try:
+        known = I.drop_reason("fn_11_2C230")
+        assert "no build configuration" in known, f"a pre-stage skip is not named: {known}"
+    finally:
+        I._TRUSTED_SKIPS.clear()
+    return "a drop without a pre-stage skip is attributed to the build, not to configuration"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

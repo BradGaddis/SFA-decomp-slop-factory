@@ -278,7 +278,13 @@ def stage(units: list[dict], check: bool) -> list[str]:
     # 172 such units. Only configure knows the answer (a unit can be in splits.txt and in
     # config.json and still miss config.objects()), so the check is its own output, parsed
     # while the staged units are still in hand and reported against the exact unit.
-    problems.extend(_config_problems(units, _configure_missing()))
+    _skips = _configure_missing()
+    # Keep the ONLY trustworthy snapshot: this one is measured while the staged sources are
+    # still in the tree. A later "configure skips it" answer means nothing, because the bisect
+    # unstages a failed unit first (see install_recursive).
+    _TRUSTED_SKIPS.clear()
+    _TRUSTED_SKIPS.update(_skips)
+    problems.extend(_config_problems(units, _skips))
     return problems
 
 
@@ -286,6 +292,9 @@ _MISSING_CONFIG = re.compile(r"^Missing configuration for (.+?)\s*$", re.M)
 
 
 _CONFIG_SKIPPED: set[str] | None = None
+# Configure skips measured while the sources were staged. A unit in here genuinely has no build
+# configuration; anything measured after unstaging does not.
+_TRUSTED_SKIPS: set[str] = set()
 
 
 def config_skipped(refresh: bool = False) -> set[str]:
@@ -2755,6 +2764,16 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     return verified, rc == 0
 
 
+def drop_reason(stem: str) -> str:
+    """Why a single unit's chunk failed, in words that do not mislead the next lane."""
+    if stem in _TRUSTED_SKIPS:
+        return ("no build configuration (configure.py skipped this unit while its source was "
+                "staged; not a body problem)")
+    return ("the build or a gate failed (if the chunk reported a stale image or a red main.dol, "
+            "something else was building at the same time or a matched unit regressed: re-run "
+            "the drain with no concurrent build, then `python3 tools/build_check.py`)")
+
+
 def install_recursive(units: list[dict], names: list[str] | None = None) -> tuple[int, int]:
     if not units:
         return 0, 0
@@ -2776,17 +2795,13 @@ def install_recursive(units: list[dict], names: list[str] | None = None) -> tupl
         # fix it. Re-run configure here, at the moment of the drop, and say which one it is.
         u = units[0]
         stem = u["unit"].rpartition(":")[2] or u["unit"]
-        # Do NOT refresh here: install_batch has already unstaged the source, so configure
-        # would report every failed unit as "missing configuration" and misattribute a real
-        # broken build (measured: a red main.dol failed two verified units this way). Only a
-        # skip recorded BEFORE staging is trustworthy.
-        if stem in config_skipped(refresh=False):
-            print(f"  skipped {u['unit']}: no build configuration "
-                  f"(configure.py skips this unit; not a body problem)", flush=True)
-            return 0, 1
-        print(f"  skipped {u['unit']}: breaks the build "
-              f"(check `python3 tools/build_check.py` for a matched unit that no longer "
-              f"reproduces its object)", flush=True)
+        # Only a skip recorded BEFORE staging is trustworthy: install_batch has already unstaged
+        # the source, so configure asks about a tree in which every failed unit legitimately
+        # looks unconfigured. Calling config_skipped() here measured it AT THAT MOMENT (whenever
+        # the memo was still empty) and blamed configuration for a chunk that had actually failed
+        # the image-staleness gate - the next lane was then told the unit could never install
+        # (lane260, #793).
+        print(f"  skipped {u['unit']}: {drop_reason(stem)}", flush=True)
         return 0, 1
     mid = len(units) // 2
     a, bad_a = install_recursive(units[:mid], names)
