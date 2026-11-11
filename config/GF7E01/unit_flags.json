@@ -29709,5 +29709,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801E4398": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801E4398": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
