@@ -65,7 +65,11 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
     fixed: list[int] = []
     opcode_only: list[int] = []
-    for i in range(n):
+    # The candidate can be LONGER than retail: a size-short body reaches here (the branch above
+    # says so) and the loop then indexed past retail's last word, raising IndexError. post_chain
+    # swallowed it as "skipped (no change; exit 1) - IndexError", so the reason was lost and the
+    # crash looked like a normal refusal (lane262 #795).
+    for i in range(min(n, len(rw))):
         if cw[i] == rw[i]:
             continue
         c, r = fields(cw[i]), fields(rw[i])

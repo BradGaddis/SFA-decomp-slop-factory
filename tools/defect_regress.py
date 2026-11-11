@@ -1343,6 +1343,42 @@ def d34() -> str:
     return "a drop without a pre-stage skip is attributed to the build, not to configuration"
 
 
+@check("d35-a-longer-candidate-is-not-an-indexerror")
+def d35() -> str:
+    """A candidate with MORE words than retail must refuse cleanly, never crash.
+
+    w_cmp_zero_fix loops over the candidate's word count and indexed retail's list, so a
+    size-short retail raised IndexError; post_chain swallowed it as "skipped (no change; exit 1)
+    - IndexError", which reads like a normal refusal and loses the reason (lane262 #795).
+    """
+    import struct as _st  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "build" / "GF7E01" / "obj" / "OS.o"
+    retail = Elf(src)
+    idx, t = retail.section(".text")
+    assert t is not None and t["size"] >= 8
+    raw = bytearray(retail.raw)
+    hdr = retail.e_shoff + idx * retail.e_shentsize
+    _st.pack_into(">I", raw, hdr + 20, t["size"] - 4)      # retail now one word SHORT
+    with _tf.NamedTemporaryFile(suffix=".o", delete=False) as fh:
+        fh.write(bytes(raw))
+        short = fh.name
+    try:
+        r = _sp.run([_sys.executable, str(ROOT / "tools" / "w_cmp_zero_fix.py"),
+                     str(src), short], capture_output=True, text=True)
+        out = (r.stdout or "") + (r.stderr or "")
+        assert "Traceback" not in out and "IndexError" not in out, out[-300:]
+        assert r.returncode in (0, 1), f"unexpected rc {r.returncode}: {out[-200:]}"
+        assert "retail" in out.lower(), f"no diagnosis in output: {out[-200:]}"
+    finally:
+        Path(short).unlink(missing_ok=True)
+    return "a candidate longer than retail refuses with a diagnosis instead of IndexError"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
