@@ -93,6 +93,14 @@ def main(argv: list[str]) -> int:
     if not rewrites:
         print("w_reg_copy: no register-only word differs", file=sys.stderr)
         return 1
+    if refusals and not aligned and "--no-auto-aligned" not in argv:
+        # Inside the canonical chain there is no way to pass --aligned, so a word-order
+        # residual made the chain report "retry with --aligned" and never retry (lane216
+        # #655). Re-execute the SAME call with --aligned here: the aligned path has its own
+        # multiset gate, so a wrong adoption is still refused.
+        print(f"w_reg_copy: {len(refusals)} word(s) differ structurally; retrying with "
+              f"--aligned (sequence-aligned adoption)", file=sys.stderr)
+        return main([*argv, "--aligned"])
     if refusals:
         i, a, b = refusals[0]
         print(f"w_reg_copy: refused, {len(refusals)} word(s) differ structurally "
