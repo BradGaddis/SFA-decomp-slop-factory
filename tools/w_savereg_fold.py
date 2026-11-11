@@ -473,8 +473,15 @@ def main(argv: list[str]) -> int:
     rop = [_key(w) for w in rw]
     sm = difflib.SequenceMatcher(None, cop, rop, autojunk=False)
     if len(cop) + 2 != len(rop):
-        print(f"w_savereg_fold: refused, {len(cop)} candidate words left for {len(rop)} retail "
-              f"words (expected exactly the 2 folded save words to be missing)", file=sys.stderr)
+        # Distinguish "the save run is right but the body has ANOTHER size error" from "the
+        # save run does not match": the fold's own words were already proven above, so the
+        # remaining delta is an independent residual that another fixer owns (lane181 #533).
+        _extra = (len(rop) - 2) - len(cop)
+        print(f"w_savereg_fold: the save run matches retail's stmw/lmw, but the body still "
+              f"holds {_extra:+d} other word(s) than retail ({len(cop)} left after removing "
+              f"the run vs {len(rop) - 2} expected). Fold those first - del_word_reorder / "
+              f"del_dup_const for a surplus, insdel_word / ins_word for a gap - then re-run "
+              f"this fixer, or pass --partial once that fixer has run", file=sys.stderr)
         return 1
     matched = set()
     for b in sm.get_matching_blocks():
