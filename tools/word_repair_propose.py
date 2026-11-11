@@ -252,6 +252,19 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
             row["why"] = ("retail-only word inside a relocated block: a cascade artefact "
                           "unless the residual really inserts a word")
             bad.append(row)
+    # One offset can be classified more than once (a one-sided block and a paired row can name
+    # the same word), and three identical `del_word` rows for one offset read as three separate
+    # repair sites (lane194 #593). Collapse on (off, class), keeping the first.
+    _seen: set[tuple[str, str]] = set()
+    _uniq: list[dict] = []
+    for _r in bad:
+        _k = (str(_r.get("off")), str(_r.get("class")))
+        if _k in _seen:
+            continue
+        _seen.add(_k)
+        _uniq.append(_r)
+    _dupes = len(bad) - len(_uniq)
+    bad = _uniq
     counts = collections.Counter(r["class"] for r in bad)
     # Split the fixer census. `del_word: 449` on a rotated body looked like 449 deletable
     # words; they were unpaired leftovers of sequence alignment, and the actual close was
@@ -276,7 +289,8 @@ def propose(unit: str | None = None, src: str | None = None, compiler: str | Non
         except Exception:  # noqa: BLE001 - diagnostics must never break the proposal
             pass
     return {"built": True, "unit": unit, "size": {"cand": len(cw), "retail": len(rw)},
-            "diff_words": len(bad), "classes": dict(counts), "fixers": dict(fixable),
+            "diff_words": len(bad), **({"duplicates_collapsed": _dupes} if _dupes else {}),
+            "classes": dict(counts), "fixers": dict(fixable),
             "fixers_cascade": dict(cascade),
             "note": ("fixers are direct repairs (the class names the fixer); "
                      "fixers_cascade counts words unpaired by a relocated block - an "
