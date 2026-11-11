@@ -1,20 +1,5 @@
 {
- "DoCrossTalk": [
-  "*"
- ],
- "EnableMetroTRKInterrupts": [
-  "*"
- ],
  "ExternalInterruptHandler": [
-  "*"
- ],
- "GXLoadNrmMtxImm": [
-  "GXLoadNrmMtxImm"
- ],
- "GXLoadPosMtxImm": [
-  "GXLoadPosMtxImm"
- ],
- "HandleReverb": [
   "*"
  ],
  "InitMetroTRK": [
@@ -71,33 +56,6 @@
  "PPCArch": [
   "*"
  ],
- "PSMTXConcat": [
-  "*"
- ],
- "PSMTXIdentity": [
-  "<asm{} block>"
- ],
- "PSMTXMultVec": [
-  "PSMTXMultVec",
-  "PSMTXMultVecSR",
-  "PSMTXMultVecArray",
-  "PSMTXMultVecArraySR"
- ],
- "PSMTXScale": [
-  "<asm{} block>"
- ],
- "PSMTXTrans": [
-  "<asm{} block>"
- ],
- "PSVECCrossProduct": [
-  "*"
- ],
- "PSVECSubtract": [
-  "*"
- ],
- "ReadFPSCR": [
-  "*"
- ],
  "TRKExceptionHandler": [
   "*"
  ],
@@ -125,70 +83,7 @@
  "TRK_ppc_memcpy": [
   "*"
  ],
- "WriteFPSCR": [
-  "*"
- ],
  "__DBExceptionDestination": [
-  "*"
- ],
- "auto_03_801EF7D0_text": [
-  "*"
- ],
- "do_src1": [
-  "do_src1"
- ],
- "do_src2": [
-  "do_src2"
- ],
- "fn_8013AD04": [
-  "*"
- ],
- "fn_8013B2EC": [
-  "<asm{} block>"
- ],
- "fn_801438E4": [
-  "__AICallbackStackSwitch"
- ],
- "fn_801439D8": [
-  "__AICallbackStackSwitch"
- ],
- "fn_80143B14": [
-  "__AICallbackStackSwitch"
- ],
- "fn_80143DA8": [
-  "*"
- ],
- "fn_80143E00": [
-  "__AICallbackStackSwitch"
- ],
- "fn_801494AC": [
-  "*"
- ],
- "fn_8014963C": [
-  "*"
- ],
- "fn_8014A508": [
-  "*"
- ],
- "fn_801595F0": [
-  "<asm{} block>"
- ],
- "fn_8015BC60": [
-  "<asm{} block>"
- ],
- "fn_8015BD04": [
-  "<asm{} block>"
- ],
- "fn_8015BE64": [
-  "<asm{} block>"
- ],
- "fn_8015BF18": [
-  "<asm{} block>"
- ],
- "fn_8016EDD4": [
-  "fn_8016EDD4"
- ],
- "fn_8016EE34": [
   "*"
  ],
  "fn_80173C4C": [
@@ -209,9 +104,6 @@
  "fn_801BCF9C": [
   "<asm{} block>"
  ],
- "fn_801CC744": [
-  "*"
- ],
  "fn_801DF7C8": [
   "fn_801DF7C8"
  ],
@@ -230,18 +122,6 @@
  "fn_801EB868": [
   "<asm{} block>"
  ],
- "fn_801ED3F0": [
-  "*"
- ],
- "fn_801ED3F8": [
-  "fn_801ED3F8"
- ],
- "fn_801ED400": [
-  "fn_801ED400"
- ],
- "fn_801ED408": [
-  "fn_801ED408"
- ],
  "gap_8012F0C4": [
   "DCEnable",
   "DCFlushRange",
@@ -255,39 +135,5 @@
   "LCDisable",
   "fn_8012F134",
   "fn_8012F190"
- ],
- "main:fn_801438E4": [
-  "__AICallbackStackSwitch"
- ],
- "main:fn_801439D8": [
-  "__AICallbackStackSwitch"
- ],
- "main:fn_80143B14": [
-  "__AICallbackStackSwitch"
- ],
- "main:fn_80143E00": [
-  "__AICallbackStackSwitch"
- ],
- "tu_c01": [
-  "fn_8016EDD4",
-  "fn_8016C0A4",
-  "fn_8016C918",
-  "fn_8016CB8C"
- ],
- "tu_c03": [
-  "fn_801BBC70",
-  "fn_801BC320",
-  "fn_801BC718",
-  "fn_801BCD74"
- ],
- "tu_c17_reverb_hi": [
-  "fn_8014963C",
-  "fn_801494AC"
- ],
- "tu_c17_reverb_std": [
-  "fn_8014A508"
- ],
- "tu_d18": [
-  "__AICallbackStackSwitch"
  ]
 }

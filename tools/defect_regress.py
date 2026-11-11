@@ -1212,6 +1212,30 @@ def d31() -> str:
     return ", ".join(f"{k} {v[0]}" for k, v in out.items() if isinstance(v, tuple))
 
 
+@check("d32-asm-is-allowed-only-with-provenance")
+def d32() -> str:
+    """Every name in asm_allowed.json must have PROOF that the original authors wrote asm.
+
+    The allow-list is a claim ("the SDK wrote this in assembly"), not evidence. 73 of its 85
+    entries pointed at retail objects carrying a CodeWarrior `.comment` and containing only
+    ordinary compiled instructions, so a lane could have shipped an asm transcription for a
+    unit the retail compiler emitted. asm is allowed iff the retail object has no compiler stamp
+    or executes a privileged instruction no C source produces.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import json as _json  # noqa: PLC0415
+    import asm_provenance as A  # noqa: PLC0415
+    allowed = _json.loads(A.ALLOWED.read_text())
+    bad = [u for u in allowed if not A.provenance(u)["proven"]]
+    assert not bad, (f"{len(bad)} allow-listed unit(s) have no provenance: {bad[:6]} - move "
+                     f"them out of asm_allowed.json (they must be decompiled to C)")
+    # and no INSTALLED source may carry an asm block without provenance
+    viol = [r for r in A.scan_src() if not r.get("proven")]
+    assert not viol, f"asm blocks without provenance: {[v['src'] for v in viol][:4]}"
+    return f"{len(allowed)} allow-listed unit(s) proven; no src asm block outside that proof"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
