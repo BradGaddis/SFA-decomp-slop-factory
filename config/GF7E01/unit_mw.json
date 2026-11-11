@@ -5256,5 +5256,7 @@
  "main:fn_801E4398": "GC/1.3",
  "fn_801E4398": "GC/1.3",
  "main:auto_fn_80071E58_text": "GC/2.6",
- "auto_fn_80071E58_text": "GC/2.6"
+ "auto_fn_80071E58_text": "GC/2.6",
+ "main:fn_801A2408": "GC/2.6",
+ "fn_801A2408": "GC/2.6"
 }
