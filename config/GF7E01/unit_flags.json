@@ -14029,6 +14029,13 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_8_BFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "gap_8012F0C4": [
   "-O4,p"
  ],
@@ -18383,6 +18390,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m4:fn_8_BFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_C0D0": [
   "-O4,p"
@@ -29561,19 +29577,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "m4:fn_8_BFC": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_8_BFC": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
