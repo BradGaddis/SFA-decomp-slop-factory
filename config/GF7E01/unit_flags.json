@@ -30059,5 +30059,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_801E5D98": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "fn_801E5D98": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ]
 }
