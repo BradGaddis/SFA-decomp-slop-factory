@@ -2,7 +2,7 @@
 
 typedef void (*code_t)();
 
-extern u32 lbl_80298300;
+extern u32 lbl_80298300[];
 extern u32 fn_801D0B94();
 
 typedef struct S2 {
@@ -28,7 +28,7 @@ void fn_801E5D98(int param_1)
   piVar2 = *(S2 **)(param_1 + 0x2a8);
   piVar4 = *(int **)(param_1 + 0x2a0);
   iVar3 = *(s32 *)(param_1 + 0x2a4);
-  if (lbl_80298300 == 0) {
+  if (lbl_80298300[0] == 0) {
     c = 0;
   }
   else if (*(s32 *)(param_1 + 0x294) != 1) {
@@ -42,7 +42,7 @@ void fn_801E5D98(int param_1)
   }
   if (c == 1) {
     if (piVar2 != (S2 *)0x0) {
-      if (lbl_80298300 == 0) {
+      if (lbl_80298300[0] == 0) {
         c = 0;
       }
       else if (piVar2->kind != 1) {
@@ -54,8 +54,8 @@ void fn_801E5D98(int param_1)
       else {
         c = 1;
       }
-      if (((c == 1) && (lbl_80298300 != 0)) && (*(code_t *)(lbl_80298300 + 0x18) != (code_t)0x0)) {
-        fp = *(code_t *)(lbl_80298300 + 0x18);
+      if (((c == 1) && (lbl_80298300[0] != 0)) && (*(code_t *)(lbl_80298300[0] + 0x18) != (code_t)0x0)) {
+        fp = *(code_t *)(lbl_80298300[0] + 0x18);
         (*fp)(piVar2->arg);
       }
     }

@@ -6,8 +6,10 @@ __declspec(section ".data") extern f32 lbl_17_rodata_D8;
 __declspec(section ".data") extern f32 lbl_17_rodata_200;
 __declspec(section ".data") extern f32 lbl_17_rodata_E0;
 __declspec(section ".data") extern f32 lbl_17_rodata_E8;
-extern s32 lbl_80385AFC;
-extern f32 lbl_80385B08;
+/* retail addresses these with HA/LO; a plain extern emits SDA21, which dtk cannot
+   write into a REL (Unsupported relocation kind PpcEmbSda21) */
+extern s32 lbl_80385AFC[];
+extern f32 lbl_80385B08[];
 
 extern f32 fn_8003C890(f32 arg);
 extern f32 fn_8015F068(s32 arg);
@@ -29,7 +31,7 @@ void fn_17_A194(void *arg0) {
         break;
     case 1:
         M2C_FIELD(arg0, s32 *, 0x114) =
-            (s32)(M2C_FIELD(arg0, s32 *, 0x114) + ((lbl_80385AFC << 0xA) >> 8));
+            (s32)(M2C_FIELD(arg0, s32 *, 0x114) + ((lbl_80385AFC[0] << 0xA) >> 8));
         if ((s32)M2C_FIELD(arg0, s32 *, 0x114) >= 0x4000) {
             M2C_FIELD(arg0, f32 *, 0x118) = lbl_17_rodata_D8;
             M2C_FIELD(arg0, s32 *, 0x34) = (s32)(M2C_FIELD(arg0, s32 *, 0x34) + 1);
@@ -37,7 +39,7 @@ void fn_17_A194(void *arg0) {
         break;
     case 2: {
         f32 lim = lbl_17_rodata_C0;
-        M2C_FIELD(arg0, f32 *, 0x118) = (f32)(M2C_FIELD(arg0, f32 *, 0x118) - lbl_80385B08);
+        M2C_FIELD(arg0, f32 *, 0x118) = (f32)(M2C_FIELD(arg0, f32 *, 0x118) - lbl_80385B08[0]);
         if (M2C_FIELD(arg0, f32 *, 0x118) <= lim) {
             M2C_FIELD(arg0, s32 *, 0x34) = (s32)(M2C_FIELD(arg0, s32 *, 0x34) + 1);
         }
@@ -45,7 +47,7 @@ void fn_17_A194(void *arg0) {
     }
     case 3:
         M2C_FIELD(arg0, s32 *, 0x114) =
-            (s32)(M2C_FIELD(arg0, s32 *, 0x114) + ((lbl_80385AFC * 0x600) >> 8));
+            (s32)(M2C_FIELD(arg0, s32 *, 0x114) + ((lbl_80385AFC[0] * 0x600) >> 8));
         if ((s32)M2C_FIELD(arg0, s32 *, 0x114) >= 0xC000) {
             M2C_FIELD(arg0, s32 *, 0x114) = -0x4000;
             M2C_FIELD(arg0, s32 *, 0x34) = 0;

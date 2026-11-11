@@ -1,5 +1,5 @@
 #include "types.h"
-extern u32 lbl_8036CE28;
+extern u32 lbl_8036CE28[];
 extern int fn_801B7584();
 extern u32 fn_801CEB3C();
 extern u32 memcpy();

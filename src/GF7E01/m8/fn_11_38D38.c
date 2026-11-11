@@ -29,7 +29,7 @@ typedef struct {
     Tbl *tbl;
 } Obj;
 
-extern const f32 lbl_11_rodata_1520;
+extern const f32 lbl_11_rodata_1520[];
 extern s32 fn_11_3D8E0(void);
 extern Obj *fn_80126D5C(void);
 
@@ -44,14 +44,14 @@ Tbl *t;
         s32 key = fn_11_3D8E0();
         o = fn_80126D5C();
         if (o == 0) {
-            return lbl_11_rodata_1520;
+            return lbl_11_rodata_1520[0];
         }
         t = o->tbl;
         if (t == 0) {
-            return lbl_11_rodata_1520;
+            return lbl_11_rodata_1520[0];
         }
         if (idx >= 0x18) {
-            return lbl_11_rodata_1520;
+            return lbl_11_rodata_1520[0];
         }
         q = (EntryS *)((u8 *)t + t->off4);
         e = (Entry *)((u8 *)t + t->off8);
@@ -69,18 +69,18 @@ Tbl *t;
                 }
             }
         }
-        return lbl_11_rodata_1520;
+        return lbl_11_rodata_1520[0];
     } else {
         o = fn_80126D5C();
         if (o == 0) {
-            return lbl_11_rodata_1520;
+            return lbl_11_rodata_1520[0];
         }
         t = o->tbl;
         if (t == 0) {
-            return lbl_11_rodata_1520;
+            return lbl_11_rodata_1520[0];
         }
         if (idx >= 0x18) {
-            return lbl_11_rodata_1520;
+            return lbl_11_rodata_1520[0];
         }
         q = (EntryS *)((u8 *)t + t->off4);
         e = (Entry *)((u8 *)t + t->off8);
@@ -98,6 +98,6 @@ Tbl *t;
                 }
             }
         }
-        return lbl_11_rodata_1520;
+        return lbl_11_rodata_1520[0];
     }
 }

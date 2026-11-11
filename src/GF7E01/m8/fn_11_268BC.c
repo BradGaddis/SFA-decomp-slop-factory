@@ -1,7 +1,7 @@
 #include "types.h"
 
-extern f32 lbl_11_rodata_11B0;
-extern const f32 lbl_11_rodata_11B4;
+extern f32 lbl_11_rodata_11B0[];
+extern const f32 lbl_11_rodata_11B4[];
 
 extern void fn_11_3E04C(void *, s32, void *, s32, s32, void *);
 extern void fn_11_3E3D4(void);
@@ -32,7 +32,7 @@ void fn_11_268BC(u8 *arg0) {
     } else {
         phi_r31 = arg0 + 0x21C;
     }
-    if (lbl_11_rodata_11B4 != M2C_FIELD(arg0, f32 *, 0x1C8)) {
+    if (lbl_11_rodata_11B4[0] != M2C_FIELD(arg0, f32 *, 0x1C8)) {
         fn_11_3E3D4();
     }
     if (M2C_FIELD(arg0, u16 *, 0x12E) & 0x40) {
@@ -64,7 +64,7 @@ void fn_11_268BC(u8 *arg0) {
     fn_11_3E554(arg0);
     fn_8001FD28(arg0);
     fn_8015D214((void *) (arg0 + 0x40));
-    fn_8015D840(lbl_11_rodata_11B0, lbl_11_rodata_11B0, M2C_FIELD(arg0, f32 *, 0x1CC));
+    fn_8015D840(lbl_11_rodata_11B0[0], lbl_11_rodata_11B0[0], M2C_FIELD(arg0, f32 *, 0x1CC));
     fn_80162108(0x5AF);
     fn_8001FCF0(arg0);
     fn_11_3E51C(arg0);

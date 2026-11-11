@@ -1,6 +1,10 @@
 #define fn_800727F0__FPUc fn_800727F0
 #include "types.h"
 
+// A .cp body is compiled as C++; without C linkage this definition is mangled
+// (fn_800727F0__FPUc) and every caller expecting `fn_800727F0` fails to link.
+extern "C" {
+
 extern void *lbl_80385DD0;
 extern const f32 lbl_8038807C;
 extern const f32 lbl_80388080;
@@ -51,3 +55,5 @@ void fn_800727F0(u8 *arg0)
         }
     }
 }
+
+}  // extern "C"

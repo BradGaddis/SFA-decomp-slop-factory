@@ -32,11 +32,13 @@ typedef struct {
 } S;
 
 extern Tbl lbl_802A2B60;
-extern S lbl_802A2E54;
-extern const f32 lbl_4_rodata_134;
+/* unknown-size array: a plain extern of a 2-byte struct makes MWCC emit SDA21, and retail
+   uses HA/LO (dtk cannot even write the embedded SDA21 form into a REL) */
+extern S lbl_802A2E54[];
+extern const f32 lbl_4_rodata_134[];
 
 s32 fn_4_316C(u32 idx) {
-    S *s = &lbl_802A2E54;
+    S *s = &lbl_802A2E54[0];
     Rec *p;
     s32 i, sel, best;
     u8 f;
@@ -79,7 +81,7 @@ s32 fn_4_316C(u32 idx) {
             return 1;
         }
     } else if (f & 2) {
-        if (lbl_802A2B60.f164 >= lbl_4_rodata_134) {
+        if (lbl_802A2B60.f164 >= lbl_4_rodata_134[0]) {
             return 0;
         }
         best = 99999;

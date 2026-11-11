@@ -1,7 +1,7 @@
 #include "types.h"
 
-extern f32 lbl_11_rodata_98C;
-extern f32 lbl_11_rodata_990;
+extern f32 lbl_11_rodata_98C[];
+extern f32 lbl_11_rodata_990[];
 
 extern void fn_11_3C2E4(s16);
 extern s32 fn_8001CFEC(void);
@@ -34,13 +34,13 @@ s32 fn_11_BF4C(u8 * __restrict arg0, u8 * __restrict arg1, u8 * __restrict arg2)
     fn_800EB088((void *) (arg2 + 8), arg1[0x2A], 5, 0);
     t = fn_8001EEC0(arg1);
     *(u16 *) (self + 0xE2) = (u16) t;
-    *(f32 *) (self + 0xE8) = lbl_11_rodata_98C;
+    *(f32 *) (self + 0xE8) = lbl_11_rodata_98C[0];
     *(s16 *) (self + 0xDE) = (s16) (*(s16 *) (self + 0xDE) - *(u16 *) (self + 0xE2));
     if (*(s16 *) (self + 0xDE) <= 0) {
         *(s16 *) (self + 0xDE) = 0;
         fn_80020FD4(self, 6, arg1, (void *) arg2);
         return 1;
     }
-    fn_8009145C(0x36, (void *) (arg2 + 8), 0, 0, lbl_11_rodata_98C, lbl_11_rodata_990);
+    fn_8009145C(0x36, (void *) (arg2 + 8), 0, 0, lbl_11_rodata_98C[0], lbl_11_rodata_990[0]);
     return 0;
 }

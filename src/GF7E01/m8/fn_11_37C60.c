@@ -2,7 +2,9 @@
 
 __declspec(section ".data") extern f32 lbl_11_rodata_14B0;
 __declspec(section ".data") extern const f32 lbl_11_rodata_14C0;
-extern f32 lbl_80385B08;
+/* array form: retail addresses this with HA/LO; a plain extern emits SDA21,
+   which dtk cannot write into a REL */
+extern f32 lbl_80385B08[];
 
 void fn_11_37C60(void *arg0) {
     u8 *self = (u8 *) arg0;
@@ -26,7 +28,7 @@ void fn_11_37C60(void *arg0) {
     } else {
         M2C_FIELD(self, f32 *, 0x108) = lbl_11_rodata_14B0;
     }
-    c = &lbl_80385B08;
+    c = lbl_80385B08;  /* array decays to f32* */
     k = M2C_FIELD(self, f32 *, 0x11C);
     rec = (f32 *) self;
     dst = (f32 *) self;
@@ -52,7 +54,7 @@ void fn_11_37C60(void *arg0) {
         dst = (f32 *) ((u8 *) dst + 0x18);
         src += 6;
     }
-    M2C_FIELD(self, f32 *, 0x110) = M2C_FIELD(self, f32 *, 0x110) - lbl_80385B08;
+    M2C_FIELD(self, f32 *, 0x110) = M2C_FIELD(self, f32 *, 0x110) - lbl_80385B08[0];
     if (M2C_FIELD(self, f32 *, 0x110) <= lbl_11_rodata_14C0) {
         M2C_FIELD(self, s16 *, 0x100) = (s16) (M2C_FIELD(self, s16 *, 0x100) + 1);
     }
