@@ -29529,5 +29529,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8018CCF4": [
+  "-O4,p"
+ ],
+ "fn_8018CCF4": [
+  "-O4,p"
  ]
 }
