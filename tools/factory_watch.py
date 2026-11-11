@@ -3,8 +3,8 @@
 
 The watcher is READ-ONLY: it opens the project database with `mode=ro`, never
 claims a unit, never writes a row, and never starts a build or an install.  It
-shows the two factories side by side, each with its own selected unit, and can
-follow that unit's body as it changes.
+shows the two factories and their active work tables; `Enter` expands the
+selected row of the focused table into that unit's body and diff, in place.
 
     python3 tools/factory_watch.py
     python3 tools/factory_watch.py --interval 1
@@ -590,7 +590,8 @@ def _scale_widths(widths: list[int], available: int) -> list[int]:
 
 def _table(title: str, headers: list[str], rows: list[list[str]], widths: list[int],
            available: int, row_styles: list[str] | None = None,
-           empty: str = "(none)") -> list:
+           empty: str = "(none)", detail_after: int | None = None,
+           detail: list[tuple[str, str]] | None = None) -> list:
     widths = _scale_widths(widths, max(20, available))
     inner = sum(widths) + 3 * (len(widths) - 1) + 2
     style = "dim"
@@ -604,13 +605,18 @@ def _table(title: str, headers: list[str], rows: list[list[str]], widths: list[i
            ("│ " + " │ ".join(_fit(h, w) for h, w in zip(headers, widths)) + " │", "header"),
            ("├" + "─" * inner + "┤", style)]
     if not rows:
-        out.append(("│ " + _fit(empty, inner - 4) + " │", "dim"))
+        out.append(("│ " + _fit(empty, inner - 2) + " │", "dim"))
     for i, row in enumerate(rows):
         cells = [_fit(c, w) for c, w in zip(row, widths)]
         while len(cells) < len(widths):
             cells.append(" " * widths[len(cells)])
         row_style = (row_styles or [])[i] if row_styles and i < len(row_styles) else "normal"
         out.append(("│ " + " │ ".join(cells) + " │", row_style))
+        if detail and detail_after is not None and i == detail_after:
+            out.append(("├" + "─" * inner + "┤", "dim"))
+            for text, line_style in detail:
+                out.append(("│ " + _fit(text, inner - 2) + " │", line_style))
+            out.append(("├" + "─" * inner + "┤", "dim"))
     out.append(("└" + "─" * inner + "┘", style))
     return out
 
@@ -637,23 +643,16 @@ def _move_selection(active: list[dict], current: str | None, delta: int) -> str 
     return active[idx].get("unit")
 
 
-def _hstack(left: list, right: list, left_w: int) -> list:
-    height = max(len(left), len(right))
-    out = []
-    for i in range(height):
-        ltext, lstyle = left[i] if i < len(left) else ("", "normal")
-        rtext, rstyle = right[i] if i < len(right) else ("", "normal")
-        style = lstyle if lstyle == rstyle else "normal"
-        out.append((f"{ltext[:left_w]:<{left_w}}  {rtext}", style))
-    return out
+def _detail_rows(detail: dict | None, now: float, show_diff: bool) -> list[tuple[str, str]]:
+    """The rows an active-table selection expands into.
 
-
-def _selected(title: str, detail: dict | None, width: int, now: float,
-              show_diff: bool) -> list:
+    This is the old selected-pane content, unchanged: identity, stage/operator/age, tuple,
+    status, body path and sha, then the diff (or the body when the diff is off).
+    """
     if not detail:
-        return _panel(title, [("  (idle / no selected unit)", "dim")], width)
-    inner = []
-    inner.append(("▶ " + detail["unit"], "normal"))
+        return [("  (idle / no selected unit)", "dim")]
+    inner: list[tuple[str, str]] = []
+    inner.append(("▶ " + str(detail.get("unit") or "?"), "header"))
     inner.append((f"{detail.get('stage') or '-'}  "
                   f"{detail.get('operator') or detail.get('strategy') or ''}  "
                   f"age {detail.get('age_s') if detail.get('age_s') is not None else '?'}s",
@@ -665,18 +664,23 @@ def _selected(title: str, detail: dict | None, width: int, now: float,
     if detail.get("body_sha"):
         inner.append((f"sha {detail['body_sha'][:16]}", "dim"))
     if show_diff and detail.get("diff"):
-        for line in detail["diff"][:10]:
+        for line in detail["diff"][:20]:
             style = "add" if line.startswith("+") and not line.startswith("+++") else \
                     "del" if line.startswith("-") and not line.startswith("---") else "dim"
             inner.append((line, style))
     elif detail.get("body"):
-        for line in detail["body"].splitlines()[:12]:
+        for line in detail["body"].splitlines()[:20]:
             inner.append((line, "normal"))
         if detail.get("body_truncated"):
             inner.append(("... truncated ...", "dim"))
     else:
         inner.append(("(body not available yet)", "dim"))
-    return _panel(title, inner, width)
+    return inner
+
+
+def _toggle_expanded(expanded: str | None, focus: str) -> str | None:
+    """Enter opens the focused table's row, closes it when it is already open, or moves it."""
+    return None if expanded == focus else focus
 
 
 def _score_rows(score: dict) -> tuple[list[list[str]], list[str]]:
@@ -700,14 +704,12 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                focus: str = "factory", show_diff: bool = True,
            show_events: bool = True, show_accept: bool = True,
            show_score: bool = True, no_color: bool = True,
-           show: dict | None = None) -> list:
+           show: dict | None = None, expanded: str | None = None) -> list:
     show = show or {}
     show_events = bool(show.get("events", show_events))
     show_accept = bool(show.get("accept", show_accept))
     show_score = bool(show.get("score", show_score))
     show_active = bool(show.get("active", True))
-    show_factory = bool(show.get("factory", True))
-    show_monkey = bool(show.get("monkey", True))
     f, m = snap["factory"], snap["monkey"]
     acc = snap.get("acceptance") or {}
     score = snap.get("scoreboard") or {}
@@ -774,9 +776,17 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                 styles.append("sel" if unit == selunit else "normal")
             title = (f"{label}  {idx + 1}/{len(active)}"
                      f"{'  <FOCUS>' if focus == kind else ''}")
+            detail = None
+            detail_after = None
+            if expanded == kind and selunit:
+                selected_detail = (snap.get("selected") or {}).get(kind)
+                if selected_detail and selected_detail.get("unit") == selunit:
+                    detail = _detail_rows(selected_detail, now, show_diff)
+                    if start <= idx < start + len(rows):
+                        detail_after = idx - start
             return _table(title, ["", "UNIT", "STAGE", "AGE", "TUPLE"],
                           rows, [1, 32, 10, 7, 28], available, styles,
-                          "no active unit")
+                          "no active unit", detail_after=detail_after, detail=detail)
         # Keep the two tables stacked: a side-by-side row cannot carry two
         # different curses attributes, so a selected factory row highlighted the
         # monkey table too.  Stacked tables have truly independent selection bars.
@@ -787,22 +797,6 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                       [(f"{len((snap.get('active') or {}).get('factory') or [])} factory, "
                         f"{len((snap.get('active') or {}).get('monkey') or [])} monkey; "
                         f"press w to show", "dim")], inner_w)
-    if show_factory or show_monkey:
-        if show_factory and show_monkey and width >= 120:
-            pane_w = max(30, (inner_w - 2) // 2)
-            fblock = _selected("FACTORY SELECTED", (snap.get("selected") or {}).get("factory"),
-                               pane_w, now, show_diff)
-            mblock = _selected("MONKEY SELECTED", (snap.get("selected") or {}).get("monkey"),
-                               pane_w, now, show_diff)
-            out += _hstack(fblock, mblock, pane_w)
-        elif show_factory:
-            out += _selected("FACTORY SELECTED", (snap.get("selected") or {}).get("factory"),
-                             inner_w, now, show_diff)
-        elif show_monkey:
-            out += _selected("MONKEY SELECTED", (snap.get("selected") or {}).get("monkey"),
-                             inner_w, now, show_diff)
-    else:
-        out += _panel("SELECTED [collapsed]", [("press f or m to show", "dim")], inner_w)
     if not show_accept:
         out += _panel("ACCEPTANCE [collapsed]",
                       [(f"accepted {acc.get('accepted', 0)}  adopted {acc.get('adopted', 0)}  "
@@ -838,8 +832,9 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
             estyles.append("dim")
         out += _table("EVENT FEED", ["TIME", "K", "UNIT", "EVENT"],
                       erows, [9, 2, 38, 100], inner_w, estyles, "no recent event")
-    out.append(("q quit  p pause  Tab focus  ↑/↓ j/k select  PgUp/PgDn scroll  d diff  "
-                "s score  w work  a accept  e events  f factory  m monkey  r refresh  Esc unpin",
+    out.append(("q quit  p pause  Tab focus  ↑/↓ j/k select  Enter details  "
+                "PgUp/PgDn scroll  d diff  s score  w work  a accept  e events  "
+                "r refresh  Esc close/unpin",
                 "dim"))
     return out
 
@@ -848,9 +843,10 @@ def render(snap: dict, width: int = 180, height: int = 50,
            focus: str = "factory", show_diff: bool = True,
            show_events: bool = True, show_accept: bool = True,
            show_score: bool = True, no_color: bool = True,
-           show: dict | None = None, scroll: int = 0) -> list:
+           show: dict | None = None, scroll: int = 0,
+           expanded: str | None = None) -> list:
     all_lines = render_all(snap, width, height, focus, show_diff, show_events,
-                           show_accept, show_score, no_color, show)
+                           show_accept, show_score, no_color, show, expanded)
     total = len(all_lines)
     scroll = max(0, min(int(scroll or 0), max(0, total - max(1, height))))
     clipped = [(text[:max(1, width - 1)], style)
@@ -880,8 +876,8 @@ def _curses_main(stdscr, args) -> int:
     pins = {"factory": args.factory_unit, "monkey": args.monkey_unit}
     paused = False
     show_diff = True
-    shown = {"score": True, "active": True, "accept": True,
-             "events": True, "factory": True, "monkey": True}
+    expanded: str | None = None
+    shown = {"score": True, "active": True, "accept": True, "events": True}
     snap = None
     last = 0.0
     scroll = 0
@@ -908,7 +904,7 @@ def _curses_main(stdscr, args) -> int:
         all_lines = render_all(
             snap, max(40, width), max(12, height), focus, show_diff,
             shown["events"], shown["accept"], shown["score"], args.no_color,
-            show=shown)
+            show=shown, expanded=expanded)
         total = len(all_lines)
         scroll = max(0, min(scroll, max(0, total - height)))
         stdscr.erase()
@@ -971,12 +967,15 @@ def _curses_main(stdscr, args) -> int:
             shown["score"] = not shown["score"]
         elif key in (ord("w"), ord("W")):
             shown["active"] = not shown["active"]
-        elif key in (ord("f"), ord("F")):
-            shown["factory"] = not shown["factory"]
-        elif key in (ord("m"), ord("M")):
-            shown["monkey"] = not shown["monkey"]
-        elif key == 27:  # Esc
-            pins[focus] = None
+        elif key in (curses.KEY_ENTER, 10, 13):
+            shown["active"] = True
+            expanded = _toggle_expanded(expanded, focus)
+            last = 0.0
+        elif key == 27:  # Esc closes the expanded row first, then unpins
+            if expanded:
+                expanded = None
+            else:
+                pins[focus] = None
             last = 0.0
         elif key in (curses.KEY_PPAGE, curses.KEY_NPAGE):
             page = max(1, height - 3)

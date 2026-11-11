@@ -41,15 +41,35 @@ def render_shape() -> None:
         raise RuntimeError(f"render returned {len(lines)} lines, want 40")
     if not any("FACTORIES" in text for text, _ in lines):
         raise RuntimeError("no FACTORIES header")
-    if not any("FACTORY SELECTED" in text for text, _ in lines):
-        raise RuntimeError("no factory selected pane")
-    if not any("MONKEY SELECTED" in text for text, _ in lines):
-        raise RuntimeError("no monkey selected pane")
     joined = "\n".join(text for text, _ in lines)
+    if "FACTORY SELECTED" in joined or "MONKEY SELECTED" in joined:
+        raise RuntimeError("the retired selected tables are still rendered")
     if "FACTORY WORK" not in joined or "MONKEY WORK" not in joined:
         raise RuntimeError("the two active-work tables are missing")
     if any("FACTORY WORK" in text and "MONKEY WORK" in text for text, _ in lines):
         raise RuntimeError("the active-work tables are sharing one row")
+
+
+def enter_expands_the_selected_row() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    if W._toggle_expanded(None, "factory") != "factory":
+        raise RuntimeError("Enter did not open the focused table")
+    if W._toggle_expanded("factory", "factory") is not None:
+        raise RuntimeError("Enter did not close an open row")
+    if W._toggle_expanded("factory", "monkey") != "monkey":
+        raise RuntimeError("Enter on the other table did not move the expansion")
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    detail = (snap.get("selected") or {}).get("factory") or {}
+    body = detail.get("body_path")
+    if not body:
+        return
+    lines = W.render(snap, 170, 60, no_color=True, expanded="factory")
+    text = "\n".join(t for t, _ in lines)
+    if body not in text:
+        raise RuntimeError("the expanded row did not show the selected body")
+    folded = W.render(snap, 170, 60, no_color=True)
+    if body in "\n".join(t for t, _ in folded):
+        raise RuntimeError("the body leaked into the collapsed view")
 
 
 def two_selections_are_independent() -> None:
@@ -142,14 +162,14 @@ def tables_collapse() -> None:
     import factory_watch as W  # noqa: PLC0415
     snap = W.read_snapshot(event_limit=3, pending_limit=2)
     lines = W.render(snap, 160, 60, no_color=True, show={
-        "score": False, "active": False, "accept": False, "events": False,
-        "factory": False, "monkey": False})
+        "score": False, "active": False, "accept": False, "events": False})
     text = "\n".join(t for t, _ in lines)
     for marker in ("SCOREBOARD [collapsed]", "ACTIVE WORK [collapsed]",
-                   "SELECTED [collapsed]", "ACCEPTANCE [collapsed]",
-                   "EVENT FEED [collapsed]"):
+                   "ACCEPTANCE [collapsed]", "EVENT FEED [collapsed]"):
         if marker not in text:
             raise RuntimeError(f"collapsed marker missing: {marker}")
+    if "SELECTED" in text:
+        raise RuntimeError("the retired selected section is still rendered")
     if "│ WHO " not in text:
         raise RuntimeError("the factories table disappeared too")
 
@@ -157,7 +177,9 @@ def tables_collapse() -> None:
 def checks():
     return [
         ("watch: snapshot shape", snapshot_shape),
-        ("watch: render has two selected panes", render_shape),
+        ("watch: render has no selected tables", render_shape),
+        ("watch: no selected tables; Enter expands the row",
+         enter_expands_the_selected_row),
         ("watch: the two selections are independent", two_selections_are_independent),
         ("watch: tuple and delta formatting", tuple_formatting),
         ("watch: body pane skips the prelude", body_slice_skips_prelude),
