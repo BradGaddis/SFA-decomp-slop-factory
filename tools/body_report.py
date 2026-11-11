@@ -181,6 +181,15 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
             "post_steps": out.get("post_steps") or [],
             "post_ran": out.get("post") or [],
             "post_ok": out.get("post_ok", True),
+            # The build/registered chain's own outcome. A named `post:"all"` runs through the
+            # build chain, so `post_steps` could be empty and `post_log_tail` blank while a step
+            # had refused - a lane could not see which (lane219 #659).
+            **({"post_failures": out["post_failures"],
+                "post_failures_means": out.get("post_failures_means")}
+               if out.get("post_failures") else {}),
+            "post_log_tail": ((out.get("post_log") or "").strip()[-400:] or
+                              ("; ".join(out["post_failures"]) if out.get("post_failures")
+                               else "")),
             **m,
             "positional_pct": score.get("pct"),
             "reloc_equal": score.get("reloc_equal")}
