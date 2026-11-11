@@ -8,9 +8,9 @@
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
 #include "__gx.h"
+#include "gx_psq.h"
 
 #define GXSetProjection fn_8015BC60
-static void WriteProjPS(const register f32 proj[6], register volatile void* dest);
 static void __GXSetProjection(void);
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
@@ -33,19 +33,6 @@ static inline void __GXSetProjection(void) {
     GX_WRITE_U32(__GXData->projType);
 #endif
 }
-static inline void WriteProjPS(const register f32 proj[6], register volatile void* dest) {
-    register f32 p01, p23, p45;
-
-    asm {
-        psq_l  p01,  0(proj), 0, 0
-        psq_l  p23,  8(proj), 0, 0
-        psq_l  p45, 16(proj), 0, 0
-        psq_st p01,  0(dest), 0, 0
-        psq_st p23,  0(dest), 0, 0
-        psq_st p45,  0(dest), 0, 0
-    }
-}
-
 void GXSetProjection(const Mtx44 mtx, GXProjectionType type) {
     CHECK_GXBEGIN(295, "GXSetProjection");
 

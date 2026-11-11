@@ -3,6 +3,9 @@
  * tools/sdk_match.py proved this unit's retail .text is byte-identical to this
  * function compiled from src/sdk; the #define gives the definition the retail
  * symbol name without touching the body.
+ *
+ * The two paired-single copy helpers live in gx_psq.h (see the note there): the
+ * retail words are hand-written assembly, but the .c that installs must be C.
  */
 
 #define GXSetProjectionv fn_8015BD04
@@ -11,22 +14,8 @@
 #include <dolphin/mtx.h>
 #include <dolphin/os.h>
 #include "__gx.h"
-
-static void Copy6Floats(const register f32 src[6], register volatile f32* dest);
-void __GXSetProjection(void);
-static void WriteProjPS(const register f32 proj[6], register volatile void* dest);
-static void Copy6Floats(const register f32 src[6], register volatile f32* dest) {
-    register f32 ps01, ps23, ps45;
-
-    asm {
-        psq_l  ps01,  0(src), 0, 0
-        psq_l  ps23,  8(src), 0, 0
-        psq_l  ps45, 16(src), 0, 0
-        psq_st ps01,  0(dest), 0, 0
-        psq_st ps23,  8(dest), 0, 0
-        psq_st ps45, 16(dest), 0, 0
-    }
-}
+#define GX_PSQ_OUTOFLINE
+#include "gx_psq.h"
 
 void __GXSetProjection(void) {
     u32 reg = 0x00061020;
@@ -44,19 +33,6 @@ void __GXSetProjection(void) {
     WriteProjPS(__GXData->projMtx, (volatile void*)GXFIFO_ADDR);
     GX_WRITE_U32(__GXData->projType);
 #endif
-}
-
-static void WriteProjPS(const register f32 proj[6], register volatile void* dest) {
-    register f32 p01, p23, p45;
-
-    asm {
-        psq_l  p01,  0(proj), 0, 0
-        psq_l  p23,  8(proj), 0, 0
-        psq_l  p45, 16(proj), 0, 0
-        psq_st p01,  0(dest), 0, 0
-        psq_st p23,  0(dest), 0, 0
-        psq_st p45,  0(dest), 0, 0
-    }
 }
 
 
