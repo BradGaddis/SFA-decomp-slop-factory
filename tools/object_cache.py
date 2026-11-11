@@ -74,6 +74,14 @@ def fingerprint(post: str) -> str:
     scripts = sorted(set(re.findall(r"tools/([A-Za-z0-9_./-]+\.py)", post or "")))
     conf = ROOT / "config" / "GF7E01"
     parts = [_file_stamp(ROOT / "tools" / s) for s in scripts]
+    # The HEADERS decide the object too: after a header edit every cached object was stale and a
+    # measurement could be served from a compile the current header no longer produces (lane279
+    # #844). include/*.h and include/libc/*.h are small enough to stamp directly.
+    for pat in ("include/*.h", "include/libc/*.h", "src/sdk/**/*.h"):
+        try:
+            parts += [_file_stamp(p) for p in sorted(ROOT.glob(pat))]
+        except OSError:
+            continue
     parts += [_file_stamp(conf / name) for name in
               ("unit_mw.json", "unit_flags.json", "unit_post.json")]
     parts.append(_file_stamp(ROOT / "tools" / "match.py"))
