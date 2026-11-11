@@ -31389,5 +31389,27 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m8:fn_11_1A580": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_1A580": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
