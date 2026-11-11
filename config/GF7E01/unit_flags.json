@@ -29593,5 +29593,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m4:fn_8_3AFC0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8_3AFC0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
