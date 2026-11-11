@@ -45,6 +45,10 @@ _MODES = ("line", "block", "exact")
 _SCAN_CAP = 400_000
 _FIRST_CAP = 6_000
 _FIRST_UNITS = 400
+# Bump when the decoded instruction TEXT changes without the object bytes changing.
+# The index is keyed by object hash, so a decoder fix (e.g. `bl 0x14` -> `bl @reloc`)
+# otherwise stays invisible forever: the object hash matches and the stale text is kept.
+INSN_TEXT_VERSION = "2"
 
 
 # --------------------------------------------------------------------------- db
@@ -155,14 +159,25 @@ def _store_unit(con, scope: str, module: str, name: str, sha: str,
             "(scope, unit, module, name, sha1, off, mnemonic, operands, text, ts) "
             "VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
     con.execute(
-        "INSERT OR REPLACE INTO insn_index_state(scope, unit, sha1, instructions, ts) "
-        "VALUES (?,?,?,?,?)", (scope, unit, sha, len(rows), ts))
+        "INSERT OR REPLACE INTO insn_index_state(scope, unit, sha1, instructions, ts, "
+        "version) VALUES (?,?,?,?,?,?)",
+        (scope, unit, sha, len(rows), ts, INSN_TEXT_VERSION))
+
+
+def _indexed(con, scope: str, unit: str) -> tuple[str, str]:
+    row = con.execute("SELECT sha1, version FROM insn_index_state "
+                      "WHERE scope=? AND unit=?", (scope, unit)).fetchone()
+    return (row[0], row[1]) if row else ("", "")
 
 
 def _indexed_sha(con, scope: str, unit: str) -> str:
-    row = con.execute("SELECT sha1 FROM insn_index_state WHERE scope=? AND unit=?",
-                      (scope, unit)).fetchone()
-    return row[0] if row else ""
+    """Backwards-compatible accessor; callers that care about freshness use _indexed."""
+    return _indexed(con, scope, unit)[0]
+
+
+def _is_current(con, scope: str, unit: str, sha: str) -> bool:
+    old_sha, old_version = _indexed(con, scope, unit)
+    return old_sha == sha and old_version == INSN_TEXT_VERSION
 
 
 def _index_retail_unit(con, module: str, name: str, force: bool) -> dict:
@@ -171,7 +186,7 @@ def _index_retail_unit(con, module: str, name: str, force: bool) -> dict:
     if not obj.is_file():
         return {"unit": unit, "status": "missing-object"}
     sha = _sha(obj)
-    if not force and _indexed_sha(con, "retail", unit) == sha:
+    if not force and _is_current(con, "retail", unit, sha):
         return {"unit": unit, "status": "current"}
     insns = _instructions(obj)
     if not insns:
@@ -223,7 +238,7 @@ def _index_candidate_unit(con, row, force: bool) -> dict:
     except OSError:
         return {"unit": unit, "status": "missing-body"}
     sha = _sha_text(text)
-    if not force and _indexed_sha(con, "candidate", unit) == sha:
+    if not force and _is_current(con, "candidate", unit, sha):
         return {"unit": unit, "status": "current"}
     obj, error = _compile_body(row["module"], row["name"], text)
     if obj is None:

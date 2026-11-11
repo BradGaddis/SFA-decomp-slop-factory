@@ -694,6 +694,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         # compile) instead of leaving it to be inferred from a side effect.
         "mcp_tool": {"lane": "TEXT"},
         "insn_corpus": {"name": "TEXT NOT NULL DEFAULT ''"},
+        "insn_index_state": {"version": "TEXT NOT NULL DEFAULT ''"},
         "mcp_call": {"unit": "TEXT", "body_sha": "TEXT", "objective": "TEXT",
                      "verdict": "INTEGER"},
     }

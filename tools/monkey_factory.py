@@ -919,36 +919,83 @@ def _record_rejection(con, run_id: int, unit: str, parent: dict, result: dict | 
 
 # ------------------------------------------------------------------ reconcile
 
+def _factory_adoption(con, unit: str, child_sha: str, since: float):
+    """A non-monkey candidate row with the same body, written after the result."""
+    return con.execute(
+        "SELECT wave, ts FROM candidate WHERE unit=? AND sha1=? "
+        "AND wave NOT LIKE 'monkey%' AND ts>=? ORDER BY ts LIMIT 1",
+        (unit, child_sha, since)).fetchone()
+
+
+def _operator_adopted(con, operator: str, scope: str, delta: int) -> None:
+    if not operator or not delta:
+        return
+    if delta > 0:
+        con.execute(
+            "INSERT INTO monkey_operator_effect(operator, scope, tries, improved, exact, "
+            "adopted, mean_delta, total_delta, last_ts) VALUES (?,?,0,0,0,1,0,0,?) "
+            "ON CONFLICT(operator, scope) DO UPDATE SET "
+            "adopted=monkey_operator_effect.adopted+1, last_ts=excluded.last_ts",
+            (operator, scope, _now()))
+    else:
+        con.execute(
+            "UPDATE monkey_operator_effect SET adopted=MAX(0, adopted-1), last_ts=? "
+            "WHERE operator=? AND scope=?", (_now(), operator, scope))
+
+
+def _adopted_count(con) -> int:
+    """Authoritative adoption count: a non-monkey candidate row with the child body."""
+    return con.execute(
+        "SELECT COUNT(*) FROM monkey_result mr WHERE mr.accepted=1 AND EXISTS ("
+        "  SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha "
+        "  AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)").fetchone()[0]
+
+
 def reconcile(con, limit: int = 200) -> dict:
-    """Delayed reward: did the independent factory adopt the monkey's child?"""
+    """Delayed reward: did the INDEPENDENT factory persist the monkey's child?
+
+    A monkey row is not adoption.  The factory must have written its own candidate
+    row (`wave NOT LIKE 'monkey%'`) with the same body hash at or after the monkey
+    result.  This also repairs rows the old self-adopting rule already marked.
+    """
     rows = [dict(r) for r in con.execute(
-        "SELECT * FROM monkey_result WHERE accepted=1 AND adopted=0 "
-        "ORDER BY ts DESC LIMIT ?", (max(1, limit),))]
-    adopted = superseded = pending = 0
+        "SELECT * FROM monkey_result WHERE accepted=1 ORDER BY ts DESC LIMIT ?",
+        (max(1, limit),))]
+    adopted = corrected = superseded = pending = 0
     for row in rows:
-        best = con.execute("SELECT sha1, ts FROM best_candidate WHERE unit=?",
+        factory = _factory_adoption(con, row["unit"], row["child_sha"], _f(row["ts"]))
+        best = con.execute("SELECT sha1, ts, wave FROM best_candidate WHERE unit=?",
                            (row["unit"],)).fetchone()
-        if not best:
-            pending += 1
+        if factory:
+            if not row.get("adopted"):
+                con.execute("UPDATE monkey_result SET adopted=1, adopted_ts=?, "
+                            "superseded=0 WHERE id=?", (_f(factory["ts"]), row["id"]))
+                _operator_adopted(con, row.get("operator") or "",
+                                  row.get("scope") or "", +1)
+                adopted += 1
+            else:
+                con.execute("UPDATE monkey_result SET adopted_ts=COALESCE(adopted_ts,?), "
+                            "superseded=0 WHERE id=?", (_f(factory["ts"]), row["id"]))
             continue
-        if (best["sha1"] or "") == (row["child_sha"] or ""):
-            con.execute("UPDATE monkey_result SET adopted=1, adopted_ts=? WHERE id=?",
-                        (_now(), row["id"]))
-            con.execute(
-                "INSERT INTO monkey_operator_effect(operator, scope, tries, improved, exact, "
-                "adopted, mean_delta, total_delta, last_ts) VALUES (?,?,0,0,0,1,0,0,?) "
-                "ON CONFLICT(operator, scope) DO UPDATE SET "
-                "adopted=monkey_operator_effect.adopted+1, last_ts=excluded.last_ts",
-                (row["operator"], row["scope"], _now()))
-            adopted += 1
-        elif _f(best["ts"]) > _f(row["ts"]):
+        # No factory row: the monkey row alone never counts as acceptance.
+        if row.get("adopted"):
+            con.execute("UPDATE monkey_result SET adopted=0, adopted_ts=NULL WHERE id=?",
+                        (row["id"],))
+            _operator_adopted(con, row.get("operator") or "",
+                              row.get("scope") or "", -1)
+            corrected += 1
+        if (best and (best["sha1"] or "") != (row["child_sha"] or "")
+                and _f(best["ts"]) > _f(row["ts"])
+                and not str(best["wave"] or "").startswith("monkey")):
             con.execute("UPDATE monkey_result SET superseded=1 WHERE id=?", (row["id"],))
             superseded += 1
         else:
+            con.execute("UPDATE monkey_result SET superseded=0 WHERE id=?", (row["id"],))
             pending += 1
     con.commit()
-    return {"checked": len(rows), "adopted": adopted, "superseded": superseded,
-            "pending": pending}
+    total = _adopted_count(con)
+    return {"checked": len(rows), "adopted": adopted, "corrected": corrected,
+            "superseded": superseded, "pending": pending, "total_adopted": total}
 
 
 # ------------------------------------------------------------------ one run
@@ -1173,15 +1220,16 @@ def status() -> dict:
         run = con.execute("SELECT * FROM monkey_run ORDER BY ts DESC LIMIT 1").fetchone()
         open_q = con.execute("SELECT COUNT(*) FROM monkey_queue WHERE state='open'").fetchone()[0]
         q = con.execute("SELECT COUNT(*) FROM monkey_queue").fetchone()[0]
-        res = con.execute("SELECT COUNT(*), COALESCE(SUM(accepted),0), "
-                          "COALESCE(SUM(adopted),0) FROM monkey_result").fetchone()
+        res = con.execute("SELECT COUNT(*), COALESCE(SUM(accepted),0) "
+                          "FROM monkey_result").fetchone()
+        adopted = _adopted_count(con)
         lock = LOCK.is_file()
         return {"tool": "monkey_factory", "status": "ok", "lock": lock,
                 "heartbeat": dict(beat) if beat else None,
                 "last_run": dict(run) if run else None,
                 "queue_open": open_q, "queue_total": q,
                 "factory": factory_running(),
-                "results": {"rows": res[0], "accepted": res[1], "adopted": res[2]},
+                "results": {"rows": res[0], "accepted": res[1], "adopted": adopted},
                 "next": ("running" if lock else
                          "idle; start with --loop or --once" if not run else "stopped"),
                 }
@@ -1200,24 +1248,38 @@ def report(run_id: int | None = None, limit: int = 20) -> dict:
         results = [dict(r) for r in con.execute(
             "SELECT * FROM monkey_result WHERE run_id=? ORDER BY accepted DESC, ts DESC "
             "LIMIT ?", (run_id, max(1, limit * 5)))] if run_id else []
+        for item in results:
+            factory = _factory_adoption(con, item["unit"], item["child_sha"],
+                                        _f(item["ts"]))
+            item["factory_adopted"] = bool(factory)
+            item["adopted"] = 1 if factory else 0
+            if factory:
+                item["adopted_state"] = "factory-candidate"
+            elif item.get("superseded"):
+                item["adopted_state"] = "superseded"
+            elif item.get("accepted"):
+                item["adopted_state"] = "pending"
         ops = [dict(r) for r in con.execute(
             "SELECT * FROM monkey_operator_effect ORDER BY (improved+1.0)/(tries+2.0) DESC, "
             "tries DESC LIMIT ?", (max(1, limit),))]
-        adopted = con.execute("SELECT COUNT(*) FROM monkey_result WHERE adopted=1").fetchone()[0]
+        adopted = _adopted_count(con)
         accepted = con.execute("SELECT COUNT(*) FROM monkey_result WHERE accepted=1").fetchone()[0]
         return {"tool": "monkey_factory", "run_id": run_id, "runs": runs,
                 "results": results, "operators": ops,
                 "precision": {"accepted": accepted, "adopted": adopted,
                               "rate": round(adopted / accepted, 3) if accepted else None},
-                "next": ("an adopted result is one the independent factory's best body "
-                         "hash now matches; accepted-but-not-adopted is pending")}
+                "next": ("an adopted result is one the independent factory wrote as its "
+                         "own candidate row with the same body hash; accepted-but-not-"
+                         "adopted is pending")}
     finally:
         con.close()
 
 
 # ------------------------------------------------------------------ self test
 
-def _insert_synthetic_candidate(con, unit: str, path: str, sha: str, text_size: int) -> None:
+def _insert_synthetic_candidate(con, unit: str, path: str, sha: str, text_size: int = 64,
+                                wave: str = "__monkey_selftest__",
+                                tuple_value=(1, 0, 80.0, 75.0)) -> None:
     module, name = _split(unit)
     con.execute(
         "INSERT OR REPLACE INTO candidate(wave, unit, module, name, unit_status, path, sha1, "
@@ -1225,10 +1287,11 @@ def _insert_synthetic_candidate(con, unit: str, path: str, sha: str, text_size: 
         "folded_exact, positional_pct, residual_blocks, installable, not_installable, "
         "residual_json, residual_class, blocker, asm_block, tu_cluster, tu_members, tu_ready, "
         "next_lever, source_kind, trials, cost_s, stale, inputs_epoch, ts) "
-        "VALUES ('__monkey_selftest__',?,?,?,?,?,?,?,?,?,?,1,1,0,80.0,75.0,80.0,2,0,"
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,2,0,"
         "'[]','{}','register-home','text',0,NULL,0,0,'','stored',1,0.1,0,0,?)",
-        (unit, module, name, "asm", path, sha, ".c", "GC/2.6",
-         json.dumps(["-O4,p"]), "", _now()))
+        (wave, unit, module, name, "asm", path, sha, ".c", "GC/2.6",
+         json.dumps(["-O4,p"]), "", tuple_value[0], tuple_value[1], tuple_value[2],
+         tuple_value[3], tuple_value[2], _now()))
     con.commit()
 
 
@@ -1291,10 +1354,19 @@ def contract_test() -> list[str]:
         if not _better({"size_equal": 1, "multiset_equal": 0, "seq_exact": 82.0,
                         "folded_exact": 78.0, "ok": False, "asm_block": False}, parent):
             failures.append("a strict child compared as not better")
-        # 4. Reconcile sees the monkey row as the best body and adopts it.
+        # 4. A monkey row alone is NOT adoption; a non-monkey factory row is.
+        rec = reconcile(con, limit=10)
+        if rec.get("adopted"):
+            failures.append("the monkey row adopted itself")
+        if not rec.get("pending"):
+            failures.append("the monkey-only result was not pending")
+        _insert_synthetic_candidate(con, unit, pub.get("path") or _relative(parent_path),
+                                    pub.get("child_sha") or _sha(child_text),
+                                    wave="__factory_selftest__",
+                                    tuple_value=child_tuple)
         rec = reconcile(con, limit=10)
         if not rec.get("adopted"):
-            failures.append("reconcile did not adopt the monkey child")
+            failures.append("reconcile did not adopt after a factory row appeared")
         # 5. Guard: a build is refused, a single-body compile is not.
         try:
             check_command(["ninja", "-C", "build"])

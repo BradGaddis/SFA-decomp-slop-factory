@@ -644,14 +644,17 @@ def audit(verify_installable: int = 0) -> dict:
             now = time.time()
             last = con.execute("SELECT * FROM monkey_run ORDER BY ts DESC LIMIT 1").fetchone()
             pending = con.execute(
-                "SELECT COUNT(*) FROM monkey_result WHERE accepted=1 AND adopted=0 "
-                "AND ts < ?", (now - 3600,)).fetchone()[0]
+                "SELECT COUNT(*) FROM monkey_result mr WHERE mr.accepted=1 "
+                "AND mr.ts < ? AND COALESCE(mr.superseded,0)=0 AND NOT EXISTS ("
+                "  SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha "
+                "  AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)",
+                (now - 3600,)).fetchone()[0]
             heartbeat = con.execute("SELECT MAX(ts) FROM monkey_heartbeat").fetchone()[0]
             lock = (ROOT / "build" / "scratch" / "queue" / "monkey.lock").is_file()
             if pending:
                 add("monkey-feedback", "warn",
-                    f"{pending} accepted monkey result(s) older than 1 h are not adopted by "
-                    f"the factory's best body",
+                    f"{pending} accepted monkey result(s) older than 1 h have no factory "
+                    f"candidate row with the same body",
                     "run monkey_reconcile; if they are superseded the monkey should move on")
             elif last and last["status"] == "running" and \
                     now - (last["ts"] or now) > 3600:

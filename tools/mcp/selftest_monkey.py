@@ -38,10 +38,13 @@ def _temp_db():
     import db  # noqa: PLC0415
     import monkey_factory as MF  # noqa: PLC0415
     old = db.DB_PATH
+    old_lock = MF.LOCK
     tmp = ROOT / "scratch" / "monkey" / f"selftest_{time.time_ns()}.db"
+    tmp_lock = ROOT / "scratch" / "monkey" / f"selftest_{time.time_ns()}.lock"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.unlink(missing_ok=True)
     db.DB_PATH = tmp
+    MF.LOCK = tmp_lock
     db._SCHEMA_READY.discard(str(tmp))
     con = MF.connect()
     try:
@@ -49,6 +52,8 @@ def _temp_db():
     finally:
         con.close()
         db.DB_PATH = old
+        MF.LOCK = old_lock
+        tmp_lock.unlink(missing_ok=True)
         for suffix in ("", "-wal", "-shm"):
             Path(str(tmp) + suffix).unlink(missing_ok=True)
 
@@ -168,8 +173,21 @@ def a_better_child_is_published_and_adopted() -> None:
             if not result or not result["accepted"]:
                 raise RuntimeError("no accepted monkey_result")
             rec = MF.reconcile(con, limit=10)
+            if rec.get("adopted"):
+                raise RuntimeError("a monkey-only row adopted itself")
+            if not rec.get("pending"):
+                raise RuntimeError("a monkey-only row was not pending")
+            # The independent factory publishes its own row with the same body.
+            MF._insert_synthetic_candidate(con, unit, row["path"], result["child_sha"],
+                                            wave="__factory_accept__",
+                                            tuple_value=(1, 0, 90.0, 90.0))
+            rec = MF.reconcile(con, limit=10)
             if not rec.get("adopted"):
-                raise RuntimeError("the black-box factory view did not adopt the child")
+                raise RuntimeError("the independent factory row did not adopt the child")
+            result = con.execute("SELECT * FROM monkey_result WHERE unit=?",
+                                 (unit,)).fetchone()
+            if not result["adopted"]:
+                raise RuntimeError("monkey_result.adopted was not set")
     finally:
         MF.measure_parent = real
 
