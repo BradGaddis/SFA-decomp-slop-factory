@@ -248,8 +248,25 @@ def splice_insert_many(cand: Elf, ct, body: list[int], ats: list[int]) -> bytes:
     return bytes(raw)
 
 
+def _savegpr_first(cand) -> int | None:
+    """N from a `bl _savegpr_N` prologue (MWCC's callee-save helper), if present."""
+    try:
+        from w_del_word_fix import symtab  # noqa: PLC0415
+        names = symtab(cand)
+        import re as _re  # noqa: PLC0415
+        for r in cand.relocs():
+            nm = names[r["sym"]] if r["sym"] < len(names) else ""
+            m = _re.match(r"_savegpr_(\d+)$", nm or "")
+            if m:
+                return int(m.group(1))
+    except Exception:  # noqa: BLE001 - the symbol table is advisory here
+        return None
+    return None
+
+
 def insert_bases(cw: list[int], rw: list[int], clusters: list[dict],
-                 regs_override: list[int] | None = None):
+                 regs_override: list[int] | None = None,
+                 savegpr_first: int | None = None):
     """Insert ONE materialised base per cluster, rewriting every folded consumer.
 
     Returns (body, plan, ats, err). `ats` are the insertion points in ORIGINAL candidate
@@ -270,8 +287,15 @@ def insert_bases(cw: list[int], rw: list[int], clusters: list[dict],
             if (w >> 26) == 46:
                 save_first = (w >> 21) & 31
                 break
+        if save_first is None:
+            # MWCC's `_savegpr_N`/`_restgpr_N` prologue form saves the range with a single
+            # `bl _savegpr_N` plus an `addi r11,r1,K`; opcode 46 never appears, so the scratch
+            # search refused a body whose register set is fully known from the relocation
+            # (lane198 #601). The caller passes N when it can read the symbol.
+            save_first = savegpr_first
         if save_first is None or save_first <= 1:
-            return None, "", [], "no stmw to derive a scratch register from"
+            return None, "", [], ("no stmw and no _savegpr_N to derive a scratch register "
+                                  "from - pass --scratch rN")
     used = set()
     for w in cw:
         for val in mask(w)[1].values():
@@ -464,7 +488,8 @@ def main(argv: list[str]) -> int:
         return 0
     if len(clusters) > 1:
         body, plan, ats, err = insert_bases(cw, rw, clusters,
-                                            scratch if scratch else None)
+                                            scratch if scratch else None,
+                                            _savegpr_first(cand))
         if body is None:
             print(f"w_reg_subobj_fix: {len(clusters)} clusters: {err}", file=sys.stderr)
             return 1
@@ -524,16 +549,23 @@ def main(argv: list[str]) -> int:
     # base to retail's rd while the value that occupied the callee-saved slot
     # takes this register.  The inserted word only differs from retail's in a
     # register field, so the masked stream still pairs.
-    save_first = None
-    for w in cw:
-        if (w >> 26) == 46:
-            save_first = (w >> 21) & 31
-            break
-    if save_first is None or save_first <= 1:
-        print("w_reg_subobj_fix: no stmw to derive a scratch register from",
-              file=sys.stderr)
-        return 1
-    rb = save_first - 1
+    if scratch:
+        # --scratch was parsed but only insert_bases() honoured it: the single-cluster path
+        # re-derived a scratch from `stmw` and refused with "no stmw" on a body that names its
+        # registers explicitly (lane198 #599).
+        rb = scratch[0]
+    else:
+        save_first = None
+        for w in cw:
+            if (w >> 26) == 46:
+                save_first = (w >> 21) & 31
+                break
+        if save_first is None or save_first <= 1:
+            print("w_reg_subobj_fix: no stmw to derive a scratch register from - pass "
+                  "--scratch rN (or use a body whose prologue saves with stmw)",
+                  file=sys.stderr)
+            return 1
+        rb = save_first - 1
     used = set()
     for w in cw:
         for pos, val in mask(w)[1].items():

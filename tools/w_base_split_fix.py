@@ -287,20 +287,33 @@ def plan(cw: list[int], rw: list[int], sites: list[dict], rroot: int):
     cs = {r for r in cu if r >= 13}
     rs = {r for r in ru if r >= 13}
     if cs != rs:
-        raise SystemExit(f"w_base_split_fix: callee-saved set after the plan is "
-                         f"{sorted(cs)} but retail's is {sorted(rs)}; the new base needs a "
-                         f"register retail does not save")
+        # This is the set difference `reg_split` exists to resolve: the plan's new base wants a
+        # register retail saves and the candidate does not (or vice versa), and the colouring
+        # pass re-homes it. Refusing here made a complete plan unreachable (lane198 #600). The
+        # chain gate below still decides, so an unresolvable difference cannot install.
+        notes.append(f"callee-saved set differs ({sorted(cs)} vs retail {sorted(rs)}) - "
+                     f"leaving it to reg_split")
+        print(f"w_base_split_fix: callee-saved set after the plan is {sorted(cs)} vs retail "
+              f"{sorted(rs)}; continuing - reg_split re-homes the base", file=sys.stderr)
     # Adopt retail's frame words (r1/r0 only: stwu, mflr, stw r0, stmw / lmw,
     # lwz r0, mtlr, addi r1, blr). Positional opcode match keeps it honest.
     head = [(0, 37), (1, 31), (3, 36), (4, 47)]
     tail = [(-5, 46), (-4, 32), (-3, 31), (-2, 14), (-1, 19)]
+    adopted = 0
     for pos, opc in head + tail:
-        if op(body[pos]) != opc or op(rw[pos]) != opc:
-            raise SystemExit(f"w_base_split_fix: word {pos} is not the expected frame word "
-                             f"({describe(body[pos])} vs {describe(rw[pos])})")
+        # Adopt a frame word only when BOTH sides put the same kind of instruction there. A
+        # `_savegpr_N` prologue (`stwu; mflr; bl _savegpr_N; addi r11,r1,K`) has no `stmw`, so
+        # the stmw-shaped expectation at word 3 failed even though the two words were IDENTICAL
+        # (lane198 #600: "not the expected frame word (0x39610020 vs 0x39610020)").
+        if op(body[pos]) != op(rw[pos]):
+            notes.append(f"frame word {pos} differs in kind ({describe(body[pos])} vs "
+                         f"{describe(rw[pos])}) - left for the chain")
+            continue
+        if body[pos] != rw[pos]:
+            adopted += 1
         body[pos] = rw[pos]
     # `mflr` carries no immediate; `mtlr` likewise. `addi r1` is the frame size.
-    notes.append("adopted retail's callee-save range and frame words")
+    notes.append(f"adopted {adopted} frame word(s) and retail's callee-save range")
 
     # The chain replacement grows the section by one word at its own site, so it
     # counts for the .text symbol size even though no word is "inserted" there.

@@ -171,6 +171,14 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
         return None
     if not text.strip():
         return None
+    # A battle-selftest probe body must never become a unit's stored candidate: it appends a
+    # `_selftest_*_probe` function to make the body compile fresh, and once persisted it padded
+    # a real body by exactly the words that were missing, so `size_equal` read true for a body
+    # that cannot install (lane198 #598).
+    if "_selftest_fixture_probe" in text or "_selftest_session_probe" in text:
+        print(f"cand_store: {unit}: refused a body containing a selftest probe function",
+              file=sys.stderr)
+        return None
     text = ensure_ghidra_builtins(text)
     key = qualified(unit, module)
     stamp = time.time() if ts is None else float(ts)
