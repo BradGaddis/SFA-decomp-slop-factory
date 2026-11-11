@@ -770,6 +770,31 @@ def _wrap_chain(post: str, module: str, name: str) -> str:
     return " && ".join(wrapped)
 
 
+def _section_table(a: dict, b: dict) -> list[dict]:
+    """Per-section comparison of two `M.section_map` results, for an auditable verdict.
+
+    `section_map` values are `(index, size, payload)`.
+    """
+    out = []
+    for name in sorted(set(a) | set(b)):
+        av, bv = a.get(name), b.get(name)
+        csz = None if av is None else av[1]
+        rsz = None if bv is None else bv[1]
+        if av is None:
+            status = "retail-only"
+        elif bv is None:
+            status = "candidate-only" if csz else "absent-both"
+        elif csz != rsz:
+            status = "size-differs"
+        elif av[2] != bv[2]:
+            status = "contents-differ"
+        else:
+            status = "match"
+        out.append({"name": name, "candidate_bytes": csz, "retail_bytes": rsz,
+                    "status": status})
+    return out
+
+
 def unit_sections(unit: str, source: str | None = None, compiler: str | None = None,
                   flags: list[str] | None = None, post: str = "",
                   image: bool = False, src: str | None = None,
@@ -1105,6 +1130,10 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             "post_ok": post_ok,
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,
+            # A PASSING verification returned only `section_diff: []`, so the audit could not
+            # say WHICH sections were compared (lane211 #640). List every section both sides
+            # own with its sizes and status, pass or fail.
+            "sections": _section_table(a, b),
             "symtab_equal": symtab_equal,
             "symtab_advisory": sym_advisory,
             "symtab_diff": {k: sym.get(k) for k in ("extra", "missing", "changed")},
