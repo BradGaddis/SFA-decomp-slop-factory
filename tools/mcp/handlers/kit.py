@@ -488,8 +488,25 @@ def _manifest_info(lane: str) -> dict:
         except (OSError, ValueError):
             continue
         out[key] = str(p.relative_to(paths.ROOT))
-        out["rows" if key == "manifest" else "clean_rows"] = (
-            len(data) if isinstance(data, list) else len(data.get("units") or []) or 1)
+
+        def _count(d) -> int:
+            """Rows in a lane manifest: a list, or a dict with rows/units/closed.
+
+            The old expression only looked at `units`, so a manifest carrying `rows: [...5...]`
+            reported `rows: 1` next to `manifest_lint rows: 5` - which would have read as "only
+            one installable row" and silently dropped four (lane199 #605).
+            """
+            if isinstance(d, list):
+                return len(d)
+            for k in ("rows", "units", "closed"):
+                v = d.get(k)
+                if isinstance(v, list):
+                    return len(v)
+                if isinstance(v, dict):
+                    return len(v)
+            return 1
+
+        out["rows" if key == "manifest" else "clean_rows"] = _count(data)
     if out["clean"] is None and out["manifest"]:
         # Most lanes write only manifest.json (and several write an object with a `closed`
         # array). Reporting `clean: null, clean_rows: 0` after a successful finish read as

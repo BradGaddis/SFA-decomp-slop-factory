@@ -71,10 +71,16 @@ def main(argv: list[str]) -> int:
         # words that differ in register fields alone (same opcode/immediate).
         from w_jt5_reg_alias import mask  # noqa: PLC0415
         remaining = [i for i in remaining if mask(cw[i])[0] != mask(rw[i])[0]]
-    if remaining:
+    if remaining and "--partial" not in argv:
         print(f"w_cmp_zero_fix: refused, {len(remaining)} word(s) still differ "
-              f"(first at 0x{remaining[0] * 4:X})", file=sys.stderr)
+              f"(first at 0x{remaining[0] * 4:X}). The cmpwi/cmplwi encoding of an EQ/NE "
+              f"compare against 0 is independent of every other difference, so pass --partial "
+              f"to write this rewrite now and leave the rest to the chain", file=sys.stderr)
         return 1
+    if remaining:
+        print(f"w_cmp_zero_fix: --partial: writing the {len(fixed)} cmp rewrite(s) and leaving "
+              f"{len(remaining)} other word(s) (first at 0x{remaining[0] * 4:X}) to the chain",
+              file=sys.stderr)
     if dry:
         print(f"w_cmp_zero_fix: would rewrite {len(fixed)} word(s): "
               + ", ".join(f"0x{i * 4:X}" for i in fixed))
