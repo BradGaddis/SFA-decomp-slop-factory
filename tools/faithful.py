@@ -29,6 +29,13 @@ ASM_DEF = re.compile(r"^\s*(?:static\s+|extern\s+)?asm\s+(?:static\s+|extern\s+)
 # spelling. It is NOT anchored at `^`: MWCC accepts `void f(void) { __asm { nop } }` with the
 # block mid-line, and the anchor made that spelling invisible to every scanner.
 ASM_BLOCK = re.compile(r"(?<![A-Za-z0-9_])(?:__asm|asm)\s*\{")
+# An anonymous `asm { }` block belongs to the function that encloses it. Reporting it as
+# `<asm{} block>` made it unaddressable by the allow-list, whose entries are function names:
+# a unit whose shipped source really was assembled (GX's psq_l/psq_st copies, the DSP
+# kernels) could never be allow-listed, so the block stayed "not allow-listed" forever and
+# the unit could not install however exact its object was (lane270: main:fn_8015BD04).
+FUNC_DEF = re.compile(
+    r"^[ \t]*(?:[A-Za-z_][\w \t\*]*?[\s\*])([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{", re.M)
 
 
 def _in_comment(text: str, pos: int) -> bool:
@@ -36,19 +43,37 @@ def _in_comment(text: str, pos: int) -> bool:
     return re.match(r"\s*(?://|/\*|\*)", text[line_start:pos]) is not None
 
 
+def _enclosing_function(text: str, pos: int) -> str:
+    """Name of the function whose body contains `pos`, else `<asm{} block>`.
+
+    The allow-list is keyed by function name, so an anonymous block must carry the name of
+    the function it sits in; otherwise no allow-list entry can ever name it.
+    """
+    name = ""
+    for m in FUNC_DEF.finditer(text):
+        if m.start() >= pos:
+            break
+        name = m.group(1)
+    return name or "<asm{} block>"
+
+
 def find_asm_positions(text: str) -> list[tuple[str, int]]:
     """(name, offset) for every asm block, so a report can name the line."""
     found = [(m.group(1), m.start()) for m in ASM_DEF.finditer(text)
              if not _in_comment(text, m.start())]
-    found += [("<asm{} block>", m.start()) for m in ASM_BLOCK.finditer(text)
-              if not _in_comment(text, m.start())]
+    for m in ASM_BLOCK.finditer(text):
+        if _in_comment(text, m.start()):
+            continue
+        found.append((_enclosing_function(text, m.start()), m.start()))
     return sorted(found, key=lambda x: x[1])
 
 
 def find_asm(text: str) -> list[str]:
     """Every asm block in a source, one spelling for every reader.
 
-    Named definitions are reported by name; a brace block by `<asm{} block>`. The installer
+    Named definitions are reported by name; a brace block by the name of the function that
+    encloses it (so the allow-list can name it), or `<asm{} block>` when no enclosing
+    definition can be found. The installer
     (`reject_asm`), the measurement (`unit_sections.asm_blocks`) and this gate all call this,
     so a block cannot be visible to one and invisible to another.
     """
