@@ -147,7 +147,7 @@ def main(argv: list[str]) -> int:
         # to do.
         print("w_reg_split_alias: candidate .text already equals retail - nothing to do",
               file=sys.stderr)
-        return 1
+        return 0
     if cmp_zero_any:
         for k in range(n):
             if (cw[k] >> 26) == 11 and (rw[k] >> 26) == 10 \
@@ -465,8 +465,6 @@ def main(argv: list[str]) -> int:
           f"{len(folded)} displacement(s), retargeted {retargeted} symbol(s), recoloured "
           f"{_words} word(s)"
           + ("" if _did else " - the stream already matched, nothing changed"))
-    if not _did and not dry:
-        return 1
     if not dry:
         off = ct["offset"]
         cand.raw[off:off + ct["size"]] = struct.pack(f">{n}I", *cw)

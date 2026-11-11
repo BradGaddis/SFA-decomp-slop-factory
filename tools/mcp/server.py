@@ -139,9 +139,16 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
     if tool.get("job"):
         meta = jobs.start(name, validated)
         if not wait:
+            # The stub used to carry NO `ok`/`built`/`pct` field, so a caller that did not
+            # pass wait=true read `r.ok === undefined` - which looks like success to a truthiness
+            # test and like a failed build to a `!== true` test (lane209 #632). Say plainly that
+            # nothing has been answered yet.
             return _content(
                 {"job": meta.get("id"), "state": meta.get("state"), "tool": name,
-                 "note": "poll with job_status, read with job_log, stop with job_cancel"},
+                 "deferred": True, "ok": None, "verdict": "deferred",
+                 "note": ("this is a JOB HANDLE, not a result: nothing has been measured yet. "
+                          "Poll with job_status(job=<id>, wait=true), or call this tool again "
+                          "with wait=true to block for the answer")},
                 "",
             )
         # `wait: true` means "give me the answer", not "run it in this thread": the work

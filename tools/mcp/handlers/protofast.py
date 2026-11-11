@@ -2388,7 +2388,10 @@ def _post_steps(module: str, name: str, src: str, compiler: str | None,
         # 32-point improvement (small3 saw before 68 -> after 100 with changed_fixers []).
         # The object facts decide `changed_object`; the text only explains a no-op.
         said_no_op = ("no address rewrite was needed" in text
-                      or "already reproduces retail" in text)
+                      or "already reproduces retail" in text
+                      or "nothing to do" in text
+                      or "nothing changed" in text
+                      or "already equals retail" in text)
         name_match = re.search(r"--name (\w+)", part)
         fixer = name_match.group(1) if name_match else ""
         # post_step reports a no-op refusal as "skipped"; it exits 0 so the chain continues.
