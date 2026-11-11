@@ -179,9 +179,17 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
                 if k["src"] == row[1]:
                     frontier = None      # already the first stored body
                     break
+            if frontier is not None and not frontier["file_present"]:
+                # A factory frontier row records a past measurement; its file can be gone
+                # (scratch/cand waves are pruned). Advertising that path made body_report /
+                # post_chain fail with "source does not exist" on the FIRST call a lane makes
+                # (lane225 #679). Keep the row for its numbers, but say which path to use.
+                frontier["usable_src"] = kits[0]["src"] if kits else None
+                frontier["note"] = ("this row records a past measurement and its file is GONE; "
+                                    "start from `usable_src` (the best stored body)")
     except Exception:  # noqa: BLE001 - the frontier is advisory
         frontier = None
-    if frontier:
+    if frontier and frontier.get("file_present", True):
         kits.insert(0, {"src": frontier["src"], "sha1": "",
                         "pct": None, "positional_pct": None,
                         "pct_kind": "factory frontier row (see seq_exact)",
