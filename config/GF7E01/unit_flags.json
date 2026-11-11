@@ -30482,5 +30482,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801FF45C": [
+  "-O4,p"
+ ],
+ "fn_801FF45C": [
+  "-O4,p"
  ]
 }
