@@ -30173,5 +30173,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8019DE54": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8019DE54": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
