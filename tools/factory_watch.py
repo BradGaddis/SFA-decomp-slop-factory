@@ -293,6 +293,21 @@ def _correctness(con, units: list[str]) -> dict[str, float | None]:
     return {r["unit"]: r.get("folded_exact") for r in rows}
 
 
+def _unit_sizes(con, units: list[str]) -> dict[str, int | None]:
+    """Retail text size in bytes for the active units, keyed by module:name."""
+    wanted = sorted({u for u in units if u})
+    if not wanted:
+        return {}
+    pairs = [u.partition(":") for u in wanted]
+    clause = " OR ".join("(module=? AND name=?)" for _ in pairs)
+    params: list = []
+    for module, _, name in pairs:
+        params.extend([module, name])
+    rows = _rows(con, f"SELECT module||':'||name unit, text_size FROM unit "
+                      f"WHERE {clause}", params)
+    return {r["unit"]: r.get("text_size") for r in rows}
+
+
 def _active(con, table: str, now: float, limit: int = 20) -> list[dict]:
     rows = _rows(con,
                  f"SELECT * FROM {table} WHERE ts>=? ORDER BY ts DESC LIMIT 200",
@@ -561,10 +576,12 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
         # unit's best stored body.  The tuple column shows what this stage just measured; this
         # column answers "how correct is the unit".
         best = _correctness(con, [r.get("unit") for r in factory_active + monkey_active])
+        sizes = _unit_sizes(con, [r.get("unit") for r in factory_active + monkey_active])
         for row in factory_active + monkey_active:
             values = [v for v in (row.get("folded_exact"), best.get(row.get("unit")))
                       if v is not None]
             row["correctness"] = max(values) if values else None
+            row["unit_bytes"] = sizes.get(row.get("unit"))
         factory_sel = _pick(con, factory_active, factory_unit, "factory", now)
         monkey_sel = _pick(con, monkey_active, monkey_unit, "monkey", now)
         queue = {r["state"]: r["n"] for r in _rows(
@@ -836,9 +853,11 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                 unit = row.get("unit") or "?"
                 age = _ago(row.get("ts"), now)
                 fold = row.get("correctness")
+                size = row.get("unit_bytes")
                 rows.append([
                     "▶" if unit == selunit else " ",
                     unit,
+                    f"{size:,}" if size is not None else "?",
                     f"{fold:5.1f}%" if fold is not None else "    ?",
                     row.get("stage") or "-",
                     f"{age if age is not None else '?'}s",
@@ -856,8 +875,9 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                     detail = _detail_rows(selected_detail, now, show_diff)
                     if start <= idx < start + len(rows):
                         detail_after = idx - start
-            return _table(title, ["", "UNIT", "CORRECT", "STAGE", "AGE", "TUPLE"],
-                          rows, [1, 30, 8, 10, 7, 26], available, styles,
+            return _table(title, ["", "UNIT", "BYTES", "CORRECT", "STAGE", "AGE",
+                                  "TUPLE"],
+                          rows, [1, 28, 8, 8, 10, 7, 24], available, styles,
                           "no active unit", detail_after=detail_after, detail=detail)
         # Keep the two tables stacked: a side-by-side row cannot carry two
         # different curses attributes, so a selected factory row highlighted the

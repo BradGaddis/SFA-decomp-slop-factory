@@ -57,6 +57,8 @@ def render_shape() -> None:
         raise RuntimeError("the hypothetical completion row is missing")
     if "CORRECT" not in joined:
         raise RuntimeError("the work tables have no correctness column")
+    if "BYTES" not in joined:
+        raise RuntimeError("the work tables have no byte-size column")
     if "FACTORY WORK" not in joined or "MONKEY WORK" not in joined:
         raise RuntimeError("the two active-work tables are missing")
     if any("FACTORY WORK" in text and "MONKEY WORK" in text for text, _ in lines):
