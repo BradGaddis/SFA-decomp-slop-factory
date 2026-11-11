@@ -47,13 +47,26 @@ def _named_chain_command(spec: str, module: str, name: str) -> str | None:
     try:
         sys.path.insert(0, str(ROOT / "tools" / "mcp"))
         from handlers.protofast import (  # noqa: PLC0415
-            CANONICAL_ORDER, _post_command, canonical_fixer_names)
+            CANONICAL_ORDER, FIXERS, _post_command, canonical_fixer_names)
     except Exception:  # noqa: BLE001 - the registry is optional for a standalone run
         return None
     names = [x.strip() for x in text.replace("&&", ",").split(",") if x.strip()]
     if names == ["all"] or not names:
         names = list(CANONICAL_ORDER)
     names = canonical_fixer_names(names)
+    # Names a lane brief recommends but the registry does not hold: `retarget_sym` IS
+    # `pool_sym` in registry spelling. Left untranslated, the chain fell through to /bin/sh and
+    # reported "command not found" on the wrong fixer (lane244 #737).
+    _ALIAS = {"retarget_sym": "pool_sym", "rename_sym": "pool_sym",
+              "reg_split_alias": "reg_split", "reg_copy_alias": "reg_copy",
+              "addr_form": "addr_form_pre", "addr_fold": "addr_fold_pre"}
+    names = [" ".join([_ALIAS.get(x.split()[0], x.split()[0]), *x.split()[1:]])
+             for x in names]
+    unknown = [x.split()[0] for x in names if x.split()[0] not in FIXERS]
+    if unknown:
+        raise ValueError("post names fixer(s) the registry does not hold: "
+                         + ", ".join(unknown) + " - accepted: "
+                         + ", ".join(sorted(FIXERS)))
     return _post_command(module, name, names)
 
 
@@ -91,7 +104,15 @@ def main(argv: list[str]) -> int:
         obj = ROOT / "build" / "scratch" / "gate" / f"{module}__{name}.o"
         obj.parent.mkdir(parents=True, exist_ok=True)
         compiler = r.get("compiler") or "GC/1.3"
-        flags = M.with_module_flags(module, list(r.get("flags") or ["-O4,p"]))
+        # A row's `flags` is a LIST by contract, but the natural shell spelling
+        # ("-O4,p -Cpp_exceptions on") reached here as a string and `list()` made a list of
+        # CHARACTERS, so mwcc aborted and the row was dropped as "compile: Errors caused tool
+        # to abort" (lane244 #736). Split a string instead, and say so.
+        _fl = r.get("flags") or ["-O4,p"]
+        if isinstance(_fl, str):
+            import shlex as _shlex  # noqa: PLC0415
+            _fl = _shlex.split(_fl)
+        flags = M.with_module_flags(module, list(_fl))
         ok, log, used = M.build_like_install(src, obj, compiler, flags, retail)
         if not ok:
             dropped.append((unit, "compile: " + (log.strip().splitlines() or ["?"])[-1][:80]))
@@ -106,6 +127,9 @@ def main(argv: list[str]) -> int:
                 from handlers.lanes import _retarget_post  # noqa: PLC0415
                 cmd = _named_chain_command(r["post"], module, name) or r["post"]
                 cmd = _retarget_post(cmd, module, name, obj, retail)
+            except ValueError as exc:      # an unregistered fixer is a ROW problem, not a build
+                dropped.append((unit, f"post not resolvable: {exc}"))
+                continue
             except Exception:  # noqa: BLE001 - a CLI without the MCP path still gets the rule
                 cmd = r["post"]
             import subprocess as _sp
