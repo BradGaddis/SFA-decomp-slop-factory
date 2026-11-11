@@ -2213,11 +2213,27 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         ra = [int.from_bytes(rw[k:k + 4], "big") for k in range(0, len(rw) - 3, 4)]
         ck = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ca))
         rk = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ra))
+        # The key is the MASKED word, and for primary opcode 63 masking the register fields
+        # also clears XO bits that name the operation, so retail's `fmr` renders as
+        # `fcpsgn f0,f0,f0` - a mnemonic that is not in the object at all (lane176 #524).
+        # Keep the canonical key and say what each key really is, from the UNMASKED word.
+        _labels: dict[str, str] = {}
+        for i, w in enumerate(ra):
+            _key = _INS.describe(_wm(w, i))
+            if _key not in _labels:
+                _labels[_key] = _INS.describe(w)
+        _lbls = {k: v for k, v in _labels.items()
+                 if (rk - ck).get(k) or (ck - rk).get(k)}
+        multiset_labels = dict(list(_lbls.items())[:40])
         multiset = {
             "equal": ck == rk,
             "candidate_only": {k: v for k, v in (ck - rk).most_common(40)},
             "retail_only": {k: v for k, v in (rk - ck).most_common(40)},
             "candidate_words": len(ca), "retail_words": len(ra),
+            "labels": multiset_labels,
+            "labels_means": ("for each KEY, the mnemonic of the retail word it came from: the "
+                             "key itself is a canonical form whose mnemonic can differ (a "
+                             "masked `fmr` reads as `fcpsgn`), so read the label"),
             "means": ("registers masked (and `mr`/`addi 0` canonicalised, branch "
                       "displacements dropped): the instruction multiset delta is the "
                       "edit list when the positional residue is a cascade. EACH KEY IS A "
