@@ -4304,6 +4304,7 @@
   "on"
  ],
  "auto_fn_8006F280_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -30050,6 +30051,11 @@
   "src/sdk/os"
  ],
  "main:auto_fn_8006EE74_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8006F280_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
