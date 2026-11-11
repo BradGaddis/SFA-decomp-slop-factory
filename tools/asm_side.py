@@ -187,6 +187,11 @@ def main(argv: list[str]) -> int:
     print(f"{unit}  retail {len(want)} insns / candidate {len(got)} insns / "
           f"{diffs} differing slots  ({compiler} {' '.join(flags)})")
     emitted = 0
+    # `--max 0` means "header only" (the count line above is the answer). Without this guard a
+    # caller had to remember `--max 1` (lane251 #757).
+    if args.max <= 0 and not args.context:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return 0
     for i in range(rows):
         if shown and i not in shown:
             continue
