@@ -23737,6 +23737,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80077D3C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80078F8C_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -31126,10 +31131,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_80077D3C_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
