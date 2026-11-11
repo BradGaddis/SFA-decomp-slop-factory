@@ -55,10 +55,27 @@ def _registered(module: str, name: str) -> dict:
 
 
 def unit_compiler(unit: str):
-    """(compiler, flags) the scorers would use for this unit."""
+    """(compiler, flags) the scorers would use for this unit.
+
+    This used to read config/GF7E01/unit_mw.json + unit_flags.json directly, which only carries
+    entries for module `main`. A REL unit (m4:.., m0:..) therefore fell back to GC/2.6 -O4,p
+    while every scorer uses the module's registered GC/1.3 with its memory model, so a lane's
+    whole analysis ran on the wrong toolchain (lane179 #541). Delegate to the same resolver the
+    scorers and `prepare_candidate` use.
+    """
     module, _, name = unit.partition(":")
     if not name:
         module, name = "main", unit
+    try:
+        _p = ROOT / "tools" / "mcp"
+        if str(_p) not in sys.path:
+            sys.path.insert(0, str(_p))
+        from handlers.lanes import resolve_recipe  # noqa: PLC0415
+        comp, flags = resolve_recipe(module, name, None, None)
+        if comp:
+            return comp, list(flags or [])
+    except Exception:  # noqa: BLE001 - the local fallback below is still better than failing
+        pass
     reg = _registered(module, name)
     compiler = reg.get("compiler") or "GC/2.6"
     if not isinstance(compiler, str):

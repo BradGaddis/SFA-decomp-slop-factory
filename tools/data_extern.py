@@ -246,9 +246,21 @@ def main(argv: list[str]) -> int:
         if globals_here:
             continue
         if len(here) != 1:
+            # A section can legitimately hold SEVERAL local pool entries (a compiler-split
+            # switch table: 52 B + 268 B in one .data). When the caller named every one of
+            # them with --sym there is nothing to infer, so the section needs no base at all -
+            # the old check ran before --sym was honoured and refused the retarget entirely
+            # (lane186 #566).
+            _named = [s for s in here if s["name"] in symmap]
+            if len(_named) == len(here):
+                print(f"{path.name}: {sec_name} holds {len(here)} local symbols, all named "
+                      f"with --sym ({', '.join(s['name'] for s in here)}); retargeting each")
+                continue
             print(f"{path.name}: --section {sec_name} holds {len(here)} local symbols and no "
                   f"section base ({', '.join(s['name'] for s in here[:4])}); name the one to "
-                  f"retarget with --sym SYMBOL=RETAIL", file=sys.stderr)
+                  f"retarget with --sym SYMBOL=RETAIL"
+                  + (f" (named so far: {', '.join(s['name'] for s in _named)})" if _named else ""),
+                  file=sys.stderr)
             return 2
         pool = here[0]["name"]
         symmap.setdefault(pool, sections[sec_name])
