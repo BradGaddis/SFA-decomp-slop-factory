@@ -7852,6 +7852,9 @@
   "nocse"
  ],
  "auto_fn_80109524_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -31224,5 +31227,12 @@
  ],
  "main:SIInterruptHandler": [
   "-O4,p"
+ ],
+ "main:auto_fn_80109524_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
