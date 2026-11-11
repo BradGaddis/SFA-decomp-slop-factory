@@ -894,6 +894,38 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
 
     last_note = [started]
 
+    def _activity(stage: str, strategy: str, row: dict, improved: bool) -> None:
+        """One upsert per stage for factory_watch; never allowed to break a search."""
+        try:
+            import db  # noqa: PLC0415
+            con = db.connect()
+            try:
+                path = str(row.get("src") or row.get("path") or "")
+                sha = str(row.get("src_sha1") or row.get("sha1") or "")
+                err = (row.get("error") or "").strip()
+                detail = (err[-300:] if err else
+                          "; ".join((row.get("not_installable") or [])[:2]) or
+                          ("installable" if _is_exact(row) else ""))
+                con.execute(
+                    "INSERT INTO factory_activity(ts, pid, wave, module, unit, stage, "
+                    "strategy, body_path, body_sha, size_equal, multiset_equal, seq_exact, "
+                    "folded_exact, detail) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                    "ON CONFLICT(wave, unit) DO UPDATE SET ts=excluded.ts, "
+                    "pid=excluded.pid, stage=excluded.stage, strategy=excluded.strategy, "
+                    "body_path=excluded.body_path, body_sha=excluded.body_sha, "
+                    "size_equal=excluded.size_equal, multiset_equal=excluded.multiset_equal, "
+                    "seq_exact=excluded.seq_exact, folded_exact=excluded.folded_exact, "
+                    "detail=excluded.detail",
+                    (time.time(), os.getpid(), wave, module, unit, stage, strategy,
+                     path, sha, 1 if row.get("size_equal") else 0,
+                     1 if row.get("multiset_equal") else 0,
+                     row.get("seq_exact"), row.get("folded_exact"), detail[:500]))
+                con.commit()
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - monitoring must never break the search
+            pass
+
     def _note(stage: str, strategy: str, row: dict, improved: bool, digest: str,
               cost: float | None = None) -> None:
         # The report's stage yield had no cost at all (82,941 rows at 0.0), so a budget
@@ -903,6 +935,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         now = time.time()
         elapsed = round(now - last_note[0], 2)
         last_note[0] = now
+        _activity(stage, strategy, row, improved)
         # A stage that measured its own cells (the lift matrix does) reports the real
         # per-cell cost; otherwise the gap since the previous note is this stage's time.
         cost = elapsed if cost is None else round(float(cost), 2)
@@ -918,9 +951,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                        "cost_s": cost, "src_sha1": digest})
 
     # Only a needs-tu member closes through a join; a standalone unit's TU row is noise.
+    _activity("select", "", {}, False)
     cluster = _tu_cluster(unit) if unit_status == "needs-tu" else None
     acquired = acquire(unit, wave)
     if not acquired:
+        _activity("no-body", "acquire", {}, False)
         return {"unit": unit, "module": module, "name": name, "unit_status": unit_status,
                 "built": False, "best": None, "ledger": ledger,
                 "cost_s": round(time.time() - started, 2), "compiles": 0,

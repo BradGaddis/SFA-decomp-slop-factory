@@ -557,6 +557,43 @@ CREATE TABLE IF NOT EXISTS monkey_case (
     detail  TEXT
 );
 CREATE INDEX IF NOT EXISTS monkey_case_run ON monkey_case(run_id, ok);
+-- Live instrumentation for factory_watch: one upsert row per unit that a factory
+-- worker is currently on.  READ-ONLY from the watcher; written at stage boundaries.
+CREATE TABLE IF NOT EXISTS factory_activity (
+    ts             REAL NOT NULL,
+    pid            INTEGER,
+    wave           TEXT NOT NULL DEFAULT '',
+    module         TEXT NOT NULL DEFAULT '',
+    unit           TEXT NOT NULL,
+    stage          TEXT NOT NULL DEFAULT '',
+    strategy       TEXT NOT NULL DEFAULT '',
+    body_path      TEXT,
+    body_sha       TEXT,
+    size_equal     INTEGER NOT NULL DEFAULT 0,
+    multiset_equal INTEGER NOT NULL DEFAULT 0,
+    seq_exact      REAL,
+    folded_exact   REAL,
+    detail         TEXT,
+    PRIMARY KEY (wave, unit)
+);
+CREATE INDEX IF NOT EXISTS factory_activity_ts ON factory_activity(ts DESC);
+CREATE TABLE IF NOT EXISTS monkey_progress (
+    ts        REAL NOT NULL,
+    run_id    INTEGER,
+    pid       INTEGER,
+    unit      TEXT NOT NULL,
+    stage     TEXT NOT NULL DEFAULT '',
+    operator  TEXT NOT NULL DEFAULT '',
+    parent_sha TEXT,
+    child_sha TEXT,
+    body_path TEXT,
+    tuple     TEXT NOT NULL DEFAULT '[]',
+    detail    TEXT,
+    PRIMARY KEY (run_id, unit)
+);
+CREATE INDEX IF NOT EXISTS monkey_progress_ts ON monkey_progress(ts DESC);
+CREATE INDEX IF NOT EXISTS candidate_ts ON candidate(ts DESC);
+CREATE INDEX IF NOT EXISTS candidate_try_ts ON candidate_try(ts DESC);
 -- The single definition of "best body per unit" shared by the monkey, reports
 -- and reconcile.  It prefers a real body over an asm transcript, then the
 -- project progress tuple, then the newest measurement.  It is a read-only view;

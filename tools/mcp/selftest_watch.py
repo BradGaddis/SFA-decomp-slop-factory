@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Battle tests for the read-only factory dashboard.
+
+The dashboard must never become a second writer.  These checks prove the
+snapshot/render contract, the two independent selections, the tuple formatter,
+and the body slicer that keeps a pane on the function rather than its prelude.
+"""
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import paths  # noqa: E402
+
+sys.path.insert(0, str(paths.TOOLS))
+
+ROOT = paths.ROOT
+
+
+def snapshot_shape() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=5, pending_limit=3)
+    for key in ("factory", "monkey", "active", "selected", "acceptance",
+                "events", "queue", "claims", "db"):
+        if key not in snap:
+            raise RuntimeError(f"snapshot missing {key}")
+    if not isinstance(snap["active"]["factory"], list):
+        raise RuntimeError("factory active is not a list")
+    if not isinstance(snap["acceptance"]["pending"], int):
+        raise RuntimeError("pending is not an integer")
+
+
+def render_shape() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    lines = W.render(snap, 170, 40, no_color=True)
+    if len(lines) != 40:
+        raise RuntimeError(f"render returned {len(lines)} lines, want 40")
+    if not any("FACTORIES" in text for text, _ in lines):
+        raise RuntimeError("no FACTORIES header")
+    if not any("FACTORY SELECTED" in text for text, _ in lines):
+        raise RuntimeError("no factory selected pane")
+    if not any("MONKEY SELECTED" in text for text, _ in lines):
+        raise RuntimeError("no monkey selected pane")
+
+
+def two_selections_are_independent() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    fa = snap["active"]["factory"]
+    ma = snap["active"]["monkey"]
+    if not fa or not ma:
+        return
+    funit = fa[0]["unit"]
+    munit = ma[0]["unit"]
+    pinned = W.read_snapshot(funit, munit, event_limit=3, pending_limit=2)
+    fs = (pinned["selected"]["factory"] or {}).get("unit")
+    ms = (pinned["selected"]["monkey"] or {}).get("unit")
+    if fs != funit:
+        raise RuntimeError(f"factory selection {fs!r} != pinned {funit!r}")
+    if ms != munit:
+        raise RuntimeError(f"monkey selection {ms!r} != pinned {munit!r}")
+
+
+def tuple_formatting() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    text = W._fmt_tuple([1, 0, 72.37, 99.34])
+    if "s1" not in text or "m0" not in text or "72.4" not in text or "99.3" not in text:
+        raise RuntimeError(f"bad tuple format: {text}")
+    delta = W._tuple_delta([1, 0, 74.0, 100.0], [1, 0, 72.0, 99.0])
+    if "seq +2.0" not in delta or "fold +1.0" not in delta:
+        raise RuntimeError(f"bad delta: {delta}")
+
+
+def body_slice_skips_prelude() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    text = ('#include "types.h"\n'
+            'extern u32 lbl_1;\n'
+            'extern u32 lbl_2;\n'
+            'u32 fn(u32 a) {\n'
+            '    return a + 1;\n'
+            '}\n')
+    body, truncated = W._body_slice(text, 20)
+    if "extern u32" in body or "return a + 1" not in body:
+        raise RuntimeError(f"body slice kept the prelude: {body!r}")
+    if truncated:
+        raise RuntimeError("short body was marked truncated")
+
+
+def dead_pid_is_dead() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    if W._pid_alive(99999999):
+        raise RuntimeError("a nonexistent pid was reported alive")
+    if W._pid_alive(None):
+        raise RuntimeError("None was reported alive")
+
+
+def checks():
+    return [
+        ("watch: snapshot shape", snapshot_shape),
+        ("watch: render has two selected panes", render_shape),
+        ("watch: the two selections are independent", two_selections_are_independent),
+        ("watch: tuple and delta formatting", tuple_formatting),
+        ("watch: body pane skips the prelude", body_slice_skips_prelude),
+        ("watch: a dead pid is dead", dead_pid_is_dead),
+    ]

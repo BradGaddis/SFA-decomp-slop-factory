@@ -1,0 +1,786 @@
+#!/usr/bin/env python3
+"""Live terminal dashboard for both factories.
+
+The watcher is READ-ONLY: it opens the project database with `mode=ro`, never
+claims a unit, never writes a row, and never starts a build or an install.  It
+shows the two factories side by side, each with its own selected unit, and can
+follow that unit's body as it changes.
+
+    python3 tools/factory_watch.py
+    python3 tools/factory_watch.py --interval 1
+    python3 tools/factory_watch.py --factory-unit main:fn_8017AF20
+    python3 tools/factory_watch.py --monkey-unit m9:fn_12_1CCAC
+    python3 tools/factory_watch.py --once
+    python3 tools/factory_watch.py --once --json
+    python3 tools/factory_watch.py --self-test
+
+The live view needs a TTY.  `--once` prints a snapshot and `--json` emits the
+same data for scripts.  `factory_activity` and `monkey_progress` are written by
+the factories at stage boundaries; when they are absent the watcher falls back
+to the last candidate/result row.
+"""
+from __future__ import annotations
+
+import argparse
+import curses
+import difflib
+import json
+import os
+import re
+import shutil
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "scratch" / "data" / "project.db"
+FACTORY_LOCK = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
+MONKEY_LOCK = ROOT / "build" / "scratch" / "queue" / "monkey.lock"
+ACTIVE_WINDOW = 300.0
+EVENT_WINDOW = 3600.0
+
+
+# ------------------------------------------------------------------ db helpers
+
+def _connect(path: Path | None = None) -> sqlite3.Connection:
+    con = sqlite3.connect(f"file:{path or DB}?mode=ro", uri=True, timeout=5)
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("PRAGMA busy_timeout=2000")
+    except sqlite3.Error:
+        pass
+    return con
+
+
+def _rows(con, sql: str, args=()) -> list[dict]:
+    try:
+        return [dict(r) for r in con.execute(sql, args)]
+    except sqlite3.Error:
+        return []
+
+
+def _one(con, sql: str, args=()):
+    rows = _rows(con, sql, args)
+    return rows[0] if rows else None
+
+
+def _pid_alive(pid) -> bool:
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _lock_pid(path: Path) -> int | None:
+    try:
+        return int(path.read_text().strip().split()[0])
+    except (OSError, ValueError):
+        return None
+
+
+def _heartbeat(con, table: str) -> dict | None:
+    return _one(con, f"SELECT * FROM {table} ORDER BY ts DESC LIMIT 1")
+
+
+def _ago(ts, now) -> float | None:
+    try:
+        return round(now - float(ts), 1)
+    except (TypeError, ValueError):
+        return None
+
+
+def _tuple(value) -> list:
+    if isinstance(value, (list, tuple)):
+        return [value[0] if len(value) > 0 else 0,
+                value[1] if len(value) > 1 else 0,
+                value[2] if len(value) > 2 else None,
+                value[3] if len(value) > 3 else None]
+    try:
+        obj = json.loads(value or "[]")
+        return _tuple(obj)
+    except (TypeError, ValueError):
+        return [0, 0, None, None]
+
+
+def _fmt_tuple(value) -> str:
+    t = _tuple(value)
+    seq = "?" if t[2] is None else f"{float(t[2]):.1f}"
+    fold = "?" if t[3] is None else f"{float(t[3]):.1f}"
+    return f"s{int(t[0] or 0)} m{int(t[1] or 0)} seq {seq} fold {fold}"
+
+
+def _tuple_delta(cur, prev) -> str:
+    a, b = _tuple(cur), _tuple(prev)
+    bits = []
+    if int(a[0] or 0) != int(b[0] or 0):
+        bits.append(f"size {int(b[0] or 0)}->{int(a[0] or 0)}")
+    if int(a[1] or 0) != int(b[1] or 0):
+        bits.append(f"multi {int(b[1] or 0)}->{int(a[1] or 0)}")
+    for idx, name in ((2, "seq"), (3, "fold")):
+        try:
+            d = float(a[idx]) - float(b[idx])
+        except (TypeError, ValueError):
+            continue
+        if abs(d) >= 0.05:
+            bits.append(f"{name} {d:+.1f}")
+    return ", ".join(bits)
+
+
+def _read_body(path: str | None, limit: int = 60) -> tuple[str, bool]:
+    if not path:
+        return "", False
+    target = Path(path)
+    if not target.is_absolute():
+        target = ROOT / target
+    try:
+        text = target.read_text(errors="replace")
+    except OSError:
+        return "", False
+    lines = text.splitlines()
+    return "\n".join(lines[:limit]), len(lines) > limit
+
+
+def _body_slice(text: str, limit: int = 120) -> tuple[str, bool]:
+    """Skip the prelude so the pane shows the function body, not the extern block."""
+    if not text:
+        return "", False
+    lines = text.splitlines()
+    start = 0
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if (stripped.startswith("asm ") or stripped.startswith("__asm")) and "{" in line:
+            start = i
+            break
+        if re.search(r"\)\s*\{\s*$", line) and not line.lstrip().startswith(("if ", "for ",
+                                                                            "while ", "switch ")):
+            start = i
+            break
+    body = lines[start:]
+    return "\n".join(body[:limit]), len(body) > limit
+
+
+def _sha_text(text: str) -> str:
+    import hashlib  # noqa: PLC0415
+    return hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
+
+
+# ------------------------------------------------------------------ snapshot
+
+def _active(con, table: str, now: float, limit: int = 20) -> list[dict]:
+    rows = _rows(con,
+                 f"SELECT * FROM {table} WHERE ts>=? ORDER BY ts DESC LIMIT 200",
+                 (now - ACTIVE_WINDOW,))
+    seen = set()
+    out = []
+    for row in rows:
+        unit = row.get("unit")
+        if not unit or unit in seen:
+            continue
+        seen.add(unit)
+        out.append(row)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _queue_running(con) -> list[dict]:
+    return _rows(con, "SELECT unit, module, parent_sha, priority, attempts, state "
+                      "FROM monkey_queue WHERE state='running' ORDER BY last_ts DESC")
+
+
+def _factory_fallback(con, now: float, limit: int = 20) -> list[dict]:
+    """When the running factory predates factory_activity, use its measurements."""
+    rows = _rows(con, "SELECT unit, ts, size_equal, multiset_equal, seq_exact, "
+                       "folded_exact, tool FROM body_measure WHERE ts>=? "
+                       "AND COALESCE(tool,'') NOT LIKE 'monkey%' "
+                       "ORDER BY ts DESC LIMIT 200", (now - ACTIVE_WINDOW,))
+    seen = set()
+    out = []
+    for row in rows:
+        unit = row.get("unit")
+        if not unit or unit in seen:
+            continue
+        seen.add(unit)
+        out.append({"unit": unit, "stage": "measure", "strategy": row.get("tool") or "",
+                    "ts": row.get("ts"), "body_path": "", "body_sha": "",
+                    "size_equal": row.get("size_equal"),
+                    "multiset_equal": row.get("multiset_equal"),
+                    "seq_exact": row.get("seq_exact"),
+                    "folded_exact": row.get("folded_exact"),
+                    "detail": "inferred from body_measure (factory process predates "
+                              "factory_activity)"})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _activity_row(con, table: str, unit: str) -> dict | None:
+    return _one(con, f"SELECT * FROM {table} WHERE unit=? ORDER BY ts DESC LIMIT 1",
+                (unit,))
+
+
+def _candidate_row(con, unit: str) -> dict | None:
+    return _one(con, "SELECT * FROM candidate WHERE unit=? ORDER BY ts DESC LIMIT 1",
+                (unit,))
+
+
+def _monkey_row(con, unit: str) -> dict | None:
+    return _one(con, "SELECT * FROM monkey_result WHERE unit=? ORDER BY ts DESC LIMIT 1",
+                (unit,))
+
+
+def _detail(con, unit: str | None, kind: str, now: float,
+            seed: dict | None = None) -> dict | None:
+    if not unit:
+        return None
+    table = "factory_activity" if kind == "factory" else "monkey_progress"
+    activity = _activity_row(con, table, unit)
+    cand = _candidate_row(con, unit)
+    monkey = _monkey_row(con, unit) if kind == "monkey" else None
+    if not activity and not cand and not monkey and not seed:
+        return None
+    unit_row = _one(con, "SELECT status, text_size FROM unit "
+                         "WHERE module||':'||name=?", (unit,))
+    body_path = ((activity or {}).get("body_path") or (seed or {}).get("body_path") or
+                 (cand or {}).get("path") or (monkey or {}).get("src_path"))
+    body_sha = ((activity or {}).get("body_sha") or (seed or {}).get("body_sha") or
+                (cand or {}).get("sha1") or (monkey or {}).get("child_sha"))
+    def _pick_num(key):
+        for source in (seed, activity, cand):
+            value = (source or {}).get(key)
+            if value is not None:
+                return value
+        return None
+    cur_tuple = _tuple([_pick_num("size_equal") or 0,
+                        _pick_num("multiset_equal") or 0,
+                        _pick_num("seq_exact"),
+                        _pick_num("folded_exact")])
+    if kind == "monkey" and monkey and not cand:
+        cur_tuple = _tuple(monkey.get("child_tuple"))
+    base = activity or seed or monkey or cand or {}
+    # previous body: the newest different candidate path for the unit, or the monkey parent.
+    previous_path = None
+    for row in _rows(con, "SELECT path, sha1 FROM candidate WHERE unit=? AND path IS NOT NULL "
+                           "ORDER BY ts DESC LIMIT 8", (unit,)):
+        if row.get("path") and row.get("path") != body_path:
+            previous_path = row["path"]
+            break
+    if not previous_path and monkey and monkey.get("parent_sha"):
+        prev = _one(con, "SELECT path FROM candidate WHERE unit=? AND sha1=? "
+                         "ORDER BY ts DESC LIMIT 1", (unit, monkey["parent_sha"]))
+        previous_path = prev.get("path") if prev else None
+    current_full, _ = _read_body(body_path, 1000)
+    current_text, current_cut = _body_slice(current_full, 120)
+    previous_text, _ = _read_body(previous_path, 1000)
+    diff = []
+    if current_full and previous_text:
+        diff = list(difflib.unified_diff(previous_text.splitlines(),
+                                         current_full.splitlines(),
+                                         fromfile="previous", tofile="current", n=2))
+    delta = _tuple_delta(cur_tuple, _tuple(monkey.get("parent_tuple"))) if \
+        kind == "monkey" and monkey else ""
+    return {
+        "unit": unit, "kind": kind,
+        "status": (unit_row or {}).get("status"),
+        "text_size": (unit_row or {}).get("text_size"),
+        "stage": ((activity or {}).get("stage") or (seed or {}).get("stage") or
+                  ("publish" if kind == "monkey" and monkey and monkey.get("accepted") else "")),
+        "strategy": (activity or {}).get("strategy") or (seed or {}).get("strategy") or "",
+        "operator": ((activity or {}).get("operator") or (seed or {}).get("operator") or
+                     (monkey or {}).get("operator") or ""),
+        "ts": base.get("ts"),
+        "age_s": _ago(base.get("ts"), now),
+        "body_path": body_path, "body_sha": body_sha,
+        "body": current_text, "body_truncated": current_cut,
+        "previous_path": previous_path, "diff": diff[:80],
+        "tuple": cur_tuple,
+        "parent_tuple": _tuple(monkey.get("parent_tuple")) if monkey else [],
+        "delta": delta,
+        "compiler": (cand or {}).get("compiler") or (activity or {}).get("compiler") or "",
+        "flags": (cand or {}).get("flags") or "",
+        "wave": (cand or {}).get("wave") or "",
+        "detail": ((activity or {}).get("detail") or (seed or {}).get("detail") or
+                   (monkey or {}).get("reason") or ""),
+    }
+
+
+def _pick(con, active: list[dict], pinned: str | None, kind: str,
+          now: float) -> dict | None:
+    if pinned:
+        for row in active:
+            if row.get("unit") == pinned:
+                return _detail(con, pinned, kind, now, seed=row)
+        return _detail(con, pinned, kind, now)
+    if active:
+        return _detail(con, active[0].get("unit"), kind, now, seed=active[0])
+    return None
+
+
+def _acceptance(con, now: float, pending_limit: int = 10) -> dict:
+    accepted = _one(con, "SELECT COUNT(*) n FROM monkey_result WHERE accepted=1")["n"]
+    adopted = _one(con, """
+        SELECT COUNT(*) n FROM monkey_result mr WHERE mr.accepted=1 AND EXISTS (
+          SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha
+          AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)""")["n"]
+    pending_rows = _rows(con, """
+        SELECT mr.unit, mr.child_tuple, mr.ts, mr.operator,
+               (SELECT c.wave FROM best_candidate c WHERE c.unit=mr.unit) best_wave,
+               (SELECT c.seq_exact FROM best_candidate c WHERE c.unit=mr.unit) best_seq,
+               (SELECT c.folded_exact FROM best_candidate c WHERE c.unit=mr.unit) best_fold,
+               (SELECT u.status FROM unit u WHERE (u.module||':'||u.name)=mr.unit) status
+        FROM monkey_result mr
+        WHERE mr.accepted=1 AND NOT EXISTS (
+          SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha
+          AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
+          AND NOT EXISTS (SELECT 1 FROM unit u WHERE (u.module||':'||u.name)=mr.unit
+                          AND (u.status='matched' OR u.kind<>'code' OR u.text_size<8))
+        ORDER BY mr.ts DESC LIMIT ?""", (max(1, pending_limit),))
+    for row in pending_rows:
+        row["age_s"] = _ago(row.get("ts"), now)
+    pending = _one(con, """
+        SELECT COUNT(*) n FROM monkey_result mr WHERE mr.accepted=1
+          AND NOT EXISTS (SELECT 1 FROM candidate c WHERE c.unit=mr.unit
+              AND c.sha1=mr.child_sha AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
+          AND NOT EXISTS (SELECT 1 FROM unit u WHERE (u.module||':'||u.name)=mr.unit
+              AND (u.status='matched' OR u.kind<>'code' OR u.text_size<8))""")["n"]
+    superseded = _one(con, "SELECT COUNT(*) n FROM monkey_result "
+                            "WHERE accepted=1 AND superseded=1")["n"]
+    closed = _one(con, """
+        SELECT COUNT(*) n FROM monkey_result mr WHERE mr.accepted=1
+          AND NOT EXISTS (SELECT 1 FROM candidate c WHERE c.unit=mr.unit
+              AND c.sha1=mr.child_sha AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
+          AND EXISTS (SELECT 1 FROM unit u WHERE (u.module||':'||u.name)=mr.unit
+              AND (u.status='matched' OR u.kind<>'code' OR u.text_size<8))""")["n"]
+    adopted_rows = _rows(con, """
+        SELECT mr.unit, mr.child_tuple, mr.ts, mr.operator,
+               (SELECT group_concat(c.wave) FROM candidate c WHERE c.unit=mr.unit
+                AND c.sha1=mr.child_sha AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts) waves
+        FROM monkey_result mr WHERE mr.accepted=1 AND EXISTS (
+          SELECT 1 FROM candidate c WHERE c.unit=mr.unit AND c.sha1=mr.child_sha
+          AND c.wave NOT LIKE 'monkey%' AND c.ts>=mr.ts)
+        ORDER BY mr.ts DESC LIMIT 6""")
+    for row in adopted_rows:
+        row["age_s"] = _ago(row.get("ts"), now)
+    return {"accepted": accepted, "adopted": adopted, "pending": pending,
+            "superseded": superseded, "closed": closed,
+            "rate": round(adopted / accepted, 3) if accepted else None,
+            "pending_rows": pending_rows, "adopted_rows": adopted_rows}
+
+
+def _events(con, now: float, limit: int = 40) -> list[dict]:
+    since = now - EVENT_WINDOW
+    out: list[dict] = []
+    for row in _rows(con, "SELECT ts, unit, wave, source_kind, size_equal, multiset_equal, "
+                           "seq_exact, folded_exact, installable FROM candidate "
+                           "WHERE ts>=? ORDER BY ts DESC LIMIT ?", (since, limit)):
+        out.append({"ts": row["ts"], "kind": "F", "unit": row["unit"],
+                    "text": f"candidate {row.get('wave') or ''} "
+                            f"{_fmt_tuple([row.get('size_equal'), row.get('multiset_equal'), row.get('seq_exact'), row.get('folded_exact')])}"
+                            f"{' INSTALLABLE' if row.get('installable') else ''}"})
+    for row in _rows(con, "SELECT ts, unit, size_equal, multiset_equal, seq_exact, "
+                           "folded_exact, tool FROM body_measure WHERE ts>=? "
+                           "ORDER BY ts DESC LIMIT ?", (since, limit)):
+        out.append({"ts": row["ts"], "kind": "F", "unit": row["unit"],
+                    "text": f"measure {_fmt_tuple([row.get('size_equal'), row.get('multiset_equal'), row.get('seq_exact'), row.get('folded_exact')])}"
+                            f" {row.get('tool') or ''}"})
+    for row in _rows(con, "SELECT ts, unit, accepted, superseded, child_tuple, operator, "
+                           "reason FROM monkey_result WHERE ts>=? ORDER BY ts DESC LIMIT ?",
+                     (since, limit)):
+        state = ("accepted" if row.get("accepted") else
+                 "superseded" if row.get("superseded") else "rejected")
+        out.append({"ts": row["ts"], "kind": "M", "unit": row["unit"],
+                    "text": f"{state} {_fmt_tuple(row.get('child_tuple'))} "
+                            f"{(row.get('operator') or '')[:40]}"})
+    for row in _rows(con, "SELECT ts, module, unit, klass, claim FROM finding_unit "
+                           "WHERE ts>=? ORDER BY ts DESC LIMIT ?", (since, min(limit, 20))):
+        out.append({"ts": row["ts"], "kind": "F", "unit": f"{row.get('module')}:{row.get('unit')}",
+                    "text": f"finding {row.get('klass') or ''}: {(row.get('claim') or '')[:90]}"})
+    for row in _rows(con, "SELECT ts, unit, stage, strategy, objective FROM candidate_try "
+                           "WHERE ts>=? AND improved=1 ORDER BY ts DESC LIMIT ?",
+                     (since, min(limit, 20))):
+        out.append({"ts": row["ts"], "kind": "F", "unit": row["unit"],
+                    "text": f"improved {row.get('stage')}/{row.get('strategy')}"})
+    out.sort(key=lambda e: e.get("ts") or 0, reverse=True)
+    return out[:max(1, limit)]
+
+
+def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = None,
+                  pending_limit: int = 10, event_limit: int = 40,
+                  path: Path | None = None) -> dict:
+    now = time.time()
+    con = _connect(path)
+    try:
+        fbeat = _heartbeat(con, "factory_heartbeat")
+        mbeat = _heartbeat(con, "monkey_heartbeat")
+        fpid = _lock_pid(FACTORY_LOCK) or (fbeat or {}).get("pid")
+        mpid = _lock_pid(MONKEY_LOCK) or (mbeat or {}).get("pid")
+        factory_active = _active(con, "factory_activity", now)
+        if not factory_active:
+            factory_active = _factory_fallback(con, now)
+        monkey_active = _active(con, "monkey_progress", now)
+        for row in _queue_running(con):
+            if not any(x.get("unit") == row.get("unit") for x in monkey_active):
+                monkey_active.append({"unit": row.get("unit"), "stage": "running",
+                                      "ts": now, "module": row.get("module"),
+                                      "operator": "", "body_path": "",
+                                      "tuple": []})
+        factory_sel = _pick(con, factory_active, factory_unit, "factory", now)
+        monkey_sel = _pick(con, monkey_active, monkey_unit, "monkey", now)
+        queue = {r["state"]: r["n"] for r in _rows(
+            con, "SELECT state, COUNT(*) n FROM monkey_queue GROUP BY state")}
+        claims = _one(con, "SELECT COUNT(*) n FROM lane_claim WHERE expires_at>?",
+                      (now,))["n"]
+        db_size = DB.stat().st_size if DB.is_file() else 0
+        wal = DB.with_name(DB.name + "-wal")
+        return {
+            "now": now,
+            "factory": {
+                "pid": fpid, "alive": _pid_alive(fpid),
+                "heartbeat": fbeat,
+                "age_s": _ago((fbeat or {}).get("ts"), now),
+                "phase": (fbeat or {}).get("phase"),
+                "pass": (fbeat or {}).get("pass"),
+                "wave": (fbeat or {}).get("wave"),
+                "note": (fbeat or {}).get("note"),
+            },
+            "monkey": {
+                "pid": mpid, "alive": _pid_alive(mpid),
+                "heartbeat": mbeat,
+                "age_s": _ago((mbeat or {}).get("ts"), now),
+                "phase": (mbeat or {}).get("phase"),
+                "run_id": (mbeat or {}).get("run_id"),
+                "note": (mbeat or {}).get("note"),
+            },
+            "active": {"factory": factory_active, "monkey": monkey_active},
+            "selected": {"factory": factory_sel, "monkey": monkey_sel},
+            "acceptance": _acceptance(con, now, pending_limit),
+            "events": _events(con, now, event_limit),
+            "queue": queue, "claims": claims,
+            "db": {"path": str(DB), "bytes": db_size,
+                   "wal_bytes": wal.stat().st_size if wal.is_file() else 0},
+        }
+    finally:
+        con.close()
+
+
+# ------------------------------------------------------------------ rendering
+
+_STYLES = ("normal", "header", "ok", "warn", "err", "dim", "sel", "add", "del")
+
+
+def _attrs(no_color: bool) -> dict:
+    if no_color:
+        return {s: 0 for s in _STYLES}
+    return {
+        "normal": 0,
+        "header": curses.color_pair(1) | curses.A_BOLD,
+        "ok": curses.color_pair(2),
+        "warn": curses.color_pair(3),
+        "err": curses.color_pair(4),
+        "dim": curses.color_pair(5) | curses.A_DIM,
+        "sel": curses.color_pair(1) | curses.A_REVERSE | curses.A_BOLD,
+        "add": curses.color_pair(2),
+        "del": curses.color_pair(4),
+    }
+
+
+def _wrapped(text: str, width: int) -> list[str]:
+    if width <= 1:
+        return [text]
+    out = []
+    for raw in str(text).splitlines() or [""]:
+        while len(raw) > width:
+            out.append(raw[:width])
+            raw = raw[width:]
+        out.append(raw)
+    return out
+
+
+def _hstack(left: list, right: list, left_w: int) -> list:
+    height = max(len(left), len(right))
+    out = []
+    for i in range(height):
+        ltext, lstyle = left[i] if i < len(left) else ("", "normal")
+        rtext, rstyle = right[i] if i < len(right) else ("", "normal")
+        out.append((f"{ltext[:left_w]:<{left_w}}  {rtext}", lstyle))
+    return out
+
+
+def _block(title: str, detail: dict | None, now: float, width: int,
+           show_diff: bool = True, body_lines: int = 14) -> list:
+    out = [(title, "header")]
+    if not detail:
+        out.append(("  (idle / no selected unit)", "dim"))
+        return out
+    out.append((f"  {detail['unit']}", "sel"))
+    out.append((f"  {detail.get('stage') or '-'}  {detail.get('operator') or detail.get('strategy') or ''}"
+                f"  age {detail.get('age_s') if detail.get('age_s') is not None else '?'}s", "normal"))
+    out.append((f"  {_fmt_tuple(detail.get('tuple'))}  {detail.get('delta') or ''}", "ok"))
+    if detail.get("status") and detail["status"] != "asm":
+        out.append((f"  status {detail['status']}  {detail.get('compiler') or ''} {detail.get('flags') or ''}", "dim"))
+    out.append((f"  {detail.get('body_path') or '(no body path)'}", "dim"))
+    if show_diff and detail.get("diff"):
+        body = detail["diff"][:body_lines]
+        for line in body:
+            style = "add" if line.startswith("+") and not line.startswith("+++") else \
+                    "del" if line.startswith("-") and not line.startswith("---") else "dim"
+            out.extend((x, style) for x in _wrapped(line, width))
+    elif detail.get("body"):
+        for line in detail["body"].splitlines()[:body_lines]:
+            out.extend((x, "normal") for x in _wrapped(line, width))
+        if detail.get("body_truncated"):
+            out.append(("  ... body truncated ...", "dim"))
+    else:
+        out.append(("  (body not available yet)", "dim"))
+    return out
+
+
+def render(snap: dict, width: int = 180, height: int = 50,
+           focus: str = "factory", show_diff: bool = True,
+           show_events: bool = True, show_accept: bool = True,
+           no_color: bool = True) -> list:
+    f, m = snap["factory"], snap["monkey"]
+    acc = snap["acceptance"]
+    events = snap["events"]
+    now = snap["now"]
+    lines: list = []
+    lines.append((f"FACTORIES  {time.strftime('%H:%M:%S', time.localtime(now))}", "header"))
+    lines.append((f"factory {'RUN' if f['alive'] else 'DEAD'} pid {f.get('pid') or '-'} "
+                  f"beat {f.get('age_s') if f.get('age_s') is not None else '?'}s "
+                  f"pass {f.get('pass') or '-'} wave {f.get('wave') or '-'}  "
+                  f"{f.get('note') or ''}", "ok" if f["alive"] else "err"))
+    lines.append((f"monkey  {'RUN' if m['alive'] else 'DEAD'} pid {m.get('pid') or '-'} "
+                  f"beat {m.get('age_s') if m.get('age_s') is not None else '?'}s "
+                  f"run {m.get('run_id') or '-'}  {m.get('note') or ''}", "ok" if m["alive"] else "err"))
+    lines.append((f"accepted {acc['accepted']}  adopted {acc['adopted']}  pending {acc['pending']}  "
+                  f"superseded {acc['superseded']}  closed {acc['closed']}  rate {acc['rate']}  "
+                  f"queue {snap['queue']}  claims {snap['claims']}", "normal"))
+    lines.append(("", "normal"))
+    # Active lists
+    left: list = [("ACTIVE WORK", "header")]
+    for kind, label in (("factory", "F"), ("monkey", "M")):
+        left.append((f"{label} {kind.upper()}", "header"))
+        active = snap["active"].get(kind) or []
+        if not active:
+            left.append(("  (idle)", "dim"))
+        selected = (snap["selected"].get(kind) or {}).get("unit")
+        for row in active[:8]:
+            unit = row.get("unit") or "?"
+            mark = ">" if unit == selected else " "
+            focus_mark = "*" if kind == focus else " "
+            stage = row.get("stage") or "-"
+            age = _ago(row.get("ts"), now)
+            left.append((f"{focus_mark}{mark} {unit[:34]} {stage[:10]} {age if age is not None else '?'}s",
+                         "sel" if unit == selected else "normal"))
+    # selected panes side by side
+    pane_w = max(30, (width - 46) // 2)
+    fblock = _block("FACTORY SELECTED", snap["selected"].get("factory"), now, pane_w,
+                    show_diff, 12)
+    mblock = _block("MONKEY SELECTED", snap["selected"].get("monkey"), now, pane_w,
+                    show_diff, 12)
+    right = _hstack(fblock, mblock, pane_w)
+    body = _hstack(left, right, 44)
+    lines.extend(body)
+    lines.append(("", "normal"))
+    if show_accept:
+        lines.append(("FACTORY ACCEPTANCE", "header"))
+        for row in acc["pending_rows"][:6]:
+            lines.append((f"  pending {row['unit']} {_fmt_tuple(row.get('child_tuple'))} "
+                          f"age {row.get('age_s')}s best {row.get('best_seq')}/{row.get('best_fold')}",
+                          "warn"))
+        for row in acc["adopted_rows"][:4]:
+            lines.append((f"  adopted {row['unit']} {_fmt_tuple(row.get('child_tuple'))} "
+                          f"{row.get('waves') or ''}", "ok"))
+    if show_events:
+        lines.append(("EVENT FEED", "header"))
+        for e in events[:12]:
+            stamp = time.strftime("%H:%M:%S", time.localtime(e.get("ts") or now))
+            lines.append((f"  {stamp} {e.get('kind')} {e.get('unit') or '':38} {e.get('text') or ''}",
+                          "dim"))
+    lines.append(("", "normal"))
+    lines.append(("q quit  p pause  Tab focus  ↑/↓ select  d diff  a accept  e events  r refresh  Esc unpin",
+                  "dim"))
+    # clip and pad to height
+    out = []
+    for text, style in lines[:max(1, height)]:
+        out.append((text[:max(1, width - 1)], style))
+    while len(out) < height:
+        out.append(("", "normal"))
+    return out
+
+
+# ------------------------------------------------------------------ curses UI
+
+def _curses_main(stdscr, args) -> int:
+    curses.curs_set(0)
+    stdscr.nodelay(True)
+    stdscr.timeout(100)
+    if curses.has_colors() and not args.no_color:
+        curses.start_color()
+        try:
+            curses.use_default_colors()
+        except curses.error:
+            pass
+        curses.init_pair(1, curses.COLOR_CYAN, -1)
+        curses.init_pair(2, curses.COLOR_GREEN, -1)
+        curses.init_pair(3, curses.COLOR_YELLOW, -1)
+        curses.init_pair(4, curses.COLOR_RED, -1)
+        curses.init_pair(5, curses.COLOR_WHITE, -1)
+    attrs = _attrs(args.no_color)
+    focus = "factory"
+    pins = {"factory": args.factory_unit, "monkey": args.monkey_unit}
+    paused = False
+    show_diff = True
+    show_events = True
+    show_accept = True
+    snap = None
+    last = 0.0
+    while True:
+        now = time.time()
+        if not paused and (snap is None or now - last >= args.interval):
+            try:
+                snap = read_snapshot(pins["factory"], pins["monkey"],
+                                     args.pending_limit, args.events)
+            except Exception as exc:  # noqa: BLE001
+                snap = {"now": now, "factory": {"pid": None, "alive": False,
+                                                "age_s": None, "note": str(exc)},
+                        "monkey": {"pid": None, "alive": False, "age_s": None,
+                                   "note": ""},
+                        "active": {"factory": [], "monkey": []},
+                        "selected": {"factory": None, "monkey": None},
+                        "acceptance": {"accepted": 0, "adopted": 0, "pending": 0,
+                                       "superseded": 0, "closed": 0, "rate": None,
+                                       "pending_rows": [], "adopted_rows": []},
+                        "events": [], "queue": {}, "claims": 0,
+                        "db": {"path": str(DB), "bytes": 0, "wal_bytes": 0}}
+            last = now
+        height, width = stdscr.getmaxyx()
+        stdscr.erase()
+        for row, (text, style) in enumerate(render(
+                snap, max(40, width), max(12, height), focus, show_diff,
+                show_events, show_accept, args.no_color)):
+            if row >= height:
+                break
+            try:
+                stdscr.addnstr(row, 0, text, max(1, width - 1), attrs.get(style, 0))
+            except curses.error:
+                pass
+        stdscr.refresh()
+        try:
+            key = stdscr.getch()
+        except curses.error:
+            key = -1
+        if key in (ord("q"), ord("Q")):
+            return 0
+        if key == ord("p"):
+            paused = not paused
+            last = 0.0
+        elif key in (ord("r"), ord("R")):
+            last = 0.0
+        elif key == 9:  # Tab
+            focus = "monkey" if focus == "factory" else "factory"
+        elif key in (ord("1"),):
+            focus = "factory"
+        elif key in (ord("2"),):
+            focus = "monkey"
+        elif key in (ord("d"), ord("D")):
+            show_diff = not show_diff
+        elif key in (ord("a"), ord("A")):
+            show_accept = not show_accept
+        elif key in (ord("e"), ord("E")):
+            show_events = not show_events
+        elif key == 27:  # Esc
+            pins[focus] = None
+            last = 0.0
+        elif key in (curses.KEY_UP, curses.KEY_DOWN):
+            active = (snap.get("active") or {}).get(focus) or []
+            if active:
+                current = pins[focus]
+                idx = next((i for i, row in enumerate(active)
+                            if row.get("unit") == current), 0)
+                idx = max(0, min(len(active) - 1, idx + (1 if key == curses.KEY_DOWN else -1)))
+                pins[focus] = active[idx].get("unit")
+
+
+def _plain(snap: dict, args) -> int:
+    if args.json:
+        print(json.dumps(snap, indent=1, default=str))
+        return 0
+    width, height = args.width, args.height
+    if not width or not height:
+        size = shutil.get_terminal_size(fallback=(180, 55))
+        width = width or size.columns
+        height = height or size.lines
+    for text, _style in render(snap, width, height, "factory", True, True, True,
+                               no_color=True):
+        print(text.rstrip())
+    return 0
+
+
+# ------------------------------------------------------------------ self test
+
+def self_test() -> int:
+    failures = []
+    try:
+        snap = read_snapshot(event_limit=5, pending_limit=3)
+        for key in ("factory", "monkey", "active", "selected", "acceptance",
+                    "events", "queue", "claims", "db"):
+            if key not in snap:
+                failures.append(f"snapshot missing {key}")
+        lines = render(snap, 180, 40, no_color=True)
+        if len(lines) != 40:
+            failures.append(f"render returned {len(lines)} lines, want 40")
+        if not any("FACTORIES" in text for text, _ in lines):
+            failures.append("render has no FACTORIES header")
+        if not isinstance(snap["acceptance"].get("pending"), int):
+            failures.append("acceptance pending is not an integer")
+        if not isinstance(snap["events"], list):
+            failures.append("events is not a list")
+    except Exception as exc:  # noqa: BLE001
+        failures.append(f"{type(exc).__name__}: {exc}")
+    print(json.dumps({"self_test": "fail" if failures else "ok",
+                      "failures": failures}, indent=1))
+    return 1 if failures else 0
+
+
+# ------------------------------------------------------------------ cli
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--interval", type=float, default=2.0)
+    ap.add_argument("--factory-unit")
+    ap.add_argument("--monkey-unit")
+    ap.add_argument("--pending-limit", type=int, default=10)
+    ap.add_argument("--events", type=int, default=40)
+    ap.add_argument("--once", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--no-color", action="store_true")
+    ap.add_argument("--width", type=int, default=0)
+    ap.add_argument("--height", type=int, default=0)
+    args = ap.parse_args(argv)
+    if args.self_test:
+        return self_test()
+    if args.once or args.json:
+        return _plain(read_snapshot(args.factory_unit, args.monkey_unit,
+                                    args.pending_limit, args.events), args)
+    if not sys.stdout.isatty():
+        # A redirected stdout cannot host curses; print one safe snapshot instead.
+        return _plain(read_snapshot(args.factory_unit, args.monkey_unit,
+                                    args.pending_limit, args.events), args)
+    try:
+        return curses.wrapper(_curses_main, args)
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

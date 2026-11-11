@@ -56,6 +56,7 @@ def main(argv: list[str]) -> int:
          [PY, "tools/candidate_factory.py", "--self-test"])
     step("factory ops self-test", [PY, "tools/factory_ops.py", "--self-test"])
     step("monkey factory self-test", [PY, "tools/monkey_factory.py", "--self-test"])
+    step("factory watch self-test", [PY, "tools/factory_watch.py", "--self-test"])
     step("mcp manifest", [PY, "tools/db.py", "mcp-sync"])
     step("mcp server", [PY, "tools/mcp/selftest.py"])
     step("progress", [PY, "configure.py", "progress"])

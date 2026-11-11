@@ -253,6 +253,25 @@ def _heartbeat(con, phase: str, run_id: int | None = None, note: str = "") -> No
         pass
 
 
+def _progress(con, run_id: int, unit: str, stage: str, operator: str = "",
+              parent_sha: str = "", child_sha: str = "", body_path: str = "",
+              tuple_value=None, detail: str = "") -> None:
+    """One upsert per stage for factory_watch; never allowed to break a run."""
+    try:
+        con.execute(
+            "INSERT INTO monkey_progress(ts, run_id, pid, unit, stage, operator, "
+            "parent_sha, child_sha, body_path, tuple, detail) VALUES (?,?,?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(run_id, unit) DO UPDATE SET ts=excluded.ts, stage=excluded.stage, "
+            "operator=excluded.operator, parent_sha=excluded.parent_sha, "
+            "child_sha=excluded.child_sha, body_path=excluded.body_path, "
+            "tuple=excluded.tuple, detail=excluded.detail",
+            (_now(), run_id, os.getpid(), unit, stage, operator, parent_sha, child_sha,
+             body_path, json.dumps(tuple_value or []), detail[:500]))
+        con.commit()
+    except sqlite3.Error:
+        pass
+
+
 # ------------------------------------------------------------------ lock
 
 def _pid_alive(pid: int) -> bool:
@@ -1113,14 +1132,28 @@ def run_once(units: int = 2, budget: int = 4, seed: int | None = None,
                         continue
                     _queue_state(con, unit, state="running", last_ts=_now(),
                                  next_ts=_now() + LEASE_SECONDS)
+                    _progress(con, run_id, unit, "select",
+                              parent_sha=parent.get("sha1") or "",
+                              body_path=parent.get("path") or "",
+                              tuple_value=_tuple_of(parent))
                     chosen = choose_strategies(con, unit, item.get("module") or
                                                _split(unit)[0], rng, count=1,
                                                explicit=strategies)
+                    _progress(con, run_id, unit, "measure", operator=",".join(chosen),
+                              parent_sha=parent.get("sha1") or "",
+                              body_path=parent.get("path") or "",
+                              tuple_value=_tuple_of(parent),
+                              detail=f"budget={budget}")
                     t0 = _now()
                     try:
                         out = measure_parent(con, unit, parent, budget, chosen,
                                              explicit=bool(strategies), rng=rng)
                     except Exception as exc:  # noqa: BLE001 - one unit must not stop a run
+                        _progress(con, run_id, unit, "reject", operator=",".join(chosen),
+                                  parent_sha=parent.get("sha1") or "",
+                                  body_path=parent.get("path") or "",
+                                  tuple_value=_tuple_of(parent),
+                                  detail=f"measure failed: {type(exc).__name__}: {exc}")
                         _record_rejection(con, run_id, unit, parent, None,
                                           ",".join(chosen), {"strategies": chosen},
                                           seed, _now() - t0,
@@ -1131,8 +1164,18 @@ def run_once(units: int = 2, budget: int = 4, seed: int | None = None,
                         results.append({"unit": unit, "error": str(exc)[:300]})
                         continue
                     compiles += int(out.get("trials") or 0) + 1
+                    _progress(con, run_id, unit, "compare", operator=",".join(chosen),
+                              parent_sha=parent.get("sha1") or "",
+                              body_path=parent.get("path") or "",
+                              tuple_value=_tuple_of(parent),
+                              detail=f"trials={out.get('trials')}")
                     child = _pick_result(out.get("results") or [], parent)
                     if child is None:
+                        _progress(con, run_id, unit, "reject", operator=",".join(chosen),
+                                  parent_sha=parent.get("sha1") or "",
+                                  body_path=parent.get("path") or "",
+                                  tuple_value=_tuple_of(parent),
+                                  detail="no strictly better child")
                         _record_rejection(con, run_id, unit, parent, None,
                                           ",".join(chosen),
                                           {"strategies": chosen,
@@ -1166,6 +1209,11 @@ def run_once(units: int = 2, budget: int = 4, seed: int | None = None,
                                    ",".join(chosen),
                                    {"strategies": chosen, "trials": out.get("trials")},
                                    seed, _now() - t0, child["src"])
+                    _progress(con, run_id, unit, "publish", operator=",".join(chosen),
+                              parent_sha=parent.get("sha1") or "",
+                              child_sha=pub["child_sha"], body_path=pub["path"],
+                              tuple_value=child_tuple,
+                              detail=f"exact={bool(pub.get('exact'))}")
                     improved += 1
                     exact += 1 if pub.get("exact") else 0
                     _queue_state(con, unit, parent_sha=pub["child_sha"],
