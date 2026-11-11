@@ -837,6 +837,68 @@ def d22() -> str:
     return "one-sided proposal rows leave the absent side empty"
 
 
+@check("d23-savereg-fold-partial-leaves-the-residual")
+def d23() -> str:
+    """`savereg_fold --partial` must fold a proven run and leave the rest of the body alone.
+
+    Builds the individual-`stw`/`lwz` form of a real retail object that owns an stmw/lmw pair
+    (CARDCreateAsync.o), appends one extra word so the body is not retail's length, then folds
+    with `--partial`: the run must come back as retail's stmw/lmw, the object must stay valid
+    (relocations remapped) and the extra word must remain - the chain's job, not the fold's
+    (lane181/184 #537).
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    from w_reg_subobj_fix import splice_insert_many  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "CARDCreateAsync.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, rt = e.section(".text")
+    rw = list(struct.unpack(f">{rt['size'] // 4}I",
+                            bytes(e.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+
+    def expand(w: int) -> list[int]:
+        # the candidate saves retail's run MINUS its lowest register: that is the shape the
+        # fold exists for (retail keeps one more value alive across the call).
+        rs, ra, disp = (w >> 21) & 31, (w >> 16) & 31, (w & 0xFFFF)
+        opp = 36 if (w >> 26) == 47 else 32          # stw / lwz
+        return [(opp << 26) | (r << 21) | (ra << 16) | ((disp + 4 * (k + 1)) & 0xFFFF)
+                for k, r in enumerate(range(rs + 1, 32))]
+
+    body: list[int] = []
+    ats: list[int] = []
+    for i, w in enumerate(rw):
+        if (w >> 26) in (47, 46):
+            seq = expand(w)
+            ats.extend(i + 1 + k for k in range(len(seq) - 1))
+            body.extend(seq)
+        else:
+            body.append(w)
+    assert ats, "fixture: retail has no stmw/lmw to expand"
+    ats.append(len(body))                             # one extra word at the very end
+    body.append(rw[0])
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(splice_insert_many(e, rt, body, sorted(ats)))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_savereg_fold.py"),
+                            str(cand), str(retail_p), "--partial"],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-600:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert at["size"] == rt["size"] + 4, (
+            f".text {at['size']} B, expected retail {rt['size']} + 4 (the extra word)")
+        assert (bytes(a.raw[at["offset"]:at["offset"] + rt["size"]])
+                == bytes(e.raw[rt["offset"]:rt["offset"] + rt["size"]])), \
+            "the folded stream differs from retail before the trailing extra word"
+        assert INS.canon_relocs(a), "relocations were lost"
+    return "the proven run folds back to retail and the extra word is left for the chain"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

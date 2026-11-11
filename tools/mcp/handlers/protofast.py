@@ -762,7 +762,10 @@ _FIXER_NOTES = {
                    "to the first/last window; refuses once a difference reaches the body",
     "savereg_fold": ("fold a run of individual `stw`/`lwz` callee-save words into retail's "
                      "`stmw`/`lmw` (and prove the folded object with zero_copy + reg_copy) "
-                     "when retail's source keeps one more value alive than any body spelling"),
+                     "when retail's source keeps one more value alive than any body spelling; "
+                     "`--partial` folds the proven run even when the body still owes or owns "
+                     "other words, reporting the residual for the chain; `--unfold` is the "
+                     "inverse"),
     "reg_copy": "adopt retail's register fields word by word when only registers differ; "
                 "closes the colour-conflict colouring that no single bijection can express",
     "section_align": "match retail's .text padding/alignment and the FUNC size that covers it "

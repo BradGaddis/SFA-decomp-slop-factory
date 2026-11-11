@@ -591,6 +591,13 @@ def main(argv: list[str]) -> int:
     # stmw/lmw at the gap the opcode alignment gives them. The position matters: MWCC's
     # epilogue interleaves `lwz rB,0(r1)` / `lwz r0,4(rB)` with the restore, and retail's
     # `lmw` sits between them, not at the first reload's slot.
+    if "--partial" in argv:
+        # --partial folds the PROVEN run and reports what is left; the rest of the body is the
+        # chain's business. It applies whether the lengths match after removing the run or not
+        # (main:fn_801ACDB4 is 78 vs 72 words and the run explains exactly -6, yet the opcode
+        # alignment still leaves one unrelated retail-only word - lane184 #537).
+        return fold_partial(cand, cand_path, ct, rt, cw, rw, hits, hits_t, sc, rc, sr, rr,
+                            dry, emit)
     gone = set(hits) | set(hits_t)
     reduced = [(i, w) for i, w in enumerate(cw) if i not in gone]
     import difflib
@@ -598,9 +605,6 @@ def main(argv: list[str]) -> int:
     rop = [_key(w) for w in rw]
     sm = difflib.SequenceMatcher(None, cop, rop, autojunk=False)
     if len(cop) + 2 != len(rop):
-        if "--partial" in argv:
-            return fold_partial(cand, cand_path, ct, rt, cw, rw, hits, hits_t, sc, rc,
-                                sr, rr, dry, emit)
         # Distinguish "the save run is right but the body has ANOTHER size error" from "the
         # save run does not match": the fold's own words were already proven above, so the
         # remaining delta is an independent residual that another fixer owns (lane181 #533).
