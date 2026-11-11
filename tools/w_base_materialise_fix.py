@@ -134,6 +134,14 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
         return ({ra} if ra else set()), set()
     if op in (52, 53, 54, 55):                     # stfs/stfd family by base only
         return {ra}, set()
+    if op in (46, 47):
+        # lmw rS..r31 / stmw rS..r31: the BASE is used, and the whole saved range is
+        # defined (lmw) or used (stmw). Leaving these undecodable poisoned the liveness
+        # window of every plan that spanned a prologue/epilogue word, so the scratch search
+        # failed on bodies it could otherwise serve (lane191 #586: word 0x10C was an `lmw`).
+        rng = set(range(rd, 32))
+        base = {ra} if ra else set()
+        return (base | rng, set()) if op == 47 else (base, rng)
     if op in (16, 17, 18, 19):
         return set(), set()
     if op >= 56:                                   # floating-point arithmetic: no GPR
@@ -1199,11 +1207,23 @@ def main(argv: list[str]) -> int:
     moves: dict[int, tuple] = {}
     added_relocs: list[tuple[int, str, int, int]] = []   # (insert anchor, name, type, addend)
 
+    # Every register the CANDIDATE mentions anywhere. A register it never mentions cannot be
+    # live, so retail's own destination is a sound scratch even when the short liveness window
+    # is full - that is exactly the interior-base case this fixer exists for (lane191 #586).
+    _all_used: set[int] = set()
+    for _w in cw:
+        _u = ud(_w)
+        if _u:
+            _all_used |= _u[0] | _u[1]
     for p in plans:
         s = p["site"]
         K, cons = s["K"], s["cons"]
         first, idx, rb = p["c"], p["idx"], p["rb"]
         rT = choose_scratch(cw, first, idx, rb)
+        if rT is None and s["rd"] not in _all_used:
+            rT = s["rd"]
+            print(f"w_base_materialise_fix: retail's destination r{s['rd']} is never "
+                  f"mentioned by the candidate, so it is free - materialising into it")
         if rT is None and len(idx) == 1 and first == idx[0]:
             # A single consumer sitting immediately after the insert can use its OWN
             # destination register as the scratch: the addi runs first, then the consumer

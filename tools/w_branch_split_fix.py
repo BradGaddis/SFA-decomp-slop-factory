@@ -76,6 +76,13 @@ THEN_SCRIPTS = {
     # signed/unsigned compare against zero is a semantic residual that no
     # register or displacement fix can absorb.
     "cmp_zero": ("w_cmp_zero_fix.py", []),
+    # A size-equal body with folded branches needs a DELETING fixer to pay the split's
+    # surplus in the same gated plan; without these the "delta == 0" case could not be
+    # expressed at all (lane170 #495).
+    "del_word": ("w_del_word_fix.py", []),
+    "del_word_reorder": ("w_del_word_reorder_fix.py", []),
+    "del_dup_const": ("w_del_dup_const_fix.py", []),
+    "mr_chain_fold": ("w_mr_chain_fold.py", []),
 }
 
 
@@ -176,6 +183,14 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path,
                                    str(retail_path), *extra],
                                   capture_output=True, text=True, check=False)
             if proc.returncode != 0:
+                # A deleting fixer that finds nothing to delete exits non-zero ("no single
+                # word"): in a chain that is a no-op, and the byte/relocation check below is
+                # the real verdict. Anything else is a genuine refusal.
+                low = ((proc.stdout or "") + (proc.stderr or "")).lower()
+                if any(x in low for x in ("no single word", "nothing to do",
+                                          "not one word longer", "already equals retail",
+                                          "no candidate", "not shorter")):
+                    continue
                 return False, f"{name}: " + ((proc.stdout or "") + (proc.stderr or "")).strip()
         chk = Elf(tmp)
         ret = Elf(retail_path)
@@ -246,9 +261,22 @@ def main(argv: list[str]) -> int:
             print("w_branch_split_fix: every retail split pair is already present; "
                   "nothing to do")
             return 0
-        print("w_branch_split_fix: .text size equals retail's but differs; no word budget "
-              "to split", file=sys.stderr)
-        return 1
+        if not pending:
+            print("w_branch_split_fix: .text size equals retail's but there is no folded "
+                  "branch to split", file=sys.stderr)
+            return 1
+        if no_chain:
+            print(f"w_branch_split_fix: {len(pending)} folded branch(es) but the sizes are "
+                  f"equal, so the split only helps when a deleting fixer pays the surplus in "
+                  f"the same plan; --no-chain-check cannot prove that", file=sys.stderr)
+            return 1
+        # Size equal with folded branches left: the split ADDS n words and a deleting fixer
+        # (`--then del_word,mr_chain_fold,…`) removes n others. That is exactly the residual
+        # the fixer owns, and refusing it disabled the fixer in its own case (lane170 #495).
+        # The chain gate below must reproduce retail, so the pairing is still proof-gated.
+        partial = True
+        print(f"w_branch_split_fix: {len(pending)} folded branch(es) at equal size - "
+              f"splitting them and letting the --then chain pay the surplus", file=sys.stderr)
     if delta < 0:
         print(f"w_branch_split_fix: candidate is {-delta} word(s) longer than retail; this "
               "fixer only expands a folded branch", file=sys.stderr)
@@ -284,7 +312,7 @@ def main(argv: list[str]) -> int:
                   "outside .text", file=sys.stderr)
             return 1
         plan.append((i, j, t))
-    if len(plan) > delta:
+    if len(plan) > delta and delta > 0:
         print(f"w_branch_split_fix: {len(plan)} split site(s) but the word budget is {delta}",
               file=sys.stderr)
         return 1
@@ -338,7 +366,10 @@ def main(argv: list[str]) -> int:
                   f"the folded target 0x{t * 4:X} under the insertion map", file=sys.stderr)
             return 1
     if len(out) != len(rw) and not partial:
-        print(f"w_branch_split_fix: edited .text is {len(out)} words, retail has {len(rw)}",
+        print(f"w_branch_split_fix: edited .text is {len(out)} words, retail has {len(rw)}: "
+              f"the split is proved site by site but {len(rw) - len(out)} other word(s) are "
+              f"still missing. Pass --partial to write the split now and leave those to a "
+              f"later fixer (base_mat / ins_word / del_word), or run those first",
               file=sys.stderr)
         return 1
     # An inserted word cannot inherit a relocation.
