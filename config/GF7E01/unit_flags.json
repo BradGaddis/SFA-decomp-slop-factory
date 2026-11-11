@@ -23533,6 +23533,11 @@
   "-opt",
   "speed,level=1"
  ],
+ "main:auto_fn_8010E9A0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_8010EE0C_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -29670,10 +29675,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_8010E9A0_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
