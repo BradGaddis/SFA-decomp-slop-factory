@@ -1,0 +1,48 @@
+.include "macros.inc"
+.file "InitMetroTRK_BBA"
+
+# 0x801ED818..0x801ED8AC | size: 0x94
+.text
+.balign 4
+
+# .text:0x0 | 0x801ED818 | size: 0x94
+.fn InitMetroTRK_BBA, weak
+/* 801ED818 001E2078  38 21 FF FC */	subi r1, r1, 0x4
+/* 801ED81C 001E207C  90 61 00 00 */	stw r3, 0x0(r1)
+/* 801ED820 001E2080  3C 60 80 38 */	lis r3, gTRKCPUState@h
+/* 801ED824 001E2084  60 63 3A 88 */	ori r3, r3, gTRKCPUState@l
+/* 801ED828 001E2088  BC 03 00 00 */	stmw r0, 0x0(r3)
+/* 801ED82C 001E208C  80 81 00 00 */	lwz r4, 0x0(r1)
+/* 801ED830 001E2090  38 21 00 04 */	addi r1, r1, 0x4
+/* 801ED834 001E2094  90 23 00 04 */	stw r1, 0x4(r3)
+/* 801ED838 001E2098  90 83 00 0C */	stw r4, 0xc(r3)
+/* 801ED83C 001E209C  7C 88 02 A6 */	mflr r4
+/* 801ED840 001E20A0  90 83 00 84 */	stw r4, 0x84(r3)
+/* 801ED844 001E20A4  90 83 00 80 */	stw r4, 0x80(r3)
+/* 801ED848 001E20A8  7C 80 00 26 */	mfcr r4
+/* 801ED84C 001E20AC  90 83 00 88 */	stw r4, 0x88(r3)
+/* 801ED850 001E20B0  7C 80 00 A6 */	mfmsr r4
+/* 801ED854 001E20B4  60 83 80 00 */	ori r3, r4, 0x8000
+/* 801ED858 001E20B8  7C 60 01 24 */	mtmsr r3
+/* 801ED85C 001E20BC  7C 9B 03 A6 */	mtsrr1 r4
+/* 801ED860 001E20C0  4B FF FB B1 */	bl TRKSaveExtended1Block
+/* 801ED864 001E20C4  3C 60 80 38 */	lis r3, gTRKCPUState@h
+/* 801ED868 001E20C8  60 63 3A 88 */	ori r3, r3, gTRKCPUState@l
+/* 801ED86C 001E20CC  B8 03 00 00 */	.4byte 0xB8030000 /* illegal: lmw r0, 0x0(r3) */
+/* 801ED870 001E20D0  38 00 00 00 */	li r0, 0x0
+/* 801ED874 001E20D4  7C 12 FB A6 */	mtspr IABR, r0
+/* 801ED878 001E20D8  7C 15 FB A6 */	mtspr DABR, r0
+/* 801ED87C 001E20DC  3C 20 80 39 */	lis r1, _db_stack_addr@h
+/* 801ED880 001E20E0  60 21 D7 10 */	ori r1, r1, _db_stack_addr@l
+/* 801ED884 001E20E4  38 60 00 02 */	li r3, 0x2
+/* 801ED888 001E20E8  48 00 08 41 */	bl InitMetroTRKCommTable
+/* 801ED88C 001E20EC  2C 03 00 01 */	cmpwi r3, 0x1
+/* 801ED890 001E20F0  40 82 00 14 */	bne .L_801ED8A4
+/* 801ED894 001E20F4  80 83 00 84 */	lwz r4, 0x84(r3)
+/* 801ED898 001E20F8  7C 88 03 A6 */	mtlr r4
+/* 801ED89C 001E20FC  B8 03 00 00 */	.4byte 0xB8030000 /* illegal: lmw r0, 0x0(r3) */
+/* 801ED8A0 001E2100  4E 80 00 20 */	blr
+.L_801ED8A4:
+/* 801ED8A4 001E2104  48 00 05 18 */	b TRK_main
+/* 801ED8A8 001E2108  4E 80 00 20 */	blr
+.endfn InitMetroTRK_BBA

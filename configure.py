@@ -540,6 +540,12 @@ def discover_main_units() -> List[Object]:
     _cs = sorted(src_root.glob("*.c"))
     _have = {f.stem for f in _cs}
     sources = _cs + [f for f in sorted(src_root.glob("*.cp")) if f.stem not in _have]
+    # A unit whose only faithful source is the ASSEMBLY the original developers wrote can carry a
+    # `.s` next to the C sources: project.py already has an `as` rule and picks it by extension, but
+    # discovery only globbed C/C++, so a hand-installed asm body was invisible to the build. That is
+    # the install path for PROVEN asm (asm_allowed.json), where rewriting to C would be wrong.
+    _have |= {f.stem for f in sources}
+    sources += [f for f in sorted(src_root.glob("*.s")) if f.stem not in _have]
     # REL modules keep their sources beside the executable's, one directory per
     # module (src/GF7E01/m4/fn_8_16C.c). A REL source replaces that unit's split
     # assembly exactly as a main source does; the unit is resolved by name when
@@ -555,6 +561,9 @@ def discover_main_units() -> List[Object]:
         have = {f.stem for f in cs}
         module_sources += [(sub.name, f) for f in cs]
         module_sources += [(sub.name, f) for f in sorted(sub.glob("*.cp"))
+                           if f.stem not in have]
+        have |= {f.stem for f in cs}
+        module_sources += [(sub.name, f) for f in sorted(sub.glob("*.s"))
                            if f.stem not in have]
     for cfile in sources:
         renames = EXTAB_RENAMES.get(cfile.stem)

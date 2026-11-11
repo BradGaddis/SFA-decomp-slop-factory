@@ -105,6 +105,52 @@ def reinterpret_float_bitwise(text: str) -> tuple[str, bool]:
     return new, new != text
 
 
+BW_DECL = re.compile(r"^[ \t]*__typeof__\(.*\)[ \t]+(__m2c_bw[0-9]+);[ \t]*$",
+                     re.MULTILINE)
+
+
+DECL_LINE = re.compile(r"^[ \t]*(?:u8|u16|u32|u64|s8|s16|s32|s64|f32|f64|void|int|char|"
+                       r"M2C_UNK|BOOL|undefined)\b[^;{}]*;[ \t]*$", re.MULTILINE)
+
+
+def retype_m2c_bw(text: str) -> tuple[str, bool]:
+    """`__typeof__(call(...)) __m2c_bw1;` -> a declaration of the type the body reads.
+
+    m2c prints this when it needs the BIT PATTERN of a value whose C type it cannot name:
+    the declaration is `__typeof__(<the whole call>)`, which is not legal C, so mwcc stops
+    with `expression syntax error` and the body never scores. The body itself says what the
+    slot holds - it reads it back through `*( T *)(void *)&__m2c_bwN` - so the faithful
+    declaration is exactly that `T`; the assignment then stores the value the pattern came
+    from. Nothing else in the body moves.
+
+    m2c prints these declarations in the middle of the body, often after a statement (the
+    `0;` a stripped `M2C_ERROR(/* unknown instruction */)` leaves behind), and mwcc is a C89
+    compiler: a declaration after a statement is a syntax error of its own. They are
+    function-scoped temporaries, so they are hoisted to the top of the local block.
+    """
+    decls: list[str] = []
+    changed = False
+    for m in list(BW_DECL.finditer(text)):
+        name = m.group(1)
+        use = re.search(r"\*\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\*\s*\)\s*"
+                        r"\(\s*void\s*\*\s*\)\s*&\s*" + name + r"\b", text)
+        ty = use.group(1) if use else "u32"
+        decls.append(f"    {ty} {name};")
+        text = text.replace(m.group(0) + "\n", "")
+        changed = True
+    if not decls:
+        return text, False
+    anchor = DECL_LINE.search(text)
+    if anchor is not None:
+        text = text[:anchor.start()] + "\n".join(decls) + "\n" + text[anchor.start():]
+    else:
+        brace = text.find("{")
+        if brace < 0:
+            return text, False
+        text = text[:brace + 1] + "\n" + "\n".join(decls) + text[brace + 1:]
+    return text, changed
+
+
 def strip_m2c_error(text: str) -> tuple[str, bool]:
     """`M2C_ERROR(/* why */)` -> `0`, and drop the now-dangling argument separators.
 
@@ -236,6 +282,9 @@ def repair(text: str, compiler: str = "GC/2.6",
     current, bitw = reinterpret_float_bitwise(current)
     if bitw:
         applied.append("M2C_BITWISE->reinterpret")
+    current, bw = retype_m2c_bw(current)
+    if bw:
+        applied.append("typeof(__m2c_bw)->use-type")
     work = Path(work) if work is not None else ROOT / "build" / "scratch" / "_m2c_repair"
     work.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(rounds):
