@@ -13131,6 +13131,12 @@
   "-opt",
   "nopropagation"
  ],
+ "fn_801CD020": [
+  "-O4,p"
+ ],
+ "fn_801CD17C": [
+  "-O4,p"
+ ],
  "fn_801CD2D8": [
   "-O2,p"
  ],
@@ -25561,6 +25567,12 @@
   "-opt",
   "nopropagation"
  ],
+ "main:fn_801CD020": [
+  "-O4,p"
+ ],
+ "main:fn_801CD17C": [
+  "-O4,p"
+ ],
  "main:fn_801CD340": [
   "-O1,p"
  ],
@@ -29847,17 +29859,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801CD020": [
-  "-O4,p"
- ],
- "fn_801CD020": [
-  "-O4,p"
- ],
- "main:fn_801CD17C": [
-  "-O4,p"
- ],
- "fn_801CD17C": [
-  "-O4,p"
  ]
 }
