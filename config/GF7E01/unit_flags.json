@@ -30313,5 +30313,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8018CF2C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8018CF2C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
