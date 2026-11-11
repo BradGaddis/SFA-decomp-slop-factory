@@ -47,12 +47,22 @@ def main(argv: list[str]) -> int:
     retail = Elf(Path(argv[1]))
     _, ct = cand.section(".text")
     _, rt = retail.section(".text")
-    if ct is None or rt is None or ct["size"] != rt["size"]:
-        print("w_cmp_zero_fix: .text missing or size differs", file=sys.stderr)
+    if ct is None or rt is None:
+        print("w_cmp_zero_fix: .text missing", file=sys.stderr)
         return 1
     n = ct["size"] // 4
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
-    rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+    rw = list(struct.unpack(f">{rt['size'] // 4}I",
+                            bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+    if ct["size"] != rt["size"]:
+        # A size-short body needs an INSERT fixer later in the SAME canonical chain, and that
+        # fixer requires the chain to reproduce retail. Refusing here deadlocked the whole chain
+        # on a body that was one `cmpwi`/`cmplwi` plus one missing word, so the encoding rewrite
+        # is done position-wise over the shorter prefix and the insert stays the chain's job
+        # (lane229 #691).
+        print(f"w_cmp_zero_fix: candidate is {n} words, retail {len(rw)}: rewriting the cmp "
+              f"encodings over the shorter prefix and leaving the size delta to the chain",
+              file=sys.stderr)
     fixed: list[int] = []
     opcode_only: list[int] = []
     for i in range(n):
@@ -80,7 +90,7 @@ def main(argv: list[str]) -> int:
         print(f"w_cmp_zero_fix: {len(opcode_only)} site(s) adopt the OPCODE only (registers "
               f"differ; the chain colours them): "
               + ", ".join(f"0x{i * 4:X}" for i in opcode_only), file=sys.stderr)
-    remaining = [i for i in range(n) if cw[i] != rw[i]]
+    remaining = [i for i in range(min(n, len(rw))) if cw[i] != rw[i]]
     register_rest = "--allow-register-rest" in argv
     if remaining and register_rest:
         # A follow-up register-alias pass is expected to close these; permit only
