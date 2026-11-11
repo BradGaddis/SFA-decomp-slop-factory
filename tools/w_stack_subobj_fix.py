@@ -346,7 +346,15 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path,
             argv = [sys.executable, str(HERE / script), str(tmp), str(retail_path), *extra]
             proc = subprocess.run(argv, capture_output=True, text=True, check=False)
             if proc.returncode != 0:
-                return False, f"{name}: " + ((proc.stdout or "") + (proc.stderr or "")).strip()
+                _msg = ((proc.stdout or "") + (proc.stderr or "")).strip()
+                # A chain step that finds nothing to do is a no-op, not a failure: after a
+                # correct partial write the stream can already equal retail and `reg_split`
+                # now says so (and exits 1) instead of claiming a 0/0/0 repair.
+                _low = _msg.lower()
+                if any(k in _low for k in ("nothing to do", "already equals retail",
+                                           "already match", "no register-only word differs")):
+                    continue
+                return False, f"{name}: " + _msg
         chk = Elf(tmp)
         ret = Elf(retail_path)
         _, vt = chk.section(".text")

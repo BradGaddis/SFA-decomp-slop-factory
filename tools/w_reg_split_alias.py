@@ -138,7 +138,13 @@ def main(argv: list[str]) -> int:
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
     rw = list(struct.unpack(f">{n}I", bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
     if cw == rw:
-        return 0
+        # Returning 0 here made post_step report "applied: true" while the log said
+        # "0 relocation(s) moved, 0 folded, 0 retargeted" - a no-op read as a repair
+        # (lane201 #615). Say it and exit non-zero like every other fixer that has nothing
+        # to do.
+        print("w_reg_split_alias: candidate .text already equals retail - nothing to do",
+              file=sys.stderr)
+        return 1
     if cmp_zero_any:
         for k in range(n):
             if (cw[k] >> 26) == 11 and (rw[k] >> 26) == 10 \
@@ -450,8 +456,12 @@ def main(argv: list[str]) -> int:
                   f"{rsyms[rr['sym']]['name']}", file=sys.stderr)
             return 1
 
+    _did = len(moved_relocs) + len(folded) + retargeted
     print(f"w_reg_split_alias: moved {len(moved_relocs)} relocation(s), folded "
-          f"{len(folded)} displacement(s), retargeted {retargeted} symbol(s)")
+          f"{len(folded)} displacement(s), retargeted {retargeted} symbol(s)"
+          + ("" if _did else " - the stream already matched, nothing changed"))
+    if not _did and not dry:
+        return 1
     if not dry:
         off = ct["offset"]
         cand.raw[off:off + ct["size"]] = struct.pack(f">{n}I", *cw)
