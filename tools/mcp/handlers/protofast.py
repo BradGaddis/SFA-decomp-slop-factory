@@ -2614,7 +2614,23 @@ def lane_claim(units: list[str] | None = None, lane: str = "",
     # unknown unit here and name the nearest real one.
     try:
         import difflib  # noqa: PLC0415
-        known = {f"{r[0]}:{r[1]}" for r in con.execute("SELECT module, name FROM unit")}
+        known = {f"{r[0]}:{r[1]}": r[2]
+                 for r in con.execute("SELECT module, name, status FROM unit")}
+        # A matched unit is already installed: claiming it spends a lane slot on work that is
+        # finished and made "is this a recovery or a re-verification?" unanswerable (lane193
+        # #584 - 19 of its claimed units were all matched with byte-identical source in src/).
+        _done = [u for u in units if known.get(u) == "matched"]
+        for u in list(_done):
+            units.remove(u)
+            denied.append({"unit": u, "verdict": "already-installed",
+                           "detail": ("unit.status='matched': the source is installed; a claim "
+                                      "would only re-verify it")})
+        if not units and denied:
+            con.close()
+            return {"lane": lane, "granted": [], "renewed": [], "reclaimed": [],
+                    "stolen": [], "denied": denied, "ttl_minutes": ttl_minutes,
+                    "note": ("every requested unit is already matched - nothing to claim; use "
+                             "lane_pick to get fresh units")}
         if any(u not in known for u in units):
             kept = []
             for u in units:

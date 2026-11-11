@@ -68,9 +68,43 @@ def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
         out["units"][u] = {"src": None, "denied": True,
                            "rule": ("this unit is on the deny list: the factory will not "
                                     "produce a body for it, pick another unit")}
-    prepared = {u: v for u, v in out["units"].items() if u not in denied}
+    # A unit another lane already holds, or one that is already matched, cannot be a fresh
+    # assignment: `lane_prepare` used to report `ready: true` for a wave a live lane held, so a
+    # duplicate lane was spawned and denied 10/10 at claim time (lane193 #575). Report them
+    # here and keep them out of the readiness decision.
+    taken: dict[str, str] = {}
+    try:
+        import sqlite3 as _sq  # noqa: PLC0415
+        _con = _sq.connect(ROOT / "scratch" / "data" / "project.db", timeout=20)
+        try:
+            _now = time.time()
+            for u in out["units"]:
+                mod, _, nm = u.partition(":")
+                row = _con.execute("select lane, expires_at from lane_claim where unit=?",
+                                   (u,)).fetchone()
+                if row and (row[1] is None or row[1] > _now):
+                    taken[u] = f"live claim by {row[0]}"
+                    continue
+                st = _con.execute("select status from unit where module=? and name=?",
+                                  (mod, nm)).fetchone()
+                if st and st[0] == "matched":
+                    taken[u] = "already matched"
+        finally:
+            _con.close()
+    except Exception:  # noqa: BLE001 - a claim lookup must not break preparation
+        taken = {}
+    out["taken"] = taken
+    for u, why in taken.items():
+        out["units"][u] = {"src": None, "taken": True,
+                           "rule": (f"{why}: this unit is not a fresh assignment - pick "
+                                    f"another one (lane_pick --claim reserves a wave atomically)")}
+    prepared = {u: v for u, v in out["units"].items()
+                if u not in denied and u not in taken}
     out["ready"] = all((v or {}).get("src") for v in prepared.values()) if prepared else False
-    out["ready_means"] = ("every non-denied unit has a factory body to start from")
+    out["ready_means"] = ("every non-denied, non-taken unit has a factory body to start from")
+    if taken:
+        out["taken_means"] = ("these units are held by a live lane or already matched; they are "
+                              "NOT part of this wave")
     return out
 
 
