@@ -366,7 +366,7 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                post: str | None = None, variants: list[dict] | None = None,
                compilers: list[str] | None = None, flags_sets: list[list[str]] | None = None,
-               use_cache: bool = True, jobs: int = 1,
+               use_cache: bool = True, jobs: int = 1, file: str | None = None,
                lane: str | None = None, diagnose: int = 0) -> dict:
     """Compile bodies, score them, classify residuals and compare symbol tables.
 
@@ -375,6 +375,9 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     STRUCTURAL differences, the same evidence `try_body`/`residual_class` return. It is not
     cached (the DB changes, the body does not), so it costs N small queries per call; use it
     when a word is stubborn, not on a 12-variant sweep.
+
+    `file` is accepted as the alias the description promised - it was documented but the
+    handler only read `src`/`text` and answered "need src or text" (lane179 #542).
 
     `text` is prototyped without touching the tree; `src` measures a file. `variants` is a
     list of {label, src|text, compiler?, flags?, post?} measured in one call (jobs>1 runs
@@ -386,7 +389,9 @@ def probe_body(unit: str, src: str | None = None, text: str | None = None,
     unit = f"{module}:{name}"
 
     def _flags_list(fl):
-        """A `flags` STRING is one token unless it holds whitespace.
+        """
+    if file and not src:
+        src = fileA `flags` STRING is one token unless it holds whitespace.
 
         The top-level path happened to survive a string, but a variant cell passed it on and it
         was iterated CHARACTER-wise, so mwcc got `-O4`, `p` and reported "Unexpected additional

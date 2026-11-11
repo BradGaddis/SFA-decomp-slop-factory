@@ -2397,6 +2397,10 @@
      "src": {
       "type": "string"
      },
+     "file": {
+      "type": "string",
+      "description": "Alias for src (the spelling the description promised): a path to a source file to compile."
+     },
      "text": {
       "type": "string"
      },
