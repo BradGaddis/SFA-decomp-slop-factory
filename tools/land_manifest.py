@@ -127,8 +127,11 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # The submit lane must be the CALLER's, not a hardcoded "orchestrator": a lane that still
     # holds its own live lease had its own rows refused ("held by lane48 (live, fence 1)") and
     # the close silently left the unit unlanded while its other rows installed.
-    submit = _run([sys.executable, "tools/integrate.py", "--submit", str(clean_path),
-                   "--wave", wave, "--lane", lane], timeout=600)
+    submit_cmd = [sys.executable, "tools/integrate.py", "--submit", str(clean_path),
+                  "--wave", wave, "--lane", lane]
+    if a.force:
+        submit_cmd.append("--force")
+    submit = _run(submit_cmd, timeout=600)
     out["submit"] = {"rc": submit["rc"], "out": submit["out"][-1500:]}
     if submit["rc"] != 0:
         out["note"] = "submit failed; nothing drained"
@@ -184,6 +187,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--confirm", action="store_true")
     ap.add_argument("--lane", default="orchestrator",
                     help="submitting lane; its own leases do not block its rows")
+    ap.add_argument("--force", action="store_true",
+                    help="take a verified row even though another lane holds a live lease on it "
+                         "(the orchestrator installs a body the moment it verifies; a lane's lease "
+                         "is coordination, not ownership)")
     a = ap.parse_args(argv)
     # Serialise the whole land (verify -> register -> submit -> drain) in the KERNEL, not in an
     # external waiter. Callers used `while pgrep -f "land_manifest.py"; do sleep; done`, but the
