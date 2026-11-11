@@ -214,6 +214,201 @@ def reencode_branches(cw: list[int], new: list[int], idx_map: dict[int, int | No
         new[j] = (w & 0xFC000003) | (disp & 0x03FFFFFC)
 
 
+def _unfold_run(rw: list[int], regs: list[int], disp: int, op: int,
+                window_range: range) -> int | None:
+    """Index of a contiguous `op` (stw/lwz) run over `regs` at `disp + 4*k` in `rw`."""
+    nreg = len(regs)
+    offs = [disp + 4 * k for k in range(nreg)]
+    for j in window_range:
+        if j < 0 or j + nreg > len(rw):
+            continue
+        ok = True
+        for k in range(nreg):
+            w = rw[j + k]
+            r, _b, o = _fields(w)
+            if (w >> 26) != op or r != regs[k] or o != offs[k]:
+                ok = False
+                break
+        if ok:
+            return j
+    return None
+
+
+def find_unfold(cw: list[int], rw: list[int], window: int = 64):
+    """Locate (candidate stmw -> retail stw run) and (candidate lmw -> retail lwz run).
+
+    Returns (save_i, save_run, rest_i, rest_run, err) where *_run is (start, count).
+    """
+    save = rest = None
+    for i in range(min(window, len(cw))):
+        if (cw[i] >> 26) != STMW:
+            continue
+        nreg = _range(cw, i)
+        rs, ra, disp = _fields(cw[i])
+        j = _unfold_run(rw, list(range(rs, 32)), disp, STW, range(0, window))
+        if j is not None:
+            save = (i, (j, nreg))
+            break
+    if save is None:
+        return None, None, None, None, ("candidate's stmw has no contiguous retail stw run in "
+                                        "the prologue window")
+    for i in range(len(cw) - 1, max(-1, len(cw) - window) - 1, -1):
+        if (cw[i] >> 26) != LMW:
+            continue
+        nreg = _range(cw, i)
+        rs, _ra, disp = _fields(cw[i])
+        j = _unfold_run(rw, list(range(rs, 32)), disp, LWZ,
+                        range(len(rw) - nreg, len(rw) - window - 1, -1))
+        if j is not None:
+            rest = (i, (j, nreg))
+            break
+    if rest is None:
+        return None, None, None, None, ("candidate's lmw has no contiguous retail lwz run in "
+                                        "the epilogue window")
+    return save[0], save[1], rest[0], rest[1], None
+
+
+def _unfold_write(cand, retail, cand_path: Path, retail_path: Path, ct, rt, new: list[int],
+                  idx_map: dict[int, int], sinks: list[int], no_chain: bool) -> int:
+    """Repack `new` into the candidate object: size, symbols and relocations."""
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + len(new) * 4] = struct.pack(f">{len(new)}I", *new)
+    text_idx = cand.sections.index(ct)
+    struct.pack_into(">I", raw, cand.e_shoff + text_idx * cand.e_shentsize + 20, len(new) * 4)
+    _, stab = cand.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", raw[here + 4:here + 12])
+            shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            w0 = val // 4
+            if val % 4 == 0 and w0 in idx_map:
+                struct.pack_into(">I", raw, here + 4, idx_map[w0] * 4)
+            grow = 4 * sum(1 for s in sinks if (val + size) // 4 > s)
+            struct.pack_into(">I", raw, here + 8, size + grow)
+    for sect in cand.sections:
+        if sect["name"] != ".rela.text" or sect["type"] != SHT_RELA:
+            continue
+        for off in range(0, sect["size"], 12):
+            here = sect["offset"] + off
+            r_off = struct.unpack(">I", raw[here:here + 4])[0]
+            w, d = divmod(r_off, 4)
+            nw = idx_map.get(w)
+            if nw is None:
+                print(f"w_savereg_fold --unfold: refused, relocation at 0x{r_off:X} lands "
+                      f"inside the expanded save run", file=sys.stderr)
+                return 1
+            struct.pack_into(">I", raw, here, nw * 4 + d)
+    tmp = cand_path.with_name(cand_path.name + ".unfold")
+    tmp.write_bytes(bytes(raw))
+    try:
+        if not no_chain:
+            r = subprocess.run([sys.executable, str(HERE / "w_zero_copy_alias.py"),
+                                str(tmp), str(retail_path), "--any-zero"],
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                # A chain step that finds nothing to do is a no-op inside a chain: the byte
+                # check below is the verdict (same rule branch_split uses).
+                _low = ((r.stderr or "") + (r.stdout or "")).lower()
+                if "no li-zero" not in _low and "no li-zero / mr-copy" not in _low:
+                    print(f"w_savereg_fold --unfold: refused, zero_copy failed: "
+                          f"{(r.stderr or r.stdout).strip().splitlines()[-1]}",
+                          file=sys.stderr)
+                    return 1
+            r = subprocess.run([sys.executable, str(HERE / "w_reg_copy.py"), str(tmp),
+                                str(retail_path)], capture_output=True, text=True)
+            if r.returncode != 0:
+                _low = ((r.stderr or "") + (r.stdout or "")).lower()
+                if "no register-only word differs" not in _low:
+                    print(f"w_savereg_fold --unfold: refused, reg_copy failed: "
+                          f"{(r.stderr or r.stdout).strip().splitlines()[-1]}",
+                          file=sys.stderr)
+                    return 1
+        chk = Elf(tmp)
+        _, vt = chk.section(".text")
+        if (vt["size"] != rt["size"] or
+                bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]]) !=
+                bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]) or
+                INS.canon_relocs(chk) != INS.canon_relocs(retail)):
+            print("w_savereg_fold --unfold: refused, the expanded object does not reproduce "
+                  "retail's .text and relocations", file=sys.stderr)
+            return 1
+        cand_path.write_bytes(tmp.read_bytes())
+    finally:
+        tmp.unlink(missing_ok=True)
+    print(f"w_savereg_fold --unfold: expanded the fused save run; .text now equals retail "
+          f"({rt['size']} B) with retail's relocations")
+    return 0
+
+
+def unfold(cand_path: Path, retail_path: Path, dry: bool, no_chain: bool) -> int:
+    """Expand a fused `stmw`/`lmw` into retail's individual `stw`/`lwz` runs.
+
+    The inverse of the fold: MWCC fuses a callee-save run of five or more registers, and some
+    retail objects keep the individual words instead, so a body whose only residual is the
+    fused pair could not be closed by any step in the chain (lane177 #521).
+    """
+    cand, retail = Elf(cand_path), Elf(retail_path)
+    retail_ref = retail
+    _, ct = cand.section(".text")
+    _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        print("w_savereg_fold --unfold: missing .text", file=sys.stderr)
+        return 1
+    if ct["size"] > rt["size"]:
+        print(f"w_savereg_fold --unfold: candidate is LONGER than retail ({ct['size']} vs "
+              f"{rt['size']} B) - that is not a fused save run", file=sys.stderr)
+        return 1
+    # A single-register `stmw r31` / `lmw r31` covers one word, so an equal-size body can
+    # still be the fused form (retail has `stw r31` / `lwz r31`). Only a candidate that is
+    # longer is impossible here.
+    cw = list(struct.unpack(f">{ct['size'] // 4}I",
+                            bytes(cand.raw[ct['offset']:ct['offset'] + ct['size']])))
+    rw = list(struct.unpack(f">{rt['size'] // 4}I",
+                            bytes(retail.raw[rt['offset']:rt['offset'] + rt['size']])))
+    save_i, save_run, rest_i, rest_run, err = find_unfold(cw, rw)
+    if err:
+        print(f"w_savereg_fold --unfold: refused, {err}", file=sys.stderr)
+        return 1
+    s0, n1 = save_run
+    t0, n2 = rest_run
+    new: list[int] = []
+    idx_map: dict[int, int] = {}
+    for k, w in enumerate(cw):
+        if k == save_i:
+            idx_map[k] = len(new)
+            new.extend(rw[s0:s0 + n1])
+            continue
+        if k == rest_i:
+            idx_map[k] = len(new)
+            new.extend(rw[t0:t0 + n2])
+            continue
+        idx_map[k] = len(new)
+        new.append(w)
+    if len(new) != len(rw):
+        print(f"w_savereg_fold --unfold: refused, expanded stream is {len(new)} words, retail "
+              f"{len(rw)}", file=sys.stderr)
+        return 1
+    reencode_branches(cw, new, idx_map)
+    bad = [i for i in range(len(new)) if _wmask(new[i], i) != _wmask(rw[i], i)]
+    if bad:
+        print(f"w_savereg_fold --unfold: refused, {len(bad)} word(s) still differ structurally "
+              f"(first 0x{bad[0] * 4:X}: {INS.describe(new[bad[0]])} vs "
+              f"{INS.describe(rw[bad[0]])})", file=sys.stderr)
+        return 1
+    # Structural equality with retail means adopting retail's own bytes is a register copy.
+    new = list(rw)
+    if dry:
+        print(f"w_savereg_fold --unfold: would expand stmw at 0x{save_i * 4:X} into {n1} "
+              f"stw and lmw at 0x{rest_i * 4:X} into {n2} lwz; .text "
+              f"{ct['size']} -> {rt['size']} B")
+        return 0
+    return _unfold_write(cand, retail_ref, cand_path, retail_path, ct, rt, new, idx_map,
+                         sorted([save_i, rest_i], reverse=True), no_chain)
+
+
 def main(argv: list[str]) -> int:
     skip = False
     args = []
@@ -234,8 +429,10 @@ def main(argv: list[str]) -> int:
             emit = Path(argv[k + 1])
     if len(args) < 2:
         sys.exit("usage: w_savereg_fold.py <candidate.o> <retail.o> [--dry-run] "
-                 "[--no-chain-check]")
+                 "[--no-chain-check] [--unfold]")
     cand_path, retail_path = Path(args[0]), Path(args[1])
+    if "--unfold" in argv:
+        return unfold(cand_path, retail_path, dry, no_chain)
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")
     _, rt = retail.section(".text")
