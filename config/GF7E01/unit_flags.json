@@ -30932,5 +30932,19 @@
  "main:auto_fn_800AFF00_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8015CB84": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8015CB84": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
