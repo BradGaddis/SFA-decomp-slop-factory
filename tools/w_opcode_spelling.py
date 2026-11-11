@@ -120,7 +120,9 @@ def main(argv: list[str]) -> int:
             cw[i] = rw[i]
     if not fixed:
         print("w_opcode_spelling: no clrlwi/andi spelling pair to adopt", file=sys.stderr)
-        return 1
+        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
+        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
+        return 0
     remaining = [i for i in range(n) if cw[i] != rw[i]]
     if remaining:
         print(f"w_opcode_spelling: refused, {len(remaining)} other word(s) still differ "

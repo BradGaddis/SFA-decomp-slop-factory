@@ -65,7 +65,9 @@ def main(argv: list[str]) -> int:
     diffs = [i for i in range(n) if cw[i] != rw[i]]
     if not diffs:
         print("w_frame_adopt: .text already equals retail", file=sys.stderr)
-        return 1
+        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
+        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
+        return 0
     body = [i for i in diffs if window <= i < n - window]
     if body:
         print(f"w_frame_adopt: {len(body)} difference(s) reach the body "

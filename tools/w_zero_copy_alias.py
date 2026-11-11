@@ -210,7 +210,9 @@ def main(argv: list[str]) -> int:
 
     if not fixed:
         print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite", file=sys.stderr)
-        return 1
+        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
+        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
+        return 0
     remaining = [k for k in range(n) if cw[k] != rw[k]]
     # The rewrite is per-word provable (retail is mr, the source is proven zero, and every
     # modelled predecessor agrees), so it can never hide a body error. Apply it even when

@@ -64,7 +64,9 @@ def main(argv: list[str]) -> int:
     have = _sections(cand).intersection(SECTIONS)
     if not have:
         print("w_drop_extab: the candidate has no extab pair; nothing to drop", file=sys.stderr)
-        return 1
+        # 'nothing to do' is SUCCESS: every build post chain joins its steps with `&&`, so
+        # exiting 1 here aborts the chain and leaves the object unfinalised (defect #820/#842).
+        return 0
     with tempfile.NamedTemporaryFile(delete=False, dir=str(cand.parent)) as tmp:
         out = tmp.name
     snap = mwcomment.snapshot(cand)
