@@ -5255,8 +5255,7 @@
   "on"
  ],
  "auto_fn_800954EC_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p"
  ],
  "auto_fn_800956EC_text": [
   "-Cpp_exceptions",
@@ -30240,6 +30239,9 @@
   "-O4,p"
  ],
  "fn_80160E14": [
+  "-O4,p"
+ ],
+ "main:auto_fn_800954EC_text": [
   "-O4,p"
  ]
 }
