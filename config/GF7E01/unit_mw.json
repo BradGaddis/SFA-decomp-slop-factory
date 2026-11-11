@@ -5270,5 +5270,7 @@
  "main:auto_fn_8003CA20_text": "GC/1.3",
  "auto_fn_8003CA20_text": "GC/1.3",
  "main:fn_801FA700": "GC/2.6",
- "fn_801FA700": "GC/2.6"
+ "fn_801FA700": "GC/2.6",
+ "main:fn_80196B4C": "GC/2.6",
+ "fn_80196B4C": "GC/2.6"
 }
