@@ -313,9 +313,17 @@ def main(argv: list[str]) -> int:
             return 1
         plan.append((i, j, t))
     if len(plan) > delta and delta > 0:
-        print(f"w_branch_split_fix: {len(plan)} split site(s) but the word budget is {delta}",
-              file=sys.stderr)
-        return 1
+        # With --partial the word budget is not the authority: a body can need MORE split sites
+        # than net missing words when another fixer deletes a word somewhere (lane206 #622). The
+        # per-site proof and the chain gate still decide; without --partial the budget stands.
+        if "--partial" in argv:
+            print(f"w_branch_split_fix: --partial: splitting {len(plan)} site(s) although the net "
+                  f"word budget is {delta} (another fixer owes the difference)", file=sys.stderr)
+        else:
+            print(f"w_branch_split_fix: {len(plan)} split site(s) but the word budget is "
+                  f"{delta}; pass --partial to split them anyway and let another fixer delete "
+                  f"the difference", file=sys.stderr)
+            return 1
     if len(plan) < delta:
         # The budget is "words missing overall", not "folded branches": a unit that needs one
         # split PLUS a dead-word insertion from another fixer has delta 2 and one site, and
