@@ -849,6 +849,26 @@ def _source_fn_name(text: str, name: str | None) -> str | None:
     return m.group(1) if m else None
 
 
+#: Kinds that describe a RECIPE (flags/compiler/post chain) rather than a source rewrite:
+#: the factory's recipe search applies these, a source permuter cannot.
+RECIPE_KINDS = frozenset({"recipe", "flags", "flag", "post", "post_chain", "post-fixer",
+                          "fixer-chain", "post_fixer", "measure", "compiler-selection"})
+#: Kinds that are RECALL ROWS - a prose rule plus evidence, with no generator parameters.
+RECALL_KINDS = frozenset({"rewrite", "source", "source-shape", "shape", "body", "body-shape",
+                          "body_transform", "source_edit", "source_spelling", "source-type",
+                          "source-qualifier", "opcode-class", "slot", "source+post"})
+
+
+def strategy_kind_reason(kind: str) -> str | None:
+    """Why a strategy kind generates no source variants, or None if it does generate."""
+    if kind in RECIPE_KINDS:
+        return ("a RECIPE strategy (flags/compiler/post chain): the factory's recipe search "
+                "applies it, a source permuter cannot")
+    if kind in RECALL_KINDS:
+        return "a RECALL row (a prose rule with evidence, no generator parameters)"
+    return None
+
+
 def _gen_strategy(con, text: str, strategy: str, budget: int, name: str | None = None):
     row = con.execute("SELECT kind, params FROM permute_strategy WHERE name=?",
                       (strategy,)).fetchone()
@@ -881,7 +901,13 @@ def _gen_strategy(con, text: str, strategy: str, budget: int, name: str | None =
         return _gen_transform(params.get("name", strategy), text, budget)
     if kind == "spelling":
         return _gen_registered_spelling(text, params, budget)
-    raise ValueError(f"strategy {strategy!r} has unsupported kind {kind!r}")
+    if strategy_kind_reason(kind):
+        # ~90 seeded rows carry these kinds, and raising for each one filled a caller's run
+        # with errors it could not act on (lane235 #708). Say what the row IS and yield nothing.
+        return iter(())
+    raise ValueError(f"strategy {strategy!r} has unsupported kind {kind!r}: expected a "
+                     f"generator kind (decl_order/decl_insert/array_size/edit/spellings/"
+                     f"member_order/vtable_order/class_name/ctor_init/transform)")
 
 
 # ---------------------------------------------------------------- spelling variants
@@ -1540,6 +1566,7 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
         known = {r[0] for r in con.execute("SELECT name FROM permute_strategy")}
         strategy_yield: dict[str, int] = {}
         strategy_errors: dict[str, str] = {}
+        strategy_skipped: dict[str, str] = {}
         for s in names:
             made = 0
             try:
@@ -1554,6 +1581,12 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                 variants.append((f"{s}:{label}", t))
                 made += 1
             strategy_yield[s] = made
+            if made == 0:
+                row_kind = con.execute("SELECT kind FROM permute_strategy WHERE name=?",
+                                       (s,)).fetchone()
+                reason = strategy_kind_reason((row_kind[0] if row_kind else "") or "")
+                if reason:
+                    strategy_skipped[s] = reason
         # pairwise combinations of single-edit strategies
         edits = []
         for s in names:
@@ -1582,6 +1615,11 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
             "empty_strategies": empty_strategies,
             "unknown_strategies": unknown_strategies,
             **({"strategy_errors": strategy_errors} if strategy_errors else {}),
+            **({"strategy_skipped": strategy_skipped,
+                "strategy_skipped_means": ("these rows are a RECIPE or a RECALL, not a source "
+                                          "generator; the factory's recipe search applies a "
+                                          "recipe row and a recall row is documentation")}
+               if strategy_skipped else {}),
             **({"strategy_note": (
                 "these names produced no variant for THIS body: the generator found no "
                 "matching pattern (an unknown name is listed separately) - not evidence the "

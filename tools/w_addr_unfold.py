@@ -198,6 +198,20 @@ def main(argv: list[str]) -> int:
     if len(new) != len(rw):
         print("w_addr_unfold: internal size mismatch", file=sys.stderr)
         return 1
+    # The inserted addi must be followed by the ACCESS IT FEEDS. A pairing that lands the addi
+    # next to something else (a `bl`, say) has consumed the load instead of materialising its
+    # address: the two-word addi+load pair is never present and the rewrite buys nothing
+    # (lane235 #709: main:auto_fn_8011E66C_text ended up with addi+bl).
+    for _s in sites:
+        _at = old2new[_s["p"]]
+        _dst = (_s["rword"] >> 21) & 31
+        _nxt = new[_at + 1] if _at + 1 < len(new) else None
+        if _nxt is None or (_nxt >> 26) not in (LOAD_OPS | STORE_OPS) \
+                or ((_nxt >> 16) & 31) != _dst:
+            print(f"w_addr_unfold: refused, the addi for {_s['sym']} at 0x{_s['p'] * 4:X} is "
+                  f"not followed by the load/store that uses r{_dst} - the pairing would "
+                  f"consume the access instead of materialising its address", file=sys.stderr)
+            return 1
     for i, w in enumerate(cw):
         op = w >> 26
         if op not in BRANCH_OPS:
