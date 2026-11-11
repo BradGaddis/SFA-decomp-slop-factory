@@ -1179,6 +1179,39 @@ def d30() -> str:
     return "a conditional followed by a branch to the same target is refused"
 
 
+@check("d31-recipe-config-is-not-truncated")
+def d31() -> str:
+    """The three recipe config files must not SHRINK below their committed entry count.
+
+    A regenerate ran while the retail objects were mid-build, derived far fewer entries, and
+    wrote the smaller files: 201/184/919 entries vanished from unit_mw/unit_post/unit_flags.
+    Every unit then recompiled with default compilers and flags, so the whole image shifted
+    (main.dol 2733248 B against retail's 2732864 B, every REL red) - an outage that looked like
+    a source regression. Restoring the files and re-running configure.py fixed it. Nothing
+    warned, so this check does.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    out = {}
+    for name in ("unit_mw.json", "unit_post.json", "unit_flags.json"):
+        path = ROOT / "config" / "GF7E01" / name
+        if not path.is_file():
+            out[name] = "MISSING"
+            continue
+        now = len(json.loads(path.read_text()))
+        try:
+            head = _sp.run(["git", "-C", str(ROOT), "show", f"HEAD:config/GF7E01/{name}"],
+                           capture_output=True, text=True)
+            was = len(json.loads(head.stdout)) if head.returncode == 0 else None
+        except Exception:  # noqa: BLE001
+            was = None
+        out[name] = (now, was)
+        if was is not None and now < was * 0.98:
+            raise AssertionError(f"{name} lost entries: {now} now vs {was} at HEAD - a recipe "
+                                 f"regenerate ran against a partial build; restore it "
+                                 f"(git checkout -- config/GF7E01/{name}) before building")
+    return ", ".join(f"{k} {v[0]}" for k, v in out.items() if isinstance(v, tuple))
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
