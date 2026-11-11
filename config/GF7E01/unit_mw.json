@@ -5266,5 +5266,7 @@
  "m9:fn_12_3F10": "GC/1.3.2",
  "fn_12_3F10": "GC/1.3.2",
  "main:auto_fn_80078F8C_text": "GC/2.6",
- "auto_fn_80078F8C_text": "GC/2.6"
+ "auto_fn_80078F8C_text": "GC/2.6",
+ "main:auto_fn_8003CA20_text": "GC/1.3",
+ "auto_fn_8003CA20_text": "GC/1.3"
 }
