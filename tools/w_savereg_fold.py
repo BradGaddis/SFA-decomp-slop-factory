@@ -440,8 +440,15 @@ def main(argv: list[str]) -> int:
         print("w_savereg_fold: missing .text", file=sys.stderr)
         return 1
     if ct["size"] <= rt["size"]:
-        print(f"w_savereg_fold: candidate is not longer ({ct['size']} vs {rt['size']} B)",
-              file=sys.stderr)
+        # A candidate that is SHORTER than retail cannot be folded: retail's save words do not
+        # exist in this body at all, which means the body does not KEEP those values live -
+        # no save-run fix can invent them (lane178's fn_801D7408, missing an 8-word stmw/lmw).
+        # Point at --unfold for the opposite case and say what a shorter body implies.
+        print(f"w_savereg_fold: candidate is not longer ({ct['size']} vs {rt['size']} B). "
+              f"Nothing to fold: retail's save words are not in this body, so the body does "
+              f"not keep those values live across the call - re-author it (or use --unfold "
+              f"when the candidate has a FUSED stmw/lmw that retail keeps as individual "
+              f"stw/lwz)", file=sys.stderr)
         return 1
     cw = list(struct.unpack(f">{ct['size'] // 4}I",
                             bytes(cand.raw[ct['offset']:ct['offset'] + ct['size']])))
