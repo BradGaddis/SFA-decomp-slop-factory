@@ -1882,8 +1882,55 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
                 ctx.hit("rule-error", f"{_name}: {exc}")
         ctx.flush(lines)
         if "\n".join(lines) == before:
-            return False, "\n".join(lines) + "\n", ctx, log
-    return False, "\n".join(lines) + "\n", ctx, log
+            return _declaration_fallback(lines, work, compiler, flags, ctx, log)
+    return _declaration_fallback(lines, work, compiler, flags, ctx, log)
+
+
+def _declaration_fallback(lines: list[str], work: Path, compiler: str, flags: list[str],
+                          ctx: "Ctx", log: str) -> tuple[bool, str, "Ctx", str]:
+    """Last resort: let m2c_repair + m2c_typefix own the declaration side.
+
+    This rule engine fixes STATEMENTS.  The failure mode it cannot see is m2c's declaration
+    side: a temporary typed `__typeof__(call(...))`, `M2C_ERROR(...)` operands, a
+    declaration printed after a statement (illegal in C89), an undeclared SDK name.  Those
+    bodies report "syntax error" with no identifier to anchor a rule on, so the loop exits
+    with the body still broken.  `nobody_pass` proved the pair turns 0/12 such no-body
+    units into 12/12 compiling bodies; running it here means a factory pass lifts those
+    bodies instead of recording them as compile failures (95 of 730 in one pass).
+    """
+    text = "\n".join(lines) + "\n"
+    # Only a DECLARATION-class failure is worth ~24 extra compiles (repair compiles each
+    # round, typefix compiles each round).  A body that fails on a limit of the optimizer or
+    # a missing header is not this fallback's problem, and running it there would double a
+    # factory pass for nothing.
+    _decl = ("syntax error", "undefined", "undeclared", "does not match", "illegal",
+             "identifier", "unrecognized", "cannot convert", "incomplete type")
+    if not any(k in log.lower() for k in _decl):
+        return False, text, ctx, log
+    try:
+        import m2c_repair as _R  # noqa: PLC0415
+        import m2c_typefix as _T  # noqa: PLC0415
+    except Exception:  # noqa: BLE001 - a missing helper is not a crash
+        return False, text, ctx, log
+    try:
+        repaired, rules = _R.repair(text, compiler, flags, work.with_suffix(""))
+    except Exception as exc:  # noqa: BLE001 - a repair that crashes is data
+        ctx.hit("m2c-repair-error", f"{type(exc).__name__}: {exc}")
+        return False, text, ctx, log
+    if rules:
+        ctx.hit("m2c-declaration-repair", ",".join(sorted(set(rules)))[:120])
+    try:
+        fixed, applied, why = _T.fix(repaired, work.stem, work.parent, rounds=12,
+                                     compiler=compiler, flags=flags)
+    except Exception as exc:  # noqa: BLE001
+        ctx.hit("m2c-typefix-error", f"{type(exc).__name__}: {exc}")
+        return False, repaired, ctx, log
+    if applied:
+        ctx.hit("m2c-typefix", ",".join(sorted(set(applied)))[:120])
+    if why:
+        return False, fixed, ctx, why
+    ok, newlog = M.build(work, work.with_suffix(".o"), compiler, flags + MAXERRORS)
+    return ok, fixed, ctx, newlog
 
 
 def one(src: Path, outdir: Path, compiler: str, flags: list[str]) -> dict:

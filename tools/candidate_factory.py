@@ -294,6 +294,27 @@ def matched_frontier_units(con) -> list[str]:
             if u in matched]
 
 
+def orphan_frontier_units(con) -> list[str]:
+    """Frontier rows whose unit no longer exists - merged into a joined TU, or renamed.
+
+    A frontier row is a work item a lane reads, so one naming a symbol with no `unit` row is a
+    promise nobody can keep.  `main:__init_cpp_exceptions.cpp` sat in the frontier after its
+    unit row was gone: the `.cpp` had leaked into the key and the real unit was matched under
+    `__init_cpp_exceptions`.  The matched-unit prune could not see it because the join is on
+    an exact key.
+    """
+    have = {f"{m}:{n}" for m, n in con.execute("SELECT module, name FROM unit")}
+    return [u for (u,) in con.execute("SELECT unit FROM candidate_frontier") if u not in have]
+
+
+def stale_frontier_units(con) -> list[str]:
+    """Every frontier row that is no longer work: matched, or naming a unit that is gone."""
+    seen: dict[str, None] = {}
+    for u in matched_frontier_units(con) + orphan_frontier_units(con):
+        seen[u] = None
+    return list(seen)
+
+
 def _delete_frontier_units(con, units: list[str]) -> int:
     total = 0
     for i in range(0, len(units), 500):
@@ -991,7 +1012,7 @@ def main(argv: list[str]) -> int:
     # again at the start so a reader never sees a matched unit as open work.  A --plan run
     # is read-only and must not mutate.
     if not a.plan:
-        pruned = _delete_frontier_units(con, matched_frontier_units(con))
+        pruned = _delete_frontier_units(con, stale_frontier_units(con))
         if pruned:
             print(json.dumps({"frontier_pruned_matched": pruned}), flush=True)
         con.commit()
@@ -1126,7 +1147,7 @@ def main(argv: list[str]) -> int:
     # A unit a lane matched while this wave was running is not work: drop its frontier row
     # now, so the next reader never sees a matched unit as open.  The persist guard above
     # already skips the row at write time; this catches a unit matched after its row landed.
-    pruned = _delete_frontier_units(con, matched_frontier_units(con))
+    pruned = _delete_frontier_units(con, stale_frontier_units(con))
     if pruned:
         print(json.dumps({"frontier_pruned_matched": pruned}), flush=True)
     con.commit()
