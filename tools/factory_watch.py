@@ -267,6 +267,32 @@ def _bar(pct: float, width: int = 24) -> str:
     return "[" + "#" * filled + "-" * (width - filled) + "]"
 
 
+def _correctness(con, units: list[str]) -> dict[str, float | None]:
+    """Best stored correctness (folded_exact) for each unit, in one restricted query.
+
+    The `best_candidate` view ranks every candidate row in the project; joined to a list of
+    eight active units that is wasted work.  Filtering the window to those units uses the
+    candidate(unit, ts) index and returns in milliseconds.
+    """
+    wanted = sorted({u for u in units if u})
+    if not wanted:
+        return {}
+    marks = ",".join("?" * len(wanted))
+    rows = _rows(con, f"""
+        WITH best AS (
+            SELECT c.unit, c.folded_exact,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.unit
+                       ORDER BY COALESCE(c.asm_block,0) ASC, c.size_equal DESC,
+                                c.multiset_equal DESC, COALESCE(c.seq_exact,-1) DESC,
+                                COALESCE(c.folded_exact,-1) DESC, c.ts DESC
+                   ) AS rn
+            FROM candidate c WHERE c.unit IN ({marks})
+        )
+        SELECT unit, folded_exact FROM best WHERE rn=1""", wanted)
+    return {r["unit"]: r.get("folded_exact") for r in rows}
+
+
 def _active(con, table: str, now: float, limit: int = 20) -> list[dict]:
     rows = _rows(con,
                  f"SELECT * FROM {table} WHERE ts>=? ORDER BY ts DESC LIMIT 200",
@@ -531,6 +557,14 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
                                       "operator": "", "body_path": "",
                                       "tuple": []})
         monkey_active.sort(key=lambda r: (r.get("unit") or ""))
+        # One correctness value per active row: the best of the in-flight measurement and the
+        # unit's best stored body.  The tuple column shows what this stage just measured; this
+        # column answers "how correct is the unit".
+        best = _correctness(con, [r.get("unit") for r in factory_active + monkey_active])
+        for row in factory_active + monkey_active:
+            values = [v for v in (row.get("folded_exact"), best.get(row.get("unit")))
+                      if v is not None]
+            row["correctness"] = max(values) if values else None
         factory_sel = _pick(con, factory_active, factory_unit, "factory", now)
         monkey_sel = _pick(con, monkey_active, monkey_unit, "monkey", now)
         queue = {r["state"]: r["n"] for r in _rows(
@@ -801,9 +835,11 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
             for row in active[start:start + cap]:
                 unit = row.get("unit") or "?"
                 age = _ago(row.get("ts"), now)
+                fold = row.get("correctness")
                 rows.append([
                     "▶" if unit == selunit else " ",
                     unit,
+                    f"{fold:5.1f}%" if fold is not None else "    ?",
                     row.get("stage") or "-",
                     f"{age if age is not None else '?'}s",
                     _fmt_tuple([row.get("size_equal"), row.get("multiset_equal"),
@@ -820,8 +856,8 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                     detail = _detail_rows(selected_detail, now, show_diff)
                     if start <= idx < start + len(rows):
                         detail_after = idx - start
-            return _table(title, ["", "UNIT", "STAGE", "AGE", "TUPLE"],
-                          rows, [1, 32, 10, 7, 28], available, styles,
+            return _table(title, ["", "UNIT", "CORRECT", "STAGE", "AGE", "TUPLE"],
+                          rows, [1, 30, 8, 10, 7, 26], available, styles,
                           "no active unit", detail_after=detail_after, detail=detail)
         # Keep the two tables stacked: a side-by-side row cannot carry two
         # different curses attributes, so a selected factory row highlighted the
