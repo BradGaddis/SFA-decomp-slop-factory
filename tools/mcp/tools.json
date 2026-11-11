@@ -4142,11 +4142,20 @@
      "since_ts": {
       "type": "number",
       "description": "Epoch seconds. Returns `factory_lifted_since`: only the bodies the candidate factory lifted at or after this time, so a lane can re-pull mid-run and take the newest body instead of re-deriving it."
+     },
+     "units": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Brief a whole wave in ONE call (preferred for a lane's opening): returns {briefs: {unit: brief}, pending: [...], seconds, briefs_cached}. Ten parallel single-unit calls each take ~20 s and the server times most of them out; this runs them in-process against the on-disk brief cache and degrades to `pending` instead of failing. When `units` is given, `unit` is optional."
+     },
+     "budget_s": {
+      "type": "number",
+      "description": "Wall-clock budget for `units` (default 240 s). Units not reached are returned in `pending`."
      }
     },
-    "required": [
-     "unit"
-    ],
+    "required": [],
     "additionalProperties": false
    }
   },
@@ -7697,6 +7706,121 @@
      "limit": {
       "type": "integer",
       "description": "Rows returned (default 50)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "monkey_status",
+   "impl": "handlers.monkey:monkey_status",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Monkey factory status: lock, last heartbeat, last run, queue depth and accepted/adopted counts. The monkey is independent of the candidate factory; both learn only through the database.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "monkey_queue",
+   "impl": "handlers.monkey:monkey_queue",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Read-only view of the candidate-factory bodies the monkey would monkey-fy next: best body per unit, priority, residual class and attempts. Empty means the candidate factory has not published a body with headroom.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Rows returned (default 20)."
+     },
+     "module": {
+      "type": "string",
+      "description": "Restrict to one module."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "monkey_report",
+   "impl": "handlers.monkey:monkey_report",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Monkey run history, per-run results, measured operator yield and the precision of the monkey's own 'better' claim (accepted vs adopted by the independent factory).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "run_id": {
+      "type": "integer",
+      "description": "Run id (default: latest)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Rows per side (default 20)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "monkey_reconcile",
+   "impl": "handlers.monkey:monkey_reconcile",
+   "side_effect": "compute",
+   "timeout_s": 120,
+   "description": "Delayed reward for the co-evolution loop: marks an accepted monkey result adopted when the candidate factory's best body hash now matches the child, or superseded when the factory found something better. Writes only monkey tables.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "description": "Results checked (default 200)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "monkey_run",
+   "impl": "handlers.monkey:monkey_run",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Run one bounded monkey turn: take the candidate factory's best bodies, apply registered mutations, compile and score each child, and publish only a strict improvement as a stale candidate row plus body store and finding. Never installs, lands or builds the tree; dry_run shows the queue only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "units": {
+      "type": "integer",
+      "description": "Units attacked this turn (default 2, max 20)."
+     },
+     "budget": {
+      "type": "integer",
+      "description": "Permuter variants per unit (default 4, max 16)."
+     },
+     "seed": {
+      "type": "integer",
+      "description": "Deterministic seed (default: time)."
+     },
+     "module": {
+      "type": "string",
+      "description": "Restrict to one module."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Show the queue and compile nothing."
+     },
+     "strategies": {
+      "type": "array",
+      "description": "Explicit permute strategy names.",
+      "items": {
+       "type": "string"
+      }
+     },
+     "unit": {
+      "type": "string",
+      "description": "One explicit unit to monkey-fy (testing or targeted repair)."
      }
     },
     "additionalProperties": false

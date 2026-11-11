@@ -128,12 +128,95 @@ def _unindexed_bodies(name: str, cap: int = 8) -> list[str]:
     return picked
 
 
+def _brief_key(unit: str, out_dir: str | None, bodies: int,
+               since_ts: float | None) -> list:
+    """A cheap fingerprint of everything a brief is derived from.
+
+    The project database is written constantly by the factory, so file mtime is useless as a
+    cache key. The per-unit inputs are: the unit's own candidate rows (count, newest ts, best
+    folded score), its findings (count, newest ts), and its status.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    module, name = _split(unit)
+    full = f"{module}:{name}"
+    db = ROOT / "scratch" / "data" / "project.db"
+    try:
+        con = _sq.connect(f"file:{db}?mode=ro", uri=True)
+    except Exception:  # noqa: BLE001 - a cache key must never break a brief
+        return [unit, out_dir, bodies, since_ts, 0]
+    try:
+        # Key on the BEST row, not on every row: the factory writes worse trials constantly,
+        # and a brief whose best body is unchanged is the same brief (the first version keyed
+        # on max(ts) and never hit while the factory ran).
+        cand = con.execute(
+            "select coalesce(max(folded_exact),0) from candidate where unit=?",
+            (full,)).fetchone()
+        bestsha = con.execute(
+            "select sha1 from candidate where unit=? order by folded_exact desc, ts desc "
+            "limit 1", (full,)).fetchone()
+        sib = con.execute("select count(*) from unit where module=? and status='matched'",
+                          (module,)).fetchone()
+        find = con.execute(
+            "select count(*), coalesce(max(ts),0) from finding_unit "
+            "where unit=? or unit=?", (full, name)).fetchone()
+        st = con.execute("select status from unit where module=? and name=?",
+                         (module, name)).fetchone()
+    finally:
+        con.close()
+    return [unit, out_dir, bodies, since_ts, list(cand),
+            bestsha[0] if bestsha else "", list(find), sib[0] if sib else 0,
+            st[0] if st else ""]
+
+
+def _cache_path(unit: str) -> Path:
+    module, name = _split(unit)
+    d = ROOT / "scratch" / "cache" / "lane_brief"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{module}__{name}.json"
+
+
+def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
+               lane: str | None = None, budget_s: float = 240.0) -> dict:
+    """Brief several units in ONE call, within a wall-clock budget.
+
+    Ten parallel `lane_brief` calls each took ~21 s and the MCP server timed out eight of them
+    with `CaptureTimeout` (lane179 #540, lane180 #544); the lane then had no briefs at all.
+    This returns what it finished plus the `pending` units to ask for again, so a slow wave
+    degrades into two calls instead of nothing.
+    """
+    import time as _time  # noqa: PLC0415
+    t0 = _time.time()
+    out: dict[str, dict] = {}
+    pending: list[str] = []
+    for u in units:
+        if _time.time() - t0 > budget_s and u not in out:
+            pending.append(u)
+            continue
+        try:
+            out[u] = brief(u, out_dir, bodies, lane)
+        except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
+            out[u] = {"error": f"{type(exc).__name__}: {exc}"}
+    return {"briefs": out, "pending": pending, "seconds": round(_time.time() - t0, 1),
+            "briefs_cached": sum(1 for b in out.values() if b.get("cached")),
+            "budget_s": budget_s}
+
+
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
           lane: str | None = None, since_ts: float | None = None) -> dict:
     import reuse  # noqa: PLC0415
 
     module, name = _split(unit)
     full = f"{module}:{name}"
+    # NOT `key`: the brief body rebinds `key` while walking config tables, so the write below
+    # stored "main:TRKGetNextEvent" as the fingerprint and the cache never hit.
+    ckey = _brief_key(unit, out_dir, bodies, since_ts)
+    cpath = _cache_path(unit)
+    try:
+        hit = json.loads(cpath.read_text())
+        if hit.get("key") == ckey and isinstance(hit.get("brief"), dict):
+            return {**hit["brief"], "cached": True}
+    except (OSError, ValueError):
+        pass
     info = reuse.unit(full)
     if info.get("known") is False:
         # The reuse index is a cache. Refusing a real unit because the cache is stale sent a
@@ -581,7 +664,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                              f"{_m2} {' '.join(_f2 or [])} - try that compiler/flags first")
     except Exception:  # noqa: BLE001
         pass
-    return {
+    result = {
         "unit": full,
         "status": info.get("status"),
         "wall_source": ("reuse_index (a recorded wall is a statement about an earlier "
@@ -699,6 +782,14 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "best_measured_stale": bool(info.get("stale")),
         "stale_reason": info.get("stale_reason"),
     }
+    # Cache the finished brief against its inputs. A brief takes ~21 s, and a wave of ten
+    # parallel calls timed the MCP server out (lane179 #540, lane180 #544); with the cache the
+    # second read of the same unit - a lane re-pulling, or a batch retry - is a file read.
+    try:
+        cpath.write_text(json.dumps({"key": ckey, "brief": result}))
+    except OSError:
+        pass
+    return result
 
 
 def _latest_claims(findings, limit: int = 3) -> list:

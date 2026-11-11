@@ -94,9 +94,17 @@ def instructions(obj: Path) -> list[str]:
     if rel:
         import re as _re  # noqa: PLC0415
         for i, sym in rel.items():
-            if 0 <= i < len(rows):
-                # The relocated displacement is the `0` operand capstone prints.
-                rows[i] = _re.sub(r"(?<=, )0(?=\(|$)", sym, rows[i], count=1)
+            if not 0 <= i < len(rows):
+                continue
+            _mn = rows[i].split()[0] if rows[i].split() else ""
+            if _mn in ("bl", "b", "ba", "bla"):
+                # A relocated branch's displacement is 0, so capstone prints the instruction's
+                # OWN address as the target: `bl 0x2ac` at 0x2ac reads as a recursive call and
+                # sent a lane to diagnose one (lane185 #555). Name the relocation instead.
+                rows[i] = f"{_mn} {sym}"
+                continue
+            # The relocated displacement is the `0` operand capstone prints.
+            rows[i] = _re.sub(r"(?<=, )0(?=\(|$)", sym, rows[i], count=1)
     return rows
 
 

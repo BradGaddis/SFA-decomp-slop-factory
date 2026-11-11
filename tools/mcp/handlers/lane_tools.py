@@ -32,7 +32,25 @@ from lane_advise import (  # noqa: E402,F401
 )
 from object_cache import purge as object_cache_purge, stats as object_cache_stats  # noqa: E402,F401
 from measure_batch import measure as measure_batch  # noqa: E402,F401
-from lane_brief import brief as lane_brief  # noqa: E402,F401
+from lane_brief import brief as _brief_one  # noqa: E402
+from lane_brief import brief_many as _brief_many  # noqa: E402
+
+
+def lane_brief(unit: str | None = None, units: list[str] | None = None,
+               out_dir: str | None = None, bodies: int = 2, lane: str | None = None,
+               since_ts: float | None = None, budget_s: float = 240.0) -> dict:
+    """One unit, or a whole wave in one call.
+
+    Ten parallel single-unit calls each take ~20 s and the server timed eight of them out
+    (lane179 #540, lane180 #544), so a lane that asked for its wave got nothing. `units` runs
+    them in one process against the on-disk brief cache and returns `pending` for whatever the
+    budget did not reach, instead of failing the call.
+    """
+    if units:
+        return _brief_many(list(units), out_dir, bodies, lane, budget_s)
+    if not unit:
+        raise ValueError("lane_brief: pass unit, or units=[...] for a wave")
+    return _brief_one(unit, out_dir, bodies, lane, since_ts)
 from near_twin import families as near_twin  # noqa: E402,F401
 from land_manifest import land as _land  # noqa: E402
 
