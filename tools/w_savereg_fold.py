@@ -425,6 +425,115 @@ def unfold(cand_path: Path, retail_path: Path, dry: bool, no_chain: bool) -> int
                          sorted([save_i, rest_i], reverse=True), no_chain)
 
 
+def _splice_stream(cand, ct, new: list[int], idx_map: dict, hits: list[int],
+                   hits_t: list[int]) -> bytes | None:
+    """Write `new` into .text, remapping symbols and .rela.text through `idx_map`.
+
+    The section and symbol sizes are derived from the words the save/restore runs lost, not
+    from retail's length, so a PARTIAL fold (the body still owes/owns other words) stays a
+    valid object.
+    """
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + len(new) * 4] = struct.pack(f">{len(new)}I", *new)
+    text_idx = cand.sections.index(ct)
+    base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize
+    struct.pack_into(">I", raw, base + 20, len(new) * 4)
+    _, stab = cand.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", raw[here + 4:here + 12])
+            shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            w0 = val // 4
+            if val % 4 == 0 and w0 in idx_map and idx_map[w0] is not None:
+                struct.pack_into(">I", raw, here + 4, idx_map[w0] * 4)
+            end = val + size
+            if end > (hits_t[-1] + 1) * 4:
+                nsz = size - 4 * (len(hits) - 1) - 4 * (len(hits_t) - 1)
+            elif end > (hits[-1] + 1) * 4:
+                nsz = size - 4 * (len(hits) - 1)
+            else:
+                nsz = size
+            struct.pack_into(">I", raw, here + 8, nsz)
+    for s in cand.sections:
+        if s["name"] != ".rela.text" or s["type"] != SHT_RELA:
+            continue
+        for off in range(0, s["size"], 12):
+            here = s["offset"] + off
+            r_off = struct.unpack(">I", raw[here:here + 4])[0]
+            w, d = divmod(r_off, 4)
+            nw = idx_map.get(w)
+            if nw is None:
+                return None
+            struct.pack_into(">I", raw, here, nw * 4 + d)
+    return bytes(raw)
+
+
+def fold_partial(cand, cand_path: Path, ct, rt, cw: list[int], rw: list[int],
+                 hits: list[int], hits_t: list[int], sc: int, rc: int, sr: int, rr: int,
+                 dry: bool, emit: Path | None) -> int:
+    """Fold the proven save run and leave the other size error to the chain (--partial).
+
+    The fold is proven by `find_runs` (the candidate's run is retail's register set minus the
+    lowest register, at retail's displacements). What is NOT proven is the rest of the body:
+    a lane whose only remaining delta is the run plus one unrelated word could fold the run
+    with no tool at all, because every writer demanded retail's exact length (lane181/184
+    #537). This writes the folded object, re-encodes branches through the word map, remaps
+    relocations/symbols, and reports how many words still differ - the chain finishes them.
+    """
+    gone = set(hits) | set(hits_t)
+    reduced = [(i, w) for i, w in enumerate(cw) if i not in gone]
+    ins_save = sum(1 for i, _ in reduced if i < sc)
+    ins_rest = sum(1 for i, _ in reduced if i < rc)
+    new: list[int] = []
+    idx_map: dict[int, int | None] = {}
+    for pos, (oi, ow) in enumerate(reduced):
+        if pos == ins_save:
+            idx_map[sc] = len(new)
+            new.append(rw[sr])
+        if pos == ins_rest:
+            idx_map[rc] = len(new)
+            new.append(rw[rr])
+        idx_map[oi] = len(new)
+        new.append(ow)
+    if ins_save >= len(reduced):
+        idx_map[sc] = len(new)
+        new.append(rw[sr])
+    if ins_rest >= len(reduced):
+        idx_map[rc] = len(new)
+        new.append(rw[rr])
+    for i in sorted(gone):
+        idx_map[i] = idx_map[sc] if i in hits else idx_map[rc]
+    reencode_branches(cw, new, idx_map)
+    structural = [j for j in range(min(len(new), len(rw)))
+                  if _wmask(new[j], j) != _wmask(rw[j], j)]
+    residual = (len(rw) - len(new))
+    if dry:
+        print(f"w_savereg_fold: would fold {len(hits)}+{len(hits_t)} save words into retail's "
+              f"stmw/lmw (PARTIAL); .text {ct['size']} -> {len(new) * 4} B; "
+              f"{residual:+d} word(s) against retail, {len(structural)} structural "
+              f"difference(s) left for the chain")
+        return 0
+    obj = _splice_stream(cand, ct, new, idx_map, hits, hits_t)
+    if obj is None:
+        print("w_savereg_fold: refused, a relocation lands inside the folded save run",
+              file=sys.stderr)
+        return 1
+    if emit is not None:
+        emit.write_bytes(obj)
+        print(f"w_savereg_fold: wrote the partially folded object to {emit} (chain not run)")
+        return 0
+    cand_path.write_bytes(obj)
+    print(f"w_savereg_fold: folded {len(hits)}+{len(hits_t)} save word(s) into retail's "
+          f"stmw/lmw (PARTIAL); .text {ct['size']} -> {len(new) * 4} B; the body is "
+          f"{residual:+d} word(s) against retail with {len(structural)} structural "
+          f"difference(s) - continue with the chain (del_word_reorder / insdel_word, then "
+          f"reg_split)")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     skip = False
     args = []
@@ -489,15 +598,18 @@ def main(argv: list[str]) -> int:
     rop = [_key(w) for w in rw]
     sm = difflib.SequenceMatcher(None, cop, rop, autojunk=False)
     if len(cop) + 2 != len(rop):
+        if "--partial" in argv:
+            return fold_partial(cand, cand_path, ct, rt, cw, rw, hits, hits_t, sc, rc,
+                                sr, rr, dry, emit)
         # Distinguish "the save run is right but the body has ANOTHER size error" from "the
         # save run does not match": the fold's own words were already proven above, so the
         # remaining delta is an independent residual that another fixer owns (lane181 #533).
         _extra = (len(rop) - 2) - len(cop)
         print(f"w_savereg_fold: the save run matches retail's stmw/lmw, but the body still "
               f"holds {_extra:+d} other word(s) than retail ({len(cop)} left after removing "
-              f"the run vs {len(rop) - 2} expected). Fold those first - del_word_reorder / "
-              f"del_dup_const for a surplus, insdel_word / ins_word for a gap - then re-run "
-              f"this fixer, or pass --partial once that fixer has run", file=sys.stderr)
+              f"the run vs {len(rop) - 2} expected). Pass --partial to fold the run now and "
+              f"leave those words to del_word_reorder / del_dup_const / insdel_word", 
+              file=sys.stderr)
         return 1
     matched = set()
     for b in sm.get_matching_blocks():

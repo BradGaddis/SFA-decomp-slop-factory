@@ -307,6 +307,23 @@ CREATE TABLE IF NOT EXISTS tool_defect (
     fixed_ts REAL
 );
 CREATE INDEX IF NOT EXISTS tool_defect_open ON tool_defect(status, ts DESC);
+-- Structured findings sidecar created by the MCP database handler; also created
+-- here so a disposable schema (monkey self-test, fresh init) has it.
+CREATE TABLE IF NOT EXISTS finding_unit (
+    ts REAL, module TEXT, unit TEXT, klass TEXT, off INTEGER, topic TEXT, claim TEXT,
+    evidence TEXT, confidence TEXT, recipe TEXT, source TEXT, wave TEXT, author TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_finding_unit_unit ON finding_unit(module, unit);
+-- Lane leases are normally created lazily by the MCP claim handler; a disposable
+-- schema (monkey self-test, fresh init) needs them so selection can prove it skips
+-- claimed and matched work.
+CREATE TABLE IF NOT EXISTS lane_claim (
+    unit TEXT PRIMARY KEY, lane TEXT, ts REAL, ttl REAL, expires_at REAL,
+    beat REAL, token TEXT, fence INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS lane_claim_event (
+    ts REAL, unit TEXT, lane TEXT, kind TEXT, detail TEXT, fence INTEGER
+);
 CREATE TABLE IF NOT EXISTS mcp_call (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     ts          REAL NOT NULL,
@@ -432,6 +449,132 @@ CREATE TABLE IF NOT EXISTS insn_pattern_hit (
     PRIMARY KEY (pattern, scope, unit)
 );
 CREATE INDEX IF NOT EXISTS insn_pattern_hit_unit ON insn_pattern_hit(unit);
+-- ---------------------------------------------------------------------------
+-- The monkey factory's own record.  None of these tables is read by the
+-- candidate factory: the two sides learn from each other only through the
+-- shared evidence tables (candidate, w_cand_src, body_measure, finding_unit,
+-- permute_*) and through the narrow `candidate.stale` re-open signal.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS monkey_run (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts       REAL NOT NULL,
+    finished REAL,
+    seed     INTEGER,
+    targets  TEXT NOT NULL DEFAULT 'engine',
+    units    INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    improved INTEGER NOT NULL DEFAULT 0,
+    exact    INTEGER NOT NULL DEFAULT 0,
+    compiles INTEGER NOT NULL DEFAULT 0,
+    seconds  REAL NOT NULL DEFAULT 0,
+    pid      INTEGER,
+    status   TEXT NOT NULL DEFAULT 'running',
+    note     TEXT
+);
+CREATE INDEX IF NOT EXISTS monkey_run_ts ON monkey_run(ts DESC);
+-- One row per (unit, parent, mutation).  `accepted` is the monkey's own
+-- measurement; `adopted` is set only when the independent factory later
+-- selects the same body hash as its best candidate.
+CREATE TABLE IF NOT EXISTS monkey_result (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id            INTEGER,
+    ts                REAL NOT NULL,
+    unit              TEXT NOT NULL,
+    parent_sha        TEXT NOT NULL DEFAULT '',
+    child_sha         TEXT NOT NULL DEFAULT '',
+    mutation_hash     TEXT NOT NULL DEFAULT '',
+    parent_tuple      TEXT NOT NULL DEFAULT '[]',
+    child_tuple       TEXT NOT NULL DEFAULT '[]',
+    parent_installable INTEGER NOT NULL DEFAULT 0,
+    child_installable  INTEGER NOT NULL DEFAULT 0,
+    accepted          INTEGER NOT NULL DEFAULT 0,
+    adopted           INTEGER NOT NULL DEFAULT 0,
+    adopted_ts        REAL,
+    superseded        INTEGER NOT NULL DEFAULT 0,
+    operator          TEXT NOT NULL DEFAULT '',
+    scope             TEXT NOT NULL DEFAULT '',
+    mutation          TEXT NOT NULL DEFAULT '{}',
+    seed              INTEGER,
+    src_path          TEXT,
+    compiler          TEXT,
+    flags             TEXT,
+    post              TEXT,
+    cost_s            REAL NOT NULL DEFAULT 0,
+    reason            TEXT,
+    UNIQUE(unit, parent_sha, mutation_hash)
+);
+CREATE INDEX IF NOT EXISTS monkey_result_unit ON monkey_result(unit, ts DESC);
+CREATE INDEX IF NOT EXISTS monkey_result_adopted ON monkey_result(adopted, ts DESC);
+CREATE INDEX IF NOT EXISTS monkey_result_sha ON monkey_result(child_sha);
+-- The persistent work queue, so a restarted monkey continues instead of
+-- re-deriving the same parents.  `parent_sha` is reset when the factory
+-- publishes a different best body.
+CREATE TABLE IF NOT EXISTS monkey_queue (
+    unit       TEXT PRIMARY KEY,
+    module     TEXT NOT NULL DEFAULT '',
+    parent_sha TEXT NOT NULL DEFAULT '',
+    priority   REAL NOT NULL DEFAULT 0,
+    reason     TEXT NOT NULL DEFAULT '',
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    improvements INTEGER NOT NULL DEFAULT 0,
+    state      TEXT NOT NULL DEFAULT 'open',
+    last_ts    REAL,
+    next_ts    REAL
+);
+CREATE INDEX IF NOT EXISTS monkey_queue_open ON monkey_queue(state, priority DESC);
+-- Measured operator yield.  `operator` is a seeded permute strategy name or a
+-- monkey-local name; `scope` is the module or residual class it was measured
+-- in.  `adopted` is the delayed reward from monkey_reconcile.
+CREATE TABLE IF NOT EXISTS monkey_operator_effect (
+    operator   TEXT NOT NULL,
+    scope      TEXT NOT NULL DEFAULT '',
+    tries      INTEGER NOT NULL DEFAULT 0,
+    improved   INTEGER NOT NULL DEFAULT 0,
+    exact      INTEGER NOT NULL DEFAULT 0,
+    adopted    INTEGER NOT NULL DEFAULT 0,
+    mean_delta REAL NOT NULL DEFAULT 0,
+    total_delta REAL NOT NULL DEFAULT 0,
+    last_ts    REAL,
+    PRIMARY KEY (operator, scope)
+);
+CREATE TABLE IF NOT EXISTS monkey_heartbeat (
+    ts      REAL NOT NULL,
+    phase   TEXT NOT NULL,
+    run_id  INTEGER,
+    pid     INTEGER,
+    note    TEXT
+);
+CREATE INDEX IF NOT EXISTS monkey_heartbeat_ts ON monkey_heartbeat(ts DESC);
+CREATE TABLE IF NOT EXISTS monkey_case (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id  INTEGER,
+    ts      REAL NOT NULL,
+    target  TEXT NOT NULL,
+    case_name TEXT NOT NULL,
+    ok      INTEGER NOT NULL DEFAULT 1,
+    seconds REAL NOT NULL DEFAULT 0,
+    error   TEXT,
+    detail  TEXT
+);
+CREATE INDEX IF NOT EXISTS monkey_case_run ON monkey_case(run_id, ok);
+-- The single definition of "best body per unit" shared by the monkey, reports
+-- and reconcile.  It prefers a real body over an asm transcript, then the
+-- project progress tuple, then the newest measurement.  It is a read-only view;
+-- the candidate factory does not have to use it.
+CREATE VIEW IF NOT EXISTS best_candidate AS
+SELECT * FROM (
+    SELECT c.*,
+           ROW_NUMBER() OVER (
+               PARTITION BY c.unit
+               ORDER BY COALESCE(c.asm_block, 0) ASC,
+                        c.size_equal DESC,
+                        c.multiset_equal DESC,
+                        COALESCE(c.seq_exact, -1) DESC,
+                        COALESCE(c.folded_exact, -1) DESC,
+                        c.ts DESC
+           ) AS rn
+    FROM candidate c
+) WHERE rn = 1;
 """
 
 
@@ -465,6 +608,14 @@ def connect() -> sqlite3.Connection:
         conn.execute("PRAGMA journal_size_limit=268435456")  # 256 MB
     except sqlite3.Error:
         pass
+    # A connection must be USABLE. `init` only builds a fresh database, and only
+    # `monkey_factory.connect`/`db.open` called it - so a handler that opened a brand-new file
+    # through `db.connect()` (a swapped DB_PATH in a test, or a deleted temp file) got "no such
+    # table: lane_claim" instead of a schema (the monkey battery failed four checks this way
+    # while the factory was running). One set lookup on the hot path, and the schema is there.
+    if str(DB_PATH) not in _SCHEMA_READY:
+        init(conn)
+        ensure_schema(conn)
     return conn
 
 
