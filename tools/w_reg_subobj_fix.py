@@ -228,12 +228,21 @@ def main(argv: list[str]) -> int:
         print("w_reg_subobj_fix: .text size is not word-aligned", file=sys.stderr)
         return 1
     cw, rw = words(cand, ct), words(retail, rt)
-    if len(rw) != len(cw) + 1:
+    delta = len(rw) - len(cw)
+    if delta < 1:
         if cw == rw:
             return 0
-        print(f"w_reg_subobj_fix: .text delta is {len(rw) - len(cw)} words, "
-              f"expected exactly +1", file=sys.stderr)
+        print(f"w_reg_subobj_fix: candidate is not shorter than retail "
+              f"({len(cw)} vs {len(rw)} words); this fixer only INSERTS a materialised base",
+              file=sys.stderr)
         return 1
+    if delta > 1:
+        # Accept the delta so the cluster search can report what it sees: the old
+        # "expected exactly +1" refusal fired before any diagnosis and told a lane with two
+        # or three interior bases nothing (lane105 #43, #48). This fixer still inserts ONE
+        # base per run, which the multiset message below states when it cannot close.
+        print(f"w_reg_subobj_fix: retail has {delta} more words than the candidate - this fixer "
+              f"inserts ONE materialised base per run; attempting the first", file=sys.stderr)
     crel_offs = {r["offset"] & ~3 for r in cand.relocs()}
     rrel_offs = {r["offset"] & ~3 for r in retail.relocs()}
     clusters = find_cluster(cw, rw, crel_offs, rrel_offs)
@@ -365,7 +374,9 @@ def main(argv: list[str]) -> int:
         rm = Counter(mask(w)[0] for w in rw)
         diffs = [hex(w) for w in (cm - rm)] + [hex(w) for w in (rm - cm)]
         print(f"w_reg_subobj_fix: masked instruction multiset still differs: "
-              f"{diffs[:8]}", file=sys.stderr)
+              f"{diffs[:8]}"
+              + (f" - one base inserted, {delta - 1} more word(s) still missing from this body"
+                 if delta > 1 else ""), file=sys.stderr)
         return 1
     obj_bytes = splice_insert(cand, ct, body, at)
     if not no_chain:
