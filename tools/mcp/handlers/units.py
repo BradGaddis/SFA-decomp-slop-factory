@@ -664,21 +664,30 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
                      budget=diagnose, off_key="offset")
         result["guesses_caveat"] = _DG.GUESS_CAVEAT
         # One module-wide recall was repeated verbatim on 30-50 rows, burying the diff
-        # (lane34). Keep the first occurrence and say how many rows share it.
-        seen: dict[str, str] = {}
+        # (lane34), and a per-ROW dedupe still repeated the same two sentences on nearly
+        # every row because each row's list carried one row-specific extra guess
+        # (lane224 #676). Emit every distinct guess ONCE in `guesses_index` and let a row
+        # reference it by index: the diff keeps every recall, at a fraction of the payload.
+        index: list[dict] = []
+        ids: dict[tuple, int] = {}
         for row in rows:
             guesses = row.get("guesses")
             if not guesses:
                 continue
-            sig = str(guesses)
-            if sig in seen:
-                row["guesses_same_as_offset"] = seen[sig]
-                row["guesses"] = "(same as the earlier row)"
-                row["guesses_repeated"] = True
-            else:
-                seen[sig] = row.get(out.get("off_key") or "offset")
-        if seen:
-            result["distinct_guess_sets"] = len(seen)
+            refs = []
+            for g in guesses:
+                key = (g.get("source"), g.get("note"), g.get("confidence"))
+                if key not in ids:
+                    ids[key] = len(index)
+                    index.append(g)
+                refs.append(ids[key])
+            row["guesses"] = refs
+        if index:
+            result["guesses_index"] = index
+            result["guesses_means"] = (
+                "each row's `guesses` is a list of INDICES into this table; the same recall is "
+                "stored once however many rows share it")
+            result["distinct_guess_sets"] = len(index)
     except Exception:  # noqa: BLE001 - diagnostics must never break a diff
         pass
     return result

@@ -556,7 +556,8 @@ def _flag_tokens(flags) -> list[str]:
 
 def body_report(unit: str, src: str, compiler: str | None = None,
                 flags=None, post: str = "", lane: str | None = None,
-                diagnose: int = 0) -> dict:
+                diagnose: int = 0, compact: bool = True,
+                fields: str | None = None) -> dict:
     """Five-way progress report: size, seq_exact, folded_exact, bag deltas, first structural.
 
     Rank work by (size_equal, multiset_equal, seq_exact). `positional_pct` is fixed-offset
@@ -640,6 +641,31 @@ def body_report(unit: str, src: str, compiler: str | None = None,
                                             Path(obj_p), Path(ret_p), diagnose)
     if lane:
         out["notices"] = _lane_touch(lane)
+    if compact:
+        # The canonical chain's expanded command is ~30 KB and post_steps can be 57 rows, so a
+        # lane that only wants (size, seq_exact, folded_exact) had to parse tens of kilobytes
+        # per measurement and fell back to the CLI twin (lane224 #670). Keep the FACTS a
+        # measurement needs and shrink the rest; `compact: false` restores the full payload.
+        cmd = out.get("post_command") or ""
+        if isinstance(cmd, str) and len(cmd) > 300:
+            out["post_command"] = cmd[:160] + f" ... [{len(cmd)} chars; compact: false for all]"
+        steps = out.get("post_steps") or []
+        if steps:
+            out["post_steps_summary"] = {
+                "steps": len(steps),
+                "applied": [st.get("step") for st in steps if st.get("applied")],
+                "failed": [st.get("step") for st in steps if str(st.get("status", ""))
+                           .startswith("failed")],
+                "skipped": sum(1 for st in steps if str(st.get("status")) == "skipped"),
+                "note": "per-step rows dropped: pass compact:false",
+            }
+            out.pop("post_steps", None)
+    if fields:
+        want = [f.strip() for f in fields.split(",") if f.strip()]
+        keep = {"unit", "built", "obj", "retail_obj", "installable", "not_installable"}
+        out = {k: v for k, v in out.items() if k in keep or k in want}
+        out["fields_means"] = ("only the requested fields (plus identity/verdict keys) were "
+                               "returned")
     return out
 
 

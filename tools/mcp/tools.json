@@ -2952,7 +2952,7 @@
    "impl": "handlers.protofast:body_report",
    "side_effect": "compute",
    "timeout_s": 180,
-   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft). Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep. `post` IS honoured: an empty post runs the registered unit_post chain, a given one runs that chain instead (`post_used` names which ran).",
+   "description": "Five-way progress report for a body: .text size vs retail, seq_exact (sequence-aligned exact words), folded_exact (registers folded), opcode/operand/branch multiset deltas, and the first STRUCTURAL word. Rank work by (size_equal, multiset_equal, seq_exact); positional pct is fixed-offset equality and FALLS when a correction relocates a block, so it is reported but must not be a target. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft). Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep. `compact` (default true) drops the expanded post chain and the per-step rows: you get `post_used`, `post_ok`, `post_failures` and a `post_steps_summary`, which is what a measurement needs. Pass `compact:false` for the full 30 KB command and every step. `fields: \"size,seq_exact,folded_exact,multiset_equal,first_structural\"` returns only those keys (plus `unit`/`built`). `post` IS honoured: an empty post runs the registered unit_post chain, a given one runs that chain instead (`post_used` names which ran).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2979,6 +2979,12 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "compact": {
+      "type": "boolean"
+     },
+     "fields": {
+      "type": "string"
      }
     },
     "required": [
