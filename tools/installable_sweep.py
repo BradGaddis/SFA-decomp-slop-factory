@@ -196,8 +196,11 @@ def main(argv: list[str]) -> int:
         handoff(con, h)
     con.commit()
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    Path(args.manifest).write_text(json.dumps({"rows": manifest}, indent=1) + "\n")
+    # `--prune-only` must not clobber a manifest another step is about to land: it collects no
+    # rows, so writing an empty one would silently discard the previous batch.
+    if not args.prune_only:
+        OUT.mkdir(parents=True, exist_ok=True)
+        Path(args.manifest).write_text(json.dumps({"rows": manifest}, indent=1) + "\n")
     print(json.dumps({
         "rows_at_100pct": len(rows),
         "already_installed_pruned": pruned,

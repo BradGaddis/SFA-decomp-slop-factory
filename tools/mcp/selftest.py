@@ -870,6 +870,11 @@ def _wave_index_serves_briefs() -> None:
         if rows == 0:
             if not LB.refresh_wave_index(con, force=True):
                 raise RuntimeError("the wave index could not be built")
+        # Refresh OUTSIDE the measured window.  `_unindexed_bodies` refreshes when the index
+        # is due, and under a live factory the due refresh can take 20 s; that is index
+        # maintenance, not the query this check is about.  Settling it first makes the check
+        # deterministic instead of load-dependent.
+        LB.refresh_wave_index(con)
         started = time.time()
         got = LB._unindexed_bodies("fn_801D66D8", wave=con)
         took = time.time() - started

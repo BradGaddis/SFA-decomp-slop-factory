@@ -1049,6 +1049,8 @@ _FIXER_NOTES = {
     "pool_sym": "point pool constants at retail's symbols (needs retail object)",
     "jumptable_sym": "retarget a private jump table to retail's table symbol",
     "local_sym_alias": "rename private locals (@N) to retail's local names",
+    "reloc_canon": "make the whole relocation table canonical (offset, type, symbol, "
+                   "addend); runs last, needs .text equal",
     "reg_split": "split-aware register bijection + reorder (requires identical multiset)",
 }
 
@@ -1339,6 +1341,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     "pool_sym": ("pool_sym.py", "cr"),
     "jumptable_sym": ("jumptable_sym.py", "cr"),
     "local_sym_alias": ("local_sym_alias.py", "cr"),
+    # The relocation table's last word: adopt retail's symbol name and addend on every slot
+    # the text already agrees with. reloc_offset_alias skips a slot whose symbol name is
+    # equal, so the addend-only case had no canonical fixer at all (lane265).
+    "reloc_canon": ("reloc_canon.py", "cr"),
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
@@ -1404,7 +1410,14 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "drop_extab",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
                    # AFTER every size-changing fixer (extab_len can grow .extabindex).
-                   "local_sym_alias"]
+                   "local_sym_alias",
+                   # LAST: the whole relocation table. It pairs every RELA slot by
+                   # (offset & ~3, type) and needs .text equal to retail, so it can only
+                   # run once every text-producing step has finished. It closes the
+                   # addend-only class reloc_offset_alias skips (same symbol, wrong
+                   # addend), which previously needed a hand-written unit_post entry
+                   # (lane265, the `reloc-addend-folding` wall).
+                   "reloc_canon"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
@@ -1835,7 +1848,8 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     # symbol table; their refusal "a symbol rename cannot fix bytes" was reported as the FIRST
     # blocker while the code residual was what actually stopped the chain (lane17).
     _PACKAGING = {"local_sym_alias", "extab_len", "drop_extab", "link_alias", "reloc_offset_alias",
-                  "autopost", "pool_sym", "jumptable_sym", "data_extern", "drop_data"}
+                  "reloc_canon", "autopost", "pool_sym", "jumptable_sym", "data_extern",
+                  "drop_data"}
     _steps = [] if result.get("after_ok") else (result.get("steps") or [])
     _code_steps = [st for st in _steps if st.get("fixer") not in _PACKAGING]
     for st in (_code_steps + [st for st in _steps if st.get("fixer") in _PACKAGING]):

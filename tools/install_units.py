@@ -41,6 +41,7 @@ CONF = ROOT / "config" / "GF7E01"
 sys.path.insert(0, str(ROOT / "tools"))
 
 import match as M  # noqa: E402
+import config_gate as _GATE  # noqa: E402
 VERSION = "GF7E01"
 
 
@@ -274,16 +275,17 @@ def stage(units: list[dict], check: bool) -> list[str]:
     # configure.py resolves every unit against the object list it builds by globbing src/;
     # when the lookup misses it prints "Missing configuration for <name>" and silently skips
     # the object. The install then fails much later as "skipped <unit>: breaks the build",
-    # which reads like a bad body and costs a full rebuild to diagnose - one drain carried
-    # 172 such units. Only configure knows the answer (a unit can be in splits.txt and in
-    # config.json and still miss config.objects()), so the check is its own output, parsed
-    # while the staged units are still in hand and reported against the exact unit.
+    # which reads like a bad body and costs a full rebuild to diagnose.
+    # But that line is printed for EVERY unit with no source, which is the unmatched queue,
+    # not a defect (966 of 1646 open units on 2026-11-11). Only a unit whose source is on
+    # disk where configure reads it and which STILL misses is a breaker; a source staged in
+    # the wrong directory is named as such. _config_problems applies that predicate and is
+    # the only writer of _TRUSTED_SKIPS.
     _skips = _configure_missing()
     # Keep the ONLY trustworthy snapshot: this one is measured while the staged sources are
     # still in the tree. A later "configure skips it" answer means nothing, because the bisect
     # unstages a failed unit first (see install_recursive).
     _TRUSTED_SKIPS.clear()
-    _TRUSTED_SKIPS.update(_skips)
     problems.extend(_config_problems(units, _skips))
     return problems
 
@@ -306,14 +308,31 @@ def config_skipped(refresh: bool = False) -> set[str]:
 
 
 def _config_problems(units: list[dict], skipped: set[str]) -> list[str]:
-    """Turn a configure skip into a named, pre-build problem for the exact unit."""
+    """Turn a GENUINE configure skip into a named, pre-build problem for the exact unit.
+
+    configure prints `Missing configuration` for every unit with no source - that is the whole
+    unmatched queue, not a defect (lane260 #793 blamed it for a concurrent build). Only a unit
+    whose source is on disk where the build reads it and STILL does not resolve has no build
+    configuration; a source staged in the wrong directory is named as such here instead of
+    surfacing later as "breaks the build".
+    """
+    global _TRUSTED_SKIPS
     out = []
+    if not skipped:
+        return out
+    srcs = _GATE.staged_sources(refresh=True)  # stage() has just written these files
     for u in units:
         stem = u["unit"].rpartition(":")[2] or u["unit"]
-        if stem in skipped:
-            out.append(
-                f"{u['unit']}: no build configuration - configure.py skips this unit, "
-                f"so no body can install it (not a body problem)")
+        if stem not in skipped:
+            continue
+        module, _, tail = u["unit"].rpartition(":")
+        if not tail:
+            module = ""
+        why = _GATE.reason(module, stem, srcs.get(stem, []))
+        if why is None:
+            continue  # nothing staged where the build reads it: the queue, not a defect
+        _TRUSTED_SKIPS.add(stem)
+        out.append(f"{u['unit']}: no build configuration - {why}")
     return out
 
 
@@ -3000,6 +3019,16 @@ def main(argv: list[str]) -> int:
         raise exc
     if rc == 0:
         refresh_queue()
+        # The atlas is a snapshot of the units that were unmatched when it was built; a green
+        # install is exactly the event that makes its rows wrong. Close them here so the next
+        # lane is not handed 28 finished units (lane266: every one of the 28 rows in
+        # `text+reloc-exact` was already closed, 22 installed and 6 inside matched TUs).
+        try:
+            import wall_atlas_reconcile as _WAR  # noqa: PLC0415
+            _WAR.main(["--apply"])
+        except Exception as exc:  # noqa: BLE001 - bookkeeping must not fail a green install
+            print(f"  WARNING: wall atlas not reconciled ({exc}); rows for these units may "
+                  f"still read as open", flush=True)
     return rc
 
 

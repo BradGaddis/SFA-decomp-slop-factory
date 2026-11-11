@@ -352,6 +352,35 @@ def _load_deny() -> dict[str, str]:
 
 KNOWN_BUILD_BREAKING: dict[str, str] = _load_deny()
 
+#: A deny is a CACHE of a measurement, and it is only as good as the body it measured.
+#: 41 of the 47 entries on 2026-11-11 say "its object's sections differ from retail ... source
+#: reverted to asm": that is a verdict about a body that no longer exists, produced by a
+#: measurement path that has since changed (extab folding, data units, section alignment, the
+#: canonical reloc chain). A deny of that kind must not veto a body BEFORE it is measured -
+#: verdict() would then report a unit as uninstallable whatever the source said, which is
+#: exactly the "can score 100 % and still never install" class.
+#:
+#: Only these are structural: no C body can install the unit because the unit is not the link
+#: object (split padding), or because the drain refuses it for a placement reason that needs a
+#: joined TU instead of a single unit.
+STRUCTURAL_DENY_MARKERS = (
+    "4-byte .text padding unit",     # split padding, not a function
+    "cannot be installed per-unit",  # needs the joined TU to place
+)
+
+
+def deny_class(reason: str) -> str:
+    """'structural' when no single-unit body can install, 'measured' when only a past one failed."""
+    low = (reason or "").lower()
+    if any(m.lower() in low for m in STRUCTURAL_DENY_MARKERS):
+        return "structural"
+    return "measured"
+
+
+def structural_denials() -> dict[str, str]:
+    """The subset of the deny list that is a property of the UNIT, not of a reverted body."""
+    return {k: v for k, v in KNOWN_BUILD_BREAKING.items() if deny_class(v) == "structural"}
+
 
 def _post_text(post) -> str:
     """A manifest may carry `post` as a LIST; a regex/search needs a string.
@@ -383,9 +412,13 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
     module, _, stem = unit.rpartition(":")
     if not stem:
         module, stem = "main", unit
+    # A STALE deny must not veto the body before it is measured: judge the source the caller
+    # handed us, and only refuse up front when the unit itself cannot be the link object.
     _deny = KNOWN_BUILD_BREAKING.get(full) or KNOWN_BUILD_BREAKING.get(stem)
-    if _deny:
+    if _deny and deny_class(_deny) == "structural":
         return False, [f"known build-breaking unit: {_deny}"]
+    _prior = (f"a previous body for this unit was refused ({_deny}); re-measured here"
+              if _deny else "")
     retail = M.unit_paths(module, stem)["retail"]
     unlisted = asm_blocks(source, unit)
     reasons: list[str] = []
@@ -431,6 +464,8 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
             diff.append(f"does not define {missing}, which the split gives this unit "
                         f"(retail: {want})" + extra)
     diff.extend(cross_unit_diff(unit, Path(out["obj"])))
+    if diff and _prior:
+        diff.append(_prior)
     try:
         src_text = Path(source).read_text(errors="replace")
         named = _externs_named_in(src_text)

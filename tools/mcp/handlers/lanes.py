@@ -571,9 +571,27 @@ def symbol_table(obj: Path) -> list[tuple[str, str, int, int]]:
     return sorted(rows)
 
 
+def comparable_symbols(rows: list[tuple[str, str, int, int]]) -> list[tuple[str, str, int, int]]:
+    """Symbol rows in the form two objects may be compared in.
+
+    `nm` classifies a symbol by the WRITE flag of the section it lives in, not by its name or
+    offset: a literal in `.sdata2` reads `R` in retail's split object and `D` in MWCC's own
+    object, because MWCC emits `.sdata2` as a writable section. Comparing the raw letters
+    therefore reports a byte-exact unit as a symbol-table mismatch (lane266: `tu_gxframebuf`
+    and `tu_80159928` are installed and green, and `unit_sections` still said
+    `symtab_equal=false` on `lbl_8038AA70` `D` vs `R`). The read-only/writable distinction is
+    a property of the SECTION, which `unit_sections` already compares byte for byte, so fold
+    the data letters together and keep everything else (T vs D still catches a symbol that
+    moved from code to data).
+    """
+    fold = {"R": "D", "r": "d", "G": "D", "g": "d", "V": "D", "v": "d"}
+    return [(n, fold.get(t, t), v, s) for n, t, v, s in rows]
+
+
 def symtab_diff(candidate: Path, retail: Path, limit: int = 12) -> dict:
     """Name-level diff of two symbol tables (values/sizes compared for common names)."""
-    a, b = symbol_table(candidate), symbol_table(retail)
+    raw_a, raw_b = symbol_table(candidate), symbol_table(retail)
+    a, b = comparable_symbols(raw_a), comparable_symbols(raw_b)
     da = {n: (t, v, s) for n, t, v, s in a}
     db = {n: (t, v, s) for n, t, v, s in b}
     extra = sorted(set(da) - set(db))[:limit]

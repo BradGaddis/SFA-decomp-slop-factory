@@ -649,9 +649,27 @@ def main(argv) -> int:
     ap.add_argument("--where", default="", help="extra SQL predicate on wall_atlas_unit")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--store-wall", default="", metavar="WALL",
+                    help="prove each WALL row from the STORE (not the recorded best_src)")
+    ap.add_argument("--bodies", type=int, default=3,
+                    help="stored bodies to try per row with --store-wall")
+    ap.add_argument("--emit", default="", metavar="PATH",
+                    help="write the proven rows as an install manifest to PATH")
     args = ap.parse_args(argv)
 
     con = db()
+    if args.store_wall:
+        WORK.mkdir(parents=True, exist_ok=True)
+        SRC_DIR.mkdir(parents=True, exist_ok=True)
+        os.environ.setdefault("MWCC_TMP", str(WORK / "tmp"))
+        (WORK / "tmp").mkdir(parents=True, exist_ok=True)
+        recs, entries = store_wall(con, args.store_wall, args.bodies, args.jobs, args.limit)
+        print_store_wall(recs, entries)
+        if args.emit:
+            Path(args.emit).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.emit).write_text(json.dumps(entries, indent=1) + "\n")
+            print(f"\nmanifest -> {args.emit}")
+        return 0
     if args.check_atlas:
         WORK.mkdir(parents=True, exist_ok=True)
         OBJ_DIR.mkdir(parents=True, exist_ok=True)
@@ -733,6 +751,184 @@ def feed(con) -> int:
     sys.path.insert(0, str(ROOT / "tools"))
     import queue_audit as QA  # noqa: PLC0415
     return len(QA.rank(con, 200, time.time()))
+
+
+# ---------------------------------------------------------------- wall, from the store
+# `--measure` re-runs the recipe the atlas RECORDED (`best_src`). That is the right
+# calibration question ("was the atlas's number true?") but the wrong triage question
+# ("what is left on this unit?"), because the recorded body is frozen at atlas time and the
+# factory keeps storing better bodies afterwards in `w_cand_src`. 16 of the 44
+# `instruction-placement` rows point at a `best_src` that no longer exists at all, and every
+# one of the 11 rows within 2 words had an exact body in the store while the atlas still
+# described a one-word schedule residual. The wall was a stale measurement, not a codegen
+# class; nothing in the project could tell one from the other.
+#
+# So this mode asks the store instead: for each row, take the stored bodies ranked by the
+# measure that predicts closing (body_measure.seq_exact, then pct), run the SAME acceptance
+# check an install uses (handlers.units.unit_sections: every allocatable section, relocations
+# and symtab, after the registered post chain), and record which body recipe actually proves
+# it. `ok=1` is a manifest-ready row; `ok=0` is a wall worth a lane, and it now carries the
+# best residual the store has instead of a path that may not exist.
+WALL_SCHEMA = """
+CREATE TABLE IF NOT EXISTS wall_store (
+    module TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    wall TEXT NOT NULL,
+    ok INTEGER NOT NULL,          -- 1 = a stored body proves the unit exact
+    compiler TEXT,
+    flags TEXT,                   -- JSON list
+    post TEXT,
+    sha1 TEXT,
+    bodies_tried INTEGER,
+    best_seq REAL,                -- best seq_exact any stored body reached
+    note TEXT,
+    ts REAL NOT NULL,
+    PRIMARY KEY (module, unit, wall)
+);
+"""
+
+SRC_DIR = WORK / "store_src"
+
+
+def _store_bodies(unit: str, limit: int) -> list[dict]:
+    import cand_store  # noqa: PLC0415
+    try:
+        rows = cand_store.get(unit, min_pct=0.0, limit=max(limit * 3, 12))
+    except Exception:  # noqa: BLE001
+        return []
+    seen: set[str] = set()
+    out: list[dict] = []
+    for r in rows:
+        sha = r.get("sha1") or ""
+        if not r.get("src") or sha in seen:
+            continue
+        seen.add(sha)
+        out.append(r)
+    try:
+        import handlers.memo as MEMO  # noqa: PLC0415
+        out.sort(key=lambda r: ((MEMO.best_for(unit, r.get("sha1")) or {}).get("seq_exact")
+                                or -1, r.get("pct") or -1), reverse=True)
+    except Exception:  # noqa: BLE001
+        out.sort(key=lambda r: r.get("pct") or -1, reverse=True)
+    return out[:limit]
+
+
+def store_prove(row: dict, bodies: int) -> dict:
+    """Prove one atlas row from the store; return a wall_store record + the manifest entry.
+
+    The proof is `protofast.auto_close` -- the same probe -> post_plan -> post_chain ->
+    unit_sections path a lane runs -- because a stored body that needs one canonical fixer
+    (reg_split, sched_move, addr_fold) is exactly the case this mode exists to find. Calling
+    unit_sections alone reported `ok=False` for bodies auto_close proves, which would have
+    reproduced the atlas's own mistake in the opposite direction.
+    """
+    for _p in (ROOT / "tools" / "mcp", ROOT / "tools"):
+        if str(_p) not in sys.path:
+            sys.path.insert(0, str(_p))
+    from handlers.protofast import auto_close  # noqa: PLC0415
+    module, unit = row["module"], row["unit"]
+    full = f"{module}:{unit}"
+    rec = dict(module=module, unit=unit, wall=row["wall"], ok=0, compiler=None,
+               flags=None, post="", sha1=None, bodies_tried=0, best_seq=None, note="",
+               ts=TS)
+    cands = _store_bodies(full, bodies)
+    if not cands:
+        rec["note"] = "no stored body"
+        return {"rec": rec, "entry": None}
+    rec["bodies_tried"] = len(cands)
+    best_seq = None
+    try:
+        import handlers.memo as MEMO  # noqa: PLC0415
+        for c in cands:
+            seq = (MEMO.best_for(full, c.get("sha1")) or {}).get("seq_exact")
+            if seq is not None and (best_seq is None or seq > best_seq):
+                best_seq = seq
+    except Exception:  # noqa: BLE001
+        pass
+    rec["best_seq"] = best_seq
+    got = auto_close(full, verify_image=False, owner="lane")
+    entry = None
+    if got.get("verified") and got.get("entry"):
+        e = got["entry"]
+        SRC_DIR.mkdir(parents=True, exist_ok=True)
+        suffix = ".cp" if e.get("lang") == "c++" or "extern \"C\"" in (e.get("text") or "") \
+            else ".c"
+        p = SRC_DIR / f"{module}__{unit}{suffix}"
+        p.write_text(e["text"])
+        rec.update(ok=1, compiler=e.get("compiler"),
+                   flags=json.dumps(e.get("flags") or []),
+                   post=e.get("post") or "", best_seq=best_seq,
+                   note=("stored body proves every section through the canonical chain; "
+                         f"atlas claimed {row.get('best_pct')}% w{row.get('words_off')} "
+                         f"at {row.get('best_compiler')}"))
+        for c in cands:
+            if c.get("sha1") and (c.get("src") or "") == (e.get("text") or ""):
+                rec["sha1"] = c["sha1"]
+                break
+        entry = dict(unit=full, src=str(p), compiler=e.get("compiler"),
+                     flags=list(e.get("flags") or []), post=e.get("post") or "",
+                     measured=(f"sections ok; seq_exact "
+                               f"{best_seq if best_seq is not None else 'unmeasured'}"),
+                     notes=rec["note"])
+    else:
+        pb = got.get("probe") or {}
+        sec = got.get("sections") or {}
+        rec["note"] = (f"best stored body does not prove it: probe {pb.get('pct')}% "
+                       f"classes={list((pb.get('classes') or {}))[:6]} sections_ok="
+                       f"{sec.get('ok')}")
+    return {"rec": rec, "entry": entry}
+
+
+def store_wall(con, wall: str, bodies: int, jobs: int, limit: int) -> tuple[list[dict], list[dict]]:
+    rows = [dict(r) for r in con.execute(
+        "select * from wall_atlas_unit where wall=?", (wall,))]
+    rows.sort(key=lambda r: (r["words_off"] if r["words_off"] is not None else 1 << 30))
+    if limit:
+        rows = rows[:limit]
+    print(f"wall_store: proving {len(rows)} '{wall}' rows from the store "
+          f"(<= {bodies} bodies each, {jobs} jobs)", flush=True)
+    recs: list[dict] = []
+    entries: list[dict] = []
+    t0 = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        futs = {pool.submit(store_prove, r, bodies): r for r in rows}
+        done = 0
+        for fut in concurrent.futures.as_completed(futs):
+            done += 1
+            r = futs[fut]
+            try:
+                got = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                got = {"rec": dict(module=r["module"], unit=r["unit"], wall=wall, ok=0,
+                                   compiler=None, flags=None, post="", sha1=None,
+                                   bodies_tried=0, best_seq=None,
+                                   note=f"error: {exc}", ts=TS), "entry": None}
+            recs.append(got["rec"])
+            if got["entry"]:
+                entries.append(got["entry"])
+            print(f"  [{done}/{len(rows)}] {got['rec']['module']}:{got['rec']['unit']} "
+                  f"{'OK' if got['rec']['ok'] else 'no'} ({time.time() - t0:.0f}s)",
+                  flush=True)
+    con.executescript(WALL_SCHEMA)
+    con.executemany(
+        "insert or replace into wall_store(module,unit,wall,ok,compiler,flags,post,sha1,"
+        "bodies_tried,best_seq,note,ts) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+        [(r["module"], r["unit"], r["wall"], r["ok"], r["compiler"], r["flags"],
+          r["post"], r["sha1"], r["bodies_tried"], r["best_seq"], r["note"], r["ts"])
+         for r in recs])
+    con.commit()
+    return recs, entries
+
+
+def print_store_wall(recs: list[dict], entries: list[dict]) -> None:
+    ok = [r for r in recs if r["ok"]]
+    print(f"\n== store proof ({len(recs)} rows)")
+    print(f"proved exact from the store  {len(ok):>4}")
+    print(f"still unproved               {len(recs) - len(ok):>4}")
+    for r in sorted(recs, key=lambda r: (r["ok"], r["unit"])):
+        print(f"  {'OK  ' if r['ok'] else 'open'} {r['module']}:{r['unit']:<26} "
+              f"bodies={r['bodies_tried']} seq={r['best_seq']} {r['note'][:90]}")
+    print(f"manifest entries: {len(entries)}")
 
 
 if __name__ == "__main__":

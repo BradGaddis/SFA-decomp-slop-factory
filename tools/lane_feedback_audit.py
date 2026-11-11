@@ -101,7 +101,7 @@ def audit_registry() -> dict:
     # chain): they are not a "wall" and the priors do not recommend them.
     packaging = {"link_alias", "reloc_offset_alias", "autopost", "data_extern", "drop_data",
                  "pool_sym", "jumptable_sym", "local_sym_alias", "extab_len",
-                 "reloc_addend", "pool_rename", "sym_size_fix"}
+                 "reloc_addend", "reloc_canon", "pool_rename", "sym_size_fix"}
     unreachable = sorted(name for name in fixers
                          if name not in walled and name not in packaging)
     return {"registered_fixers": len(fixers),
