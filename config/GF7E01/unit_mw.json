@@ -1052,6 +1052,7 @@
  "fn_18_4C38": "GC/1.3",
  "fn_18_4F44": "GC/1.3",
  "fn_18_5C08": "GC/1.3",
+ "fn_18_AD8": "GC/2.6",
  "fn_19_4148": "GC/1.3.2",
  "fn_19_6360": "GC/1.3",
  "fn_19_7680": "GC/1.3.2",
@@ -5019,6 +5020,7 @@
  "main:tu_c15": "GC/1.3.2",
  "main:tu_c16": "GC/1.3",
  "main:tu_d12": "GC/1.3",
+ "main:tu_d19": "GC/1.3.2",
  "mb01a:__destroy_global_chain": "GC/1.3",
  "mb01a:__init_cpp_exceptions": "GC/2.6",
  "mb01a:_epilog": "GC/2.6",
@@ -5565,6 +5567,7 @@
  "tu_d14_data": "GC/1.3",
  "tu_d17": "GC/1.2.5n",
  "tu_d18": "GC/1.2.5n",
+ "tu_d19": "GC/1.3.2",
  "tu_dvd": "GC/1.2.5n",
  "tu_dvderror": "GC/1.2.5n",
  "tu_dvdfatal": "GC/1.2.5n",
@@ -5582,8 +5585,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "fn_18_AD8": "GC/2.6",
- "main:tu_d19": "GC/1.3.2",
- "tu_d19": "GC/1.3.2"
+ "vprintf": "GC/1.3"
 }

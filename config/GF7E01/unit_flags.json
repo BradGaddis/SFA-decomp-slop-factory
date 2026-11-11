@@ -9871,6 +9871,13 @@
   "-sdata2",
   "0"
  ],
+ "fn_18_AD8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_19_4148": [
   "-O4,p",
   "-sdata",
@@ -27669,6 +27676,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:tu_d19": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -31353,17 +31365,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "fn_18_AD8": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "main:tu_d19": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
