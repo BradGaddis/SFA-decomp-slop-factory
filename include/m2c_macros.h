@@ -13,13 +13,6 @@ typedef s32 M2C_UNK32;
 typedef s64 M2C_UNK64;
 
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((s8 *)(expr) + (offset)))
-/* A plain cast is WRONG for m2c's reinterpretation sites: every fpclassify idiom that m2c
- * expresses as M2C_BITWISE(u32, some_f32) lowers to fctiwz+stfd+lwz (a numeric conversion of a
- * wrong value) instead of retail's stfs+lwz (a bit copy). The helpers below are the union pun,
- * which is what retail's stfs/lwz pair does. m2c emits them for float<->int reinterpretation
- * (tools/m2c/translate.py); M2C_BITWISE stays for casts that really are casts. */
-static inline u32 M2C_F32_BITS(f32 v) { union { f32 f; u32 u; } t; t.f = v; return t.u; }
-static inline f32 M2C_BITS_F32(u32 v) { union { f32 f; u32 u; } t; t.u = v; return t.f; }
 #define M2C_BITWISE(type, expr) ((type)(expr))
 #define M2C_LWL(expr) (expr)
 #define M2C_FIRST3BYTES(expr) (expr)

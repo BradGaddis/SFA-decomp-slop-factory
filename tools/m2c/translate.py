@@ -1381,15 +1381,13 @@ class Cast(Expression):
         if self.reinterpret and self.expr.type.is_float() != self.type.is_float():
             # This shouldn't happen, but mark it in the output if it does.
             if fmt.valid_syntax:
-                # A reinterpretation between a float and a 4-byte int is a BIT copy, not a
-                # numeric conversion: M2C_BITWISE's plain cast made every fpclassify body
-                # compile to fctiwz+stfd+lwz with a wrong value where retail has stfs+lwz
-                # (defect #794). Emit the union helpers for the 4-byte cases.
-                tgt, src = self.type.format(fmt), self.expr.type.format(fmt)
-                if tgt == "f32" and src in ("u32", "s32"):
-                    return f"M2C_BITS_F32({self.expr.format(fmt)})"
-                if tgt in ("u32", "s32") and src == "f32":
-                    return f"M2C_F32_BITS({self.expr.format(fmt)})"
+                # KNOWN GAP (#794): this is a bit copy, not a cast, and a plain cast compiles to
+                # fctiwz+stfd+lwz instead of retail's stfs+lwz. Fixing it needs union-pun helper
+                # functions in include/m2c_macros.h, and that header is a dependency of every
+                # staged body: adding two `static inline` definitions there changes the symbol
+                # table of objects that include it and moved m8/mb02/mb10a.rel off their recorded
+                # hashes on a full rebuild. Emission stays as-is until a lane places the helpers
+                # without touching the shared header (e.g. a per-body prologue).
                 return f"M2C_BITWISE({self.type.format(fmt)}, {self.expr.format(fmt)})"
             return f"(bitwise {self.type.format(fmt)}) {self.expr.format(fmt)}"
         if self.reinterpret and (
