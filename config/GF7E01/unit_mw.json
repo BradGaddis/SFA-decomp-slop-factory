@@ -1586,6 +1586,7 @@
  "fn_8017A97C": "GC/2.6",
  "fn_8017AB90": "GC/2.6",
  "fn_8017AD2C": "GC/2.6",
+ "fn_8017AF20": "GC/1.3",
  "fn_8017B568": "GC/2.6",
  "fn_8017B5CC": "GC/2.6",
  "fn_8017B684": "GC/2.6",
@@ -1922,6 +1923,7 @@
  "fn_801CB9E8": "GC/3.0a3",
  "fn_801CBFF0": "GC/2.6",
  "fn_801CC744": "GC/1.0",
+ "fn_801CC770": "GC/2.6",
  "fn_801CC8D0": "GC/1.3",
  "fn_801CC9F8": "GC/1.2.5n",
  "fn_801CCA18": "GC/3.0a3",
@@ -4301,6 +4303,7 @@
  "main:fn_8017A97C": "GC/2.6",
  "main:fn_8017AB90": "GC/2.6",
  "main:fn_8017AD2C": "GC/2.6",
+ "main:fn_8017AF20": "GC/1.3",
  "main:fn_8017B568": "GC/2.6",
  "main:fn_8017B5CC": "GC/2.6",
  "main:fn_8017B684": "GC/2.6",
@@ -4495,6 +4498,7 @@
  "main:fn_801CB4C4": "GC/2.6",
  "main:fn_801CB768": "GC/2.6",
  "main:fn_801CBFF0": "GC/2.6",
+ "main:fn_801CC770": "GC/2.6",
  "main:fn_801CC8D0": "GC/1.3",
  "main:fn_801CD340": "GC/2.6",
  "main:fn_801CD4F8": "GC/1.3",
@@ -5238,9 +5242,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:fn_8017AF20": "GC/1.3",
- "fn_8017AF20": "GC/1.3",
- "main:fn_801CC770": "GC/2.6",
- "fn_801CC770": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
