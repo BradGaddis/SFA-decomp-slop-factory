@@ -70,6 +70,9 @@ MEM_WIDTH = {
 }
 ADDR_OPS = (14, 15)        # addi addis rD,r1,K: address of a local, width unknown
 LM_STM_OPS = (46, 47)      # lmw stmw: a word range, not a single slot
+# op-31 XO fields of the indexed loads/stores that can address through r1 with no displacement.
+INDEXED_R1 = frozenset((23, 55, 87, 119, 151, 183, 215, 247, 279, 311, 343, 375, 407, 439,
+                        535, 567, 599, 631, 663, 695, 727, 759))
 FRAME_OP = 37              # stwu r1,frame(r1)
 
 
@@ -105,6 +108,26 @@ def is_frame_stwu(word: int) -> bool:
             and ((word >> 16) & 31) == 1)
 
 
+def is_frame_stwux(word: int) -> bool:
+    """`stwux r1,r1,rX` - the LARGE-FRAME / 16-byte-aligned dynamic prologue."""
+    return (word >> 26) == 31 and ((word >> 21) & 31) == 1 \
+        and ((word >> 16) & 31) == 1 and ((word & 0x7FE) >> 1) == 183
+
+
+def dynamic_frame_setup(ws: list[int]) -> tuple[int, ...] | None:
+    """The prologue words up to and including `stwux r1,r1,rX`, or None.
+
+    A dynamic frame has no `stwu r1,frame(r1)` immediate to compare, so the frame check used
+    to refuse every large-frame body outright (defect #657). The setup (`clrlwi r11,r1,28;
+    mr r12,r1; subfic r11,r11,-N; stwux r1,r1,r11`) IS comparable word for word, and that is
+    what decides whether the frame is the same before a slot rewrite.
+    """
+    for i, w in enumerate(ws[:8]):
+        if is_frame_stwux(w):
+            return tuple(ws[:i + 1])
+    return None
+
+
 def unmodeled_r1_refs(word: int) -> set[int] | None:
     """Offsets an unmodelled r1-based word touches, or None if the offset is dynamic.
 
@@ -114,6 +137,11 @@ def unmodeled_r1_refs(word: int) -> set[int] | None:
     rewrote them consistently.
     """
     op = word >> 26
+    if is_frame_stwux(word):
+        # The dynamic frame's OWN `stwux r1,r1,rX` carries r1 as its base; it is not a slot
+        # reference, and treating it as one refused every large-frame body the moment a slot
+        # map existed (defect #657).
+        return set()
     if (word >> 16) & 31 != 1:
         return set()
     if op in MEM_WIDTH or op in ADDR_OPS:
@@ -122,7 +150,17 @@ def unmodeled_r1_refs(word: int) -> set[int] | None:
         count = ((word >> 21) & 31) + 1
         disp = s16(word & 0xFFFF)
         return set(range(disp, disp + 4 * count, 4))
-    return None
+    if op == 31:
+        # Only the X-FORM loads/stores genuinely address through rA. Every other op-31 word
+        # (add/mr/and/or/cmp/mfspr/...) merely has rA=1 inside an unrelated field, and
+        # treating it as a dynamic r1 reference refused real bodies: fn_4_1FC0's
+        # `fcmpo cr0,f1,f0` (primary 63, rA bits 1) blocked a whole slot map (defect #657).
+        if ((word & 0x7FE) >> 1) in INDEXED_R1:
+            return None
+        return set()
+    if op in (56, 57, 60, 61):
+        return None                 # psq_l*/psq_st*: base+W/I fields, not a plain slot
+    return set()
 
 
 def widths_at(ws: list[int], offset: int) -> collections.Counter:
@@ -247,7 +285,14 @@ def main(argv: list[str]) -> int:
     # The frame is not a local: it must be byte-identical before and after any permutation.
     cf = [w for w in cw if is_frame_stwu(w)]
     rf = [w for w in rw if is_frame_stwu(w)]
-    if not cf or not rf or cf[0] != rf[0]:
+    dyn_c, dyn_r = dynamic_frame_setup(cw), dynamic_frame_setup(rw)
+    dynamic_ok = (not cf and not rf and dyn_c is not None and dyn_r is not None
+                  and len(dyn_c) == len(dyn_r)
+                  and all(mask(a)[0] == mask(b)[0] for a, b in zip(dyn_c, dyn_r)))
+    if not cf and not rf and dynamic_ok:
+        # Same dynamic frame: the slot map below is the only question left.
+        pass
+    elif not cf or not rf or cf[0] != rf[0]:
         # Print the numbers: a uniform frame shift is the next source edit, and a lane had to
         # hand-disassemble both prologues to find it (lane178 #530).
         def _disp(w: int) -> int:
@@ -281,6 +326,9 @@ def main(argv: list[str]) -> int:
             deltas = {r - c for r, c in zip(rslots, cslots)}
             if len(deltas) == 1:
                 detail += f"; UNIFORM slot shift {deltas.pop():+#x} - grow the frame by that much"
+        if dyn_c is not None or dyn_r is not None:
+            detail += (f"; dynamic frame candidate {[f'0x{w:08X}' for w in (dyn_c or ())]} "
+                       f"retail {[f'0x{w:08X}' for w in (dyn_r or ())]}")
         print(f"w_slot_perm_fix: the frame (stwu r1,frame(r1)) differs: {detail}",
               file=sys.stderr)
         return 1

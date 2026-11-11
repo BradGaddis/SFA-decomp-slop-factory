@@ -1006,6 +1006,49 @@ def d25() -> str:
     return "one chain step closed the zero-copy pair AND the colouring"
 
 
+@check("d26-slot-perm-on-a-large-frame-prologue")
+def d26() -> str:
+    """slot_perm must handle the `stwux` LARGE-FRAME prologue, not just `stwu`.
+
+    A dynamic frame has no `stwu r1,frame(r1)` immediate, so the frame check refused every
+    large-frame body outright, and the frame's own `stwux r1,r1,rX` was read as an unmodelled
+    dynamic r1 reference - plus any op-31 word with rA bits 1 (`fcmpo`) counted as one. Fixture:
+    a real dynamic-frame object with all r1 slot displacements shifted by +8; the fixer has to
+    map every slot back and leave .text and relocations equal to retail (defect #657).
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_slot_perm_fix as S  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "m0" / "obj" / "fn_4_1FC0.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    w = S.words(e, t)
+    assert S.dynamic_frame_setup(w), "fixture: not a large-frame body"
+    body = []
+    for x in w:
+        h = S.dform_access(x)
+        body.append((x & ~0xFFFF) | ((h[1] + 8) & 0xFFFF) if h and h[1] != 0 else x)
+    raw = bytearray(e.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = struct.pack(f">{len(body)}I", *body)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "dynshift.o"
+        cand.write_bytes(bytes(raw))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_slot_perm_fix.py"),
+                            str(cand), str(retail_p)], capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-500:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert (bytes(a.raw[at["offset"]:at["offset"] + at["size"]])
+                == bytes(e.raw[t["offset"]:t["offset"] + t["size"]])), "text differs"
+        assert INS.canon_relocs(a) == INS.canon_relocs(e), "relocations differ"
+    return "a uniform slot shift on a stwux frame is permuted back to retail"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
