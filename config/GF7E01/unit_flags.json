@@ -31052,5 +31052,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "mb05:fn_17_4220": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_17_4220": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
