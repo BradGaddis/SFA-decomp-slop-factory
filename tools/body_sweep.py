@@ -416,6 +416,10 @@ def sweep(unit: str, src: list[str] | None = None, directory: list[str] | None =
               # present so a caller writing `r["results"]` is not silently empty.
               "results": scored[:top],
               "results_means": "alias of `ranked` (the same top-N rows)",
+              # Sibling tools call the scored list `rows`; without an alias a batch read
+              # silently returned nothing (lane220 #666).
+              "rows": scored[:top],
+              "rows_means": "alias of `ranked` (the same top-N rows)",
               "transcriptions": [{"src": Path(r["src"]).name,
                                   "note": "byte-exact asm transcription - not installable"}
                                  for r in transcribed],
