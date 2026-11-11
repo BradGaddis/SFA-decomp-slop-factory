@@ -87,6 +87,31 @@ def disasm(obj: Path) -> list[tuple[int, str]]:
             continue
         insn = " ".join(parts[1].split())
         out.append((addr, insn))
+    # A relocated displacement disassembles as `0`, so `lis r3,lbl@ha` and `li r3,0` printed
+    # identically and a lane misdiagnosed a unit on it (lane208 #627). Annotate operand 0 with
+    # a relocation placeholder, the same way insn_diff does.
+    try:
+        from w_del_word_fix import symtab  # noqa: PLC0415
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        import re as _re  # noqa: PLC0415
+        elf = Elf(obj)
+        names = symtab(elf)
+        for r in elf.relocs():
+            rel = r["offset"] // 4
+            if not 0 <= rel < len(out):
+                continue
+            nm = names[r["sym"]] if r["sym"] < len(names) else ""
+            tag = "@reloc" + (f"({nm})" if nm else "")
+            _mn = out[rel][1].split()[0] if out[rel][1].split() else ""
+            if _mn in ("bl", "b", "ba", "bla"):
+                out[rel] = (out[rel][0], f"{_mn} {tag}")
+                continue
+            # objdump prints `lfs f1,0(0)` with no space after the comma, so the placeholder
+            # substitution must not require one.
+            out[rel] = (out[rel][0],
+                        _re.sub(r"(?<=,)0(?=\(|$|\s)", tag, out[rel][1], count=1))
+    except Exception:  # noqa: BLE001 - the annotation is advisory
+        pass
     return out
 
 
