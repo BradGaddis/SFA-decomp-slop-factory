@@ -117,12 +117,32 @@ def known_breakers() -> set[str]:
         return set()
 
 
+def _verifies(row: sqlite3.Row) -> bool:
+    """Does this body still pass the install predicate? Cheap enough to run per row."""
+    try:
+        import sys as _sys  # noqa: PLC0415
+        _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        from handlers.protofast import auto_close  # noqa: PLC0415
+        flags = row["flags"]
+        toks = flags.split() if isinstance(flags, str) else list(flags or [])
+        out = auto_close(row["unit"], src=row["src"], compiler=row["compiler"], flags=toks,
+                         verify_image=False)
+        return bool(out.get("verified") or out.get("ok"))
+    except Exception:  # noqa: BLE001 - an unverifiable row is a handoff, not a crash
+        return False
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default=str(OUT / "manifest.json"))
     ap.add_argument("--prune-only", action="store_true",
                     help="only mark already-installed rows stale")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--verify", action="store_true",
+                    help="run the install predicate (protofast.auto_close) on each candidate row "
+                         "before offering it; a body that no longer reproduces becomes a "
+                         "'not-reproducible' handoff instead of a manifest row that the drain "
+                         "rejects")
     args = ap.parse_args(argv)
 
     con = _con()
@@ -157,6 +177,13 @@ def main(argv: list[str]) -> int:
                                      f"the recorded row names {r['src']}, which is no longer on "
                                      f"disk; the body must be re-authored",
                              }.get(reason, reason)})
+        elif verdict == "install" and args.verify and not _verifies(r):
+            handoffs.append({"unit": r["unit"], "src": r["src"], "compiler": r["compiler"],
+                             "flags": r["flags"], "folded": r["folded_exact"],
+                             "reason": "not-reproducible",
+                             "detail": ("the recorded body no longer reproduces retail through "
+                                        "the install predicate (stale row, deleted artifact, or "
+                                        "a fixer changed); it must be re-measured")})
         elif verdict == "install":
             flags = r["flags"]
             toks = flags.split() if isinstance(flags, str) else list(flags or [])
