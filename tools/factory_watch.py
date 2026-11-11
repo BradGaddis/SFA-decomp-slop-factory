@@ -174,6 +174,61 @@ def _sha_text(text: str) -> str:
 
 # ------------------------------------------------------------------ snapshot
 
+def _scoreboard(con, now: float) -> dict:
+    """Current project scoreboard, read from the unit census; no progress sampling."""
+    row = _one(con, """
+        SELECT COALESCE(SUM(text_size),0) total_code,
+               COALESCE(SUM(CASE WHEN status='matched' THEN text_size END),0) code_bytes,
+               COALESCE(SUM(data_size),0) total_data,
+               COALESCE(SUM(CASE WHEN status='matched' THEN data_size END),0) data_bytes,
+               COUNT(*) total_units,
+               COALESCE(SUM(CASE WHEN status='matched' THEN 1 ELSE 0 END),0) matched_units
+        FROM unit""") or {}
+    total = row.get("total_code") or 0
+    matched = row.get("code_bytes") or 0
+    total_data = row.get("total_data") or 0
+    matched_data = row.get("data_bytes") or 0
+    total_units = row.get("total_units") or 0
+    matched_units = row.get("matched_units") or 0
+    samples = _rows(con, "SELECT ts, code_pct, code_bytes, matched_units FROM progress "
+                         "ORDER BY ts DESC LIMIT 2")
+    last = samples[0] if samples else {}
+    prev = samples[1] if len(samples) > 1 else {}
+    delta_bytes = (matched - (prev.get("code_bytes") or matched)) if prev else 0
+    delta_units = (matched_units - (prev.get("matched_units") or matched_units)) if prev else 0
+    modules = _rows(con, """
+        SELECT module,
+               COALESCE(SUM(text_size),0) total,
+               COALESCE(SUM(CASE WHEN status='matched' THEN text_size END),0) matched,
+               COUNT(*) total_units,
+               COALESCE(SUM(CASE WHEN status='matched' THEN 1 ELSE 0 END),0) matched_units
+        FROM unit GROUP BY module ORDER BY total DESC""")
+    for item in modules:
+        item["code_pct"] = (100.0 * (item.get("matched") or 0) / item["total"]
+                            if item.get("total") else 0.0)
+    installs = _rows(con, "SELECT ts, units, installed, verdict FROM integration "
+                          "ORDER BY ts DESC LIMIT 5")
+    for item in installs:
+        item["age_s"] = _ago(item.get("ts"), now)
+    return {
+        "total_code": total, "code_bytes": matched,
+        "code_pct": 100.0 * matched / total if total else 0.0,
+        "total_data": total_data, "data_bytes": matched_data,
+        "data_pct": 100.0 * matched_data / total_data if total_data else 0.0,
+        "total_units": total_units, "matched_units": matched_units,
+        "unit_pct": 100.0 * matched_units / total_units if total_units else 0.0,
+        "delta_bytes": delta_bytes, "delta_units": delta_units,
+        "last_sample_ts": last.get("ts") if last else None,
+        "last_sample_pct": last.get("code_pct") if last else None,
+        "modules": modules[:6], "installs": installs,
+    }
+
+
+def _bar(pct: float, width: int = 24) -> str:
+    filled = max(0, min(width, int(round((pct or 0.0) / 100.0 * width))))
+    return "[" + "#" * filled + "-" * (width - filled) + "]"
+
+
 def _active(con, table: str, now: float, limit: int = 20) -> list[dict]:
     rows = _rows(con,
                  f"SELECT * FROM {table} WHERE ts>=? ORDER BY ts DESC LIMIT 200",
@@ -188,6 +243,7 @@ def _active(con, table: str, now: float, limit: int = 20) -> list[dict]:
         out.append(row)
         if len(out) >= limit:
             break
+    out.sort(key=lambda r: (r.get("unit") or ""))
     return out
 
 
@@ -219,6 +275,7 @@ def _factory_fallback(con, now: float, limit: int = 20) -> list[dict]:
                               "factory_activity)"})
         if len(out) >= limit:
             break
+    out.sort(key=lambda r: (r.get("unit") or ""))
     return out
 
 
@@ -423,8 +480,11 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
         fpid = _lock_pid(FACTORY_LOCK) or (fbeat or {}).get("pid")
         mpid = _lock_pid(MONKEY_LOCK) or (mbeat or {}).get("pid")
         factory_active = _active(con, "factory_activity", now)
-        if not factory_active:
-            factory_active = _factory_fallback(con, now)
+        known = {row.get("unit") for row in factory_active}
+        for row in _factory_fallback(con, now):
+            if row.get("unit") not in known:
+                factory_active.append(row)
+        factory_active.sort(key=lambda r: (r.get("unit") or ""))
         monkey_active = _active(con, "monkey_progress", now)
         for row in _queue_running(con):
             if not any(x.get("unit") == row.get("unit") for x in monkey_active):
@@ -432,6 +492,7 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
                                       "ts": now, "module": row.get("module"),
                                       "operator": "", "body_path": "",
                                       "tuple": []})
+        monkey_active.sort(key=lambda r: (r.get("unit") or ""))
         factory_sel = _pick(con, factory_active, factory_unit, "factory", now)
         monkey_sel = _pick(con, monkey_active, monkey_unit, "monkey", now)
         queue = {r["state"]: r["n"] for r in _rows(
@@ -462,6 +523,7 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
             "active": {"factory": factory_active, "monkey": monkey_active},
             "selected": {"factory": factory_sel, "monkey": monkey_sel},
             "acceptance": _acceptance(con, now, pending_limit),
+            "scoreboard": _scoreboard(con, now),
             "events": _events(con, now, event_limit),
             "queue": queue, "claims": claims,
             "db": {"path": str(DB), "bytes": db_size,
@@ -492,15 +554,70 @@ def _attrs(no_color: bool) -> dict:
     }
 
 
-def _wrapped(text: str, width: int) -> list[str]:
-    if width <= 1:
-        return [text]
-    out = []
-    for raw in str(text).splitlines() or [""]:
-        while len(raw) > width:
-            out.append(raw[:width])
-            raw = raw[width:]
-        out.append(raw)
+def _fit(text, width: int) -> str:
+    text = str(text).replace("\n", " ").replace("\r", " ")
+    if width <= 0:
+        return ""
+    if len(text) > width:
+        return text[:max(0, width - 1)] + "~"
+    return text.ljust(width)
+
+
+def _scale_widths(widths: list[int], available: int) -> list[int]:
+    widths = [max(3, int(w)) for w in widths]
+    need = sum(widths) + 3 * (len(widths) - 1) + 2
+    guard = 0
+    while need > available and guard < 200:
+        guard += 1
+        idx = max(range(len(widths)), key=lambda i: widths[i])
+        if widths[idx] <= 3:
+            break
+        widths[idx] -= 1
+        need -= 1
+    if need < available and widths:
+        # give the spare room to the widest text column
+        idx = max(range(len(widths)), key=lambda i: widths[i])
+        widths[idx] += available - need
+    return widths
+
+
+def _table(title: str, headers: list[str], rows: list[list[str]], widths: list[int],
+           available: int, row_styles: list[str] | None = None,
+           empty: str = "(none)") -> list:
+    widths = _scale_widths(widths, max(20, available))
+    inner = sum(widths) + 3 * (len(widths) - 1) + 2
+    style = "dim"
+    if title:
+        title = title[:max(0, inner - 5)]
+        room = max(0, inner - len(title) - 3)
+        top = "┌─ " + title + " " + "─" * room + "┐"
+    else:
+        top = "┌" + "─" * inner + "┐"
+    out = [(top, "header"),
+           ("│ " + " │ ".join(_fit(h, w) for h, w in zip(headers, widths)) + " │", "header"),
+           ("├" + "─" * inner + "┤", style)]
+    if not rows:
+        out.append(("│ " + _fit(empty, inner - 4) + " │", "dim"))
+    for i, row in enumerate(rows):
+        cells = [_fit(c, w) for c, w in zip(row, widths)]
+        while len(cells) < len(widths):
+            cells.append(" " * widths[len(cells)])
+        row_style = (row_styles or [])[i] if row_styles and i < len(row_styles) else "normal"
+        out.append(("│ " + " │ ".join(cells) + " │", row_style))
+    out.append(("└" + "─" * inner + "┘", style))
+    return out
+
+
+def _panel(title: str, inner: list, width: int) -> list:
+    width = max(24, width)
+    body_w = width - 4
+    title = title[:max(0, width - 5)]
+    room = max(0, width - len(title) - 5)
+    out = [("┌─ " + title + " " + "─" * room + "┐", "header")]
+    for text, style in inner:
+        for line in str(text).splitlines() or [""]:
+            out.append(("│ " + _fit(line, body_w) + " │", style))
+    out.append(("└" + "─" * (width - 2) + "┘", "dim"))
     return out
 
 
@@ -523,116 +640,211 @@ def _hstack(left: list, right: list, left_w: int) -> list:
     return out
 
 
-def _block(title: str, detail: dict | None, now: float, width: int,
-           show_diff: bool = True, body_lines: int = 14) -> list:
-    out = [(title, "header")]
+def _selected(title: str, detail: dict | None, width: int, now: float,
+              show_diff: bool) -> list:
     if not detail:
-        out.append(("  (idle / no selected unit)", "dim"))
-        return out
-    out.append((f"  {detail['unit']}", "sel"))
-    out.append((f"  {detail.get('stage') or '-'}  {detail.get('operator') or detail.get('strategy') or ''}"
-                f"  age {detail.get('age_s') if detail.get('age_s') is not None else '?'}s", "normal"))
-    out.append((f"  {_fmt_tuple(detail.get('tuple'))}  {detail.get('delta') or ''}", "ok"))
+        return _panel(title, [("  (idle / no selected unit)", "dim")], width)
+    inner = []
+    inner.append((detail["unit"], "sel"))
+    inner.append((f"{detail.get('stage') or '-'}  "
+                  f"{detail.get('operator') or detail.get('strategy') or ''}  "
+                  f"age {detail.get('age_s') if detail.get('age_s') is not None else '?'}s",
+                  "normal"))
+    inner.append((f"{_fmt_tuple(detail.get('tuple'))}  {detail.get('delta') or ''}", "ok"))
     if detail.get("status") and detail["status"] != "asm":
-        out.append((f"  status {detail['status']}  {detail.get('compiler') or ''} {detail.get('flags') or ''}", "dim"))
-    out.append((f"  {detail.get('body_path') or '(no body path)'}", "dim"))
+        inner.append((f"status {detail['status']}  {detail.get('compiler') or ''}", "dim"))
+    inner.append((f"{detail.get('body_path') or '(no body)'}", "dim"))
+    if detail.get("body_sha"):
+        inner.append((f"sha {detail['body_sha'][:16]}", "dim"))
     if show_diff and detail.get("diff"):
-        body = detail["diff"][:body_lines]
-        for line in body:
+        for line in detail["diff"][:10]:
             style = "add" if line.startswith("+") and not line.startswith("+++") else \
                     "del" if line.startswith("-") and not line.startswith("---") else "dim"
-            out.extend((x, style) for x in _wrapped(line, width))
+            inner.append((line, style))
     elif detail.get("body"):
-        for line in detail["body"].splitlines()[:body_lines]:
-            out.extend((x, "normal") for x in _wrapped(line, width))
+        for line in detail["body"].splitlines()[:12]:
+            inner.append((line, "normal"))
         if detail.get("body_truncated"):
-            out.append(("  ... body truncated ...", "dim"))
+            inner.append(("... truncated ...", "dim"))
     else:
-        out.append(("  (body not available yet)", "dim"))
-    return out
+        inner.append(("(body not available yet)", "dim"))
+    return _panel(title, inner, width)
+
+
+def _score_rows(score: dict) -> tuple[list[list[str]], list[str]]:
+    rows = [
+        ["code", f"{score.get('code_pct', 0):6.2f}%",
+         _bar(score.get("code_pct") or 0.0),
+         f"{score.get('code_bytes', 0):,} / {score.get('delta_bytes', 0):+,} B"],
+        ["data", f"{score.get('data_pct', 0):6.2f}%",
+         _bar(score.get("data_pct") or 0.0),
+         f"{score.get('data_bytes', 0):,} B"],
+        ["units", f"{score.get('unit_pct', 0):6.2f}%",
+         _bar(score.get("unit_pct") or 0.0),
+         f"{score.get('matched_units', 0)}/{score.get('total_units', 0)} "
+         f"({score.get('delta_units', 0):+d})"],
+    ]
+    styles = ["ok", "ok", "ok"]
+    return rows, styles
 
 
 def render(snap: dict, width: int = 180, height: int = 50,
            focus: str = "factory", show_diff: bool = True,
            show_events: bool = True, show_accept: bool = True,
-           no_color: bool = True) -> list:
+           show_score: bool = True, no_color: bool = True,
+           show: dict | None = None) -> list:
+    show = show or {}
+    show_events = bool(show.get("events", show_events))
+    show_accept = bool(show.get("accept", show_accept))
+    show_score = bool(show.get("score", show_score))
+    show_active = bool(show.get("active", True))
+    show_factory = bool(show.get("factory", True))
+    show_monkey = bool(show.get("monkey", True))
     f, m = snap["factory"], snap["monkey"]
-    acc = snap["acceptance"]
-    events = snap["events"]
-    now = snap["now"]
-    lines: list = []
-    lines.append((f"FACTORIES  {time.strftime('%H:%M:%S', time.localtime(now))}", "header"))
-    lines.append((f"factory {'RUN' if f['alive'] else 'DEAD'} pid {f.get('pid') or '-'} "
-                  f"beat {f.get('age_s') if f.get('age_s') is not None else '?'}s "
-                  f"pass {f.get('pass') or '-'} wave {f.get('wave') or '-'}  "
-                  f"{f.get('note') or ''}", "ok" if f["alive"] else "err"))
-    lines.append((f"monkey  {'RUN' if m['alive'] else 'DEAD'} pid {m.get('pid') or '-'} "
-                  f"beat {m.get('age_s') if m.get('age_s') is not None else '?'}s "
-                  f"run {m.get('run_id') or '-'}  {m.get('note') or ''}", "ok" if m["alive"] else "err"))
-    lines.append((f"accepted {acc['accepted']}  adopted {acc['adopted']}  pending {acc['pending']}  "
-                  f"superseded {acc['superseded']}  closed {acc['closed']}  rate {acc['rate']}  "
-                  f"queue {snap['queue']}  claims {snap['claims']}", "normal"))
-    lines.append(("", "normal"))
-    # Active lists
-    left: list = [("ACTIVE WORK", "header")]
-    for kind, label in (("factory", "F"), ("monkey", "M")):
-        left.append((f"{label} {kind.upper()}", "header"))
-        active = snap["active"].get(kind) or []
-        if not active:
-            left.append(("  (idle)", "dim"))
-        selected = (snap["selected"].get(kind) or {}).get("unit")
-        for row in active[:8]:
-            unit = row.get("unit") or "?"
-            mark = ">" if unit == selected else " "
-            focus_mark = "*" if kind == focus else " "
-            stage = row.get("stage") or "-"
-            age = _ago(row.get("ts"), now)
-            left.append((f"{focus_mark}{mark} {unit[:34]} {stage[:10]} {age if age is not None else '?'}s",
-                         "sel" if unit == selected else "normal"))
-    # selected panes side by side
-    pane_w = max(30, (width - 46) // 2)
-    fblock = _block("FACTORY SELECTED", snap["selected"].get("factory"), now, pane_w,
-                    show_diff, 12)
-    mblock = _block("MONKEY SELECTED", snap["selected"].get("monkey"), now, pane_w,
-                    show_diff, 12)
-    right = _hstack(fblock, mblock, pane_w)
-    body = _hstack(left, right, 44)
-    lines.extend(body)
-    lines.append(("", "normal"))
+    acc = snap.get("acceptance") or {}
+    score = snap.get("scoreboard") or {}
+    events = snap.get("events") or []
+    now = snap.get("now") or time.time()
+    inner_w = max(60, width - 3)
+    out: list = []
+    out.append((time.strftime("FACTORY WATCH  %Y-%m-%d %H:%M:%S", time.localtime(now)),
+                "header"))
+    head_rows = [
+        ["factory", "RUN" if f.get("alive") else "DEAD", str(f.get("pid") or "-"),
+         f"{f.get('age_s') if f.get('age_s') is not None else '?'}s",
+         f"pass {f.get('pass') or '-'} {f.get('wave') or '-'}",
+         (f.get("note") or "")[:70]],
+        ["monkey", "RUN" if m.get("alive") else "DEAD", str(m.get("pid") or "-"),
+         f"{m.get('age_s') if m.get('age_s') is not None else '?'}s",
+         f"run {m.get('run_id') or '-'}",
+         (m.get("note") or "")[:70]],
+    ]
+    out += _table("FACTORIES", ["WHO", "STATE", "PID", "BEAT", "PASS/RUN", "NOTE"],
+                  head_rows, [9, 7, 8, 7, 28, 60], inner_w,
+                  ["ok" if f.get("alive") else "err",
+                   "ok" if m.get("alive") else "err"])
+    if show_score:
+        srows, sstyles = _score_rows(score)
+        out += _table("SCOREBOARD", ["METRIC", "VALUE", "BAR", "MATCHED / Δ"],
+                      srows, [8, 9, 30, 28], inner_w, sstyles)
+        modules = score.get("modules") or []
+        if modules and height >= 62:
+            mrows = [[x.get("module") or "?", f"{x.get('code_pct', 0):5.1f}%",
+                      f"{x.get('matched_units', 0)}/{x.get('total_units', 0)}",
+                      _bar(x.get("code_pct") or 0.0, 16)]
+                     for x in modules[:4]]
+            out += _table("MODULES", ["MODULE", "CODE", "UNITS", "BAR"], mrows,
+                          [10, 8, 10, 20], inner_w)
+    else:
+        out += _panel("SCOREBOARD [collapsed]",
+                      [(f"code {score.get('code_pct', 0):.2f}%   "
+                        f"data {score.get('data_pct', 0):.2f}%   "
+                        f"units {score.get('unit_pct', 0):.2f}%   "
+                        f"press s to show", "dim")], inner_w)
+    if show_active:
+        def work_table(kind: str, label: str, available: int) -> list:
+            rows = []
+            styles = []
+            selected = (snap.get("selected") or {}).get(kind) or {}
+            selunit = selected.get("unit")
+            active = (snap.get("active") or {}).get(kind) or []
+            names = [row.get("unit") for row in active]
+            idx = names.index(selunit) if selunit in names else 0
+            cap = 8
+            start = max(0, min(max(0, len(active) - cap), idx - cap // 2))
+            for row in active[start:start + cap]:
+                unit = row.get("unit") or "?"
+                age = _ago(row.get("ts"), now)
+                rows.append([
+                    "*" if unit == selunit else "",
+                    unit,
+                    row.get("stage") or "-",
+                    f"{age if age is not None else '?'}s",
+                    _fmt_tuple([row.get("size_equal"), row.get("multiset_equal"),
+                                row.get("seq_exact"), row.get("folded_exact")]),
+                ])
+                styles.append("sel" if unit == selunit else "normal")
+            title = (f"{label}  {idx + 1}/{len(active)}"
+                     f"{'  <FOCUS>' if focus == kind else ''}")
+            return _table(title, ["", "UNIT", "STAGE", "AGE", "TUPLE"],
+                          rows, [1, 32, 10, 7, 28], available, styles,
+                          "no active unit")
+        if width >= 130:
+            half = max(40, (inner_w - 2) // 2)
+            out += _hstack(work_table("factory", "FACTORY WORK", half),
+                           work_table("monkey", "MONKEY WORK", half), half)
+        else:
+            out += work_table("factory", "FACTORY WORK", inner_w)
+            out += work_table("monkey", "MONKEY WORK", inner_w)
+    else:
+        out += _panel("ACTIVE WORK [collapsed]",
+                      [(f"{len((snap.get('active') or {}).get('factory') or [])} factory, "
+                        f"{len((snap.get('active') or {}).get('monkey') or [])} monkey; "
+                        f"press w to show", "dim")], inner_w)
+    if show_factory or show_monkey:
+        if show_factory and show_monkey and width >= 120:
+            pane_w = max(30, (inner_w - 2) // 2)
+            fblock = _selected("FACTORY SELECTED", (snap.get("selected") or {}).get("factory"),
+                               pane_w, now, show_diff)
+            mblock = _selected("MONKEY SELECTED", (snap.get("selected") or {}).get("monkey"),
+                               pane_w, now, show_diff)
+            out += _hstack(fblock, mblock, pane_w)
+        elif show_factory:
+            out += _selected("FACTORY SELECTED", (snap.get("selected") or {}).get("factory"),
+                             inner_w, now, show_diff)
+        elif show_monkey:
+            out += _selected("MONKEY SELECTED", (snap.get("selected") or {}).get("monkey"),
+                             inner_w, now, show_diff)
+    else:
+        out += _panel("SELECTED [collapsed]", [("press f or m to show", "dim")], inner_w)
+    if not show_accept:
+        out += _panel("ACCEPTANCE [collapsed]",
+                      [(f"accepted {acc.get('accepted', 0)}  adopted {acc.get('adopted', 0)}  "
+                        f"pending {acc.get('pending', 0)}  press a to show", "dim")], inner_w)
     if show_accept:
-        lines.append(("FACTORY ACCEPTANCE", "header"))
-        for row in acc["pending_rows"][:6]:
-            lines.append((f"  pending {row['unit']} {_fmt_tuple(row.get('child_tuple'))} "
-                          f"age {row.get('age_s')}s best {row.get('best_seq')}/{row.get('best_fold')}",
-                          "warn"))
-        for row in acc["adopted_rows"][:4]:
-            lines.append((f"  adopted {row['unit']} {_fmt_tuple(row.get('child_tuple'))} "
-                          f"{row.get('waves') or ''}", "ok"))
+        arows = []
+        astyles = []
+        for row in (acc.get("pending_rows") or [])[:6]:
+            arows.append(["pending", row.get("unit") or "?",
+                          _fmt_tuple(row.get("child_tuple")),
+                          f"{row.get('age_s') if row.get('age_s') is not None else '?'}s",
+                          f"best {row.get('best_seq')}/{row.get('best_fold')}"])
+            astyles.append("warn")
+        for row in (acc.get("adopted_rows") or [])[:4]:
+            arows.append(["adopted", row.get("unit") or "?",
+                          _fmt_tuple(row.get("child_tuple")),
+                          f"{row.get('age_s') if row.get('age_s') is not None else '?'}s",
+                          (row.get("waves") or "")[:40]])
+            astyles.append("ok")
+        out += _table("ACCEPTANCE",
+                      ["STATE", "UNIT", "TUPLE", "AGE", "FACTORY/BEST"],
+                      arows, [8, 36, 30, 8, 40], inner_w, astyles, "nothing pending")
+    if not show_events:
+        out += _panel("EVENT FEED [collapsed]",
+                      [(f"{len(events)} recent event(s); press e to show", "dim")], inner_w)
     if show_events:
-        lines.append(("EVENT FEED", "header"))
-        for e in events[:12]:
-            stamp = time.strftime("%H:%M:%S", time.localtime(e.get("ts") or now))
-            lines.append((f"  {stamp} {e.get('kind')} {e.get('unit') or '':38} {e.get('text') or ''}",
-                          "dim"))
-    lines.append(("", "normal"))
-    lines.append(("q quit  p pause  Tab focus  ↑/↓ select  d diff  a accept  e events  r refresh  Esc unpin",
-                  "dim"))
-    # clip and pad to height
-    out = []
-    for text, style in lines[:max(1, height)]:
-        out.append((text[:max(1, width - 1)], style))
-    while len(out) < height:
-        out.append(("", "normal"))
-    return out
+        erows = []
+        estyles = []
+        for event in events[:10]:
+            stamp = time.strftime("%H:%M:%S", time.localtime(event.get("ts") or now))
+            erows.append([stamp, event.get("kind") or "?", event.get("unit") or "?",
+                          (event.get("text") or "")[:100]])
+            estyles.append("dim")
+        out += _table("EVENT FEED", ["TIME", "K", "UNIT", "EVENT"],
+                      erows, [9, 2, 38, 100], inner_w, estyles, "no recent event")
+    out.append(("q quit  p pause  Tab focus  ↑/↓ select  d diff  "
+                "s score  w work  a accept  e events  f factory  m monkey  r refresh  Esc unpin",
+                "dim"))
+    clipped = [(text[:max(1, width - 1)], style) for text, style in out[:max(1, height)]]
+    while len(clipped) < height:
+        clipped.append(("", "normal"))
+    return clipped
 
-
-# ------------------------------------------------------------------ curses UI
 
 def _curses_main(stdscr, args) -> int:
     curses.curs_set(0)
     stdscr.keypad(True)
     stdscr.nodelay(True)
-    stdscr.timeout(100)
     if curses.has_colors() and not args.no_color:
         curses.start_color()
         try:
@@ -649,8 +861,8 @@ def _curses_main(stdscr, args) -> int:
     pins = {"factory": args.factory_unit, "monkey": args.monkey_unit}
     paused = False
     show_diff = True
-    show_events = True
-    show_accept = True
+    shown = {"score": True, "active": True, "accept": True,
+             "events": True, "factory": True, "monkey": True}
     snap = None
     last = 0.0
     while True:
@@ -669,14 +881,15 @@ def _curses_main(stdscr, args) -> int:
                         "acceptance": {"accepted": 0, "adopted": 0, "pending": 0,
                                        "superseded": 0, "closed": 0, "rate": None,
                                        "pending_rows": [], "adopted_rows": []},
-                        "events": [], "queue": {}, "claims": 0,
+                        "scoreboard": {}, "events": [], "queue": {}, "claims": 0,
                         "db": {"path": str(DB), "bytes": 0, "wal_bytes": 0}}
             last = now
         height, width = stdscr.getmaxyx()
         stdscr.erase()
         for row, (text, style) in enumerate(render(
                 snap, max(40, width), max(12, height), focus, show_diff,
-                show_events, show_accept, args.no_color)):
+                shown["events"], shown["accept"], shown["score"], args.no_color,
+                show=shown)):
             if row >= height:
                 break
             try:
@@ -688,20 +901,27 @@ def _curses_main(stdscr, args) -> int:
             key = stdscr.getch()
         except curses.error:
             key = -1
+        if key == -1:
+            time.sleep(0.02)
         if key == 27:
             # Some terminals still send an ESC sequence even with keypad(True).
             seq = []
-            for _ in range(3):
+            for _ in range(8):
                 nxt = stdscr.getch()
                 if nxt == -1:
-                    break
+                    time.sleep(0.01)
+                    continue
                 seq.append(nxt)
                 if nxt in (ord("A"), ord("B"), ord("C"), ord("D")):
                     break
-            if seq[-2:] == [ord("["), ord("A")]:
+            if seq[-2:] in ([ord("["), ord("A")], [ord("O"), ord("A")]):
                 key = curses.KEY_UP
-            elif seq[-2:] == [ord("["), ord("B")]:
+            elif seq[-2:] in ([ord("["), ord("B")], [ord("O"), ord("B")]):
                 key = curses.KEY_DOWN
+        if key == ord("j"):
+            key = curses.KEY_DOWN
+        elif key == ord("k"):
+            key = curses.KEY_UP
         if key in (ord("q"), ord("Q")):
             return 0
         if key == ord("p"):
@@ -711,16 +931,27 @@ def _curses_main(stdscr, args) -> int:
             last = 0.0
         elif key == 9:  # Tab
             focus = "monkey" if focus == "factory" else "factory"
+            last = 0.0
         elif key in (ord("1"),):
             focus = "factory"
+            last = 0.0
         elif key in (ord("2"),):
             focus = "monkey"
+            last = 0.0
         elif key in (ord("d"), ord("D")):
             show_diff = not show_diff
         elif key in (ord("a"), ord("A")):
-            show_accept = not show_accept
+            shown["accept"] = not shown["accept"]
         elif key in (ord("e"), ord("E")):
-            show_events = not show_events
+            shown["events"] = not shown["events"]
+        elif key in (ord("s"), ord("S")):
+            shown["score"] = not shown["score"]
+        elif key in (ord("w"), ord("W")):
+            shown["active"] = not shown["active"]
+        elif key in (ord("f"), ord("F")):
+            shown["factory"] = not shown["factory"]
+        elif key in (ord("m"), ord("M")):
+            shown["monkey"] = not shown["monkey"]
         elif key == 27:  # Esc
             pins[focus] = None
             last = 0.0
@@ -743,7 +974,7 @@ def _plain(snap: dict, args) -> int:
         width = width or size.columns
         height = height or size.lines
     for text, _style in render(snap, width, height, "factory", True, True, True,
-                               no_color=True):
+                               True, no_color=True):
         print(text.rstrip())
     return 0
 
@@ -755,7 +986,7 @@ def self_test() -> int:
     try:
         snap = read_snapshot(event_limit=5, pending_limit=3)
         for key in ("factory", "monkey", "active", "selected", "acceptance",
-                    "events", "queue", "claims", "db"):
+                    "scoreboard", "events", "queue", "claims", "db"):
             if key not in snap:
                 failures.append(f"snapshot missing {key}")
         lines = render(snap, 180, 40, no_color=True)

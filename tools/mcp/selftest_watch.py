@@ -45,6 +45,9 @@ def render_shape() -> None:
         raise RuntimeError("no factory selected pane")
     if not any("MONKEY SELECTED" in text for text, _ in lines):
         raise RuntimeError("no monkey selected pane")
+    joined = "\n".join(text for text, _ in lines)
+    if "FACTORY WORK" not in joined or "MONKEY WORK" not in joined:
+        raise RuntimeError("the two active-work tables are missing")
 
 
 def two_selections_are_independent() -> None:
@@ -115,6 +118,22 @@ def arrow_selection_moves_and_clamps() -> None:
         raise RuntimeError("down from the default first row did not select the second")
 
 
+def tables_collapse() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    lines = W.render(snap, 160, 60, no_color=True, show={
+        "score": False, "active": False, "accept": False, "events": False,
+        "factory": False, "monkey": False})
+    text = "\n".join(t for t, _ in lines)
+    for marker in ("SCOREBOARD [collapsed]", "ACTIVE WORK [collapsed]",
+                   "SELECTED [collapsed]", "ACCEPTANCE [collapsed]",
+                   "EVENT FEED [collapsed]"):
+        if marker not in text:
+            raise RuntimeError(f"collapsed marker missing: {marker}")
+    if "│ WHO " not in text:
+        raise RuntimeError("the factories table disappeared too")
+
+
 def checks():
     return [
         ("watch: snapshot shape", snapshot_shape),
@@ -124,4 +143,5 @@ def checks():
         ("watch: body pane skips the prelude", body_slice_skips_prelude),
         ("watch: a dead pid is dead", dead_pid_is_dead),
         ("watch: arrow selection moves and clamps", arrow_selection_moves_and_clamps),
+        ("watch: tables collapse and re-expand", tables_collapse),
     ]
