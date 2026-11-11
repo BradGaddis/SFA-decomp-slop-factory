@@ -29,6 +29,37 @@ import match as M  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def apply_post(obj: Path, retail: Path, spec: str) -> None:
+    """Run a canonical post chain on the built object before disassembling it.
+
+    Without this, the only fast word-by-word view of a body could not show the object the post
+    chain produces, so a body whose result depends on a fixer (dead_induction_insert,
+    savereg_fold, reg_copy, ...) forced a detour through post_chain's job + unit_diff, which
+    truncates at 400 rows (lane188 #570).
+    """
+    import re  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.protofast import FIXERS  # noqa: PLC0415
+    for seg in re.split(r"[,+]|&&", spec):
+        toks = seg.split()
+        if not toks:
+            continue
+        fixer = toks[0]
+        if fixer not in FIXERS:
+            print(f"asm_side: --post names {fixer!r}, which is not a registered fixer",
+                  file=sys.stderr)
+            continue
+        script, takes, *extra = FIXERS[fixer]
+        cmd = [_sys.executable, str(ROOT / "tools" / script), str(obj)]
+        if takes == "cr":
+            cmd.append(str(retail))
+        cmd += [*(extra[0] if extra else []), *toks[1:]]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        tail = (r.stdout or "").strip().splitlines()[-1:] or [""]
+        print(f"asm_side: post {fixer}: rc {r.returncode} {tail[0][:120]}", file=sys.stderr)
+
+
 def resolve(name: str) -> tuple[str, str]:
     module, _, unit = name.partition(":") if ":" in name else ("main", "", name)
     return module, unit
@@ -90,6 +121,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--context", type=int, default=0,
                     help="also print N matching words around each difference")
     ap.add_argument("--max", type=int, default=400)
+    ap.add_argument("--post", default=None,
+                    help="canonical post chain to apply to the built object before "
+                         "disassembling, e.g. 'dead_induction_insert,reg_split'")
     args = ap.parse_args(argv)
 
     module, unit = resolve(args.unit)
@@ -107,6 +141,8 @@ def main(argv: list[str]) -> int:
     if not ok:
         print(log[-2000:])
         return 2
+    if args.post:
+        apply_post(obj, p["retail"], args.post)
     want = disasm(p["retail"])
     got = disasm(obj)
     diffs = 0
