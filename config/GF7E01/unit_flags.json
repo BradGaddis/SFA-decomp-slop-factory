@@ -12190,7 +12190,9 @@
   "nopeephole"
  ],
  "fn_80177C48": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_80177F4C": [
   "-O4,p"
@@ -25947,7 +25949,9 @@
   "nopeephole"
  ],
  "main:fn_80177C48": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_80177F4C": [
   "-O4,p"
