@@ -2944,6 +2944,21 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
     p = Path(manifest)
     if not p.is_absolute():
         p = paths.ROOT / p
+    if not p.is_file():
+        # A lane names its manifest the way it sees it ("w_lane182/manifest.json") and got a
+        # bare FileNotFoundError for a file that exists one directory down (lane182 #539).
+        cands = [p, paths.ROOT / "scratch" / "work" / p,
+                 paths.ROOT / "scratch" / "work" / p.name,
+                 paths.ROOT / "scratch" / "work" / p.parent.name / p.name,
+                 p / "manifest.json",
+                 paths.ROOT / "scratch" / "work" / p / "manifest.json",
+                 paths.ROOT / "scratch" / "work" / p.name / "manifest.json"]
+        found = next((c for c in cands if c.is_file()), None)
+        if found is None:
+            raise ValueError(f"manifest_lint: no manifest at {manifest!r}; tried "
+                             + ", ".join(str(c.relative_to(paths.ROOT)) if c.is_relative_to(paths.ROOT)
+                                         else str(c) for c in cands))
+        p = found
     data = json.loads(p.read_text())
     # Lane manifests on disk are not uniform: most are a flat list, but several (including
     # w_near134) are `{"closed": [...]}` / `{"units": [...]}`. Lint refused the documented
