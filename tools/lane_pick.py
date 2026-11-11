@@ -125,10 +125,28 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--lane", default="")
     ap.add_argument("--units-only", action="store_true",
                     help="print only the comma-joined unit list (for --units)")
+    ap.add_argument("--claim", default=None, metavar="LANE",
+                    help="claim the picked units for this lane in the SAME step, so two lanes "
+                         "dispatched from the same pick cannot be handed the same units")
     a = ap.parse_args(argv)
     report = pick(a.count, a.hours, a.offset)
     if a.lane:
         report["lane"] = a.lane
+    if a.claim:
+        # The orchestrator picked and THEN spawned a lane, which claimed afterwards: a sibling
+        # spawned from the same pick took the whole wave in that window and the second lane was
+        # denied 10/10, burning a lane slot (lane192 #572). Reserve at pick time.
+        import sys as _sys  # noqa: PLC0415
+        _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+        from handlers.protofast import lane_claim  # noqa: PLC0415
+        _res = lane_claim(units=report["units"], lane=a.claim)
+        _granted = [g["unit"] if isinstance(g, dict) else g
+                    for g in (_res.get("granted") or [])]
+        _denied = [d.get("unit") if isinstance(d, dict) else d
+                   for d in (_res.get("denied") or [])]
+        report["claim"] = {"lane": a.claim, "granted": _granted, "denied": _denied,
+                           **({"error": _res["error"]} if _res.get("error") else {})}
+        report["units"] = _granted
     if a.units_only:
         print(",".join(report["units"]))
         return 0
