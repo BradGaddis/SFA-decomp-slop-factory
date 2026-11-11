@@ -40,8 +40,13 @@ def apply_post(obj: Path, retail: Path, spec: str) -> None:
     import re  # noqa: PLC0415
     import sys as _sys  # noqa: PLC0415
     _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
-    from handlers.protofast import FIXERS  # noqa: PLC0415
-    for seg in re.split(r"[,+]|&&", spec):
+    from handlers.protofast import CANONICAL_ORDER, FIXERS  # noqa: PLC0415
+    _segs = [x.strip() for x in re.split(r"[,+]|&&", spec) if x.strip()]
+    # `--post all` is the spelling every sibling tool accepts; here it fell through to the
+    # "not a registered fixer" message because `all` is not a fixer NAME (lane217 #658).
+    if any(x.lower() == "all" for x in _segs):
+        _segs = list(CANONICAL_ORDER)
+    for seg in _segs:
         toks = seg.split()
         if not toks:
             continue
