@@ -64,6 +64,86 @@ def encode_mr(rd: int, rs: int) -> int:
     return (31 << 26) | (rs << 21) | (rd << 16) | (rs << 11) | 0x378
 
 
+def _collapse(cand, retail, ct, rt, dry: bool, cand_path: Path) -> int:
+    """Collapse `addi r0,rX,imm; mr rD,r0` into retail's single `addi rD,rX,imm`."""
+    import tempfile  # noqa: PLC0415
+
+    from w_del_dup_const_fix import splice_text  # noqa: PLC0415
+    from w_ins_word_fix import canon_relocs  # noqa: PLC0415
+    n = ct["size"] // 4
+    cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))
+    rw = list(struct.unpack(f">{rt['size'] // 4}I",
+                            bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])))
+    rel_c = {r["offset"] & ~3 for r in cand.relocs()}
+    sites = []
+    for i in range(n - 1):
+        w0, w1 = cw[i], cw[i + 1]
+        if (w0 >> 26) != 14:
+            continue
+        m = is_mr(w1)
+        if m is None:
+            continue
+        cd = (w0 >> 21) & 31          # addi destination (the staged scratch)
+        ca = (w0 >> 16) & 31
+        si = w0 & 0xFFFF
+        if m[1] != cd:                # the mr must copy the staged register
+            continue
+        if i + 1 >= len(rw):
+            continue
+        r0 = rw[i]
+        if (r0 >> 26) != 14 or ((r0 >> 16) & 31) != ca                 or (r0 & 0xFFFF) != si or ((r0 >> 21) & 31) != m[0]:
+            continue
+        if (i + 1) * 4 in rel_c:      # the deleted word must not carry a relocation
+            continue
+        sites.append(i)
+    if not sites:
+        print("w_mr_addi_fix: candidate is one word longer but no `addi r0,rX,imm; mr rD,r0` "
+              "pair matches retail's single `addi rD,rX,imm`; this fixer only collapses that "
+              "staging shape", file=sys.stderr)
+        return 1
+    if len(sites) > 1:
+        print(f"w_mr_addi_fix: {len(sites)} collapse site(s) found in a one-word-longer "
+              f"candidate; this fixer collapses one per run", file=sys.stderr)
+        return 1
+    i = sites[0]
+    body = cw[:i] + [rw[i]] + cw[i + 2:]
+    deleted = [i + 1]
+    if len(body) != len(rw):
+        print("w_mr_addi_fix: internal: collapsed stream does not align with retail",
+              file=sys.stderr)
+        return 1
+    bad = [j for j in range(len(body)) if body[j] != rw[j]]
+    if bad:
+        print(f"w_mr_addi_fix: collapsing 0x{(i + 1) * 4:X} still leaves {len(bad)} word(s) "
+              f"that differ (first 0x{bad[0] * 4:X}: {body[bad[0]]:08X} vs "
+              f"{rw[bad[0]]:08X})", file=sys.stderr)
+        return 1
+    if dry:
+        print(f"w_mr_addi_fix: would collapse `addi r0..; mr` at 0x{i * 4:X} into retail's "
+              f"single addi; .text {ct['size']} -> {rt['size']} B")
+        return 0
+    obj = splice_text(cand, ct, body, deleted)
+    with tempfile.TemporaryDirectory(prefix="mraddi-") as td:
+        tmp = Path(td) / cand_path.name
+        tmp.write_bytes(obj)
+        chk = Elf(tmp)
+        _, vt = chk.section(".text")
+        if vt["size"] != rt["size"] or \
+                bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]]) != \
+                bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]):
+            print("w_mr_addi_fix: collapsed object does not reproduce retail's .text",
+                  file=sys.stderr)
+            return 1
+        if canon_relocs(chk) != canon_relocs(retail):
+            print("w_mr_addi_fix: collapsed object does not reproduce retail's "
+                  ".rela.text", file=sys.stderr)
+            return 1
+    cand_path.write_bytes(obj)
+    print(f"w_mr_addi_fix: collapsed the staged `addi r0..; mr` at 0x{i * 4:X} into "
+          f"retail's single addi; .text {ct['size']} -> {rt['size']} B")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         sys.exit("usage: w_mr_addi_fix.py <candidate.o> <retail.o> [--dry-run]")
@@ -75,8 +155,19 @@ def main(argv: list[str]) -> int:
     if ct is None or rt is None:
         print("w_mr_addi_fix: missing .text", file=sys.stderr)
         return 1
+    if ct["size"] == rt["size"] + 4:
+        # COLLAPSE MODE. MWCC stages a symbol/constant address in r0 and copies it:
+        #     addi r0,rX,@l      ; materialise into the scratch
+        #     mr   rD,r0         ; hand it to the destination
+        # while retail writes one `addi rD,rX,@l`. The candidate is exactly one word longer
+        # and this fixer used to refuse on the size gate even though collapsing the pair is
+        # its own job (lane180 #543).
+        return _collapse(cand, retail, ct, rt, dry, Path(argv[0]))
     if ct["size"] != rt["size"]:
-        print(f"w_mr_addi_fix: size differs ({ct['size']} vs {rt['size']})", file=sys.stderr)
+        print(f"w_mr_addi_fix: size differs ({ct['size']} vs {rt['size']}); it can only "
+              f"rewrite the encoding of an equal-size stream or collapse one staged "
+              f"`addi r0..; mr` pair when the candidate is exactly one word longer",
+              file=sys.stderr)
         return 1
     n = ct["size"] // 4
     cw = list(struct.unpack(f">{n}I", bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]])))

@@ -737,7 +737,9 @@ _FIXER_NOTES = {
     "pool_rename": "rename the compiler's private pool symbol (@NNN) to the retail name "
                    "BEFORE the structural fixers: `pool_rename lbl_N_rodata_XXX`",
     "autopost": "structural retargets (pool, jumptable, local aliases) in one pass",
-    "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0`",
+    "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0` encoding rewrite, and collapse of a staged "
+               "`addi r0,rX,imm; mr rD,r0` pair into retail's single `addi rD,rX,imm` when the "
+               "candidate is exactly one word longer",
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
     "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
     "branch_split": "expand ONE folded conditional branch into retail's "

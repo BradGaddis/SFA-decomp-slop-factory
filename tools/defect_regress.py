@@ -758,6 +758,58 @@ def d20() -> str:
     return "two interior bases are inserted in one plan and reproduce retail exactly"
 
 
+@check("d21-mr-addi-collapses-a-staged-address")
+def d21() -> str:
+    """`mr_addi` must collapse `addi r0,rX,imm; mr rD,r0` when the body is one word longer.
+
+    Every canonical fixer short-circuited on "size differs", including the ones whose job is to
+    change the word count, so a body whose only residual was that staged pair could never be
+    repaired by the chain (lane180 #543). Builds the staged form from a real retail object and
+    requires the fixer to reproduce retail's .text and canonical relocations exactly.
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    from w_reg_subobj_fix import splice_insert_many  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "ARAlloc.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    rw = list(struct.unpack(f">{t['size'] // 4}I",
+                            bytes(e.raw[t["offset"]:t["offset"] + t["size"]])))
+    rel = {r["offset"] & ~3 for r in e.relocs()}
+    site = None
+    for i, w in enumerate(rw):
+        if (w >> 26) == 14 and i * 4 not in rel and ((w >> 21) & 31) != 0 \
+                and (w & 0xFFFF) != 0:
+            site = i
+            break
+    assert site is not None, "fixture: no plain addi to stage"
+    rd = (rw[site] >> 21) & 31
+    ra = (rw[site] >> 16) & 31
+    si = rw[site] & 0xFFFF
+    addi0 = (14 << 26) | (0 << 21) | (ra << 16) | si
+    mr = (31 << 26) | (0 << 21) | (rd << 16) | (0 << 11) | 0x378     # mr rD,r0
+    body = rw[:site] + [addi0, mr] + rw[site + 1:]
+    raw = splice_insert_many(Elf(retail_p), t, body, [site])
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "staged.o"
+        cand.write_bytes(raw)
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_mr_addi_fix.py"),
+                            str(cand), str(retail_p)], capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-500:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert at["size"] == t["size"], f".text {at['size']} B vs retail {t['size']} B"
+        assert (bytes(a.raw[at["offset"]:at["offset"] + at["size"]])
+                == bytes(e.raw[t["offset"]:t["offset"] + t["size"]])), "text differs"
+        assert INS.canon_relocs(a) == INS.canon_relocs(e), "relocations differ"
+    return "the staged addi/mr pair collapses into retail's single addi exactly"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
