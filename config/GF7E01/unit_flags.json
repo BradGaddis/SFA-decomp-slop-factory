@@ -13566,8 +13566,14 @@
   "off"
  ],
  "fn_801C69C4": [
-  "-O4,p",
-  "-opt",
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
   "off"
  ],
  "fn_801CABCC": [
@@ -26805,8 +26811,14 @@
   "off"
  ],
  "main:fn_801C69C4": [
-  "-O4,p",
-  "-opt",
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
   "off"
  ],
  "main:fn_801CABCC": [
