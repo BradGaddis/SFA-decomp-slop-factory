@@ -1303,8 +1303,18 @@ def loop(idle_sleep: float = 30.0, units: int = 2, budget: int = 4,
             if not state.get("running"):
                 return {"tool": "monkey_factory", "status": "factory-stopped",
                         "runs": runs, "factory": state, "last": last}
-        last = run_once(units=units, budget=budget, seed=seed, module=module,
-                        strategies=strategies, unit=unit)
+        # A write that loses the race for the database must never kill the loop. With five lanes
+        # plus the factory, refresh_queue's UPDATE raised "database is locked" and the whole monkey
+        # exited - the operator then has to notice a silent death and restart it (measured twice on
+        # 2026-11-11). Wait, then try again; a real error still propagates.
+        try:
+            last = run_once(units=units, budget=budget, seed=seed, module=module,
+                            strategies=strategies, unit=unit)
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc).lower() and "busy" not in str(exc).lower():
+                raise
+            time.sleep(max(5.0, float(idle_sleep)))
+            continue
         runs += 1
         if last.get("status") == "idle":
             reopened = 0

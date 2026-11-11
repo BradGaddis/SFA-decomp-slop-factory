@@ -180,6 +180,10 @@ def main(argv: list[str]) -> int:
     open_rows = [r for r in rows if r["status"] != "matched"]
 
     pruned = prune(con, [r["unit"] for r in matched])
+    # Release the write lock NOW. Holding the connection open across the verification loop kept a
+    # write transaction alive for minutes, which is what killed the monkey ("database is locked")
+    # and timed out lane_claim while the audit ran.
+    con.commit()
     manifest: list[dict] = []
     handoffs: list[dict] = []
     for r in open_rows:
