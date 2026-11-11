@@ -769,6 +769,10 @@ _FIXER_NOTES = {
     "mr_addi": "`mr rD,rS` <-> `addi rD,rS,0` encoding rewrite, and collapse of a staged "
                "`addi r0,rX,imm; mr rD,r0` pair into retail's single `addi rD,rX,imm` when the "
                "candidate is exactly one word longer",
+    "opcode_spelling": "adopt retail's encoding when the pair is the SAME operation: "
+                       "`clrlwi rD,rS,n` <-> `andi rD,rS,2**(32-n)-1` (record forms both set "
+                       "CR0). Gated on the whole stream equalling retail and relocations "
+                       "unchanged",
     "cmp_zero": "`cmpwi rX,0` <-> `cmplwu rX,0` for EQ/NE",
     "branch_canon": "duplicated if-goto diamond -> retail `bne; b`",
     "branch_split": "expand ONE folded conditional branch into retail's "
@@ -1113,6 +1117,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     "autopost": ("autopost.py", "cr"),
     "induction_defuse": ("w_induction_defuse.py", "cr", ["--allow-none"]),
     "mr_addi": ("w_mr_addi_fix.py", "cr"),
+    # `clrlwi rD,rS,n` and `andi rD,rS,2**(32-n)-1` are the same operation in two encodings
+    # (and the record forms both set CR0), so a body can be byte-exact except for that one word
+    # and no other fixer changes an opcode spelling (lane221 #669, suggestion #700).
+    "opcode_spelling": ("w_opcode_spelling.py", "cr"),
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
     "branch_split": ("w_branch_split_fix.py", "cr"),
@@ -1244,7 +1252,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "induction_defuse", "dead_induction_insert", "stwbrx_expand",
                    "fpr_save_pair", "cond_return_split", "word_move",
-                   "mr_addi", "cmp_zero", "insn_pair", "branch_canon",
+                   "mr_addi", "opcode_spelling", "cmp_zero", "insn_pair", "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
                    # in the old position (step 38) branch_split had already measured the body
                    # one word short and refused, and "all" reported "the remaining difference

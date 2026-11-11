@@ -899,6 +899,58 @@ def d23() -> str:
     return "the proven run folds back to retail and the extra word is left for the chain"
 
 
+@check("d24-opcode-spelling-adopts-an-equivalent-mask")
+def d24() -> str:
+    """`opcode_spelling` must adopt retail's `andi` for an equivalent `clrlwi`.
+
+    `clrlwi rD,rS,n` and `andi rD,rS,2**(32-n)-1` are one operation in two encodings, and the
+    record forms both set CR0, so a body can be byte-exact except that word and no other fixer
+    changes an opcode spelling (lane221 #669). Builds the clrlwi form from a real retail `andi.`
+    in OS.o and requires the fixer to restore retail's bytes with relocations unchanged.
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "OS.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    w = list(struct.unpack(f">{t['size'] // 4}I",
+                           bytes(e.raw[t["offset"]:t["offset"] + t["size"]])))
+    rel = {r["offset"] & ~3 for r in e.relocs()}
+    site = None
+    for i, x in enumerate(w):
+        if (x >> 26) == 28 and i * 4 not in rel:
+            mask = x & 0xFFFF
+            if mask and (mask & (mask + 1)) == 0:
+                site = (i, x, mask)
+                break
+    assert site is not None, "fixture: no andi with a 2**k-1 mask in OS.o"
+    i, andi, mask = site
+    mb = 32 - mask.bit_length()
+    rs, ra, rc = (andi >> 21) & 31, (andi >> 16) & 31, andi & 1
+    clrlwi = (21 << 26) | (rs << 21) | (ra << 16) | (mb << 6) | (31 << 1) | rc
+    body = list(w)
+    body[i] = clrlwi
+    raw = bytearray(e.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = struct.pack(f">{len(body)}I", *body)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "spelling.o"
+        cand.write_bytes(bytes(raw))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_opcode_spelling.py"),
+                            str(cand), str(retail_p)], capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-500:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert (bytes(a.raw[at["offset"]:at["offset"] + at["size"]])
+                == bytes(e.raw[t["offset"]:t["offset"] + t["size"]])), "text differs"
+        assert INS.canon_relocs(a) == INS.canon_relocs(e), "relocations differ"
+    return "an equivalent clrlwi is rewritten to retail's andi exactly"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
