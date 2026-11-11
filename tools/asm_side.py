@@ -154,6 +154,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--post", default=None,
                     help="canonical post chain to apply to the built object before "
                          "disassembling, e.g. 'dead_induction_insert,reg_split'")
+    # A `.c` file holding C++ (an `extern "C"` block, the usual shape for a converted body) is
+    # rejected by the C parser even though `unit_sections`/`measure_batch` accept it by
+    # compiling a `.cp` copy - so the side-by-side view was lost for exactly those bodies
+    # (lane257 #777). `--suffix cp` builds it as C++.
+    ap.add_argument("--suffix", choices=("c", "cp"), default=None,
+                    help="build the source under this extension (cp = C++)")
     args = ap.parse_args(argv)
 
     module, unit = resolve(args.unit)
@@ -167,7 +173,11 @@ def main(argv: list[str]) -> int:
              else ["-O4,p", *M.default_flags(module)])
     tmp = Path(tempfile.mkdtemp(prefix="asm_side_"))
     obj = tmp / f"{unit}.o"
-    ok, log = M.build(src, obj, compiler, flags)
+    build_src = src
+    if args.suffix and src.suffix.lower() != f".{args.suffix}":
+        build_src = tmp / f"{src.stem}.{args.suffix}"
+        build_src.write_text(src.read_text(errors="replace"))
+    ok, log = M.build(build_src, obj, compiler, flags)
     if not ok:
         print(log[-2000:])
         return 2

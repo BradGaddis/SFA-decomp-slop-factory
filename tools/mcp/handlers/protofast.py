@@ -722,7 +722,8 @@ def body_report(unit: str, src: str, compiler: str | None = None,
 
 
 def asm_side(unit: str, src: str, compiler: str | None = None, flags=None,
-             post: str = "", context: int = 0, max: int = 200) -> dict:
+             post: str = "", context: int = 0, max: int = 200,
+             suffix: str | None = None) -> dict:
     """The retail | candidate word-exact listing, side by side (tools/asm_side.py).
 
     Lanes used the CLI for this because the tool was not exposed over MCP, paying a shell round
@@ -739,6 +740,8 @@ def asm_side(unit: str, src: str, compiler: str | None = None, flags=None,
         cmd += ["--flags", " ".join(fl)]
     if post:
         cmd += ["--post", post]
+    if suffix:
+        cmd += ["--suffix", suffix]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     text = (proc.stdout or "") + (proc.stderr or "")
     return {"unit": unit, "returncode": proc.returncode, "listing": text,
