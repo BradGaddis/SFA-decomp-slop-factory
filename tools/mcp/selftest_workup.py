@@ -220,6 +220,25 @@ def dead_ends_are_reported() -> None:
         raise RuntimeError("the pack omitted prior dead ends")
 
 
+def findings_are_consumed_or_acted_on() -> None:
+    from handlers.workup import unit_workup  # noqa: PLC0415
+    import registry  # noqa: PLC0415
+    row = fixture()["open"]
+    with _spawn_guard(), _bomb_prepare():
+        result = unit_workup(row["unit"])
+    findings = (result.get("sections") or {}).get("findings")
+    if not isinstance(findings, dict) or "rows" not in findings:
+        raise RuntimeError("the pack omitted its findings section")
+    summary = result.get("summary") or {}
+    if summary.get("findings_current") is None:
+        raise RuntimeError("the summary does not say whether findings are current")
+    if findings.get("unconsumed"):
+        tool = (result.get("actions") or [{}])[0].get("tool")
+        known = {t["name"] for t in registry.load()["tools"]}
+        if tool not in known:
+            raise RuntimeError(f"an unconsumed finding names an unknown tool: {tool}")
+
+
 def checks():
     return [
         ("workup: the default pack compiles nothing", fast_pack_compiles_nothing),
@@ -229,4 +248,5 @@ def checks():
         ("workup: include filters the sections", include_filters_the_pack),
         ("workup: a denied claim returns no work", a_denied_claim_returns_no_work),
         ("workup: prior dead ends are reported", dead_ends_are_reported),
+        ("workup: findings are consumed or acted on", findings_are_consumed_or_acted_on),
     ]

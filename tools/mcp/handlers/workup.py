@@ -35,17 +35,18 @@ improves the unit.
 """
 from __future__ import annotations
 
+import re
 import time
 
 import paths
 
 ROOT = paths.ROOT
 ALL_SECTIONS = ("identity", "evidence", "candidate", "prior", "claims", "siblings",
-                "fixers", "actions", "pieces", "plan")
+                "findings", "fixers", "actions", "pieces", "plan")
 # `plan` is opt-in: search_plan walks every prior-work view (~10 s on this tree). The default
 # pack is DB/index reads only, so an agent gets an answer in under a second.
 DEFAULT_SECTIONS = ("identity", "evidence", "candidate", "prior", "claims", "siblings",
-                    "fixers", "actions")
+                    "findings", "fixers", "actions")
 
 
 def _resolve(unit: str):
@@ -355,6 +356,36 @@ def unit_workup(unit: str, source: str | None = None, text: str | None = None,
             return insn_glob(from_unit=full, mode="block", limit=5, record=False)
         _safe(sections, "siblings", siblings)
 
+    if "findings" in wanted:
+        def findings():
+            """What past waves already learned, and whether the candidate consumed it."""
+            import db  # noqa: PLC0415
+            con = db.connect()
+            try:
+                rows = [dict(r) for r in con.execute(
+                    "SELECT ts, klass, off, topic, claim, evidence, confidence, recipe, "
+                    "source, wave, author FROM finding_unit "
+                    "WHERE (module||':'||unit)=? ORDER BY ts DESC LIMIT 12", (full,))]
+                total = con.execute(
+                    "SELECT COUNT(*) FROM finding_unit WHERE (module||':'||unit)=?",
+                    (full,)).fetchone()[0]
+                newest = rows[0]["ts"] if rows else None
+                cand_ts = con.execute(
+                    "SELECT MAX(ts) FROM candidate WHERE unit=?", (full,)).fetchone()[0]
+                classes: dict[str, int] = {}
+                for row in rows:
+                    classes[row["klass"]] = classes.get(row["klass"], 0) + 1
+                return {
+                    "rows": rows, "count": total, "classes": classes,
+                    "newest_ts": newest, "candidate_ts": cand_ts,
+                    "unconsumed": bool(newest and (not cand_ts or newest > cand_ts)),
+                    "note": ("a finding newer than the candidate is knowledge the factory "
+                             "has not consumed"),
+                }
+            finally:
+                con.close()
+        _safe(sections, "findings", findings)
+
     candidate_row = (sections.get("candidate") or {}).get("candidate") or {}
     classes = _class_list(candidate_row)
     fixers = _planned_fixers(classes)
@@ -390,6 +421,26 @@ def unit_workup(unit: str, source: str | None = None, text: str | None = None,
                 or [])
     actions = _actions(candidate_row, classes, fixers, pieces, plan, claim_state, full, limit,
                        tried, status_now)
+    findings_section = sections.get("findings") if isinstance(sections.get("findings"),
+                                                              dict) else {}
+    if status_now != "matched" and findings_section.get("unconsumed"):
+        newest = (findings_section.get("rows") or [{}])[0]
+        klass = newest.get("klass") or ""
+        lever = {
+            "wall": "wall_triage", "recipe": "recipe_solve",
+            "semantic": "unit_triage", "extab": "linkage_advice",
+            "cascade": "cascade_close", "codegen": "psq_author",
+            "prologue": "post_chain", "register-home": "post_chain",
+            "missing-word": "post_chain", "extra-word": "post_chain",
+            "displacement": "post_chain",
+        }.get(klass, "unit_triage")
+        args = {"unit": full}
+        actions.insert(0, {
+            "tool": lever, "args": args,
+            "why": (f"a {klass or 'unit'} finding is newer than the candidate: "
+                    f"{(newest.get('claim') or '')[:120]}"),
+            "expected_gain": 6, "cost": 0 if lever != "unit_triage" else 1,
+        })
 
     if "fixers" in wanted:
         sections["fixers"] = {
@@ -425,6 +476,13 @@ def unit_workup(unit: str, source: str | None = None, text: str | None = None,
             do_not.append({"what": fixer, "why": "already run in a prior post for this unit"})
         for chain in (dead.get("post_chains_tried") or [])[:2]:
             do_not.append({"what": chain[:120], "why": "post chain already measured"})
+    for row in (findings_section.get("rows") or []):
+        claim = row.get("claim") or ""
+        if re.search(r"\bdo not\b|\bnot closable\b|\bnot a source-order\b", claim, re.I):
+            do_not.append({"what": claim[:160],
+                           "why": f"recorded in a {row.get('klass')} finding"})
+        if len(do_not) >= 8:
+            break
     summary = {
         "status": status,
         "tuple": [candidate_row.get("size_equal"), candidate_row.get("multiset_equal"),
@@ -437,6 +495,9 @@ def unit_workup(unit: str, source: str | None = None, text: str | None = None,
         "actions": len(actions),
         "measured": bool(pieces and not pieces.get("error")),
         "claim": diag.get("claimed"),
+        "findings": findings_section.get("count"),
+        "findings_current": not findings_section.get("unconsumed", True)
+        if findings_section else None,
     }
     diag["elapsed_ms"] = round((time.time() - started) * 1000.0, 1)
     if status_now == "matched":

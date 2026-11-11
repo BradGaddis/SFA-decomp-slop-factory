@@ -7352,6 +7352,355 @@
     ],
     "additionalProperties": false
    }
+  },
+  {
+   "name": "decl_context",
+   "impl": "handlers.decls:decl_context",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "One call for a unit's declarations: its TU cluster and peer statuses, declarations proven by matched peers, every callee with observed call arity and any verbatim sibling declaration, conflicts, and a paste-ready prelude built only from proven declarations. Callees with no proof are listed in `needs` with observed arity, never an invented type. Also runs header_lint on the current body. No compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Maximum declarations/callees considered (default 80)."
+     },
+     "lint": {
+      "type": "boolean",
+      "description": "Lint the current body (default true; compile-free)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "header_lint",
+   "impl": "handlers.decls:header_lint",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Compile-free declaration lint for one body: local prototypes that duplicate a system/libc/SDK header with a different shape, one symbol declared twice with different signatures, prelude-unsafe constructs (__declspec, split typedefs) that kill an m2c lift, and typedefs that redefine types.h. Pass unit=, source= or text=.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit whose current source is linted."
+     },
+     "text": {
+      "type": "string",
+      "description": "Inline C source to lint."
+     },
+     "source": {
+      "type": "string",
+      "description": "Path to a source file to lint."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cascade_close",
+   "impl": "handlers.cascade:cascade_close",
+   "side_effect": "compute",
+   "timeout_s": 300,
+   "description": "Rank the twin/cascade groups one reconstruction closes: retail .text twins (reuse_transplant), shared candidate bodies (transfer_edit), and retail window clusters. With unit= only groups containing it; without, the global plan. measure=true spends at most ONE compile and only with unit=, transplanting that unit from a matched donor. Never installs or builds the tree.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Groups per side (default 20)."
+     },
+     "measure": {
+      "type": "boolean",
+      "description": "Transplant the named unit once and report its measured tuple."
+     },
+     "include_body_twin": {
+      "type": "boolean",
+      "description": "Include shared-candidate-body groups (default true)."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "signature_pack",
+   "impl": "handlers.sigpack:signature_pack",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Signature evidence in one call: the unit's measured/derived gpr-fpr-varargs-return signature, every callee with its observed argument registers and arity, the exact extern a matched sibling uses, a paste-ready block of proven declarations, and a `needs` list for callees with no proof (observed arity only, never an invented type). Read-only, no compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "target": {
+      "type": "string",
+      "description": "Limit to one callee symbol."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Callees returned (default 20)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "signature_rewrite",
+   "impl": "handlers.sigpack:signature_rewrite",
+   "side_effect": "compute",
+   "timeout_s": 120,
+   "description": "Rewrite the unit's own definition signature to the measured retail signature, or to an explicit `signature`. Returns the edit and the rewritten text; write=true stores it only under scratch/sigrewrite/ (never src/). No compile, no install.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "source": {
+      "type": "string",
+      "description": "Source file to rewrite (default: the unit source or freshest candidate)."
+     },
+     "text": {
+      "type": "string",
+      "description": "Inline body to rewrite."
+     },
+     "signature": {
+      "type": "string",
+      "description": "Explicit 'ret name(params)' to use instead of the inferred one."
+     },
+     "write": {
+      "type": "boolean",
+      "description": "Write the rewritten body under scratch/sigrewrite/."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "jumptable_adopt",
+   "impl": "handlers.adopt:jumptable_adopt",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Plan adoption of a compiler-synthesised switch table by the retail table's name. Pairs the freshest cached candidate object with the retail object by identical .text relocation site (or by table bytes), returns the rename map, the gate still open (text/data/reloc), and refuses rather than renaming when the pairing is ambiguous. No compile, no writes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "pool_adopt",
+   "impl": "handlers.adopt:pool_adopt",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Plan adoption of compiler-private literal-pool symbols (`@N`) by their retail names. Pairs the cached candidate object with retail by .text relocation site when text agrees, or by identical pool bytes and size, and returns the rename map with confidence. Refuses on ambiguity. No compile, no writes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "psq_author",
+   "impl": "handlers.codegen:psq_author",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Paired-single authoring evidence: every retail psq_l/psq_st/ps_* site, split into prologue saves, stack loads, object loads/stores and arithmetic, plus the source forms that can emit each and the fixer that covers the save pairs. Names the wall row and the freshest measurement. Read-only, no compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Sites returned (default 40)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "sched_block_move",
+   "impl": "handlers.codegen:sched_block_move",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Multi-word schedule analysis: finds runs of >= min_block words retail keeps together that the candidate splits, checks the move with the sched_move fixer's independence model, and reports the block plus the source-level hoist it implies. Goes beyond the one-instruction limit of the sched_move fixer. Uses the cached object; no compile, no writes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "min_block": {
+      "type": "integer",
+      "description": "Minimum words in a block (default 4)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Blocks returned (default 20)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "recipe_solve",
+   "impl": "handlers.recipe:recipe_solve",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Rank compiler/flags recipes from evidence instead of sweeping a matrix: the unit's measured candidates, matched peers in the module/band, hints, best-lift and accepted matrix cells, with retail features (extab, paired-single, jump table) as contradictions. Returns the recipe to measure first and why. No compiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Recipes returned (default 12)."
+     }
+    },
+    "required": [
+     "unit"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "wall_triage",
+   "impl": "handlers.wall:wall_triage",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Turn a `wall` finding into a cause and a lever: for one unit, which evidence table proves the blocker (switch, paired-single, frame, signature, extab, pool, schedule, register, no-body, source-shape, recipe) and which tool can still move it. Without unit, groups every open wall unit by class and bytes, with lever coverage. A leverless wall is `needs-evidence`, never dead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Groups returned in census mode (default 30)."
+     },
+     "module": {
+      "type": "string",
+      "description": "Restrict the census to one module."
+     },
+     "include_atlas": {
+      "type": "boolean",
+      "description": "Include every atlas-labelled open unit, not just units with a wall finding."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "verdict_refresh",
+   "impl": "handlers.verdict:verdict_refresh",
+   "side_effect": "compute",
+   "timeout_s": 600,
+   "description": "Find recorded verdicts that no longer reproduce: source file changed or missing, atlas stated-vs-measured drift, and a finding newer than the candidate. DB-only by default; measure=true re-scores up to `limit` staged bodies with their recorded recipe (one compile each) and records reproduced/drift in `verdict_refresh`. Never updates the candidate row or installs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "One unit (default: every open unit)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Items returned and, with measure=true, bodies re-scored (default 20)."
+     },
+     "measure": {
+      "type": "boolean",
+      "description": "Re-score the listed bodies (one compile each)."
+     },
+     "include_matched": {
+      "type": "boolean",
+      "description": "Audit matched units too."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "verdict_provenance",
+   "impl": "handlers.verdict:verdict_provenance",
+   "side_effect": "mutate",
+   "timeout_s": 120,
+   "description": "The tool/commit/input-hash behind a verdict: reads the `verdict_provenance` table, compares each input sha with the current candidate and flags stale rows. record=true stamps the freshest candidate row for the unit. This is the durable answer to a stale verdict masquerading as current.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "unit": {
+      "type": "string",
+      "description": "Unit name, module:unit for a REL module."
+     },
+     "kind": {
+      "type": "string",
+      "description": "Filter provenance rows by kind."
+     },
+     "record": {
+      "type": "boolean",
+      "description": "Write a provenance row for the freshest candidate (requires unit)."
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Rows returned (default 50)."
+     }
+    },
+    "additionalProperties": false
+   }
   }
  ],
  "resources": [
