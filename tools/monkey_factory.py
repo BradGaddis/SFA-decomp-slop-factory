@@ -398,8 +398,20 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
         " ORDER BY c.size_equal DESC, c.multiset_equal DESC, c.seq_exact DESC, "
         "          c.folded_exact DESC, c.ts DESC", args)]
     now = _now()
+    blocked = _denied_units()
+    if blocked:
+        # Close rows an older build queued and this build must not work: the factory will
+        # never re-measure them, so an attempt would only add a pending result nothing can
+        # adopt.  One statement, not one per config key.
+        full = sorted(u for u in blocked if ":" in u)
+        if full:
+            con.execute(
+                "UPDATE monkey_queue SET state='done' WHERE state<>'done' AND unit IN (%s)"
+                % ",".join("?" * len(full)), full)
     for row in rows:
         unit = row["unit"]
+        if unit in blocked:
+            continue
         if _live_claim(con, unit):
             continue
         parent_sha = row.get("sha1") or ""
@@ -447,7 +459,7 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
         "                  AND l.expires_at > ?) "
         "ORDER BY u.text_size ASC, q.priority DESC, q.unit LIMIT ?",
         (MAX_ATTEMPTS, now, now, max(1, limit)))]
-    return q
+    return [row for row in q if row["unit"] not in blocked]
 
 
 def _parent_row(con, unit: str) -> dict | None:
@@ -946,6 +958,20 @@ def _factory_adoption(con, unit: str, child_sha: str, since: float):
         (unit, child_sha, since)).fetchone()
 
 
+def _factory_swept_after(con, unit: str, since: float, child_sha: str):
+    """A non-monkey body for the unit persisted after the monkey result.
+
+    This is the REJECTION signal.  `best_candidate` is the wrong test: it ranks bodies by
+    the tuple, so the monkey child can remain "best" even after the factory measured its own
+    (different) body and refused to adopt.  The adoption test above already ran, so a later
+    row with a different hash means the factory saw this unit and chose otherwise.
+    """
+    return con.execute(
+        "SELECT wave, ts, sha1 FROM candidate WHERE unit=? AND wave NOT LIKE 'monkey%' "
+        "AND ts>? AND sha1<>? ORDER BY ts DESC LIMIT 1",
+        (unit, since, child_sha)).fetchone()
+
+
 def _operator_adopted(con, operator: str, scope: str, delta: int) -> None:
     if not operator or not delta:
         return
@@ -963,22 +989,21 @@ def _operator_adopted(con, operator: str, scope: str, delta: int) -> None:
 
 
 def _denied_units() -> set[str]:
+    """Units the project refuses to pursue (deny + blacklist + build-breaking).
+
+    The old reader walked `blacklist.json` as a dict of units, so its only key, `units`,
+    became a unit named `main:units`, and the four names it lists were never blocked.  A
+    monkey improvement on one of them could never be adopted.
+    """
     global _DENY_CACHE
     if _DENY_CACHE is not None:
         return _DENY_CACHE
-    out: set[str] = set()
-    for name in ("unit_deny.json", "blacklist.json"):
-        path = ROOT / "config" / "GF7E01" / name
-        try:
-            data = json.loads(path.read_text()) if path.is_file() else {}
-        except (OSError, ValueError):
-            continue
-        keys = data.keys() if isinstance(data, dict) else data
-        for key in keys or []:
-            text = str(key)
-            out.add(text if ":" in text else f"main:{text}")
-    _DENY_CACHE = out
-    return out
+    try:
+        from blocked_units import blocked_units  # noqa: PLC0415
+        _DENY_CACHE = blocked_units()
+    except Exception:  # noqa: BLE001 - a config read must never stop the loop
+        _DENY_CACHE = set()
+    return _DENY_CACHE
 
 
 def _unit_closed_reason(con, unit: str) -> str | None:
@@ -1015,13 +1040,12 @@ def reconcile(con, limit: int = 200) -> dict:
     result.  This also repairs rows the old self-adopting rule already marked.
     """
     rows = [dict(r) for r in con.execute(
-        "SELECT * FROM monkey_result WHERE accepted=1 ORDER BY ts DESC LIMIT ?",
+        "SELECT * FROM monkey_result WHERE accepted=1 "
+        "ORDER BY (adopted=0 AND superseded=0) DESC, ts DESC LIMIT ?",
         (max(1, limit),))]
     adopted = corrected = superseded = pending = 0
     for row in rows:
         factory = _factory_adoption(con, row["unit"], row["child_sha"], _f(row["ts"]))
-        best = con.execute("SELECT sha1, ts, wave FROM best_candidate WHERE unit=?",
-                           (row["unit"],)).fetchone()
         if factory:
             if not row.get("adopted"):
                 con.execute("UPDATE monkey_result SET adopted=1, adopted_ts=?, "
@@ -1051,9 +1075,13 @@ def reconcile(con, limit: int = 200) -> dict:
             _operator_adopted(con, row.get("operator") or "",
                               row.get("scope") or "", -1)
             corrected += 1
-        if (best and (best["sha1"] or "") != (row["child_sha"] or "")
-                and _f(best["ts"]) > _f(row["ts"])
-                and not str(best["wave"] or "").startswith("monkey")):
+        # The factory independently swept the unit after this result and persisted a
+        # DIFFERENT body.  That is a rejection, whatever `best_candidate` prefers: keying
+        # this on best_candidate left an improvement pending forever when the factory's
+        # body won the tuple order but was not the monkey child (main:fn_801D1E14).
+        swept = _factory_swept_after(con, row["unit"], _f(row["ts"]),
+                                     row["child_sha"] or "")
+        if swept:
             con.execute("UPDATE monkey_result SET superseded=1 WHERE id=?", (row["id"],))
             superseded += 1
         else:

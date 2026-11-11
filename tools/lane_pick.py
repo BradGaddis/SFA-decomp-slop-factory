@@ -38,6 +38,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "scratch" / "data" / "project.db"
+# A claim's holder beats on every tool call; 15 silent minutes is a returned lane, not a
+# slow compile.  Mirrors handlers.protofast.BEAT_STALE_MINUTES.
+BEAT_SILENT_MINUTES = 15.0
 sys.path.insert(0, str(ROOT / "tools"))
 
 
@@ -46,22 +49,16 @@ def full(module: str, unit: str) -> str:
 
 
 def deny_list() -> set[str]:
-    f = ROOT / "config" / "GF7E01" / "unit_deny.json"
-    if not f.is_file():
-        return set()
+    """Every unit this project refuses to pursue: deny + blacklist + build-breaking.
+
+    The picker used to read `unit_deny.json` only, so a blacklisted or build-breaking unit
+    could be handed to a lane that then spent a wave on a body the install gate will refuse.
+    """
     try:
-        data = json.loads(f.read_text())
-    except ValueError:
+        from blocked_units import blocked_units  # noqa: PLC0415
+        return blocked_units()
+    except Exception:  # noqa: BLE001 - a config read must never block a pick
         return set()
-    out = set()
-    if isinstance(data, dict):
-        for key, val in data.items():
-            if isinstance(val, bool) and not val:
-                continue
-            out.add(full("main", key))
-    elif isinstance(data, list):
-        out = {full("main", x) for x in data}
-    return out
 
 
 def manifest_units(cut: float) -> set[str]:
@@ -109,9 +106,16 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
     _now = time.time()
     live = set()
     expired = 0
-    for u, exp in con.execute("select unit, expires_at from lane_claim"):
+    silent = 0
+    for u, exp, beat in con.execute("select unit, expires_at, beat from lane_claim"):
         if exp is None or exp > _now:
             live.add(u)
+            # A lease is live until it expires, but a claim whose holder has not beaten in
+            # BEAT_SILENT_MINUTES is a dead lane in practice: it holds units for the rest of
+            # the 90-minute TTL.  Do not free it here (that is lane_reap's decision and could
+            # race a slow compile); report it so the caller can release or reap the lane.
+            if beat and _now - beat > BEAT_SILENT_MINUTES * 60:
+                silent += 1
         else:
             expired += 1
     claimed_recent = {full("main", u) for (u,) in con.execute(
@@ -151,6 +155,7 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
                      "recent_findings": len(recent), "denied": len(denied),
                      "manifest_units": len(_manifest),
                      "expired_claims": expired,
+                     "silent_claims": silent,
                      "asm_only_units": 0 if allow_asm else len(asm_only),
                      "tu_units": 0 if allow_tu else len(tu_units),
                      "needs_tu_units": len(needs_tu),

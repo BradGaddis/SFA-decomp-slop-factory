@@ -427,11 +427,13 @@ def audit(verify_installable: int = 0) -> dict:
         newest_wave = newest_wave[0] if newest_wave else None
         zero_cost, total_try = con.execute(
             "SELECT SUM(CASE WHEN COALESCE(cost_s,0)=0 THEN 1 ELSE 0 END), COUNT(*) "
-            "FROM candidate_try WHERE wave=?", (newest_wave,)).fetchone()
+            "FROM candidate_try WHERE wave=? "
+            "  AND COALESCE(strategy,'') NOT LIKE 'skipped%'", (newest_wave,)).fetchone()
         untimed = [dict(r) for r in con.execute(
             "SELECT stage, COUNT(*) AS built_rows, "
             "       SUM(CASE WHEN COALESCE(cost_s,0)=0 THEN 1 ELSE 0 END) AS zero_rows "
-            "FROM candidate_try WHERE wave=? AND built=1 GROUP BY stage "
+            "FROM candidate_try WHERE wave=? AND built=1 "
+            "  AND COALESCE(strategy,'') NOT LIKE 'skipped%' GROUP BY stage "
             "HAVING zero_rows * 5 > built_rows * 2", (newest_wave,))] or []
         if total_try and zero_cost == total_try:
             add("stage-cost", "warn",

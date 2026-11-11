@@ -3019,6 +3019,27 @@ def _lane_touch(lane: str) -> list[dict]:
         con.close()
 
 
+def _reopen_after_release(con, units: list[str]) -> int:
+    """Mark a released unit's newest non-exact body stale.
+
+    A lease says a lane is working a unit; the time it spent there is NOT the factory's
+    deep search.  Without this flag the prep candidate row kept the unit inside the 6-hour
+    freshness window, so a lane that returned without a newer finding left the unit hidden
+    from the sweep (lane257 returned 3 of 5 that way).  `stale=1` both reopens it and puts
+    it at the head of the next pass.  An exact body is left alone: it is waiting for the
+    install gate, not for another search.
+    """
+    reopened = 0
+    for unit in units:
+        cur = con.execute(
+            "UPDATE candidate SET stale=1 WHERE rowid IN ("
+            "  SELECT c.rowid FROM candidate c WHERE c.unit=? "
+            "  AND c.ts=(SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit) "
+            "  AND COALESCE(c.installable,0)=0)", (unit,))
+        reopened += cur.rowcount
+    return reopened
+
+
 def lane_release(units: list[str] | None = None, lane: str | None = None) -> dict:
     """Release claims by unit list or by lane."""
     con = _claims_conn()
@@ -3038,8 +3059,9 @@ def lane_release(units: list[str] | None = None, lane: str | None = None) -> dic
             raise ValueError("need units or lane")
         for u, l, f in rows:
             _event(con, u, l or (lane or "?"), "released", fence=f)
+        reopened = _reopen_after_release(con, [r[0] for r in rows])
         con.commit()
-        return {"released": cur.rowcount}
+        return {"released": cur.rowcount, "reopened": reopened}
     finally:
         con.close()
 
@@ -3072,10 +3094,11 @@ def lane_reap() -> dict:
                         f"lane_claim with your token restores the same fence if you are still "
                         f"working")
             released.append(unit)
+        reopened = _reopen_after_release(con, released)
         con.commit()
     finally:
         con.close()
-    return {"released": released, "count": len(released)}
+    return {"released": released, "count": len(released), "reopened": reopened}
 
 
 def lane_claims(lane: str | None = None) -> dict:

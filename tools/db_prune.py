@@ -259,8 +259,11 @@ def main(argv) -> int:
                     extra += f"; finished-wave rows {info['finished_wave_rows']}"
                 if "capped_rows" in info:
                     extra += f"; over cap by {info['capped_rows']:,}"
+                size = info.get("bytes")
+                size_txt = (f"{size/1e9:5.2f} GB table" if size is not None
+                            else "work list")
                 print(f"  {t:18s} {info['rows']:>9,} rows eligible "
-                      f"({info['bytes']/1e9:5.2f} GB table){extra}")
+                      f"({size_txt}){extra}")
             return 0
         if a.apply:
             freed = apply(con, a.keep_days, a.cache_days, a.keep_src_days,

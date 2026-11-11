@@ -446,9 +446,104 @@ def a_matched_unit_is_not_pending() -> None:
         MF.measure_parent = real
 
 
+def blocked_units_are_closed_and_not_queued() -> None:
+    import monkey_factory as MF  # noqa: PLC0415
+    import blocked_units as BU  # noqa: PLC0415
+    blocked = sorted(u for u in BU.blocked_units()
+                     if ":" in u and u.startswith("main:"))
+    if not blocked:
+        return
+    unit = blocked[0]
+    with _temp_db() as con:
+        _synthetic_unit(con, unit, (0, 0, 50.0, 55.0))
+        queued = {r["unit"] for r in MF.refresh_queue(con, limit=50)}
+        reason = MF._unit_closed_reason(con, unit)
+    if unit in queued:
+        raise RuntimeError(f"a blocked unit was queued: {unit}")
+    if reason is None:
+        raise RuntimeError(f"a blocked unit was not closed: {unit}")
+
+
+def a_factory_sweep_supersedes_the_monkey_row() -> None:
+    import monkey_factory as MF  # noqa: PLC0415
+    real = MF.measure_parent
+    MF.measure_parent = _fake_measure((1, 0, 90.0, 90.0))
+    try:
+        with _temp_db() as con:
+            unit = "main:__monkey_swept__"
+            _synthetic_unit(con, unit, (1, 0, 80.0, 75.0))
+            out = MF.run_once(units=1, budget=2, seed=7, unit=unit,
+                              strategies=["fake_edit"], run_reconcile=False)
+            if not out.get("improved"):
+                raise RuntimeError(f"child was not published: {out}")
+            row = con.execute("SELECT id, ts, child_sha FROM monkey_result WHERE unit=?",
+                              (unit,)).fetchone()
+            # The factory independently measures the unit later and persists a DIFFERENT
+            # body.  That is a rejection even if best_candidate still ranks the monkey child
+            # higher by the tuple.
+            other = "void fn(void) { u32 c; c = 3; }\n"
+            con.execute(
+                "INSERT INTO candidate(wave, unit, module, name, sha1, ts) "
+                "VALUES ('auto_selftest', ?, 'main', 'fn', ?, ?)",
+                (unit, MF._sha(other), row["ts"] + 1))
+            con.commit()
+            rec = MF.reconcile(con, limit=10)
+            after = con.execute("SELECT adopted, superseded FROM monkey_result WHERE id=?",
+                                (row["id"],)).fetchone()
+            if rec.get("pending"):
+                raise RuntimeError("a swept-back unit was left pending")
+            if after["adopted"] or not after["superseded"]:
+                raise RuntimeError(f"a later factory body did not supersede: {dict(after)}")
+    finally:
+        MF.measure_parent = real
+
+
+def lane_release_reopens_the_newest_body() -> None:
+    import handlers.protofast as PF  # noqa: PLC0415
+    with _temp_db() as con:
+        unit = "main:__lane_release__"
+        _synthetic_unit(con, unit, (0, 0, 40.0, 45.0))
+        con.execute("INSERT INTO lane_claim(unit, lane, ts, ttl, expires_at, beat, token, "
+                    "fence) VALUES (?,?,?,?,?,?,?,?)",
+                    (unit, "selftest", MF_now(), 600, MF_now() + 600,
+                     MF_now(), "t", 1))
+        con.commit()
+
+        class _KeepOpen:
+            def __getattr__(self, name):
+                return getattr(con, name)
+
+            def close(self):
+                pass
+
+        real = PF._claims_conn
+        PF._claims_conn = lambda: _KeepOpen()
+        try:
+            out = PF.lane_release(units=[unit])
+        finally:
+            PF._claims_conn = real
+        stale = con.execute("SELECT stale FROM candidate WHERE unit=? AND "
+                            "wave='__monkey_parent__'", (unit,)).fetchone()[0]
+    if out.get("reopened") != 1:
+        raise RuntimeError(f"release did not report a reopen: {out}")
+    if not stale:
+        raise RuntimeError("release did not mark the newest body stale")
+
+
+def MF_now():
+    import monkey_factory as MF  # noqa: PLC0415
+    return MF._now()
+
+
 def checks():
     return [
         ("monkey: publication/learning contract", contract_passes),
+        ("monkey: blocked units are closed and not queued",
+         blocked_units_are_closed_and_not_queued),
+        ("monkey: a later factory body supersedes the result",
+         a_factory_sweep_supersedes_the_monkey_row),
+        ("monkey: lane release reopens the newest body",
+         lane_release_reopens_the_newest_body),
         ("monkey: no candidate body idles", no_candidate_idles),
         ("monkey: dry-run compiles nothing", dry_run_compiles_nothing),
         ("monkey: a better child is published and adopted", a_better_child_is_published_and_adopted),

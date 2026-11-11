@@ -81,10 +81,18 @@ CLASS_QUERY = {
 
 
 def _blacklist() -> set[str]:
-    path = ROOT / "config" / "GF7E01" / "blacklist.json"
+    """Units no producer may pursue: deny list + blacklist + build-breaking registry.
+
+    This used to read only `blacklist.json` and return bare names while the selection
+    compared `module:name`, so a bare blacklist entry did not match (the `name in blocked`
+    test below is what made it work at all).  `blocked_units` returns both spellings and
+    adds the two other surfaces, so the factory, `lane_pick` and the monkey cannot disagree
+    about whether a unit is work.
+    """
     try:
-        return set(json.loads(path.read_text()).get("units") or [])
-    except Exception:  # noqa: BLE001 - no blacklist is not an error
+        from blocked_units import blocked_units  # noqa: PLC0415
+        return blocked_units()
+    except Exception:  # noqa: BLE001 - no registry is not an error
         return set()
 
 
@@ -398,6 +406,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             "  AND c.ts = (SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit)")}
     except sqlite3.Error:
         stale_units = set()
+    reopened: set[str] = set()
     resume_mode = bool(getattr(args, "resume", False))
     if resume_mode:
         # Continue an existing wave: only the units it has NOT written are left.  A pass
@@ -429,9 +438,10 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # resumed pass redid ~30% of its work.  Explicit invalidation still re-opens them.
         if not resume_mode:
             try:
-                done -= reopened_by_new_information(con, done)
+                reopened = reopened_by_new_information(con, done)
+                done -= reopened
             except Exception:  # noqa: BLE001 - a reopen query must never stop a sweep
-                pass
+                reopened = set()
         done -= stale_units
     blocked = _blacklist()
     live = _claimed(con) if not args.include_claimed else set()
@@ -462,11 +472,31 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         if getattr(args, "log_reopen", True):
             print(f"cycle: fresh set exhausted ({len(done)} searched recently); "
                   f"re-sweeping {len(out)} units oldest-first", flush=True)
-    # Stale units go first WITHIN the requested order: the order is still ascending size
-    # (or the caller's value/sample), but knowledge that arrived since the last pass is
-    # spent before more of the same.
-    if stale_units and args.order != "sample":
-        out.sort(key=lambda r: 0 if f"{r['module']}:{r['name']}" in stale_units else 1)
+    # Knowledge that arrived since the last pass goes first WITHIN the requested order:
+    # the order is still ascending size (or the caller's value/sample), but a unit that
+    # an explicit invalidation or a lane finding reopened is spent before more of the same.
+    # `reopened_by_new_information` used to only subtract from `done`, so a finding put the
+    # unit back in the pool but behind every smaller unit; six findings sat at sweep
+    # positions 112-677.  A unit whose newest body is already exact is deferred: installing
+    # it is the orchestrator's step, and sweeping it again only re-derives a green body.
+    pending_exact: set[str] = set()
+    try:
+        pending_exact = {r[0] for r in con.execute(
+            "SELECT c.unit FROM candidate c JOIN unit u "
+            "  ON u.module=c.module AND u.name=c.name "
+            "WHERE c.installable=1 AND u.status!='matched' "
+            "  AND c.ts=(SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit)")}
+    except sqlite3.Error:
+        pending_exact = set()
+    priority = stale_units | reopened
+    if priority or pending_exact:
+        if args.order != "sample" and not explicit:
+            def _tier(row):
+                full = f"{row['module']}:{row['name']}"
+                if full in priority:
+                    return 0
+                return 2 if full in pending_exact else 1
+            out.sort(key=_tier)
     if args.limit:
         out = out[:args.limit]
     return out

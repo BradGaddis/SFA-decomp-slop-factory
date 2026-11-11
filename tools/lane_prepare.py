@@ -55,18 +55,21 @@ def prepare(units: list[str], workers: int = 4, budget_seconds: float = 30.0,
     # A DENIED unit cannot produce a body by design (config/<ver>/unit_deny.json), so counting it
     # made a wave of three good bodies report `ready: false` and pushed the caller to improvise
     # units outside the factory. Denied units are named separately and do not decide readiness.
+    # A blocked unit cannot produce a body by design (deny list, blacklist or the
+    # build-breaking registry).  This used to read only unit_deny.json, so a blacklisted
+    # unit looked ready and the lane was dispatched onto work the gate refuses.
     denied = set()
     try:
-        import json as _json  # noqa: PLC0415
-        conf = ROOT / "config" / "GF7E01" / "unit_deny.json"
-        raw = _json.loads(conf.read_text()) if conf.is_file() else {}
-        denied = {k if ":" in k else f"main:{k}" for k in raw}
-    except Exception:  # noqa: BLE001 - a missing deny list must not break preparation
+        from blocked_units import blocked_units  # noqa: PLC0415
+        blocked = blocked_units()
+        denied = {u for u in out["units"] if u in blocked}
+    except Exception:  # noqa: BLE001 - a missing registry must not break preparation
         denied = set()
     out["denied"] = sorted(u for u in out["units"] if u in denied)
     for u in out["denied"]:
         out["units"][u] = {"src": None, "denied": True,
-                           "rule": ("this unit is on the deny list: the factory will not "
+                           "rule": ("this unit is blocked (deny, blacklist or "
+                                    "build-breaking registry): the factory will not "
                                     "produce a body for it, pick another unit")}
     # A unit another lane already holds, or one that is already matched, cannot be a fresh
     # assignment: `lane_prepare` used to report `ready: true` for a wave a live lane held, so a
