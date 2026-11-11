@@ -160,9 +160,27 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
     }
 
 
+def _policy_units(default: int = 5) -> int:
+    """`lane_policy.units_per_lane`, or `default` when the row is absent/unreadable."""
+    try:
+        con = db.connect()
+        try:
+            row = con.execute("SELECT value FROM lane_policy WHERE key='units_per_lane'")
+            val = row.fetchone()
+            return int((val or [default])[0] or default)
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - a policy read must never block a pick
+        return default
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--count", type=int, default=10)
+    # The wave size is a POLICY, not a habit: lane_policy.units_per_lane in the project
+    # database is the authority, so a caller that forgets --count still gets the agreed size
+    # instead of re-inventing it (the owner set it to 5).
+    ap.add_argument("--count", type=int, default=None,
+                    help="how many units to pick; defaults to lane_policy.units_per_lane")
     ap.add_argument("--offset", type=int, default=0)
     ap.add_argument("--hours", type=float, default=24.0,
                     help="how far back a claim/finding/manifest marks a unit as worked")
@@ -183,8 +201,11 @@ def main(argv: list[str]) -> int:
                     help="claim the picked units for this lane in the SAME step, so two lanes "
                          "dispatched from the same pick cannot be handed the same units")
     a = ap.parse_args(argv)
-    report = pick(a.count, a.hours, a.offset, allow_asm=a.allow_asm,
+    policy_n = _policy_units()
+    count = a.count if a.count else policy_n
+    report = pick(count, a.hours, a.offset, allow_asm=a.allow_asm,
                   allow_tu=a.allow_tu, exclude_needs_tu=a.exclude_needs_tu)
+    report["units_per_lane_policy"] = policy_n
     if a.lane:
         report["lane"] = a.lane
     if a.claim:
