@@ -470,10 +470,18 @@ def fixer_fanout(unit: str, src: str | None = None, text: str | None = None,
         planned = [f for f in (plan.get("planned_fixers") or []) if f in FIXERS]
     except Exception:  # noqa: BLE001
         planned = []
-    names = [f for f in (fixers or planned) if f in FIXERS]
+    requested = [f for f in (fixers or planned)]
+    # A name that is not a registered fixer was DROPPED without a row, so "asked for 10, got 4
+    # trials" could not be told apart from "6 fixers refused" - and a fixer carrying a flag
+    # (`savereg_fold --unfold`) was dropped too even though post_chain accepts it (lane185
+    # #556). Match on the first token and report every miss.
+    names = [f for f in requested if f.split()[0] in FIXERS]
+    unknown = [f for f in requested if f.split()[0] not in FIXERS]
     if not names:
         names = planned or list(FIXERS)[:min(12, len(FIXERS))]
-    rows = []
+    rows = [{"fixer": f, "ok": False, "ran": False,
+             "error": ("not a registered fixer: the name is not in the fixer catalogue, so it "
+                       "never ran")} for f in unknown]
     for f in names[:max(1, min(len(names), 40))]:
         try:
             chain = post_chain(full, str(path), fixes=[f], compiler=comp, flags=fl)
@@ -504,8 +512,14 @@ def fixer_fanout(unit: str, src: str | None = None, text: str | None = None,
     rows.sort(key=lambda r: (bool(r.get("ok")), bool(r.get("size_equal")),
                              r.get("seq_exact") or -1, r.get("folded_exact") or -1),
               reverse=True)
+    _shown = rows[:max(1, min(int(top), 40))]
     return {"unit": full, "compiler": comp, "flags": fl, "base": str(path.relative_to(ROOT)),
-            "tried": len(rows), "trials": rows[:max(1, min(int(top), 40))],
+            "requested": len(requested), "tried": len(rows),
+            "returned": len(_shown), "unknown_fixers": unknown,
+            **({"trials_truncated": True,
+                "trials_note": (f"showing {len(_shown)} of {len(rows)} trials; raise `top`")}
+               if len(_shown) < len(rows) else {}),
+            "trials": _shown,
             "best": rows[0] if rows else None,
             "next": ("a solo fixer reached the install verdict; chain it and land"
                      if rows and rows[0].get("ok") else
