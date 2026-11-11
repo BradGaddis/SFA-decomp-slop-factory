@@ -785,6 +785,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                       [(f"code {score.get('code_pct', 0):.2f}%   "
                         f"data {score.get('data_pct', 0):.2f}%   "
                         f"units {score.get('unit_pct', 0):.2f}%   "
+                        f"potential {score.get('hypothetical_pct', 0):.2f}%   "
                         f"press s to show", "dim")], inner_w)
     if show_active:
         def work_table(kind: str, label: str, available: int) -> list:
