@@ -91,7 +91,8 @@ def manifest_units(cut: float) -> set[str]:
     return out
 
 
-def pick(count: int, hours: float, offset: int, allow_asm: bool = False) -> dict:
+def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
+         allow_tu: bool = False) -> dict:
     cut = time.time() - hours * 3600
     con = sqlite3.connect(DB)
     best = dict(con.execute(
@@ -112,12 +113,17 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False) -> dict
     # it probed). Keep it out of the default pick; --allow-asm asks for them deliberately.
     asm_only = {u for (u,) in con.execute(
         "select unit from candidate where asm_block=1 group by unit")}
+    # A `tu_*` unit is a translation-unit cluster, not one function: closing it needs a TU
+    # split first, which is not a lane's job (lane193 hit `main:tu_d10`: +136 words, "TU split
+    # first"). Keep them out of the default pick; --allow-tu asks for them.
+    tu_units = {u for u in open_units if u.split(":")[-1].startswith("tu_")}
     con.close()
     denied = deny_list()
     busy = manifest_units(cut) | claimed_recent | recent
     _pool = [u for u in open_units
              if u not in live and u not in denied and u not in busy
-             and (allow_asm or u not in asm_only)]
+             and (allow_asm or u not in asm_only)
+             and (allow_tu or u not in tu_units)]
     ranked = sorted(((best.get(u) or 0.0, seq.get(u) or 0.0, u) for u in _pool), reverse=True)
     chosen = ranked[offset:offset + count]
     return {
@@ -126,7 +132,8 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False) -> dict
         "excluded": {"live_claims": len(live), "claimed_recent": len(claimed_recent),
                      "recent_findings": len(recent), "denied": len(denied),
                      "manifest_units": len(manifest_units(cut)),
-                     "asm_only_units": 0 if allow_asm else len(asm_only)},
+                     "asm_only_units": 0 if allow_asm else len(asm_only),
+                     "tu_units": 0 if allow_tu else len(tu_units)},
         "hours": hours,
         "offset": offset,
     }
@@ -142,13 +149,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--allow-asm", action="store_true",
                     help="include units whose only bodies are asm transcriptions (they cannot "
                          "install from C, so they are excluded by default)")
+    ap.add_argument("--allow-tu", action="store_true",
+                    help="include translation-unit clusters (tu_*): they need a TU split first, "
+                         "so they are excluded by default")
     ap.add_argument("--units-only", action="store_true",
                     help="print only the comma-joined unit list (for --units)")
     ap.add_argument("--claim", default=None, metavar="LANE",
                     help="claim the picked units for this lane in the SAME step, so two lanes "
                          "dispatched from the same pick cannot be handed the same units")
     a = ap.parse_args(argv)
-    report = pick(a.count, a.hours, a.offset, allow_asm=a.allow_asm)
+    report = pick(a.count, a.hours, a.offset, allow_asm=a.allow_asm,
+                  allow_tu=a.allow_tu)
     if a.lane:
         report["lane"] = a.lane
     if a.claim:
