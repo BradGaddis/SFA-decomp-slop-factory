@@ -1132,6 +1132,33 @@ def d28() -> str:
     return "insertion points are old word indices; the new-index spelling under-shifts"
 
 
+@check("d29-try-body-honours-a-variant-recipe")
+def d29() -> str:
+    """A variant's own compiler/flags must reach the compiler.
+
+    `flags: "-O2,p"` was turned into a list of characters, so both variants died with the same
+    mwcc usage error and the response echoed the registered recipe (lane236 #711). Two variants
+    with different recipes must build DIFFERENT objects and each echo its own recipe.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import hashlib as _hl  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.prototyping import try_body  # noqa: PLC0415
+    body = ("extern int fn_80132214(int a);\n"
+            "int fn_80132214(int a) { return a * 3 + 1; }\n")
+    r = try_body("main:fn_80132214", variants=[
+        {"label": "a", "text": body, "compiler": "GC/1.0", "flags": "-O2,p"},
+        {"label": "b", "text": body, "compiler": "GC/2.6", "flags": "-O4,p"}])
+    rows = [x for x in (r.get("results") or []) if x.get("built")]
+    assert len(rows) == 2, f"expected two built rows, got {[(x.get('label'), x.get('error')) for x in (r.get('results') or [])]}"
+    comps = {x["compiler"] for x in rows}
+    assert comps == {"GC/1.0", "GC/2.6"}, f"recipes not honoured: {comps}"
+    shas = {_hl.sha1(Path(x["obj"]).read_bytes()).hexdigest() for x in rows}
+    assert len(shas) == 2, "the two recipes produced byte-identical objects"
+    return "each variant's own compiler/flags reach the build"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

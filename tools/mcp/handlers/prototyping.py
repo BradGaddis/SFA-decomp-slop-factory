@@ -605,8 +605,15 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         if v.get("compiler") is None and v.get("flags") is None:
             continue
         label = v.get("label") or f"v{i}"
-        v_recipe[label] = (v.get("compiler"), (list(v["flags"]) if v.get("flags") is not None
-                                              else None))
+        # `flags: "-O2,p"` (the command-line spelling) was turned into a LIST OF CHARACTERS,
+        # which mwcc then rejected token by token - so both variants failed with the same
+        # usage error and the response echoed the registered recipe's flags, reading as "the
+        # compiler does not matter" (lane236 #711). Accept both spellings.
+        _vf = v.get("flags")
+        if isinstance(_vf, str):
+            import shlex as _shlex  # noqa: PLC0415
+            _vf = _shlex.split(_vf)
+        v_recipe[label] = (v.get("compiler"), (list(_vf) if _vf is not None else None))
     comps = list(compilers) if compilers else [None]
     # A single `flags` list means ONE flag set (callers passed it and it was silently
     # ignored, so the registered recipe was measured instead - mid25).
