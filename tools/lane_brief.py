@@ -250,7 +250,15 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         brief = hit.get("brief")
         if isinstance(brief, dict):
             if hit.get("key") == ckey:
-                return {**brief, "cached": True}
+                # A cached brief written BEFORE the live re-measurement existed carries a
+                # recorded tuple with no `reverified` field; serving it would reintroduce exactly
+                # the stale baseline this change removes (lane237 #713). Rebuild those once.
+                _sf = brief.get("start_from") or {}
+                if "start_from" in brief and ("reverified" not in _sf
+                                              or _sf.get("reverified") is False):
+                    pass
+                else:
+                    return {**brief, "cached": True}
             # The inputs moved (a factory sweep or a finding landed). Recomputing costs ~20 s,
             # and eight concurrent callers all missing the key timed out with CaptureTimeout and
             # no briefs at all (lane197 #606). Serve the older brief LABELLED as such - a lane
@@ -258,7 +266,10 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             # old enough that the inputs have certainly moved on.
             import time as _t  # noqa: PLC0415
             _age = _t.time() - float(hit.get("ts") or 0)
-            if _age < _STALE_BRIEF_OK_S:
+            _sf2 = brief.get("start_from") or {}
+            _old_format = ("start_from" in brief
+                           and ("reverified" not in _sf2 or _sf2.get("reverified") is False))
+            if _age < _STALE_BRIEF_OK_S and not _old_format:
                 return {**brief, "cached": True, "stale_key": True,
                         "cached_age_s": round(_age, 1),
                         "cached_note": ("served from the cache although the unit's inputs "
@@ -565,6 +576,49 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
 
     steps = []
     nxt = info.get("next") or ""
+    # The recorded tuple is the FACTORY's, measured on the factory's toolchain and fixer set.
+    # Lanes re-measured several of these under exactly the recorded tuple and got 1-9 folded
+    # points LESS (lane237 #713), then treated the drop as their own regression. Re-measure the
+    # body we are handing over, ONCE (briefs are cached), so start_from is a baseline and not a
+    # claim: `recorded_folded_exact` keeps the factory's number beside the live one.
+    _reverified = None
+    if materialised and "src" in materialised[0] and materialised[0].get("folded_exact") is not None:
+        try:
+            import body_report as _BR  # noqa: PLC0415
+            from handlers.lanes import prepare_candidate as _pc  # noqa: PLC0415
+            _m0 = materialised[0]
+            # `flags` arrives from the candidate row as a STRING ("-O4,p -Cpp_exceptions on"),
+            # and `list()` on it is a list of characters - which mwcc rejects, so the
+            # re-measurement silently failed and the brief kept the factory's number.
+            import shlex as _shlex  # noqa: PLC0415
+            _fl = _m0.get("flags")
+            if isinstance(_fl, str):
+                _fl = _shlex.split(_fl)
+            _tc = _m0.get("tuple_compiler") or _m0.get("compiler")
+            _tf = _m0.get("tuple_flags") or _m0.get("flags")
+            if isinstance(_tf, str):
+                _tf = _shlex.split(_tf)
+            # A candidate row can carry a PARTIAL flag list (the optimisation level lives in
+            # the factory tuple). Prefer whichever record actually names an -O level, and say
+            # so rather than compiling a different build under the tuple's score.
+            for _cand_flags in (_m0.get("flags"), (best or {}).get("flags")):
+                if _tf and any(str(f).startswith("-O") for f in _tf):
+                    break
+                _a = _cand_flags
+                _a = _shlex.split(_a) if isinstance(_a, str) else list(_a or ())
+                if any(str(f).startswith("-O") for f in _a):
+                    _tf = _a
+            _reverified_flags = list(_tf or ())
+            _out = _pc(f"{module}:{name}", _m0["src"], _tc,
+                       list(_tf) if _tf else None, _m0.get("post") or "")
+            if _out.get("built"):
+                _mm = _BR.metrics(Path(_out["obj"]), Path(_out["retail"]))
+                _reverified = {"folded_exact": _mm.get("folded_exact"),
+                               "seq_exact": _mm.get("seq_exact"),
+                               "size_equal": bool(_mm.get("size_equal")),
+                               "compiler": _tc, "flags": _reverified_flags}
+        except Exception:  # noqa: BLE001 - never block a brief on a re-measurement
+            _reverified = None
     if materialised and "src" in materialised[0]:
         _b0 = materialised[0]
         steps.append(f"measure {_b0['src']} with the registered recipe (body_sweep / "
@@ -762,22 +816,59 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         **({"start_from": {
             "src": materialised[0].get("src"),
             "factory_wave": materialised[0].get("factory_wave"),
-            "folded_exact": materialised[0].get("folded_exact"),
-            "seq_exact": materialised[0].get("seq_exact"),
+            # The LIVE measurement when we could take one, with the factory's record beside it:
+            # a lane that "regressed" a body it only re-measured loses a wave to a stale number
+            # (lane237 #713).
+            "folded_exact": ((_reverified or {}).get("folded_exact")
+                             if _reverified else materialised[0].get("folded_exact")),
+            "recorded_folded_exact": materialised[0].get("folded_exact"),
+            "seq_exact": ((_reverified or {}).get("seq_exact")
+                          if _reverified else materialised[0].get("seq_exact")),
+            "recorded_seq_exact": materialised[0].get("seq_exact"),
+            **({"reverified": True,
+                "reverified_note": ("measured HERE under the tuple below before the brief was "
+                                    "handed to you; `recorded_*` is the factory's older number "
+                                    "and can differ by several folded points")}
+               if _reverified else
+               {"reverified": False,
+                "reverified_note": ("the factory's recorded tuple could NOT be re-measured "
+                                    "here: re-measure this body before treating a lower score "
+                                    "as your regression")}),
             # `start_from.size_equal` came from the candidate row and was null whenever that
             # row never recorded it, while `best_measured.size_equal` beside it was a boolean -
             # a lane could not tell "same size" from "unknown" (lane230 #695).
-            "size_equal": (materialised[0].get("size_equal")
-                           if materialised[0].get("size_equal") is not None else
-                           (best or {}).get("size_equal")),
+            "size_equal": ((_reverified or {}).get("size_equal")
+                           if _reverified and (_reverified or {}).get("size_equal") is not None
+                           else (materialised[0].get("size_equal")
+                                 if materialised[0].get("size_equal") is not None else
+                                 (best or {}).get("size_equal"))),
             "size_equal_means": ("true/false from the recorded tuple (candidate words == "
                                  "retail words); null only when neither record has it"),
             # The tuple the body was measured under. Without it a lane "measures with the
             # registered recipe" and silently regresses the unit (lane178's fn_801D919C:
             # 91.26 -> 74.51 when the registered flags were used instead of the body's own).
-            "compiler": materialised[0].get("compiler"),
-            "flags": materialised[0].get("flags"),
+            # The recipe that PRODUCED the recorded score is `tuple_*`; `compiler`/`flags` are
+            # the candidate row's own recipe and can be a DIFFERENT build. Reporting the row's
+            # recipe beside the tuple's score made a lane measure with the wrong one and see a
+            # 9-point drop (lane237 #713).
+            "compiler": ((_reverified or {}).get("compiler")
+                         or materialised[0].get("tuple_compiler")
+                         or materialised[0].get("compiler")),
+            "flags": ((_reverified or {}).get("flags")
+                      or materialised[0].get("tuple_flags")
+                      or materialised[0].get("flags")),
             "post": materialised[0].get("post"),
+            "flags_has_opt_level": any(
+                str(f).startswith("-O") for f in
+                ((materialised[0].get("tuple_flags") or materialised[0].get("flags") or [])
+                 if not isinstance(materialised[0].get("tuple_flags")
+                                    or materialised[0].get("flags"), str)
+                 else str(materialised[0].get("tuple_flags")
+                          or materialised[0].get("flags")).split())),
+            "row_recipe": {"compiler": materialised[0].get("compiler"),
+                           "flags": materialised[0].get("flags"),
+                           "means": "the candidate row's own recipe; NOT the one that produced "
+                                    "the recorded score unless it equals the tuple above"},
             "recipe_note": ("these are the compiler/flags/post that produced the scores above; "
                             "the registered `recipe` can differ - measure with the body's own "
                             "tuple before concluding it regressed"),
