@@ -1706,5 +1706,7 @@
  "main:fn_80197CE8": "$python tools/post_step.py --object build/GF7E01/src/fn_80197CE8.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80197CE8.o build/GF7E01/obj/fn_80197CE8.o",
  "fn_80197CE8": "$python tools/post_step.py --object build/GF7E01/src/fn_80197CE8.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80197CE8.o build/GF7E01/obj/fn_80197CE8.o",
  "mb05:fn_17_A194": "$python tools/post_step.py --object build/GF7E01/mb05/src/fn_17_A194.o --name reg_copy -- $python tools/w_reg_copy.py build/GF7E01/mb05/src/fn_17_A194.o build/GF7E01/mb05/obj/fn_17_A194.o",
- "fn_17_A194": "$python tools/post_step.py --object build/GF7E01/mb05/src/fn_17_A194.o --name reg_copy -- $python tools/w_reg_copy.py build/GF7E01/mb05/src/fn_17_A194.o build/GF7E01/mb05/obj/fn_17_A194.o"
+ "fn_17_A194": "$python tools/post_step.py --object build/GF7E01/mb05/src/fn_17_A194.o --name reg_copy -- $python tools/w_reg_copy.py build/GF7E01/mb05/src/fn_17_A194.o build/GF7E01/mb05/obj/fn_17_A194.o",
+ "main:fn_801AA628": "$python tools/post_step.py --object build/GF7E01/src/fn_801AA628.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801AA628.o build/GF7E01/obj/fn_801AA628.o",
+ "fn_801AA628": "$python tools/post_step.py --object build/GF7E01/src/fn_801AA628.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801AA628.o build/GF7E01/obj/fn_801AA628.o"
 }
