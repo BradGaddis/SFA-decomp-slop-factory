@@ -102,12 +102,31 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 1
     edited = list(cw)
-    for i in rewrites:
-        edited[i] = rw[i]
+    if aligned:
+        # Adopt the word the ALIGNMENT paired, not the word at the same offset: with a moved
+        # instruction every later retail index is shifted, so `rw[i]` is a different
+        # instruction and writing it silently corrupts the register-free multiset (lane186
+        # #565). Words the alignment could not pair are left for a reorder fixer.
+        for i, w in edits.items():
+            edited[i] = w
+    else:
+        for i in rewrites:
+            edited[i] = rw[i]
     if not aligned and [_wmask(w, i) for i, w in enumerate(edited)] != \
             [_wmask(w, i) for i, w in enumerate(rw)]:
         print("w_reg_copy: refused, the adopted words are not the retail stream", file=sys.stderr)
         return 1
+    if aligned:
+        # Prove the adopted stream still holds retail's instruction multiset. Without this the
+        # shifted-alignment write was silently corrupting it (rw[i] instead of the paired
+        # rw[j]), which the old gate could not see (lane186 #565).
+        import collections as _c2  # noqa: PLC0415
+        if (_c2.Counter(reg_mask(w)[0] for w in edited)
+                != _c2.Counter(reg_mask(w)[0] for w in rw)):
+            print("w_reg_copy: refused, the adopted stream's register-free instruction multiset "
+                  "differs from retail's - the alignment paired words the adoption cannot "
+                  "carry; nothing was written", file=sys.stderr)
+            return 1
     raw = bytearray(cand.raw)
     raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(edited)}I", *edited)
     # Relocations are unchanged by this rewrite, but the install verdict pairs them with the

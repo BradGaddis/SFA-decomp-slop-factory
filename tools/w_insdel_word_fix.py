@@ -516,13 +516,17 @@ def main(argv: list[str]) -> int:
     landed: list[tuple] = []
     for delete in deletes:
         for insert in inserts:
-            if insert is not None and insert in rrel_words:
-                print(f"w_insdel_word_fix: inserted word 0x{insert * 4:X} "
-                      f"({INS.describe(rw[insert])}) carries a relocation", file=sys.stderr)
-                return 1
+            # An INSERTED word may carry a relocation: retail's own `lis r4,label@ha` keeps
+            # its entry, and the insert-only path already adopts retail's `.rela.text` for
+            # exactly this. The general path used to refuse with a line that began
+            # "inserted word 0x.. carries a relocation" (success-shaped, written to stderr,
+            # object untouched) and never named the gate - lane187 #563.
+            carries = insert is not None and insert in rrel_words
             if delete is not None and delete in crel_words:
-                print(f"w_insdel_word_fix: deleted word 0x{delete * 4:X} "
-                      f"({INS.describe(cw[delete])}) carries a relocation", file=sys.stderr)
+                print(f"w_insdel_word_fix: refused, the deleted word 0x{delete * 4:X} "
+                      f"({INS.describe(cw[delete])}) carries a relocation: deleting it would "
+                      f"drop the entry, and this fixer cannot move a relocation by hand - use "
+                      f"an address-form fixer for that site", file=sys.stderr)
                 return 1
             built = _build_edited(cw, rw, delete, insert, r2c)
             if isinstance(built, tuple):
@@ -555,6 +559,17 @@ def main(argv: list[str]) -> int:
             except ValueError as exc:
                 tried.append(str(exc))
                 continue
+            if carries:
+                # Adopt retail's own `.rela.text` entry list (symbols mapped by name), the
+                # same proof the insert-only path uses.
+                _raw2 = bytearray(obj)
+                if not _adopt_rela_text(_raw2, cand, retail):
+                    tried.append(f"the inserted word 0x{insert * 4:X} carries a relocation "
+                                 f"and the candidate's .rela.text cannot be rebuilt from "
+                                 f"retail's (no such section, or a retail symbol is missing "
+                                 f"from the candidate)")
+                    continue
+                obj = bytes(_raw2)
             ok, why = _run_chain(obj, cand_path, retail_path)
             if not ok:
                 if _resid:
