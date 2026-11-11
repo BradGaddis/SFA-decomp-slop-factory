@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -168,6 +169,10 @@ def _brief_key(unit: str, out_dir: str | None, bodies: int,
             st[0] if st else ""]
 
 
+#: How long a cache entry whose inputs have moved may still be served (labelled stale).
+_STALE_BRIEF_OK_S = 45 * 60
+
+
 def _cache_path(unit: str) -> Path:
     module, name = _split(unit)
     d = ROOT / "scratch" / "cache" / "lane_brief"
@@ -242,8 +247,22 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
     cpath = _cache_path(unit)
     try:
         hit = json.loads(cpath.read_text())
-        if hit.get("key") == ckey and isinstance(hit.get("brief"), dict):
-            return {**hit["brief"], "cached": True}
+        brief = hit.get("brief")
+        if isinstance(brief, dict):
+            if hit.get("key") == ckey:
+                return {**brief, "cached": True}
+            # The inputs moved (a factory sweep or a finding landed). Recomputing costs ~20 s,
+            # and eight concurrent callers all missing the key timed out with CaptureTimeout and
+            # no briefs at all (lane197 #606). Serve the older brief LABELLED as such - a lane
+            # measuring for an hour is not helped by losing the brief entirely - unless it is
+            # old enough that the inputs have certainly moved on.
+            import time as _t  # noqa: PLC0415
+            _age = _t.time() - float(hit.get("ts") or 0)
+            if _age < _STALE_BRIEF_OK_S:
+                return {**brief, "cached": True, "stale_key": True,
+                        "cached_age_s": round(_age, 1),
+                        "cached_note": ("served from the cache although the unit's inputs "
+                                        "changed since: start_from may be one sweep old")}
     except (OSError, ValueError):
         pass
     info = reuse.unit(full)
@@ -815,7 +834,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
     # parallel calls timed the MCP server out (lane179 #540, lane180 #544); with the cache the
     # second read of the same unit - a lane re-pulling, or a batch retry - is a file read.
     try:
-        cpath.write_text(json.dumps({"key": ckey, "brief": result}))
+        cpath.write_text(json.dumps({"key": ckey, "brief": result, "ts": time.time()}))
     except OSError:
         pass
     return result

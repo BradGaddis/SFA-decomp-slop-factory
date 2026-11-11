@@ -3298,6 +3298,14 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     except Exception:  # noqa: BLE001
         entry_comp, entry_flags = compiler, flags or []
     return {"unit": unit, "verified": verified, "body_source": used,
+            # Two tools measuring the same body can disagree LEGITIMATELY when they apply
+            # different post chains: this verdict is unit_sections with `post_used`, while
+            # unit_score without an explicit `post` measures the unit's REGISTERED chain
+            # (lane197 #607). Say it, and say which post the manifest row must carry.
+            "verdict_means": ("verified = unit_sections(ok) with post_used; a measurement "
+                              "WITHOUT this post can legitimately disagree - the manifest row "
+                              "must carry post_used for the gate to reproduce this verdict"),
+            "verdict_post": post,
             **({"image_skipped": image_skipped} if image_skipped else {}),
             "post_used": post, "post_source": post_source,
             "recipe": {"compiler": entry_comp, "flags": list(entry_flags or [])},
