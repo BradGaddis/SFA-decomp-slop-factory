@@ -2150,6 +2150,105 @@ def d68() -> str:
             f"tu_d10 kept")
 
 
+@check("d70-a-dead-comparison-pair-is-inserted-only-when-it-is-dead")
+def d70() -> str:
+    """Retail keeps a comparison whose two outcomes reach the same PC; this MWCC deletes it.
+
+    Defect #851: main:tu_d19 (4816 B) was one source fix and 7 object words from exact - the
+    three phantom `(s32) &jumptable_80262360` call arguments (removed at source) and three
+    retail-only `cmpwi r3,-0x80; beq .Lexit` pairs before a `b .Lexit`, plus one folded branch
+    diamond. Every `-opt` spelling and a `switch` restatement still fold the empty arm, so no
+    source reaches it, and the register-folded multiset is BALANCED (the missing `cmpwi` pairs
+    off against a `cmpwi` the candidate has elsewhere) so ins_word/dead_branch_insert see
+    nothing to insert. tools/w_dead_cmp_insert.py inserts the pair only when retail's bc and
+    the following `b` provably reach the same PC, and splits the diamond when retail's bc is
+    the candidate's with BO ^ 8 and the same BI. Fixture: retail's own tu_d19 object with
+    every such pair deleted from .text is what our compiler produces; the fixer must restore it
+    byte for byte, and must refuse when the word after the pair is not the candidate's current
+    word (the anchor that proves the pair belongs there).
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "build" / "GF7E01" / "obj" / "tu_d19.o"
+    retail = Elf(src)
+    _, t = retail.section(".text")
+
+    def words(raw: bytes) -> list[int]:
+        return list(struct.unpack(f">{t['size'] // 4}I", raw))
+
+    def target(w: list[int], i: int) -> int | None:
+        op = w[i] >> 26
+        if op == 18:
+            li = w[i] & 0x03FFFFFC
+            li = li - 0x04000000 if li & 0x02000000 else li
+            return i + li // 4
+        if op == 16:
+            bd = w[i] & 0xFFFC
+            bd = bd - 0x10000 if bd & 0x8000 else bd
+            return i + bd // 4
+        return None
+
+    w = words(bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]))
+    pairs = [i for i in range(len(w) - 2)
+             if (w[i] >> 26) in (10, 11) and (w[i + 1] >> 26) == 16
+             and (w[i + 2] >> 26) == 18
+             and target(w, i + 1) is not None and target(w, i + 1) == target(w, i + 2)]
+    assert pairs, "retail tu_d19 carries no dead comparison pair to use as a fixture"
+
+    def candidate(drop: set[int]) -> list[int]:
+        return [x for i, x in enumerate(w) if i not in drop]
+
+    def write(words_in: list[int]) -> Path:
+        raw = bytearray(retail.raw)
+        struct.pack_into(">I", raw, (
+            struct.unpack(">I", raw[0x20:0x24])[0]
+            + retail.sections.index(t) * struct.unpack(">H", raw[0x2E:0x30])[0]) + 20,
+            len(words_in) * 4)
+        raw[t["offset"]:t["offset"] + len(words_in) * 4] = struct.pack(
+            f">{len(words_in)}I", *words_in)
+        fh = _tf.NamedTemporaryFile(suffix=".o", delete=False)
+        fh.write(bytes(raw))
+        fh.close()
+        return Path(fh.name)
+
+    drop = {k for p in pairs for k in (p, p + 1)}
+    cand = candidate(drop)
+    path = write(cand)
+    try:
+        r = _sp.run([_sys.executable, str(ROOT / "tools" / "w_dead_cmp_insert.py"),
+                     str(path), str(src), "--no-gate"], capture_output=True, text=True)
+        assert r.returncode == 0, (r.stdout + r.stderr).strip()[:300]
+        fixed = Elf(path)
+        _, ft = fixed.section(".text")
+        assert ft["size"] == t["size"], f".text size {ft['size']} != retail {t['size']}"
+        got = bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]])
+        want = bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])
+        assert got == want, "the dead comparison pairs were not restored to retail's words"
+        # the anchor: with the follow-up `b` gone the pair no longer belongs there
+        broken = list(cand)
+        first_b = None
+        for p in sorted(pairs):
+            k = p - 2 * sorted(pairs).index(p) + 2       # the candidate index of retail's `b`
+            if k < len(broken):
+                first_b = k
+                break
+        assert first_b is not None
+        broken[first_b] = 0x60000000                     # ori r0,r0,0
+        path2 = write(broken)
+        try:
+            r2 = _sp.run([_sys.executable, str(ROOT / "tools" / "w_dead_cmp_insert.py"),
+                          str(path2), str(src), "--no-gate"], capture_output=True, text=True)
+            assert r2.returncode != 0, "a pair without its anchor was inserted anyway"
+        finally:
+            path2.unlink(missing_ok=True)
+    finally:
+        path.unlink(missing_ok=True)
+    return f"{len(pairs)} dead pair(s) restored byte for byte; an unanchored pair is refused"
+
+
 @check("d69-a-broken-post-step-is-not-skipped")
 def d69() -> str:
     """A fixer that died before writing must stop the chain, not be skipped as inapplicable.
@@ -2177,6 +2276,13 @@ def d69() -> str:
         noop = _sp.run(base + ["sh", "-c", "echo 'no slot displacement differs'; exit 1"],
                        capture_output=True, text=True)
         assert noop.returncode == 0, "a genuine not-applicable step stopped the chain"
+        # A fixer is free to invent its REFUSAL wording, and a whitelist of phrases turned
+        # ordinary refusals into broken steps - every canonical chain aborted and the gate
+        # dropped rows carrying post:"all" (defect #869). An unknown refusal must still skip.
+        novel = _sp.run(base + ["sh", "-c",
+                                "echo 'w_dead_induction_insert: could not find a dead "
+                                "induction site'; exit 1"], capture_output=True, text=True)
+        assert novel.returncode == 0, "an unfamiliar refusal wording broke the chain"
         applied = _sp.run(base + ["sh", "-c", f"printf x >> {obj}; exit 0"],
                           capture_output=True, text=True)
         assert applied.returncode == 0, "a step that changed the object and exited 0 stopped it"

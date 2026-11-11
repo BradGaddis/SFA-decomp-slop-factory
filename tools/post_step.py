@@ -47,26 +47,33 @@ def _usage_error(out: str) -> bool:
     return any(marker in text for marker in _USAGE_MARKERS)
 
 
-#: A fixer that exits non-zero and left the object alone is usually "not applicable", but the
-#: same shape also covers a tool that CRASHED before it could write. The difference is in what
-#: it said, so the skip is only taken on an explicit not-applicable phrasing; anything else is
-#: a broken step. Without this, `drop_data .data .sdata2` failing inside objcopy
-#: ("symbol `@447' required but not present") was reported as "skipped (no change)" and the
-#: caller's `post_ok` stayed true while the chain had done nothing (defect #864).
-_SKIP_MARKERS = (
-    "nothing to do", "nothing to redirect", "no change", "unchanged", "not applicable",
-    "does not apply", "no-op", "already ", "skipped", "nothing to drop", "no ... differs",
-    "no slot", "no multiply-defined", "no single-word", "no fixer", "no candidate",
+#: A fixer that exits non-zero and leaves the object alone is normally "not applicable": its
+#: trigger is absent and refusing is how it says so (`w_slot_perm_fix: no slot displacement
+#: differs`). The same SHAPE also covers a tool that crashed or could not run at all, and those
+#: must stop the chain. The distinction cannot be "did it say it was inapplicable", because a
+#: fixer is free to invent its refusal wording - narrowing the skip to a phrase whitelist made
+#: `dead_induction_insert` and `stwbrx_expand` refusals abort every canonical chain and the gate
+#: then dropped rows carrying `post: "all"` (defect #869). So the default stays "refused, skip",
+#: and only an explicitly BROKEN marker stops the chain: a traceback, a binutils/objcopy error,
+#: a missing command or file.
+_BROKEN_MARKERS = (
+    "traceback (most recent call last)",
+    "objcopy:", "powerpc-eabi-ld", "collect2:", "undefined reference",
+    "command not found", "no such file or directory", "permission denied",
+    "syntaxerror:", "assertionerror", "attributeerror", "keyerror:", "indexerror:",
+    "typeerror:", "modulenotfounderror", "recursionerror",
 )
 
 
-def _not_applicable(out: str) -> bool:
+def _broken_tool_error(out: str) -> bool:
+    """Did the step die before it could decide whether it applies?
+
+    This is what `drop_data .data .sdata2` did inside objcopy ("symbol @447 required but not
+    present"): it left the object untouched, so the old "unchanged means not applicable" rule
+    skipped it and the caller's post_ok stayed true while the chain had done nothing (#864).
+    """
     text = (out or "").lower()
-    if any(marker in text for marker in _SKIP_MARKERS):
-        return True
-    # the dominant real shape is "no <something> differs|differs from retail|to do"
-    import re as _re  # noqa: PLC0415
-    return bool(_re.search(r"\bno\b[^\n]{0,80}\b(differ|found|match|to)\b", text))
+    return any(marker in text for marker in _BROKEN_MARKERS)
 
 
 def _sha(path: str) -> str | None:
@@ -126,17 +133,19 @@ def main(argv: list[str]) -> int:
             print(f"post_step: {ours.name} did not run: {reason[:300]} - stopping the chain",
                   file=sys.stderr)
             return 2
-        if not _not_applicable(out):
-            # It exited non-zero, changed nothing, and did not say it was inapplicable - so it
-            # failed before it could write. Reporting that as "skipped, continuing" makes the
-            # whole chain a silent no-op and post_ok a lie (defect #864).
-            print(f"post_step: {ours.name} FAILED before touching the object (exit "
-                  f"{proc.returncode}): {reason[:300]} - stopping the chain", file=sys.stderr)
-            return 2
-        print(f"post_step: {ours.name} skipped (no change; exit {proc.returncode})"
-              + (f" - {reason[:200]}" if reason else " - not applicable to this body")
-              + ", continuing", file=sys.stderr)
-        return 0
+        if not _broken_tool_error(out):
+            # An ordinary refusal: the fixer's trigger is absent. Skip it and keep going -
+            # that is the contract this wrapper exists for (a canonical chain must survive a
+            # step that has nothing to do), and narrowing it broke every `post: "all"` row.
+            print(f"post_step: {ours.name} skipped (no change; exit {proc.returncode})"
+                  + (f" - {reason[:200]}" if reason else " - not applicable to this body")
+                  + ", continuing", file=sys.stderr)
+            return 0
+        # It crashed or could not run, and it did not touch the object. Reporting that as a
+        # skip makes the whole chain a silent no-op and post_ok a lie (defects #864/#869).
+        print(f"post_step: {ours.name} FAILED before touching the object (exit "
+              f"{proc.returncode}): {reason[:300]} - stopping the chain", file=sys.stderr)
+        return 2
     print(f"post_step: {ours.name} FAILED after changing the object (exit "
           f"{proc.returncode}) - stopping the chain", file=sys.stderr)
     return proc.returncode or 1
