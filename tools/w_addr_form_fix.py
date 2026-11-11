@@ -1201,7 +1201,12 @@ def verify_chain(tmp: Path, retail_path: Path, orig: Elf,
                          str(tmp), str(retail_path), "--cmp-zero-any-reg"],
                         capture_output=True, text=True)
     if rs.returncode != 0:
-        raise Refuse("reg_split refused: " + (rs.stderr.strip().splitlines() or [""])[-1])
+        _msg = ((rs.stdout or "") + (rs.stderr or "")).strip()
+        # reg_split exits non-zero when the stream ALREADY equals retail ("nothing to do").
+        # That is the best possible outcome for a chain step, not a refusal - discarding a
+        # correct plan because of it cost a unit (lane207 #626).
+        if not any(k in _msg.lower() for k in ("nothing to do", "already equals retail")):
+            raise Refuse("reg_split refused: " + (_msg.splitlines() or [""])[-1])
     after = Elf(tmp)
     _, at = after.section(".text")
     _, rt = Elf(retail_path).section(".text")
