@@ -256,8 +256,16 @@ def _cache_path(unit: str) -> Path:
     return d / f"{module}__{name}.json"
 
 
+#: How many units in ONE batch may pay for a live re-measurement of their start_from body.
+#: A cold brief compiles the body it hands over (~20-40 s); fifteen of those in one call closed
+#: the MCP transport twice (lane255 #765). Past this count the remaining rows keep the factory's
+#: recorded tuple and say so, so a large batch degrades instead of dying.
+_REVERIFY_PER_BATCH = 6
+
+
 def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
-               lane: str | None = None, budget_s: float = 90.0) -> dict:
+               lane: str | None = None, budget_s: float = 90.0,
+               reverify_max: int | None = None) -> dict:
     """Brief several units in ONE call, within a wall-clock budget.
 
     Ten parallel `lane_brief` calls each took ~21 s and the MCP server timed out eight of them
@@ -278,6 +286,8 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
         refresh_wave_index(wave)
     except Exception:  # noqa: BLE001 - the index is an optimisation
         wave = None
+    # A batch re-measures at most `reverify_max` bodies; `None` keeps the per-brief default.
+    _reverify_left = [_REVERIFY_PER_BATCH if reverify_max is None else int(reverify_max)]
     try:
         for u in units:
             _elapsed = _time.time() - t0
@@ -290,7 +300,13 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
                 continue
             _t1 = _time.time()
             try:
-                out[u] = brief(u, out_dir, bodies, lane, wave=wave)
+                # Respect the batch's re-verification budget: past it, the brief keeps the
+                # factory's recorded tuple and labels it (cheap, honest) instead of paying a
+                # compile per unit (lane255 #765).
+                _do_verify = _reverify_left[0] > 0
+                if _do_verify:
+                    _reverify_left[0] -= 1
+                out[u] = brief(u, out_dir, bodies, lane, wave=wave, reverify=_do_verify)
             except Exception as exc:  # noqa: BLE001 - one bad unit must not lose the wave
                 out[u] = {"error": f"{type(exc).__name__}: {exc}"}
             _unit_times.append(_time.time() - _t1)
@@ -327,7 +343,7 @@ def brief_many(units: list[str], out_dir: str | None = None, bodies: int = 2,
 
 def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
           lane: str | None = None, since_ts: float | None = None,
-          wave=None) -> dict:
+          wave=None, reverify: bool = True) -> dict:
     import reuse  # noqa: PLC0415
 
     module, name = _split(unit)
@@ -673,7 +689,8 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
     # body we are handing over, ONCE (briefs are cached), so start_from is a baseline and not a
     # claim: `recorded_folded_exact` keeps the factory's number beside the live one.
     _reverified = None
-    if materialised and "src" in materialised[0] and materialised[0].get("folded_exact") is not None:
+    if (reverify and materialised and "src" in materialised[0]
+            and materialised[0].get("folded_exact") is not None):
         try:
             import body_report as _BR  # noqa: PLC0415
             from handlers.lanes import prepare_candidate as _pc  # noqa: PLC0415
