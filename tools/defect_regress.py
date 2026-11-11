@@ -602,6 +602,57 @@ def d18() -> str:
     return "an order-only diff is classed order and proposes addr_form_pre --allow-reorder"
 
 
+@check("d19-savereg-unfold-restores-retail")
+def d19() -> str:
+    """`savereg_fold --unfold` must restore retail's individual stw/lwz run.
+
+    MWCC fuses a callee-save run into `stmw`/`lmw`, and some retail objects keep the individual
+    words, so a body whose only residual was the fused pair had no step that could close it
+    (lane177 #521). The check builds the fused form from a real retail object and requires the
+    unfold to reproduce retail's .text and canonical relocations.
+    """
+    import struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+    STMW, LMW, STW, LWZ = 47, 46, 36, 32
+    retail = ROOT / "build" / "GF7E01" / "obj" / "ARAlloc.o"
+    if not retail.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail)
+    _, t = e.section(".text")
+    w = list(struct.unpack(f">{t['size'] // 4}I", bytes(e.raw[t['offset']:t['offset'] + t['size']])))
+    raw = bytearray(retail.read_bytes())
+    fused = 0
+    for i, x in enumerate(w):
+        if (x >> 26) == STW and ((x >> 21) & 31) == 31 and i < 32:
+            w[i] = (STMW << 26) | (31 << 21) | (((x >> 16) & 31) << 16) | (x & 0xFFFF)
+            fused += 1
+            break
+    for i in range(len(w) - 1, max(0, len(w) - 32), -1):
+        x = w[i]
+        if (x >> 26) == LWZ and ((x >> 21) & 31) == 31:
+            w[i] = (LMW << 26) | (31 << 21) | (((x >> 16) & 31) << 16) | (x & 0xFFFF)
+            fused += 1
+            break
+    assert fused == 2, "no stw/lwz r31 pair to fuse in the fixture"
+    raw[t['offset']:t['offset'] + t['size']] = struct.pack(f">{len(w)}I", *w)
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "fused.o"
+        cand.write_bytes(bytes(raw))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_savereg_fold.py"),
+                            str(cand), str(retail), "--unfold"],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-500:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        assert bytes(a.raw[at["offset"]:at["offset"] + at["size"]]) == \
+            bytes(e.raw[t["offset"]:t["offset"] + t["size"]]), "text differs after --unfold"
+        assert INS.canon_relocs(a) == INS.canon_relocs(e), "relocations differ after --unfold"
+    return "a fused stmw/lmw is expanded back to retail's stw/lwz run exactly"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
