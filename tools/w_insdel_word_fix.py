@@ -84,6 +84,32 @@ def _alignment(cm: list[int], rm: list[int]) -> dict[int, int]:
     return r2c
 
 
+def dead_branch_pair(edited: list[int]):
+    """Index of a `beq T; b T` pair (an unconditional jump over nothing), or None.
+
+    A delete/insert plan can leave a conditional branch followed by an unconditional branch to
+    the SAME target: whichever way the condition goes, control leaves, so the block after the
+    pair is unreachable and the body is semantically dead - yet the score can go UP, because the
+    word multiset moved closer to retail's (lane248 #746: `mtctr` deleted, `b` inserted, leaving
+    `beq X; bne X`). Refuse that shape.
+    """
+    for i in range(len(edited) - 1):
+        a, b = edited[i], edited[i + 1]
+        if (a >> 26) != 16 or (b >> 26) != 18:
+            continue
+        # bc: BO(5) BI(5) BD(14) AA(1) LK(1); b: LI(24) AA(1) LK(1)
+        disp_a = a & 0xFFFC
+        disp_a = disp_a - 0x10000 if disp_a & 0x8000 else disp_a
+        # Both forms are PC-relative to the branch's OWN address (the `b` sits at i + 1).
+        tgt_a = i + disp_a // 4
+        li = b & 0x03FFFFFC
+        li = li - 0x04000000 if li & 0x02000000 else li
+        tgt_b = (i + 1) + li // 4
+        if tgt_a == tgt_b:
+            return i
+    return None
+
+
 def _build_edited(cw, rw, delete, insert, r2c):
     """Delete `delete` (or None), then insert rw[insert] (or None) at the aligned gap."""
     edited = list(cw)
@@ -542,6 +568,15 @@ def main(argv: list[str]) -> int:
             if len(edited) != len(rw):
                 continue
             _retarget_branches(edited, rw)
+            _dead = dead_branch_pair(edited)
+            if _dead is not None:
+                print(f"w_insdel_word_fix: refused, the plan delete={delete} insert={insert} "
+                      f"leaves `{INS.describe(edited[_dead])}` followed by "
+                      f"`{INS.describe(edited[_dead + 1])}` with the SAME target at word "
+                      f"0x{_dead * 4:X}: the block after it is unreachable, so the body would "
+                      f"be semantically dead however good the word multiset looks",
+                      file=sys.stderr)
+                continue
             _resid = _residual(edited, rm)
             if _resid:
                 if not (multi and _resid < n_r + n_c):

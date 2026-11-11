@@ -672,6 +672,18 @@ def main(argv: list[str]) -> int:
             if op == b >> 26 and op in BRANCH_OPS and (a & ~disp_mask(op)) == (b & ~disp_mask(op)):
                 edited[i] = b
                 retargeted.append(i)
+        # A plan that leaves `beq T; b T` makes the following block unreachable - a
+        # semantically dead body whose word multiset can look BETTER (lane248 #746).
+        try:
+            from w_insdel_word_fix import dead_branch_pair as _dead_pair  # noqa: PLC0415
+            _dead = _dead_pair(edited)
+        except Exception:  # noqa: BLE001
+            _dead = None
+        if _dead is not None:
+            return None, (f"the insertions leave `{edited[_dead]:08X}` followed by "
+                          f"`{edited[_dead + 1]:08X}` with the SAME target at word "
+                          f"0x{_dead * 4:X}: the block after it is unreachable, so the body "
+                          f"would be semantically dead"), None, edited
         # Structural precondition: the register-folded multiset must now be retail's. That is
         # exactly the property reg_split requires, and it is what proves the insertions are the
         # only structural change.

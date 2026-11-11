@@ -1159,6 +1159,26 @@ def d29() -> str:
     return "each variant's own compiler/flags reach the build"
 
 
+@check("d30-dead-branch-pair-is-refused")
+def d30() -> str:
+    """`beq T; b T` leaves the following block unreachable and must be refused.
+
+    w_insdel_word_fix deleted an `mtctr` and inserted a `b`, leaving `beq X; bne X` (same
+    target) while reporting success - and the score went UP, because the word multiset moved
+    closer to retail's (lane248 #746).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_insdel_word_fix import dead_branch_pair  # noqa: PLC0415
+    bo, bi = 12, 2                       # beq cr0
+    beq_to_2 = (16 << 26) | (bo << 21) | (bi << 16) | (8 & 0xFFFC)   # i + 1 + 2
+    b_to_2 = (18 << 26) | (4 & 0x03FFFFFC)                          # i + 1 + 1
+    assert dead_branch_pair([beq_to_2, b_to_2, 0x60000000]) == 0, "pair not detected"
+    b_elsewhere = (18 << 26) | (8 & 0x03FFFFFC)                     # i + 1 + 2 == target? no
+    assert dead_branch_pair([beq_to_2, b_elsewhere, 0x60000000]) is None, "false positive"
+    return "a conditional followed by a branch to the same target is refused"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
