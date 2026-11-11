@@ -29561,5 +29561,19 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m4:fn_8_BFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_8_BFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
