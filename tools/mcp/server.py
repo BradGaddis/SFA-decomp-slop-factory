@@ -147,7 +147,7 @@ def call_tool(name: str, args: dict, tool: dict | None = None) -> dict:
                 {"job": meta.get("id"), "state": meta.get("state"), "tool": name,
                  "deferred": True, "ok": None, "verdict": "deferred",
                  "note": ("this is a JOB HANDLE, not a result: nothing has been measured yet. "
-                          "Poll with job_status(job=<id>, wait=true), or call this tool again "
+                          "Poll with job_status(id=<id>, wait=true), or call this tool again "
                           "with wait=true to block for the answer")},
                 "",
             )

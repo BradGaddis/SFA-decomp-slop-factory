@@ -126,6 +126,21 @@ def main(argv: list[str]) -> int:
     if not units:
         raise SystemExit("--units is empty")
     out = prepare(units, a.workers, a.budget_seconds, a.jobs, a.lane)
+    # The dispatch prompt tells a lane its prepared bodies are in scratch/work/w_<lane>/, and
+    # until now nothing created that directory: the lane looked, found nothing, and fell back
+    # to the factory body without the brief it was promised (lane263 #800). Write the brief
+    # there so the promise is true.
+    if a.lane:
+        out_dir = ROOT / "scratch" / "work" / f"w_{a.lane}"
+        try:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / "prepare.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
+            (out_dir / "prepare.md").unlink(missing_ok=True)  # never leave a markdown file
+            out["out_dir"] = str(out_dir.relative_to(ROOT))
+            out["out_dir_means"] = ("the brief is also on disk at prepare.json in this directory; "
+                                    "write your manifest here")
+        except OSError as exc:
+            out["out_dir_error"] = str(exc)[:200]
     print(json.dumps(out, indent=1, default=str))
     return 0 if out["ready"] else 2
 
