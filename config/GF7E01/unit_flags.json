@@ -30748,5 +30748,31 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m4:fn_8_31014": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8_31014": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
