@@ -280,8 +280,13 @@ def _externs_named_in(source: str) -> set[str]:
     if _NAMED_SYMBOL is None:
         # `@ha`/`@l`/`@h`/`@sda21` are relocation SUFFIXES written on a reference
         # (`lbl_x@ha`), not symbols; only the local/auto spellings (`@21`, `@etb_...`) are.
+        # A match must not be a STRUCT FIELD or a member access: `void (*fn_18)(...)` and
+        # `obj->vtbl->fn_18(...)` name a vtable slot, not a symbol, and treating them as
+        # unresolved symbols refused a byte-exact body ('the source names fn_18, fn_1C, fn_24,
+        # which nothing in the tree defines'). Exclude a match preceded by a word character,
+        # `.`, `>` (arrow) or `*` (field declarator).
         _NAMED_SYMBOL = _re.compile(
-            r"\b(?:lbl_|fn_|sub_|gap_)\w+\b|\b\w+_arr\b"
+            r"(?<![\w.>*])(?:lbl_|fn_|sub_|gap_)\w+\b|\b\w+_arr\b"
             r"|@(?!ha\b|l\b|h\b|sda21\b|sda2\b)\w+\b")
     return set(_NAMED_SYMBOL.findall(source or ""))
 
