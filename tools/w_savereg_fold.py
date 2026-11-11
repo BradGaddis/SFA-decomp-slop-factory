@@ -357,20 +357,36 @@ def unfold(cand_path: Path, retail_path: Path, dry: bool, no_chain: bool) -> int
     if ct is None or rt is None:
         print("w_savereg_fold --unfold: missing .text", file=sys.stderr)
         return 1
-    if ct["size"] > rt["size"]:
-        print(f"w_savereg_fold --unfold: candidate is LONGER than retail ({ct['size']} vs "
-              f"{rt['size']} B) - that is not a fused save run", file=sys.stderr)
-        return 1
     # A single-register `stmw r31` / `lmw r31` covers one word, so an equal-size body can
-    # still be the fused form (retail has `stw r31` / `lwz r31`). Only a candidate that is
-    # longer is impossible here.
+    # still be the fused form (retail has `stw r31` / `lwz r31`). A candidate that is LONGER
+    # than retail cannot be fixed by expansion alone, but the fused sites may still be the
+    # right ones - say which case this is instead of refusing on the total length
+    # (lane184 #549: mb10a:fn_18_2D0C is 338 vs 329 words while its fused run matches).
+    longer = ct["size"] > rt["size"]
     cw = list(struct.unpack(f">{ct['size'] // 4}I",
                             bytes(cand.raw[ct['offset']:ct['offset'] + ct['size']])))
     rw = list(struct.unpack(f">{rt['size'] // 4}I",
                             bytes(retail.raw[rt['offset']:rt['offset'] + rt['size']])))
     save_i, save_run, rest_i, rest_run, err = find_unfold(cw, rw)
     if err:
+        if longer:
+            print(f"w_savereg_fold --unfold: refused, {err}; note the candidate is also "
+                  f"{ct['size'] - rt['size']} B LONGER than retail, so even a correct "
+                  f"expansion cannot make the lengths meet", file=sys.stderr)
+            return 1
         print(f"w_savereg_fold --unfold: refused, {err}", file=sys.stderr)
+        return 1
+    if longer:
+        n1 = save_run[1]
+        n2 = rest_run[1]
+        gain = (n1 - 1) + (n2 - 1)
+        surplus = len(cw) + gain - len(rw)
+        print(f"w_savereg_fold --unfold: the fused run DOES match retail's expanded run "
+              f"(stmw at 0x{save_i * 4:X} -> {n1} stw, lmw at 0x{rest_i * 4:X} -> {n2} lwz, "
+              f"+{gain} word(s)), but the body is {surplus} word(s) LONGER than retail "
+              f"overall: {surplus} unrelated surplus word(s) remain. Delete them first "
+              f"(del_word_reorder / del_dup_const / mr_chain_fold) and re-run; expanding "
+              f"cannot remove words", file=sys.stderr)
         return 1
     s0, n1 = save_run
     t0, n2 = rest_run
