@@ -31223,5 +31223,8 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:SIInterruptHandler": [
+  "-O4,p"
  ]
 }
