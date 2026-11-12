@@ -70,6 +70,40 @@ def _named_chain_command(spec: str, module: str, name: str) -> str | None:
     return _post_command(module, name, names)
 
 
+def _defined_symbols(obj: Path) -> set[str]:
+    """Text/data symbols an object defines (pool locals `@NN` excluded)."""
+    nm = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-nm"
+    if not nm.is_file() or not Path(obj).is_file():
+        return set()
+    import subprocess as _sp  # noqa: PLC0415
+    out = _sp.run([str(nm), "--defined-only", "--format=posix", str(obj)],
+                  capture_output=True, text=True).stdout
+    names = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] in "TDBRWV" and not parts[0].startswith("@"):
+            names.add(parts[0])
+    return names
+
+
+def missing_split_symbols(obj: Path, retail: Path) -> list[str]:
+    """Retail symbols this object fails to define at all.
+
+    A body can reproduce retail's bytes exactly while defining a DIFFERENT name - lane296's
+    `main:fn_801E9BFC` was written as `TRKTestForPacket`, measured 100 %, and was refused by the
+    drain with "does not define ['fn_801E9BFC'], which the split gives this unit". The gate must
+    not pass a row the installer will drop: this is the cheapest possible check and it sits
+    upstream of the link.
+    """
+    want = _defined_symbols(retail)
+    if not want:
+        return []
+    have = _defined_symbols(obj)
+    if want & have:
+        return []
+    return sorted(want)[:4]
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("manifest")
@@ -125,6 +159,13 @@ def main(argv: list[str]) -> int:
         ok, log, used = M.build_like_install(src, obj, compiler, flags, retail)
         if not ok:
             dropped.append((unit, "compile: " + (log.strip().splitlines() or ["?"])[-1][:80]))
+            continue
+        # The cheapest install check there is, and it belongs upstream of the link: a body that
+        # defines a different symbol than the split's object cannot be installed however exact
+        # its bytes are (lane296 handed over fn_801E9BFC as TRKTestForPacket).
+        missing = missing_split_symbols(obj, retail)
+        if missing:
+            dropped.append((unit, f"does not define the split symbol(s) {missing}"))
             continue
         # A manifest row can carry its own post (objcopy redefine + reloc_addend, data_extern,
         # ...). Dropping such a unit here while the installer accepts it is the gate being

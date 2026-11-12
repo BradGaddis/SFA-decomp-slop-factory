@@ -2550,6 +2550,41 @@ def d78() -> str:
     return "the right operand of a mixed-depth pointer subtraction is cast; novel lines untouched"
 
 
+@check("d79-a-body-must-define-the-splits-symbol")
+def d79() -> str:
+    """A byte-exact body under the WRONG symbol name is uninstallable, and the gate must say so.
+
+    lane296 handed over main:fn_801E9BFC as `TRKTestForPacket`: it measured 100 %, passed
+    manifest_gate, and the drain refused it with "does not define ['fn_801E9BFC'], which the split
+    gives this unit". Text equality cannot see this - only the symbol table can - and the check
+    belongs upstream of the link, where it costs one `nm`.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    import manifest_gate as G  # noqa: PLC0415
+
+    retail = M.unit_paths("main", "fn_801E9BFC")["retail"]
+    if not retail.is_file():
+        return "skipped: no retail object for the fixture unit"
+    with _tf.TemporaryDirectory() as tmp:
+        wrong = Path(tmp) / "wrong.c"
+        wrong.write_text("void TRKTestForPacket(void) { }\n")
+        obj = Path(tmp) / "wrong.o"
+        ok, _log = M.build(wrong, obj, "GC/1.3", ["-O4,p"])
+        assert ok, "the fixture did not compile"
+        missing = G.missing_split_symbols(obj, retail)
+        assert missing == ["fn_801E9BFC"], f"a wrong-symbol body was accepted: {missing}"
+        right = Path(tmp) / "right.c"
+        right.write_text("void fn_801E9BFC(void) { }\n")
+        obj2 = Path(tmp) / "right.o"
+        ok2, _log2 = M.build(right, obj2, "GC/1.3", ["-O4,p"])
+        assert ok2
+        assert G.missing_split_symbols(obj2, retail) == [], "a correct body was refused"
+    return "the gate refuses a body that defines a different symbol than the split's object"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
