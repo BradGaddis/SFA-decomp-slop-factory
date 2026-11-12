@@ -24,7 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "GF7E01"
 ALLOWED = ROOT / "config" / "GF7E01" / "asm_allowed.json"
-ASM_DEF = re.compile(r"^\s*(?:static\s+|extern\s+)?asm\s+(?:static\s+|extern\s+)?void\s+(\w+)\s*\(", re.M)
+ASM_DEF = re.compile(
+    r"^\s*(?:(?:static|extern|__declspec\([^)]*\))\s+)*asm\s+"
+    r"(?:(?:static|extern|__declspec\([^)]*\))\s+)*void\s+(\w+)\s*\(",
+    re.M)
 # An `__asm { ... }` / `asm { ... }` statement block is the same evasion with a different
 # spelling. It is NOT anchored at `^`: MWCC accepts `void f(void) { __asm { nop } }` with the
 # block mid-line, and the anchor made that spelling invisible to every scanner.

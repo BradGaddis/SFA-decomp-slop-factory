@@ -3970,6 +3970,161 @@ def d130() -> str:
     return "a redundant mid-body extern-C decl is dropped; an extern-only decl survives"
 
 
+@check("d131-block-place-moves-a-hoisted-return-constant-into-fall-through")
+def d131() -> str:
+    """The block-layout wall (lane243/307/315/331/346). Retail keeps `li r3,-1` in the
+    FALL-THROUGH of `if (!ret) return -1;` and branches INTO the successor (`cmpwi; bne SUC;
+    li -1; b EPI`); every MWCC hoists the constant (`cmpwi; li -1; beq EPI; mr r3,r30; b EPI`).
+    w_block_place swaps the `li` and the branch, inverts and retargets the branch to the
+    shared successor, inserts `b EPI`, and deletes the dead duplicate successor; the chain
+    (shape_recon + order_adopt + reg_split) then reproduces retail's .text.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+
+    src = (
+        '#include "types.h"\n'
+        '__declspec(section ".data") extern u8 lbl_803358E8[];\n'
+        'extern void fn_80194D08();\n'
+        'extern s32 fn_80197260(s32 idx, void *buf, s32 size, s32 field);\n'
+        's32 fn_80194EF4(s32 arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {\n'
+        '    s32 idx; s32 off; s32 ret;\n'
+        '    if ((idx = arg0) < 0 || idx >= 0x10) { return -1; }\n'
+        '    off = idx * 0x5C;\n'
+        '    if (*(s32 *) (lbl_803358E8 + off + 60) == -1) { return -1; }\n'
+        '    *(s32 *) (lbl_803358E8 + off + 76) = arg3;\n'
+        '    *(s32 *) (lbl_803358E8 + off + 80) = arg4;\n'
+        '    switch (*(s32 *) (lbl_803358E8 + off + 88)) {\n'
+        '    case 0: case 1: case 4:\n'
+        '        arg2 &= ~0x1F;\n'
+        '        if (arg2 == 0) { return -1; }\n'
+        '        if (*(s32 *) (lbl_803358E8 + off + 84) == 1) { goto fail; }\n'
+        '        *(s32 *) (lbl_803358E8 + off + 84) = 1;\n'
+        '        ret = DVDReadAsyncPrio((void *) ((u8 *) lbl_803358E8 + off), arg1, arg2, '
+        '*(s32 *) (lbl_803358E8 + off + 72), fn_80194D08, '
+        '*(s32 *) (lbl_803358E8 + off + 64));\n'
+        '        if (!ret) { return -1; }\n'
+        '        return idx;\n'
+        '    fail: return -1;\n'
+        '    case 2: case 3:\n'
+        '        ret = fn_80197260(idx, arg1, arg2, *(s32 *) (lbl_803358E8 + off + 72));\n'
+        '        if (ret < 0) { return ret; }\n'
+        '        *(s32 *) (lbl_803358E8 + off + 84) = 1;\n'
+        '        return ret;\n'
+        '    default: return idx;\n'
+        '    }\n'
+        '}\n'
+    )
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "fn_80194EF4.o"
+    assert retail_path.is_file(), "main:fn_80194EF4 retail object missing"
+    retail = Elf(retail_path)
+    _, rt = retail.section(".text")
+    with _tf.TemporaryDirectory(prefix="d131-") as td:
+        csrc = Path(td) / "cand.c"
+        csrc.write_text(src)
+        obj = Path(td) / "cand.o"
+        ok, log = M.build(csrc, obj, "GC/2.6",
+                          ["-O4,p", "-opt", "nocse", "-Cpp_exceptions", "off"])
+        assert ok, f"the block-layout body does not compile: {log.strip().splitlines()[-1][:160]}"
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_block_place.py"),
+                        str(obj), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "block_place refused the re-place: " + ((proc.stdout or "") + (proc.stderr or ""))[-300:]
+        # the remaining chain (shape_recon -> order_adopt -> reg_split) reproduces retail
+        for script in ("w_shape_recon.py", "w_order_adopt.py", "w_reg_split_alias.py"):
+            p2 = _sp.run([_sys.executable, str(ROOT / "tools" / script), str(obj),
+                          str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+            assert p2.returncode == 0, \
+                f"{script} did not close after block_place: " + \
+                ((p2.stdout or "") + (p2.stderr or ""))[-200:]
+        fixed = Elf(obj)
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]), \
+            "the chain after block_place did not reproduce retail's .text"
+    return "the hoisted constant returns to the fall-through and the chain reproduces retail"
+
+
+@check("d132-prologue-schedule-rederives-the-interior-call-sequence-base")
+def d132() -> str:
+    """The interior-base register-home (lane346). Retail re-derives the call-sequence base as
+    `addi r3,r31,0` and reads the trailing fields through r3 (`lfs f2,4(r3); lfs f3,8(r3)`),
+    while MWCC copies with `mr r3,r31` and reads them through r31 (`lfs f2,4(r31)`). The
+    interior-base shape of w_prologue_schedule_fix rewrites the `mr` to `addi rD,rA,0` and
+    retargets the consumers retail reads via rD, gated on base_mat/reg_subobj/order_adopt.
+    """
+    import struct as _struct  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_80019C7C_text.o"
+    assert retail_path.is_file(), "main:auto_fn_80019C7C_text retail object missing"
+    retail = Elf(retail_path)
+    _, t = retail.section(".text")
+    rw = list(_struct.unpack(f">{t['size'] // 4}I",
+                             bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])))
+    # locate retail's `addi r3,r31,0` and its two r3-based float consumers
+    base = next(i for i, w in enumerate(rw)
+                if (w >> 26) == 14 and ((w >> 21) & 31) == 3 and ((w >> 16) & 31) == 31
+                and (w & 0xFFFF) == 0)
+    assert base >= 0, "the interior base fixture is missing"
+    mut = bytearray(retail.raw)
+    mr = (31 << 26) | (31 << 21) | (3 << 16) | (31 << 11) | (444 << 1)  # mr r3,r31
+    _struct.pack_into(">I", mut, t["offset"] + base * 4, mr)
+    # the two following `lfs f?,N(r3)` become `lfs f?,N(r31)`
+    retarget = 0
+    for k in range(base + 1, len(rw)):
+        w = rw[k]
+        if (w >> 26) in (48, 49) and ((w >> 16) & 31) == 3:
+            _struct.pack_into(">I", mut, t["offset"] + k * 4, (w & ~(31 << 16)) | (31 << 16))
+            retarget += 1
+            if retarget == 2:
+                break
+    assert retarget == 2, "the two r3 consumers were not found"
+    with _tf.TemporaryDirectory(prefix="d132-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(mut))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_prologue_schedule_fix.py"),
+                        str(cand), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "prologue_schedule refused the interior-base rewrite: " + \
+            ((proc.stdout or "") + (proc.stderr or ""))[-300:]
+        fixed = Elf(cand)
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]), \
+            "the interior-base rewrite did not reproduce retail's .text"
+    return "the interior base is re-derived as addi rD,rA,0 and its consumers retarget to rD"
+
+
+@check("d133-a-declspec-prefixed-asm-block-is-still-an-asm-block")
+def d133() -> str:
+    """`find_asm` must see `__declspec(section "...") asm void f()`.
+
+    The ASM_DEF regex anchored on `asm` (or `static/extern asm`), so a block spelled
+    `__declspec(section ".init") asm void __init_hardware(void)` was invisible to the scanner.
+    reject_asm therefore let lane344's `__init_hardware`/`__flush_cache`/`__start` transcriptions
+    land as `matched` with unproven asm, while `fn_80130624` (no __declspec) was correctly
+    refused - one gate, two spellings, two outcomes.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from faithful import find_asm  # noqa: PLC0415
+
+    assert find_asm('__declspec(section ".init") asm void __flush_cache(void* a, u32 s) {') \
+        == ["__flush_cache"], "the __declspec-prefixed block was missed"
+    assert find_asm("asm void __init_hardware(void) {") == ["__init_hardware"]
+    assert find_asm("void f(void) { __asm { nop } }") == ["f"]
+    return "a __declspec-prefixed asm block is detected like any other"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
