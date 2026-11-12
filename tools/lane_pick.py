@@ -147,7 +147,7 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
              and (allow_tu or u not in tu_units)
              and (not exclude_needs_tu or u not in needs_tu)]
     ranked = sorted(((best.get(u) or 0.0, seq.get(u) or 0.0, u) for u in _pool), reverse=True)
-    chosen = ranked[offset:offset + count]
+    chosen = ranked[offset:] if not count else ranked[offset:offset + count]
     return {
         "units": [u for _f, _s, u in chosen],
         "ranked_total": len(ranked),
@@ -165,8 +165,14 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
     }
 
 
-def _policy_units(default: int = 5) -> int:
-    """`lane_policy.units_per_lane`, or `default` when the row is absent/unreadable."""
+def _policy_units(default: int = 0) -> int:
+    """`lane_policy.units_per_lane`, or 0 (= THE WHOLE POOL) when the row is absent.
+
+    There is no fixed wave size. A lane takes as many units as its mandate contains - the whole
+    near-miss pool, the whole band - and the orchestrator splits that pool across lanes by
+    bytes. The old `units_per_lane = 5` row was a habit recorded as policy and it capped every
+    wave at five units however much work was available; it is gone.
+    """
     try:
         con = db.connect()
         try:
@@ -181,11 +187,10 @@ def _policy_units(default: int = 5) -> int:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    # The wave size is a POLICY, not a habit: lane_policy.units_per_lane in the project
-    # database is the authority, so a caller that forgets --count still gets the agreed size
-    # instead of re-inventing it (the owner set it to 5).
+    # No fixed wave size: `--count 0` (the default when no policy row exists) means the WHOLE
+    # pool, and the caller splits it across lanes. A lane mandate is a pool, not a quota.
     ap.add_argument("--count", type=int, default=None,
-                    help="how many units to pick; defaults to lane_policy.units_per_lane")
+                    help="how many units to pick; 0 or absent = the whole pool")
     ap.add_argument("--offset", type=int, default=0)
     ap.add_argument("--hours", type=float, default=24.0,
                     help="how far back a claim/finding/manifest marks a unit as worked")

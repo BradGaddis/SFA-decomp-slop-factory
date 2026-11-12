@@ -2589,6 +2589,28 @@ def d79() -> str:
     return "the gate refuses a body that defines a different symbol than the split's object"
 
 
+@check("d80-a-wave-is-a-pool-not-a-quota")
+def d80() -> str:
+    """`lane_pick` must not cap a wave at a fixed number of units.
+
+    `lane_policy.units_per_lane = 5` was a habit recorded as policy: every pick returned five
+    units however much work existed, so a lane carrying a 41-unit pool got five and the rest sat.
+    With no policy row, the pick is the WHOLE eligible pool and the caller splits it across lanes.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import lane_pick as L  # noqa: PLC0415
+
+    assert L._policy_units() == 0, "a wave-size policy row is still set"
+    one = L.pick(1, 24.0, 0)
+    whole = L.pick(0, 24.0, 0)
+    n1 = len(one.get("units") or one.get("picked") or [])
+    n0 = len(whole.get("units") or whole.get("picked") or [])
+    assert n1 == 1, f"a count of 1 returned {n1} units"
+    assert n0 > 1, f"count 0 did not mean the whole pool ({n0})"
+    return f"count 1 -> 1 unit, count 0 -> the whole pool ({n0})"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
