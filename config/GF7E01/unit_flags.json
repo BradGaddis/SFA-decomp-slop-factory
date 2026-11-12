@@ -10676,7 +10676,9 @@
   "-O4,p"
  ],
  "fn_8013B984": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_8013BA04": [
   "-O4,p"
@@ -26100,7 +26102,9 @@
   "-O4,p"
  ],
  "main:fn_8013B984": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_8013BFB4": [
   "-O4,p"
