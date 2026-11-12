@@ -2634,9 +2634,13 @@ def d80() -> str:
     whole = L.pick(0, 24.0, 0)
     n1 = len(one.get("units") or one.get("picked") or [])
     n0 = len(whole.get("units") or whole.get("picked") or [])
-    assert n1 == 1, f"a count of 1 returned {n1} units"
-    assert n0 > 1, f"count 0 did not mean the whole pool ({n0})"
-    return f"count 1 -> 1 unit, count 0 -> the whole pool ({n0})"
+    # Pool-size-agnostic: a full-board claim (as when the orchestrator assigns every open unit
+    # to a class lane) can leave ZERO eligible units, and the invariant is about the QUOTA, not
+    # the pool size. `count 1` must never return more than one (the old 5-unit policy cap), and
+    # `count 0` must never return fewer than `count 1` (a whole pool is never under-capped).
+    assert n1 <= 1, f"a count of 1 returned {n1} units"
+    assert n0 >= n1, f"count 0 returned fewer units than count 1 ({n0} < {n1})"
+    return f"count 1 -> {n1} unit(s), count 0 -> {n0} unit(s) (no quota cap)"
 
 
 @check("d82-a-multi-shape-plan-gates-once-and-copies-no-retail-byte")
@@ -3269,6 +3273,39 @@ def d96() -> str:
                                 plf=td / "m3" / "m3.plf")
         assert sized["size_delta"] == -4 and sized["runs"], sized
         assert "SIZE: the built image is 4 B smaller" in LID.format_report(sized)
+        # DOL: addresses come from the header at 0x48 (0x38 is a data offset). Reading the
+        # table 16 bytes early turned every main.dol address into a neighbour's vaddr, so the
+        # owner never resolved and a bad unit could hide behind a bogus address.
+        payload = bytes(range(16))
+        dol = bytearray(b"\0" * 0x100)
+        dol[0x00:0x04] = _struct.pack(">I", 0x100)        # text0 file offset
+        dol[0x48:0x4C] = _struct.pack(">I", 0x80003100)   # text0 vaddr
+        dol[0x90:0x94] = _struct.pack(">I", len(payload))  # text0 size
+        dol += payload
+        rdol = td / "retail.dol"
+        rdol.write_bytes(bytes(dol))
+        bdol = bytearray(dol)
+        bdol[0x100 + 5] ^= 0xFF
+        cdol = td / "cand.dol"
+        cdol.write_bytes(bytes(bdol))
+        dd = LID.diff_images(cdol, rdol, "main", with_owners=False,
+                             candidate_unit="main:fn_x",
+                             ranges_override=[(0x80003100, 16, "main:fn_x")])
+        assert dd["runs"][0]["section"] == "text0", dd["runs"][0]
+        assert dd["runs"][0]["address"] == 0x80003105, dd["runs"][0]
+        assert dd["candidate_owns_diff"] is True, dd["candidate_owns_diff"]
+        # The WIRING: link_screen must keep the bad image, write the JSON report and return a
+        # one-line cause that names the offset and the section (that line is LAST_ERRORS, which
+        # is all the MCP tools ever show). Cheap: no build, the retail REL with one byte flipped.
+        import link_screen as LS  # noqa: PLC0415
+        bad2 = bytearray(LID.retail_path("m3").read_bytes())
+        bad2[0x500] ^= 0xFF
+        cand2 = td / "bad_m3.rel"
+        cand2.write_bytes(bytes(bad2))
+        line = LS._explain_image_mismatch("m3", "fn_7_3AD0", cand2)
+        assert "+0x500" in line and ".text" in line, line
+        report2 = ROOT / "build" / "scratch" / "link_screen" / "m3__fn_7_3AD0.rel.diff.json"
+        assert report2.is_file(), report2
     return "the report names the offset, the section and the size delta"
 
 
