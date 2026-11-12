@@ -302,6 +302,7 @@ def _suite(client: Client, loaded: dict) -> None:
     check("the wave index serves briefs", _wave_index_serves_briefs)
     check("registered flags reach the factory ladder",
           _registered_flags_reach_the_ladder)
+    check("wall fixers are registered", _wall_fixers_are_registered)
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
@@ -924,6 +925,24 @@ def _registered_flags_reach_the_ladder() -> None:
     merged = CS._flag_lines_from_params({"flag": "-opt selftest_return"}, "-O4,p")
     if merged != [want]:
         raise RuntimeError(f"the fragment merge changed: {merged}")
+
+
+def _wall_fixers_are_registered() -> None:
+    """Every fixer the wall map recommends must exist in the post chain.
+
+    `reuse.WALL_FIXERS` named `prologue_move` for no-compiling-body and body-mismatch, but
+    the fixer was never added to `protofast.FIXERS`; post_plan and the priors filter silently
+    dropped it, so the factory never tried it.  This guard makes that class of omission fail
+    the suite instead of hiding in the wall advice.
+    """
+    import reuse  # noqa: PLC0415
+    from handlers.protofast import FIXERS  # noqa: PLC0415
+
+    missing = {wall: [f for f in fixers if f not in FIXERS]
+               for wall, fixers in reuse.WALL_FIXERS.items()}
+    missing = {wall: fs for wall, fs in missing.items() if fs}
+    if missing:
+        raise RuntimeError(f"wall fixers missing from FIXERS: {missing}")
 
 
 def _module_flag_shim() -> None:

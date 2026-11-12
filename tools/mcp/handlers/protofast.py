@@ -1108,6 +1108,7 @@ _CLASS_FIXERS = {
     "branch": ["branch_canon", "branch_split", "cond_return_split", "insn_pair",
                "dup_const_split", "insdel_word", "reg_split"],
     "fold": ["stack_subobj", "reg_subobj", "base_split", "base_mat", "addr_form_pre"],
+    "prologue": ["prologue_move"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
     "extab": ["extab_len"],
@@ -1262,6 +1263,9 @@ FIXERS: dict[str, tuple[str, str]] = {
     # mbg2:fn_21_7CC0, whose 8-byte slot every archived compiler reuses). It is a no-op
     # unless the gate holds, and lane36 asked for it immediately BEFORE addr_form_pre.
     "frame_grow": ("w_frame_grow.py", "cr"),
+    # reuse.WALL_FIXERS already names this for no-compiling-body/body-mismatch, but it was
+    # never in FIXERS, so post_plan/priors filtered it out and the factory silently lost it.
+    "prologue_move": ("w_prologue_move_fix.py", "cr"),
     "addr_fold_pre": ("w_addr_fold.py", "cr", ["--pre-colour"]),
     # Same fold, but in w_addr_fold's DEFAULT mode: it proves register-masked multiset,
     # branch keys and relocation pairing, then ADOPTS retail's word order and rebases the
