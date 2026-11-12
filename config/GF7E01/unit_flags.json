@@ -8532,6 +8532,7 @@
   "on"
  ],
  "auto_fn_801225EC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -31618,5 +31619,10 @@
  ],
  "fn_801D89A0": [
   "-O4,p"
+ ],
+ "main:auto_fn_801225EC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
