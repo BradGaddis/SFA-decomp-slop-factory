@@ -32438,5 +32438,19 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_80057A88_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_80057A88_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
