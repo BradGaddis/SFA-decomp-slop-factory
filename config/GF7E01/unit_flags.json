@@ -31908,5 +31908,19 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_8017CD80": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_8017CD80": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
