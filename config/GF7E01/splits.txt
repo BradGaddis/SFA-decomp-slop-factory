@@ -189,11 +189,92 @@ auto_fn_800562F0_text:
 	.text       start:0x800562F0 end:0x80056C4C
 	.data       start:0x80227B78 end:0x80227BBC
 
+auto_fn_80056C4C_text:
+	.text       start:0x80056C4C end:0x8005711C
+
+auto_fn_8005711C_text:
+	.text       start:0x8005711C end:0x80057218
+
+auto_03_80057218_text:
+	.text       start:0x80057218 end:0x80057378
+
+auto_fn_80057378_text:
+	.text       start:0x80057378 end:0x80057408
+
+auto_03_80057408_text:
+	.text       start:0x80057408 end:0x80057414
+
 auto_fn_80057414_text:
 	extab       start:0x80006698 end:0x800066A0
 	extabindex  start:0x8000A564 end:0x8000A570
 	.text       start:0x80057414 end:0x8005751C
 	.data       start:0x80227BC0 end:0x80227BE8
+
+auto_03_8005751C_text:
+	.text       start:0x8005751C end:0x8005753C
+
+auto_fn_8005753C_text:
+	.text       start:0x8005753C end:0x800575CC
+
+auto_fn_800575CC_text:
+	.text       start:0x800575CC end:0x8005760C
+
+auto_fn_8005760C_text:
+	.text       start:0x8005760C end:0x80057640
+
+auto_fn_80057640_text:
+	.text       start:0x80057640 end:0x80057844
+
+auto_fn_80057844_text:
+	.text       start:0x80057844 end:0x80057A88
+
+auto_fn_80057A88_text:
+	.text       start:0x80057A88 end:0x80057C54
+
+auto_03_80057C54_text:
+	.text       start:0x80057C54 end:0x80057CBC
+
+auto_fn_80057CBC_text:
+	.text       start:0x80057CBC end:0x80057CE0
+
+auto_fn_80057CE0_text:
+	.text       start:0x80057CE0 end:0x80057D18
+
+auto_fn_80057D18_text:
+	.text       start:0x80057D18 end:0x80057E34
+
+auto_fn_80057E34_text:
+	.text       start:0x80057E34 end:0x80057E9C
+
+auto_fn_80057E9C_text:
+	.text       start:0x80057E9C end:0x80058534
+
+auto_fn_80058534_text:
+	.text       start:0x80058534 end:0x80058660
+
+auto_fn_80058660_text:
+	.text       start:0x80058660 end:0x8005872C
+
+auto_fn_8005872C_text:
+	.text       start:0x8005872C end:0x80058A14
+
+auto_fn_80058A14_text:
+	.text       start:0x80058A14 end:0x80058C80
+
+auto_fn_80058C80_text:
+	.text       start:0x80058C80 end:0x80058CC4
+
+auto_fn_80058CC4_text:
+	.text       start:0x80058CC4 end:0x80058D40
+
+auto_fn_80058D40_text:
+	.text       start:0x80058D40 end:0x80058F50
+
+auto_fn_80058F50_text:
+	.text       start:0x80058F50 end:0x80058FB0
+
+auto_03_80058FB0_text:
+	.text       start:0x80058FB0 end:0x800591F4
 
 auto_fn_800591F4_text:
 	extab       start:0x80006738 end:0x80006748
