@@ -2,6 +2,12 @@
  "ExternalInterruptHandler": [
   "*"
  ],
+ "GXLoadNrmMtxImm": [
+  "GXLoadNrmMtxImm"
+ ],
+ "GXLoadPosMtxImm": [
+  "GXLoadPosMtxImm"
+ ],
  "InitMetroTRK": [
   "*"
  ],
@@ -56,6 +62,30 @@
  "PPCArch": [
   "*"
  ],
+ "PSMTXIdentity": [
+  "PSMTXIdentity"
+ ],
+ "PSMTXMultVec": [
+  "PSMTXMultVec",
+  "PSMTXMultVecArray",
+  "PSMTXMultVecArraySR",
+  "PSMTXMultVecSR"
+ ],
+ "PSMTXScale": [
+  "PSMTXScale"
+ ],
+ "PSMTXTrans": [
+  "PSMTXTrans"
+ ],
+ "PSVECCrossProduct": [
+  "PSVECCrossProduct"
+ ],
+ "PSVECSubtract": [
+  "PSVECSubtract"
+ ],
+ "ReadFPSCR": [
+  "ReadFPSCR"
+ ],
  "TRKExceptionHandler": [
   "*"
  ],
@@ -83,11 +113,71 @@
  "TRK_ppc_memcpy": [
   "*"
  ],
+ "WriteFPSCR": [
+  "WriteFPSCR"
+ ],
  "__DBExceptionDestination": [
   "*"
  ],
+ "do_src1": [
+  "do_src1"
+ ],
+ "do_src2": [
+  "do_src2"
+ ],
+ "fn_801305FC": [
+  "fn_801305FC"
+ ],
+ "fn_8013AD04": [
+  "PSMTXConcat"
+ ],
+ "fn_8013B2EC": [
+  "fn_8013B2EC"
+ ],
+ "fn_801438E4": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_801439D8": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_80143B14": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_80143E00": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_801494AC": [
+  "DoCrossTalk"
+ ],
+ "fn_8014963C": [
+  "HandleReverb"
+ ],
+ "fn_8014A508": [
+  "HandleReverb"
+ ],
+ "fn_801595F0": [
+  "PushLight"
+ ],
+ "fn_8015BE64": [
+  "WriteMTXPS4x2",
+  "WriteMTXPS4x3"
+ ],
+ "fn_8015BF18": [
+  "Copy6Floats",
+  "WriteMTXPS3x3",
+  "WriteMTXPS3x3from3x4",
+  "WriteMTXPS4x2",
+  "WriteMTXPS4x3",
+  "WriteProjPS"
+ ],
+ "fn_8016EDD4": [
+  "fn_8016EDD4"
+ ],
+ "fn_8016EE34": [
+  "fn_8016EE34"
+ ],
  "fn_80173C4C": [
-  "<asm{} block>"
+  "fn_80173C4C"
  ],
  "fn_801B0760": [
   "*"
@@ -99,10 +189,10 @@
   "*"
  ],
  "fn_801B7980": [
-  "<asm{} block>"
+  "fn_801B7980"
  ],
  "fn_801BCF9C": [
-  "<asm{} block>"
+  "fn_801BCF9C"
  ],
  "fn_801DF7C8": [
   "fn_801DF7C8"
@@ -111,16 +201,19 @@
   "fn_801DF824"
  ],
  "fn_801DF900": [
-  "*"
+  "fn_801DF900"
  ],
  "fn_801DF934": [
-  "*"
+  "fn_801DF934"
  ],
  "fn_801EB860": [
   "fn_801EB860"
  ],
  "fn_801EB868": [
-  "<asm{} block>"
+  "fn_801EB868"
+ ],
+ "fn_801ED3F0": [
+  "fn_801ED3F0"
  ],
  "gap_8012F0C4": [
   "DCEnable",
@@ -135,5 +228,14 @@
   "LCDisable",
   "fn_8012F134",
   "fn_8012F190"
+ ],
+ "mbg0:fn_19_1DEC": [
+  "*"
+ ],
+ "mbg1:fn_20_1DEC": [
+  "*"
+ ],
+ "mbg2:fn_21_1E04": [
+  "*"
  ]
 }

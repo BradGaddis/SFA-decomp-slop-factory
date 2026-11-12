@@ -596,8 +596,32 @@ gap_8012F0C4:
 OSContext:
 	.text       start:0x8012F528 end:0x8012FDC8
 
-gap_8012FDC8:
-	.text       start:0x8012FDC8 end:0x801306B0
+OSReport:
+	.text       start:0x8012FDC8 end:0x8012FE48
+
+fn_8012FE48:
+	.text       start:0x8012FE48 end:0x8012FF74
+
+OSSetErrorHandler:
+	.text       start:0x8012FF74 end:0x8013018C
+
+__OSUnhandledException:
+	.text       start:0x8013018C end:0x80130474
+
+fn_80130474:
+	.text       start:0x80130474 end:0x801305FC
+
+fn_801305FC:
+	.text       start:0x801305FC end:0x80130624
+
+fn_80130624:
+	.text       start:0x80130624 end:0x80130638
+
+fn_80130638:
+	.text       start:0x80130638 end:0x801306A4
+
+fn_801306A4:
+	.text       start:0x801306A4 end:0x801306B0
 
 __OSGetExecParams:
 	.text       start:0x801306B0 end:0x801306F0
@@ -8771,3 +8795,48 @@ fn_80200828:
 
 Hu_IsStub:
 	.text       start:0x80200AC0 end:0x80200AC8
+
+__check_pad3:
+	.init       start:0x80003100 end:0x80003140
+
+__set_debug_bba:
+	.init       start:0x80003140 end:0x8000314C
+
+__get_debug_bba:
+	.init       start:0x8000314C end:0x80003154
+
+__start:
+	.init       start:0x80003154 end:0x800032B0
+
+__init_registers:
+	.init       start:0x800032B0 end:0x80003340
+
+__init_data:
+	.init       start:0x80003340 end:0x80003400
+
+__init_hardware:
+	.init       start:0x80003400 end:0x80003424
+
+__flush_cache:
+	.init       start:0x80003424 end:0x80003458
+
+fn_80003458:
+	.init       start:0x80003458 end:0x80003488
+
+fn_80003488:
+	.init       start:0x80003488 end:0x800034AC
+
+gTRKInterruptVectorTable:
+	.init       start:0x800034AC end:0x800053E0
+
+fn_800053E0:
+	.init       start:0x800053E0 end:0x8000540C
+
+memset:
+	.init       start:0x8000540C end:0x8000543C
+
+__fill_mem:
+	.init       start:0x8000543C end:0x800054F4
+
+memcpy:
+	.init       start:0x800054F4 end:0x80005544
