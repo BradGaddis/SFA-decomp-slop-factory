@@ -36,6 +36,19 @@ The size-inequal twins are separate shapes: the staged-then-copied form
 rebased across the move, and the update-form fold (`lfsu fY, sym@l(rT)`) is the addr_form_pre
 fold. Both refuse rather than guess.
 
+INTERIOR-BASE SHAPE (lane346)
+----------------------------
+The call sequence re-derives the base retail keeps as `addi rD,rA,0` and reads its trailing
+fields through rD, while MWCC copies with `mr rD,rA` and reads them through rA:
+
+    retail:    addi r3,r31,0 ; lfs f1,0(r31) ; lfs f2,4(r3) ; lfs f3,8(r3)
+    candidate: mr   r3,r31   ; lfs f1,0(r31) ; lfs f2,4(r31); lfs f3,8(r31)
+
+The shape rewrites `mr rD,rA` -> `addi rD,rA,0` and retargets the consumers retail reads via
+rD (up to the next GPR write of rD), gated on base_mat/reg_subobj/order_adopt reconciling the
+K!=0 interior bases. Both shapes are size-neutral; an in-chain run writes the edit and lets
+the caller's remaining steps prove the object.
+
     python3 tools/w_prologue_schedule_fix.py <candidate.o> <retail.o> [--dry-run]
 """
 from __future__ import annotations
@@ -113,13 +126,82 @@ def _plan(cand: Elf, retail: Elf, cw: list[int], rw: list[int]) -> list[int]:
     return new_words if hits else []
 
 
-def _gate(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[bool, str]:
-    """Prove the rewritten object reproduces retail through mr_addi + order_adopt."""
+def _is_mr(w: int) -> tuple[int, int] | None:
+    """(dest, src) of `mr rD,rS` (op 31, XO 444), or None."""
+    if (w >> 26) != 31 or (w & 0x7FE) != 0x378:
+        return None
+    return (w >> 16) & 31, (w >> 21) & 31
+
+
+def _is_addi_zero(w: int) -> tuple[int, int] | None:
+    """(rd, ra) of `addi rD,rA,0`, or None."""
+    if (w >> 26) != 14 or (w & 0xFFFF) != 0:
+        return None
+    return (w >> 21) & 31, (w >> 16) & 31
+
+
+def _base_of(w: int) -> int | None:
+    """The D-form base register (bits 11..15), for loads/stores/addi/addis/cmp."""
+    o = w >> 26
+    if 32 <= o <= 63 or o in (14, 15):
+        return (w >> 16) & 31
+    return None
+
+
+def _writes_reg(w: int, r: int) -> bool:
+    """Whether `w` writes GPR `r` (FPR loads/stores never redefine a GPR base)."""
+    o = w >> 26
+    if o in (14, 15):                          # addi / addis
+        return (w >> 21) & 31 == r
+    if o in (32, 33, 34, 35, 40, 41, 42, 43):  # integer loads (lwz/lbz/lhz/lha)
+        return (w >> 21) & 31 == r
+    if o == 31:
+        xo = (w >> 1) & 0x3FF
+        if xo == 444:                          # or/mr: destination is the RA field
+            return (w >> 16) & 31 == r
+        if xo in (266, 40, 8, 10):             # add / subf / subfc / addc
+            return (w >> 21) & 31 == r
+    return False
+
+
+def _interior_base(cw: list[int], rw: list[int]) -> list[int]:
+    """Re-derive an interior base the way retail does: `mr rD,rA` -> `addi rD,rA,0` and
+    retarget the consumers retail reads via rD (the K=0 interior-base register-home)."""
+    if len(cw) != len(rw):
+        return []
+    new = list(cw)
+    hits = 0
+    for i in range(len(cw)):
+        m = _is_mr(cw[i])
+        if m is None:
+            continue
+        d, a = m
+        j = next((jj for jj in range(len(rw))
+                  if _is_addi_zero(rw[jj]) == (d, a)), None)
+        if j is None:
+            continue
+        new[i] = (14 << 26) | (d << 21) | (a << 16)      # addi rD,rA,0
+        hits += 1
+        # Retarget consumers retail reads via rD (up to the next write of rD in retail).
+        for l in range(j + 1, len(rw)):
+            if _writes_reg(rw[l], d):
+                break
+            if _base_of(rw[l]) == d:
+                k = i + (l - j)
+                if 0 <= k < len(new) and _base_of(new[k]) == a:
+                    new[k] = (new[k] & ~(31 << 16)) | (d << 16)
+    return new if hits else []
+
+
+def _gate(obj_bytes: bytes, retail_path: Path, cand_path: Path,
+          then: list[str] | None = None) -> tuple[bool, str]:
+    """Prove the rewritten object reproduces retail through the named fixer chain."""
+    then = then or ["mr_addi", "order_adopt"]
     with tempfile.TemporaryDirectory(prefix="prologue-home-") as td:
         tmp = Path(td) / cand_path.name
         tmp.write_bytes(obj_bytes)
         tools = Path(__file__).resolve().parent
-        for script in ("w_mr_addi_fix.py", "w_order_adopt.py"):
+        for script in then:
             proc = subprocess.run([sys.executable, str(tools / script), str(tmp),
                                    str(retail_path)],
                                   capture_output=True, text=True, check=False)
@@ -155,14 +237,18 @@ def main(argv: list[str]) -> int:
     if cw == rw:
         print(f"{TOOL}: .text already equals retail; nothing to do", file=sys.stderr)
         return 0
-    words = _plan(cand, retail, cw, rw)
+    words_a = _plan(cand, retail, cw, rw)
+    words = _interior_base(words_a if words_a else cw, rw)
+    interior_fired = bool(words)
     if not words:
-        print(f"{TOOL}: no size-neutral scratch-register re-home matches retail",
-              file=sys.stderr)
+        words = words_a
+    if not words:
+        print(f"{TOOL}: no size-neutral scratch-register re-home or interior-base "
+              f"re-derivation matches retail", file=sys.stderr)
         return 1
     changed = [i for i in range(n) if words[i] != cw[i]]
     if dry:
-        print(f"{TOOL}: would re-home {len(changed)} word(s) into retail's scratch at "
+        print(f"{TOOL}: would rewrite {len(changed)} word(s) at "
               + ", ".join(f"0x{i * 4:X}" for i in changed))
         return 0
 
@@ -172,18 +258,22 @@ def main(argv: list[str]) -> int:
     import os as _os  # noqa: PLC0415
     if _os.environ.get("SFA_IN_POST_CHAIN"):
         cand_path.write_bytes(obj)
-        print(f"{TOOL}: re-homed {len(changed)} word(s) (in-chain; the remaining steps "
+        print(f"{TOOL}: rewrote {len(changed)} word(s) (in-chain; the remaining steps "
               f"prove the result)")
         return 0
 
-    ok, res = _gate(obj, retail_path, cand_path)
+    # The interior-base shape reconciles the K=0 re-derivation; base_mat/reg_subobj then
+    # reconcile the K!=0 interior bases before order_adopt adopts the schedule. Shape A alone
+    # keeps the light gate (mr_addi + order_adopt).
+    then = (["mr_addi", "base_mat", "reg_subobj", "order_adopt"] if interior_fired
+            else ["mr_addi", "order_adopt"])
+    ok, res = _gate(obj, retail_path, cand_path, then)
     if not ok:
-        print(f"{TOOL}: refused: the re-homed object does not reproduce retail through "
+        print(f"{TOOL}: refused: the rewritten object does not reproduce retail through "
               f"the chain: {res}", file=sys.stderr)
         return 1
     cand_path.write_bytes(res)
-    print(f"{TOOL}: re-homed {len(changed)} word(s) into retail's scratch; "
-          f"mr_addi + order_adopt reproduce retail")
+    print(f"{TOOL}: rewrote {len(changed)} word(s); the chain reproduces retail")
     return 0
 
 

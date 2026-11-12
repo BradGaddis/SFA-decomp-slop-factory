@@ -1332,6 +1332,15 @@ FIXERS: dict[str, tuple[str, str]] = {
     # candidate's own operands in the candidate's colouring, never a retail byte copied - and
     # gates on reg_split reproducing retail. It closed main:fn_801ACDB4 and main:fn_801CCEF8.
     "shape_recon": ("w_shape_recon.py", "cr"),
+    # lane347: the block-layout wall. Retail keeps `li r3,-1` in the FALL-THROUGH of a
+    # conditional early-return and branches INTO the successor, while every MWCC hoists the
+    # constant (`cmpwi; li -1; beq EPI; mr rD',rS; b EPI`) and branches to the epilogue. The
+    # hoisted `li` and the `bc` swap, the branch inverts and retargets to the shared
+    # successor, an unconditional `b EPI` is inserted, and the now-dead duplicate successor is
+    # deleted (net -1 word; shape_recon's updfix pays the +1 back). Gated on
+    # shape_recon+order_adopt+reg_split reproducing retail. Must run BEFORE shape_recon, whose
+    # streaming alignment stops at the reordered branch target. Closes main:fn_80194EF4.
+    "block_place": ("w_block_place.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     # lane140: sched_swap only exchanges ADJACENT words (and a three-word rotation), so a
     # scheduler hoist of a load four words earlier had no fixer at all; main:auto_fn_8009789C_text
@@ -1396,6 +1405,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     "drop_extab": ("w_drop_extab.py", "cr"),
     # 2026-11: families found in the near-miss audit.
     "fpr_save_pair": ("w_fpr_save_pair.py", "cr"),
+    # lane347: GC/3.0a3+ restores a saved FPR on a 16-byte-aligned frame as
+    # `li r0,K; psq_lx fD,rA,r0,W,I` where retail keeps the one-word D-form
+    # `psq_l fD,K(rA),W,I`. This folds the indexed pair into the D-form and deletes the
+    # `li` (one word per site), rebasing .rela.text/.symtab for the shrink; no encoding or
+    # insert fixer covers it (lane280 #841).
+    "psq_lx_fold": ("w_psq_lx_fold.py", "cr"),
     "block_insert": ("w_block_insert.py", "cr"),
     "insn_pair": ("w_insn_pair.py", "cr"),
     "frame_adopt": ("w_frame_adopt.py", "cr"),
@@ -1408,7 +1423,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "induction_defuse", "dead_induction_insert", "stwbrx_expand",
-                   "fpr_save_pair", "cond_return_split", "word_move",
+                   "fpr_save_pair", "psq_lx_fold", "cond_return_split", "word_move",
                    "mr_addi", "opcode_spelling", "cmp_zero", "indexed_disp", "insn_pair",
                    "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
@@ -1459,6 +1474,9 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # lane307: the consolidated multi-shape plan. It runs reg_split itself and
                    # gates on it, so it must sit immediately before reg_split: the steps above
                    # are the single-shape fixers it subsumes for bodies that carry several.
+                   # lane347: block_place (the block-layout re-place) precedes it, since
+                   # shape_recon's streaming alignment stops at the reordered branch target.
+                   "block_place",
                    "shape_recon",
                    "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the

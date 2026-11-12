@@ -4104,6 +4104,66 @@ def d132() -> str:
     return "the interior base is re-derived as addi rD,rA,0 and its consumers retarget to rD"
 
 
+@check("d134-psq-lx-fold-collapses-the-indexed-paired-single-restore")
+def d134() -> str:
+    """Fold GC/3.0a3+'s indexed paired-single restore into retail's D-form (defect #841).
+
+    On a 16-byte-aligned frame MWCC restores each saved FPR as `li r0,K; psq_lx fD,rA,r0,W,I`
+    while retail keeps the one-word `psq_l fD,K(rA),W,I`. w_psq_lx_fold rewrites the pair into
+    the D-form and deletes the `li`, rebasing .rela.text/.symtab for the shrink.
+    """
+    import struct as _struct  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    import w_ins_word_fix as INS  # noqa: PLC0415
+
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_801184EC_text.o"
+    assert retail_path.is_file(), "main:auto_fn_801184EC_text retail object missing"
+    retail = Elf(retail_path)
+    idx, t = retail.section(".text")
+    rw = list(_struct.unpack(f">{t['size'] // 4}I",
+                             bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])))
+
+    def d12(w):
+        d = w & 0xFFF
+        return d - 0x1000 if d & 0x800 else d
+
+    def enc_psq_lx(frD, rA, rB, w, i):
+        return (4 << 26) | (frD << 21) | (rA << 16) | (rB << 11) | (w << 10) | (i << 9) | (6 << 1)
+
+    sites = [i for i, w in enumerate(rw) if (w >> 26) == 56]
+    assert len(sites) >= 2, "the paired-single restore fixture is missing"
+    new_words, ins = [], []
+    for i, w in enumerate(rw):
+        if (w >> 26) == 56:
+            frD, rA, wflag, iflag = (w >> 21) & 31, (w >> 16) & 31, (w >> 15) & 1, (w >> 14) & 1
+            d = d12(w)
+            new_words.append((14 << 26) | (d & 0xFFFF))          # li r0,d
+            new_words.append(enc_psq_lx(frD, rA, 0, wflag, iflag))
+            ins.append(i)
+        else:
+            new_words.append(w)
+    obj = INS.splice(retail_path, t, idx, new_words)
+    raw = bytearray(obj)
+    INS.shift_word_offsets(raw, ins)
+    with _tf.TemporaryDirectory(prefix="d134-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(raw))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_psq_lx_fold.py"),
+                        str(cand), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "psq_lx_fold refused the fold: " + ((proc.stdout or "") + (proc.stderr or ""))[-300:]
+        fixed = Elf(cand)
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]), \
+            "the fold did not reproduce retail's .text"
+    return "the indexed paired-single restore folds back into retail's D-form"
+
+
 @check("d133-a-declspec-prefixed-asm-block-is-still-an-asm-block")
 def d133() -> str:
     """`find_asm` must see `__declspec(section "...") asm void f()`.
