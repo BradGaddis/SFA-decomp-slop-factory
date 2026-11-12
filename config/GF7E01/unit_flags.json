@@ -11095,6 +11095,11 @@
   "-opt",
   "nopeephole"
  ],
+ "fn_80149EA4": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
  "fn_8014A320": [
   "-O4,p",
   "-fp_contract",
@@ -25819,6 +25824,11 @@
   "-opt",
   "nopeephole"
  ],
+ "main:fn_80149EA4": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
  "main:fn_8014EB30": [
   "-O4,p"
  ],
@@ -31696,15 +31706,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_80149EA4": [
-  "-O4,p",
-  "-fp_contract",
-  "off"
- ],
- "fn_80149EA4": [
-  "-O4,p",
-  "-fp_contract",
-  "off"
  ]
 }
