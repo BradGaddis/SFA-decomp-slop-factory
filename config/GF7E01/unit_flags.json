@@ -32606,5 +32606,11 @@
  ],
  "fn_8012FE48": [
   "-O4,p"
+ ],
+ "main:OSSetErrorHandler": [
+  "-O4,p"
+ ],
+ "OSSetErrorHandler": [
+  "-O4,p"
  ]
 }
