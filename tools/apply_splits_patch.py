@@ -35,7 +35,27 @@ RANGE_RE = re.compile(r"^\t\.(\w+)\s+start:0x([0-9A-Fa-f]+)\s+end:0x([0-9A-Fa-f]
 def parse(path: Path) -> tuple[str, list[dict]]:
     lines = path.read_text().split("\n")
     head, units, cur = [], [], None
+    in_header = False
     for line in lines:
+        if line.strip() == "Sections:":
+            # The top-level "Sections:" header and its section-type lines
+            # (".init type:code align:4", no start/end) are not a unit. UNIT_RE matches
+            # "Sections:" too, so the old parse turned it into a unit with no ranges, gave it
+            # sort key 1<<32, and re-sorted it to the BOTTOM of the file (defect #913).
+            # Keep it (and its lines) verbatim in the head instead.
+            in_header = True
+            head.append(line)
+            continue
+        if in_header:
+            # header lines run until the first blank line after the section list
+            if line.strip() and not RANGE_RE.match(line):
+                head.append(line)
+                continue
+            in_header = False
+            # fall through: the blank (or the first range line, if any) is head/unit
+            if not line.strip():
+                head.append(line)
+                continue
         m = UNIT_RE.match(line)
         if m:
             cur = {"name": m.group(1), "entries": []}
