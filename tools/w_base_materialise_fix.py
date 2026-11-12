@@ -170,7 +170,12 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
         if xo in (10, 40, 138, 235, 459, 491, 792):  # addc/subf/adde/mullw/divwu/divw/sraw
             return {ra, rb}, {rd}
         if xo in (28, 60, 124, 284, 316, 412, 444, 476):  # and andc nor eqv xor orc or nand
-            return {ra, rb}, {rd}
+            # `and/or/... rA,rS,rB`: the DEST is rA (bits 16..20) and the sources are rS
+            # (21..25) and rB (11..15) - the opposite field order from add/subf.  The old
+            # `{ra,rb},{rd}` read `mr rA,rS` as USING rA, so a two-base body whose destination
+            # register is later reassigned by a `mr` refused with "no register can hold the
+            # base" (defect #42).
+            return {rd, rb}, {ra}
         if xo == 339:                              # mfspr
             return set(), {rd}
         if xo == 467:                              # mtspr
@@ -264,8 +269,14 @@ def consumer_after(ws: list[int], idx: int, reg: int, limit: int = 64) -> int | 
 LAST_SCRATCH_REASON = ""
 
 
-def choose_scratch(cw: list[int], first: int, consumers: list[int], base: int) -> int | None:
+def choose_scratch(cw: list[int], first: int, consumers: list[int], base: int,
+                   extra: tuple[int, ...] = ()) -> int | None:
     """A register dead across [first..last consumer] and not used by any consumer.
+
+    `extra` registers are tried FIRST (before r3..r30): a two-base body materialises
+    into retail's own callee-saved destination (r31) which is dead at the insertion
+    point even though it is written later in the body (a call result), so the
+    "never mentioned" test is too strict (defect #42).
 
     On failure LAST_SCRATCH_REASON says WHY (an undecodable word, or a genuinely live
     register); the caller used to print "no provably dead scratch register" either way.
@@ -280,7 +291,7 @@ def choose_scratch(cw: list[int], first: int, consumers: list[int], base: int) -
             LAST_SCRATCH_REASON = f"consumer word 0x{j * 4:X} does not decode"
             return None
         taken |= u[0] | u[1]
-    for r in range(3, 31):
+    for r in (*extra, *range(3, 31)):
         if r == base or r in taken:
             continue
         ok = True
@@ -768,6 +779,39 @@ def ct_of(elf: Elf) -> dict:
     return ct
 
 
+def _any_base_site(rw: list[int], rrel: list[dict]) -> bool:
+    """True when retail carries a constant-base materialisation the candidate might fold.
+
+    A lightweight mirror of the direct-site scan in `main`: any retail `addi rD,rB,K`
+    (K != 0, rD not r0, rB not r0/r1, no ADDR16 relocation on it) with a D-form consumer
+    off rD.  Used only to decide whether a size-EQUAL body should run the base path (which
+    is size-neutral for a rebase/existing site) instead of the opcode families.
+    """
+    rrel_at = {(r["offset"] // 4, r["type"]) for r in rrel}
+    for i, w in enumerate(rw):
+        if (w >> 26) != 14:
+            continue
+        rd, ra = (w >> 21) & 31, (w >> 16) & 31
+        if rd == 0 or ra in (0, 1) or disp_of(w) == 0:
+            continue
+        if (i, R_PPC_ADDR16_LO) in rrel_at or (i, R_PPC_ADDR16_HA) in rrel_at:
+            continue
+        for j in range(i + 1, min(len(rw), i + 64)):
+            wj = rw[j]
+            u = ud(wj)
+            if u is None:
+                break
+            if (wj >> 26) in (16, 18, 19):
+                continue
+            if (wj >> 26) in DFORM and ((wj >> 16) & 31) == rd:
+                d = disp_of(wj)
+                if 0 <= d < 0x1000:
+                    return True
+            if rd in u[1]:
+                break
+    return False
+
+
 def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     args = [a for a in argv if not a.startswith("--")]
@@ -791,9 +835,16 @@ def main(argv: list[str]) -> int:
         print(f"w_base_materialise_fix: candidate is not shorter (delta={delta} words)",
               file=sys.stderr)
         return 1
+    # A size-EQUAL body can still owe a size-neutral base materialisation: retail
+    # materialises the interior base in a register the candidate re-homes elsewhere, so the
+    # body is not shorter yet `reg_split` refuses the base+displacement pairing (m4:fn_8_4F388
+    # #94/#96). The base path below handles delta==0 the same as delta>0 (a rebase/chain plan
+    # is size-neutral; a direct insert that would grow the body is refused by the word-count
+    # gate), so it is only routed to the opcode families when NO base site exists.
     if delta == 0:
-        # Size-neutral opcode alignment (`addi`+X-form vs retail's `add`+D-form).
-        return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
+        if not _any_base_site(rw, rrel):
+            # Size-neutral opcode alignment (`addi`+X-form vs retail's `add`+D-form).
+            return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
 
     rrel_at = {(r["offset"] // 4, r["type"]) for r in rrel}
 
@@ -995,14 +1046,21 @@ def main(argv: list[str]) -> int:
         # to 0x2b0/0x2d0(r31)). Planning a second insert double-charged the site and
         # refused a body whose true delta is +1, not +2.
         existing = None
+        existing_rd = None
         for c, w in enumerate(cw):
             if chain is not None:
                 break
             if (w >> 26) != 14:
                 continue
             rd, ra = (w >> 21) & 31, (w >> 16) & 31
-            if rd == s["rd"] and ra == s["rb"] and disp_of(w) == K:
+            # The candidate already materialises this base when it carries `addi rD,?,K`
+            # (any non-r0/r1 source) with the consumers off rD.  The source register may
+            # itself be a recoloured copy of retail's base (m4:fn_8_4F388 #96 uses r26 for
+            # retail's r3), so it is NOT required to equal s["rb"] - the consumers prove the
+            # base is the right one and the register pass recolours the source.
+            if disp_of(w) == K and rd not in (0, 1) and ra not in (0, 1):
                 existing = c
+                existing_rd = rd
                 break
         if existing is not None:
             need = collections.Counter((op, K + d) for op, d in cons)
@@ -1014,25 +1072,28 @@ def main(argv: list[str]) -> int:
                 # candidate has already materialised the base and the consumer uses IT
                 # (`disp = d`, base rd). The second shape used to be invisible here, so a body
                 # that materialised the base one slot earlier was refused although the site was
-                # present (mbg0:fn_19_8340, lane255 #763).
+                # present (mbg0:fn_19_8340, lane255 #763).  `rd` may be retail's register OR a
+                # DIFFERENT one the candidate chose; the latter is rehomed too (m4:fn_8_4F388
+                # #96: retail `stw r27,348(r3)` via r10 vs candidate `stw r12,0(r4)`).
                 got = [j for j in range(existing, min(len(cw), existing + 96))
                        if j not in used and j not in cand_idx
                        and (cw[j] >> 26) == key[0]
                        and (((disp_of(cw[j]) == key[1]) and ((cw[j] >> 16) & 31) == s["rb"])
                             or ((disp_of(cw[j]) == key[1] - K)
-                                and ((cw[j] >> 16) & 31) == s["rd"]))]
+                                and ((cw[j] >> 16) & 31) == existing_rd))]
                 if len(got) < cnt:
                     ok = False
                     break
                 for j in got[:cnt]:
                     cand_idx.append(j)
-                    if ((cw[j] >> 16) & 31) == s["rd"]:
+                    if ((cw[j] >> 16) & 31) == existing_rd:
                         already.append(j)
             if ok and cand_idx:
                 used.update(cand_idx)
                 used.add(existing)
                 rebase_plans.append({"site": s, "idx": cand_idx, "rd": s["rd"],
-                                     "K": K, "existing": existing, "already": already})
+                                     "K": K, "existing": existing,
+                                     "existing_rd": existing_rd, "already": already})
                 continue
         best = None
         cands: list = []
@@ -1240,6 +1301,9 @@ def main(argv: list[str]) -> int:
                               "store": store, "loads": loads, "store_xo": store_xo})
 
     if not plans and not addend_plans and not indexed_plans and not rebase_plans:
+        if delta == 0:
+            # No base site after all: a size-EQUAL body with only opcode-family differences.
+            return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
         print("w_base_materialise_fix: no constant-base materialisation found; "
               "this fixer does not apply", file=sys.stderr)
         return 1
@@ -1264,7 +1328,13 @@ def main(argv: list[str]) -> int:
         s = p["site"]
         K, cons = s["K"], s["cons"]
         first, idx, rb = p["c"], p["idx"], p["rb"]
-        rT = choose_scratch(cw, first, idx, rb)
+        # Prefer retail's own destination register when it is dead across the site: it is
+        # the register retail materialised the base into, so using it reproduces retail's
+        # colouring directly, and it may be callee-saved (r31) and only written later in
+        # the body (a call result) - the "never mentioned" fallback below is too strict for
+        # a two-base body (defect #42).
+        rT = choose_scratch(cw, first, idx, rb,
+                            extra=(s["rd"],) if 3 <= s["rd"] <= 31 and s["rd"] != rb else ())
         if rT is None and s["rd"] not in _all_used:
             rT = s["rd"]
             print(f"w_base_materialise_fix: retail's destination r{s['rd']} is never "
@@ -1279,7 +1349,7 @@ def main(argv: list[str]) -> int:
             dest = (cw[first] >> 21) & 31
             if 3 <= dest <= 30 and dest != rb:
                 rT = dest
-        if rT is None and s["rd"] == s["rb"]:
+        if rT is None and s["rd"] == s["rb"] and rb == s["rd"]:
             # Retail's own instruction is a SELF-add (`addi rA,rA,K`): no separate scratch
             # register is needed, the base register is extended in place, exactly as retail
             # does. choose_scratch correctly refuses to pick a *different* register, which
@@ -1333,6 +1403,18 @@ def main(argv: list[str]) -> int:
         else:
             modifies[first] = (cw[first] & ~(0x1F << 11)) | (rT << 11)
         modifies[hit] = (cw[hit] & 0xFFFF0000) | (d0 & 0xFFFF)
+        # Delete the candidate's folded-addend leftover: the candidate folds K into the FIRST
+        # consumer's displacement and then extends the result register in place
+        # (`addi rtg,rtg,K`) for the later consumers; retail materialises the base once, so
+        # the in-place extension is a surplus word (m3:fn_7_1944 #620). The `add` still lands
+        # in rtg = base+K+idxr, so the later consumers are correct without it.
+        rtg = (cw[first] >> 21) & 31
+        for j in range(hit + 1, min(len(cw), hit + 8)):
+            wj = cw[j]
+            if (wj >> 26) == 14 and ((wj >> 21) & 31) == rtg and \
+                    ((wj >> 16) & 31) == rtg and disp_of(wj) == K and j not in deletes:
+                deletes.add(j)
+                break
 
     for p in indexed_plans:
         s = p["site"]
@@ -1350,12 +1432,20 @@ def main(argv: list[str]) -> int:
     for p in rebase_plans:
         s = p["site"]
         K, rd = s["K"], s["rd"]
+        existing = p.get("existing")
+        existing_rd = p.get("existing_rd", rd)
         already = set(p.get("already") or ())
+        if existing is not None and existing_rd != rd:
+            # The candidate materialised the base in a DIFFERENT register; rehome the addi
+            # into retail's register too (m4:fn_8_4F388 #96).
+            e = cw[existing]
+            modifies[existing] = (e & ~(0x1F << 21)) | (rd << 21)
         for j in p["idx"]:
-            if j in already:
-                continue          # the consumer already uses the materialised register
-            d = disp_of(cw[j]) - K
-            modifies[j] = (cw[j] & 0xFFFF0000) | (rd << 16) | (d & 0xFFFF)
+            wj = cw[j]
+            d = disp_of(wj)
+            if (wj >> 16) & 31 != existing_rd:
+                d -= K          # folded consumer: K+d -> d
+            modifies[j] = (wj & 0xFFFF0000) | (rd << 16) | (d & 0xFFFF)
 
     # ---- 4. symbol-address forms that move the word count -----------------
     c_lo, r_lo = group_lo(crel), group_lo(rrel)
@@ -1506,12 +1596,21 @@ def main(argv: list[str]) -> int:
 
         print("w_base_materialise_fix: masked instruction multiset still differs "
               f"(+{_show(surplus)} / -{_show(missing)})", file=sys.stderr)
+        # A size-EQUAL body that reached the base path (a base site exists) but whose plan does
+        # not verify must fall back to the opcode-alignment path, not fail the build. lane350
+        # routed delta==0-with-base-site here for #94/#96; the base plan is a guess, and a
+        # matched unit like auto_03_8002A14C_text has no base-materialisation to apply, so the
+        # old size-neutral align is the correct answer.
+        if delta == 0:
+            return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
         return 1
     cb = collections.Counter(filter(None, (branch_key(w) for w in new)))
     rb = collections.Counter(filter(None, (branch_key(w) for w in rw)))
     if cb != rb:
         print("w_base_materialise_fix: branch opcode/condition multiset differs from retail",
               file=sys.stderr)
+        if delta == 0:
+            return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
         return 1
 
     # relocate every candidate relocation into the edited stream

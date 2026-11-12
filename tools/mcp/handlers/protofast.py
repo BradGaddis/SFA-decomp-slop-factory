@@ -1368,6 +1368,14 @@ FIXERS: dict[str, tuple[str, str]] = {
     "fuse_split": ("w_fuse_split_fix.py", "cr"),
     "data_split": ("w_data_split.py", "cr"),
     "pool_sym": ("pool_sym.py", "cr"),
+    # lane350: a compiler-generated 2^52 bias double MWCC parks in a private `.sdata2` `@N`
+    # (the (f32)(s32)/(f32)(u32) int->float conversion) has no canonical owner: pool_sym
+    # refuses it (the relocations do not pair while the .text still differs) and data_extern /
+    # pool_rename only act when a caller spells the exact --section/--sym. This detects the
+    # private constant, finds the retail module extern whose bytes match (module_def), and
+    # applies the data_extern retarget, keyed on bytes; the full chain then proves the .text
+    # (necessary-but-not-sufficient externalisation: #385/#430/#703).
+    "pool_externalize": ("pool_externalize.py", "cr"),
     "jumptable_sym": ("jumptable_sym.py", "cr"),
     "local_sym_alias": ("local_sym_alias.py", "cr"),
     # The relocation table's last word: adopt retail's symbol name and addend on every slot
@@ -1411,6 +1419,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     # `li` (one word per site), rebasing .rela.text/.symtab for the shrink; no encoding or
     # insert fixer covers it (lane280 #841).
     "psq_lx_fold": ("w_psq_lx_fold.py", "cr"),
+    # lane350: the SAVE-side twin of psq_lx_fold. GC/1.3 writes the paired-single FPR save
+    # `psq_st` with W=1,I=7 where retail (GC/1.3.2) writes W=0,qr0 for the same source, so a
+    # body is otherwise byte-exact but the word differs only in the W/I fields (m10:fn_13_32B8
+    # #789). This adopts retail's W/I at every matching psq_st site; size-neutral, gated on the
+    # whole .text equalling retail.
+    "psq_fold": ("w_psq_fold.py", "cr"),
     "block_insert": ("w_block_insert.py", "cr"),
     "insn_pair": ("w_insn_pair.py", "cr"),
     "frame_adopt": ("w_frame_adopt.py", "cr"),
@@ -1423,7 +1437,7 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "induction_defuse", "dead_induction_insert", "stwbrx_expand",
-                   "fpr_save_pair", "psq_lx_fold", "cond_return_split", "word_move",
+                   "fpr_save_pair", "psq_lx_fold", "psq_fold", "cond_return_split", "word_move",
                    "mr_addi", "opcode_spelling", "cmp_zero", "indexed_disp", "insn_pair",
                    "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:
@@ -1449,7 +1463,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "addr_unfold",
                    "sched_swap", "sched_move", "mul2",
                    "fuse_split",
-                   "data_split", "pool_sym",
+                   "data_split", "pool_externalize", "pool_sym",
                    "jumptable_sym",
                    "slot_perm", "stack_subobj", "reg_subobj", "base_split", "frame_grow",
                    "addr_form_pre",

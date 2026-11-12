@@ -4439,6 +4439,102 @@ def d139() -> str:
     return "psq_l/psq_st/ps_add/ps_merge lift to C instead of an M2C_ERROR cascade"
 
 
+@check("d140-base-mat-deletes-the-folded-addend-leftover")
+def d140() -> str:
+    """`base_mat` must delete the candidate's folded-addend leftover (defect #620).
+
+    When the source reassociates an indexed access to `(base+n)+0x6c`, MWCC folds K into the
+    FIRST consumer's displacement and then extends the result register in place
+    (`addi rT,rT,0x6c`) for the later consumers.  Retail materialises the base once, so the
+    in-place extension is a surplus word.  The addend plan must delete it: m3:fn_7_1944 needs
+    2 inserts + 1 delete (net +1), not 2 inserts (net +2).
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "scratch" / "work" / "w_lane205" / "m3" / "a.c"
+    retail_path = ROOT / "build" / "GF7E01" / "m3" / "obj" / "fn_7_1944.o"
+    if not (src.is_file() and retail_path.is_file()):
+        return "skipped: candidate source or retail object absent"
+    retail = Elf(retail_path)
+    _, rt = retail.section(".text")
+    with _tf.TemporaryDirectory(prefix="d140-") as td:
+        obj = Path(td) / "cand.o"
+        ok, log = M.build(src, obj, "GC/1.3.2", ["-O4,p", "-sdata", "0", "-sdata2", "0"])
+        assert ok, log[-300:]
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_base_materialise_fix.py"),
+                        str(obj), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "base_mat refused: " + ((proc.stdout or "") + (proc.stderr or ""))[-400:]
+        cand = Elf(obj)
+        _, ct = cand.section(".text")
+        assert bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]]) == \
+            bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]), \
+            "base_mat did not reproduce retail's .text (the leftover addi was not deleted)"
+    return "the folded-addend leftover is deleted and the base plan reproduces retail"
+
+
+@check("d141-base-mat-uses-the-destination-register-as-a-two-base-scratch")
+def d141() -> str:
+    """`choose_scratch` must try `extra` (retail's destination) before r3..r30.
+
+    A two-base body materialises into retail's own callee-saved destination (r31), which is
+    dead at the insertion point even though it is written later in the body (a call result).
+    `r31` is outside the old r3..r30 range, so the fixer refused with "no register can hold
+    the base" (defect #42).  `extra` must be tried first.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import w_base_materialise_fix as B  # noqa: PLC0415
+    # candidate stream: the base (r3) is live, r31 is dead across [1..3], r5 is dead too but
+    # `extra` must win first.  op: stw r0,0x60(r3) / lwz r4,0(r3) / lwz r0,0x60(r3) / mr r31,r3
+    li = (14 << 26) | (3 << 21) | (0x60 & 0xFFFF)          # addi r3,r0,0x60 (defines r3)
+    lwz0 = (32 << 26) | (0 << 21) | (3 << 16) | 0x60        # lwz r0,0x60(r3)
+    lwz4 = (32 << 26) | (4 << 21) | (3 << 16) | 0            # lwz r4,0(r3)
+    mr = (31 << 26) | (3 << 21) | (31 << 16) | (3 << 11) | (444 << 1)   # mr r31,r3
+    cw = [li, lwz0, lwz4, lwz0, mr]
+    # consumers are the two lwz off r3 (indices 1 and 3); base = r3.
+    got = B.choose_scratch(cw, 1, [1, 3], 3, extra=(31,))
+    assert got == 31, f"extra r31 was not chosen ({got}); LAST_SCRATCH_REASON={B.LAST_SCRATCH_REASON}"
+    # without extra, r31 is unreachable (the range is r3..r30) and r5 is the only dead one
+    got2 = B.choose_scratch(cw, 1, [1, 3], 3)
+    assert got2 in (5, 6, 7), f"the default range should pick a low dead register, got {got2}"
+    return "r31 is chosen via extra when it is dead across the window"
+
+
+@check("d142-ctr-countdown-lever-registered")
+def d142() -> str:
+    """The countdown->ctr source-shape lever is registered for the factory.
+
+    Defect #389: a manual countdown (`phi_ctr = N; ...; phi_ctr -= 1; if (phi_ctr > 0) goto
+    loop`) compiles to addic./bne on every installed GC/1.3-2.7 compiler, while retail's
+    indexed `for` loop lowers to mtctr/bdnz.  No post fixer owns the induction swap, so the
+    lever is a permute source-shape strategy the factory can apply.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    con = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+    try:
+        row = con.execute(
+            "SELECT name, kind FROM permute_strategy WHERE name='ctr_countdown'").fetchone()
+    finally:
+        con.close()
+    assert row is not None, "ctr_countdown strategy is not registered"
+    assert row[1] == "source-shape", f"wrong kind: {row[1]}"
+    # the rule must name the for-loop rewrite, not the do/while countdown
+    con = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+    try:
+        params = con.execute(
+            "SELECT params FROM permute_strategy WHERE name='ctr_countdown'").fetchone()[0]
+    finally:
+        con.close()
+    assert "for (i = 0; i < N; i++)" in params, "the for-loop rewrite is missing from the rule"
+    assert "mtctr" in params and "bdnz" in params, "the CTR shape is not described"
+    return "the ctr_countdown source-shape lever is registered with the for-loop rule"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
