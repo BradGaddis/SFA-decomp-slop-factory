@@ -581,7 +581,9 @@
   "-O4,p"
  ],
  "SITransfer": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "SetExiInterruptMask": [
   "-O4,p",
@@ -23554,7 +23556,9 @@
   "-O4,p"
  ],
  "main:SITransfer": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:TRKExceptionHandler": [
   "-O4,p"
