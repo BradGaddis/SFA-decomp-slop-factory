@@ -14222,6 +14222,11 @@
  "fn_801E39FC": [
   "-O1,p"
  ],
+ "fn_801E3C5C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801E3E34": [
   "-O4,p"
  ],
@@ -27656,6 +27661,11 @@
  "main:fn_801E39FC": [
   "-O1,p"
  ],
+ "main:fn_801E3C5C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801E3E34": [
   "-O4,p"
  ],
@@ -31706,15 +31716,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_801E3C5C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_801E3C5C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
