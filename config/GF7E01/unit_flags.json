@@ -3469,6 +3469,7 @@
   "nocse"
  ],
  "auto_fn_80044E8C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -31778,6 +31779,11 @@
   "-O3,p",
   "-opt",
   "nocse,nopropagation",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80044E8C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ]
