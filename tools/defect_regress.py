@@ -2824,8 +2824,8 @@ def d85() -> str:
     return "a fixer with nothing to rewrite exits 0"
 
 
-@check("d86-a-long-legal-transposition-is-adopted-not-copied")
-def d86() -> str:
+@check("d87-a-long-legal-transposition-is-adopted-not-copied")
+def d87() -> str:
     """A 98-word body whose only residual is a wide transposition had no owner.
 
     main:auto_fn_8003DEA8_text sat at 98/98 words with ONE opcode-dialect difference and a
@@ -2877,6 +2877,33 @@ def d86() -> str:
                          str(cand2), str(retail_path)], capture_output=True, text=True)
         assert proc2.returncode != 0, "order_adopt accepted a stream with a foreign immediate"
     return "independent transposition restored byte for byte; a foreign immediate refuses"
+
+
+@check("d86-near-body-finds-the-twin-and-the-verdict-names-its-chain")
+def d86() -> str:
+    """Two tools that answered wrongly about work they had already found.
+
+    `near_body` filtered candidates with `unit.text_size = len(tmask)`, but `mask_text` returns
+    the masked BYTES - so the byte-identical twin (m4:fn_8_8388 vs m4:fn_8_41A4, 624 B) came back
+    as zero hits and the tool told lanes "no near twin" (defect #902). And `unit_sections` returned
+    no `post_used` even when `post='all'` produced the verdict, so a lane copying it wrote a
+    manifest row the gate re-measured WITHOUT the chain and dropped (defect #903).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.diffkit import near_body  # noqa: PLC0415
+    from handlers.units import unit_sections  # noqa: PLC0415
+
+    r = near_body("m4:fn_8_8388")
+    hits = r.get("hits") or []
+    assert hits, f"the byte-identical twin was not found: {r.get('scanned')} scanned"
+    assert any(h["diff_words"] == 0 for h in hits), f"no identical twin among {hits[:3]}"
+    got = unit_sections("m8:fn_11_3A150", source=None, post="all")
+    assert got.get("ok"), f"the fixture unit no longer verifies: {got.get('verdict')}"
+    assert (got.get("post_used") or "").strip(), \
+        "unit_sections returned the verdict without the chain that produced it"
+    return f"near_body finds the twin; a passing verdict names its chain ({len(got['post_used'])} chars)"
 
 
 def main(argv: list[str]) -> int:

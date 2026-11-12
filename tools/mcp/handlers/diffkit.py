@@ -86,6 +86,15 @@ def _base_text(src: str | None, text: str | None, full: str) -> str | None:
     return None
 
 
+def _candidate_text(full: str) -> str | None:
+    """Newest stored candidate body for a unit (the `src=None, text=None` case).
+
+    shape_fanout/ablate/transfer_edit call this when the caller passed a path that does not
+    decode, so the fallback must be the same DB read `_base_text` already performs.
+    """
+    return _base_text(None, None, full)
+
+
 def _measure(full: str, path: Path, compiler, flags, post: str) -> dict:
     try:
         row = BS.one((full, str(path), compiler, list(flags or []), post or "", False))
@@ -406,6 +415,9 @@ def near_body(unit: str, max_words: int = 4, scan: int = 1500,
         # A word-substitution distance needs equal length, so filter by .text size first;
         # an arbitrary LIMIT over all matched units missed the exact twin (mbg1:fn_20_7900's
         # twin is mbg0:fn_19_7900).  Twin-cluster members are added explicitly.
+        # `tmask` is a list of WORDS and `unit.text_size` is in BYTES: comparing them returned
+        # zero candidates for every unit, including the byte-identical twin this tool exists to
+        # find (m4:fn_8_8388 vs fn_8_41A4, 624 B; defect #902).
         rows = [dict(r) for r in con.execute(
             "SELECT module, name, c_path FROM unit WHERE status='matched' "
             "AND c_path IS NOT NULL AND text_size=? AND module||':'||name<>? LIMIT ?",

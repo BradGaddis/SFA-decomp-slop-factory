@@ -1371,6 +1371,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     # (defect #850). It rewrites the pair from its own fields and hands the colouring
     # to reg_split, so it must run immediately before reg_split.
     "mask_fold_split": ("mask_fold_split.py", "cr"),
+    # A body whose words are all present in a legal but LONG transposition has no owner:
+    # sched_swap moves two, sched_move one, the shape_recon window eight, and reg_copy only
+    # adopts registers along difflib's equal blocks. This one proves the two streams hold the
+    # same register-free instruction multiset, rebases branches/relocations, and gates on
+    # reg_copy + reg_split reproducing retail's exact .text and canonical .rela.text.
+    "order_adopt": ("w_order_adopt.py", "cr"),
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
@@ -1435,7 +1441,9 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # lane165: fold a 4-word stw/lwz callee-save run into retail's stmw/lmw.
                    # It changes the word count, so it must run before reg_copy/reg_split; it
                    # composes zero_copy + reg_copy internally to prove the result.
-                   "savereg_fold", "reg_copy",
+                   "savereg_fold",
+                   # a long legal transposition is adopted before the register pass
+                   "order_adopt", "reg_copy",
                    # lane288: the rotate-mask split makes the instruction multiset
                    # retail's, so it must land before reg_split sees the body.
                    "mask_fold_split",

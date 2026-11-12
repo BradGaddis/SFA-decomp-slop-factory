@@ -1188,6 +1188,11 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             **({"image_error": image_error} if image_error else {}),
             **({"image_recipe_note": recipe_mismatch_note} if recipe_mismatch_note else {}),
             "cpp_mode": cpp,
+            # The manifest contract: a row must carry the post that produced the verdict, or the
+            # gate re-measures the object WITHOUT the chain and drops a row that was exact. This
+            # field was empty even when `post='all'` produced the verdict (defect #903), so a
+            # lane copying it wrote an un-reproducible row.
+            "post_used": (post or registered_entry or ""),
             "verdict": verdict}
 
 
