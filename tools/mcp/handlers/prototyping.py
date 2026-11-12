@@ -1415,6 +1415,35 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
             "guesses_caveat": GUESS_CAVEAT}
 
 
+def _row_hint(directory: Path, name: str) -> dict:
+    """The manifest row (with its recipe and chain) for `name`, from any manifest in `directory`.
+
+    A verified manifest is the one that carries the chain that makes a body exact, and it may use
+    either the bare-list or the {"rows": [...]} shape. Reading only `manifest.json` scored
+    m10:fn_13_3BC0 at 34.03 % (584 vs 576 B) and mb10a:fn_18_541C at 56.60 % while manifest_gate
+    kept both (defect #886).
+    """
+    import json as _j  # noqa: PLC0415
+
+    try:
+        candidates = sorted(Path(directory).glob("manifest*.json"))
+    except OSError:
+        return {}
+    for cand_manifest in candidates:
+        try:
+            data = _j.loads(cand_manifest.read_text())
+        except (OSError, ValueError):
+            continue
+        rows = data.get("rows") if isinstance(data, dict) else data
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if (isinstance(row, dict) and (row.get("unit") or "").endswith(name)
+                    and (row.get("post") or row.get("compiler") or row.get("flags"))):
+                return row
+    return {}
+
+
 def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
                    rewrite: bool = False) -> dict:
     """Harvest a wave dir after a crash: score every source, write the passing manifest.
@@ -1514,16 +1543,7 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
                     "asm_blocks": asm["asm_blocks"], "converted": converted}
         # A manifest row may carry its own recipe (`-O4,s` for a unit whose registered flags are
         # a default); checking against the registered one reported a correct row as failing.
-        row_hint = {}
-        try:
-            if manifest.is_file():
-                import json as _j  # noqa: PLC0415
-                for row in _j.loads(manifest.read_text()):
-                    if isinstance(row, dict) and (row.get("unit") or "").endswith(name):
-                        row_hint = row
-                        break
-        except Exception:  # noqa: BLE001
-            row_hint = {}
+        row_hint = _row_hint(p, name)
         r = U.unit_sections(f"{mod}:{name}", str(src_used),
                             compiler=row_hint.get("compiler"),
                             flags=row_hint.get("flags"),

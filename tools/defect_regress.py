@@ -2454,6 +2454,36 @@ def d75() -> str:
     return f"stamp family leads the recipe sweep ({fam[0]} first of {len(fam)})"
 
 
+@check("d76-a-manifest-row-is-read-from-any-manifest-shape")
+def d76() -> str:
+    """A row's recipe and chain must be found in whichever manifest the lane wrote.
+
+    `manifest_check` looked only at `<dir>/manifest.json`, bare-list only, so the VERIFIED manifest
+    (which is the one carrying `post`, and may be `{"rows": [...]}`) was invisible: m10:fn_13_3BC0
+    scored 34.03 % (584 vs 576 B) and mb10a:fn_18_541C 56.60 %, while manifest_gate kept both
+    (defect #886). Same class as the installable_sweep ``post`` bug.
+    """
+    import json as _json  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.prototyping import _row_hint  # noqa: PLC0415
+
+    with _tf.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        # a bare-list manifest.json with no recipe, plus a verified manifest in the wrapped shape
+        (d / "manifest.json").write_text(_json.dumps([{"unit": "m:fn_A", "src": "a.c"}]))
+        (d / "manifest.verified.json").write_text(_json.dumps({"rows": [
+            {"unit": "m:fn_A", "src": "a.c", "compiler": "GC/1.3", "flags": ["-O4,p"],
+             "post": "all"}]}))
+        hint = _row_hint(d, "fn_A")
+        assert hint.get("post") == "all", hint
+        assert hint.get("compiler") == "GC/1.3", hint
+        assert _row_hint(d, "fn_missing") == {}
+    return "the verified manifest's recipe and chain are found; a missing unit yields nothing"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
