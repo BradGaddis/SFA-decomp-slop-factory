@@ -31738,5 +31738,11 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801D7B0C": [
+  "-O4,p"
+ ],
+ "fn_801D7B0C": [
+  "-O4,p"
  ]
 }
