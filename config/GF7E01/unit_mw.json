@@ -5800,5 +5800,7 @@
  "main:__init_hardware": "GC/1.3.2",
  "__init_hardware": "GC/1.3.2",
  "main:__flush_cache": "GC/1.3.2",
- "__flush_cache": "GC/1.3.2"
+ "__flush_cache": "GC/1.3.2",
+ "main:__start": "GC/1.3.2",
+ "__start": "GC/1.3.2"
 }
