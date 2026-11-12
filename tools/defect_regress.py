@@ -255,10 +255,20 @@ def d6() -> str:
 
 @check("d7-exception-rule-derived")
 def d7() -> str:
+    import sqlite3 as _sq  # noqa: PLC0415
     import unit_flags
     derived = unit_flags.derive()
     current = json.loads((ROOT / "config" / "GF7E01" / "unit_flags.json").read_text())
-    missing = [u for u in derived if "-Cpp_exceptions" not in (current.get(u) or [])]
+    # `derive` lists every retail object that owns extab/extabindex, INCLUDING needs-tu /
+    # gap-resident fragments that are not compiled (no source, no recipe). Only a MATCHED unit
+    # is being compiled, so only it must carry the flag; a reverted fragment (auto_fn_80057A88_text
+    # -> needs-tu) correctly has no flags entry and must not fail the check.
+    _con = _sq.connect(ROOT / "scratch" / "data" / "project.db")
+    _matched = {f"{m}:{n}" if m != "main" else n for m, n in _con.execute(
+        "select module, name from unit where status='matched'")}
+    _con.close()
+    missing = [u for u in derived
+               if u in _matched and "-Cpp_exceptions" not in (current.get(u) or [])]
     assert not missing, f"unit_flags.json stale for {len(missing)} unit(s): {missing[:3]}"
     # and configure's rule consumes the same function
     txt = (ROOT / "configure.py").read_text()
