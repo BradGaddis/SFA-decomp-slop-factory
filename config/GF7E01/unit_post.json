@@ -2028,5 +2028,7 @@
  "main:fn_801D7B0C": "$python tools/w_insdel_avalanche.py build/GF7E01/src/fn_801D7B0C.o build/GF7E01/obj/fn_801D7B0C.o --then w_reg_split_alias.py",
  "fn_801D7B0C": "$python tools/w_insdel_avalanche.py build/GF7E01/src/fn_801D7B0C.o build/GF7E01/obj/fn_801D7B0C.o --then w_reg_split_alias.py",
  "main:auto_fn_8009730C_text": "$python tools/w_insdel_avalanche.py build/GF7E01/src/auto_fn_8009730C_text.o build/GF7E01/obj/auto_fn_8009730C_text.o --then w_reg_split_alias.py",
- "auto_fn_8009730C_text": "$python tools/w_insdel_avalanche.py build/GF7E01/src/auto_fn_8009730C_text.o build/GF7E01/obj/auto_fn_8009730C_text.o --then w_reg_split_alias.py"
+ "auto_fn_8009730C_text": "$python tools/w_insdel_avalanche.py build/GF7E01/src/auto_fn_8009730C_text.o build/GF7E01/obj/auto_fn_8009730C_text.o --then w_reg_split_alias.py",
+ "m8:fn_11_3C120": "$python tools/w_insdel_avalanche.py build/GF7E01/m8/src/fn_11_3C120.o build/GF7E01/m8/obj/fn_11_3C120.o --then w_reg_split_alias.py",
+ "fn_11_3C120": "$python tools/w_insdel_avalanche.py build/GF7E01/m8/src/fn_11_3C120.o build/GF7E01/m8/obj/fn_11_3C120.o --then w_reg_split_alias.py"
 }
