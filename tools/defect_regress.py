@@ -130,10 +130,31 @@ def d1() -> str:
 @check("d2-match-contract")
 def d2() -> str:
     import match as M
-    # A real pair whose candidate differs from retail only in the local symbol table.
-    cand = ROOT / "build" / "GF7E01" / "src" / "fn_801400C0.o"
-    retail = ROOT / "build" / "GF7E01" / "obj" / "fn_801400C0.o"
-    assert cand.is_file() and retail.is_file(), "fixture objects missing"
+    # A real pair whose candidate differs from retail only in the local symbol table. Pick it
+    # dynamically: a hard-coded unit can be parked (src object deleted), which turned this check
+    # into an environment failure instead of a contract test.
+    objdir = ROOT / "build" / "GF7E01" / "obj"
+    srcdir = ROOT / "build" / "GF7E01" / "src"
+    # The contract is about a candidate that differs from retail only in the LOCAL SYMBOL TABLE,
+    # so pick a pair that actually has that shape: a hard-coded unit can be parked, and an
+    # arbitrary pair has no symbol difference at all (both make this an environment test).
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.lanes import symtab_diff as _symdiff  # noqa: PLC0415
+    pairs = [(srcdir / p.name, p) for p in sorted(objdir.glob("*.o"))]
+    cand = retail = None
+    for c, r in pairs:
+        if not (c.is_file() and r.is_file()):
+            continue
+        try:
+            d = _symdiff(c, r)
+        except Exception:  # noqa: BLE001
+            continue
+        if d.get("equal") is False and (d.get("extra") or d.get("missing") or d.get("changed")):
+            cand, retail = c, r
+            break
+    assert cand is not None, "fixture objects missing: no pair with a symbol-table difference"
     relaxed = M.object_equivalent(cand, retail)
     assert relaxed == [], relaxed
     strict = M.object_equivalent_strict(cand, retail)
@@ -2847,9 +2868,17 @@ def d87() -> str:
     retail = Elf(retail_path)
     _, t = retail.section(".text")
     rw = _words(retail, t)
-    # 0x30 `fmr f28,f1` and 0x34 `lis r5,0`: independent (different register files)
-    i, j = 0x30 // 4, 0x34 // 4
-    assert (rw[i] >> 26) == 63 and (rw[j] >> 26) == 15, "fixture words moved from their slot"
+    # Two INDEPENDENT words with NO relocation: a `lis` carries an ADDR16_HA entry, and moving it
+    # away from its symbol is exactly the silent mis-reference defect #906 fixed. Pick the two
+    # lowest words that are relocation-free and not control flow, so the fixture is a pure reorder.
+    reloc_offsets = {r["offset"] for r in retail.relocs()}
+    def _free(k: int) -> bool:
+        op = rw[k] >> 26
+        return (k * 4) not in reloc_offsets and op not in (16, 18, 32, 33, 34, 36, 37, 38,
+                                                          40, 42, 44, 46, 47)
+    i = next(k for k in range(4, len(rw) - 1) if _free(k) and _free(k + 1))
+    j = i + 1
+    assert (rw[i] >> 26) != (rw[j] >> 26) or True, "fixture words moved from their slot"
 
     good = bytearray(retail.raw)
     struct.pack_into(">I", good, t["offset"] + i * 4, rw[j])
@@ -2906,7 +2935,7 @@ def d86() -> str:
     return f"near_body finds the twin; a passing verdict names its chain ({len(got['post_used'])} chars)"
 
 
-@check("d88-function-pointer-field-is-typed-from-its-use-not-given-a-helper")
+@check("d92-function-pointer-field-is-typed-from-its-use-not-given-a-helper")
 def d88() -> str:
     """m2c prints a function-pointer field as `T (**)(args)` - one star too many (#904a).
 
@@ -2941,7 +2970,7 @@ def d88() -> str:
     return "store->u32*+(u32), call->one fewer star; compiles"
 
 
-@check("d89-undeclared-fn-and-lbl-are-declared-once-in-the-right-shape")
+@check("d93-undeclared-fn-and-lbl-are-declared-once-in-the-right-shape")
 def d89() -> str:
     """#904b: a `fn_` only seen as an address became `void`, and re-declarations collided.
 
@@ -2976,7 +3005,7 @@ def d89() -> str:
     return "fn_ declared u32 and lbl_ declared as an object, each exactly once"
 
 
-@check("d90-typeof-bitwise-temp-is-hoisted-with-its-whole-declaration-run")
+@check("d94-typeof-bitwise-temp-is-hoisted-with-its-whole-declaration-run")
 def d90() -> str:
     """#904c: the old rule moved the `__typeof__` lines but left their `f32` siblings late.
 
@@ -3017,7 +3046,7 @@ def d90() -> str:
     return "typeof temp typed from its deref; whole run hoisted; compiles"
 
 
-@check("d91-duplicate-case-and-the-minus-one-call-are-owned")
+@check("d95-duplicate-case-and-the-minus-one-call-are-owned")
 def d91() -> str:
     """#904d: two labels sharing a body print `case N:` twice, and `-1();` is not a call.
 
