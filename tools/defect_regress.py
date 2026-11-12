@@ -2516,6 +2516,40 @@ def d77() -> str:
     return f"{len(parked)} parked unit(s) reach every producer, none is denied"
 
 
+@check("d78-a-pointer-difference-between-depths-is-cast-not-widened")
+def d78() -> str:
+    """`a - b` with pointers of different depth must cast the RIGHT operand, not widen both.
+
+    m2c emits `(u8 *)(void *) load(p) - M2C_FIELD(q, u8 ***, off)` and MWCC refuses with
+    `type mismatch 'unsigned char *' and 'unsigned char **'`; all 13 lift modes then fail to
+    build and lift_matrix reports zero measurable rows (defect #892). Widening both sides to u32
+    - what rule_illegal_operand does for a COMPARISON - would turn a scaled pointer difference
+    into a byte difference, so the repair has to cast the right operand to the left's type.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import lift_scaffold as L  # noqa: PLC0415
+
+    line = ("    t = (u8 *) (unsigned char **) (void *) M2C_FIELD(p + (q + 4), M2C_UNK *, 0)"
+            " - M2C_FIELD((u32) r3, u8 ***, 4);")
+    lines = [line]
+    ctx = L.Ctx(cpp=False)
+    fired = L.rule_pointer_sub_rhs(
+        lines, [{"line": 1, "msg": "type mismatch 'unsigned char *' and 'unsigned char **'"}], ctx)
+    assert fired, "the pointer-difference rule did not fire"
+    assert lines[0].count("(") == lines[0].count(")"), lines[0]
+    # the SECOND call is the operand; the first must be untouched
+    assert lines[0].count("(u8 *) M2C_FIELD(") == 1, lines[0]
+    assert lines[0].rstrip().endswith("u8 ***, 4);"), lines[0]
+    # a comparison of the same two types is NOT this rule's business
+    cmp_line = ["    if ((u32) x != ptr) return 0;"]
+    assert not L.rule_pointer_sub_rhs(
+        cmp_line, [{"line": 1, "msg": "type mismatch 'unsigned int' and 'unsigned char *'"}],
+        L.Ctx(cpp=False))
+    return "the right operand of a mixed-depth pointer subtraction is cast; novel lines untouched"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

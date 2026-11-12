@@ -1822,11 +1822,74 @@ PROLOGUE = [
     ("dollar-symbol", lambda L, E, C: rule_dollar_symbol(L, C)),
 ]
 
+_CTYPE = {
+    "unsigned char": "u8", "signed char": "s8", "char": "u8",
+    "unsigned short": "u16", "short": "s16",
+    "unsigned int": "u32", "unsigned long": "u32", "int": "s32", "long": "s32",
+    "float": "f32", "double": "f64", "void": "void",
+}
+
+
+def _ctype(text: str) -> str:
+    """`unsigned char **` -> `u8 **` (the project's own spelling)."""
+    text = (text or "").strip()
+    stars = len(text) - len(text.rstrip("*"))
+    base = text.rstrip("*").strip()
+    return f"{_CTYPE.get(base, base)} {'*' * stars}"
+
+
+def rule_pointer_sub_rhs(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
+    """`a - b` where the two pointers have different depth: cast the right operand.
+
+    m2c emits `(u8 *)(void *) load(p) - M2C_FIELD(q, u8 ***, off)` and MWCC refuses with
+    `type mismatch 'unsigned char *' and 'unsigned char **'`. Widening both to u32 (what
+    rule_illegal_operand does for a comparison) would silently change a scaled pointer
+    difference into a byte difference, so the repair is to cast the RIGHT operand to the
+    LEFT operand's type and let the compiler scale. Without it all 13 m2c modes fail to
+    build and lift_matrix reports zero measurable rows (defect #892).
+    """
+    changed = False
+    for e in errors:
+        if not str(e.get("msg", "")).startswith("type mismatch"):
+            continue
+        m = MISMATCH_TYPES.search(e["msg"])
+        if not m:
+            continue
+        left, right = m.group(1).strip(), m.group(2).strip()
+        if not (left.endswith("*") and right.endswith("*")):
+            continue
+        idx = (e["line"] or 0) - 1
+        if not (0 <= idx < len(lines)):
+            continue
+        line = lines[idx]
+        if not ctx.fresh("ptr-sub-rhs", (idx, left, right, line)):
+            continue
+        # The RHS is the call after the MINUS, not the first M2C_FIELD on the line: a body like
+        # `(u8 *) load(p) - M2C_FIELD(q, u8 ***, 4)` has two calls and only the second one is
+        # the wrong-typed operand.
+        mrhs = re.search(r"-\s*M2C_FIELD\(", line)
+        if not mrhs:
+            continue
+        pos = mrhs.end() - len("M2C_FIELD(")
+        span = operand_span(line, pos)
+        if span is None:
+            continue
+        s0, e0 = span
+        if not line[:s0].rstrip().endswith("-") or line[:s0].rstrip().endswith("->"):
+            continue
+        cast = _ctype(left)
+        lines[idx] = line[:s0] + f"({cast}) " + line[s0:]
+        ctx.hit("ptr-sub-rhs", f"({cast}) @{e['line']}")
+        changed = True
+    return changed
+
+
 RULES = PROLOGUE + [
     ("unproto", rule_unproto),
     ("undef-ident", rule_undef_ident),
     ("cast-conv", rule_cast),
     ("illegal-operand", rule_illegal_operand),
+    ("ptr-sub-rhs", rule_pointer_sub_rhs),
     ("ptr-base", rule_ptr_base),
     ("void-arith", rule_void_arith),
     ("nonfunction", rule_nonfunction),
