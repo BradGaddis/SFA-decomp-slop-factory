@@ -904,6 +904,11 @@
  "auto_03_8001197C_text": [
   "-O4,p"
  ],
+ "auto_03_80011AE8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "auto_03_80013160_text": [
   "-O4,p"
  ],
@@ -1297,6 +1302,13 @@
  ],
  "auto_03_8012632C_text": [
   "-O4,p"
+ ],
+ "auto_03_80126758_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
  ],
  "auto_03_80126D5C_text": [
   "-O4,p"
@@ -9490,6 +9502,17 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "fn_11_78E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_11_80B4": [
   "-O4,p",
@@ -21424,6 +21447,17 @@
   "-sdata2",
   "0"
  ],
+ "m8:fn_11_78E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m8:fn_11_7ED0": [
   "-O4,p",
   "-sdata",
@@ -23096,6 +23130,11 @@
  "main:__va_arg": [
   "-O4,p"
  ],
+ "main:auto_03_80011AE8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:auto_03_80015884_text": [
   "-O4,p"
  ],
@@ -23213,6 +23252,13 @@
   "-opt",
   "nopropagation"
  ],
+ "main:auto_03_80126758_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:auto_03_801273AC_text": [
   "-O4,p"
  ],
@@ -23231,6 +23277,11 @@
   "on"
  ],
  "main:auto_fn_8000EBAC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800119A0_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -31440,56 +31491,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_03_80011AE8_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "auto_03_80011AE8_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m8:fn_11_78E0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "on",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_11_78E0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "on",
-  "-Cpp_exceptions",
-  "off"
- ],
- "main:auto_fn_800119A0_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_03_80126758_text": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-Cpp_exceptions",
-  "off"
- ],
- "auto_03_80126758_text": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
