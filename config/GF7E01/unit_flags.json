@@ -216,7 +216,9 @@
   "nopeephole"
  ],
  "GetTypeCallback": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "Hu_IsStub": [
   "-O4,p"
@@ -32275,5 +32277,10 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:GetTypeCallback": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
