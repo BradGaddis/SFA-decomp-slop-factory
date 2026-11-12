@@ -32546,5 +32546,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:memcpy": [
+  "-O4,p"
+ ],
+ "memcpy": [
+  "-O4,p"
  ]
 }
