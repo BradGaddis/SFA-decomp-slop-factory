@@ -2484,6 +2484,38 @@ def d76() -> str:
     return "the verified manifest's recipe and chain are found; a missing unit yields nothing"
 
 
+@check("d77-a-parked-unit-is-a-soft-block-with-a-reason")
+def d77() -> str:
+    """Parking excludes a unit from producers without denying it, and always carries a reason.
+
+    `unit_deny.json` refuses installs and must stay empty of body measurements; parking is a
+    different promise: "no producer pursues this until something changes", true only when the
+    reason is proven - e.g. the only exact body is an asm transcription whose provenance cannot
+    be established. It has to reach the SAME selection set the factory, lane_pick and the monkey
+    read, or one producer keeps spending on it while another skips it (the bug blocked_units
+    exists to prevent).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import blocked_units as B  # noqa: PLC0415
+
+    parked = B.parked_units()
+    assert parked, "parked.json is empty or unreadable"
+    for unit, why in parked.items():
+        assert ":" in unit, f"a parked key without a module: {unit}"
+        assert why.strip(), f"{unit} is parked with no reason"
+    B.reset_cache()
+    blocked = B.blocked_units()
+    missing = [u for u in parked if u not in blocked]
+    assert not missing, f"parked units are not in the producer blocklist: {missing[:3]}"
+    # parking must NOT be expressed as a deny: a deny also refuses a future proven body
+    import json as _json  # noqa: PLC0415
+    deny = _json.loads((ROOT / "config" / "GF7E01" / "unit_deny.json").read_text())
+    overlap = sorted(set(parked) & set(deny))
+    assert not overlap, f"parked units are also denied (a deny cannot be lifted by a body): {overlap[:3]}"
+    return f"{len(parked)} parked unit(s) reach every producer, none is denied"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

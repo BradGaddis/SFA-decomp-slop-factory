@@ -69,7 +69,7 @@ def blocked_units() -> set[str]:
     if _CACHE is not None:
         return _CACHE
     out: set[str] = set()
-    for name in ("unit_deny.json", "blacklist.json"):
+    for name in ("unit_deny.json", "blacklist.json", "parked.json"):
         for key in _keys(_read(name)):
             out |= _variants(key)
     try:
@@ -89,6 +89,19 @@ def blocked_units() -> set[str]:
         pass
     _CACHE = out
     return out
+
+
+def parked_units() -> dict[str, str]:
+    """Units deliberately parked, with the reason. Soft, unlike unit_deny.json.
+
+    Parking means "no producer pursues this until something changes": the unit is excluded from
+    the factory, lane_pick and the monkey, but it is NOT a deny - a C body that later verifies
+    can land, and the entry is removed by hand. `parked.json` is written only when the reason is
+    proven, e.g. retail uses paired-single arithmetic that MWCC C cannot emit and whose only
+    route is inline asm the provenance gate cannot certify.
+    """
+    return {str(k): str(v) for k, v in (_read("parked.json") or {}).items()
+            if not isinstance(v, bool)}
 
 
 def reset_cache() -> None:
