@@ -32322,5 +32322,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:longlong2str": [
+  "-O4,p"
+ ],
+ "longlong2str": [
+  "-O4,p"
  ]
 }

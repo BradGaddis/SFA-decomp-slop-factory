@@ -5744,5 +5744,7 @@
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
- "main:GetTypeCallback": "GC/1.2.5n"
+ "main:GetTypeCallback": "GC/1.2.5n",
+ "main:longlong2str": "GC/2.6",
+ "longlong2str": "GC/2.6"
 }
