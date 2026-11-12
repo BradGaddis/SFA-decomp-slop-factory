@@ -524,6 +524,49 @@ def _stored_sources(unit: str) -> list[dict]:
                 break
     except Exception:  # noqa: BLE001 - acquisition continues with the other sources
         pass
+    # The body store is an INDEX, not the only copy: every candidate row still names a file
+    # under scratch/cand (or scratch/permute/monkey).  A retention pass can remove a body
+    # from `w_cand_src` (it removed 241k rows and 501 units' best-tuple bodies) without
+    # touching the file.  Read the best candidate paths FIRST, even when the store still has
+    # six rows: the store is ordered by positional pct, which is not the progress tuple, so
+    # the best size/seq body can be the one the store lost.
+    front: list[dict] = []
+    try:
+        con = db.connect()
+        try:
+            rows = con.execute(
+                "SELECT path, compiler, flags, suffix, positional_pct, sha1 "
+                "FROM candidate WHERE unit=? AND path IS NOT NULL AND path<>'' "
+                "AND built=1 AND COALESCE(asm_block,0)=0 "
+                "ORDER BY size_equal DESC, multiset_equal DESC, "
+                "COALESCE(seq_exact,-1) DESC, COALESCE(folded_exact,-1) DESC, ts DESC "
+                "LIMIT 4", (unit,)).fetchall()
+        finally:
+            con.close()
+        for row in rows:
+            p = Path(row["path"])
+            if not p.is_absolute():
+                p = ROOT / p
+            try:
+                text = p.read_text(errors="replace")
+            except OSError:
+                continue
+            if not text.strip():
+                continue
+            digest = _sha(text)
+            if digest in seen:
+                continue
+            seen.add(digest)
+            front.append({"text": text,
+                          "suffix": row["suffix"] or p.suffix or ".c",
+                          "kind": "candidate-file",
+                          "compiler": row["compiler"] or None,
+                          "flags": row["flags"] or None,
+                          "score": row["positional_pct"] or 0.0})
+    except Exception:  # noqa: BLE001 - a missing file index must not stop acquisition
+        pass
+    if front:
+        out = (front + out)[:6]
     module, name = unit.split(":", 1)
 
     def _query(sql, args):

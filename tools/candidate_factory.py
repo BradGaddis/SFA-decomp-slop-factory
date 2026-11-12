@@ -509,14 +509,34 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             "  AND c.ts=(SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit)")}
     except sqlite3.Error:
         pending_exact = set()
+    # A TU that is one or two members from closing is worth finishing before another
+    # unrelated small function: the whole TU source becomes installable at once.  The
+    # w_tujoin tables carry the joinable clusters (the 4,804-member ARAlloc pseudo-cluster
+    # is excluded by the size bound).
+    near_tu: set[str] = set()
+    try:
+        members: dict[str, list[str]] = {}
+        for tu, member in con.execute(
+                "SELECT m.tu, m.member FROM w_tujoin_tu_member m "
+                "JOIN w_tujoin_tu t ON t.tu=m.tu "
+                "JOIN unit u ON u.module||':'||u.name=m.member "
+                "WHERE t.members BETWEEN 2 AND 64 AND u.status!='matched'"):
+            members.setdefault(tu, []).append(member)
+        for tu, rows in members.items():
+            if len(rows) <= 2:
+                near_tu.update(rows)
+    except sqlite3.Error:
+        near_tu = set()
     priority = stale_units | reopened
-    if priority or pending_exact:
+    if priority or pending_exact or near_tu:
         if args.order != "sample" and not explicit:
             def _tier(row):
                 full = f"{row['module']}:{row['name']}"
                 if full in priority:
                     return 0
-                return 2 if full in pending_exact else 1
+                if full in near_tu:
+                    return 1
+                return 3 if full in pending_exact else 2
             out.sort(key=_tier)
     if args.limit:
         out = out[:args.limit]
