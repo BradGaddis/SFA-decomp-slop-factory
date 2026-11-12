@@ -3334,6 +3334,531 @@ def d91() -> str:
     return "cross-module providers are not same-link owners; same-module ones still are"
 
 
+@check("d100-pointer-scaled-index-and-bitwise-temp-type")
+def d100() -> str:
+    """`(T *) M2C_FIELD(x, P, off) * K` and M2C_BITWISE temps must stay compilable.
+
+    lift_frame's materialise_bitwise emitted `__typeof__(call(...)) __m2c_bwN;` for a call
+    operand, which MWCC rejects ("expression syntax error" at `__typeof__`), and its
+    declaration-placement regex read a statement `temp_r3 = M2C_FIELD(...);` as a
+    declaration, so the temps landed after a statement and MWCC rejected the C89
+    declaration-after-statement.  Separately, `((u8 *) M2C_FIELD(x, u8 ***, 8) * 4)` is
+    `pointer * int`, which no rule answered, leaving a whole m4/m8/m9 family uncompilable.
+    Each shape now has exactly one faithful repair.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import lift_scaffold as LS  # noqa: PLC0415
+    import lift_frame as LF  # noqa: PLC0415
+
+    line = "    *(lbl + ((u8 *) M2C_FIELD((u32) t, u8 ***, 8) * 4)) = (u32) t;"
+    fixed = LS._fix_ptr_scale(line)
+    assert "(u8 *)" not in fixed and "u32 *" in fixed, fixed
+    assert "M2C_FIELD((u32) t, u32 *, 8) * 4" in fixed, fixed
+    # a pointer-typed field scaled WITHOUT a leading cast must be retyped too
+    line2 = "    x = *(fn(a) + (M2C_FIELD((u32) a, u8 ***, 0) * 4));"
+    fixed2 = LS._fix_ptr_scale(line2)
+    assert "u8 ***" not in fixed2 and "u32 *" in fixed2, fixed2
+    assert fixed2.count("M2C_FIELD") == 1, fixed2
+
+    body = ("u32 f(void *a) {\n"
+            "    u8 *sp;\n"
+            "    f32 v;\n"
+            "    v = M2C_BITWISE(f32, g(a));\n"
+            "    return (u32) v;\n"
+            "}\n")
+    out = LF.materialize_bitwise(body)
+    assert "__typeof__" not in out, out
+    assert "f32 __m2c_bw1;" in out, out
+    assert out.index("f32 __m2c_bw1;") < out.index("__m2c_bw1 ="), out
+    return "scaled index retyped to u32*; bitwise temp typed from read-back and placed first"
+
+
+@check("d97-nested-casts-collapse-to-one")
+def d97() -> str:
+    """`(T) (T) (x)` means `(T) x`; a different cast is left alone.
+
+    A rule that casts the same operand repeatedly leaves the flat `(unsigned int)
+    (unsigned int) x` or `(int *) (int *) (x)`. Each is legal but shifts the caret and hides
+    the real error on the line. Collapsing only identical adjacent casts is safe: `(u32)
+    (unsigned int) x` has two spellings of the same width and must NOT be collapsed.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import m2c_repair as R  # noqa: PLC0415
+
+    out, ch = R.collapse_nested_casts(
+        "x = (unsigned int) ((unsigned int) (unsigned int) temp_r5);")
+    assert out.count("unsigned int") == 1, out
+    assert ch
+    out, ch = R.collapse_nested_casts("x = (int *) (int *) (int *) (fn(a));")
+    assert out.count("int *") == 1, out
+    # a DIFFERENT cast pair is untouched
+    out, ch = R.collapse_nested_casts("x = (u32) (unsigned int) y;")
+    assert not ch and out == "x = (u32) (unsigned int) y;", out
+    return "identical adjacent casts collapse to one; a differing pair survives"
+
+
+@check("d98-reversed-declarator-covers-fields-params-and-fnptr")
+def d98() -> str:
+    """`name * type` appears as a field, a parameter and a function pointer, not just a temp."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import m2c_repair as R  # noqa: PLC0415
+
+    cases = [
+        ("extern lbl_7_bss_0 * void;", "extern void *lbl_7_bss_0;"),
+        ("f00 * void;", "void *f00;"),
+        ("fn_8_4AB4 * void(M2C_UNK, u32);", "void (*fn_8_4AB4)(M2C_UNK, u32);"),
+    ]
+    for src, want in cases:
+        out, ch = R.reverse_declarator(src)
+        assert out == want, (src, out)
+        assert ch
+    # a parameter-list reversed declarator, and a normal declaration untouched
+    out, ch = R.reverse_declarator(
+        "void fn(void *arg0, u32 arg2, arg3 * void, f32 f) {")
+    assert "void *arg3" in out and "arg3 * void" not in out, out
+    out, ch = R.reverse_declarator("u8 *spC;")
+    assert not ch and out == "u8 *spC;", out
+    return "field/param/fnptr reversed declarators fixed; a normal decl untouched"
+
+
+@check("d99-wide-string-base-is-sanitized")
+def d99() -> str:
+    """`@wstringBase0_80385A98` is Ghidra notation for `__wstringBase0_80385A98_`."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import m2c_repair as R  # noqa: PLC0415
+
+    out, ch = R.sanitize_identifiers("extern M2C_UNK @wstringBase0_80385A98;")
+    assert out == "extern M2C_UNK __wstringBase0_80385A98_;", out
+    assert ch
+    out, ch = R.sanitize_identifiers("extern M2C_UNK @stringBase0_8021CB18;")
+    assert out == "extern M2C_UNK __stringBase0_8021CB18_;", out
+    return "both string-base spellings are renamed to the tree's real symbol"
+
+
+@check("d104-not-an-lvalue-addresses-the-word")
+def d104() -> str:
+    """`&(cast) expr` and `&literal` take the address of a non-lvalue.
+
+    m2c writes `&(u32) sp2C` for "the address as a word", `&(void *) x` for the value, and
+    `&8` for a literal address. The machine code computes a word, so the spelling becomes
+    `(u32) &sp2C`, `x`, and `8`.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T.rule_not_lvalue("    if (&(u32) sp2C != temp_r28) {\n", 1, "not an lvalue")
+    assert out == "    if ((u32) &sp2C != temp_r28) {\n", out
+    out = T.rule_not_lvalue("    x = (u8 *)&8 + lbl;\n", 1, "not an lvalue")
+    assert out == "    x = (u8 *)8 + lbl;\n", out
+    out = T.rule_not_lvalue("    x = (u8 *)&(void *) lbl;\n", 1, "not an lvalue")
+    assert out == "    x = (u8 *)lbl;\n", out
+    return "address-of-cast/literal becomes the word or value spelling"
+
+
+@check("d105-cast-to-target-owns-fnptr-and-float-conversions")
+def d105() -> str:
+    """`conversion from A to B` the other rules miss: cast the RHS to B.
+
+    A function-pointer target (`void (*)(...)`) and a float source going to a pointer (a bit
+    reinterpret through `(u32)`) are the two residual shapes.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T.rule_cast_to_target(
+        "    lbl = fn_8006DA6C;\n", 1,
+        "illegal implicit conversion from 'unsigned int ()' to "
+        "'void (*)(void *, int, int, int, int)'")
+    assert out == ("    lbl = (void (*)(void *, int, int, int, int)) (fn_8006DA6C);\n"), out
+    out = T.rule_cast_to_target(
+        "    p = f();\n", 1,
+        "illegal explicit conversion from 'float' to 'void *'")
+    assert out == "    p = (void *) (u32) (f());\n", out
+    return "fnptr target and float->pointer source are cast through the right type"
+
+
+@check("d106-pointer-subtraction-casts-the-pointer-operand")
+def d106() -> str:
+    """`(T) (ptr - int)` and `(void *) (p + n)` need the pointer cast to a word/byte base."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T.rule_ptr_sub_arith(
+        "    temp_r6 = (s32) (var_r27 - arg1) / 8;\n    void *var_r27;\n",
+        1, "illegal operand")
+    assert out == "    temp_r6 = (s32) ((u32) var_r27 - arg1) / 8;\n    void *var_r27;\n", out
+    out = T.rule_ptr_sub_arith(
+        "    if (sp18 != (void *) (arg0 + 0xC)) {\n    void *arg0;\n",
+        1, "illegal operand")
+    assert out == "    if (sp18 != (void *) ((u8 *) arg0 + 0xC)) {\n    void *arg0;\n", out
+    return "pointer subtraction and void* addition cast the pointer operand"
+
+
+@check("d107-pointer-word-compare-casts-the-parenthesized-pointer")
+def d107() -> str:
+    """`(sp1C < (u32) x)` must cast `sp1C`, which is a word comparison, not leave it.
+
+    The old lookbehind `(?<![\w*(])` blocked the grouping paren before `sp1C`, so the
+    pointer side of a relational comparison was never cast and the body stayed broken.
+    A struct field access (`->f00`) must still NOT be cast.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    text = ("    M2C_UNK *sp1C;\n"
+            "    if ((sp1C < (u32) lbl) || (sp1C >= (u32) lbl2)) {\n")
+    out = T.rule_ptr_int_mismatch(text, 2, "type mismatch 'int *' and 'unsigned int'")
+    assert out is not None and "(u32) sp1C <" in out and "(u32) sp1C >=" in out, out
+    # a member access through a pointer field must stay a member access
+    field = "    void *f00;\n    ((CObj *) p)->f00 = x;\n"
+    out = T.rule_ptr_int_mismatch(field, 2, "type mismatch 'int *' and 'unsigned int'")
+    assert out is None or "->(u32) f00" not in out, out
+    return "a parenthesized pointer comparison is cast; ->member is untouched"
+
+
+@check("d108-the-factory-routes-new-compile-classes-to-the-repair-pair")
+def d108() -> str:
+    """The factory's declaration fallback must fire for the NEW m2c repair classes.
+
+    `_declaration_class` gated `_declaration_fallback` on a whitelist that predates the
+    lane333/340 rules, so a body failing with "pointer/array required" or "mismatch" was
+    recorded as "no compiling body" without ever reaching m2c_repair + m2c_typefix - the
+    exact toolchain that fixes it. The gate now admits every shape the pair owns and still
+    refuses genuine non-declaration failures (optimizer limits, missing headers).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import lift_scaffold as L  # noqa: PLC0415
+
+    yes = ["pointer/array required", "illegal operand", "illegal implicit conversion",
+           "does not match", "variadic-first-arg mismatch", "illegal use of keyword",
+           "syntax error", "cannot convert", "incomplete type"]
+    no = ["compiler limit exceeded", "could not open include file", "out of memory"]
+    for log in yes:
+        assert L._declaration_class(log), f"the fallback skipped a repairable error: {log!r}"
+    for log in no:
+        assert not L._declaration_class(log), f"a non-declaration failure reached the pair: {log!r}"
+    return "new m2c repair classes reach the fallback; optimizer/header failures still do not"
+
+
+@check("d109-pool-sym-pairs-relocations-by-sorted-offset-not-file-order")
+def d109() -> str:
+    """#907: pool_sym paired the two .rela.text lists POSITIONALLY, so a reorder step
+    (w_order_adopt) that moves words and rebases each relocation offset but leaves the
+    entries in the compiler's emission order made pool_sym answer "relocation 0000A8/6 vs
+    retail 00009C/6" on an object whose .text is byte-identical. Pairing must be an
+    offset-sorted multiset, exactly as the install contract's reloc comparison already is.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+
+    retail_path = ROOT / "build" / "GF7E01" / "m3" / "obj" / "fn_7_3AD0.o"
+    assert retail_path.is_file(), "m3:fn_7_3AD0 retail object missing"
+    retail = Elf(retail_path)
+    # reverse the .rela.text entries in a copy so the relocation list is no longer sorted
+    _, t = retail.section(".text")
+    reordered = bytearray(retail.raw)
+    idx, _ = retail.section(".text")
+    for s in retail.sections:
+        if s["type"] != 4 or s["info"] != idx:  # SHT_RELA for .text
+            continue
+        n = s["size"] // 12
+        entries = [reordered[s["offset"] + k * 12:s["offset"] + k * 12 + 12]
+                   for k in range(n)]
+        for k, e in enumerate(reversed(entries)):
+            reordered[s["offset"] + k * 12:s["offset"] + k * 12 + 12] = e
+    with _tf.TemporaryDirectory(prefix="d109-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(reordered))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "pool_sym.py"), "--report",
+                        str(cand), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        # the relocation lists pair by offset/type even though the entries were reversed
+        assert "relocations pair by offset/type 21/21" in out, out[-400:]
+    return "relocation entries pair by offset even when the file order is reversed"
+
+
+@check("d110-order-adopt-treats-a-compiler-local-at-n-as-a-wildcard")
+def d110() -> str:
+    """#912: order_adopt's pair_order keyed on (symbol, addend) so a candidate `@27` and
+    retail `jumptable_X` never paired - deadlocking against jumptable_sym, which needs
+    .text byte-exact first. A compiler-local @N is anonymous, so it must pair with any
+    retail symbol of the same opcode key + addend, while a NAMED symbol still pairs exactly
+    (defect #906).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_order_adopt import pair_order, Refuse  # noqa: PLC0415
+
+    lis = 0x3C600000          # lis r3, sym@ha
+    addi = 0x38630000         # addi r3, r3, sym@l
+    # candidate names the jump table @27; retail split named it jumptable_X
+    cw = [lis, addi]
+    crel = [{"offset": 0, "symbol": "@27", "addend": 0},
+            {"offset": 4, "symbol": "@27", "addend": 0}]
+    rw = [lis, addi]
+    rrel = [{"offset": 0, "symbol": "jumptable_X", "addend": 0},
+            {"offset": 4, "symbol": "jumptable_X", "addend": 0}]
+    assert pair_order(cw, rw, crel, rrel) == [0, 1], \
+        "an @N candidate must pair with the retail jumptable_X slot"
+    # a NAMED symbol mismatch must still refuse (the #906 silent-misreference guard)
+    crel2 = [{"offset": 0, "symbol": "lbl_A", "addend": 0},
+             {"offset": 4, "symbol": "lbl_A", "addend": 0}]
+    rrel2 = [{"offset": 0, "symbol": "lbl_B", "addend": 0},
+             {"offset": 4, "symbol": "lbl_B", "addend": 0}]
+    try:
+        pair_order(cw, rw, crel2, rrel2)
+    except Refuse:
+        pass
+    else:
+        raise AssertionError("two different NAMED symbols must still refuse")
+    return "a compiler-local @N is a wildcard; a named-symbol mismatch still refuses"
+
+
+@check("d111-prologue-schedule-rehomes-the-base-into-retails-scratch")
+def d111() -> str:
+    """#913 (lane331 wall): retail hoists `lis r3, sym@ha` and homes the base with
+    `addi r31, r3, sym@l`; the closest MWCC homes it in the callee-saved register directly
+    (`lis r31, sym@ha; addi r31, r31, sym@l`). w_prologue_schedule_fix reads the scratch rT
+    and home rS from retail and rewrites the candidate's materialisation, then gates on
+    mr_addi + order_adopt reproducing retail.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    from w_ins_word_fix import words as _words  # noqa: PLC0415
+
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_80019C7C_text.o"
+    assert retail_path.is_file(), "main:auto_fn_80019C7C_text retail object missing"
+    retail = Elf(retail_path)
+    _, t = retail.section(".text")
+    rw = _words(retail, t)
+    syms = retail.symbols()
+    by_ha, by_lo = {}, {}
+    for r in retail.relocs():
+        name = syms[r["sym"]]["name"] if 0 <= r["sym"] < len(syms) else ""
+        if r["type"] == 6:
+            by_ha.setdefault(name, r["offset"] // 4)
+        elif r["type"] == 4:
+            by_lo.setdefault(name, r["offset"] // 4)
+    assert "lbl_802227E0" in by_ha and "lbl_802227E0" in by_lo, "fixture symbol missing"
+    ha, lo = by_ha["lbl_802227E0"], by_lo["lbl_802227E0"]
+    # mutate retail into the GC/3.0a3 shape: lis r3 -> lis r31 ; addi r31,r3 -> addi r31,r31
+    mut = bytearray(retail.raw)
+    struct.pack_into(">I", mut, t["offset"] + ha * 4, (rw[ha] & ~(31 << 21)) | (31 << 21))
+    struct.pack_into(">I", mut, t["offset"] + lo * 4, (rw[lo] & ~(31 << 16)) | (31 << 16))
+    with _tf.TemporaryDirectory(prefix="d111-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(mut))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_prologue_schedule_fix.py"),
+                        str(cand), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "prologue_schedule refused the re-home: " + ((proc.stdout or "") + (proc.stderr or ""))[-300:]
+        fixed = Elf(cand)
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]), \
+            "the re-home did not reproduce retail's .text"
+    return "the callee-saved base is re-homed into retail's scratch and reproduces retail"
+
+
+@check("d118-deref-store-and-member-store-cast-the-rhs")
+def d118() -> str:
+    """`*(u8 *) p = voidptr` and `obj->f00 = u8` cast the RHS to the target type."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T.rule_cast_to_target(
+        "    *(u8 *) temp_r4 = ((CObj *) temp_r3)->f00;\n", 1,
+        "illegal implicit conversion from 'void *' to 'unsigned char'")
+    assert out == "    *(u8 *) temp_r4 = (unsigned char) (((CObj *) temp_r3)->f00);\n", out
+    out = T.rule_cast_to_target(
+        "    *sp38 = temp_r0;\n", 1, "cannot convert 'int *' to 'int'")
+    assert out == "    *sp38 = (int) (temp_r0);\n", out
+    out = T.rule_cast_to_target(
+        "    ((CObj *) p)->f00 = lbl;\n", 1,
+        "illegal implicit conversion from 'unsigned char' to 'void *'")
+    assert out == "    ((CObj *) p)->f00 = (void *) (lbl);\n", out
+    return "deref-store and member-store cast the RHS to the diagnostic target type"
+
+
+@check("d119-pointer-arithmetic-casts-the-second-pointer-operand")
+def d119() -> str:
+    """`(s32) (int - ptr)` casts the pointer operand, whichever side it is on."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    text = "void fn(void *arg0, M2C_UNK **arg1, u32 arg2) {\n"
+    out = T.rule_ptr_sub_arith(
+        text + "    temp_r31 = (s32) (arg2 - arg1) / 4;\n", 2, "illegal operand")
+    assert out == text + "    temp_r31 = (s32) (arg2 - (u32) arg1) / 4;\n", out
+    # two M2C_FIELD loads of differing pointee type subtract as addresses
+    out = T.rule_ptr_sub_arith(
+        "    fn((s32) (M2C_FIELD(p, u32 *, 4) - M2C_FIELD(p, s32 **, 8)) / 4);\n",
+        1, "illegal operand")
+    assert "(u32) M2C_FIELD(p, u32 *, 4) - (u32) M2C_FIELD(p, s32 **, 8)" in out, out
+    return "second-operand pointer and M2C_FIELD pointer subtraction cast to (u32)"
+
+
+@check("d120-pointer-array-required-casts-a-bare-word-deref")
+def d120() -> str:
+    """`= *temp_r4 - 1` and `M2C_FIELD(*temp_r3, ...)` cast the word base to (u32 *)."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T._cast_bare_deref_base("    temp_r0 = *temp_r4 - 1;")
+    assert out == "    temp_r0 = *(u32 *) temp_r4 - 1;", out
+    out = T._cast_bare_deref_base("    x = M2C_FIELD(*temp_r3, f32 (*)(M2C_UNK), 8)(1);")
+    assert out == "    x = M2C_FIELD(*(u32 *) temp_r3, f32 (*)(M2C_UNK), 8)(1);", out
+    return "a bare word dereference (load or M2C_FIELD base) is cast to (u32 *)"
+
+
+@check("d121-redundant-pointer-cast-stripped-in-a-word-compare")
+def d121() -> str:
+    """`(M2C_UNK *) (u32) lbl == word` drops the pointer cast, keeps the word."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T.rule_illegal_operand(
+        "    if ((M2C_UNK *) (u32) lbl_8_bss_2C == temp_r3_2) {\n", 1, "illegal operand")
+    assert out == "    if ((u32) lbl_8_bss_2C == temp_r3_2) {\n", out
+    return "a redundant pointer cast wrapping (u32) is stripped in a word comparison"
+
+
+@check("d122-arity-handles-empty-and-variadic-first-arg")
+def d122() -> str:
+    """`fn()` -> `fn(...)`, `fn(s32 *, ...)` -> `fn(void *, ...)`, nested-paren message."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    # empty parens (C++ "no args") -> variadic, message with nested `int ()`
+    out = T.rule_arity(
+        "extern \"C\" f32 fn_8_14BD0();\n", 1,
+        "function call 'fn_8_14BD0(void *, int, void *, int (), int *, int)' "
+        "does not match 'fn_8_14BD0()'")
+    assert out == "extern \"C\" f32 fn_8_14BD0(...);\n", out
+    # a pointer first param is retyped to void * in the same pass
+    out = T.rule_arity(
+        "f32 fn_8_4A34C(s32 *, M2C_UNK, s32, u32, s32);\n", 1,
+        "function call 'fn_8_4A34C(unsigned char *, int, int, unsigned int, int)' "
+        "does not match 'fn_8_4A34C(s32 *, M2C_UNK, s32, u32, s32)'")
+    assert out == "f32 fn_8_4A34C(void *, ...);\n", out
+    return "empty parens become variadic; a pointer first param is retyped to void *"
+
+
+@check("d123-call-prototype-matches-extern-C-declarations")
+def d123() -> str:
+    """`extern \"C\" M2C_UNK fn(...)` is found and retyped to an unprototyped call."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    text = ("extern \"C\" M2C_UNK fn_8_3C03C(void *, M2C_UNK, void *, M2C_UNK);\n"
+            "    fn_8_3C03C(a, b, c, d, e, f);\n")
+    out = T.rule_call_prototype(text, 2, "function call does not match prototype")
+    assert out == ("extern \"C\" u32 fn_8_3C03C();\n"
+                   "    fn_8_3C03C(a, b, c, d, e, f);\n"), out
+    return "an extern \"C\" prototype is found and loses its parameter list"
+
+
+@check("d124-float-to-pointer-cast-reinterprets-through-u32")
+def d124() -> str:
+    """`(int *) ( ((int *) ( (f32_call))` gets `(u32)` after the innermost cast."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    out = T.rule_float_to_ptr(
+        "    temp_ret = (int *) ( ((int *) ( (fn_8_4A34C(arg0, 0))));\n", 1,
+        "illegal explicit conversion from 'float' to 'int *'")
+    assert "(int *) ( ((int *) ((u32)  (fn_8_4A34C(arg0, 0))" in out, out
+    return "a float->pointer cascade inserts (u32) after the innermost pointer cast"
+
+
+@check("d125-bad-extern-and-pre-include-declarations-are-cleaned")
+def d125() -> str:
+    """`extern extern u32();`, `extern M2C_UNK 0;` dropped; pre-include decl hoisted."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import m2c_repair as R  # noqa: PLC0415
+
+    out, ch = R.drop_bad_externs("extern extern u32();\nextern M2C_UNK 0;\nextern s32 x;\n")
+    assert ch and "extern extern" not in out and "M2C_UNK 0" not in out and "extern s32 x;" in out, repr(out)
+    out, ch = R.hoist_pre_include_decls("u32 sp3A;\n#include \"types.h\"\nextern s32 y;\n")
+    assert out == "#include \"types.h\"\nu32 sp3A;\nextern s32 y;\n", repr(out)
+    assert ch
+    return "nameless/zero externs dropped; a pre-include declaration is hoisted past the includes"
+
+
+@check("d126-ptr-int-mismatch-casts-function-parameters-too")
+def d126() -> str:
+    """`type mismatch 'int **' and 'unsigned int'` casts a PARAMETER pointer, not just locals."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_typefix as T  # noqa: PLC0415
+
+    text = ("void fn(M2C_UNK **arg3) {\n"
+            "    if ((u32) (var_r5_2 - 0) <= arg3) {\n")
+    out = T.rule_ptr_int_mismatch(text, 2, "type mismatch 'unsigned int' and 'int **'")
+    assert out is not None and "(u32) arg3" in out, out
+    return "pointer parameter is cast to (u32) in a word comparison"
+
+
+@check("d127-an-autogenerated-gap-fragment-is-not-an-installable-unit")
+def d127() -> str:
+    """`known_units` must exclude dtk's `autogenerated` units.
+
+    config.json lists every unit dtk knows, including autogenerated ones - a symbol inside an
+    UNCUT gap synthesised as a reference object (auto_fn_XXXX_text with no split entry). The
+    installer's "no such unit in the current split" check read that set, so a source for an
+    autogenerated fragment was accepted, compiled, and marked `matched` while never being
+    linked (the gap stays filled with retail bytes): auto_fn_80057A88_text was a 460 B phantom
+    exactly this way. An autogenerated unit is not installable and must be refused.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import install_units as IU  # noqa: PLC0415
+
+    known = IU.known_units()
+    assert ("main", "auto_fn_80057A88_text") not in known, \
+        "an autogenerated gap fragment leaked into the installable set"
+    assert ("main", "OSReport") in known, "a real split unit was excluded"
+    assert ("main", "auto_fn_80057414_text") in known, "a real split unit was excluded"
+    return "autogenerated gap fragments are not installable; real split units still are"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

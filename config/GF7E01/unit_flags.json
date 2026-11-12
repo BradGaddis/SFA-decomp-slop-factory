@@ -3842,13 +3842,6 @@
   "-Cpp_exceptions",
   "on"
  ],
- "auto_fn_80057A88_text": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-Cpp_exceptions",
-  "on"
- ],
  "auto_fn_80057CBC_text": [
   "-Cpp_exceptions",
   "on"
@@ -24495,13 +24488,6 @@
  ],
  "main:auto_fn_80057378_text": [
   "-O4,p"
- ],
- "main:auto_fn_80057A88_text": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-Cpp_exceptions",
-  "on"
  ],
  "main:auto_fn_80057D18_text": [
   "-O4,p",
