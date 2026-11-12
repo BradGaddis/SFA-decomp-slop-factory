@@ -6149,6 +6149,7 @@
   "on"
  ],
  "auto_fn_800B49DC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32398,5 +32399,10 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800B49DC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
