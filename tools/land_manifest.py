@@ -175,6 +175,25 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     out["landed"] = landed
     if missing:
         out["submitted_not_matched"] = missing
+    # Every installed unit leaves the FACTORY's work list in the same step. The directive's rule
+    # is "if you installed any units, ensure the factory won't pick them up on its passes": the
+    # factory prunes the frontier at pass start, but a long pass keeps reading it, and a row that
+    # names a just-installed unit is a promise to nobody. Exact candidate rows are staled by
+    # installable_sweep's prune; this is the frontier half, done at the only moment the fact is
+    # known for certain (the unit's status is now 'matched').
+    pruned_frontier = 0
+    try:
+        con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=120)
+        try:
+            for unit in landed:
+                pruned_frontier += con.execute(
+                    "DELETE FROM candidate_frontier WHERE unit=?", (unit,)).rowcount
+            con.commit()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        pass
+    out["frontier_pruned"] = pruned_frontier
     out["ok"] = drained["rc"] == 0 and not missing
     return out
 
