@@ -24802,6 +24802,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800F4DE0_text": [
+  "-O4,s",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_800F5414_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -31494,12 +31501,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_800F4DE0_text": [
-  "-O4,s",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
