@@ -2401,6 +2401,34 @@ def d73() -> str:
     return "JSON-text flags parse; the post chain reaches the predicate"
 
 
+@check("d74-a-truncated-rela-table-does-not-abort-the-chain")
+def d74() -> str:
+    """A rela entry that runs off the end of the file is not a relocation.
+
+    `Elf.relocs()` unpacked 12 bytes at each entry's file offset unconditionally, so a truncated
+    or mis-sized .rela section raised `struct.error: unpack requires a buffer of 12 bytes`. Every
+    fixer that calls relocs() then reported "FAILED before touching the object", which post_step
+    uses to abort the WHOLE chain - a body w_reg_subobj could close died before reg_split ran
+    (defect #882). The guard must skip the partial tail and keep the intact entries.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+
+    obj = ROOT / "build" / "GF7E01" / "obj" / "OSGetTick.o"
+    if not obj.is_file():
+        obj = next((p for p in (ROOT / "build" / "GF7E01" / "obj").glob("*.o")), None)
+    assert obj is not None, "no retail object to build the fixture from"
+    e = Elf(obj)
+    kept = e.relocs()
+    # cut the file so the LAST rela entry is no longer fully present
+    e.raw = e.raw[:-8]
+    got = e.relocs()
+    assert len(got) <= len(kept), (len(got), len(kept))
+    assert got == kept[:len(got)], "the intact entries changed when the tail was cut"
+    return f"a truncated rela tail is skipped, not raised ({len(kept)} -> {len(got)} entries)"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

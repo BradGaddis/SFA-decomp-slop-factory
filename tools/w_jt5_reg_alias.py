@@ -92,6 +92,12 @@ class Elf:
                 continue
             for off in range(0, s["size"], 12):
                 here = s["offset"] + off
+                # A truncated or mis-sized .rela section used to raise `struct.error: unpack
+                # requires a buffer of 12 bytes` here, which every fixer calling relocs() then
+                # reported as "FAILED before touching the object" - aborting the whole chain on
+                # a body it could have closed (defect #882). A partial tail is not a relocation.
+                if here + 12 > len(self.raw):
+                    break
                 r_off, r_info, r_add = struct.unpack(">IIi", self.raw[here:here + 12])
                 out.append({"at": here, "offset": r_off, "type": r_info & 0xFF,
                             "sym": r_info >> 8, "addend": r_add})

@@ -324,6 +324,14 @@ def splice_insert(cand: Elf, ct, body: list[int], at: int) -> bytes:
             here = stab_off + off
             if here >= ins_at:
                 here += 4
+            # A symbol entry that no longer fits is NOT a symbol entry: `stab_off`/`stab_size`
+            # describe the table before the insertion, and a table whose last entry straddles
+            # the end of the file made the slice short. The slice then raised
+            # `struct.error: unpack requires a buffer of 2 bytes`, which post_chain reports as
+            # "FAILED before touching the object" and uses to abort the whole chain - so a
+            # body that this fixer could close died before reg_split ever ran (defect #882).
+            if here + 16 > len(raw):
+                break
             val, size = struct.unpack(">II", raw[here + 4:here + 12])
             shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
             if shndx != text_idx or size == 0:
