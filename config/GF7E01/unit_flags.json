@@ -1903,6 +1903,9 @@
   "on"
  ],
  "auto_fn_800185E4_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32524,6 +32527,13 @@
   "-O4,p",
   "-opt",
   "nocse,noloop",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800185E4_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ]
