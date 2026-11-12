@@ -31824,5 +31824,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801ACDB4": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801ACDB4": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
