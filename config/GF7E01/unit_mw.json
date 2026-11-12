@@ -5597,5 +5597,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:auto_03_80011AE8_text": "GC/1.2.5n",
- "auto_03_80011AE8_text": "GC/1.2.5n"
+ "auto_03_80011AE8_text": "GC/1.2.5n",
+ "m8:fn_11_78E0": "GC/1.3.2",
+ "fn_11_78E0": "GC/1.3.2"
 }

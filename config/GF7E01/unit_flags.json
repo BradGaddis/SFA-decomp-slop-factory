@@ -31449,5 +31449,27 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m8:fn_11_78E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_78E0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
