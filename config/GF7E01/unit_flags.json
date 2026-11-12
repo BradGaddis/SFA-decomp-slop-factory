@@ -32414,5 +32414,11 @@
   "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:OSReport": [
+  "-O4,p"
+ ],
+ "OSReport": [
+  "-O4,p"
  ]
 }
