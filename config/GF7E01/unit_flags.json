@@ -32057,5 +32057,23 @@
   "0",
   "-use_lmw_stmw",
   "off"
+ ],
+ "mbg2:fn_21_820": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_21_820": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
