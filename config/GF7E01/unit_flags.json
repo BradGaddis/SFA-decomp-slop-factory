@@ -31858,5 +31858,23 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m9:fn_12_1B894": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_12_1B894": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
