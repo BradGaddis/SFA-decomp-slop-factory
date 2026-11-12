@@ -32588,5 +32588,11 @@
  ],
  "__init_hardware": [
   "-O4,p"
+ ],
+ "main:__flush_cache": [
+  "-O4,p"
+ ],
+ "__flush_cache": [
+  "-O4,p"
  ]
 }
