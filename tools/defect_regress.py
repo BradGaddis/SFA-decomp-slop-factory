@@ -2361,6 +2361,46 @@ def d72() -> str:
     return "no-window forwards --force (whole corpus), never --include-claimed"
 
 
+@check("d73-a-factory-row-verifies-with-its-chain-and-its-flags")
+def d73() -> str:
+    """A candidate row's flags are JSON TEXT, and its exactness may live in its chain.
+
+    Two bugs in one predicate, both found by trying to land a real factory hit
+    (main:auto_fn_800F4DE0_text, 280 B): `flags.split()` on the stored JSON text produced
+    `['["-O4,s",', '"-opt",', ...]`, a recipe no compiler can read; and `auto_close` takes no
+    `post` at all, so the body was measured WITHOUT its 32-step chain - 44 % instead of 100 % -
+    and written to the handoff table as "not-reproducible".
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import installable_sweep as S  # noqa: PLC0415
+
+    assert S.flag_tokens('["-O4,s", "-opt", "nocse"]') == ["-O4,s", "-opt", "nocse"]
+    assert S.flag_tokens(["-O4,p"]) == ["-O4,p"]
+    assert S.flag_tokens("-O4,p -sdata 0") == ["-O4,p", "-sdata", "0"]
+    assert S.flag_tokens(None) == []
+
+    import handlers.lanes as L  # noqa: PLC0415
+    seen: dict = {}
+    real = L.prepare_candidate
+
+    def fake(unit, src, compiler, flags, post=""):
+        seen.update({"unit": unit, "flags": list(flags or []), "post": post})
+        return {"built": True, "post_ok": True, "score": {"ok": True, "pct": 100.0}}
+
+    L.prepare_candidate = fake
+    try:
+        row = {"unit": "main:probe", "src": "x.c", "compiler": "GC/2.6",
+               "flags": '["-O4,s", "-opt", "nocse"]', "post": "reg_split && local_sym_alias"}
+        assert S._verifies(row), "a verifying row was refused"
+        assert seen["post"] == "reg_split && local_sym_alias", "the chain was dropped"
+        assert seen["flags"] == ["-O4,s", "-opt", "nocse"], seen["flags"]
+    finally:
+        L.prepare_candidate = real
+    return "JSON-text flags parse; the post chain reaches the predicate"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

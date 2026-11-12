@@ -210,17 +210,45 @@ def known_breakers() -> set[str]:
         return set()
 
 
+def flag_tokens(raw) -> list[str]:
+    """A candidate row stores flags as JSON TEXT (`'["-O4,s", "-opt", "nocse"]'`).
+
+    `flags.split()` on that produced `['["-O4,s",', '"-opt",', ...]` - a recipe no compiler can
+    read, so every factory row failed verification as if its body were wrong. The column is
+    text in SQLite whatever the caller wrote, so parse it here, once, for every reader.
+    """
+    if isinstance(raw, str):
+        text = raw.strip()
+        if text.startswith("["):
+            try:
+                return [str(x) for x in json.loads(text)]
+            except (ValueError, TypeError):
+                pass
+        return text.split()
+    return [str(x) for x in (raw or [])]
+
+
 def _verifies(row: sqlite3.Row) -> bool:
-    """Does this body still pass the install predicate? Cheap enough to run per row."""
+    """Does this body still pass the install predicate, INCLUDING its post chain?
+
+    `auto_close` takes no `post`: verifying a row without its chain measures the raw body, so a
+    unit whose exactness lives in the chain was reported "not-reproducible" and written to the
+    handoff table - `main:auto_fn_800F4DE0_text` (280 B) was a 44 % body without its 32-step
+    chain and a byte-exact unit with it. `prepare_candidate` is the installer's own predicate:
+    it compiles, retargets the chain at the staged object, runs it, and scores the result.
+    """
     try:
         import sys as _sys  # noqa: PLC0415
+        _sys.path.insert(0, str(ROOT / "tools"))
         _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
-        from handlers.protofast import auto_close  # noqa: PLC0415
+        from handlers.lanes import prepare_candidate  # noqa: PLC0415
         flags = row["flags"]
-        toks = flags.split() if isinstance(flags, str) else list(flags or [])
-        out = auto_close(row["unit"], src=row["src"], compiler=row["compiler"], flags=toks,
-                         verify_image=False)
-        return bool(out.get("verified") or out.get("ok"))
+        toks = flag_tokens(flags)
+        out = prepare_candidate(row["unit"], row["src"], row["compiler"], toks,
+                                row["post"] or "")
+        if not out.get("built") or not out.get("post_ok", True):
+            return False
+        return bool((out.get("score") or {}).get("ok"))
     except Exception:  # noqa: BLE001 - an unverifiable row is a handoff, not a crash
         return False
 
@@ -320,7 +348,7 @@ def main(argv: list[str]) -> int:
                                         "a fixer changed); it must be re-measured")})
         elif verdict == "install":
             flags = r["flags"]
-            toks = flags.split() if isinstance(flags, str) else list(flags or [])
+            toks = flag_tokens(flags)
             manifest.append({"unit": r["unit"], "src": str(src), "compiler": r["compiler"],
                              "flags": toks, "post": (r["post"] or "all"), "ok": True})
         if args.limit and len(manifest) >= args.limit:
