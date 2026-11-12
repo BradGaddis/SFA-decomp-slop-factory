@@ -2321,6 +2321,46 @@ def d71() -> str:
     return "placeholder dropped for open units, kept when explicitly requested"
 
 
+@check("d72-no-window-means-the-whole-corpus")
+def d72() -> str:
+    """The supervisor must be able to run a pass with NO freshness window.
+
+    candidate_factory excludes units searched in the last six hours, so a pass can select 15
+    units out of 1,596 and still call itself a sweep (pass 10: 15 units, 104 s), and the loop's
+    cycle fallback only re-covers the frontier once the fresh set runs dry. `--no-window` must
+    forward `--force` (which drops the exclusion) WITHOUT forwarding `--include-claimed` (which
+    would put the factory on a lane's units).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import factory_loop as F  # noqa: PLC0415
+
+    class _A:
+        limit = 0
+        workers = 12
+        budget_seconds = 30
+        rounds = "3"
+        order = "size-asc"
+        shape_budget = 64
+        spell_budget = 48
+        jobs = 2
+        class_ = None
+        status_filter = "all"
+        shallow = False
+        no_reopen = False
+        include_claimed = False
+        no_window = True
+
+    cmd = F.child_cmd(_A(), "probe_wave", False)
+    assert "--force" in cmd, f"--no-window did not forward --force: {cmd[-5:]}"
+    assert "--include-claimed" not in cmd, "a full sweep must still honour lane claims"
+    _A.no_window = False
+    assert "--force" not in F.child_cmd(_A(), "probe_wave", False), \
+        "a windowed pass forwarded --force"
+    assert "--resume" in F.child_cmd(_A(), "probe_wave", True), "resume was not forwarded"
+    return "no-window forwards --force (whole corpus), never --include-claimed"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

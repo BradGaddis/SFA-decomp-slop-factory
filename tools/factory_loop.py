@@ -125,6 +125,47 @@ def beat(phase: str, index: int, wave: str = "", note: str = "") -> None:
         pass
 
 
+def child_cmd(a, wave: str, resumed: bool) -> list[str]:
+    """The candidate_factory command one pass runs. Built here so a test can inspect it.
+
+    `--no-window` forwards `--force`, which drops the six-hour freshness exclusion: every pass
+    then selects the WHOLE unmatched corpus instead of "units nobody searched today". The loop's
+    cycle fallback already re-covered the frontier once the fresh set ran dry, but between those
+    points a pass could select 15 units out of 1,596 and still call itself a sweep (pass 10).
+    """
+    cmd = [PY, "tools/candidate_factory.py", "--wave", wave, "--limit", str(a.limit),
+           "--workers", str(a.workers), "--budget-seconds", str(a.budget_seconds),
+           "--rounds", str(a.rounds), "--order", a.order,
+           # The per-unit search knobs a pass needs to be steerable: the shape/spell
+           # budgets decide how hard one unit is worked, `--class`/`--status` scope the
+           # sweep, and `--shallow` is the cheap mode. Forwarding them means the supervisor
+           # can be asked for them instead of every caller re-learning the child's CLI.
+           "--shape-budget", str(a.shape_budget),
+           "--spell-budget", str(a.spell_budget),
+           "--jobs", str(a.jobs)]
+    if a.class_:
+        cmd += ["--class", a.class_]
+    if a.status_filter:
+        cmd += ["--status", a.status_filter]
+    if a.shallow:
+        cmd.append("--shallow")
+    if a.no_reopen:
+        cmd.append("--no-reopen")
+    if getattr(a, "no_window", False):
+        # NO WINDOW: `--force` drops the six-hour freshness exclusion, so every pass selects the
+        # WHOLE unmatched corpus instead of "units nobody searched today". The cycle fallback
+        # already re-covered the frontier after the fresh set ran dry, but between those points a
+        # pass could select 15 units out of 1,596 and call it a sweep (pass 10: 15 units, 104 s).
+        # Live lane claims are still honoured (candidate_factory filters `_claimed` unless
+        # --include-claimed), so this widens the sweep without touching a lane's units.
+        cmd.append("--force")
+    if a.include_claimed:
+        cmd.append("--include-claimed")
+    if resumed:
+        cmd.append("--resume")
+    return cmd
+
+
 def notify_installable(index: int, wave: str) -> list[str]:
     """Queue an orchestrator notice for every installable row this wave has produced.
 
@@ -452,28 +493,7 @@ def one_pass(a, index: int) -> dict:
     except OSError:
         pass
     before = watermark()
-    cmd = [PY, "tools/candidate_factory.py", "--wave", wave, "--limit", str(a.limit),
-           "--workers", str(a.workers), "--budget-seconds", str(a.budget_seconds),
-           "--rounds", str(a.rounds), "--order", a.order,
-           # The per-unit search knobs a pass needs to be steerable: the shape/spell
-           # budgets decide how hard one unit is worked, `--class`/`--status` scope the
-           # sweep, and `--shallow` is the cheap mode. Forwarding them means the supervisor
-           # can be asked for them instead of every caller re-learning the child's CLI.
-           "--shape-budget", str(a.shape_budget),
-           "--spell-budget", str(a.spell_budget),
-           "--jobs", str(a.jobs)]
-    if a.class_:
-        cmd += ["--class", a.class_]
-    if a.status_filter:
-        cmd += ["--status", a.status_filter]
-    if a.shallow:
-        cmd.append("--shallow")
-    if a.no_reopen:
-        cmd.append("--no-reopen")
-    if a.include_claimed:
-        cmd.append("--include-claimed")
-    if resumed:
-        cmd.append("--resume")
+    cmd = child_cmd(a, wave, resumed)
     # Run the pass as a child and poll it: a unit that becomes exact is reported the moment
     # its candidate row lands, not at the end of a 20-minute wave. The heartbeat is written on
     # every poll so the supervisor is visibly alive while the child works.
@@ -566,6 +586,9 @@ def main(argv: list[str]) -> int:
                     choices=["all", "asm", "needs-tu"], default=None,
                     help="restrict the pass to one unit status (the bare --status prints state)")
     ap.add_argument("--shallow", action="store_true")
+    ap.add_argument("--no-window", action="store_true", dest="no_window",
+                    help="every pass sweeps the WHOLE unmatched corpus: forward --force to "
+                         "candidate_factory so the six-hour freshness window is not applied")
     ap.add_argument("--no-reopen", action="store_true",
                     help="keep the freshness window even when new knowledge landed")
     ap.add_argument("--include-claimed", action="store_true",
