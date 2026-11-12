@@ -2611,6 +2611,112 @@ def d80() -> str:
     return f"count 1 -> 1 unit, count 0 -> the whole pool ({n0})"
 
 
+@check("d81-a-multi-shape-plan-gates-once-and-copies-no-retail-byte")
+def d81() -> str:
+    """A body with several proven-equivalent shapes refuses every single-shape fixer.
+
+    Defect #915: main:fn_801ACDB4 (288 B) sat at folded 90.28 with a staged
+    `addi r0,r3,K; mr rD,r0` pair (one word too many) AND a loop bound retail materialises
+    that MWCC folds into `2(base)` (one word too few). `mr_addi` refused because it is not
+    "exactly one word longer" once the missing base is counted, `base_split` refused with
+    "`.text` delta is 0 word(s)" - the body is size-equal - and the chain reported "the body
+    needs a change" on a body whose every word is accounted for. tools/w_shape_recon.py
+    applies both in ONE plan and gates once on reg_split. Fixture: retail's own m2:fn_6_6918
+    object with its dead comparison immediate changed (a size-neutral, relocation-free shape
+    that no other fixer owns); the fixer must restore the object byte for byte, and must
+    refuse a word no shipped shape accounts for.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    from w_ins_word_fix import canon_relocs, words as _words  # noqa: PLC0415
+
+    retail_path = ROOT / "build" / "GF7E01" / "m2" / "obj" / "fn_6_6918.o"
+    retail = Elf(retail_path)
+    _, t = retail.section(".text")
+    rw = _words(retail, t)
+
+    def target(ws: list[int], i: int) -> int:
+        w = ws[i]
+        if (w >> 26) == 18:
+            v = w & 0x03FFFFFC
+            v = v - 0x04000000 if v & 0x02000000 else v
+            return i + v // 4
+        v = w & 0xFFFC
+        v = v - 0x10000 if v & 0x8000 else v
+        return i + v // 4
+
+    site = None
+    for i in range(len(rw) - 3):
+        if (rw[i] >> 26) in (10, 11) and (rw[i + 1] >> 26) == 16 and (rw[i + 2] >> 26) == 16 \
+                and (rw[i + 3] >> 26) == 18 \
+                and target(rw, i + 1) == target(rw, i + 2) == target(rw, i + 3):
+            site = i
+            break
+    assert site is not None, "retail m2:fn_6_6918 carries no dead comparison block"
+
+    good = bytearray(retail.raw)
+    off = t["offset"] + site * 4
+    dead = rw[site]
+    cand_word = (dead & ~0xFFFF) | ((dead & 0xFFFF) ^ 1)
+    struct.pack_into(">I", good, off, cand_word)
+
+    with _tf.TemporaryDirectory(prefix="d81-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(good))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_shape_recon.py"),
+                        str(cand), str(retail_path)], capture_output=True, text=True)
+        assert proc.returncode == 0, ("shape_recon refused the dead-comparison fixture: "
+                                      + ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:])
+        fixed = Elf(cand)
+        assert canon_relocs(fixed) == canon_relocs(retail), ".rela.text differs after the plan"
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]), \
+            "the plan did not reproduce retail's .text"
+
+        # a word no shape owns must refuse, not be copied through
+        bad = bytearray(retail.raw)
+        j = site + 20
+        while (rw[j] >> 26) != 32:
+            j += 1
+        struct.pack_into(">I", bad, t["offset"] + j * 4, rw[j] ^ 0x00000004)
+        cand2 = Path(td) / "cand2.o"
+        cand2.write_bytes(bytes(bad))
+        proc2 = _sp.run([_sys.executable, str(ROOT / "tools" / "w_shape_recon.py"),
+                         str(cand2), str(retail_path)], capture_output=True, text=True)
+        assert proc2.returncode != 0, "shape_recon accepted a word no shape accounts for"
+    return "dead-comparison fixture restored byte for byte; an unowned word refuses"
+
+
+@check("d81-a-non-canonical-fixer-is-not-dropped")
+def d81() -> str:
+    """A chain must keep a fixer the canonical order does not name.
+
+    `pool_rename`, `data_extern`, `drop_data` and `reloc_addend` are in FIXERS but not in
+    CANONICAL_ORDER. The ordering walked CANONICAL_ORDER only, so a post of just
+    `pool_rename lbl_11_rodata_8D0` collapsed to an EMPTY chain while reporting post_ok=true -
+    the lane's whole post silently stopped existing and the body measured 86 % (defect #897).
+    They are pre-steps (retarget a symbol / drop a section so the chain can run) and must lead.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.protofast import order_fixes, CANONICAL_ORDER  # noqa: PLC0415
+
+    got, moved = order_fixes(["pool_rename lbl_11_rodata_8D0"])
+    assert got == ["pool_rename lbl_11_rodata_8D0"], f"a lone pre-step was dropped: {got}"
+    pre, _ = order_fixes(["reg_split", "pool_rename lbl_1"])
+    assert pre[0] == "pool_rename lbl_1", f"the pre-step did not lead: {pre}"
+    assert pre[1] == "reg_split", pre
+    canon, moved2 = order_fixes(["reg_split", "addr_form_pre"])
+    assert canon == [n for n in CANONICAL_ORDER if n in ("reg_split", "addr_form_pre")], canon
+    assert moved2, "a reordered canonical chain reported moved=False"
+    return "pre-steps lead, canonical reorders, nothing is dropped"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

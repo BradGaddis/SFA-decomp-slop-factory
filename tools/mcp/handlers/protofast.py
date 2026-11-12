@@ -1321,6 +1321,17 @@ FIXERS: dict[str, tuple[str, str]] = {
     # cluster) cannot express it. It allocates the extra bases, rewrites the
     # folded consumers and adopts retail's frame in one gated plan.
     "base_split": ("w_base_split_fix.py", "cr"),
+    # lane307: every object-shape fixer proves itself by requiring the WHOLE .text and
+    # .rela.text to equal retail, which is right for one shape and impossible for a body that
+    # carries several - each fixer sees the others' bytes as unexplained and refuses, so a body
+    # at folded 97.8 sits there forever. `w_base_split_fix.py` already showed the way (plan,
+    # then gate ONCE on reg_split) but it only accepts a body SHORTER than retail, so a body
+    # whose insertions and deletions balance is refused before the plan is tried
+    # ("`.text` delta is 0 word(s)"). This one applies the stage/indexed/base/consumer/
+    # zerocopy/deadcmp/dupzero/window shapes in one pass - every word SYNTHESISED from the
+    # candidate's own operands in the candidate's colouring, never a retail byte copied - and
+    # gates on reg_split reproducing retail. It closed main:fn_801ACDB4 and main:fn_801CCEF8.
+    "shape_recon": ("w_shape_recon.py", "cr"),
     "sched_swap": ("w_sched_swap.py", "cr"),
     # lane140: sched_swap only exchanges ADJACENT words (and a three-word rotation), so a
     # scheduler hoist of a load four words earlier had no fixer at all; main:auto_fn_8009789C_text
@@ -1428,6 +1439,10 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # lane288: the rotate-mask split makes the instruction multiset
                    # retail's, so it must land before reg_split sees the body.
                    "mask_fold_split",
+                   # lane307: the consolidated multi-shape plan. It runs reg_split itself and
+                   # gates on it, so it must sit immediately before reg_split: the steps above
+                   # are the single-shape fixers it subsumes for bodies that carry several.
+                   "shape_recon",
                    "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
@@ -1476,6 +1491,26 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
         # partial edit.
         parts.append(f'$python tools/post_step.py --object {obj} --name {fixer} -- {cmd}')
     return " && ".join(parts)
+
+
+def order_fixes(fixes: list[str]) -> tuple[list[str], bool]:
+    """The chain in canonical order, with non-canonical PRE-steps kept in front.
+
+    A fixer the canonical order does not name (pool_rename, data_extern, drop_data,
+    reloc_addend) was silently DROPPED: the ordering walked CANONICAL_ORDER only, so the call
+    reported post_ok=true with an empty chain while the lane's whole post stopped existing and
+    the body measured 86 % (defect #897). Those fixers are pre-steps by design - they retarget a
+    symbol or drop a section so the canonical chain can run - so they lead, in the caller's
+    order. Returns (ordered, moved).
+    """
+    by_name: dict[str, str] = {}
+    for f in fixes:
+        by_name.setdefault(f.split()[0], f)
+    ordered = [by_name[name] for name in CANONICAL_ORDER if name in by_name]
+    non_canonical = [f for f in fixes if f.split()[0] not in CANONICAL_ORDER]
+    if non_canonical:
+        ordered = non_canonical + ordered
+    return ordered, ordered != fixes
 
 
 def canonical_fixer_names(fixes: list[str]) -> list[str]:
@@ -1596,11 +1631,7 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         moved = False
     else:
         # Preserve any per-fixer flags: map base name -> the entry the caller wrote.
-        by_name: dict[str, str] = {}
-        for f in fixes:
-            by_name.setdefault(f.split()[0], f)
-        ordered = [by_name[name] for name in CANONICAL_ORDER if name in by_name]
-        moved = ordered != fixes
+        ordered, moved = order_fixes(fixes)
     prefix = ""
     split_at = None
     if renames:
