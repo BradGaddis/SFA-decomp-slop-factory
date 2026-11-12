@@ -24,13 +24,15 @@ def snapshot_shape() -> None:
     import factory_watch as W  # noqa: PLC0415
     snap = W.read_snapshot(event_limit=5, pending_limit=3)
     for key in ("factory", "monkey", "active", "selected", "acceptance",
-                "events", "queue", "claims", "db", "completed"):
+                "events", "queue", "claims", "db", "completed", "near_misses"):
         if key not in snap:
             raise RuntimeError(f"snapshot missing {key}")
     if not isinstance(snap["active"]["factory"], list):
         raise RuntimeError("factory active is not a list")
     if not isinstance(snap["completed"], list):
         raise RuntimeError("completed is not a list")
+    if not isinstance(snap["near_misses"], list):
+        raise RuntimeError("near_misses is not a list")
     if not isinstance(snap["acceptance"]["pending"], int):
         raise RuntimeError("pending is not an integer")
     score = snap["scoreboard"]
@@ -212,6 +214,25 @@ def completed_excludes_matched() -> None:
         con.close()
 
 
+def near_misses_table() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    near = snap.get("near_misses") or []
+    for row in near:
+        if float((row.get("tuple") or [0, 0, 0, 0])[3] or 0) <= 90:
+            raise RuntimeError(f"a near miss is not above 90: {row.get('unit')}")
+    lines = W.render_all(snap, 170, 300)
+    text = "\n".join(t for t, _ in lines)
+    if "NEAR MISSES" not in text:
+        raise RuntimeError("the near-miss table is missing")
+    if near and "folded > 90" not in text:
+        raise RuntimeError("the near-miss table lost its title")
+    folded = W.render_all(snap, 170, 300, show={"near": False})
+    collapsed = "\n".join(t for t, _ in folded)
+    if "NEAR MISSES [collapsed]" not in collapsed:
+        raise RuntimeError("the near-miss table did not collapse")
+
+
 def checks():
     return [
         ("watch: snapshot shape", snapshot_shape),
@@ -219,6 +240,7 @@ def checks():
         ("watch: no selected tables; Enter expands the row",
          enter_expands_the_selected_row),
         ("watch: the 100% table excludes installed units", completed_excludes_matched),
+        ("watch: near misses are above 90 and collapsible", near_misses_table),
         ("watch: the two selections are independent", two_selections_are_independent),
         ("watch: tuple and delta formatting", tuple_formatting),
         ("watch: body pane skips the prelude", body_slice_skips_prelude),

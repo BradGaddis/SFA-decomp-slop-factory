@@ -498,6 +498,41 @@ def _completed(con, now: float, limit: int = 5000) -> list[dict]:
     return out
 
 
+def _near_misses(con, now: float, limit: int = 500) -> list[dict]:
+    """Open units whose best non-exact body is already >90% folded-exact.
+
+    These are the closest work in hand: not installable, not installed, and one or two
+    residual classes from a close.  Exact bodies are excluded (they are the 100% table).
+    """
+    rows = _rows(con, """
+        SELECT c.unit, c.sha1, c.wave, c.source_kind, c.ts, c.size_equal,
+               c.multiset_equal, c.seq_exact, c.folded_exact, u.text_size
+        FROM candidate c
+        JOIN unit u ON u.module=c.module AND u.name=c.name
+        WHERE u.status!='matched' AND COALESCE(c.installable,0)=0
+          AND c.folded_exact > 90
+        ORDER BY c.folded_exact DESC, c.ts DESC""")
+    seen = set()
+    out = []
+    for row in rows:
+        unit = row.get("unit")
+        if not unit or unit in seen:
+            continue
+        seen.add(unit)
+        kind = (row.get("source_kind") or "").strip()
+        source = kind if kind and kind not in ("stored", "prior-wave", "twin") \
+            else (row.get("wave") or kind)
+        out.append({"unit": unit, "sha1": row.get("sha1"),
+                    "bytes": row.get("text_size"),
+                    "tuple": [row.get("size_equal"), row.get("multiset_equal"),
+                              row.get("seq_exact"), row.get("folded_exact")],
+                    "source": source, "wave": row.get("wave"),
+                    "age_s": _ago(row.get("ts"), now)})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _acceptance(con, now: float, pending_limit: int = 10) -> dict:
     rows = _rows(con, "SELECT unit, child_sha, child_tuple, ts, operator, superseded "
                        "FROM monkey_result WHERE accepted=1 ORDER BY ts DESC")
@@ -644,6 +679,7 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
             "selected": {"factory": factory_sel, "monkey": monkey_sel},
             "acceptance": _acceptance(con, now, pending_limit),
             "completed": _completed(con, now),
+            "near_misses": _near_misses(con, now),
             "scoreboard": _scoreboard(con, now),
             "events": _events(con, now, event_limit),
             "queue": queue, "claims": claims,
@@ -829,6 +865,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     show_score = bool(show.get("score", show_score))
     show_active = bool(show.get("active", True))
     show_complete = bool(show.get("complete", True))
+    show_near = bool(show.get("near", True))
     f, m = snap["factory"], snap["monkey"]
     acc = snap.get("acceptance") or {}
     score = snap.get("scoreboard") or {}
@@ -974,9 +1011,27 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
             estyles.append("dim")
         out += _table("EVENT FEED", ["TIME", "K", "UNIT", "EVENT"],
                       erows, [9, 2, 38, 100], inner_w, estyles, "no recent event")
+    near_rows = snap.get("near_misses") or []
+    if show_near:
+        nrows = []
+        for row in near_rows:
+            age = row.get("age_s")
+            nrows.append([str(row.get("unit") or "?"),
+                          f"{int(row['bytes']):,}" if row.get("bytes") else "?",
+                          _fmt_tuple(row.get("tuple")),
+                          str(row.get("source") or "?")[:36],
+                          f"{age if age is not None else '?'}s"])
+        out += _table(f"NEAR MISSES  folded > 90  ({len(near_rows)})",
+                      ["UNIT", "BYTES", "TUPLE", "SOURCE", "AGE"],
+                      nrows, [42, 8, 30, 36, 8], inner_w, None,
+                      "no near miss above 90")
+    else:
+        out += _panel("NEAR MISSES [collapsed]",
+                      [(f"{len(near_rows)} folded >90 body(s); press n to show",
+                        "dim")], inner_w)
     out.append(("q quit  p pause  Tab focus  ↑/↓ j/k select  Enter details  "
-                "PgUp/PgDn scroll  d diff  s score  w work  c 100%  a accept  "
-                "e events  r refresh  Esc close/unpin",
+                "PgUp/PgDn scroll  d diff  s score  w work  c 100%  n near  "
+                "a accept  e events  r refresh  Esc close/unpin",
                 "dim"))
     return out
 
@@ -1020,7 +1075,7 @@ def _curses_main(stdscr, args) -> int:
     show_diff = True
     expanded: str | None = None
     shown = {"score": True, "active": True, "accept": True, "events": True,
-             "complete": True}
+             "complete": True, "near": True}
     snap = None
     last = 0.0
     scroll = 0
@@ -1112,6 +1167,8 @@ def _curses_main(stdscr, args) -> int:
             shown["active"] = not shown["active"]
         elif key in (ord("c"), ord("C")):
             shown["complete"] = not shown["complete"]
+        elif key in (ord("n"), ord("N")):
+            shown["near"] = not shown["near"]
         elif key in (curses.KEY_ENTER, 10, 13):
             shown["active"] = True
             expanded = _toggle_expanded(expanded, focus)
