@@ -701,6 +701,27 @@ class LoopStructCopySetupPattern(IrPattern):
         return True
 
 
+def _psq_st(a: InstrArgs):
+    """psq_st is mwcc's paired-single half-save AND a real body store.
+
+    In the prologue `stfd fD, off(rN); psq_st fD, off+8(rN)` re-saves the same
+    callee-save FPR as packed singles; the stfd already carries the full 64-bit
+    value, so the psq_st half is a redundant re-save and must be elided (the old
+    `psq_st -> None` achieved that by dropping EVERY psq_st, which also silently
+    dropped the REAL body stores to an output buffer).  A body psq_st stores a
+    computed pair to a data pointer and must emit an 8-byte store.  The dynamic
+    frame uses r12 (= old r1) as its frame base, which m2c does not register as a
+    frame pointer, so `make_store`'s `is_stack` guard would not fire here; check
+    the saved-register source directly instead.
+    """
+    source_raw = a.regs.get_raw(a.reg_ref(0))
+    target = a.memory_ref(1)
+    offset = target.offset if isinstance(target, AddressMode) else None
+    if source_raw is not None and a.stack_info.should_save(source_raw, offset):
+        return None
+    return make_store(a, type=Type.f64())
+
+
 class PpcArch(Arch):
     arch = Target.ArchEnum.PPC
 
@@ -1554,7 +1575,10 @@ class PpcArch(Arch):
         "stfd": lambda a: make_store(a, type=Type.f64()),
         "stfsx": lambda a: make_storex(a, type=Type.f32()),
         "stfdx": lambda a: make_storex(a, type=Type.f64()),
-        "psq_st": lambda a: None,
+        # A paired-single store writes 8 bytes (two f32), the same width as stfd.
+        # The prologue psq_st that re-saves a callee-save register after its stfd is
+        # elided (see _psq_st); a REAL body store (psq_st to an output buffer) emits.
+        "psq_st": _psq_st,
     }
     instrs_store_update: StoreInstrMap = {
         "stbu": lambda a: make_store(a, type=Type.int_of_size(8)),
@@ -1567,6 +1591,7 @@ class PpcArch(Arch):
         "stfdu": lambda a: make_store(a, type=Type.f64()),
         "stfsux": lambda a: make_storex(a, type=Type.f32()),
         "stfdux": lambda a: make_storex(a, type=Type.f64()),
+        "psq_stu": lambda a: make_store(a, type=Type.f64()),
     }
     instrs_load: InstrMap = {
         "lba": lambda a: handle_load(a, type=Type.s8()),
@@ -1584,7 +1609,11 @@ class PpcArch(Arch):
         "lfd": lambda a: handle_load(a, type=Type.f64()),
         "lfsx": lambda a: handle_loadx(a, type=Type.f32()),
         "lfdx": lambda a: handle_loadx(a, type=Type.f64()),
-        "psq_l": lambda a: ErrorExpr("psq_l unimplemented"),
+        # A paired-single load reads 8 bytes (two f32), the same width as lfd.  The
+        # epilogue psq_l that restores a callee-save register is matched by the
+        # save/restore analysis before it ever reaches this load, so only a REAL body
+        # load (e.g. psq_l from a matrix) emits an f64 load.
+        "psq_l": lambda a: handle_load(a, type=Type.f64()),
     }
     instrs_load_update: InstrMap = {
         "lbau": lambda a: handle_load(a, type=Type.s8()),
@@ -1601,6 +1630,7 @@ class PpcArch(Arch):
         "lfdu": lambda a: handle_load(a, type=Type.f64()),
         "lfsux": lambda a: handle_loadx(a, type=Type.f32()),
         "lfdux": lambda a: handle_loadx(a, type=Type.f64()),
+        "psq_lu": lambda a: handle_load(a, type=Type.f64()),
     }
 
     instrs_branches: Dict[str, str] = {
@@ -1813,6 +1843,60 @@ class PpcArch(Arch):
             a.reg(3),
             type=Type.floatish(),
         ),
+        # Paired-single arithmetic.  A Gekko paired-single register holds two f32 in
+        # one FPR; MWCC -O4,p auto-vectorises plain f32 array/matrix C into these ops,
+        # so the nearest scalar reconstruction is the corresponding f32 operation on
+        # the register pair.  The vector-only permutes (ps_merge*, ps_sum*) have no
+        # scalar equivalent and stay opaque M2C_* placeholders that keep both source
+        # lanes live instead of collapsing the body into an M2C_ERROR cascade.
+        "ps_add": lambda a: BinaryOp.f32(a.reg(1), "+", a.reg(2)),
+        "ps_sub": lambda a: BinaryOp.f32(a.reg(1), "-", a.reg(2)),
+        "ps_mul": lambda a: BinaryOp.f32(a.reg(1), "*", a.reg(2)),
+        "ps_div": lambda a: BinaryOp.f32(a.reg(1), "/", a.reg(2)),
+        "ps_madd": lambda a: BinaryOp.f32(
+            BinaryOp.f32(a.reg(1), "*", a.reg(2)), "+", a.reg(3)
+        ),
+        "ps_msub": lambda a: BinaryOp.f32(
+            BinaryOp.f32(a.reg(1), "*", a.reg(2)), "-", a.reg(3)
+        ),
+        "ps_nmadd": lambda a: UnaryOp(
+            "-",
+            BinaryOp.f32(BinaryOp.f32(a.reg(1), "*", a.reg(2)), "+", a.reg(3)),
+            type=Type.f32(),
+        ),
+        "ps_nmsub": lambda a: UnaryOp(
+            "-",
+            BinaryOp.f32(BinaryOp.f32(a.reg(1), "*", a.reg(2)), "-", a.reg(3)),
+            type=Type.f32(),
+        ),
+        # The `s0`/`s1` splat variants broadcast one source lane; the scalar body
+        # treats them like the plain multiply-{add,sub}, which is close enough to
+        # carry the reconstruction forward.
+        "ps_madds0": lambda a: BinaryOp.f32(
+            BinaryOp.f32(a.reg(1), "*", a.reg(2)), "+", a.reg(3)
+        ),
+        "ps_madds1": lambda a: BinaryOp.f32(
+            BinaryOp.f32(a.reg(1), "*", a.reg(2)), "+", a.reg(3)
+        ),
+        "ps_muls0": lambda a: BinaryOp.f32(a.reg(1), "*", a.reg(2)),
+        "ps_muls1": lambda a: BinaryOp.f32(a.reg(1), "*", a.reg(2)),
+        "ps_sum0": lambda a: BinaryOp.f32(a.reg(1), "+", a.reg(2)),
+        "ps_sum1": lambda a: BinaryOp.f32(a.reg(1), "+", a.reg(2)),
+        "ps_sel": lambda a: TernaryOp(
+            BinaryOp.fcmp(a.reg(1), ">=", Literal(0)),
+            a.reg(2),
+            a.reg(3),
+            type=Type.f32(),
+        ),
+        "ps_neg": lambda a: UnaryOp("-", a.reg(1), type=Type.f32()),
+        "ps_abs": lambda a: fn_op("fabs", [a.reg(1)], Type.f32()),
+        "ps_nabs": lambda a: UnaryOp("-", fn_op("fabs", [a.reg(1)], Type.f32()),
+                                     type=Type.f32()),
+        "ps_mr": lambda a: a.reg(1),
+        "ps_merge00": lambda a: fn_op("M2C_PS_MERGE00", [a.reg(1), a.reg(2)], Type.f32()),
+        "ps_merge01": lambda a: fn_op("M2C_PS_MERGE01", [a.reg(1), a.reg(2)], Type.f32()),
+        "ps_merge10": lambda a: fn_op("M2C_PS_MERGE10", [a.reg(1), a.reg(2)], Type.f32()),
+        "ps_merge11": lambda a: fn_op("M2C_PS_MERGE11", [a.reg(1), a.reg(2)], Type.f32()),
     }
     instrs_destination_first: InstrMap = {
         **instrs_dest_first_non_load,

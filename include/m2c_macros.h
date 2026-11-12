@@ -31,6 +31,15 @@ typedef s64 M2C_UNK64;
 #define M2C_PREFETCH(addr) (0)
 #define M2C_PREFETCH_STORE(addr) (0)
 
+/* Paired-single permutes have no scalar C equivalent.  These keep an m2c body
+ * compilable while preserving both source lanes in the emitted text (so the load
+ * of each lane survives in the source the lane transcribes).  They are pure
+ * preprocessor text - no new TU symbol, so private-symbol numbering is untouched. */
+#define M2C_PS_MERGE00(a, b) (a)
+#define M2C_PS_MERGE01(a, b) (a)
+#define M2C_PS_MERGE10(a, b) (a)
+#define M2C_PS_MERGE11(a, b) (a)
+
 #define GLUE_F64(a, b) (0.0)
 /* These were all `(0)` stubs. A lifted body that used one compiled to unrelated code and
  * could never match - m0:fn_4_37E0 sat at 89.4% because MULT_HI(...,-360) was literally zero
