@@ -1690,6 +1690,24 @@ def linked_object_index() -> dict[str, list[tuple[str, str]]]:
     return index
 
 
+def _owner_in_subject_link(owner: str, subject_module: str, sym: str,
+                           owner_module: dict[str, str]) -> bool:
+    """Is `owner` in the SAME link unit as the subject?
+
+    The DOL and every REL are separate link units: `__global_destructor_chain` (and every CRT
+    object symbol) is legitimately defined once per module, so a DOL provider must not drop a REL
+    unit for it. `owner` is the bare stem in `owners_external` (linked_object_symbols discards the
+    module); a keyed "m7:x" owner carries its own module. Otherwise the module comes from
+    `owner_module`, built in the SAME link order as `owners`, so the two agree.
+    """
+    mine = subject_module or "main"
+    if ":" in owner:
+        om = owner.rpartition(":")[0]
+    else:
+        om = owner_module.get(sym) or "main"
+    return (om or "main") == mine
+
+
 def linked_object_symbols(exclude: set[str]) -> dict[str, str]:
     """symbol -> object that defines it, across every object the link uses.
 
@@ -2407,6 +2425,18 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             continue
         for sym in syms:
             owners_external.setdefault(sym, prev_unit)
+    # `owners` (and therefore `owners_external`) stores the BARE stem, dropping the module, so a
+    # REL unit that defines `__global_destructor_chain` (which every CRT object defines) cannot
+    # be told apart from the DOL's copy. The extraneous-symbol preflight below must scope its
+    # "already in the link" test to the SAME link unit: a DOL provider can never collide with a
+    # REL unit's definition. Keep the module alongside the stem.
+    _owner_module: dict[str, str] = {}
+    for _sym, _lst in linked_object_index().items():
+        for _mod, _stemm in _lst:
+            if _stemm in _batch_stems:
+                continue
+            _owner_module.setdefault(_sym, _mod)
+            break
     unit_syms: dict[str, set[str]] = {}
     conflicts: list[tuple[dict, str, str]] = []
     for u in list(verified):
@@ -2608,7 +2638,8 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
                 twin = by_split.get(sym)
                 if twin and twin != stem and ((module or "main"), twin) in installed_units():
                     owner = twin
-            if owner and owner != stem:
+            if owner and owner != stem and _owner_in_subject_link(
+                    owner, module, sym, _owner_module):
                 extraneous.setdefault(u["unit"], (u, sym, owner))
                 break
     for unit, (u, sym, keeper) in extraneous.items():

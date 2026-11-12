@@ -3157,6 +3157,146 @@ def d89() -> str:
     return "the SDA21 probe is right and the small-data pair drops cleanly"
 
 
+@check("d96-a-link-refusal-names-the-differing-offset-and-section")
+def d96() -> str:
+    """#909: "image hash differs" was the whole diagnosis; the bad image was thrown away.
+
+    The screen must keep the built image, diff it against retail and name the first differing
+    offset WITH the section it lands in (and the owning unit where the address resolves). The
+    fixture is a synthetic REL module plus the `.plf` that names its sections, so the check is
+    one file-write away instead of a tree build.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    import struct as _struct  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import link_image_diff as LID  # noqa: PLC0415
+
+    def mini_elf(sections: list[tuple[str, str]]) -> bytes:
+        """Big-endian ELF32 relocatable whose alloc sections the REL table can be named from."""
+        body = bytearray()
+        heads = []
+        shstr = b"\0"
+        name_off = {}
+        for name, _ in sections:
+            name_off[name] = len(shstr)
+            shstr += name.encode() + b"\0"
+        shstr_off = len(shstr)
+        shstr += b".shstrtab\0"
+        data_off = 52
+        blob = bytearray(b"\0" * 52)
+        heads.append(bytes(40))  # NULL
+        for name, payload in sections:
+            while len(blob) % 4:
+                blob += b"\0"
+            off = len(blob)
+            blob += payload
+            heads.append(_struct.pack(">10I", name_off[name], 1, 2, 0, off, len(payload),
+                                      0, 0, 4, 0))
+        while len(blob) % 4:
+            blob += b"\0"
+        st_off = len(blob)
+        blob += shstr
+        heads.append(_struct.pack(">10I", shstr_off, 3, 0, 0, st_off, len(shstr), 0, 0, 1, 0))
+        shoff = len(blob)
+        for h in heads:
+            blob += h
+        blob[0:52] = _struct.pack(">16sHHIIIIIHHHHHH", b"\x7fELF\x01\x02\x01" + b"\0" * 9,
+                                  1, 20, 1, 0, 0, shoff, 0, 52, 0, 0, 40, len(heads),
+                                  len(heads) - 1)
+        return bytes(blob)
+
+    text = bytes(range(64))
+    rodata = b"RODATA!!"
+    shoff = 0x4C
+    text_off = shoff + 16 * 8
+    rodata_off = text_off + len(text)
+    rel = bytearray(b"\0" * text_off)
+    rel += text + rodata
+    # header: id, next, prev, numSections=16, sectionInfoOffset, nameOffset, nameSize, version,
+    # bssSize, relOffset, impOffset, impSize
+    rel[0:20] = _struct.pack(">5I", 3, 0, 0, 16, shoff)
+    rel[20:48] = _struct.pack(">7I", 0, 0, 3, 0, len(rel), len(rel) - 8, 8)
+    entries = [(0, 0), (text_off, len(text)), (rodata_off, len(rodata))]
+    entries += [(0, 0)] * (16 - len(entries))
+    for i, (off, size) in enumerate(entries):
+        rel[shoff + 8 * i: shoff + 8 * i + 8] = _struct.pack(">2I", off, size)
+
+    with _tf.TemporaryDirectory(prefix="d96-") as td:
+        td = Path(td)
+        (td / "m3").mkdir()
+        (td / "m3" / "m3.plf").write_bytes(
+            mini_elf([(".text", text), (".rodata", rodata)]))
+        retail = td / "retail.rel"
+        retail.write_bytes(bytes(rel))
+        bad = bytearray(rel)
+        bad[text_off + 8] ^= 0xFF          # one byte inside .text
+        bad[rodata_off + 2] ^= 0xFF        # one byte inside .rodata
+        cand = td / "cand.rel"
+        cand.write_bytes(bytes(bad))
+        layout = LID.rel_layout(retail, td / "m3" / "m3.plf")
+        assert [s["name"] for s in layout["sections"][:2]] == [".text", ".rodata"], layout
+        diff = LID.diff_images(cand, retail, "m3", with_owners=False,
+                               plf=td / "m3" / "m3.plf")
+        assert diff["total_diff_bytes"] == 2, diff["total_diff_bytes"]
+        first, second = diff["runs"][0], diff["runs"][1]
+        assert first["offset"] == text_off + 8, first
+        assert first["section"] == ".text", first
+        assert first["section_offset"] == 8, first
+        assert second["section"] == ".rodata" and second["section_offset"] == 2, second
+        report = LID.format_report(diff)
+        assert f"+0x{text_off + 8:06X}" in report and ".text" in report, report
+        # BLAME: bytes outside the candidate unit's own range are not the candidate's fault.
+        # A screen that blames a unit for them is measuring a stale tree (the 05:19 land).
+        blamed = LID.diff_images(cand, retail, "m3", with_owners=False,
+                                 plf=td / "m3" / "m3.plf",
+                                 candidate_unit="m3:fn_7_3AD0",
+                                 ranges_override=[(0, 4, "m3:fn_7_3AD0"),
+                                                  (4, 60, "m3:other")])
+        assert blamed["candidate_owns_diff"] is False, blamed["candidate_owns_diff"]
+        assert "ATTRIBUTION: NONE of the differing bytes" in LID.format_report(blamed)
+        owned = LID.diff_images(cand, retail, "m3", with_owners=False,
+                                plf=td / "m3" / "m3.plf",
+                                candidate_unit="m3:fn_7_3AD0",
+                                ranges_override=[(0, 64, "m3:fn_7_3AD0")])
+        assert owned["candidate_owns_diff"] is True, owned["candidate_owns_diff"]
+        assert "own range" in LID.format_report(owned)
+        # A size change moves every later byte; the report must say that first, not hide it.
+        short = td / "short.rel"
+        short.write_bytes(bytes(rel[:-4]))
+        sized = LID.diff_images(short, retail, "m3", with_owners=False,
+                                plf=td / "m3" / "m3.plf")
+        assert sized["size_delta"] == -4 and sized["runs"], sized
+        assert "SIZE: the built image is 4 B smaller" in LID.format_report(sized)
+    return "the report names the offset, the section and the size delta"
+
+
+@check("d91-a-rel-unit-is-not-dropped-by-a-dol-provider")
+def d91() -> str:
+    """The extraneous-symbol preflight must scope "already in the link" to the SAME link unit.
+
+    `__global_destructor_chain` (and every CRT object symbol) is defined once PER MODULE; the DOL
+    and each REL are separate link units, so a DOL provider must not drop a REL unit that defines
+    it. install_units dropped mb02/mb10a:auto_05_00000000_bss exactly this way:\n      drop mb02:auto_05_00000000_bss: defines __global_destructor_chain, which auto_10_803868B8_sbss owns\n    even though mb05/mbg0/mbg1/mbg2 all define the symbol and are matched (defect filed on the
+    same-module guard not covering the extraneous path).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import install_units as IU  # noqa: PLC0415
+
+    om = {"__global_destructor_chain": "main"}
+    assert IU._owner_in_subject_link(
+        "auto_10_803868B8_sbss", "mb02", "__global_destructor_chain", om
+    ) is False, "a DOL provider must not count as a same-link owner for a REL unit"
+    assert IU._owner_in_subject_link("m7:foo", "m7", "x", {}) is True
+    assert IU._owner_in_subject_link("m8:foo", "m7", "x", {}) is False
+    assert IU._owner_in_subject_link(
+        "auto_10_803868B8_sbss", "main", "__global_destructor_chain", om
+    ) is True, "a same-module provider must still drop"
+    return "cross-module providers are not same-link owners; same-module ones still are"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
