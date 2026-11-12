@@ -3211,6 +3211,7 @@
   "on"
  ],
  "auto_fn_8003DEA8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32122,6 +32123,11 @@
   "nocse"
  ],
  "main:auto_fn_80112178_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8003DEA8_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
