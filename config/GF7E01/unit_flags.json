@@ -15232,6 +15232,9 @@
  "lbl_8_rodata_0": [
   "-O4,p"
  ],
+ "longlong2str": [
+  "-O4,p"
+ ],
  "m0:__destroy_global_chain": [
   "-O4,p",
   "-sdata",
@@ -23517,6 +23520,11 @@
  "main:GXSetGPFifo": [
   "-O4,p"
  ],
+ "main:GetTypeCallback": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:InitMetroTRK": [
   "-O4,p"
  ],
@@ -28567,6 +28575,9 @@
  "main:gdev_cc_write": [
   "-O4,p"
  ],
+ "main:longlong2str": [
+  "-O4,p"
+ ],
  "main:memmove": [
   "-O4,p"
  ],
@@ -32317,16 +32328,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:GetTypeCallback": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "main:longlong2str": [
-  "-O4,p"
- ],
- "longlong2str": [
-  "-O4,p"
  ]
 }

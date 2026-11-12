@@ -2443,6 +2443,7 @@
  "lbl_80217310": "GC/1.3",
  "lbl_8038ACC0": "GC/1.3",
  "lbl_8_rodata_0": "GC/1.3",
+ "longlong2str": "GC/2.6",
  "m0:__destroy_global_chain": "GC/1.3",
  "m0:__init_cpp_exceptions": "GC/1.3",
  "m0:_epilog": "GC/1.3",
@@ -3955,6 +3956,7 @@
  "main:GXInitTexCacheRegion": "GC/1.2.5n",
  "main:GXSetCPUFifo": "GC/1.2.5n",
  "main:GXSetGPFifo": "GC/1.2.5n",
+ "main:GetTypeCallback": "GC/1.2.5n",
  "main:InitMetroTRK": "GC/1.3",
  "main:InitializeProgramEndTrap": "GC/1.3",
  "main:OSAudioSystem": "GC/1.2.5n",
@@ -5167,6 +5169,7 @@
  "main:gap_8012F0C4": "GC/1.2.5n",
  "main:gdev_cc_read": "GC/2.6",
  "main:gdev_cc_write": "GC/2.6",
+ "main:longlong2str": "GC/2.6",
  "main:memmove": "GC/2.6",
  "main:stateBusy": "GC/1.2.5n",
  "main:stateReady": "GC/1.2.5n",
@@ -5743,8 +5746,5 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3",
- "main:GetTypeCallback": "GC/1.2.5n",
- "main:longlong2str": "GC/2.6",
- "longlong2str": "GC/2.6"
+ "vprintf": "GC/1.3"
 }
