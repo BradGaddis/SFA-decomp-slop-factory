@@ -3485,6 +3485,9 @@
   "on"
  ],
  "auto_fn_8004600C_text": [
+  "-O3,p",
+  "-opt",
+  "nocse,nopropagation",
   "-Cpp_exceptions",
   "on"
  ],
@@ -31770,5 +31773,12 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_8004600C_text": [
+  "-O3,p",
+  "-opt",
+  "nocse,nopropagation",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
