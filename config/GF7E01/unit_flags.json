@@ -2283,6 +2283,7 @@
   "on"
  ],
  "auto_fn_8002010C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32331,6 +32332,11 @@
   "src/sdk/os"
  ],
  "main:auto_fn_800A4CB4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8002010C_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
