@@ -31439,5 +31439,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_03_80011AE8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_80011AE8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
