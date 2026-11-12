@@ -32552,5 +32552,11 @@
  ],
  "memcpy": [
   "-O4,p"
+ ],
+ "main:memset": [
+  "-O4,p"
+ ],
+ "memset": [
+  "-O4,p"
  ]
 }
