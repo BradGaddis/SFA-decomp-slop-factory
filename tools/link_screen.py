@@ -57,6 +57,44 @@ def _hash(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
+def _explain_image_mismatch(module: str, name: str, built: Path) -> str:
+    """Keep the bad image and say WHAT moved, not just that the hash differs.
+
+    The screen rebuilds and then restores the tree, so the offending image used to be discarded
+    and the operator only ever saw "image hash differs". The image is copied aside (it is a
+    diagnosis artifact under build/scratch/link_screen, exactly like the config backup), diffed
+    against retail, and the first runs are printed with their section and owning unit. The
+    one-line summary is what LAST_ERRORS carries, so the MCP tools surface a cause too.
+    """
+    if not built.is_file():
+        return ""
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import link_image_diff as LID  # noqa: PLC0415
+        keep = ROOT / "build" / "scratch" / "link_screen" / f"{module}__{name}{built.suffix}"
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(built, keep)
+        diff = LID.diff_images(keep, LID.retail_path(module), module, 8,
+                               candidate_unit=f"{module}:{name}")
+        report = keep.with_name(keep.name + ".diff.json")
+        report.write_text(json.dumps(diff, indent=1))
+        print(LID.format_report(diff), flush=True)
+        print(f"  kept {keep.relative_to(ROOT)}; report {report.relative_to(ROOT)}", flush=True)
+    except Exception as exc:  # noqa: BLE001 - a failed diagnosis must not hide the refusal
+        return f"image hash differs (diff report failed: {type(exc).__name__}: {exc})"
+    first = diff["runs"][0] if diff["runs"] else None
+    if not first:
+        return "image hash differs: no differing byte found (header/size only)"
+    addr = f" @0x{first['address']:08X}" if first["address"] is not None else ""
+    owner = f" owner={','.join(first['units'])}" if first["units"] else ""
+    blame = ""
+    if diff.get("candidate_owns_diff") is False:
+        blame = " NOT-ATTRIBUTABLE: no differing byte is inside this unit"
+    return (f"image hash differs: {diff['total_diff_bytes']} B in {diff['total_runs']} run(s); "
+            f"first +0x{first['offset']:X} {first['section']}"
+            f"+0x{first['section_offset']:X}{addr}{owner}{blame}")
+
+
 def _in_splits(module: str, name: str) -> bool:
     """Does the CURRENT split still define this unit?
 
@@ -402,9 +440,13 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
                            else {})})
         # The caller (unit_sections) reported only "the object changes the built image" when
         # the real cause was a build failure - "addr_form_pre: command not found" (lane104
-        # #197). Keep the reason addressable, not just printed.
-        LAST_ERRORS[key] = (build_error["msg"] or
-                            ("image hash differs: the built image is not the retail one"))
+        # #197). Keep the reason addressable, not just printed. Only a FAILED row pays for the
+        # image diff: keeping and hashing a passing image on every row was wasted work.
+        LAST_ERRORS.pop(key, None)
+        if not ok:
+            LAST_ERRORS[key] = (build_error["msg"] or
+                                _explain_image_mismatch(module, name, ROOT / target) or
+                                ("image hash differs: the built image is not the retail one"))
         if ok:
             safe.append(e)
         else:
@@ -425,6 +467,7 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     # one last time, so a failed screen does not leave a red artifact behind. When nothing
     # was staged there is nothing to undo, and a rebuild here was a third full ninja run
     # per proof for no change.
+    baseline_after: dict[str, str] = {}
     if staged_any:
         for e in rows:
             module, name = _unit_from(e)
@@ -433,7 +476,31 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
             for stale in (in_tree(module, name, ".c"), in_tree(module, name, ".cp")):
                 stale.unlink(missing_ok=True)
         for module in {_unit_from(e)[0] for e in rows}:
-            build(module)
+            baseline_after[module] = build(module)
+
+    # ATTRIBUTION. The baseline at the start was judged from the ARTIFACT's hash, so a stale
+    # object that still hashed to retail hid a tree whose sources no longer reproduce it; the
+    # first candidate then forced the rebuild, the image moved for reasons the candidate does
+    # not own, and every real row was refused. Measured: land of 5 rows at 2026-11-12 05:19
+    # refused all 5 while the only two "safe" rows were units link_screen short-circuits as
+    # already installed (it never built them). The rebuild just above is the honest baseline:
+    # with every candidate removed, this tree must still reproduce retail, or no refusal in
+    # this screen can be attributed to a unit.
+    red = {m: h for m, h in baseline_after.items()
+           if expected.get(_module_target(m)) and h != expected[_module_target(m)]}
+    if red and any(not r.get("safe") for r in results):
+        m, h = next(iter(red.items()))
+        want_m = expected[_module_target(m)]
+        msg = (f"the tree does not reproduce the retail image: with every candidate removed "
+               f"{_module_target(m)} rebuilds to {h[:12]} instead of {want_m[:12]}. The "
+               f"refusal(s) in this screen are NOT attributable to their units - a stale "
+               f"object elsewhere moved the image. Rebuild the tree and re-screen.")
+        for r in results:
+            if not r.get("safe"):
+                r["verdict"] = "unattributable: the tree itself no longer reproduces retail"
+                LAST_ERRORS[r["unit"]] = msg
+        print(f"link_screen: {msg}", flush=True)
+        raise ScreenError(msg)
 
     for name in conf_files:
         bak = conf_backup / name
