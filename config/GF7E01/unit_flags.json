@@ -31652,5 +31652,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_8013AE2C": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
+ "fn_8013AE2C": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
  ]
 }
