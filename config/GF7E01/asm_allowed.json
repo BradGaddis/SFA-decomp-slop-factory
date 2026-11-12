@@ -119,6 +119,20 @@
  "__DBExceptionDestination": [
   "*"
  ],
+ "__flush_cache": [
+  "__flush_cache"
+ ],
+ "__init_hardware": [
+  "__init_hardware"
+ ],
+ "__start": [
+  "__start"
+ ],
+ "auto_03_801EF7D0_text": [
+  "__ptmf_test",
+  "__ptmf_scall",
+  "__ptmf_rcall"
+ ],
  "do_src1": [
   "do_src1"
  ],
@@ -127,6 +141,9 @@
  ],
  "fn_801305FC": [
   "fn_801305FC"
+ ],
+ "fn_80130624": [
+  "fn_80130624"
  ],
  "fn_8013AD04": [
   "PSMTXConcat"
@@ -141,6 +158,9 @@
   "__AICallbackStackSwitch"
  ],
  "fn_80143B14": [
+  "__AICallbackStackSwitch"
+ ],
+ "fn_80143DA8": [
   "__AICallbackStackSwitch"
  ],
  "fn_80143E00": [

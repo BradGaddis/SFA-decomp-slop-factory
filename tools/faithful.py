@@ -24,9 +24,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "GF7E01"
 ALLOWED = ROOT / "config" / "GF7E01" / "asm_allowed.json"
+# `extern "C" asm void f(...)` is the same evasion with a linkage prefix: the `"C"` between
+# `extern` and `asm` made the anchored prefix list skip the whole line, so an `asm void` body
+# behind an `extern "C"` (or `extern "C++"`) linkage spec was invisible to the gate
+# (lane348: m9:fn_12_330 shipped exactly that).
 ASM_DEF = re.compile(
-    r"^\s*(?:(?:static|extern|__declspec\([^)]*\))\s+)*asm\s+"
-    r"(?:(?:static|extern|__declspec\([^)]*\))\s+)*void\s+(\w+)\s*\(",
+    r"^\s*(?:(?:static|extern(?:\s+\"[A-Za-z+]*\")?|__declspec\([^)]*\))\s+)*asm\s+"
+    r"(?:(?:static|extern(?:\s+\"[A-Za-z+]*\")?|__declspec\([^)]*\))\s+)*void\s+(\w+)\s*\(",
     re.M)
 # An `__asm { ... }` / `asm { ... }` statement block is the same evasion with a different
 # spelling. It is NOT anchored at `^`: MWCC accepts `void f(void) { __asm { nop } }` with the

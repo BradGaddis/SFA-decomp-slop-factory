@@ -140,6 +140,112 @@ def sdk_blocks(unit: str) -> list[str]:
     return out
 
 
+#: Metrowerks MSL (the C++ runtime library) ships its pointer-to-member-function support as
+#: hand-written assembly. The bodies use the r12 pmf-call ABI and explicit CR6/CR7 compares that
+#: mwcceppc never emits from C (the C front end only ever allocates CR0/CR1), so no C body can
+#: reproduce them. The names are the MSL's published runtime ABI and appear verbatim in the
+#: retail symbol table (`__ptmf_scall` survives as a named symbol; `__ptmf_test`/`__ptmf_rcall`
+#: are recovered by matching the canonical bodies).
+MSL_RUNTIME_ASM = (
+    "__ptmf_test", "__ptmf_scall", "__ptmf_rcall", "__ptmf_cast", "__ptmf_clone",
+)
+
+
+def msl_blocks(unit: str) -> list[str]:
+    """asm blocks in this unit's source whose name is an MSL runtime helper."""
+    src = _unit_source(unit)
+    if src is None or src.suffix == ".s":
+        return []
+    try:
+        import faithful  # noqa: PLC0415
+        blocks = faithful.find_asm(src.read_text(errors="replace"))
+    except Exception:  # noqa: BLE001
+        return []
+    return sorted(n for n in blocks if n in MSL_RUNTIME_ASM)
+
+
+def _asm_insns(text: str) -> list[str]:
+    """Normalised instruction stream of an asm body: lowercased mnemonics, whitespace-collapsed.
+
+    Directives (`.`, `#`), comments, `nofralloc`/`entry` markers and bare labels are dropped, so
+    two spellings of the same instruction list compare equal.
+    """
+    out = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        low = s.lower()
+        if low.startswith((".", "#", "//", "/*", "*", "entry", "nofralloc")):
+            continue
+        if low.endswith(":"):
+            continue
+        out.append(re.sub(r"\s+", " ", low))
+    return out
+
+
+def _asm_blocks_of(text: str) -> list[list[str]]:
+    """Normalised instruction lists of every `asm ... { ... }` block in a source."""
+    out = []
+    for m in re.finditer(r"\basm\b[^{;]*\{", text):
+        start = m.end() - 1  # the '{'
+        depth, j = 0, start
+        for j in range(start, len(text)):
+            if text[j] == "{":
+                depth += 1
+            elif text[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+        out.append(_asm_insns(text[start + 1:j]))
+    return out
+
+
+def _sdk_asm_bodies() -> list[tuple[str, list[str]]]:
+    """(file stem, normalised instruction list) for every asm block in src/sdk."""
+    out = []
+    for f in sorted(list(SDK_SRC.rglob("*.c")) + list(SDK_SRC.rglob("*.h"))):
+        try:
+            text = f.read_text(errors="replace")
+        except OSError:
+            continue
+        for body in _asm_blocks_of(text):
+            out.append((f.stem, body))
+    return out
+
+
+def sdk_asm_suffix(unit: str) -> list[str]:
+    """SDK asm-block file stems whose body this unit's body is a suffix of.
+
+    The honest carrier is a dead epilogue the split carved into its own unit: the developers
+    wrote `asm void Run { ... blr; lwz r0,0x1c(r1); ... blr }` and the trailing restore-and-return
+    after `blr` lands as a separate symbol. It is unreachable from any C body (no compiler emits
+    dead code), and it is the vendor's, so a unit whose instruction stream is a suffix of a
+    shipped SDK asm block is proven.
+    """
+    src = _unit_source(unit)
+    if src is None or src.suffix == ".s":
+        return []
+    try:
+        import faithful  # noqa: PLC0415
+        blocks = faithful.find_asm(src.read_text(errors="replace"))
+    except Exception:  # noqa: BLE001
+        return []
+    if not blocks:
+        return []
+    hits = []
+    for unit_body in _asm_blocks_of(src.read_text(errors="replace")):
+        n = len(unit_body)
+        if n < 3:
+            continue
+        for stem, sdk_insns in _sdk_asm_bodies():
+            for i in range(len(sdk_insns) - n + 1):
+                if sdk_insns[i:i + n] == unit_body:
+                    hits.append(stem)
+                    break
+    return sorted(set(hits))
+
+
 #: Instructions MWCC cannot emit from any C construct. A source block containing one of these is
 #: assembly the developers had to write (or a vendor routine copied verbatim) - no C body can
 #: produce it, so the block cannot be a transcription of ordinary compiled code.
@@ -223,6 +329,12 @@ def provenance(unit: str) -> dict:
     if sdk:
         why.append("shipped SDK source defines " + ", ".join(sdk[:4])
                    + (" ..." if len(sdk) > 4 else ""))
+    msl = msl_blocks(unit)
+    if msl:
+        why.append("MSL runtime assembly " + ", ".join(msl))
+    sdk_tail = sdk_asm_suffix(unit)
+    if sdk_tail:
+        why.append("body is the dead tail of a shipped SDK asm block in " + ", ".join(sdk_tail))
     relocs = reloc_signature(obj)
     if relocs:
         why.append("assembler-only relocation types " + ", ".join(relocs)
@@ -230,6 +342,7 @@ def provenance(unit: str) -> dict:
                      "never these)")
     return {"unit": unit, "proven": bool(why), "compiler_stamped": stamp,
             "privileged": hits, "sdk_source": sdk, "asm_only_ops": ops,
+            "msl_source": msl, "sdk_asm_suffix": sdk_tail,
             "reloc_signature": relocs, "why": "; ".join(why) or
             "compiler-stamped and only ordinary compiled instructions"}
 
