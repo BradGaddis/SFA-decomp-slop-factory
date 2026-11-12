@@ -303,6 +303,7 @@ def _suite(client: Client, loaded: dict) -> None:
     check("registered flags reach the factory ladder",
           _registered_flags_reach_the_ladder)
     check("wall fixers are registered", _wall_fixers_are_registered)
+    check("publication refuses asm blocks", _publish_refuses_asm)
     check("captured stdout is per thread", _capture_is_thread_scoped)
     check("the latency ledger records calls", lambda: _latency_ledger(client))
     check("concurrent reads overlap", lambda: _concurrent_reads_overlap(client))
@@ -943,6 +944,20 @@ def _wall_fixers_are_registered() -> None:
     missing = {wall: fs for wall, fs in missing.items() if fs}
     if missing:
         raise RuntimeError(f"wall fixers missing from FIXERS: {missing}")
+
+
+def _publish_refuses_asm() -> None:
+    """No factory publication path may store a transcribed asm block as a body."""
+    from handlers.publish import publish_measured_body  # noqa: PLC0415
+
+    out = publish_measured_body(
+        "main:fn_80180D0C", "asm void fn(void) { nop }\n",
+        row={}, compiler="GC/2.6", flags=[], wave="selftest_asm",
+        label="asm", author="selftest")
+    if out.get("published"):
+        raise RuntimeError("an asm body was published as a candidate")
+    if not out.get("asm_block"):
+        raise RuntimeError("the asm body was not identified")
 
 
 def _module_flag_shim() -> None:

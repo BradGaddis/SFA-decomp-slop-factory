@@ -48,6 +48,18 @@ def publish_measured_body(unit: str, text: str, *, row: dict, compiler: str | No
     text = text or ""
     if not text.strip():
         return {"published": False, "error": "empty body"}
+    try:
+        import faithful  # noqa: PLC0415
+        asm_block = bool(faithful.find_asm(text))
+    except Exception:  # noqa: BLE001 - a missing detector is not permission to publish
+        asm_block = bool(__import__("re").search(r"^\s*(?:asm|__asm)\b", text,
+                                                __import__("re").M))
+    if asm_block:
+        # No factory path may publish a transcribed asm block as a candidate.  Proven-asm
+        # units are installed from their .s source by the orchestrator, not through the
+        # body store; storing one here would hand the next sweep a body it must refuse.
+        return {"published": False, "asm_block": True,
+                "error": "inline asm block: not a factory body"}
     digest = hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
     exact = bool(row.get("installable")) if installable is None else bool(installable)
     suffix = suffix or Path(path or "x.c").suffix or ".c"
