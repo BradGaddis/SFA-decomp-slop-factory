@@ -4185,6 +4185,260 @@ def d133() -> str:
     return "a __declspec-prefixed asm block is detected like any other"
 
 
+def _d135_jtbl_src(name: str, entries: list[str]) -> str:
+    """A minimal PPC function whose `bctr` loads `name` through a `lis`/`addi`
+    `@ha`/`@l` pair, with `entries` placed as the `.data` words for `name`.
+
+    Compiler-private pool symbols (`@NN_...`) are quoted in dtk's spelling.
+    """
+    sym = f'"{name}"' if name.startswith("@") else name
+    label = f'"{name}":' if name.startswith("@") else f"{name}:"
+    head = [
+        '.include "macros.inc"',
+        '.file "t"',
+        "",
+        ".text",
+        ".balign 4",
+        "",
+        ".fn test_switch, global",
+        "/* 00000000 00000000  7C 08 02 A6 */\tmflr r0",
+        "/* 00000004 00000004  90 01 00 04 */\tstw r0, 0x4(r1)",
+        "/* 00000008 00000008  54 63 06 3E */\tclrlwi r3, r3, 24",
+        "/* 0000000C 0000000C  28 03 00 02 */\tcmplwi r3, 0x2",
+        "/* 00000010 00000010  41 81 00 20 */\tbgt .L_default",
+        f"/* 00000014 00000014  3C 80 80 2E */\tlis r4, {sym}@ha",
+        f"/* 00000018 00000018  38 84 00 00 */\taddi r4, r4, {sym}@l",
+        "/* 0000001C 0000001C  54 60 10 3A */\tslwi r0, r3, 2",
+        "/* 00000020 00000020  7C 04 00 2E */\tlwzx r0, r4, r0",
+        "/* 00000024 00000024  7C 09 03 A6 */\tmtctr r0",
+        "/* 00000028 00000028  4E 80 04 20 */\tbctr",
+        ".L_case0:",
+        "/* 0000002C 0000002C  38 60 00 01 */\tli r3, 0x1",
+        "/* 00000030 00000030  48 00 00 10 */\tb .L_ret",
+        ".L_case1:",
+        "/* 00000034 00000034  38 60 00 02 */\tli r3, 0x2",
+        "/* 00000038 00000038  48 00 00 08 */\tb .L_ret",
+        ".L_default:",
+        "/* 0000003C 0000003C  38 60 00 00 */\tli r3, 0x0",
+        ".L_ret:",
+        "/* 00000040 00000040  80 01 00 04 */\tlwz r0, 0x4(r1)",
+        "/* 00000044 00000044  7C 08 03 A6 */\tmtlr r0",
+        "/* 00000048 00000048  4E 80 00 20 */\tblr",
+        ".endfn test_switch",
+        "",
+        ".section .data",
+        label,
+    ]
+    return "\n".join(head + [f"\t.4byte {e}" for e in entries]) + "\n"
+
+
+@check("d135-bctr-jump-table-is-recognised-by-content-not-name")
+def d135() -> str:
+    """A `bctr` jump table is recognised by its CONTENT, not by its name.
+
+    m2c's switch detection accepted a `lo`/`l` relocation only when it named a
+    `jtbl`/`jpt_`/`lbl_`/`jumptable_` symbol, so the SDK's dispatch table
+    (main:__OSUnhandledException loads the compiler-private `@87_802631C4`,
+    written for the SDK's `__OSErrorTable`) raised "Unable to determine jump
+    table" and the lift produced no body.  Recognition is now keyed on the
+    table's content - every entry is a bare block pointer into the function -
+    so a name outside the convention still lifts, while a random data `lo`/`l`
+    (raw words, or a callback table of external functions) is still refused.
+    """
+    import os as _os  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+
+    def lift(src: str) -> str:
+        with _tf.TemporaryDirectory(prefix="d135-") as td:
+            p = Path(td) / "t.s"
+            p.write_text(src)
+            r = _sp.run(
+                [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax", str(p)],
+                capture_output=True, text=True, cwd=ROOT,
+                env={**_os.environ, "PYTHONPATH": str(ROOT / "tools")},
+            )
+            return r.stdout
+
+    # Named outside the convention, entries are block pointers: recognised.
+    named = _d135_jtbl_src("__OSErrorTable", [".L_case0", ".L_case1", ".L_default"])
+    assert "switch" in lift(named), lift(named)
+
+    # The actual compiler-private pool-symbol shape: recognised too.
+    pool = _d135_jtbl_src("@87_802631C4", [".L_case0", ".L_case1", ".L_default"])
+    assert "switch" in lift(pool), lift(pool)
+
+    # A `lo`/`l` naming a data object of raw words is not a jump table.
+    raw = _d135_jtbl_src("someData", ["0x11223344", "0x55667788"])
+    assert "Unable to determine jump table" in lift(raw), lift(raw)
+
+    # A callback table of external function pointers is not a jump table (its
+    # entries do not resolve to blocks of the function under analysis).
+    cb = _d135_jtbl_src("callbackTable", ["fn_ext0", "fn_ext1", "fn_ext2"])
+    assert "Unable to determine jump table" in lift(cb), lift(cb)
+
+    return "a bctr jump table is recognised by content, not by its name"
+
+
+@check("d136-psq-fold-adopts-the-psq-st-wi-fields")
+def d136() -> str:
+    """`psq_fold` must adopt retail's `psq_st` W/I fields (the save-side encoding).
+
+    GC/1.3 writes the paired-single FPR save `psq_st f31,-8(r12),1,7` while retail
+    (GC/1.3.2) writes `psq_st f31,-8(r12),0,qr0` for the same source (m10:fn_13_32B8 #789).
+    The word differs only in W (bit 15) and I (bits 12..14).  The fixer adopts retail's
+    fields at every such site and the whole .text then equals retail.
+    """
+    import struct as _st  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    retail_path = ROOT / "build" / "GF7E01" / "m10" / "obj" / "fn_13_32B8.o"
+    assert retail_path.is_file(), "m10:fn_13_32B8 retail object missing"
+    retail = Elf(retail_path)
+    _, t = retail.section(".text")
+    rw = list(_st.unpack(f">{t['size'] // 4}I",
+                         bytes(retail.raw[t["offset"]:t["offset"] + t["size"]])))
+    sites = [i for i, w in enumerate(rw) if (w >> 26) == 60]
+    assert sites, "the fixture has no psq_st save"
+    # the GC/1.3 candidate spelling: W=1 (bit 15) and I=7 (bits 12..14)
+    cw = list(rw)
+    for i in sites:
+        cw[i] = (cw[i] | (1 << 15)) & ~(7 << 12) | (7 << 12)
+    raw = bytearray(retail.raw)
+    raw[t["offset"]:t["offset"] + t["size"]] = _st.pack(f">{len(cw)}I", *cw)
+    with _tf.TemporaryDirectory(prefix="d136-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(raw))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_psq_fold.py"),
+                        str(cand), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "psq_fold refused: " + ((proc.stdout or "") + (proc.stderr or ""))[-300:]
+        fixed = Elf(cand)
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]), \
+            "the W/I fields were not restored to retail"
+    return "the psq_st W/I save fields are adopted from retail byte-for-byte"
+
+
+@check("d137-pool-externalize-retargets-the-2-to-the-52-bias")
+def d137() -> str:
+    """`pool_externalize` must retarget a private 2^52 bias pool blob at retail's extern.
+
+    A u32->f32 conversion parks the 2^52+2^31 bias double (0x4330000080000000) in the
+    candidate's private `.sdata2` `@8`, while retail loads the same value from the shared
+    module extern `lbl_803870C0` and owns no `.sdata2` (main:auto_fn_80026670_text #385).
+    The fixer detects the private constant, proves the extern's bytes match (module_def),
+    and applies the data_extern retarget - the section is dropped and the symbol is renamed
+    UND.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    from pool_sym import Elf, SHN_UNDEF  # noqa: PLC0415
+    src = ROOT / "scratch" / "work" / "w_lane145" / "auto_fn_80026670_text.cp"
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_80026670_text.o"
+    if not (src.is_file() and retail_path.is_file()):
+        return "skipped: candidate source or retail object absent"
+    with _tf.TemporaryDirectory(prefix="d137-") as td:
+        obj = Path(td) / "cand.o"
+        ok, log = M.build(src, obj, "GC/2.0p1", ["-O4,p", "-Cpp_exceptions", "on"])
+        assert ok, log[-300:]
+        # the precondition: a private .sdata2 pool entry, not retail's extern
+        cand = Elf(obj)
+        assert next((s for s in cand.sections if s.name == ".sdata2"), None) is not None, \
+            "the candidate lost its .sdata2 - wrong recipe"
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "pool_externalize.py"),
+                        str(obj), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 0, \
+            "pool_externalize refused: " + ((proc.stdout or "") + (proc.stderr or ""))[-400:]
+        fixed = Elf(obj)
+        sdata2 = next((s for s in fixed.sections if s.name == ".sdata2"), None)
+        assert sdata2 is None or not (sdata2.flags & 0x2), "the .sdata2 section was not dropped"
+        strtab = fixed.sections[fixed.sections[fixed.symtab_index()].link].data
+        names = {fixed.sym_name(s, strtab): s for s in fixed.symbols() if s["name"]}
+        assert "lbl_803870C0" in names and names["lbl_803870C0"]["shndx"] == SHN_UNDEF, \
+            "the private pool symbol was not renamed to retail's extern"
+        assert "@8" not in names, "the private @8 symbol survived the retarget"
+    return "the 2^52 bias pool entry is renamed to retail's extern and the section dropped"
+
+
+@check("d138-m2c-timeout-falls-back-to-a-disassembly-stub")
+def d138() -> str:
+    """`match.lift` must never leave a huge unit as a silent dead end.
+
+    m2c's structured reconstruction can blow up on a very large function, and before
+    this change `lift` had no ceiling: a wedged m2c consumed the whole unit budget and
+    `lift` returned without writing the body.  The fix adds a per-unit timeout and, on
+    timeout or Decompilation failure, writes a stub that (a) defines the unit's symbol so
+    the factory can build/score it, and (b) carries the raw disassembly as a comment so
+    the next lane starts from the listing.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+
+    # A command that always sleeps past the ceiling must time out, not hang.
+    old = M.M2C_TIMEOUT
+    M.M2C_TIMEOUT = 0.1
+    try:
+        _, timed_out = M._run_m2c([_sys.executable, "-c", "import time; time.sleep(5)"])
+        assert timed_out, "_run_m2c returned timed_out=False for a sleeping command"
+    finally:
+        M.M2C_TIMEOUT = old
+
+    asm = ('.include "macros.inc"\n.text\n.fn fn_8015D974, global\n'
+           '/* 0 */ blr\n.endfn fn_8015D974\n')
+    stub = M._lift_stub("fn_8015D974", asm, "m2c timed out after 0.1s")
+    assert "fn_8015D974(void)" in stub, stub
+    assert "blr" in stub, stub                       # the disassembly is recorded
+    assert "M2C_UNK" in stub and "return 0;" in stub, stub  # compilable definition
+    return "a timed-out m2c records a compilable disassembly stub instead of hanging"
+
+
+@check("d139-psq-lift-decodes-paired-single-instead-of-erroring")
+def d139() -> str:
+    """m2c must lift paired-single instructions into C, not an M2C_ERROR cascade.
+
+    `psq_l` was a hard `ErrorExpr` and `psq_st` silently dropped the store, while the
+    `ps_*` arithmetic mnemonics fell through to "unknown instruction", so a body full of
+    paired-single math (MWCC -O4,p auto-vectorises plain f32 matrix C into it) collapsed
+    into dozens of M2C_ERROR lines.  The fix models psq_l/psq_st as 8-byte (f64-width)
+    load/stores and the ps_* ops as their nearest scalar f32 form, with the vector-only
+    permutes kept as opaque M2C_PS_MERGE* placeholders.
+    """
+    import os as _os  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+
+    asm = ('.include "macros.inc"\n.text\n.fn fn_ps_test, global\n'
+           '/* 00000000 */ psq_l f1, 0x0(r3), 0, qr0\n'
+           '/* 00000004 */ psq_l f2, 0x8(r3), 0, qr0\n'
+           '/* 00000008 */ ps_add f3, f1, f2\n'
+           '/* 0000000C */ ps_merge11 f4, f1, f3\n'
+           '/* 00000010 */ psq_st f4, 0x0(r4), 0, qr0\n'
+           '/* 00000014 */ blr\n.endfn fn_ps_test\n')
+    with _tf.TemporaryDirectory(prefix="d139-") as td:
+        p = Path(td) / "ps.s"
+        p.write_text(asm)
+        proc = _sp.run([_sys.executable, "-m", "m2c", "-t", "ppc-mwcc",
+                        "--valid-syntax", str(p)], capture_output=True, text=True,
+                       cwd=ROOT, env={**_os.environ, "PYTHONPATH": str(ROOT / "tools")})
+    out = proc.stdout
+    assert "psq_l unimplemented" not in out, out
+    assert "unknown instruction: ps_add" not in out, out
+    assert "unknown instruction: ps_merge11" not in out, out
+    assert "M2C_PS_MERGE11" in out, out
+    return "psq_l/psq_st/ps_add/ps_merge lift to C instead of an M2C_ERROR cascade"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

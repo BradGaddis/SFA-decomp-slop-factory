@@ -925,6 +925,40 @@ def arm_jtbl_for_ldr(arg: Argument, asm_data: AsmData) -> Optional[str]:
     return jtbl_name
 
 
+# Names that have historically identified a switch jump table purely by spelling.
+# These are still accepted unconditionally so a unit that already lifted under the
+# name convention keeps lifting identically.
+JTBL_NAME_PREFIXES = ("jtbl", "jpt_", "lbl_", "jumptable_")
+
+
+def data_symbol_is_jump_table(
+    symbol_name: str,
+    asm_data: AsmData,
+    find_block_by_label: Callable[[str], Optional[Block]],
+) -> bool:
+    """Whether a data symbol holds a switch jump table, judged by its content.
+
+    A static jump table is a run of 4-byte pointers, each naming a block inside
+    the function being analysed.  Some tables do not follow the
+    jtbl/jpt_/lbl_/jumptable_ spelling (the SDK's `__OSErrorTable`, a compiler-
+    private `@NN_802631C4` pool symbol), so a `bctr` whose CTR is loaded via a
+    `lo`/`l` relocation to such a symbol must still be recognised.  Requiring the
+    CONTENT to be block pointers keeps this from swallowing a random `lo`/`l`
+    data reference - a string, a float pool, or a callback table of external
+    functions resolves to neither a bare symbol nor a block of this function.
+    """
+    ent = asm_data.values.get(symbol_name)
+    if ent is None or ent.is_text or not ent.data:
+        return False
+    for entry in ent.data:
+        if isinstance(entry, bytes):
+            return False
+        sym = entry.as_symbol_without_addend()
+        if sym is None or find_block_by_label(sym) is None:
+            return False
+    return True
+
+
 def build_graph_from_block(
     block: Block,
     blocks: List[Block],
@@ -992,12 +1026,14 @@ def build_graph_from_block(
                             isinstance(arg, Macro)
                             and arg.macro_name in ("lo", "l")
                             and isinstance(arg.argument, AsmGlobalSymbol)
-                            and any(
-                                arg.argument.symbol_name.startswith(prefix)
-                                for prefix in ("jtbl", "jpt_", "lbl_", "jumptable_")
-                            )
                         ):
-                            jtbl_names.add(arg.argument.symbol_name)
+                            name = arg.argument.symbol_name
+                            if name.startswith(JTBL_NAME_PREFIXES) or (
+                                data_symbol_is_jump_table(
+                                    name, asm_data, find_block_by_label
+                                )
+                            ):
+                                jtbl_names.add(name)
 
                         if ins.arch_mnemonic(arch) == "arm:ldr":
                             jtbl_name = arm_jtbl_for_ldr(arg, asm_data)

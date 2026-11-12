@@ -279,6 +279,30 @@ def _run_tool(cmd: list[str], **kw) -> subprocess.CompletedProcess:
                           f"--check <obj> is the first thing to look at)")
 
 
+# m2c's structural analysis (if/switch reconstruction) can blow up exponentially on a
+# very large function, so a per-unit ceiling is the difference between a named fallback
+# and a wedged worker that consumes the whole unit budget with nothing to show.  120 s
+# is generous (a 12 KB function lifts in well under a second here) and still bounded;
+# SFA_M2C_TIMEOUT overrides it (a float is accepted so tests can use sub-second values).
+M2C_TIMEOUT = float(os.environ.get("SFA_M2C_TIMEOUT", "120"))
+
+
+def _run_m2c(cmd: list[str]) -> tuple[str, bool]:
+    """Run one m2c invocation with the per-unit ceiling.
+
+    Returns `(stdout, timed_out)`.  A timeout is a named failure at this step, not a
+    silent hang; the caller falls back to a cheaper reconstruction and, failing that,
+    records the disassembly instead of returning an empty body.
+    """
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=M2C_TIMEOUT, cwd=str(ROOT),
+                              env={**os.environ, "PYTHONPATH": str(ROOT / "tools")})
+        return proc.stdout, False
+    except subprocess.TimeoutExpired:
+        return "", True
+
+
 
 TABLE_DATA_CACHE: dict[str, str] = {}
 
@@ -300,24 +324,72 @@ def _load_data_asm(module: str) -> str:
     return TABLE_DATA_CACHE[module]
 
 
+def _function_base_map(asm_text: str) -> dict[str, int]:
+    """Map each `.fn NAME` to its start address, from dtk's per-function header.
+
+    dtk precedes every function with `# .text:0x0 | 0xADDR | size: 0xNN` and the
+    `.fn NAME, global` line.  The address is what `augment_with_jump_tables`
+    needs to turn a `NAME+0xNN` jump-table entry into a `.L_<absolute address>`
+    label even when the name does not embed its own address (e.g.
+    `__OSUnhandledException`, unlike `fn_8000ECC8`).
+    """
+    out: dict[str, int] = {}
+    lines = asm_text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"#\s+\S+:\S+\s*\|\s*0x([0-9A-Fa-f]+)\s*\|\s*size:", line)
+        if not m:
+            continue
+        addr = int(m.group(1), 16)
+        for j in range(i + 1, min(i + 3, len(lines))):
+            fn = re.match(r"\.fn\s+(\S+)\s*,", lines[j].strip())
+            if fn:
+                out[fn.group(1)] = addr
+                break
+    return out
+
+
+def _is_jump_table_block(block: list[str]) -> bool:
+    """True when a dtk `.obj` block is a clean run of `sym+offset` pointers.
+
+    A switch jump table is a list of `.4byte NAME+0xNN` entries; a string/float
+    pool is `.4byte 0x...` literals (or `.ascii`).  `augment_with_jump_tables`
+    uses this to only inject compiler-private (`@N_...`) data that is a table.
+    """
+    entries = 0
+    for line in block[1:]:  # skip the `.obj "name", global` header
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(r"\.4byte\s+\S+\+0x[0-9A-Fa-f]+$", s):
+            entries += 1
+        else:
+            return False
+    return entries >= 1
+
+
 def augment_with_jump_tables(asm_text: str, module: str) -> str:
     """Append the jumptable_* data blocks this unit references.
 
     m2c needs the table contents in the same input file as the bctr. dtk keeps
     them in a separate data unit, so they are copied in and the entries are
-    rewritten from `fn_X+0xNN` to the `.L_<address>` labels m2c understands.
+    rewritten from `sym+0xNN` to the `.L_<address>` labels m2c understands.
+    Compiler-private pool symbols (`@87_802631C4`) that hold a switch table are
+    carried too; a string/float pool is left alone.
     """
-    # main names are jumptable_<addr>; REL modules are jumptable_<sec>_data_<off>
+    # main names are jumptable_<addr>; REL modules are jumptable_<sec>_data_<off>;
+    # compiler-private pool symbols are @N_<addr>.
     names = set(re.findall(r"jumptable_[0-9A-Za-z_]+", asm_text))
+    names |= set(re.findall(r"@\d+_[0-9A-Fa-f]+", asm_text))
     if not names:
         return asm_text
+    fn_addrs = _function_base_map(asm_text)
     data = _load_data_asm(module)
     lines = data.splitlines()
     blocks = []
     for name in sorted(names):
         start = None
         for i, line in enumerate(lines):
-            if line.startswith(f".obj {name}"):
+            if line.startswith(f".obj {name}") or line.startswith(f'.obj "{name}"'):
                 start = i
                 break
         if start is None:
@@ -327,7 +399,15 @@ def augment_with_jump_tables(asm_text: str, module: str) -> str:
             if line.startswith(".endobj"):
                 break
             block.append(line)
-        rendered = [f"{name}:"]
+        # Only carry a compiler-private table when it is a clean run of
+        # `sym+offset` pointers; a string/float pool must not be injected as
+        # data or m2c could mistake it for a jump table.
+        if name.startswith("@") and not _is_jump_table_block(block):
+            continue
+        # Pool symbols carry a `@` that the assembler quotes, so the injected
+        # label must be quoted too (`"@87_802631C4":`).
+        label_tok = f'"{name}"' if name.startswith("@") else name
+        rendered = [f"{label_tok}:"]
         for line in block[1:]:
             m = re.match(r"\s*\.4byte\s+(\S+)\+0x([0-9A-Fa-f]+)", line)
             if m:
@@ -336,6 +416,8 @@ def augment_with_jump_tables(asm_text: str, module: str) -> str:
                 sym_m = re.match(r"fn_(?:[0-9A-Za-z]+_)?([0-9A-Fa-f]+)$", base_sym)
                 if sym_m:
                     addr = int(sym_m.group(1), 16) + off
+                elif base_sym in fn_addrs:
+                    addr = fn_addrs[base_sym] + off
                 if addr is not None:
                     rendered.append(f"\t.4byte .L_{addr:08X}")
                     continue
@@ -616,6 +698,36 @@ def normalize_dtk_sym_labels(asm_text: str) -> str:
     return "\n".join(out_lines) + "\n"
 
 
+def _m2c_cmd(asm_path: Path, ctx: Path, extra: list[str] | None = None) -> list[str]:
+    """The m2c argv for one reconstruction, with the context and target appended."""
+    cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax"]
+    cmd += list(extra or [])
+    if ctx.is_file():
+        cmd += ["--context", str(ctx)]
+    cmd.append(str(asm_path))
+    return cmd
+
+
+def _lift_stub(unit: str, asm_text: str, reason: str) -> str:
+    """A compilable placeholder that records the raw disassembly when m2c fails.
+
+    The body defines the unit's symbol (so the factory can build/score it at ~0%
+    instead of dropping it) and carries the retail listing as a comment, so the
+    next lane starts from the listing instead of a silent empty file.
+    """
+    symbol = unit
+    m = re.search(r"^\.fn\s+([A-Za-z0-9_.$]+)", asm_text, flags=re.M)
+    if m:
+        symbol = m.group(1)
+    lines = ['#include "types.h"', "",
+             f"/* m2c lift failed: {reason}.", " * Raw disassembly follows for hand-authoring. */",
+             "/*"]
+    for line in asm_text.splitlines():
+        lines.append(" * " + line.replace("*/", "*\\/"))
+    lines += [" */", f"M2C_UNK {symbol}(void) {{", "    return 0;", "}", ""]
+    return "\n".join(lines)
+
+
 def lift(module: str, unit: str, out: Path | str | None = None,
          switches: bool | None = None, frame: bool = True,
          m2c_args: list[str] | None = None) -> Path:
@@ -660,35 +772,38 @@ def lift(module: str, unit: str, out: Path | str | None = None,
         # A computed branch in retail is the only evidence a switch is real.
         switches = bool(re.search(r"\b(?:bctr|bcctr|mtctr)\b", asm_text))
     ctx = ROOT / "build" / "GF7E01" / "ctx.h"
-    m2c_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax"]
+    extra: list[str] = []
     if not switches and not os.environ.get("M2C_SWITCHES"):
-        m2c_cmd.append("--no-switches")
+        extra.append("--no-switches")
     if m2c_args:
         # Caller-chosen reconstruction.  Duplicates of --no-switches are harmless
         # (argparse keeps the last value), and the flag order is the caller's.
-        m2c_cmd += [str(a) for a in m2c_args]
-    if ctx.is_file():
-        m2c_cmd += ["--context", str(ctx)]
-    m2c_cmd.append(str(asm_path))
-    proc = run(m2c_cmd, cwd=str(ROOT),
-               env={**os.environ, "PYTHONPATH": str(ROOT / "tools")})
-    text = proc.stdout
-    if (not m2c_args) and ("Decompilation failure" in text or not text.strip()):
+        extra += [str(a) for a in m2c_args]
+
+    text, timed_out = _run_m2c(_m2c_cmd(asm_path, ctx, extra))
+    if not m2c_args and (timed_out or "Decompilation failure" in text
+                         or not text.strip()):
         # A goto-based body is uglier but compiles from the same machine code and
         # often succeeds where m2c's structured reconstruction gives up.  Only the
         # default path falls back: a caller that named its flags wants that cell.
-        goto_cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc",
-                    "--valid-syntax", "--gotos-only"]
-        if ctx.is_file():
-            goto_cmd += ["--context", str(ctx)]
-        goto_cmd.append(str(asm_path))
-        alt = run(goto_cmd, cwd=str(ROOT),
-                  env={**os.environ, "PYTHONPATH": str(ROOT / "tools")}).stdout
-        if alt.strip() and "Decompilation failure" not in alt:
+        alt, alt_timeout = _run_m2c(_m2c_cmd(asm_path, ctx, ["--gotos-only"]))
+        if not alt_timeout and alt.strip() and "Decompilation failure" not in alt:
             text = alt
-    if "Decompilation failure" in text or not text.strip():
-        # Keep the failure visible: a unit that m2c cannot lift is a finding.
-        print(text[:2000], file=sys.stderr)
+            timed_out = False  # the fallback rescued the unit
+        else:
+            timed_out = timed_out or alt_timeout
+
+    if timed_out or "Decompilation failure" in text or not text.strip():
+        # Never a silent dead end: record the raw disassembly and a compilable stub
+        # so the factory has SOMETHING to measure and the next lane has the listing.
+        if timed_out:
+            reason = f"m2c timed out after {M2C_TIMEOUT}s"
+        else:
+            # A unit m2c cannot lift is a finding; keep the traceback visible.
+            reason = "m2c produced no body"
+            print(text[:2000], file=sys.stderr)
+        print(f"{module}:{unit}: {reason}", file=sys.stderr)
+        out.write_text(_lift_stub(unit, asm_text, reason))
         return out
     text = sanitize_source(text, module)
     if frame and not os.environ.get("LIFT_NO_FRAME"):
