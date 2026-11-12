@@ -1863,12 +1863,19 @@ def d55() -> str:
     post = json.loads((ROOT / "config" / "GF7E01" / "unit_post.json").read_text())
     blanket = [u for u, cmd in post.items() if "__wf_unused_" in cmd]
     deny = json.loads((ROOT / "config" / "GF7E01" / "unit_deny.json").read_text())
+    # `parked.json` is the soft surface for a unit no producer should pursue; a parked unit's
+    # chain cannot be exercised either, so it is excused exactly like a denied one.
+    try:
+        parked = json.loads((ROOT / "config" / "GF7E01" / "parked.json").read_text())
+    except (OSError, ValueError):
+        parked = {}
     con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db")
     bad = []
     for u in blanket:
         stem = u.split(":")[-1]
-        if stem in deny:
-            continue  # parked: the chain cannot be exercised, the unit_d deny reason owns it
+        if stem in deny or u in parked or stem in parked or any(
+                k.split(":")[-1] == stem for k in parked):
+            continue  # parked: the chain cannot be exercised, the parked/deny reason owns it
         row = con.execute("select status from unit where (module||':'||name)=? or name=?",
                           (u, stem)).fetchone()
         if row is None or row[0] != "matched":
@@ -3126,6 +3133,28 @@ def d88() -> str:
         parsed = Elf(bad)  # must not raise
         assert parsed.sections, "the parser returned no sections"
     return "a non-ASCII section name parses instead of raising"
+
+
+@check("d89-small-data-is-a-measured-fact-not-a-default")
+def d89() -> str:
+    """`-sdata 0` must not be applied to a unit whose retail object carries @sda21.
+
+    It DISABLES small data, so such a unit can never match under it: main:fn_80195A6C measures
+    420 B with `-sdata 0` and exactly 408 B / seq 100 with the default model (lane317). The
+    registered recipe said `-sdata 0`, so the body was blamed for a recipe fault - and the same
+    stale flag sits on a large share of the 70-80 band's recorded recipes.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.lanes import _has_sda21, _drop_small_data  # noqa: PLC0415
+
+    assert _has_sda21("main", "fn_80195A6C"), "the SDA21 probe missed a unit that needs it"
+    assert not _has_sda21("main", "OSGetTick"), "the SDA21 probe fired on a unit without it"
+    got = _drop_small_data(["-O4,p", "-sdata", "0", "-sdata2", "0", "-Cpp_exceptions", "on"])
+    assert got == ["-O4,p", "-Cpp_exceptions", "on"], got
+    assert _drop_small_data(["-O4,p"]) == ["-O4,p"]
+    return "the SDA21 probe is right and the small-data pair drops cleanly"
 
 
 def main(argv: list[str]) -> int:

@@ -494,6 +494,40 @@ def _drop_opt_off(opts: list) -> list:
     return out
 
 
+#: R_PPC_EMB_SDA21: the relocation mwcc emits for an `@sda21` load. A unit whose RETAIL object
+#: carries one was built with small data ENABLED, so `-sdata 0` cannot reproduce it.
+SDA21_RELOC = 109
+
+
+def _has_sda21(module: str, name: str) -> bool:
+    try:
+        import match as _M  # noqa: PLC0415
+        retail = _M.unit_paths(module, name)["retail"]
+        if not retail.is_file():
+            return False
+        import struct as _struct  # noqa: PLC0415
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        e = Elf(retail)
+        return any(r.get("type") == SDA21_RELOC for r in e.relocs())
+    except Exception:  # noqa: BLE001 - a probe must never block a measurement
+        return False
+
+
+def _drop_small_data(opts: list) -> list:
+    """Remove `-sdata K` / `-sdata2 K` pairs, keeping every other flag."""
+    out, skip = [], False
+    for tok in opts:
+        t = str(tok)
+        if skip:
+            skip = False
+            continue
+        if t in ("-sdata", "-sdata2"):
+            skip = True
+            continue
+        out.append(tok)
+    return out
+
+
 def _is_built(module: str, name: str) -> bool:
     """Does the tree have a source for this unit? If so the registry is the build's recipe."""
     root = Path(__file__).resolve().parents[3]
@@ -552,6 +586,15 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
     # when the same body scores 55.99 % under a real recipe (defect #875). Only for an open
     # unit: for an installed one the registry IS the build's recipe, and changing it here would
     # make the measurement disagree with the link - the exact class this function exists to stop.
+    # `-sdata 0` DISABLES small data, so a unit whose retail object carries an `@sda21` relocation
+    # cannot match under it: main:fn_80195A6C is 420 B under `-sdata 0` and exactly 408 B with the
+    # default model. The registered recipe said `-sdata 0`, so the measurement was wrong before any
+    # body was written (lane317). Drop the pair for a unit that is not built, and say so.
+    if not flags and not _is_built(module, name) and _has_sda21(module, name) and any(
+            str(t).startswith("-sdata") for t in opts):
+        print(f"resolve_recipe: {module}:{name}'s retail object carries @sda21, so `-sdata 0` "
+              f"cannot reproduce it; measuring with small data enabled", file=sys.stderr)
+        opts = _drop_small_data(opts)
     if not flags and _has_opt_off(opts) and not _is_built(module, name):
         print(f"resolve_recipe: {module}:{name} is registered with `-opt off` (a placeholder); "
               f"measuring with the optimiser on - this score is not comparable otherwise",
