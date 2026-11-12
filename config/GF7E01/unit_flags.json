@@ -31696,5 +31696,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_80149EA4": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
+ ],
+ "fn_80149EA4": [
+  "-O4,p",
+  "-fp_contract",
+  "off"
  ]
 }
