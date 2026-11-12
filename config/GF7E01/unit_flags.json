@@ -8552,6 +8552,9 @@
   "on"
  ],
  "auto_fn_801217BC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32516,5 +32519,12 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_801217BC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
