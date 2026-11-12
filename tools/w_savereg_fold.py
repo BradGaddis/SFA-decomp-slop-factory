@@ -216,20 +216,39 @@ def reencode_branches(cw: list[int], new: list[int], idx_map: dict[int, int | No
 
 def _unfold_run(rw: list[int], regs: list[int], disp: int, op: int,
                 window_range: range) -> int | None:
-    """Index of a contiguous `op` (stw/lwz) run over `regs` at `disp + 4*k` in `rw`."""
+    """Index of a contiguous `op` (stw/lwz) run over `regs` in `rw`, ANY save order.
+
+    The old version demanded `regs[k]` at `disp + 4*k` - ascending registers at ascending
+    offsets - which MWCC never emits. It expands `stmw r27,-4(r12)` as
+    `stw r31,44(r1); stw r30,40(r1); stw r29,36(r1); stw r28,32(r1)`: DESCENDING registers
+    against DESCENDING offsets in stream order. So `--unfold` could never match a real
+    individual save and `mb10a:fn_18_2D0C` stayed two words short (defect #898).
+
+    The run is recognised instead by what it must be: exactly the register set {rs..31}, one
+    store/load each, with offsets an arithmetic sequence of uniform step 4 (either direction).
+    """
     nreg = len(regs)
-    offs = [disp + 4 * k for k in range(nreg)]
+    want = set(regs)
     for j in window_range:
         if j < 0 or j + nreg > len(rw):
             continue
-        ok = True
-        for k in range(nreg):
-            w = rw[j + k]
-            r, _b, o = _fields(w)
-            if (w >> 26) != op or r != regs[k] or o != offs[k]:
-                ok = False
-                break
-        if ok:
+        words = rw[j:j + nreg]
+        if any((w >> 26) != op for w in words):
+            continue
+        parsed = [_fields(w) for w in words]
+        if {r for (r, _b, _o) in parsed} != want:
+            continue
+        offs = [o for (_r, _b, o) in parsed]
+        regs_seen = [r for (r, _b, _o) in parsed]
+        # MWCC emits the saves in strictly descending register order and the restores in
+        # ascending order; anything else is not its expansion and must not be adopted.
+        if regs_seen != sorted(regs_seen, reverse=True) and regs_seen != sorted(regs_seen):
+            continue
+        if nreg == 1:
+            # a one-register run is still a run (the fixture in regress d19 fuses exactly one)
+            return j
+        steps = {offs[k + 1] - offs[k] for k in range(nreg - 1)}
+        if len(steps) == 1 and next(iter(steps)) in (4, -4):
             return j
     return None
 

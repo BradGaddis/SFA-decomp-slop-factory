@@ -2611,8 +2611,8 @@ def d80() -> str:
     return f"count 1 -> 1 unit, count 0 -> the whole pool ({n0})"
 
 
-@check("d81-a-multi-shape-plan-gates-once-and-copies-no-retail-byte")
-def d81() -> str:
+@check("d82-a-multi-shape-plan-gates-once-and-copies-no-retail-byte")
+def d82() -> str:
     """A body with several proven-equivalent shapes refuses every single-shape fixer.
 
     Defect #915: main:fn_801ACDB4 (288 B) sat at folded 90.28 with a staged
@@ -2715,6 +2715,35 @@ def d81() -> str:
     assert canon == [n for n in CANONICAL_ORDER if n in ("reg_split", "addr_form_pre")], canon
     assert moved2, "a reordered canonical chain reported moved=False"
     return "pre-steps lead, canonical reorders, nothing is dropped"
+
+
+@check("d83-a-savereg-unfold-matches-mwccs-real-save-order")
+def d83() -> str:
+    """`--unfold` must recognise the save order MWCC actually emits.
+
+    `_unfold_run` demanded ascending registers at `disp + 4*k`, but MWCC expands
+    `stmw r27,-4(r12)` as `stw r31,44; stw r30,40; stw r29,36; stw r28,32` - descending
+    registers against descending offsets in stream order - so it could never match a real
+    individual save and mb10a:fn_18_2D0C stayed two words short (defect #898).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import w_savereg_fold as S  # noqa: PLC0415
+
+    def stw(r: int, o: int) -> int:
+        return (36 << 26) | (r << 21) | (1 << 16) | (o & 0xFFFF)
+
+    want = list(range(28, 32))
+    rng = range(0, 8)
+    desc = [stw(31, 44), stw(30, 40), stw(29, 36), stw(28, 32)]
+    asc = [stw(28, 32), stw(29, 36), stw(30, 40), stw(31, 44)]
+    assert S._unfold_run(desc, want, -4, 36, rng) == 0, "MWCC's own save order is not recognised"
+    assert S._unfold_run(asc, want, -4, 36, rng) == 0, "the ascending restore run is not recognised"
+    scrambled = [stw(31, 44), stw(29, 40), stw(30, 36), stw(28, 32)]
+    assert S._unfold_run(scrambled, want, -4, 36, rng) is None, "a non-MWCC order was adopted"
+    wrong = [stw(31, 44), stw(30, 40), stw(29, 36), stw(26, 32)]
+    assert S._unfold_run(wrong, want, -4, 36, rng) is None, "a wrong register set was adopted"
+    return "descending saves and ascending restores match; scrambled/wrong sets refused"
 
 
 def main(argv: list[str]) -> int:
