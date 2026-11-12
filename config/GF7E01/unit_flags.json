@@ -10048,6 +10048,17 @@
   "-sdata2",
   "0"
  ],
+ "fn_17_397C": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_17_4220": [
   "-O4,p",
   "-opt",
@@ -24027,6 +24038,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800185E4_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80018960_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -25860,6 +25878,13 @@
   "on",
   "-O4,p"
  ],
+ "main:auto_fn_80114CD8_text": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80115DDC_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -25934,6 +25959,13 @@
  ],
  "main:auto_fn_801214A0_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_801217BC_text": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
   "-Cpp_exceptions",
   "on"
  ],
@@ -26043,6 +26075,11 @@
   "on"
  ],
  "main:auto_fn_80125C0C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_801268AC_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
@@ -29495,6 +29532,17 @@
   "-sdata2",
   "0"
  ],
+ "mb05:fn_17_397C": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "mb05:fn_17_3B50": [
   "-O4,p",
   "-sdata",
@@ -32488,53 +32536,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:auto_fn_801268AC_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_80114CD8_text": [
-  "-O4,p",
-  "-opt",
-  "nocse,noloop",
-  "-Cpp_exceptions",
-  "on"
- ],
- "mb05:fn_17_397C": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_17_397C": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "off",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "main:auto_fn_801217BC_text": [
-  "-O4,p",
-  "-opt",
-  "nocse,noloop",
-  "-Cpp_exceptions",
-  "on"
- ],
- "main:auto_fn_800185E4_text": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
