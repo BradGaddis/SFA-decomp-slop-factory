@@ -467,6 +467,37 @@ def _factory_adoption(con, unit: str, child_sha: str, since: float):
                 (unit, child_sha, since))
 
 
+def _completed(con, now: float, limit: int = 5000) -> list[dict]:
+    """Exact bodies that are NOT installed yet: the 100% work we have produced.
+
+    Matched units are deliberately excluded: this is a work-in-hand table, not a copy of
+    the installed source tree.  One row per unit, newest exact body.
+    """
+    rows = _rows(con, """
+        SELECT c.unit, c.sha1, c.wave, c.source_kind, c.ts, u.text_size
+        FROM candidate c
+        JOIN unit u ON u.module=c.module AND u.name=c.name
+        WHERE c.installable=1 AND u.status!='matched'
+        ORDER BY c.ts DESC""")
+    seen = set()
+    out = []
+    for row in rows:
+        unit = row.get("unit")
+        if not unit or unit in seen:
+            continue
+        seen.add(unit)
+        kind = (row.get("source_kind") or "").strip()
+        source = kind if kind and kind not in ("stored", "prior-wave", "twin") \
+            else (row.get("wave") or kind)
+        out.append({"unit": unit, "sha1": row.get("sha1"),
+                    "bytes": row.get("text_size"),
+                    "source": source, "wave": row.get("wave"),
+                    "age_s": _ago(row.get("ts"), now)})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _acceptance(con, now: float, pending_limit: int = 10) -> dict:
     rows = _rows(con, "SELECT unit, child_sha, child_tuple, ts, operator, superseded "
                        "FROM monkey_result WHERE accepted=1 ORDER BY ts DESC")
@@ -612,6 +643,7 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
             "active": {"factory": factory_active, "monkey": monkey_active},
             "selected": {"factory": factory_sel, "monkey": monkey_sel},
             "acceptance": _acceptance(con, now, pending_limit),
+            "completed": _completed(con, now),
             "scoreboard": _scoreboard(con, now),
             "events": _events(con, now, event_limit),
             "queue": queue, "claims": claims,
@@ -796,6 +828,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     show_accept = bool(show.get("accept", show_accept))
     show_score = bool(show.get("score", show_score))
     show_active = bool(show.get("active", True))
+    show_complete = bool(show.get("complete", True))
     f, m = snap["factory"], snap["monkey"]
     acc = snap.get("acceptance") or {}
     score = snap.get("scoreboard") or {}
@@ -838,6 +871,23 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                         f"units {score.get('unit_pct', 0):.2f}%   "
                         f"potential {score.get('hypothetical_pct', 0):.2f}%   "
                         f"press s to show", "dim")], inner_w)
+    done_rows = snap.get("completed") or []
+    if show_complete:
+        drows = []
+        for row in done_rows:
+            age = row.get("age_s")
+            drows.append([str(row.get("unit") or "?"),
+                          f"{int(row['bytes']):,}" if row.get("bytes") else "?",
+                          str(row.get("source") or "?")[:38],
+                          f"{age if age is not None else '?'}s"])
+        out += _table(f"100% BODIES  not installed  ({len(done_rows)})",
+                      ["UNIT", "BYTES", "SOURCE", "AGE"],
+                      drows, [44, 9, 40, 8], inner_w, None,
+                      "no uninstalled exact body")
+    else:
+        out += _panel("100% BODIES [collapsed]",
+                      [(f"{len(done_rows)} exact body(s) waiting; press c to show",
+                        "dim")], inner_w)
     if show_active:
         def work_table(kind: str, label: str, available: int) -> list:
             rows = []
@@ -925,8 +975,8 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
         out += _table("EVENT FEED", ["TIME", "K", "UNIT", "EVENT"],
                       erows, [9, 2, 38, 100], inner_w, estyles, "no recent event")
     out.append(("q quit  p pause  Tab focus  ↑/↓ j/k select  Enter details  "
-                "PgUp/PgDn scroll  d diff  s score  w work  a accept  e events  "
-                "r refresh  Esc close/unpin",
+                "PgUp/PgDn scroll  d diff  s score  w work  c 100%  a accept  "
+                "e events  r refresh  Esc close/unpin",
                 "dim"))
     return out
 
@@ -969,7 +1019,8 @@ def _curses_main(stdscr, args) -> int:
     paused = False
     show_diff = True
     expanded: str | None = None
-    shown = {"score": True, "active": True, "accept": True, "events": True}
+    shown = {"score": True, "active": True, "accept": True, "events": True,
+             "complete": True}
     snap = None
     last = 0.0
     scroll = 0
@@ -1059,6 +1110,8 @@ def _curses_main(stdscr, args) -> int:
             shown["score"] = not shown["score"]
         elif key in (ord("w"), ord("W")):
             shown["active"] = not shown["active"]
+        elif key in (ord("c"), ord("C")):
+            shown["complete"] = not shown["complete"]
         elif key in (curses.KEY_ENTER, 10, 13):
             shown["active"] = True
             expanded = _toggle_expanded(expanded, focus)

@@ -24,11 +24,13 @@ def snapshot_shape() -> None:
     import factory_watch as W  # noqa: PLC0415
     snap = W.read_snapshot(event_limit=5, pending_limit=3)
     for key in ("factory", "monkey", "active", "selected", "acceptance",
-                "events", "queue", "claims", "db"):
+                "events", "queue", "claims", "db", "completed"):
         if key not in snap:
             raise RuntimeError(f"snapshot missing {key}")
     if not isinstance(snap["active"]["factory"], list):
         raise RuntimeError("factory active is not a list")
+    if not isinstance(snap["completed"], list):
+        raise RuntimeError("completed is not a list")
     if not isinstance(snap["acceptance"]["pending"], int):
         raise RuntimeError("pending is not an integer")
     score = snap["scoreboard"]
@@ -61,6 +63,8 @@ def render_shape() -> None:
         raise RuntimeError("the work tables have no byte-size column")
     if "FACTORY WORK" not in joined or "MONKEY WORK" not in joined:
         raise RuntimeError("the two active-work tables are missing")
+    if "100% BODIES" not in joined:
+        raise RuntimeError("the uninstalled exact-body table is missing")
     if any("FACTORY WORK" in text and "MONKEY WORK" in text for text, _ in lines):
         raise RuntimeError("the active-work tables are sharing one row")
 
@@ -177,9 +181,11 @@ def tables_collapse() -> None:
     import factory_watch as W  # noqa: PLC0415
     snap = W.read_snapshot(event_limit=3, pending_limit=2)
     lines = W.render(snap, 160, 60, no_color=True, show={
-        "score": False, "active": False, "accept": False, "events": False})
+        "score": False, "active": False, "accept": False, "events": False,
+        "complete": False})
     text = "\n".join(t for t, _ in lines)
-    for marker in ("SCOREBOARD [collapsed]", "ACTIVE WORK [collapsed]",
+    for marker in ("SCOREBOARD [collapsed]", "100% BODIES [collapsed]",
+                   "ACTIVE WORK [collapsed]",
                    "ACCEPTANCE [collapsed]", "EVENT FEED [collapsed]"):
         if marker not in text:
             raise RuntimeError(f"collapsed marker missing: {marker}")
@@ -189,12 +195,30 @@ def tables_collapse() -> None:
         raise RuntimeError("the factories table disappeared too")
 
 
+def completed_excludes_matched() -> None:
+    import factory_watch as W  # noqa: PLC0415
+    snap = W.read_snapshot(event_limit=3, pending_limit=2)
+    done = snap.get("completed") or []
+    con = W._connect()
+    try:
+        for row in done:
+            unit = row.get("unit") or ""
+            mod, _, name = unit.partition(":")
+            st = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                             (mod, name)).fetchone()
+            if st and st["status"] == "matched":
+                raise RuntimeError(f"installed unit in the 100% table: {unit}")
+    finally:
+        con.close()
+
+
 def checks():
     return [
         ("watch: snapshot shape", snapshot_shape),
         ("watch: render has no selected tables", render_shape),
         ("watch: no selected tables; Enter expands the row",
          enter_expands_the_selected_row),
+        ("watch: the 100% table excludes installed units", completed_excludes_matched),
         ("watch: the two selections are independent", two_selections_are_independent),
         ("watch: tuple and delta formatting", tuple_formatting),
         ("watch: body pane skips the prelude", body_slice_skips_prelude),
