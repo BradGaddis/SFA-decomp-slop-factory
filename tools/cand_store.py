@@ -179,6 +179,17 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
         print(f"cand_store: {unit}: refused a body containing a selftest probe function",
               file=sys.stderr)
         return None
+    # An `asm void` transcription is not a reconstruction: it reproduces retail's bytes by
+    # construction and makes every funnel read the unit as solved (ten of them, 59,720 B, did
+    # exactly that). One gate, in the same voice the installer uses.
+    try:
+        import faithful  # noqa: PLC0415
+        why = faithful.reject_reason(text, unit)
+    except Exception:  # noqa: BLE001 - a missing gate must not block persistence
+        why = None
+    if why:
+        print(f"cand_store: {unit}: refused - {why}", file=sys.stderr)
+        return None
     text = ensure_ghidra_builtins(text)
     key = qualified(unit, module)
     stamp = time.time() if ts is None else float(ts)

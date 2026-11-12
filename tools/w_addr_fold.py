@@ -161,7 +161,16 @@ def main(argv: list[str]) -> int:
     also = 0
     if "--also-dup-const" in argv:
         also = int(argv[argv.index("--also-dup-const") + 1])
-    cand_path, retail_path = Path(argv[0]), Path(argv[1])
+    # Flags may precede the objects (`unit_post.json` for main:fn_801DE9FC spells
+    # `w_addr_fold.py --pre-colour <cand> <retail>`); the two positional paths are the only
+    # non-flag arguments. Taking argv[0] made the registered chain stop here on
+    # FileNotFoundError: '--pre-colour'.
+    _pos = [a for a in argv if not a.startswith("--")
+            and not a.lstrip("-").isdigit()]
+    if len(_pos) < 2:
+        sys.exit("usage: w_addr_fold.py <candidate.o> <retail.o> [--dry-run] "
+                 "[--also-dup-const N] [--pre-colour]")
+    cand_path, retail_path = Path(_pos[0]), Path(_pos[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     cti, ct = cand.section(".text")
     _, rt = retail.section(".text")

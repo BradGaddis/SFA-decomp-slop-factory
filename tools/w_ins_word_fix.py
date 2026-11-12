@@ -654,6 +654,16 @@ def main(argv: list[str]) -> int:
         print("w_ins_word_fix: insertion points are not monotonic with the retail order",
               file=sys.stderr)
         return 1
+    # Two retail words that both sit in front of the same candidate word share an insertion
+    # point (`cmpwi r3,-128; beq D` before the single `b D` of the if-chain). Inserting them
+    # in retail order at that one point reproduces retail; pairing them by list position gave
+    # `cmpwi; b; beq`, which is the same multiset and a different program. Order the pairs by
+    # (candidate point, retail index) so the later retail word is inserted first and lands
+    # after the earlier one.
+    if len(insert_points) > 1:
+        order = sorted(range(len(insert_points)), key=lambda k: (insert_points[k], ins_idx[k]))
+        insert_points = [insert_points[k] for k in order]
+        ins_idx = [ins_idx[k] for k in order]
     # Build the edited word list for a candidate placement of the insertions.
     rrel = canon_relocs(retail)
 
@@ -680,10 +690,19 @@ def main(argv: list[str]) -> int:
         except Exception:  # noqa: BLE001
             _dead = None
         if _dead is not None:
-            return None, (f"the insertions leave `{edited[_dead]:08X}` followed by "
-                          f"`{edited[_dead + 1]:08X}` with the SAME target at word "
-                          f"0x{_dead * 4:X}: the block after it is unreachable, so the body "
-                          f"would be semantically dead"), None, edited
+            # ... unless retail ITSELF holds the pair: `cmpwi r3,-128; beq 284; b 284` is
+            # real code the original compiler emitted for a case that shares the default
+            # body, and refusing it made the one-word insertion unreachable (main:
+            # auto_fn_8012CDF8_text). Reproducing retail's own adjacent words is not the
+            # "invented dead block" this guard exists to stop.
+            if (edited[_dead] == rw[_dead] and _dead + 1 < len(rw)
+                    and edited[_dead + 1] == rw[_dead + 1]):
+                pass
+            else:
+                return None, (f"the insertions leave `{edited[_dead]:08X}` followed by "
+                              f"`{edited[_dead + 1]:08X}` with the SAME target at word "
+                              f"0x{_dead * 4:X}: the block after it is unreachable, so the "
+                              f"body would be semantically dead"), None, edited
         # Structural precondition: the register-folded multiset must now be retail's. That is
         # exactly the property reg_split requires, and it is what proves the insertions are the
         # only structural change.

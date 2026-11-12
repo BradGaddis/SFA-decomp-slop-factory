@@ -263,22 +263,42 @@ def materialize_bitwise(text: str) -> str:
             at = sig + 1
             decl = re.compile(r"^\s*(?:#define\b|#undef\b|"
                               r"(?:u8|s8|u16|s16|u32|s32|f32|f64|void|M2C_UNK|"
-                              r"[A-Za-z_]\w*(?:\s*\*+)?)\b.*;\s*$)")
+                              r"[A-Za-z_]\w*(?:\s*\*+)?)\b[^=;]*;\s*$)")
+            # `[^=;]*` (not `.*`): a statement `temp_r3 = M2C_FIELD(...);` must not
+            # be read as a declaration, or the materialised temps land after the
+            # first statement and MWCC rejects them as a C89 declaration-after-
+            # statement ("expression syntax error").
             while at < len(lines) and (not lines[at].strip()
                                        or decl.match(lines[at])):
                 at += 1
+            def _readback(name: str) -> str | None:
+                # The body reads the temp back through `*(T *)(void *)&name`, so T
+                # is the type the materialisation must produce.  `__typeof__(expr)`
+                # is not legal C under MWCC (it reports "expression syntax error" at
+                # `__typeof__`), so a call/expression whose return type m2c could not
+                # name is typed from that read-back instead of from the expression.
+                for pat in (
+                    r"\*\s*\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*\(\s*void\s*\*\s*\)\s*&\s*" + re.escape(name),
+                    r"\*\s*\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*&\s*" + re.escape(name),
+                    r"\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*&\s*" + re.escape(name),
+                ):
+                    m = re.search(pat, text)
+                    if m:
+                        return m.group(1)
+                return None
+
             def decl(n: str, e: str) -> str:
-                # `__typeof__` keeps the const a float expression inherits from
-                # a const operand (`extern const f32` in .sdata2), and a const
-                # temporary cannot be assigned.  A float expression is stored
-                # in a plain float temporary; everything else keeps its exact
-                # typeof type.
+                # A const float operand would make `__typeof__(expr)` a `const`
+                # type, which a temporary cannot be assigned; a plain float type
+                # is what the machine code actually stores.  A call expression's
+                # type is the temp's read-back type (the bit pattern the body
+                # reinterprets), never `__typeof__(expr)` (illegal under MWCC).
                 if re.search(r"\b(f64|double)\b", e):
                     ty = "f64"
                 elif re.search(r"\b(f32|float)\b", e):
                     ty = "f32"
                 else:
-                    ty = "__typeof__(%s)" % e
+                    ty = _readback(n) or "u32"
                 return "    %s %s;" % (ty, n)
             lines[at:at] = [decl(n, e) for n, e in temps]
             text = "\n".join(lines)

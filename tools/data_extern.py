@@ -79,6 +79,24 @@ class Obj:
                         "name": self.cstr(strtab["off"] + name) if name else ""})
         return out
 
+    def reloc_targets(self) -> set[str]:
+        """Names every relocation in the object refers to.
+
+        A section can hold several local symbols of which the split unit only references
+        one (`NextCommandNumber` among the DVD TU's fourteen statics).  A caller that names
+        the referenced one has done everything the retarget needs; refusing the whole step
+        because the dead ones are unnamed parked a unit whose body was already exact.
+        """
+        names = {s["i"]: s["name"] for s in self.symbols()}
+        out: set[str] = set()
+        for sh in self.sections():
+            if sh["type"] != 4:                # SHT_RELA
+                continue
+            for k in range(sh["size"] // sh["entsize"]):
+                _off, info = struct.unpack_from(">II", self.d, sh["off"] + k * sh["entsize"])
+                out.add(names.get(info >> 8, ""))
+        return out
+
 
 def selftest(path: Path) -> list[str]:
     """Structural checks that make an object unreadable to the report/link tools.
@@ -256,6 +274,23 @@ def main(argv: list[str]) -> int:
                 print(f"{path.name}: {sec_name} holds {len(here)} local symbols, all named "
                       f"with --sym ({', '.join(s['name'] for s in here)}); retargeting each")
                 continue
+            # A whole-TU carve keeps every static the TU declares; the split unit references
+            # one of them. Naming the referenced one is the whole retarget; the rest are dead
+            # and disappear when a later `w_repair2_drop_sections` removes the section. Say
+            # which are being left, instead of refusing a step that has all the information
+            # it needs - that refusal parked main:fn_8013B780 and its SI siblings.
+            if sections[sec_name] and _named:
+                referenced = o.reloc_targets()
+                live = [s["name"] for s in here
+                        if s["name"] not in symmap and s["name"] in referenced]
+                if not live:
+                    dead = [s["name"] for s in here if s["name"] not in symmap]
+                    print(f"{path.name}: {sec_name} holds {len(here)} locals; "
+                          f"{', '.join(s['name'] for s in _named)} referenced and named, "
+                          f"the rest are unreferenced ({', '.join(dead[:6])}"
+                          f"{'...' if len(dead) > 6 else ''}) and are left for the "
+                          f"section drop")
+                    continue
             print(f"{path.name}: --section {sec_name} holds {len(here)} local symbols and no "
                   f"section base ({', '.join(s['name'] for s in here[:4])}); name the one to "
                   f"retarget with --sym SYMBOL=RETAIL"

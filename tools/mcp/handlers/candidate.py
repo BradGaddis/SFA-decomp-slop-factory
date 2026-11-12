@@ -725,10 +725,12 @@ def tournament(unit: str, base: str | None = None, rounds: int = 2, beam: int = 
     import paths  # noqa: PLC0415
     import body_sweep  # noqa: PLC0415
     import cand_search as CS  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
     from handlers.permute import permute_run, _line_hunks  # noqa: PLC0415
 
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
+    unit_name = name
     full = f"{module}:{name}"
     # A unit can close only under a NON-registered recipe (lane33's auto_fn_80019C7C_text
     # needs GC/3.0a3), so the search has to accept one. Before this the tournament always
@@ -776,6 +778,7 @@ def tournament(unit: str, base: str | None = None, rounds: int = 2, beam: int = 
                                        f"{base_row.get('error', '')[:200]}",
                 "base": base_path}
     base_text = (paths.ROOT / base_path).read_text(errors="replace")
+    suffix = Path(base_path).suffix
     seen = {base_path}
     members = [base_row]
     trail = []

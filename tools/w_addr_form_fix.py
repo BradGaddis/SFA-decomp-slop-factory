@@ -451,7 +451,16 @@ def main(argv: list[str]) -> int:
     allow_reorder = "--allow-reorder" in argv
     slot_tolerant = "--slot-tolerant" in argv
     debug = "--debug" in argv
-    cand_path, retail_path = Path(argv[0]), Path(argv[1])
+    # Flags may come before the two objects: unit_post.json for main:fn_801DE9FC carries
+    # `w_addr_form_fix.py --allow-reorder <cand> <retail>`, and reading argv[0] as the
+    # candidate made the whole registered chain stop at `addr_form_pre` on
+    # FileNotFoundError: '--allow-reorder'. The two positional paths are the only non-flag
+    # arguments, so take them by that rule instead of by index.
+    _pos = [a for a in argv if not a.startswith("--")]
+    if len(_pos) < 2:
+        sys.exit("usage: w_addr_form_fix.py <candidate.o> <retail.o> [--dry-run] "
+                 "[--no-chain-check] [--allow-reorder]")
+    cand_path, retail_path = Path(_pos[0]), Path(_pos[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     cti, ct = cand.section(".text")
     _, rt = retail.section(".text")

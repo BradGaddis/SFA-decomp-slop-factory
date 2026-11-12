@@ -32,6 +32,7 @@ WHAT IT PROVES
 from __future__ import annotations
 
 import collections
+import re
 import struct
 import subprocess
 import sys
@@ -145,7 +146,48 @@ def dependent(a: int, b: int) -> bool:
     return False
 
 
-def pair_order(cw: list[int], rw: list[int]) -> list[int]:
+def _named_relocs(elf) -> list[dict]:
+    """`elf.relocs()` with each symbol index resolved to its name."""
+    syms = elf.symbols()
+    out = []
+    for r in elf.relocs():
+        name = ""
+        if 0 <= r["sym"] < len(syms):
+            name = syms[r["sym"]]["name"]
+        out.append({"offset": r["offset"], "symbol": name,
+                    "addend": r["addend"]})
+    return out
+
+
+def _reloc_key(relocs: list[dict] | None, word: int) -> tuple | None:
+    """The relocation identity of one word: (symbol, addend) or None.
+
+    Two instructions with the same opcode and destination can still mean different things:
+    `lis r3, lbl_A@ha` and `lis r3, lbl_B@ha` are the same word modulo the relocation. A
+    pairing key that ignores the symbol lets the permutation put A's instruction into B's
+    retail slot; the code bytes then match (the symbol lives in `.rela.text`), the chain
+    gate passes, and the object silently references the wrong global. Measured on
+    m3:fn_7_3AD0 before this was folded in.
+    """
+    if not relocs:
+        return None
+    for r in relocs:
+        if r["offset"] // 4 == word:
+            return (r.get("symbol") or "", r.get("addend") or 0)
+    return None
+
+
+_PRIVATE_SYM = re.compile(r"^@\d+$")
+
+
+def _is_private(sym: str | None) -> bool:
+    """A compiler-local `@N` name (a pool entry or switch table MWCC never names)."""
+    return bool(sym) and bool(_PRIVATE_SYM.match(sym))
+
+
+def pair_order(cw: list[int], rw: list[int],
+               crel: list[dict] | None = None,
+               rrel: list[dict] | None = None) -> list[int]:
     """For each retail slot, the candidate slot that supplies it.
 
     Pairing is the STABLE correspondence inside each instruction-key class: the n-th
@@ -155,17 +197,61 @@ def pair_order(cw: list[int], rw: list[int]) -> list[int]:
     one-to-one, and the final gate requires `reg_copy` + `reg_split` to reproduce retail's
     exact `.text` and `.rela.text`; the emitted words are the candidate's own, and the
     register adoption is what `reg_copy` already does under its own proof.
+
+    A NAMED symbol pairs exactly (defect #906): two `lis rD, sym@ha` words with different
+    symbols are different operations. A compiler-local `@N` is the exception - MWCC names the
+    same table/pool entry `@27` that retail's split named `jumptable_X` or `lbl_X`, so the
+    anonymous name is a WILDCARD that may supply any retail slot with the same opcode key and
+    addend. Exact names are matched first (stable order), then the remaining `@N` candidates
+    fill the unmatched retail slots in order. A wrong `@N` placement cannot slip through as a
+    wrong link: the reordered `.text` is byte-proven against retail, and
+    `local_sym_alias`/`jumptable_sym`/`pool_sym` adopt the names afterwards (defect #912).
     """
     n = len(cw)
-    keys_c = [_key(w) for w in cw]
-    keys_r = [_key(w) for w in rw]
-    if collections.Counter(keys_c) != collections.Counter(keys_r):
+    c_ops = [_key(w) for w in cw]
+    r_ops = [_key(w) for w in rw]
+    c_rel = [_reloc_key(crel, i) for i in range(n)]
+    r_rel = [_reloc_key(rrel, i) for i in range(n)]
+    keys_c = [(c_ops[i], c_rel[i]) for i in range(n)]
+    keys_r = [(r_ops[i], r_rel[i]) for i in range(n)]
+    if collections.Counter(keys_c) == collections.Counter(keys_r):
+        by_key: dict[int, list[int]] = collections.defaultdict(list)
+        for m in range(n):
+            by_key[keys_c[m]].append(m)
+        return [by_key[k].pop(0) for k in keys_r]
+
+    def _sym(k: tuple | None) -> str | None:
+        return k[0] if k else None
+
+    def _add(k: tuple | None) -> int:
+        return k[1] if k else 0
+
+    used = [False] * n
+    perm: list[int | None] = [None] * n
+    # pass 1: exact (opcode + addend + symbol) matches, in stable order
+    for j in range(n):
+        for i in range(n):
+            if used[i] or c_ops[i] != r_ops[j] or _add(c_rel[i]) != _add(r_rel[j]):
+                continue
+            if _sym(c_rel[i]) == _sym(r_rel[j]):
+                used[i] = True
+                perm[j] = i
+                break
+    # pass 2: a candidate @N may supply any remaining retail slot with the same
+    # opcode key and addend (anonymous name == any retail name)
+    for j in range(n):
+        if perm[j] is not None:
+            continue
+        for i in range(n):
+            if used[i] or c_ops[i] != r_ops[j] or _add(c_rel[i]) != _add(r_rel[j]):
+                continue
+            if _is_private(_sym(c_rel[i])):
+                used[i] = True
+                perm[j] = i
+                break
+    if any(p is None for p in perm):
         raise Refuse("the two streams do not hold the same register-free instruction multiset")
-    by_key: dict[int, list[int]] = collections.defaultdict(list)
-    for m in range(n):
-        by_key[keys_c[m]].append(m)
-    perm = [by_key[k].pop(0) for k in keys_r]
-    return perm
+    return [p for p in perm if p is not None]
 
 
 def main(argv: list[str]) -> int:
@@ -191,7 +277,7 @@ def main(argv: list[str]) -> int:
         print("w_order_adopt: .text already equals retail; nothing to do", file=sys.stderr)
         return 0
     try:
-        perm = pair_order(cw, rw)
+        perm = pair_order(cw, rw, _named_relocs(cand), _named_relocs(retail))
     except Refuse as exc:
         print(f"w_order_adopt: refused: {exc}", file=sys.stderr)
         return 1

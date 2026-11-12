@@ -1377,6 +1377,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     # same register-free instruction multiset, rebases branches/relocations, and gates on
     # reg_copy + reg_split reproducing retail's exact .text and canonical .rela.text.
     "order_adopt": ("w_order_adopt.py", "cr"),
+    # lane339: retail hoists `lis rT, sym@ha` and homes the base with `addi rS, rT, sym@l`
+    # (rS callee-saved, rT volatile scratch); no MWCC reproduces it - the closest homes the
+    # base in rS directly (`lis rS; addi rS,rS`), which blocks order_adopt/reg_split on the
+    # one register choice. This rewrites the materialisation into retail's scratch register
+    # and gates on mr_addi + order_adopt reproducing retail (w_mbsmall-prologue-schedule-wall).
+    "prologue_schedule": ("w_prologue_schedule_fix.py", "cr"),
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
@@ -1442,6 +1448,9 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # It changes the word count, so it must run before reg_copy/reg_split; it
                    # composes zero_copy + reg_copy internally to prove the result.
                    "savereg_fold",
+                   # lane339: re-home a prologue address materialisation into retail's
+                   # scratch register before the register pass adopts the schedule.
+                   "prologue_schedule",
                    # a long legal transposition is adopted before the register pass
                    "order_adopt", "reg_copy",
                    # lane288: the rotate-mask split makes the instruction multiset

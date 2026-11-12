@@ -1115,7 +1115,8 @@ def _is_asm_transcription(text: str, module: str, name: str) -> bool:
     is not listed there is not installable whatever the score says.
     """
     # Three spellings: `__asm`/`asm volatile`/`asm(`, and MWCC's top-level `asm void f(void)`
-    # function definition (which is what tools/w_s10y_asmblock.py writes, plus `nofralloc`).
+    # function definition (an `asm void f(void) { nofralloc ... }` block - the shape a HAND-WRITTEN
+    # asm unit has in the tree; the generator that used to manufacture these was removed).
     if not text:
         return False
     import re as _re  # noqa: PLC0415

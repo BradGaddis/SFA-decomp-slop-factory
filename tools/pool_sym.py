@@ -270,8 +270,8 @@ def diagnose(cand_path: Path, retail_path: Path) -> dict:
         first = next((i for i in range(min(len(c_text.data), len(r_text.data)))
                       if c_text.data[i] != r_text.data[i]), 0)
         out["first_diff"] = first
-    c_rel = [(o & ~3, t, s) for o, t, s in cand.relocs(".text")]
-    r_rel = [(o & ~3, t, s) for o, t, s in retail.relocs(".text")]
+    c_rel = sorted((o & ~3, t, s) for o, t, s in cand.relocs(".text"))
+    r_rel = sorted((o & ~3, t, s) for o, t, s in retail.relocs(".text"))
     out.update(relocations_candidate=len(c_rel), relocations_retail=len(r_rel))
     paired = sum(1 for (co, ct_, _), (ro, rt_, _) in zip(c_rel, r_rel)
                  if (co, ct_) == (ro, rt_))
@@ -410,8 +410,16 @@ def main(argv: list[str]) -> int:
     # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while retail records it at the
     # instruction, so the raw offsets differ by 2 for an identical instruction. Compare at
     # instruction granularity; without this every MWCC 1.2.5n unit is refused as "not a match".
-    c_rel = [(o & ~3, t, s) for o, t, s in cand.relocs(".text")]
-    r_rel = [(o & ~3, t, s) for o, t, s in retail.relocs(".text")]
+    #
+    # R_PPC_ADDR16_HA/LO (and SDA21) point at the instruction's LOW 16 bits, i.e. word*4+2;
+    # R_PPC_REL24 points at word*4. Masking off the low two bits maps all of them onto the
+    # instruction word. The `.rela.text` ENTRIES are then compared as an offset-sorted
+    # multiset, not positionally: a reorder step (w_order_adopt) moves words and rebases each
+    # relocation's offset but leaves the entries in the compiler's original emission order, so
+    # a positional zip mispairs slot 0xA8 (rodata_7C@ha) against retail's slot 0x9C
+    # (rodata_150@ha) on an object whose `.text` is byte-identical (defect #907).
+    c_rel = sorted((o & ~3, t, s) for o, t, s in cand.relocs(".text"))
+    r_rel = sorted((o & ~3, t, s) for o, t, s in retail.relocs(".text"))
     if len(c_rel) != len(r_rel):
         sys.exit(f"pool_sym: {cand_path.name}: {len(c_rel)} .text relocations "
                  f"vs retail {len(r_rel)} - .text is not a match")

@@ -1884,11 +1884,171 @@ def rule_pointer_sub_rhs(lines: list[str], errors: list[dict], ctx: Ctx) -> bool
     return changed
 
 
+PTR_SCALE_CAST = re.compile(
+    r"\(\s*(u8|M2C_UNK|void|s8|s16|u16|s32|u32|char|unsigned char|"
+    r"unsigned int|unsigned short|short|int)\s*\*\s*\)\s*")
+
+
+def _field_type_span(out: str, open_paren: int, close: int) -> tuple[int, int] | None:
+    """(type_start, type_end) of M2C_FIELD's second argument, or None."""
+    inner = out[open_paren + 1:close - 1]
+    depth, commas = 0, []
+    for p, c in enumerate(inner):
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        elif c == "," and depth == 0:
+            commas.append(p)
+    if len(commas) < 2:
+        return None
+    return open_paren + 1 + commas[0] + 1, open_paren + 1 + commas[1]
+
+
+_M2C_FIELD_RE = re.compile(r"\bM2C_FIELD\s*\(")
+
+
+def _fix_ptr_scale(line: str) -> str:
+    """`(T *) M2C_FIELD(x, P, off) * K` / `M2C_FIELD(x, PTRTYPE, off) * K` / `(T *) id * K`.
+
+    m2c guesses the field/operand type from a pointer use and then scales the result by a
+    constant (`* 4`), which is `pointer * int` -- always illegal C.  The machine code loads a
+    32-bit word and multiplies it: the faithful spelling is an integer field.  Retyping the
+    M2C_FIELD to `u32 *` (or the cast to `(u32)`) keeps the loaded bits and makes the scale
+    legal.  A pointer-typed field scaled WITHOUT a leading cast (`M2C_FIELD(x, u8 ***, 0) * 4`)
+    is the same defect one spelling later.
+    """
+    out = line
+    i = 0
+    while True:
+        m = PTR_SCALE_CAST.search(out, i)
+        if m:
+            j = m.end()
+            if out[j:j + len("M2C_FIELD")] == "M2C_FIELD":
+                k = out.find("(", j)
+                close = matching_paren(out, k)
+                if close < 0:
+                    i = j + 1
+                    continue
+                nxt = out[close:].lstrip()
+                if not re.match(r"\*\s*\d", nxt):
+                    i = close
+                    continue
+                span = _field_type_span(out, k, close)
+                if span is None:
+                    i = close
+                    continue
+                type_start, type_end = span
+                removed = m.end() - m.start()
+                new = out[:m.start()] + out[m.end():]
+                new = new[:type_start - removed] + " u32 *" + new[type_end - removed:]
+                if new == out:
+                    i = close
+                    continue
+                out = new
+                i = 0
+                continue
+            idm = re.match(r"\s*([A-Za-z_]\w*)", out[j:])
+            if idm:
+                name_end = j + idm.end(1)
+                if re.match(r"\*\s*\d", out[name_end:].lstrip()):
+                    new = out[:m.start()] + "(u32)" + out[m.end():]
+                    if new != out:
+                        out = new
+                        i = 0
+                        continue
+            i = j + 1
+            continue
+        # A pointer-typed M2C_FIELD scaled without a leading cast.
+        mf = _M2C_FIELD_RE.search(out, i)
+        if not mf:
+            return out
+        k = out.find("(", mf.start())
+        close = matching_paren(out, k)
+        if close < 0 or not re.match(r"\*\s*\d", out[close:].lstrip()):
+            i = k + 1
+            continue
+        span = _field_type_span(out, k, close)
+        if span is None:
+            i = close
+            continue
+        type_start, type_end = span
+        ty = out[type_start:type_end].strip()
+        if "*" not in ty or ty == "u32 *":
+            i = close
+            continue
+        new = out[:type_start] + " u32 *" + out[type_end:]
+        if new == out:
+            i = close
+            continue
+        out = new
+        i = 0
+
+
+def rule_ptr_scale(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
+    """`illegal operand` on a pointer that is SCALED (`* 4`), not compared.
+
+    `rule_illegal_operand` widens pointer-typed operands to `u32`, but a pointer cast around
+    an M2C_FIELD (`(u8 *) M2C_FIELD(x, u8 ***, 8) * 4`) has no identifier for the `_decl_type`
+    loop to key on, so the line is never edited and the unit stays uncompilable.  This rule
+    rewrites the pointer-scaled index to the integer field the machine code actually loads.
+    """
+    changed = False
+    for e in errors:
+        if classify(e["msg"]) != "illegal-operand":
+            continue
+        idx = (e["line"] or 0) - 1
+        if not (0 <= idx < len(lines)):
+            continue
+        line = lines[idx]
+        if not ctx.fresh("ptr-scale", (idx, line)):
+            continue
+        new = _fix_ptr_scale(line)
+        if new != line and new.count("(") == new.count(")"):
+            lines[idx] = new
+            ctx.hit("ptr-scale", f"ptr *K -> u32 index @{e['line']}")
+            changed = True
+    return changed
+
+
+LHS_CAST_RE = re.compile(
+    r"^(\s*)\(\s*(?:unsigned\s+|signed\s+)?[A-Za-z_]\w*\s*\)\s*([A-Za-z_]\w*)\s*=(?!=)")
+
+
+def rule_not_lvalue(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
+    """`not an lvalue` on `(T) var = ...` -- m2c put the width cast on the STORE TARGET.
+
+    The cast belongs on the value (or the declaration), never the lvalue; dropping it keeps
+    the store and the bits.  `rule_cast`/`rule_illegal_operand` never answer this diagnostic
+    (it is classed `other`), so the body used to reach the declaration fallback's keyword
+    gate and be refused.
+    """
+    changed = False
+    for e in errors:
+        if "not an lvalue" not in e["msg"]:
+            continue
+        idx = (e["line"] or 0) - 1
+        if not (0 <= idx < len(lines)):
+            continue
+        line = lines[idx]
+        m = LHS_CAST_RE.match(line)
+        if not m:
+            continue
+        if not ctx.fresh("not-lvalue", (idx, line)):
+            continue
+        lines[idx] = f"{m.group(1)}{m.group(2)} =" + line[m.end():]
+        ctx.hit("not-lvalue", f"strip lhs cast @{e['line']}")
+        changed = True
+    return changed
+
+
 RULES = PROLOGUE + [
     ("unproto", rule_unproto),
     ("undef-ident", rule_undef_ident),
     ("cast-conv", rule_cast),
+    ("ptr-scale", rule_ptr_scale),
     ("illegal-operand", rule_illegal_operand),
+    ("not-lvalue", rule_not_lvalue),
     ("ptr-sub-rhs", rule_pointer_sub_rhs),
     ("ptr-base", rule_ptr_base),
     ("void-arith", rule_void_arith),
@@ -1949,6 +2109,23 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
     return _declaration_fallback(lines, work, compiler, flags, ctx, log)
 
 
+def _declaration_class(log: str) -> bool:
+    """Is this compile failure one the m2c_repair + m2c_typefix pair can own?
+
+    The pair now owns MORE than the declaration side: lane333/340 extended m2c_repair and
+    m2c_typefix to the pointer/conversion/operand/switch/arity classes (regress d97-d107),
+    and `nobody_pass` is the project's compile-enable toolchain. This gate lets those new
+    error shapes through to `_declaration_fallback`; without them the factory records a body
+    as "no compiling body" even though the toolchain would fix it (lane333: "pointer/array
+    required" and "mismatch" were NOT in the old list, so 0 of those bodies reached it).
+    """
+    _decl = ("syntax error", "undefined", "undeclared", "does not match", "mismatch",
+             "illegal", "identifier", "unrecognized", "cannot convert", "conversion",
+             "incomplete type", "pointer/array required", "operand", "keyword",
+             "variadic", "member", "cast")
+    return any(k in (log or "").lower() for k in _decl)
+
+
 def _declaration_fallback(lines: list[str], work: Path, compiler: str, flags: list[str],
                           ctx: "Ctx", log: str) -> tuple[bool, str, "Ctx", str]:
     """Last resort: let m2c_repair + m2c_typefix own the declaration side.
@@ -1966,9 +2143,7 @@ def _declaration_fallback(lines: list[str], work: Path, compiler: str, flags: li
     # round, typefix compiles each round).  A body that fails on a limit of the optimizer or
     # a missing header is not this fallback's problem, and running it there would double a
     # factory pass for nothing.
-    _decl = ("syntax error", "undefined", "undeclared", "does not match", "illegal",
-             "identifier", "unrecognized", "cannot convert", "incomplete type")
-    if not any(k in log.lower() for k in _decl):
+    if not _declaration_class(log):
         return False, text, ctx, log
     try:
         import m2c_repair as _R  # noqa: PLC0415

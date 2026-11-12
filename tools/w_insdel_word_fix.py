@@ -612,6 +612,13 @@ def main(argv: list[str]) -> int:
                     continue
                 obj = bytes(_raw2)
             ok, why = _run_chain(obj, cand_path, retail_path)
+            if not ok and no_chain:
+                # The caller asked for the word edit alone (a size-EQUAL trade whose relocation
+                # table cannot be paired until the NEXT fixer rewrites the colouring, which is
+                # exactly the state reg_split needs). The edit itself is proved: retail's size
+                # and the register-folded multiset, with the checked branch/reloc entailments
+                # above. Report it and let the caller's later chain prove the object.
+                ok, why = True, "--no-chain-check: chain gate skipped, word edit proved"
             if not ok:
                 if _resid:
                     # The chain still cannot reproduce retail - correct, this is ONE pair of
@@ -640,7 +647,7 @@ def main(argv: list[str]) -> int:
             # The intermediate object still needs the rest of the chain (reg_split); the
             # written bytes themselves are what the chain proof above used, so re-prove them.
             ok, why = _run_chain(cand_path.read_bytes(), cand_path, retail_path)
-            if not ok and not _resid:
+            if not ok and not _resid and not no_chain:
                 print(f"w_insdel_word_fix: post-write verification failed: {why}",
                       file=sys.stderr)
                 return 1

@@ -80,6 +80,29 @@ def find_asm(text: str) -> list[str]:
     return [name for name, _pos in find_asm_positions(text)]
 
 
+def reject_reason(text: str, unit: str) -> str | None:
+    """Why this body may not be STORED as a candidate, or None if it may.
+
+    A body holding an `asm void` block is a transcription of the retail instruction stream, not a
+    reconstruction of it: `w_s10y_asmblock.py` manufactured exactly those, they measured 100 % by
+    construction, and ten of them (59,720 B) sat in the ledger looking like finished work - the
+    developers wrote C, the retail object is compiler-stamped, and the "asm" was ours. Storing such
+    a body makes every funnel read a unit as solved, so the write paths refuse it here, once, in
+    the same voice the installer uses. The installer's own gate (`reject_asm`) remains the
+    authority for a body that is already in the tree.
+    """
+    blocks = find_asm(text)
+    if not blocks:
+        return None
+    full = unit if ":" in unit else f"main:{unit}"
+    allowed = allow_list()
+    names = set(allowed.get(full) or []) | set(allowed.get(full.rpartition(":")[2]) or [])
+    if blocks and all(b in names for b in blocks):
+        return None
+    return (f"asm block(s) {blocks} are not allow-listed - a transcription is not a "
+            f"reconstruction, and it is not installable at any score")
+
+
 def allow_list() -> dict[str, list[str]]:
     if not ALLOWED.is_file():
         return {}
