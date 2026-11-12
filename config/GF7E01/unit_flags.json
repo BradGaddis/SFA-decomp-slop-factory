@@ -8070,6 +8070,7 @@
   "on"
  ],
  "auto_fn_8011041C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32075,5 +32076,10 @@
   "0",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:auto_fn_8011041C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
