@@ -28,8 +28,13 @@ typedef s64 M2C_UNK64;
 #define M2C_DCACHE_BLOCK_SETZERO(addr) (0)
 #define M2C_DCACHE_BLOCK_SETZERO_LOCKED(addr) (0)
 #define M2C_ICACHE_INVALIDATE(addr) (0)
-#define M2C_PREFETCH(addr) (0)
-#define M2C_PREFETCH_STORE(addr) (0)
+/* m2c emits M2C_PREFETCH exactly where retail has a `dcbt` - stubbing it to (0) silently DROPPED
+ * that word, so a lifted body was a phantom 1-4 words short and no flag or spelling could recover
+ * it (main:fn_801BD318 and fn_801BD788 are exactly 4 words short for this reason, defect #894).
+ * MWCC's `__dcbt(addr, hint)` with hint 0 lowers to exactly one `dcbt` word, the same TH=0 form
+ * retail carries; a non-zero hint costs an extra `li`, so 0 is the faithful default. */
+#define M2C_PREFETCH(addr) (__dcbt((void *)(addr), 0))
+#define M2C_PREFETCH_STORE(addr) (__dcbtst((void *)(addr), 0))
 
 #define GLUE_F64(a, b) (0.0)
 /* These were all `(0)` stubs. A lifted body that used one compiled to unrelated code and

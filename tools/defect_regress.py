@@ -2746,6 +2746,52 @@ def d83() -> str:
     return "descending saves and ascending restores match; scrambled/wrong sets refused"
 
 
+@check("d84-recipe-spellings-and-the-prefetch-macro")
+def d84() -> str:
+    """Two silent-corruption bugs: `permute_run`'s recipe kwargs, and `M2C_PREFETCH` as a stub.
+
+    `permute_run` was documented with `compiler=`/`flags=` and implemented with
+    `compilers=`/`flags_sets=`, so the documented spelling was ignored and every strategy row was
+    measured at the GC/2.6 default - a gc-1.x unit then read as "the lever made it worse" when only
+    the recipe varied (defect #890). And `include/m2c_macros.h` defined `M2C_PREFETCH(addr)` as
+    `(0)`, so m2c's prefetch (emitted exactly where retail has a `dcbt`) silently vanished and the
+    body was a phantom word short (defect #894).
+    """
+    import struct as _struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.permute import _fold_recipe  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+
+    comps, sets = _fold_recipe(None, None, "GC/1.2.5n", ["-O4,p", "-fp_contract", "off"])
+    assert comps == ["GC/1.2.5n"], f"the singular compiler was dropped: {comps}"
+    assert sets == [["-O4,p", "-fp_contract", "off"]], f"the singular flags were dropped: {sets}"
+    comps2, sets2 = _fold_recipe(["GC/1.3"], [["-O4,p"]], None, None)
+    assert comps2 == ["GC/1.3"] and sets2 == [["-O4,p"]], (comps2, sets2)
+
+    macro = ROOT / "include" / "m2c_macros.h"
+    text = macro.read_text()
+    assert "#define M2C_PREFETCH(addr) (__dcbt(" in text, "M2C_PREFETCH is a stub again"
+    with _tf.TemporaryDirectory() as td:
+        src = Path(td) / "pf.c"
+        src.write_text('#include "types.h"\n#include "m2c_macros.h"\n'
+                       'void f(void *p) { M2C_PREFETCH(p); }\n')
+        obj = Path(td) / "pf.o"
+        ok, log = M.build(src, obj, "GC/1.3", ["-O4,p", f"-I{ROOT / 'include'}"])
+        assert ok, f"the macro does not compile: {log.strip().splitlines()[-1][:120]}"
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        e = Elf(obj)
+        _, t = e.section(".text")
+        words = _struct.unpack(f">{t['size'] // 4}I",
+                               bytes(e.raw[t['offset']:t['offset'] + t["size"]]))
+        dcbt = [w for w in words if (w >> 26) == 31 and ((w >> 1) & 0x3FF) == 278]
+        assert dcbt, f"M2C_PREFETCH emitted no dcbt: {[hex(w) for w in words]}"
+        assert len(words) == 2, f"the prefetch cost more than one word: {[hex(w) for w in words]}"
+    return "both recipe spellings fold; M2C_PREFETCH emits exactly one dcbt"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

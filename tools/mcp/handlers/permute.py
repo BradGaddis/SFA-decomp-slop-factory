@@ -1552,11 +1552,33 @@ def _publish_pass(unit: str, rows: list[dict], base: dict | None, author: str,
         return {"published": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
+def _fold_recipe(compilers, flags_sets, compiler, flags):
+    """Accept BOTH recipe spellings: `compilers`/`flags_sets` and `compiler`/`flags`.
+
+    The tool was documented with the singular names and implemented with the plural ones, so a
+    caller who passed `compiler='GC/1.2.5n', flags=['-O4,p','-fp_contract','off']` had them
+    silently ignored and every row measured at the GC/2.6 default: a gc-1.x unit then reported a
+    false regression for every strategy, which reads as "the lever made it worse" when nothing
+    about the source varied (defect #890).
+    """
+    comps = list(compilers or [])
+    if compiler and compiler not in comps:
+        comps = [compiler, *comps]
+    sets = [list(f) for f in (flags_sets or [])]
+    if flags:
+        single = list(flags)
+        if single not in sets:
+            sets = [single, *sets]
+    return comps, sets
+
+
 def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                 compilers: list[str] | None = None,
                 flags_sets: list[list[str]] | None = None, jobs: int = 8,
-                budget: int = 64) -> dict:
+                budget: int = 64, compiler: str | None = None,
+                flags: list[str] | None = None) -> dict:
     """Run named strategies (and their pairwise combinations) against one base body."""
+    compilers, flags_sets = _fold_recipe(compilers, flags_sets, compiler, flags)
     flags_sets = _normalise_flags_sets(flags_sets)
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
