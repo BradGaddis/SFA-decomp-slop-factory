@@ -269,6 +269,32 @@ def declare_missing(text: str, names: list[str]) -> tuple[str, list[str]]:
     return fixed, done
 
 
+def localise_prefetch(text: str) -> tuple[str, list[str]]:
+    """Give a lift a REAL prefetch without touching the shared header.
+
+    `include/m2c_macros.h` defines M2C_PREFETCH as `(0)`, so every m2c lift silently dropped
+    retail's `dcbt` (defect #894). Editing that header is not free - it is included by types.h, so
+    every matched source rebuilds - and its own comment warns that adding an identifier there
+    shifts MWCC's private-symbol numbering and can break registered `--redefine-sym` posts. So the
+    override is emitted INSIDE the lift, after the includes, where it affects exactly this body:
+    `__dcbt(addr, 0)` lowers to one `dcbt` word in retail's TH=0 form.
+    """
+    if "M2C_PREFETCH" not in text or "#undef M2C_PREFETCH" in text:
+        return text, []
+    lines = text.splitlines()
+    idx = max((i for i, line in enumerate(lines) if line.lstrip().startswith("#include")),
+              default=-1)
+    if idx < 0:
+        return text, []
+    lines[idx + 1:idx + 1] = [
+        "#undef M2C_PREFETCH",
+        "#define M2C_PREFETCH(addr) (__dcbt((void *)(addr), 0))",
+        "#undef M2C_PREFETCH_STORE",
+        "#define M2C_PREFETCH_STORE(addr) (__dcbtst((void *)(addr), 0))",
+    ]
+    return "\n".join(lines) + "\n", ["prefetch->dcbt"]
+
+
 def repair(text: str, compiler: str = "GC/2.6",
            flags: list[str] | None = None, work: Path | str | None = None,
            rounds: int = 12) -> tuple[str, list[str]]:
@@ -279,6 +305,9 @@ def repair(text: str, compiler: str = "GC/2.6",
     current = text
     # A VALUE repair, applied first: it does not change compilation, only which value the
     # body computes, so it must not wait for a compile error that it cannot cause (#429).
+    current, pref = localise_prefetch(current)
+    if pref:
+        applied.extend(pref)
     current, bitw = reinterpret_float_bitwise(current)
     if bitw:
         applied.append("M2C_BITWISE->reinterpret")

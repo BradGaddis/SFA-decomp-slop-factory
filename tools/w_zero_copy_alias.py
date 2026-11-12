@@ -209,8 +209,13 @@ def main(argv: list[str]) -> int:
     fixed = rewrite_words(cw, rw, any_zero=any_zero)
 
     if not fixed:
-        print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite", file=sys.stderr)
-        return 1
+        # NOT a failure: this runs inside the build's `&&` chain, where a fixer with nothing to
+        # rewrite must let the rest of the chain run. Returning 1 aborted m4:fn_8_2B138's whole
+        # build the moment a header change forced that edge to rebuild - the object had been
+        # stale for weeks, so the latent break only surfaced under a full rebuild.
+        print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite (nothing to do)",
+              file=sys.stderr)
+        return 0
     remaining = [k for k in range(n) if cw[k] != rw[k]]
     # The rewrite is per-word provable (retail is mr, the source is proven zero, and every
     # modelled predecessor agrees), so it can never hide a body error. Apply it even when

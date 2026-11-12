@@ -2771,13 +2771,19 @@ def d84() -> str:
     comps2, sets2 = _fold_recipe(["GC/1.3"], [["-O4,p"]], None, None)
     assert comps2 == ["GC/1.3"] and sets2 == [["-O4,p"]], (comps2, sets2)
 
-    macro = ROOT / "include" / "m2c_macros.h"
-    text = macro.read_text()
-    assert "#define M2C_PREFETCH(addr) (__dcbt(" in text, "M2C_PREFETCH is a stub again"
+    # The override lives in the LIFT, not the shared header: editing include/m2c_macros.h would
+    # rebuild every source (types.h includes it) and its own comment warns that adding an
+    # identifier there shifts MWCC's private-symbol numbering.
+    import m2c_repair as R  # noqa: PLC0415
+    lifted, rules = R.localise_prefetch('#include "types.h"\nvoid f(void *p) { M2C_PREFETCH(p); }\n')
+    assert rules == ["prefetch->dcbt"], f"the lift was not given a real prefetch: {rules}"
+    assert "#define M2C_PREFETCH(addr) (__dcbt(" in lifted, lifted
+    assert lifted.index("#undef M2C_PREFETCH") > lifted.index("#include"), "the override must follow the includes"
+    assert R.localise_prefetch("#include \"types.h\"\nint x;\n")[1] == [], \
+        "a body without a prefetch was rewritten"
     with _tf.TemporaryDirectory() as td:
         src = Path(td) / "pf.c"
-        src.write_text('#include "types.h"\n#include "m2c_macros.h"\n'
-                       'void f(void *p) { M2C_PREFETCH(p); }\n')
+        src.write_text(lifted)
         obj = Path(td) / "pf.o"
         ok, log = M.build(src, obj, "GC/1.3", ["-O4,p", f"-I{ROOT / 'include'}"])
         assert ok, f"the macro does not compile: {log.strip().splitlines()[-1][:120]}"
@@ -2790,6 +2796,87 @@ def d84() -> str:
         assert dcbt, f"M2C_PREFETCH emitted no dcbt: {[hex(w) for w in words]}"
         assert len(words) == 2, f"the prefetch cost more than one word: {[hex(w) for w in words]}"
     return "both recipe spellings fold; M2C_PREFETCH emits exactly one dcbt"
+
+
+@check("d85-a-fixer-with-nothing-to-do-does-not-abort-the-build")
+def d85() -> str:
+    """A chain fixer must exit 0 when its trigger is absent.
+
+    `w_zero_copy_alias` returned 1 with "no li-zero / mr-copy pair to rewrite". Inside the
+    build's `&&` chain that aborts the unit's whole build: m4:fn_8_2B138 failed exactly this way
+    the moment a header change forced its stale edge to rebuild. The no-op path is a skip, not a
+    failure - post_step already reports it as "unchanged; step skipped".
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+
+    obj = ROOT / "build" / "GF7E01" / "obj" / "OSGetTick.o"
+    if not obj.is_file():
+        cands = sorted((ROOT / "build" / "GF7E01" / "obj").glob("*.o"))
+        if not cands:
+            return "skipped: no retail object to use as a fixture"
+        obj = cands[0]
+    # same file twice: nothing can differ, so the tool has nothing to rewrite
+    r = _sp.run([_sys.executable, str(ROOT / "tools" / "w_zero_copy_alias.py"), str(obj), str(obj)],
+                capture_output=True, text=True)
+    assert r.returncode == 0, (f"a no-op rewrite exited {r.returncode}: "
+                               f"{(r.stderr or '').strip()[-160:]}")
+    return "a fixer with nothing to rewrite exits 0"
+
+
+@check("d86-a-long-legal-transposition-is-adopted-not-copied")
+def d86() -> str:
+    """A 98-word body whose only residual is a wide transposition had no owner.
+
+    main:auto_fn_8003DEA8_text sat at 98/98 words with ONE opcode-dialect difference and a
+    permutation of the rest: sched_swap transposes two adjacent words, sched_move one, the
+    shape_recon window eight, and reg_copy adopts registers only along difflib's equal
+    blocks. tools/w_order_adopt.py proves the two streams hold the same register-free
+    instruction multiset, rebases branches and relocations, and gates on reg_copy+reg_split
+    reproducing retail's exact .text. Fixture: retail's own object with two INDEPENDENT
+    words transposed (a pure reorder, relocation-free), plus a changed immediate that must
+    refuse because the instruction multiset no longer matches.
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    from w_ins_word_fix import words as _words  # noqa: PLC0415
+
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "auto_fn_8003DEA8_text.o"
+    retail = Elf(retail_path)
+    _, t = retail.section(".text")
+    rw = _words(retail, t)
+    # 0x30 `fmr f28,f1` and 0x34 `lis r5,0`: independent (different register files)
+    i, j = 0x30 // 4, 0x34 // 4
+    assert (rw[i] >> 26) == 63 and (rw[j] >> 26) == 15, "fixture words moved from their slot"
+
+    good = bytearray(retail.raw)
+    struct.pack_into(">I", good, t["offset"] + i * 4, rw[j])
+    struct.pack_into(">I", good, t["offset"] + j * 4, rw[i])
+    with _tf.TemporaryDirectory(prefix="d86-") as td:
+        cand = Path(td) / "cand.o"
+        cand.write_bytes(bytes(good))
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_order_adopt.py"),
+                        str(cand), str(retail_path)], capture_output=True, text=True)
+        assert proc.returncode == 0, ("order_adopt refused the transposition fixture: "
+                                      + ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:])
+        fixed = Elf(cand)
+        _, ft = fixed.section(".text")
+        assert bytes(fixed.raw[ft["offset"]:ft["offset"] + ft["size"]]) == \
+            bytes(retail.raw[t["offset"]:t["offset"] + t["size"]]), \
+            "the reorder did not reproduce retail's .text"
+
+        # an immediate that no longer exists in retail must refuse on the multiset
+        bad = bytearray(retail.raw)
+        k = next(x for x in range(len(rw)) if (rw[x] >> 26) == 14 and (rw[x] & 0xFFFF) == 0xD0)
+        struct.pack_into(">I", bad, t["offset"] + k * 4, rw[k] ^ 1)
+        cand2 = Path(td) / "cand2.o"
+        cand2.write_bytes(bytes(bad))
+        proc2 = _sp.run([_sys.executable, str(ROOT / "tools" / "w_order_adopt.py"),
+                         str(cand2), str(retail_path)], capture_output=True, text=True)
+        assert proc2.returncode != 0, "order_adopt accepted a stream with a foreign immediate"
+    return "independent transposition restored byte for byte; a foreign immediate refuses"
 
 
 def main(argv: list[str]) -> int:
