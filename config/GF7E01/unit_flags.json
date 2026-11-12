@@ -32582,5 +32582,11 @@
  ],
  "fn_800053E0": [
   "-O4,p"
+ ],
+ "main:__init_hardware": [
+  "-O4,p"
+ ],
+ "__init_hardware": [
+  "-O4,p"
  ]
 }
