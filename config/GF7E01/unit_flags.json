@@ -7734,8 +7734,11 @@
   "on"
  ],
  "auto_fn_80104D88_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "noloop"
  ],
  "auto_fn_80104F84_text": [
   "-O4,p",
@@ -32099,5 +32102,12 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80104D88_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "noloop"
  ]
 }
