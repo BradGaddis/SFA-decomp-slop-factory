@@ -2906,6 +2906,199 @@ def d86() -> str:
     return f"near_body finds the twin; a passing verdict names its chain ({len(got['post_used'])} chars)"
 
 
+@check("d88-function-pointer-field-is-typed-from-its-use-not-given-a-helper")
+def d88() -> str:
+    """m2c prints a function-pointer field as `T (**)(args)` - one star too many (#904a).
+
+    A STORED field holds a word, so the project idiom is `M2C_FIELD(p, u32 *, off) = (u32) fn;`.
+    A CALLED field is proven by the call site to be `T (*)(args)`, so the star is dropped.
+    The old repair declared a `void` function and then failed on the implicit conversion.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_repair as R  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+
+    body = ('#include "types.h"\n'
+            'extern u32 fn_80000004(u32);\n'
+            'u32 fn_80000000(u32 arg0) {\n'
+            '    M2C_FIELD((void *) arg0, u32 (**)(u32), 0x20) = fn_80000004;\n'
+            '    return M2C_FIELD((void *) arg0, u32 (**)(u32), 0x24)(7U);\n'
+            '}\n')
+    with _tf.TemporaryDirectory(prefix="d88-") as td:
+        fixed, rules = R.repair(body, "GC/1.3", ["-O4,p"],
+                                Path(td) / "r.c")
+        assert "u32 (**)" not in fixed, fixed
+        assert "(u32) fn_80000004" in fixed, fixed
+        assert "u32 (*)(u32)" in fixed, fixed
+        src, obj = Path(td) / "b.c", Path(td) / "b.o"
+        src.write_text(fixed)
+        ok, log = M.build(src, obj, "GC/1.3", ["-O4,p"])
+        assert ok, f"repaired body does not compile: {log.strip().splitlines()[-1][:140]}"
+    assert any("fnptr-field" in r for r in rules), rules
+    return "store->u32*+(u32), call->one fewer star; compiles"
+
+
+@check("d89-undeclared-fn-and-lbl-are-declared-once-in-the-right-shape")
+def d89() -> str:
+    """#904b: a `fn_` only seen as an address became `void`, and re-declarations collided.
+
+    A function whose call site consumes a value is not void, so every `fn_` declaration is
+    `extern u32 fn_X();`. A `lbl_` used only in an address is an object. A name the header
+    already declares must not be inserted again (`identifier redeclared`).
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_repair as R  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+
+    # `fn_80000008` is used only as an ADDRESS: a call would be implicitly declared in C,
+    # but taking its address is an undefined identifier at MWCC (the #904b shape).
+    body = ('#include "types.h"\n'
+            'u32 fn_80000000(u32 arg0) {\n'
+            '    return (u32) fn_80000008 + (u32) &lbl_80001000;\n'
+            '}\n')
+    with _tf.TemporaryDirectory(prefix="d89-") as td:
+        fixed, rules = R.repair(body, "GC/1.3", ["-O4,p"],
+                                Path(td) / "r.c")
+        assert "extern u32 fn_80000008();" in fixed, fixed
+        assert "extern void" not in fixed, fixed
+        assert "extern u8 lbl_80001000[];" in fixed, fixed
+        assert fixed.count("fn_80000008") == 2, fixed
+        src, obj = Path(td) / "b.c", Path(td) / "b.o"
+        src.write_text(fixed)
+        ok, log = M.build(src, obj, "GC/1.3", ["-O4,p"])
+        assert ok, f"repaired body does not compile: {log.strip().splitlines()[-1][:140]}"
+    return "fn_ declared u32 and lbl_ declared as an object, each exactly once"
+
+
+@check("d90-typeof-bitwise-temp-is-hoisted-with-its-whole-declaration-run")
+def d90() -> str:
+    """#904c: the old rule moved the `__typeof__` lines but left their `f32` siblings late.
+
+    MWCC is C89: a declaration after a statement is a syntax error, so the whole contiguous
+    declaration run is hoisted, and the `__typeof__(...)` temp is typed from the dereference
+    that reads its bits.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_repair as R  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+
+    body = ('#include "types.h"\n'
+            'extern u32 fn_80000008(void);\n'
+            'u32 fn_80000000(void) {\n'
+            '    u32 x;\n'
+            '    x = 1;\n'
+            '    __typeof__(fn_80000008()) __m2c_bw1;\n'
+            '    f32 __m2c_bw2;\n'
+            '    __m2c_bw1 = fn_80000008();\n'
+            '    __m2c_bw2 = (*( f32 *)(void *)&__m2c_bw1);\n'
+            '    return x + (u32) __m2c_bw2;\n'
+            '}\n')
+    with _tf.TemporaryDirectory(prefix="d90-") as td:
+        fixed, rules = R.repair(body, "GC/1.3", ["-O4,p"],
+                                Path(td) / "r.c")
+        assert "__typeof__" not in fixed, fixed
+        assert "f32 __m2c_bw1;" in fixed, fixed  # the type its deref reads
+        assert "f32 __m2c_bw2;" in fixed, fixed
+        assert fixed.index("__m2c_bw2;") < fixed.index("x = 1;"), \
+            "the declaration run was not hoisted above the first statement"
+        src, obj = Path(td) / "b.c", Path(td) / "b.o"
+        src.write_text(fixed)
+        ok, log = M.build(src, obj, "GC/1.3", ["-O4,p"])
+        assert ok, f"repaired body does not compile: {log.strip().splitlines()[-1][:140]}"
+    return "typeof temp typed from its deref; whole run hoisted; compiles"
+
+
+@check("d91-duplicate-case-and-the-minus-one-call-are-owned")
+def d91() -> str:
+    """#904d: two labels sharing a body print `case N:` twice, and `-1();` is not a call.
+
+    The repeated label is redundant (MWCC: `case constant defined more than once`). The
+    `(T (*)())-1();` shape is a call through a value m2c could not resolve; it becomes the
+    unprototyped helper so the call, and its ABI slots, stay.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import m2c_repair as R  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+
+    body = ('#include "types.h"\n'
+            'u32 fn_80000000(u32 arg0) {\n'
+            '    u32 r;\n'
+            '    switch (arg0) {\n'
+            '    case 1:\n'
+            '    case 1:\n'
+            '        r = 1;\n'
+            '        break;\n'
+            '    default:\n'
+            '        (M2C_UNK (*)())-1();\n'
+            '        r = 0;\n'
+            '        break;\n'
+            '    }\n'
+            '    return r;\n'
+            '}\n')
+    with _tf.TemporaryDirectory(prefix="d91-") as td:
+        fixed, rules = R.repair(body, "GC/1.3", ["-O4,p"],
+                                Path(td) / "r.c")
+        assert fixed.count("case 1:") == 1, fixed
+        assert "-1()" not in fixed, fixed
+        assert "m2c_untyped_call();" in fixed, fixed
+        assert "extern u32 m2c_untyped_call();" in fixed, fixed
+        src, obj = Path(td) / "b.c", Path(td) / "b.o"
+        src.write_text(fixed)
+        ok, log = M.build(src, obj, "GC/1.3", ["-O4,p"])
+        assert ok, f"repaired body does not compile: {log.strip().splitlines()[-1][:140]}"
+    assert "duplicate-case->one-label" in rules and "-1()->m2c_untyped_call" in rules, rules
+    return "duplicate label dropped, -1() becomes a declared untyped call; compiles"
+
+
+@check("d88-a-corrupt-section-name-does-not-kill-the-parser")
+def d88() -> str:
+    """An unreadable section name is data, not a crash.
+
+    `Elf` decoded section and symbol names as UTF-8, so an object whose name blob is truncated or
+    non-ASCII raised `UnicodeDecodeError` inside the parser - and every fixer that opens an object
+    reported "FAILED before touching the object", which aborts the build's chain
+    (main:auto_fn_8010D72C_text's link screen died exactly this way). Names are bytes; decode them
+    as latin-1 so a bad byte becomes a bad NAME, never an exception.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+
+    obj = ROOT / "build" / "GF7E01" / "obj" / "OSGetTick.o"
+    if not obj.is_file():
+        cands = sorted((ROOT / "build" / "GF7E01" / "obj").glob("*.o"))
+        if not cands:
+            return "skipped: no retail object to use as a fixture"
+        obj = cands[0]
+    raw = bytearray(obj.read_bytes())
+    e = Elf(obj)
+    # find the shstrtab and poke a non-ASCII byte into the first section name
+    _, sh = e.section(".shstrtab") or (None, None)
+    if not sh:
+        return "skipped: fixture has no .shstrtab"
+    off = sh["offset"] + 1
+    raw[off] = 0xEC
+    with _tf.TemporaryDirectory() as td:
+        bad = Path(td) / "bad.o"
+        bad.write_bytes(bytes(raw))
+        parsed = Elf(bad)  # must not raise
+        assert parsed.sections, "the parser returned no sections"
+    return "a non-ASCII section name parses instead of raising"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

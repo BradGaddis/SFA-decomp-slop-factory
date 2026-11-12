@@ -64,7 +64,7 @@ class Elf:
         blob = bytes(self.raw[shstr["offset"]:shstr["offset"] + shstr["size"]])
         for s in self.sections:
             end = blob.find(b"\0", s["name_off"])
-            s["name"] = blob[s["name_off"]:end].decode() if s["name_off"] else ""
+            s["name"] = blob[s["name_off"]:end].decode("latin-1") if s["name_off"] else ""
 
     def section(self, name):
         for i, s in enumerate(self.sections):
@@ -81,7 +81,7 @@ class Elf:
             name, value, size, info, other, shndx = struct.unpack(
                 ">IIIBBH", self.raw[tab["offset"] + off:tab["offset"] + off + 16])
             end = blob.find(b"\0", name)
-            out.append({"name": blob[name:end].decode() if name else "", "shndx": shndx})
+            out.append({"name": blob[name:end].decode("latin-1") if name else "", "shndx": shndx})
         return out
 
     def relocs(self):
