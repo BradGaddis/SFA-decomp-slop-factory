@@ -5790,5 +5790,7 @@
  "main:memset": "GC/1.3.2",
  "memset": "GC/1.3.2",
  "main:__fill_mem": "GC/1.3.2",
- "__fill_mem": "GC/1.3.2"
+ "__fill_mem": "GC/1.3.2",
+ "main:fn_80003458": "GC/1.3.2",
+ "fn_80003458": "GC/1.3.2"
 }
