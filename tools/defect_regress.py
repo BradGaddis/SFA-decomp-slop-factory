@@ -2429,6 +2429,31 @@ def d74() -> str:
     return f"a truncated rela tail is skipped, not raised ({len(kept)} -> {len(got)} entries)"
 
 
+@check("d75-the-recipe-follows-the-retail-stamp")
+def d75() -> str:
+    """The factory must sweep the compiler family the RETAIL OBJECT was built with.
+
+    `compiler_stamp` compiles an empty TU with every compiler and records the 5-byte `.comment`
+    stamp each leaves; the census says 4,783 of 4,784 retail objects are `gc-1.x`. The recipe
+    stage still swept GC/2.6/2.7 first (the module default), so a unit whose wall is a 1.x codegen
+    shape could not close however long it ran - lane298 measured +14 folded and 13 words from the
+    same bodies under the 1.x family (defect #880). The family must lead the candidate list, and
+    within it the compiler that measures best in the ledger, not the oldest one.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import cand_search as C  # noqa: PLC0415
+
+    fam = C.stamp_compilers("main:fn_801E7E00")
+    assert fam, "a gc-1.x unit returned no stamp compilers"
+    assert all(c.startswith("GC/1.") for c in fam), fam
+    assert fam[0] != "GC/1.0", f"the oldest compiler led the family: {fam}"
+    # an unstamped/unknown unit adds nothing rather than guessing
+    assert C.stamp_compilers("main:this_unit_does_not_exist") == []
+    return f"stamp family leads the recipe sweep ({fam[0]} first of {len(fam)})"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

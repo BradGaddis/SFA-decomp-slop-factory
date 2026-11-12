@@ -106,6 +106,57 @@ _COMPILER_RATES: dict[str, tuple[int, int]] | None = None
 _FLAG_TRIED: set[str] = set()
 
 
+_STAMP_FAMILY: dict[str, str] | None = None
+
+
+def stamp_compilers(unit: str) -> list[str]:
+    """The compiler family the RETAIL OBJECT itself was built with, from its `.comment` stamp.
+
+    This is evidence about the original build, not a heuristic: `tools/compiler_stamp.py` compiles
+    an empty TU with every compiler and records the 5-byte stamp each one leaves, and the census
+    says 4,783 of 4,784 retail objects are `gc-1.x`. The recipe stage nevertheless swept
+    GC/2.6/2.7 first (the module default), so a unit whose wall is a 1.x codegen shape could not
+    close however long it ran - lane298 measured +14 folded and 13 words from the 1.x family on
+    the same bodies (defect #880). Returned ahead of the measured ladder, still inside the
+    caller's budget.
+    """
+    global _STAMP_FAMILY
+    if _STAMP_FAMILY is None:
+        fam: dict[str, str] = {}
+        try:
+            con = db.connect()
+            try:
+                for module, name, family in con.execute(
+                        "SELECT module, name, family FROM compiler_stamp"):
+                    fam[f"{module}:{name}"] = family
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - a missing census must not break a search
+            fam = {}
+        _STAMP_FAMILY = fam
+    family = _STAMP_FAMILY.get(unit, "")
+    if not family or family == "unknown":
+        return []
+    try:
+        import compiler_stamp as CS  # noqa: PLC0415
+        for _stamp, (fam_name, comps) in CS.FAMILIES.items():
+            if fam_name == family:
+                # Within the family, lead with the compiler that MEASURES best in this project's
+                # ledger rather than the oldest: the family is a stamp shape, not a version.
+                # GC/1.0 first cost a compile round on every unit before 1.2.5n was reached.
+                compiler_ladder("", 0)  # populate the rate cache
+                rates = _COMPILER_RATES or {}
+
+                def _rank(c: str) -> float:
+                    tries, exact = rates.get(c, (0, 0))
+                    return -((exact + 1) / (tries + 40))
+
+                return sorted(comps, key=_rank)
+    except Exception:  # noqa: BLE001
+        return []
+    return []
+
+
 def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
     """Compilers to sweep, ordered by MEASURED exact rate, default excluded.
 
@@ -1264,8 +1315,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
         ladder = compiler_ladder(best.get("effective_compiler") or best.get("compiler"),
                                  limit=compiler_budget)
-        # Explicit caller list wins; otherwise the peers' installed compiler leads the ladder.
-        recipe_candidates = list(dict.fromkeys((compiled or []) + peers + list(ladder)))
+        # Explicit caller list wins; then the peer units' installed compiler; then the family the
+        # RETAIL OBJECT's own .comment stamp names; then the measured ladder. The stamp is the
+        # only one of those that is evidence about the original build (defect #880).
+        recipe_candidates = list(dict.fromkeys(
+            (compiled or []) + peers + stamp_compilers(unit) + list(ladder)))
     for comp in recipe_candidates:
         if time.time() >= deadline:
             break
