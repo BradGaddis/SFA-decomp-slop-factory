@@ -2500,7 +2500,11 @@ def d77() -> str:
     import blocked_units as B  # noqa: PLC0415
 
     parked = B.parked_units()
-    assert parked, "parked.json is empty or unreadable"
+    # An EMPTY parked file is the healthy state - nothing is parked. The invariant is about the
+    # entries that do exist: each names a module, carries a reason, and reaches the producer
+    # blocklist. (This check used to assert `parked` was non-empty, which failed the moment the
+    # last parked unit was un-parked.)
+    assert isinstance(parked, dict), "parked.json did not read as a mapping"
     for unit, why in parked.items():
         assert ":" in unit, f"a parked key without a module: {unit}"
         assert why.strip(), f"{unit} is parked with no reason"
