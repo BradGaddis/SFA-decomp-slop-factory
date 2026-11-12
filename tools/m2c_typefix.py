@@ -342,8 +342,11 @@ def rule_illegal_operand(text: str, line: int, msg: str) -> str | None:
     # the class.
     if re.search(r"[=!]=", src):
         out = src
+        lhs = _lhs_name(src)
         for pm in PTR_DECL.finditer(text):
             n = pm.group(1)
+            if lhs and n == lhs:
+                continue
             out = re.sub(rf"(?<![\w*.>]){re.escape(n)}\b(?!\s*\[)", f"(u32) {n}", out)
         out = out.replace("(u32) (u32)", "(u32)")
         if out != src:
@@ -457,7 +460,10 @@ def rule_ptr_int_mismatch(text: str, line: int, msg: str) -> str | None:
             lines[ln] = f"{mm.group(1)}{mm.group(2)} = ({ty}) ({mm.group(3)});"
             return "\n".join(lines)
     out = src
+    lhs = _lhs_name(src)
     for n in sorted(_ptr_names(text), key=len, reverse=True):
+        if lhs and n == lhs:
+            continue
         out = re.sub(rf"(?<![\w*.>]){re.escape(n)}\b(?!\s*\[)", f"(u32) {n}", out)
     out = out.replace("(u32) (u32)", "(u32)")
     if out == src:
@@ -693,8 +699,16 @@ def rule_not_lvalue(text: str, line: int, msg: str) -> str | None:
     if not (0 <= ln < len(lines)):
         return None
     src = lines[ln]
+    # `(TYPE) name = expr` assigns to a cast, which is never an lvalue. The cast is noise a
+    # pointer-word rule (rule_ptr_int_mismatch / rule_ptr_sub_arith) left on the STORE TARGET,
+    # and m2c's assignment-in-condition idiom prints it as `((u32) temp_rN = call(...), ...)`.
+    # Both shapes strip the cast: the value on the right already has the width the store
+    # needs, and MWCC's `or. r31, r3, r3` re-tests the assigned value for the condition.
+    new = re.sub(r"\(\s*(?:u32|s32|u16|s16|u8|s8|int|unsigned|signed|char|short|long"
+                 r"|float|double|f32|f64|BOOL|undefined|M2C_UNK)\s*\)\s*"
+                 r"([A-Za-z_]\w*)\s*=(?!=)", r"\1 =", src)
     # &(void *) -> nothing (the cast already yields the pointer value)
-    new = re.sub(r"&\s*\(\s*void\s*\*+\s*\)\s*", "", src)
+    new = re.sub(r"&\s*\(\s*void\s*\*+\s*\)\s*", "", new)
     # &(TYPE) name -> (u32) &name
     new = re.sub(r"&\s*\(\s*(?:u32|s32|u16|s16|u8|s8|int|unsigned|signed|char|M2C_UNK)"
                  r"\s*\)\s*([A-Za-z_]\w*)", r"(u32) &\1", new)
@@ -717,6 +731,21 @@ def _assign_rhs(src: str) -> tuple[str, str] | None:
     if not m:
         return None
     return src[:m.start()], m.group(1).strip()
+
+
+def _lhs_name(src: str) -> str | None:
+    """The store target of a plain assignment, or None.
+
+    A pointer-word rule that casts every pointer-declared name would otherwise wrap the STORE
+    TARGET (`lbl_80385E40 = fn_X;` -> `(u32) lbl_80385E40 = fn_X;`) and MWCC then reports the
+    cast as `not an lvalue`. The target is the trailing identifier of the text before the plain
+    `=`; an `M2C_FIELD(...)` target ends in `)` so it never yields one.
+    """
+    m = re.search(r"(?<![=!<>+\-*/%&|^])=(?!=)", src)
+    if not m:
+        return None
+    mm = re.search(r"\b([A-Za-z_]\w*)\s*$", src[:m.start()].rstrip())
+    return mm.group(1) if mm else None
 
 
 def rule_cast_to_target(text: str, line: int, msg: str) -> str | None:
@@ -816,7 +845,10 @@ def rule_ptr_sub_arith(text: str, line: int, msg: str) -> str | None:
             return "\n".join(lines)
     ptrs = _ptr_names(text)
     out = src
+    lhs = _lhs_name(src)
     for n in sorted(ptrs, key=len, reverse=True):
+        if lhs and n == lhs:
+            continue
         out = re.sub(rf"(?<![\w*.>]){re.escape(n)}\b(?!\s*\[)", f"(u32) {n}", out)
     out = out.replace("(u32) (u32)", "(u32)")
     if out != src:

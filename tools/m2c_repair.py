@@ -632,6 +632,38 @@ def drop_bad_externs(text: str) -> tuple[str, bool]:
     return new, bool(n or n2)
 
 
+# `extern "C" M2C_UNK fn_X();` re-declaring a function that is DEFINED in this file. m2c
+# drops a forward declaration in the MIDDLE of the body (inside an `if`), and the redundant
+# declaration then conflicts with the definition and MWCC reports `implicit 'int' is no
+# longer supported` (lane343 fn_8_AB18 / fn_8_B728).
+REDUNDANT_FN_DECL = re.compile(
+    r"^[ \t]*extern[ \t]+\"C\"[ \t]+[A-Za-z_][\w \t*]*[ \t]+([A-Za-z_]\w*)[ \t]*\([^)]*\)"
+    r"[ \t]*;[ \t]*(?:/\*.*\*/[ \t]*)?$")
+
+
+def drop_redundant_fn_decls(text: str) -> tuple[str, bool]:
+    """Drop an `extern "C" <type> fn_X();` that re-declares a function defined in this file.
+
+    The definition is authoritative; m2c's mid-body forward declaration is noise and, placed
+    inside a function, is a C++ linkage-specification-in-function error. Only a name that has a
+    real `... fn_X(...) {` definition in the same file is dropped, so an extern-only function
+    keeps its declaration.
+    """
+    lines = text.splitlines()
+    changed = False
+    out: list[str] = []
+    for line in lines:
+        m = REDUNDANT_FN_DECL.match(line)
+        if m and re.search(rf"(?m)\b{re.escape(m.group(1))}\s*\([^;{{}}]*\)\s*\{{",
+                           text):
+            changed = True
+            continue
+        out.append(line)
+    if not changed:
+        return text, False
+    return "\n".join(out) + ("\n" if text.endswith("\n") else ""), True
+
+
 PRE_INC_DECL = re.compile(
     r"^[ \t]*(?:extern[ \t]+|static[ \t]+)?(?:u8|u16|u32|u64|s8|s16|s32|s64|f32|f64|"
     r"void|int|char|unsigned|signed|float|double|M2C_UNK|BOOL|undefined)\b[^;{}]*;"
@@ -696,10 +728,14 @@ def localise_prefetch(text: str) -> tuple[str, list[str]]:
 _REV_TYPE = (r"(?:void|u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|float|double|char|"
              r"int|unsigned|signed|M2C_UNK|BOOL|undefined|S_[A-Za-z_]\w*|T_[A-Za-z_]\w*)")
 
+# A trailing `/* extern */` (or any comment) is m2c's annotation, not part of the
+# declaration; it must not defeat the `$` anchor (defect: lane343 fn_8_E37C).
+_REV_TAIL = r"(?:\s*(?:/\*.*?\*/)?)?\s*$"
+
 # File-scope/struct-field reversed declarator: `f00 * void;`, `extern lbl_7_bss_0 * void;`.
 DECL_REVERSED = re.compile(
-    r"^(\s*)(extern\s+(?:\"C\"\s+)?)?([A-Za-z_]\w*)\s*\*\s*(" + _REV_TYPE + r")\s*;\s*$",
-    re.MULTILINE)
+    r"^(\s*)(extern\s+(?:\"C\"\s+)?)?([A-Za-z_]\w*)\s*\*\s*(" + _REV_TYPE + r")\s*;" +
+    _REV_TAIL, re.MULTILINE)
 
 # Parameter-list reversed declarator: `(arg3 * void, ...)`, `(arg0 * u8, ...)`.
 PARAM_REVERSED = re.compile(
@@ -708,7 +744,7 @@ PARAM_REVERSED = re.compile(
 # Function-pointer reversed declarator: `fn_8_4AB4 * void(M2C_UNK, u32);`.
 FNPTR_REVERSED = re.compile(
     r"^(\s*)(extern\s+(?:\"C\"\s+)?)?([A-Za-z_]\w*)\s*\*\s*(" + _REV_TYPE +
-    r")\s*(\([^;]*?\))\s*;\s*$", re.MULTILINE)
+    r")\s*(\([^;]*?\))\s*;" + _REV_TAIL, re.MULTILINE)
 
 
 def reverse_declarator(text: str) -> tuple[str, bool]:
@@ -737,7 +773,15 @@ def reverse_declarator(text: str) -> tuple[str, bool]:
     def fix_fnptr(m: re.Match) -> str:
         nonlocal changed
         changed = True
-        return f"{m.group(1)}{m.group(2) or ''}{m.group(4)} (*{m.group(3)}){m.group(5)};"
+        name = m.group(3)
+        # A `fn_` name is a FUNCTION, so `fn_8_4AB4 * void(M2C_UNK, u32)` means a function
+        # RETURNING `void *`, not a pointer-to-function. A non-`fn_` name (`lbl_` holding a
+        # function pointer) keeps the pointer-to-function reading (lane343 fn_8_E37C: the old
+        # reading produced `void (*fn_8_4AB4)(...)`, whose call returned `void` and failed the
+        # next line's `(unsigned char *)` cast).
+        if name.startswith("fn_"):
+            return f"{m.group(1)}{m.group(2) or ''}{m.group(4)} * {name}{m.group(5)};"
+        return f"{m.group(1)}{m.group(2) or ''}{m.group(4)} (*{name}){m.group(5)};"
 
     text = FNPTR_REVERSED.sub(fix_fnptr, text)
     text = DECL_REVERSED.sub(fix_decl, text)
@@ -877,6 +921,9 @@ def repair(text: str, compiler: str = "GC/2.6",
     current, bad = drop_bad_externs(current)
     if bad:
         applied.append("drop:bad-extern")
+    current, rfn = drop_redundant_fn_decls(current)
+    if rfn:
+        applied.append("drop:redundant-fn-decl")
     current, hoist = hoist_pre_include_decls(current)
     if hoist:
         applied.append("hoist:pre-include-decls")
