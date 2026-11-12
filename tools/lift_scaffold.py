@@ -1753,7 +1753,20 @@ def rule_nonfunction(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
         idx = (e["line"] or 0) - 1
         if not (0 <= idx < len(lines)):
             continue
-        for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", lines[idx]):
+        line = lines[idx]
+        # `*ident(args)` is m2c's dereference-and-call without grouping parens:
+        # C parses it as `*(ident(args))`, so a function-pointer variable `ident`
+        # is "called" directly and the compiler reports "call of non-function".
+        # The callee is the dereferenced pointer, so group it: `(*ident)(args)`.
+        m = re.search(r"\*\s*([A-Za-z_]\w*)\s*\(", line)
+        if m:
+            open_paren = line.find("(", m.start())
+            if open_paren > 0:
+                lines[idx] = line[:m.start()] + f"(*{m.group(1)})" + line[open_paren:]
+                ctx.hit("nonfunction", f"*{m.group(1)}(args) -> (*{m.group(1)})(args)")
+                changed = True
+                break
+        for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", line):
             name = m.group(1)
             d = find_decl(lines, name, idx)
             if d is None:

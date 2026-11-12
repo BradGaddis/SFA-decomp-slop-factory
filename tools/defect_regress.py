@@ -4535,6 +4535,87 @@ def d142() -> str:
     return "the ctr_countdown source-shape lever is registered with the for-loop rule"
 
 
+@check("d143-a-signed-halfword-switch-index-still-combines-its-bound-guard")
+def d143() -> str:
+    """A switch bound guard whose index is loaded signed must still be combined.
+
+    mwcc loads a switch index with `lha` (sign-extended halfword) and compares it with
+    `cmplwi` (unsigned word), so m2c wraps the guard's LHS in a `(u32)` reinterpret cast
+    whose target is a register-typed `u32` (not a pure int).  `matches_guard_condition`
+    only stripped reinterpret INT casts (`late_unwrap_ints`), so the guard was not
+    recognised; the switch was then emitted inside `if (x <= N) { ... }` with its trailing
+    cases that share the default block landing in the `else` as bare `case N:` labels
+    outside any switch -- an "illegal use of keyword" (m9:fn_12_26A14).  The guard must be
+    combined into the switch, so the default and its shared cases stay inside it.
+    """
+    import os as _os  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+
+    asm = (
+        '.include "macros.inc"\n.file "t"\n.text\n.balign 4\n'
+        ".fn test_switch, global\n"
+        "/* 0 */ mflr r0\n/* 4 */ stw r0, 0x4(r1)\n"
+        "/* 8 */ lha r3, 0x174(r3)\n"
+        "/* c */ cmplwi r3, 0xC\n/* 10 */ bgt .L_default\n"
+        "/* 14 */ lis r4, jt@ha\n/* 18 */ addi r4, r4, jt@l\n"
+        "/* 1c */ slwi r0, r3, 2\n/* 20 */ lwzx r0, r4, r0\n"
+        "/* 24 */ mtctr r0\n/* 28 */ bctr\n"
+        ".L_case0:\n/* 2c */ li r3, 1\n/* 30 */ b .L_ret\n"
+        ".L_case1:\n/* 34 */ li r3, 2\n/* 38 */ b .L_ret\n"
+        ".L_default:\n/* 3c */ li r3, 0\n"
+        ".L_ret:\n/* 40 */ lwz r0, 0x4(r1)\n/* 44 */ mtlr r0\n/* 48 */ blr\n"
+        ".endfn test_switch\n"
+        ".section .data\njt:\n"
+        + "".join(f"\t.4byte .L_{n}\n" for n in
+                 (["case0", "case1"] + ["default"] * 11))
+    )
+    with _tf.TemporaryDirectory(prefix="d143-") as td:
+        p = Path(td) / "t.s"
+        p.write_text(asm)
+        r = _sp.run([sys.executable, "-m", "m2c", "-t", "ppc-mwcc", "--valid-syntax",
+                     str(p)], capture_output=True, text=True, cwd=ROOT,
+                     env={**_os.environ, "PYTHONPATH": str(ROOT / "tools")})
+    out = r.stdout
+    assert "switch" in out, out
+    # the guard is combined: the default label lives inside the switch, not in an else
+    assert "default:" in out, out
+    # and no bare case label is stranded inside an else block
+    assert "else {\ncase" not in out, out
+    return "a signed-index switch bound guard is combined, not split into an else"
+
+
+@check("d144-a-dereferenced-function-pointer-call-is-grouped")
+def d144() -> str:
+    """`*fp(args)` must be repaired to `(*fp)(args)`, not left as a call of non-function.
+
+    m2c prints a call through a loaded function pointer as `*temp_r22(args)` (the
+    dereference-and-call without grouping parens).  C parses that as `*(temp_r22(args))`,
+    and `temp_r22` is a `(**)(...)`, so mwcc reports "call of non-function".  The callee is
+    the dereferenced pointer, so the faithful repair groups it: `(*temp_r22)(args)`
+    (main:__OSUnhandledException calls the `__OSErrorTable` handler this way).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import m2c_typefix as _T  # noqa: PLC0415
+
+    src = "*temp_r22((u8) var_r24, arg1, arg2, arg3);"
+    fixed = _T._wrap_nonfunction_call(src)
+    assert fixed == "(*temp_r22)((u8) var_r24, arg1, arg2, arg3);", fixed
+
+    # the existing `*(<expr>)(args)` shape is untouched (cast to a function pointer)
+    kept = _T._wrap_nonfunction_call("*(thing)(1, 2);")
+    assert kept is None or kept != "(*thing)(1, 2);", kept
+
+    import lift_scaffold as _LS  # noqa: PLC0415
+    lines = [src]
+    ctx = _LS.Ctx()
+    changed = _LS.rule_nonfunction(
+        lines, [{"msg": "call of non-function", "line": 1, "caret": 0}], ctx)
+    assert changed and lines[0] == "(*temp_r22)((u8) var_r24, arg1, arg2, arg3);", lines
+    return "a dereferenced function-pointer call is grouped before it is called"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

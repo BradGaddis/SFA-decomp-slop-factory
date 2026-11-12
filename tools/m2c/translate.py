@@ -2052,17 +2052,18 @@ class SwitchControl:
         cmp_exclusive = cmp_expr.op == ">"
 
         # The LHS may have been wrapped in a u32 cast
-        left_expr = late_unwrap_ints(cmp_expr.left)
+        left_expr = late_unwrap_reinterpret(cmp_expr.left)
 
         if self.offset != 0:
             if (
                 not isinstance(left_expr, BinaryOp)
-                or late_unwrap(left_expr.left) != late_unwrap(self.control_expr)
+                or late_unwrap_reinterpret(left_expr.left)
+                != late_unwrap_reinterpret(self.control_expr)
                 or left_expr.op != "+"
                 or late_unwrap(left_expr.right) != Literal(-self.offset)
             ):
                 return False
-        elif left_expr != late_unwrap_ints(self.control_expr):
+        elif left_expr != late_unwrap_reinterpret(self.control_expr):
             return False
 
         right_expr = late_unwrap(cmp_expr.right)
@@ -3032,6 +3033,22 @@ def late_unwrap_ints(expr: Expression) -> Expression:
     uw_expr = late_unwrap(expr)
     if isinstance(uw_expr, Cast) and uw_expr.reinterpret and uw_expr.type.is_int():
         return late_unwrap_ints(uw_expr.expr)
+    return uw_expr
+
+
+def late_unwrap_reinterpret(expr: Expression) -> Expression:
+    """Like late_unwrap, but also strip reinterpret casts (bit copies).
+
+    A reinterpret cast does not change the value's bits, so it is transparent
+    for pattern matching. mwcc prints such a cast on a signed halfword load
+    before an unsigned compare (`cmplwi`), e.g. `(u32) temp_r0 > 0xC`; the cast
+    target is a register-typed `u32` (not a pure int, so `late_unwrap_ints`
+    refuses it), and it must not stop a switch bound check from matching its
+    control expression.
+    """
+    uw_expr = late_unwrap(expr)
+    if isinstance(uw_expr, Cast) and uw_expr.reinterpret:
+        return late_unwrap_reinterpret(uw_expr.expr)
     return uw_expr
 
 

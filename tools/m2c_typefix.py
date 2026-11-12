@@ -577,6 +577,14 @@ def rule_call_prototype(text: str, line: int, msg: str) -> str | None:
 
 def _wrap_nonfunction_call(src: str) -> str | None:
     """`*(<expr>)(args)` where the deref has a byte type: cast it to a function pointer."""
+    # `*ident(args)` where `ident` is a function-pointer variable: m2c printed the
+    # dereference-and-call without the grouping parens, so C parses it as a call of
+    # `ident` (not callable) followed by a deref. Wrap the callee: `(*ident)(args)`.
+    m = re.search(r"\*\s*([A-Za-z_]\w*)\s*\(", src)
+    if m and not re.match(r"^\s*(?:case|default)\b", src):
+        open_paren = src.find("(", m.start())
+        if open_paren > 0:
+            return src[:m.start()] + f"(*{m.group(1)})" + src[open_paren:]
     i = src.find("*(")
     while i >= 0:
         depth = 0
