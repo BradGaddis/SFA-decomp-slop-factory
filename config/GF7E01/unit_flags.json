@@ -451,6 +451,9 @@
  "OSRtc": [
   "-O4,p"
  ],
+ "OSSetErrorHandler": [
+  "-O4,p"
+ ],
  "OSStopwatch": [
   "-nodefaults",
   "-proc",
@@ -884,12 +887,18 @@
  "__equals_dec": [
   "-O4,p"
  ],
+ "__fill_mem": [
+  "-O4,p"
+ ],
  "__flush_buffer": [
   "-O4,p",
   "-opt",
   "nopropagation",
   "-opt",
   "nocse"
+ ],
+ "__flush_cache": [
+  "-O4,p"
  ],
  "__init_cpp": [
   "-O4,p",
@@ -901,7 +910,13 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "__init_hardware": [
+  "-O4,p"
+ ],
  "__init_user": [
+  "-O4,p"
+ ],
+ "__start": [
   "-O4,p"
  ],
  "__va_arg": [
@@ -10563,6 +10578,15 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_80003458": [
+  "-O4,p"
+ ],
+ "fn_80003488": [
+  "-O4,p"
+ ],
+ "fn_800053E0": [
+  "-O4,p"
+ ],
  "fn_8001E258": [
   "-O4,p"
  ],
@@ -10581,6 +10605,9 @@
   "-O4,p"
  ],
  "fn_80115308": [
+  "-O4,p"
+ ],
+ "fn_8012FE48": [
   "-O4,p"
  ],
  "fn_80130474": [
@@ -12407,6 +12434,11 @@
  ],
  "fn_8016F5D4": [
   "-O4,p"
+ ],
+ "fn_8016F89C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_80170198": [
   "-O4,p",
@@ -23667,6 +23699,9 @@
  "main:OSReset": [
   "-O4,p"
  ],
+ "main:OSSetErrorHandler": [
+  "-O4,p"
+ ],
  "main:OSSync": [
   "-O4,p",
   "-D__GEKKO__"
@@ -23775,12 +23810,18 @@
  "main:__close_all": [
   "-O4,p"
  ],
+ "main:__fill_mem": [
+  "-O4,p"
+ ],
  "main:__flush_buffer": [
   "-O4,p",
   "-opt",
   "nopropagation",
   "-opt",
   "nocse"
+ ],
+ "main:__flush_cache": [
+  "-O4,p"
  ],
  "main:__init_cpp": [
   "-O4,p",
@@ -23792,7 +23833,13 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "main:__init_hardware": [
+  "-O4,p"
+ ],
  "main:__init_user": [
+  "-O4,p"
+ ],
+ "main:__start": [
   "-O4,p"
  ],
  "main:__va_arg": [
@@ -26161,6 +26208,15 @@
  "main:ddh_cc_write": [
   "-O4,p"
  ],
+ "main:fn_80003458": [
+  "-O4,p"
+ ],
+ "main:fn_80003488": [
+  "-O4,p"
+ ],
+ "main:fn_800053E0": [
+  "-O4,p"
+ ],
  "main:fn_8001D2E4": [
   "-O4,p"
  ],
@@ -26171,6 +26227,9 @@
   "-O4,p"
  ],
  "main:fn_80115308": [
+  "-O4,p"
+ ],
+ "main:fn_8012FE48": [
   "-O4,p"
  ],
  "main:fn_80130474": [
@@ -26959,6 +27018,11 @@
  ],
  "main:fn_8016EDD4": [
   "-O4,p"
+ ],
+ "main:fn_8016F89C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_80170198": [
   "-O4,p",
@@ -28736,7 +28800,13 @@
  "main:longlong2str": [
   "-O4,p"
  ],
+ "main:memcpy": [
+  "-O4,p"
+ ],
  "main:memmove": [
+  "-O4,p"
+ ],
+ "main:memset": [
   "-O4,p"
  ],
  "main:stateBusy": [
@@ -32254,7 +32324,13 @@
  "memcmp": [
   "-O4,p"
  ],
+ "memcpy": [
+  "-O4,p"
+ ],
  "memmove": [
+  "-O4,p"
+ ],
+ "memset": [
   "-O4,p"
  ],
  "stateBusy": [
@@ -32536,81 +32612,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:fn_8016F89C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_8016F89C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "main:memcpy": [
-  "-O4,p"
- ],
- "memcpy": [
-  "-O4,p"
- ],
- "main:memset": [
-  "-O4,p"
- ],
- "memset": [
-  "-O4,p"
- ],
- "main:__fill_mem": [
-  "-O4,p"
- ],
- "__fill_mem": [
-  "-O4,p"
- ],
- "main:fn_80003458": [
-  "-O4,p"
- ],
- "fn_80003458": [
-  "-O4,p"
- ],
- "main:fn_80003488": [
-  "-O4,p"
- ],
- "fn_80003488": [
-  "-O4,p"
- ],
- "main:fn_800053E0": [
-  "-O4,p"
- ],
- "fn_800053E0": [
-  "-O4,p"
- ],
- "main:__init_hardware": [
-  "-O4,p"
- ],
- "__init_hardware": [
-  "-O4,p"
- ],
- "main:__flush_cache": [
-  "-O4,p"
- ],
- "__flush_cache": [
-  "-O4,p"
- ],
- "main:__start": [
-  "-O4,p"
- ],
- "__start": [
-  "-O4,p"
- ],
- "main:fn_8012FE48": [
-  "-O4,p"
- ],
- "fn_8012FE48": [
-  "-O4,p"
- ],
- "main:OSSetErrorHandler": [
-  "-O4,p"
- ],
- "OSSetErrorHandler": [
-  "-O4,p"
  ]
 }
