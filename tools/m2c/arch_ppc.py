@@ -128,6 +128,47 @@ class FcmpoCrorPattern(SimpleAsmPattern):
         return None
 
 
+class FcmpoCrorSymbolicPattern(SimpleAsmPattern):
+    """The same `<=`/`>=` OR idiom, spelled with CR FIELD NAMES instead of numbers.
+
+    dtk/objdump print the condition-register operands by name, so the numeric
+    spelling matched by `FcmpoCrorPattern` (`cror 2, 1, 2`) never occurs in this
+    corpus: all 1,608 `cror` instructions are `cror eq, gt, eq` (860, the `>=`
+    form) or `cror eq, lt, eq` (748, the `<=` form), 1,526 of them immediately
+    after their `fcmpo`. Without this pattern every one of them decoded to
+    `M2C_ERROR(unknown instruction: cror ...)`: the comparison lost its OR, the
+    following `bne` was read against the raw `fcmpo` (wrong sense), and the
+    placeholder statement could not be emitted at all.
+
+    Strict widening: it only accepts the two field-name spellings that mean
+    exactly what the numeric pattern means, so nothing that lifted before can
+    change.
+    """
+
+    def __init__(self, field: str) -> None:
+        self.field = field
+        pattern = make_pattern(
+            "fcmpo $cr0, $x, $y",
+            "cror eq, %s, eq" % field,
+        )
+        self._pattern = pattern
+
+    @property
+    def pattern(self) -> Pattern:
+        return self._pattern
+
+    def replace(self, m: AsmMatch) -> Optional[Replacement]:
+        fcmpo = m.body[0]
+        assert isinstance(fcmpo, Instruction)
+        if self.field == "lt":
+            return Replacement(
+                [AsmInstruction("fcmpo.lte.fictive", fcmpo.args)], len(m.body)
+            )
+        return Replacement(
+            [AsmInstruction("fcmpo.gte.fictive", fcmpo.args)], len(m.body)
+        )
+
+
 class MfcrPattern(SimpleAsmPattern):
     """Comparison results extracted as ints."""
 
@@ -1543,6 +1584,9 @@ class PpcArch(Arch):
 
     asm_patterns = [
         FcmpoCrorPattern(),
+        # Field-name spelling of the same two idioms; see the class docstring.
+        FcmpoCrorSymbolicPattern("lt"),
+        FcmpoCrorSymbolicPattern("gt"),
         MfcrPattern(),
         TailCallPattern(),
         SaveRestoreRegsFnPattern(),

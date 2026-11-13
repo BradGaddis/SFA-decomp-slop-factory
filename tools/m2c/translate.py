@@ -64,6 +64,7 @@ from .instruction import (
     set_current_instr,
 )
 from .types import (
+    Abi,
     AccessPath,
     ArchAbi,
     ArgLoc,
@@ -295,6 +296,10 @@ class StackInfo:
     planned_vars: Dict[Tuple[Register, Reference], Var] = field(default_factory=dict)
     used_reg_vars: Set[Register] = field(default_factory=set)
     arguments: List[PassedInArg] = field(default_factory=list)
+    # Argument registers the context header's signature for THIS function does not
+    # name.  They still hold incoming values (see setup_initial_registers), and a call
+    # must not treat them as arguments it can pass.
+    uncovered_arg_regs: Set[Register] = field(default_factory=set)
     temp_name_counter: Dict[str, int] = field(default_factory=dict)
     nonzero_accesses: Set[Expression] = field(default_factory=set)
     param_names: Dict[ArgLoc, str] = field(default_factory=dict)
@@ -3453,6 +3458,33 @@ def determine_return_register(
     return best_reg
 
 
+def _dead_arg_slots(arg_slots, likely_regs, regs, uncovered) -> list:
+    """The declared argument slots to drop: per register class, the suffix starting at
+    the first parameter register that cannot be an argument of this call.
+
+    A register qualifies when it is not predicted as an argument by `likely_regs`
+    (the same prediction `make_function_call` already trusts for signatures it does
+    not know) AND either holds no value at all or holds an *uncovered* incoming value
+    -- one the context header's own signature for this function does not name.  A
+    value this function produced, or a named pass-through parameter, is kept: those
+    are real arguments often enough that dropping them costs more than it buys.
+    """
+    drop = []
+    dropping_class = set()
+    for slot in arg_slots:
+        reg = slot.loc.reg
+        if reg is None:
+            continue
+        cls = reg.register_name[0]
+        dead = not likely_regs.get(reg, False) and (
+            reg not in regs or reg in uncovered
+        )
+        if cls in dropping_class or dead:
+            dropping_class.add(cls)
+            drop.append(slot)
+    return drop
+
+
 @dataclass
 class NodeState:
     node: Node
@@ -3827,6 +3859,27 @@ class NodeState:
                 likely_regs[reg] = True
 
         abi = arch.function_abi(fn_sig, likely_regs, for_call=True)
+
+        # A DECLARED parameter whose register does not hold a value this block produced
+        # cannot be an argument.  `ctx.h` prototypes are inferred from call sites and
+        # regularly over-declare (a varargs `f32` helper gets eight `f32` parameters), and
+        # the `params_known` path in `function_abi` emits EVERY declared slot
+        # unconditionally -- bypassing the argument-liveness heuristic that the
+        # unknown-signature path already trusts.  So a call that really passes two
+        # registers lifted to `fn(a, b, M2C_ERROR(/* Read from unset register $f2 */), ...)`,
+        # and the repair pass turned each placeholder into a fabricated `((s32)0)`
+        # argument: a wrong word at the call plus a wrong shape for every consumer.
+        # Integer parameters take the next free GPR and float parameters the next free
+        # FPR independently, so a hole inside one class is not expressible in C: drop a
+        # clean suffix per class and keep every other argument in the register the
+        # declaration order implies.
+        if abi.arg_slots:
+            dead = {id(s) for s in _dead_arg_slots(
+                abi.arg_slots, likely_regs, self.regs,
+                self.stack_info.uncovered_arg_regs)}
+            if dead:
+                abi = Abi([s for s in abi.arg_slots if id(s) not in dead],
+                          abi.possible_slots)
 
         func_args: List[Expression] = []
         for slot in abi.arg_slots:
@@ -4779,6 +4832,43 @@ def setup_initial_registers(state: NodeState, fn_sig: FunctionSignature) -> None
                 make_arg(slot.loc, slot.type),
                 RegMeta(uninteresting=True, initial=True),
             )
+
+    # An argument register the declared signature does not cover is still an incoming
+    # value: the context header is inferred from call sites and gets the *kind* wrong
+    # (main:fn_80014538 is declared `(f32 x7)` but takes three pointers, so every
+    # `lfs f4, 0xc(r4)` in the body lifted to
+    # `M2C_ERROR(/* Read from unset register $r4 */)` and the repair pass turned each
+    # one into a fabricated `M2C_FIELD(((u8 *)0), f32 *, 0xC)` -- 36 wrong words and a
+    # null dereference in one 548-byte function).  The signature only says which
+    # registers it *knows* about; the ABI says r3-r10/f1-f13 may carry an argument,
+    # and translation tells us which ones are actually read before being written.
+    covered = {s.loc.reg for s in abi.arg_slots if s.loc.reg is not None}
+    covered |= {s.loc.reg for s in abi.possible_slots if s.loc.reg is not None}
+    uncovered = [reg for reg in arch.argument_regs if reg not in covered]
+    if uncovered:
+        open_sig = Type.ptr(Type.function()).get_function_pointer_signature()
+        if open_sig is not None:
+            open_abi = arch.function_abi(
+                open_sig,
+                likely_regs={reg: True for reg in arch.argument_regs},
+                for_call=False,
+            )
+            base = len(abi.arg_slots)
+            uncovered_regs = stack_info.uncovered_arg_regs
+            for k, slot in enumerate(open_abi.possible_slots):
+                reg = slot.loc.reg
+                if reg is None or reg in covered:
+                    continue
+                uncovered_regs.add(reg)
+                # Sort after every declared parameter so the printed signature keeps
+                # the declared types first and the discovered ones last; the ABI takes
+                # integer and float parameters from their own pools either way.
+                loc = ArgLoc(None, base + k, reg)
+                state.set_initial_reg(
+                    reg,
+                    make_arg(loc, slot.type),
+                    RegMeta(uninteresting=True, initial=True),
+                )
 
 
 def translate_to_ast(

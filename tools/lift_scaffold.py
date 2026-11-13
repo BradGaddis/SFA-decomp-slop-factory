@@ -1414,6 +1414,38 @@ def rule_voidptr_store(lines: list[str], ctx: Ctx) -> bool:
     return n > 0
 
 
+_ADDR_OF_CAST = re.compile(
+    r"&\s*\(\s*(?:const\s+)?"
+    r"(?:u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|void|M2C_UNK)"
+    r"(?:\s*\*+)?\s*\)\s*([A-Za-z_]\w*)"
+)
+
+
+def rule_addr_of_cast(lines: list[str], ctx: Ctx) -> bool:
+    """`&(u32) sp40` -- the address of a cast, which is not addressable.
+
+    m2c prints a stack slot's address with its declared type cast on the operand
+    (`&(u32) sp40`) instead of casting the address (`(u32) &sp40`), and CodeWarrior
+    rejects `&` applied to a cast ("illegal operand" / "expression syntax error").
+    Dropping the inner cast is the faithful spelling: `sp40` is declared with
+    exactly that type, so `&sp40` has the same address and the outer cast still
+    produces the integer m2c asked for.  Measured on m4:fn_8_C880
+    (`(u32) &(u32) sp40`) and main:auto_fn_80066988_text
+    (`(u8 *) &(void *) lbl_802B2CD0`).
+    """
+    n = 0
+    for i, line in enumerate(lines):
+        if "&(" not in line and "& (" not in line:
+            continue
+        new = _ADDR_OF_CAST.sub(r"&\1", line)
+        if new != line:
+            lines[i] = new
+            n += 1
+    if n:
+        ctx.hit("addr-of-cast", f"{n} lines")
+    return n > 0
+
+
 def rule_deref_void(lines: list[str], ctx: Ctx) -> bool:
     """`*(void *)0x800000xx` -- a word load m2c typed as a void dereference.
 
@@ -1823,8 +1855,75 @@ def rule_decl_syntax(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
     return changed
 
 
+DECL_STAR_SWAP = re.compile(r"^(\s*)([A-Za-z_]\w*)\s*\*\s*([A-Za-z_]\w*)\s*;\s*$")
+
+DECL_TYPE_WORDS = {
+    "M2C_UNK", "M2C_UNK8", "M2C_UNK16", "M2C_UNK32", "M2C_UNK64", "BOOL",
+    "void", "u8", "s8", "u16", "s16", "u32", "s32", "u64", "s64", "f32", "f64",
+    "char", "int", "short", "long", "float", "double", "unsigned", "signed",
+    "undefined", "undefined1", "undefined2", "undefined4",
+}
+
+
+def rule_decl_star_swap(lines: list[str], ctx: Ctx) -> bool:
+    """`sp68 * M2C_UNK;` -- m2c printed the declarator on the wrong side of the star.
+
+    A declaration is `<type> *<name>;`; m2c occasionally emits `<name> * <type>;`
+    (7 of the 32 unbuildable m4 lift bodies, one per body).  The line is a
+    *declaration*, not an expression, so the repair is a swap -- the two spellings
+    name the same object with the same type.  A guard on the right-hand word being
+    a type (and the left-hand word not being one) keeps real declarations such as
+    `u8 * var_r3;` and real statements such as `a * b;` untouched.
+    """
+    changed = False
+    for i, line in enumerate(lines):
+        m = DECL_STAR_SWAP.match(line)
+        if not m:
+            continue
+        left, right = m.group(2), m.group(3)
+        if right not in DECL_TYPE_WORDS or left in DECL_TYPE_WORDS:
+            continue
+        if not ctx.fresh("decl-star-swap", (i, line)):
+            continue
+        lines[i] = f"{m.group(1)}{right} *{left};"
+        ctx.hit("decl-star-swap", f"{left} * {right} -> {right} *{left}")
+        changed = True
+    return changed
+
+
+STAR_ASSIGN = re.compile(r"^(\s*)([A-Za-z_]\w*)\s*=\s*\*\s*\2\s*;\s*$")
+
+
+def rule_star_assign_self(lines: list[str], ctx: Ctx) -> bool:
+    """`var_r3 = *var_r3;` -- a word loaded through a mis-typed pointer.
+
+    m2c types the destination pointer from its later uses, then reads the word it
+    points at; MWCC refuses the int -> pointer assignment (`illegal implicit
+    conversion`).  An explicit pointer cast is a bit copy, so the emitted code is
+    unchanged.  Only applied when the variable is actually declared as a pointer,
+    otherwise the deref would be the error, not the assignment.
+    """
+    changed = False
+    for i, line in enumerate(lines):
+        m = STAR_ASSIGN.match(line)
+        if not m:
+            continue
+        name = m.group(2)
+        ty = _decl_type(lines, name, i, strict=True)
+        if not ty or "*" not in ty:
+            continue
+        if not ctx.fresh("star-assign-self", (i, line)):
+            continue
+        lines[i] = f"{m.group(1)}{name} = ({ty.strip()}) *{name};"
+        ctx.hit("star-assign-self", f"cast self load through {name}")
+        changed = True
+    return changed
+
+
 PROLOGUE = [
     ("hoist-include", lambda L, E, C: rule_hoist_include(L, C)),
+    ("decl-star-swap", lambda L, E, C: rule_decl_star_swap(L, C)),
+    ("star-assign-self", lambda L, E, C: rule_star_assign_self(L, C)),
     ("m2c-unset", lambda L, E, C: rule_m2c_unset(L, C)),
     ("nullptr-arith", lambda L, E, C: rule_nullptr_arith(L, C)),
     ("void-cast", lambda L, E, C: rule_void_cast_strip(L, C)),
@@ -1833,6 +1932,7 @@ PROLOGUE = [
     ("deref-void", lambda L, E, C: rule_deref_void(L, C)),
     ("macro-decl", lambda L, E, C: rule_macro_decl(L, C)),
     ("dollar-symbol", lambda L, E, C: rule_dollar_symbol(L, C)),
+    ("addr-of-cast", lambda L, E, C: rule_addr_of_cast(L, C)),
 ]
 
 _CTYPE = {

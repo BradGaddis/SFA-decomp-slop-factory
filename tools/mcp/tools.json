@@ -1972,6 +1972,17 @@
      },
      "budget": {
       "type": "integer"
+     },
+     "compiler": {
+      "type": "string",
+      "description": "Single compiler recipe alias for one entry in compilers."
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Single flag set alias for one entry in flags_sets."
      }
     },
     "required": [
@@ -7884,6 +7895,405 @@
       "description": "One explicit unit to monkey-fy (testing or targeted repair)."
      }
     },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_status",
+   "impl": "handlers.devkitpro:status",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Vendored devkitPro buildscripts: revision, config.sh, missing host prerequisites, installed /opt/devkitpro toolchains, and any running build. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_versions",
+   "impl": "handlers.devkitpro:versions",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Version facts parsed from the vendored select_toolchain.sh and build-devkit.sh (targets, gcc/binutils/newlib/rules/crtls versions, release numbers) plus drift against the handler's historical table. The scripts are the source of truth; a non-empty drift list means the table is stale. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_targets",
+   "impl": "handlers.devkitpro:targets",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "What each vendored buildscripts target builds: devkitARM, devkitPPC, devkitA64, their GCC/binutils/newlib versions, script list and install root. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_env",
+   "impl": "handlers.devkitpro:env",
+   "side_effect": "read",
+   "timeout_s": 60,
+   "description": "Installed devkitARM/devkitPPC/devkitA64 compiler and linker versions under /opt/devkitpro. Read-only; absent toolchains are reported as null.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_plan",
+   "impl": "handlers.devkitpro:plan",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Everything a build of one target will fetch, patch and run, before it starts: archives in download order with URLs and local presence/size, the version-specific patch file for each package, the build stage order and install prefix. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "devkitARM",
+       "devkitPPC",
+       "devkitA64"
+      ]
+     },
+     "srcdir": {
+      "type": "string",
+      "description": "Source dir to check for archives (default: the vendored repo)."
+     },
+     "skip_crtls": {
+      "type": "boolean",
+      "description": "Plan without the rules/crtls tarballs."
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_progress",
+   "impl": "handlers.devkitpro:progress",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Which build stage a target reached, read from the stamps the scripts leave behind (extracted-*/patched-*/configured-*/built-*/installed-* and the installed compiler). Reports done/total, the last completed stage and the next one, so a failed six-hour build is localised without re-reading the log. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "devkitARM",
+       "devkitPPC",
+       "devkitA64"
+      ]
+     },
+     "skip_crtls": {
+      "type": "boolean"
+     },
+     "crossbuild": {
+      "type": "string",
+      "description": "CROSSBUILD suffix, to inspect that build tree."
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_doctor",
+   "impl": "handlers.devkitpro:doctor",
+   "side_effect": "read",
+   "timeout_s": 120,
+   "description": "Host readiness for a source toolchain build: the commands the scripts choose (patch/make/tar/wget-or-curl/strip), a real header probe for gmp/mpfr/mpc/ncurses/readline and the portlib headers, free disk for a 20 GiB build, /opt/devkitpro writability, and whether a pacman install would be overwritten. Required failures mean a build cannot finish; advisory ones are reported separately. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_verify",
+   "impl": "handlers.devkitpro:verify",
+   "side_effect": "read",
+   "timeout_s": 180,
+   "description": "Acceptance for one installed toolchain: every target tool present, -dumpmachine and -dumpversion match the vendored scripts, libgcc.a present, newlib headers present, ARM specs files present, multilib reported, and a trivial C file compiled with the installed driver. ok=false names the missing checks. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "devkitARM",
+       "devkitPPC",
+       "devkitA64"
+      ]
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_logs",
+   "impl": "handlers.devkitpro:logs",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "Build logs under scratch/tmp, newest first (name, size, mtime, target), plus the tail of the newest or of one named log. Survives the build lock: build_status only tails the current job, this finds the log after a crash or a restart. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lines": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+     },
+     "name": {
+      "type": "string",
+      "description": "One devkitpro_*.log file name from the listing."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_configure",
+   "impl": "handlers.devkitpro:configure",
+   "side_effect": "mutate",
+   "timeout_s": 30,
+   "description": "Write the buildscripts' own config.sh for an unattended build: target, make jobs, automated mode, skip_crtls, source dir, prereq download, CROSSBUILD, no-strip. Refuses to replace a differing config.sh unless overwrite_config=true (the old file is kept as config.sh.<stamp>.bak). dry_run returns the text without writing. jobs is clamped to 2x the CPU count so a typo cannot fork-bomb a six-hour build.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "devkitARM",
+       "devkitPPC",
+       "devkitA64"
+      ],
+      "description": "Toolchain to select; omit for an interactive 0."
+     },
+     "jobs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "make -j value; default host CPU count."
+     },
+     "automated": {
+      "type": "boolean",
+      "description": "BUILD_DKPRO_AUTOMATED=1 (no prompts)."
+     },
+     "skip_crtls": {
+      "type": "boolean",
+      "description": "Skip crtls/rules."
+     },
+     "srcdir": {
+      "type": "string",
+      "description": "Previously downloaded source archive directory."
+     },
+     "prereqs": {
+      "type": "boolean",
+      "description": "Download GCC prerequisites instead of using precompiled ones."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Return the config text, write nothing."
+     },
+     "crossbuild": {
+      "type": "string",
+      "description": "CROSSBUILD tool prefix (devkitPPC mingw only); plain [A-Za-z0-9._-]."
+     },
+     "no_strip": {
+      "type": "boolean",
+      "description": "BUILD_DKPRO_NO_STRIP_BINARIES=1: keep symbols in the installed tools."
+     },
+     "overwrite_config": {
+      "type": "boolean",
+      "description": "Replace a config.sh whose content differs. Default false: refuse and keep it."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_fetch",
+   "impl": "handlers.devkitpro:fetch",
+   "side_effect": "mutate",
+   "job": true,
+   "timeout_s": 7200,
+   "description": "Download the source archives one target needs (binutils, gcc, newlib, and its rules/crtls or mn10200 binutils) into a source dir, skipping files already present and resuming partial ones. Needs confirm='FETCH_DEVKITPRO'; dry_run lists the downloads and touches nothing. Runs as a job; returns the bytes fetched per archive and the exact failure for any archive that did not arrive.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "devkitARM",
+       "devkitPPC",
+       "devkitA64"
+      ]
+     },
+     "srcdir": {
+      "type": "string",
+      "description": "Destination source dir (default: the vendored repo)."
+     },
+     "skip_crtls": {
+      "type": "boolean"
+     },
+     "confirm": {
+      "type": "string",
+      "description": "Must be FETCH_DEVKITPRO."
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "wait": {
+      "type": "boolean",
+      "description": "Block for the answer instead of returning a job id."
+     },
+     "timeout_s": {
+      "type": "number",
+      "description": "seconds to wait for the job's answer before cancelling it (default: the tool's own budget)"
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_build",
+   "impl": "handlers.devkitpro:build",
+   "side_effect": "compute",
+   "timeout_s": 60,
+   "description": "Start ONE explicit background devkitPro toolchain build (devkitARM/devkitPPC/devkitA64) from the vendored scripts. Fails before starting when a required command (patch/make/tar/wget-or-curl) is missing, /opt/devkitpro is not writable, the source dir does not exist, or automated=false (a detached build would block on `read` forever). Writes config.sh (backing up a differing one), starts build-devkit.sh under a lock with a log and an exit-code file, installs to /opt/devkitpro. Refuses if a build is already running. timeout_s (>=60) kills the whole process group after that many seconds. dry_run returns the command and config only. The factories cannot call this.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "devkitARM",
+       "devkitPPC",
+       "devkitA64"
+      ]
+     },
+     "jobs": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "automated": {
+      "type": "boolean"
+     },
+     "skip_crtls": {
+      "type": "boolean"
+     },
+     "srcdir": {
+      "type": "string"
+     },
+     "prereqs": {
+      "type": "boolean"
+     },
+     "timeout_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Kill the build's process group after this many seconds (0 = no limit; minimum 60 otherwise)."
+     },
+     "dry_run": {
+      "type": "boolean",
+      "description": "Return the command without starting it."
+     },
+     "crossbuild": {
+      "type": "string",
+      "description": "CROSSBUILD tool prefix (devkitPPC mingw only)."
+     },
+     "no_strip": {
+      "type": "boolean",
+      "description": "Skip strip_bins.sh (keep symbols; much slower install)."
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_build_status",
+   "impl": "handlers.devkitpro:build_status",
+   "side_effect": "read",
+   "timeout_s": 30,
+   "description": "State and log tail of the current devkitPro build job. Reports running=false when no job is active.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lines": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_cancel",
+   "impl": "handlers.devkitpro:cancel",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Stop the running devkitPro build's whole process group (SIGTERM, then SIGKILL after kill_after_s). Refuses unless confirm='CANCEL_DEVKITPRO', refuses when no build is running, and refuses to signal a pid whose command line is not this build. Records the terminal state and returns the log tail.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "string",
+      "description": "Must be CANCEL_DEVKITPRO."
+     },
+     "kill_after_s": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Seconds between SIGTERM and SIGKILL (default 10)."
+     }
+    },
+    "required": [
+     "confirm"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "devkitpro_clean",
+   "impl": "handlers.devkitpro:clean",
+   "side_effect": "mutate",
+   "timeout_s": 60,
+   "description": "Remove only the vendored buildscripts' build trees (.devkitARM/.devkitPPC/.devkitA64), extracted sources, downloads and build stamps. Needs confirm='CLEAN_DEVKITPRO' and refuses while a build is running; never touches /opt/devkitpro, .git, or an external BUILD_DKPRO_SRCDIR.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "string",
+      "description": "Must be CLEAN_DEVKITPRO."
+     },
+     "dry_run": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "confirm"
+    ],
     "additionalProperties": false
    }
   }

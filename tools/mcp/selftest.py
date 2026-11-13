@@ -44,6 +44,7 @@ import selftest_piece  # noqa: E402
 import selftest_tools  # noqa: E402
 import selftest_watch  # noqa: E402
 import selftest_workup  # noqa: E402
+import selftest_devkitpro  # noqa: E402
 
 FAILURES: list[str] = []
 CHECKS = [0]
@@ -439,6 +440,10 @@ def _suite(client: Client, loaded: dict) -> None:
     for name, fn in battery or []:
         check(name, fn)
     battery = check("factory watch battle battery loads", selftest_watch.checks)
+    for name, fn in battery or []:
+        check(name, fn)
+    battery = check("devkitPro buildscripts battle battery loads",
+                    selftest_devkitpro.checks)
     for name, fn in battery or []:
         check(name, fn)
     check("a call ledger row carries the unit the call touched",

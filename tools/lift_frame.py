@@ -263,11 +263,15 @@ def materialize_bitwise(text: str) -> str:
             at = sig + 1
             decl = re.compile(r"^\s*(?:#define\b|#undef\b|"
                               r"(?:u8|s8|u16|s16|u32|s32|f32|f64|void|M2C_UNK|"
-                              r"[A-Za-z_]\w*(?:\s*\*+)?)\b[^=;]*;\s*$)")
-            # `[^=;]*` (not `.*`): a statement `temp_r3 = M2C_FIELD(...);` must not
-            # be read as a declaration, or the materialised temps land after the
-            # first statement and MWCC rejects them as a C89 declaration-after-
-            # statement ("expression syntax error").
+                              r"[A-Za-z_]\w*(?:\s*\*+)?)\b\s*"
+                              r"[A-Za-z_]\w*\s*(?:\[[^\]]*\])?\s*;\s*$)")
+            # A declaration must be `<type> <name>;` or `<type> <name>[N];`.  The
+            # looser `[^=;]*;` form this replaces also matched a *call statement*
+            # (`fn_80106DBC(&sp8, &x);` has no `=` and ends in `;`), so the
+            # materialised `__m2c_bw` temporaries were declared after the first
+            # statement and MWCC rejected the body as a C89 declaration-after-
+            # statement ("expression syntax error" at `f32 __m2c_bw1;`).  Any unit
+            # whose first body statement is a call hit this.
             while at < len(lines) and (not lines[at].strip()
                                        or decl.match(lines[at])):
                 at += 1

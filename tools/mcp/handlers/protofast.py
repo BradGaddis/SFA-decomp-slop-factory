@@ -1238,6 +1238,14 @@ FIXERS: dict[str, tuple[str, str]] = {
     "opcode_spelling": ("w_opcode_spelling.py", "cr"),
     "cmp_zero": ("w_cmp_zero_fix.py", "cr"),
     "branch_canon": ("w_branch_canon.py", "cr"),
+    # A chain of if-arms that all store the SAME value is merged by MWCC, which empties
+    # one arm and INVERTS the guard; retail (its own build) kept the copies, so the only
+    # difference is one conditional-branch word (`blt skip` vs `bge block`). reg_split
+    # refuses that word (it is not a register/displacement/reorder), blocking the rest.
+    # branch_flip adopts retail's branch word ONLY when the following reg_split then
+    # reproduces retail's .text byte-for-byte and the relocation targets still name the
+    # same symbols, so it cannot move a body that is not one flip short (lane362).
+    "branch_flip": ("w_branch_flip.py", "cr"),
     "branch_split": ("w_branch_split_fix.py", "cr"),
     "dead_cmp_insert": ("w_dead_cmp_insert.py", "cr"),
     "dead_branch_insert": ("w_dead_branch_insert.py", "cr"),
@@ -1492,7 +1500,7 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # shape_recon's streaming alignment stops at the reordered branch target.
                    "block_place",
                    "shape_recon",
-                   "reg_split", "section_align", "sym_size_fix", "extab_len",
+                   "branch_flip", "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
                    "drop_extab",
@@ -1509,10 +1517,13 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
+    from install_units import _stem_key  # noqa: PLC0415 - one definition of "same unit"
     base = f"build/GF7E01/{module}/src" if module != "main" else "build/GF7E01/src"
     ret = f"build/GF7E01/{module}/obj" if module != "main" else "build/GF7E01/obj"
     obj = f"{base}/{name}.o"
-    retail = f"{ret}/{name}.o"
+    # The split can name a TU with its source suffix (`__init_cpp_exceptions.cpp`) while the
+    # retail object is `__init_cpp_exceptions.o`; the chain died looking for the suffixed path.
+    retail = f"{ret}/{_stem_key(name)}.o"
     parts = []
     for fix in fixes:
         # A fixer may need its own flag (`stw_addr --pre-colour`). Accept "name --flag" as one
