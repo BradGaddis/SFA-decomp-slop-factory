@@ -17381,7 +17381,7 @@ auto_fn_801EFAB4_text:
 auto_03_801EFB10_text:
 	.text       start:0x801EFB10 end:0x801F02B4
 
-__init_cpp_exceptions.cpp:
+__init_cpp_exceptions:
 	.text       start:0x801F02B4 end:0x801F0328
 	.ctors      start:0x80200AE0 end:0x80200AE4
 	.dtors      start:0x80200B20 end:0x80200B28
