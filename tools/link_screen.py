@@ -420,8 +420,18 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     # 904 B vs the 552 B single-unit dispatch). Write the same join the installer will, and put
     # splits.txt back in the epilogue below, so the screen measures the joined TU and the tree
     # is left exactly as found.
-    joined = [e for e in rows if e.get("join") and f"{_unit_from(e)[0]}:{_unit_from(e)[1]}"
-              not in matched]
+    # A join is a real edit even when the joined unit's NAME is already installed: the same name
+    # can absorb a sibling that is open (m10:fn_13_6A1C + fn_13_6AC4), and the installed member's
+    # object then changes size. Filtering on the name alone made the screen answer "all 1 unit(s)
+    # already installed; nothing to build" for that row - so the join was installed WITHOUT its
+    # image being screened. Only skip a join when EVERY member is already matched (a true no-op).
+    def _all_members_matched(e: dict) -> bool:
+        mem = list(e.get("join") or [])
+        if not mem:
+            return True
+        return all((m if ":" in m else f"{_unit_from(e)[0]}:{m}") in matched for m in mem)
+
+    joined = [e for e in rows if e.get("join") and not _all_members_matched(e)]
     if joined:
         for path in [conf / "splits.txt", *sorted(conf.glob("*/splits.txt"))]:
             if path.is_file():
