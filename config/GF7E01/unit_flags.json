@@ -13412,6 +13412,9 @@
  "fn_8018AA20": [
   "-O4,p"
  ],
+ "fn_8018B05C": [
+  "-O4,p"
+ ],
  "fn_8018B190": [
   "-O4,p"
  ],
@@ -13699,6 +13702,9 @@
   "off"
  ],
  "fn_8019B814": [
+  "-O4,p"
+ ],
+ "fn_8019B9F4": [
   "-O4,p"
  ],
  "fn_8019BBFC": [
@@ -28015,6 +28021,9 @@
  "main:fn_8018AA20": [
   "-O4,p"
  ],
+ "main:fn_8018B05C": [
+  "-O4,p"
+ ],
  "main:fn_8018B190": [
   "-O4,p"
  ],
@@ -28260,6 +28269,9 @@
   "-O4,s",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:fn_8019B9F4": [
+  "-O4,p"
  ],
  "main:fn_8019BBFC": [
   "-O4,p"
@@ -29573,6 +29585,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:wcstombs": [
+  "-O4,p"
  ],
  "mb01a:__destroy_global_chain": [
   "-O4,p",
@@ -33366,22 +33381,7 @@
   "-i",
   "src/sdk/os"
  ],
- "main:wcstombs": [
-  "-O4,p"
- ],
  "wcstombs": [
-  "-O4,p"
- ],
- "main:fn_8018B05C": [
-  "-O4,p"
- ],
- "fn_8018B05C": [
-  "-O4,p"
- ],
- "main:fn_8019B9F4": [
-  "-O4,p"
- ],
- "fn_8019B9F4": [
   "-O4,p"
  ]
 }
