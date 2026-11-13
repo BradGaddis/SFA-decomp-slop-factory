@@ -8836,6 +8836,9 @@
   "on"
  ],
  "auto_fn_80126B18_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32810,5 +32813,12 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:auto_fn_80126B18_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
