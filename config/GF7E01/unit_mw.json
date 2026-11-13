@@ -5844,5 +5844,7 @@
  "tu_osint": "GC/1.2.5n",
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
- "vprintf": "GC/1.3"
+ "vprintf": "GC/1.3",
+ "main:auto_03_80090D98_text": "GC/2.6",
+ "auto_03_80090D98_text": "GC/2.6"
 }
