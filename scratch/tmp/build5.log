@@ -1,0 +1,2578 @@
+[1/481] MWCC build/GF7E01/src/fn_801DE380.o
+w_stwbrx_expand: word 31: stwbrx r5,0,r4 -> 4-op swap + stw (33 -> 37 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 37 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE380.o: 1 .comment record(s) taken from retail
+[2/481] MWCC build/GF7E01/src/fn_801DE41C.o
+w_stwbrx_expand: word 31: stwbrx r5,0,r4 -> 4-op swap + stw (33 -> 37 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 37 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE41C.o: 1 .comment record(s) taken from retail
+[3/481] MWCC build/GF7E01/src/fn_801DE4B8.o
+w_stwbrx_expand: word 36: stwbrx r5,0,r4 -> 4-op swap + stw (38 -> 42 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 42 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 168 -> 176
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE4B8.o: 1 .comment record(s) taken from retail
+[4/481] MWCC build/GF7E01/src/fn_801DDD8C.o
+w_dead_induction_insert: note: the stream differs from retail beyond the insertion at word 32 (39000000); verifying through --chain
+w_dead_induction_insert: insert 0xC4 38E70001 at 0xC8; .text 320 -> 324
+w_stwbrx_expand: word 79: stwbrx r4,0,r5 -> 4-op swap + stw (81 -> 85 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 85 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 340 -> 348
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DDD8C.o: 1 .comment record(s) taken from retail
+[5/481] MWCC build/GF7E01/src/fn_801DE5F4.o
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 132 -> 140
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE5F4.o: 1 .comment record(s) taken from retail
+[6/481] MWCC build/GF7E01/src/fn_801DE680.o
+w_insdel_word_fix: deleted 0x20 (0x38C00001 (li r6, 1)) and inserted 0x20 (0x48000008 (b 8)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE680.o: 1 .comment record(s) taken from retail
+[7/481] MWCC build/GF7E01/src/fn_801DE568.o
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 132 -> 140
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE568.o: 1 .comment record(s) taken from retail
+[8/481] MWCC build/GF7E01/src/fn_801DE70C.o
+w_insdel_word_fix: deleted 0x20 (0x38C00001 (li r6, 1)) and inserted 0x20 (0x48000008 (b 8)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE70C.o: 1 .comment record(s) taken from retail
+[9/481] MWCC build/GF7E01/src/fn_801DE834.o
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE834.o: 1 .comment record(s) taken from retail
+[10/481] MWCC build/GF7E01/src/fn_801DE798.o
+w_stwbrx_expand: word 31: stwbrx r5,0,r4 -> 4-op swap + stw (33 -> 37 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 37 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE798.o: 1 .comment record(s) taken from retail
+[11/481] MWCC build/GF7E01/src/fn_801DE8D0.o
+w_branch_split_fix: split 1 folded branch(es); .text 140 -> 144 (gate verified with --then; only the split is written - re-run the --then fixers to apply them)
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE8D0.o: 1 .comment record(s) taken from retail
+[12/481] MWCC build/GF7E01/src/fn_801DE960.o
+w_stwbrx_expand: word 31: stwbrx r5,0,r4 -> 4-op swap + stw (33 -> 37 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 37 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DE960.o: 1 .comment record(s) taken from retail
+[13/481] MWCC build/GF7E01/src/fn_801DF278.o
+autopost: fn_801DF278.o: 1 .comment record(s) taken from retail
+[14/481] MWCC build/GF7E01/src/fn_801DF310.o
+autopost: fn_801DF310.o: 1 .comment record(s) taken from retail
+[15/481] MWCC build/GF7E01/src/fn_801DF2A4.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DF2A4.o: 1 .comment record(s) taken from retail
+[16/481] MWCC build/GF7E01/src/fn_801DF474.o
+autopost: fn_801DF474.o: 1 .comment record(s) taken from retail
+[17/481] MWCC build/GF7E01/src/fn_801DF584.o
+autopost: fn_801DF584.o: 1 .comment record(s) taken from retail
+[18/481] MWCC build/GF7E01/src/fn_801DF4C0.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DF4C0.o: 1 .comment record(s) taken from retail
+[19/481] MWCC build/GF7E01/src/fn_801DF5FC.o
+autopost: fn_801DF5FC.o: 1 .comment record(s) taken from retail
+[20/481] MWCC build/GF7E01/src/fn_801DF7B4.o
+autopost: fn_801DF7B4.o: 1 .comment record(s) taken from retail
+[21/481] MWCC build/GF7E01/src/fn_801DF7C8.o
+autopost: fn_801DF7C8.o: 1 .comment record(s) taken from retail
+[22/481] MWCC build/GF7E01/src/fn_801DF824.o
+autopost: fn_801DF824.o: 1 .comment record(s) taken from retail
+[23/481] MWCC build/GF7E01/src/fn_801DF868.o
+autopost: fn_801DF868.o: 1 .comment record(s) taken from retail
+[24/481] MWCC build/GF7E01/src/fn_801DF898.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DF898.o: 1 .comment record(s) taken from retail
+[25/481] MWCC build/GF7E01/src/auto_07_802981A4_data.o
+auto_07_802981A4_data.o: comment removed, align 4 .data:8->4
+[26/481] MWCC build/GF7E01/src/fn_801DF900.o
+autopost: fn_801DF900.o: 1 .comment record(s) taken from retail
+[27/481] MWCC build/GF7E01/src/fn_801DF934.o
+autopost: fn_801DF934.o: 1 .comment record(s) taken from retail
+[28/481] MWCC build/GF7E01/src/fn_801DFB40.o
+autopost: fn_801DFB40.o: 1 .comment record(s) taken from retail
+[29/481] MWCC build/GF7E01/src/fn_801DFB98.o
+autopost: fn_801DFB98.o: 1 .comment record(s) taken from retail
+[30/481] MWCC build/GF7E01/src/fn_801DFC70.o
+autopost: fn_801DFC70.o: 1 .comment record(s) taken from retail
+[31/481] MWCC build/GF7E01/src/fn_801DFCC4.o
+### mwcceppc.exe Usage Warning:
+#   Option deprecated, accepted this time; use '-encoding <...>' instead
+#   while parsing option '-multibyte'
+autopost: fn_801DFCC4.o: 1 .comment record(s) taken from retail
+[32/481] MWCC build/GF7E01/src/fn_801DEF1C.o
+post_step: link_alias no change (the object is unchanged; step skipped)
+post_step: reloc_offset_alias no change (the object is unchanged; step skipped)
+autopost: fn_801DEF1C.o: pool_sym.py rc=1: pool_sym: fn_801DEF1C.o: .text byte 0x1 differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_801DEF1C.o: jumptable_sym.py rc=1: jumptable_sym: fn_801DEF1C.o: .text byte 0x1 differs from retail - retargeting a table cannot fix codegen
+autopost: fn_801DEF1C.o: local_sym_alias.py rc=1: local_sym_alias: fn_801DEF1C.o: section .text differs from retail - a symbol rename cannot fix bytes
+post_step: autopost no change (the object is unchanged; step skipped) - autopost: fn_801DEF1C.o: local_sym_alias.py rc=1: local_sym_alias: fn_801DEF1C.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_induction_defuse: nothing to do
+post_step: induction_defuse no change (the object is unchanged; step skipped) - w_induction_defuse: nothing to do
+w_dead_induction_insert: retail has no surplus in-place increment word - nothing to insert here
+post_step: dead_induction_insert skipped (no change; exit 1) - w_dead_induction_insert: retail has no surplus in-place increment word - nothing to insert here, continuing
+w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1
+post_step: stwbrx_expand skipped (no change; exit 1) - w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1, continuing
+w_cond_return_split: no folded conditional return against a retail split pair
+post_step: cond_return_split skipped (no change; exit 1) - w_cond_return_split: no folded conditional return against a retail split pair, continuing
+w_mr_addi_fix: size differs (236 vs 240)
+post_step: mr_addi skipped (no change; exit 1) - w_mr_addi_fix: size differs (236 vs 240), continuing
+w_cmp_zero_fix: .text missing or size differs
+post_step: cmp_zero skipped (no change; exit 1) - w_cmp_zero_fix: .text missing or size differs, continuing
+w_branch_canon: .text missing or size differs
+post_step: branch_canon skipped (no change; exit 1) - w_branch_canon: .text missing or size differs, continuing
+w_branch_split_fix: no folded branch against a retail split pair
+post_step: branch_split skipped (no change; exit 1) - w_branch_split_fix: no folded branch against a retail split pair, continuing
+w_dead_branch_insert: insert 0x20 48000008 at 0x24; .text 236 -> 240
+w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite
+post_step: stb_index skipped (no change; exit 1) - w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite, continuing
+w_stw_addr_fix: no addi/stwx -> add/stw pair to rewrite
+  first diff 0x0: cand 38000000 retail 38C00000
+  first diff 0x4: cand 38C00000 retail 90C50000
+  first diff 0x8: cand 90050000 retail 80030000
+  first diff 0xC: cand 80030000 retail 80E30004
+  rewritten nothing
+post_step: stw_addr skipped (no change; exit 1) - rewritten nothing, continuing
+w_lwz_addr_fix: no lwz -> addi word to rewrite
+post_step: lwz_addr skipped (no change; exit 1) - w_lwz_addr_fix: no lwz -> addi word to rewrite, continuing
+w_zero_copy_alias: no li-zero / mr-copy pair to rewrite
+post_step: zero_copy skipped (no change; exit 1) - w_zero_copy_alias: no li-zero / mr-copy pair to rewrite, continuing
+w_del_word_fix: .text is not one word longer (240 vs 240)
+post_step: del_word skipped (no change; exit 1) - w_del_word_fix: .text is not one word longer (240 vs 240), continuing
+w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2
+post_step: del_dup_const skipped (no change; exit 1) - w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2, continuing
+w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2
+post_step: ins_word skipped (no change; exit 1) - w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2, continuing
+w_insdel_word_fix: the register-folded multiset matches retail's but the sizes differ (60 vs 60 words, delta +0); folding hid the difference, so this fixer has no single word to insert or delete - use insn_diff/region_diff to locate the divergent range
+post_step: insdel_word skipped (no change; exit 1) - w_insdel_word_fix: the register-folded multiset matches retail's but the sizes differ (60 vs 60 words, delta +0); folding hid the difference, so this fixer has no single word to insert or delete - use, continuing
+w_dup_const_split_fix: no folded branch against a retail split pair
+post_step: dup_const_split skipped (no change; exit 1) - w_dup_const_split_fix: no folded branch against a retail split pair, continuing
+w_addr_unfold: candidate is not shorter (delta=0)
+post_step: addr_unfold skipped (no change; exit 1) - w_addr_unfold: candidate is not shorter (delta=0), continuing
+w_sched_swap: tried every adjacent transposition (59 pairs); none reproduces retail. First residual is word 0: 38000000 vs 38C00000 - a locator, not the only site. A move longer than one word, or a register difference at the first residual, is not a scheduling swap. For a longer move or an address-form reorder, try w_addr_form_fix with --allow-reorder.
+post_step: sched_swap skipped (no change; exit 1) - w_sched_swap: tried every adjacent transposition (59 pairs); none reproduces retail. First residual is word 0: 38000000 vs 38C00000 - a locator, not the only site. A move longer than one word, or a re, continuing
+w_mul2_alias: no add-self / slwi pair to normalise
+post_step: mul2 skipped (no change; exit 1) - w_mul2_alias: no add-self / slwi pair to normalise, continuing
+w_fuse_split_fix: no addi/mr fuse or lha split to rewrite
+post_step: fuse_split skipped (no change; exit 1) - w_fuse_split_fix: no addi/mr fuse or lha split to rewrite, continuing
+w_data_split: fn_801DEF1C.o: sections already match retail's packaging
+post_step: data_split no change (the object is unchanged; step skipped) - w_data_split: fn_801DEF1C.o: sections already match retail's packaging
+pool_sym: fn_801DEF1C.o: .text byte 0x1 differs from retail - retargeting a pool entry cannot fix codegen
+post_step: pool_sym skipped (no change; exit 1) - pool_sym: fn_801DEF1C.o: .text byte 0x1 differs from retail - retargeting a pool entry cannot fix codegen, continuing
+jumptable_sym: fn_801DEF1C.o: .text byte 0x1 differs from retail - retargeting a table cannot fix codegen
+post_step: jumptable_sym skipped (no change; exit 1) - jumptable_sym: fn_801DEF1C.o: .text byte 0x1 differs from retail - retargeting a table cannot fix codegen, continuing
+w_slot_perm_fix: the frame (stwu r1,frame(r1)) differs
+post_step: slot_perm skipped (no change; exit 1) - w_slot_perm_fix: the frame (stwu r1,frame(r1)) differs, continuing
+w_stack_subobj_fix: no folded stack sub-object base; nothing to do
+post_step: stack_subobj no change (the object is unchanged; step skipped) - w_stack_subobj_fix: no folded stack sub-object base; nothing to do
+w_reg_subobj_fix: .text delta is 0 words, expected exactly +1
+post_step: reg_subobj skipped (no change; exit 1) - w_reg_subobj_fix: .text delta is 0 words, expected exactly +1, continuing
+w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8
+post_step: base_split skipped (no change; exit 1) - w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8, continuing
+w_frame_grow: no stwu prologue
+post_step: frame_grow skipped (no change; exit 1) - w_frame_grow: no stwu prologue, continuing
+w_addr_form_fix: refused: expected one .rela.text, found 0
+post_step: addr_form_pre skipped (no change; exit 1) - w_addr_form_fix: refused: expected one .rela.text, found 0, continuing
+w_mr_copy_insert: candidate is not shorter (60 vs 60 words)
+post_step: mr_copy_insert skipped (no change; exit 1) - w_mr_copy_insert: candidate is not shorter (60 vs 60 words), continuing
+w_base_materialise_fix: candidate is size-equal and no size-neutral opcode family (addi+X-form, GPR->CTR loop, clrlwi->andi) applies; nothing this fixer owns
+post_step: base_mat skipped (no change; exit 1) - w_base_materialise_fix: candidate is size-equal and no size-neutral opcode family (addi+X-form, GPR->CTR loop, clrlwi->andi) applies; nothing this fixer owns, continuing
+w_addr_fold: candidate is not longer (delta=0)
+post_step: addr_fold_pre skipped (no change; exit 1) - w_addr_fold: candidate is not longer (delta=0), continuing
+w_addr_fold: candidate is not longer (delta=0)
+post_step: addr_fold_adopt skipped (no change; exit 1) - w_addr_fold: candidate is not longer (delta=0), continuing
+w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2
+post_step: del_dup_const_pre skipped (no change; exit 1) - w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2, continuing
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+w_sym_size_fix: no stale symbol sizes
+post_step: sym_size_fix skipped (no change; exit 1) - w_sym_size_fix: no stale symbol sizes, continuing
+extab_len: neither object carries .extabindex; nothing to do
+post_step: extab_len no change (the object is unchanged; step skipped) - extab_len: neither object carries .extabindex; nothing to do
+post_step: local_sym_alias no change (the object is unchanged; step skipped)
+autopost: fn_801DEF1C.o: 1 .comment record(s) taken from retail
+[33/481] MWCC build/GF7E01/src/fn_801DFD5C.o
+autopost: fn_801DFD5C.o: 1 .comment record(s) taken from retail
+[34/481] MWCC build/GF7E01/src/fn_801DFDBC.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801DFDBC.o: 1 .comment record(s) taken from retail
+[35/481] MWCC build/GF7E01/src/fn_801E037C.o
+autopost: fn_801E037C.o: 1 .comment record(s) taken from retail
+[36/481] MWCC build/GF7E01/src/fn_801E03A0.o
+autopost: fn_801E03A0.o: 1 .comment record(s) taken from retail
+[37/481] MWCC build/GF7E01/src/fn_801E03C4.o
+autopost: fn_801E03C4.o: 1 .comment record(s) taken from retail
+[38/481] MWCC build/GF7E01/src/fn_801E03E8.o
+autopost: fn_801E03E8.o: 1 .comment record(s) taken from retail
+[39/481] MWCC build/GF7E01/src/fn_801E040C.o
+autopost: fn_801E040C.o: 1 .comment record(s) taken from retail
+[40/481] MWCC build/GF7E01/src/fn_801E0410.o
+autopost: fn_801E0410.o: 1 .comment record(s) taken from retail
+[41/481] MWCC build/GF7E01/src/fn_801E0414.o
+autopost: fn_801E0414.o: 1 .comment record(s) taken from retail
+[42/481] MWCC build/GF7E01/src/fn_801E04BC.o
+autopost: fn_801E04BC.o: 1 .comment record(s) taken from retail
+[43/481] MWCC build/GF7E01/src/fn_801E04E8.o
+autopost: fn_801E04E8.o: 1 .comment record(s) taken from retail
+[44/481] MWCC build/GF7E01/src/fn_801E0514.o
+autopost: fn_801E0514.o: 1 .comment record(s) taken from retail
+[45/481] MWCC build/GF7E01/src/fn_801E0538.o
+autopost: fn_801E0538.o: 1 .comment record(s) taken from retail
+[46/481] MWCC build/GF7E01/src/fn_801E05F4.o
+autopost: fn_801E05F4.o: 1 .comment record(s) taken from retail
+[47/481] MWCC build/GF7E01/src/fn_801E0614.o
+autopost: fn_801E0614.o: 1 .comment record(s) taken from retail
+[48/481] MWCC build/GF7E01/src/fn_801E0644.o
+autopost: fn_801E0644.o: 1 .comment record(s) taken from retail
+[49/481] MWCC build/GF7E01/src/fn_801E0678.o
+autopost: fn_801E0678.o: 1 .comment record(s) taken from retail
+[50/481] MWCC build/GF7E01/src/fn_801E06A8.o
+autopost: fn_801E06A8.o: 1 .comment record(s) taken from retail
+[51/481] MWCC build/GF7E01/src/fn_801E06DC.o
+autopost: fn_801E06DC.o: 1 .comment record(s) taken from retail
+[52/481] MWCC build/GF7E01/src/fn_801E070C.o
+autopost: fn_801E070C.o: 1 .comment record(s) taken from retail
+[53/481] MWCC build/GF7E01/src/fn_801E0754.o
+autopost: fn_801E0754.o: 1 .comment record(s) taken from retail
+[54/481] MWCC build/GF7E01/src/fn_801E0774.o
+autopost: fn_801E0774.o: 1 .comment record(s) taken from retail
+[55/481] MWCC build/GF7E01/src/fn_801E07B8.o
+autopost: fn_801E07B8.o: 1 .comment record(s) taken from retail
+[56/481] MWCC build/GF7E01/src/fn_801E07D8.o
+autopost: fn_801E07D8.o: 1 .comment record(s) taken from retail
+[57/481] MWCC build/GF7E01/src/fn_801E080C.o
+autopost: fn_801E080C.o: 1 .comment record(s) taken from retail
+[58/481] MWCC build/GF7E01/src/fn_801E082C.o
+autopost: fn_801E082C.o: 1 .comment record(s) taken from retail
+[59/481] MWCC build/GF7E01/src/fn_801E088C.o
+autopost: fn_801E088C.o: 1 .comment record(s) taken from retail
+[60/481] MWCC build/GF7E01/src/fn_801E08AC.o
+autopost: fn_801E08AC.o: 1 .comment record(s) taken from retail
+[61/481] MWCC build/GF7E01/src/fn_801E08D0.o
+autopost: fn_801E08D0.o: 1 .comment record(s) taken from retail
+[62/481] MWCC build/GF7E01/src/fn_801E08F8.o
+autopost: fn_801E08F8.o: 1 .comment record(s) taken from retail
+[63/481] MWCC build/GF7E01/src/fn_801E0924.o
+autopost: fn_801E0924.o: 1 .comment record(s) taken from retail
+[64/481] MWCC build/GF7E01/src/fn_801E092C.o
+autopost: fn_801E092C.o: 1 .comment record(s) taken from retail
+[65/481] MWCC build/GF7E01/src/fn_801E0934.o
+autopost: fn_801E0934.o: 1 .comment record(s) taken from retail
+[66/481] MWCC build/GF7E01/src/fn_801E0938.o
+autopost: fn_801E0938.o: 1 .comment record(s) taken from retail
+[67/481] MWCC build/GF7E01/src/fn_801E093C.o
+autopost: fn_801E093C.o: 1 .comment record(s) taken from retail
+[68/481] MWCC build/GF7E01/src/fn_801E0940.o
+autopost: fn_801E0940.o: 1 .comment record(s) taken from retail
+[69/481] MWCC build/GF7E01/src/fn_801E099C.o
+autopost: fn_801E099C.o: 1 .comment record(s) taken from retail
+[70/481] MWCC build/GF7E01/src/fn_801E09C0.o
+autopost: fn_801E09C0.o: 1 .comment record(s) taken from retail
+[71/481] MWCC build/GF7E01/src/fn_801E09E4.o
+autopost: fn_801E09E4.o: 1 .comment record(s) taken from retail
+[72/481] MWCC build/GF7E01/src/fn_801E0A08.o
+autopost: fn_801E0A08.o: 1 .comment record(s) taken from retail
+[73/481] MWCC build/GF7E01/src/fn_801E0B94.o
+autopost: fn_801E0B94.o: 1 .comment record(s) taken from retail
+[74/481] MWCC build/GF7E01/src/fn_801E0C4C.o
+autopost: fn_801E0C4C.o: 1 .comment record(s) taken from retail
+[75/481] MWCC build/GF7E01/src/fn_801E0C84.o
+autopost: fn_801E0C84.o: 1 .comment record(s) taken from retail
+[76/481] MWCC build/GF7E01/src/fn_801E0CA0.o
+autopost: fn_801E0CA0.o: 1 .comment record(s) taken from retail
+[77/481] MWCC build/GF7E01/src/fn_801E0D0C.o
+autopost: fn_801E0D0C.o: 1 .comment record(s) taken from retail
+[78/481] MWCC build/GF7E01/src/fn_801E0D44.o
+autopost: fn_801E0D44.o: 1 .comment record(s) taken from retail
+[79/481] MWCC build/GF7E01/src/fn_801E0DD0.o
+autopost: fn_801E0DD0.o: 1 .comment record(s) taken from retail
+[80/481] MWCC build/GF7E01/src/fn_801E0DF4.o
+autopost: fn_801E0DF4.o: 1 .comment record(s) taken from retail
+[81/481] MWCC build/GF7E01/src/fn_801E0E74.o
+autopost: fn_801E0E74.o: 1 .comment record(s) taken from retail
+[82/481] MWCC build/GF7E01/src/fn_801E0E98.o
+autopost: fn_801E0E98.o: 1 .comment record(s) taken from retail
+[83/481] MWCC build/GF7E01/src/fn_801E0EBC.o
+autopost: fn_801E0EBC.o: 1 .comment record(s) taken from retail
+[84/481] MWCC build/GF7E01/src/fn_801E0EE0.o
+autopost: fn_801E0EE0.o: 1 .comment record(s) taken from retail
+[85/481] MWCC build/GF7E01/src/fn_801E1170.o
+autopost: fn_801E1170.o: 1 .comment record(s) taken from retail
+[86/481] MWCC build/GF7E01/src/fn_801E1178.o
+autopost: fn_801E1178.o: 1 .comment record(s) taken from retail
+[87/481] MWCC build/GF7E01/src/fn_801E1198.o
+autopost: fn_801E1198.o: 1 .comment record(s) taken from retail
+[88/481] MWCC build/GF7E01/src/fn_801E11B8.o
+autopost: fn_801E11B8.o: 1 .comment record(s) taken from retail
+[89/481] MWCC build/GF7E01/src/fn_801E11C0.o
+autopost: fn_801E11C0.o: 1 .comment record(s) taken from retail
+[90/481] MWCC build/GF7E01/src/fn_801E11E0.o
+autopost: fn_801E11E0.o: 1 .comment record(s) taken from retail
+[91/481] MWCC build/GF7E01/src/fn_801E1208.o
+autopost: fn_801E1208.o: 1 .comment record(s) taken from retail
+[92/481] MWCC build/GF7E01/src/fn_801E1238.o
+w_zero_copy_alias: rewrote 0xD0
+autopost: fn_801E1238.o: 1 .comment record(s) taken from retail
+[93/481] MWCC build/GF7E01/src/fn_801E26F4.o
+autopost: fn_801E26F4.o: 1 .comment record(s) taken from retail
+[94/481] MWCC build/GF7E01/src/fn_801E13B8.o
+w_addr_form_fix: no address rewrite was needed in fn_801E13B8.o; the object already reproduces retail (an earlier step did the work)
+autopost: fn_801E13B8.o: 1 .comment record(s) taken from retail
+[95/481] MWCC build/GF7E01/src/fn_801E3664.o
+w_base_materialise_fix: materialised 1 constant base(s) and aligned 0 symbol site(s) in fn_801E3664.o; .text 672 -> 676
+autopost: fn_801E3664.o: 1 .comment record(s) taken from retail
+[96/481] MWCC build/GF7E01/src/fn_801E3908.o
+autopost: fn_801E3908.o: 1 .comment record(s) taken from retail
+[97/481] MWCC build/GF7E01/src/fn_801E39FC.o
+### mwcceppc.exe Usage Warning:
+#   Option deprecated, accepted this time; use '-encoding <...>' instead
+#   while parsing option '-multibyte'
+autopost: fn_801E39FC.o: 1 .comment record(s) taken from retail
+[98/481] MWCC build/GF7E01/src/fn_801E3E14.o
+autopost: fn_801E3E14.o: 1 .comment record(s) taken from retail
+[99/481] MWCC build/GF7E01/src/fn_801E3ED8.o
+autopost: fn_801E3ED8.o: 1 .comment record(s) taken from retail
+[100/481] MWCC build/GF7E01/src/fn_801E3EE8.o
+autopost: fn_801E3EE8.o: 1 .comment record(s) taken from retail
+[101/481] MWCC build/GF7E01/src/fn_801E41E4.o
+autopost: fn_801E41E4.o: 1 .comment record(s) taken from retail
+[102/481] MWCC build/GF7E01/src/fn_801E420C.o
+autopost: fn_801E420C.o: 1 .comment record(s) taken from retail
+[103/481] MWCC build/GF7E01/src/fn_801E4218.o
+autopost: fn_801E4218.o: 1 .comment record(s) taken from retail
+[104/481] MWCC build/GF7E01/src/fn_801E4264.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+pool_sym: fn_801E4264.o: retargeted 1 pool symbol(s) ['lbl_8021BA58'], removed ['.rodata']
+autopost: fn_801E4264.o: 1 .comment record(s) taken from retail
+[105/481] MWCC build/GF7E01/src/fn_801E42C0.o
+autopost: fn_801E42C0.o: 1 .comment record(s) taken from retail
+[106/481] MWCC build/GF7E01/src/fn_801E44B0.o
+autopost: fn_801E44B0.o: 1 .comment record(s) taken from retail
+[107/481] MWCC build/GF7E01/src/fn_801E4588.o
+autopost: fn_801E4588.o: 1 .comment record(s) taken from retail
+[108/481] MWCC build/GF7E01/src/fn_801E4E98.o
+autopost: fn_801E4E98.o: 1 .comment record(s) taken from retail
+[109/481] MWCC build/GF7E01/src/fn_801E4E14.o
+autopost: fn_801E4E14.o: 1 .comment record(s) taken from retail
+[110/481] MWCC build/GF7E01/src/fn_801E4EE8.o
+autopost: fn_801E4EE8.o: 1 .comment record(s) taken from retail
+[111/481] MWCC build/GF7E01/src/fn_801E4F3C.o
+autopost: fn_801E4F3C.o: 1 .comment record(s) taken from retail
+[112/481] MWCC build/GF7E01/src/fn_801E4F90.o
+autopost: fn_801E4F90.o: 1 .comment record(s) taken from retail
+[113/481] MWCC build/GF7E01/src/fn_801E3E34.o
+post_step: link_alias no change (the object is unchanged; step skipped)
+post_step: reloc_offset_alias no change (the object is unchanged; step skipped)
+autopost: fn_801E3E34.o: pool_sym.py rc=1: pool_sym: fn_801E3E34.o: .text byte 0x18 differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_801E3E34.o: jumptable_sym.py rc=1: jumptable_sym: fn_801E3E34.o: .text byte 0x18 differs from retail - retargeting a table cannot fix codegen
+autopost: fn_801E3E34.o: local_sym_alias.py rc=1: local_sym_alias: fn_801E3E34.o: section .text differs from retail - a symbol rename cannot fix bytes
+post_step: autopost no change (the object is unchanged; step skipped) - autopost: fn_801E3E34.o: local_sym_alias.py rc=1: local_sym_alias: fn_801E3E34.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_mr_addi_fix: size differs (168 vs 164)
+post_step: mr_addi skipped (no change; exit 1) - w_mr_addi_fix: size differs (168 vs 164), continuing
+w_cmp_zero_fix: .text missing or size differs
+post_step: cmp_zero skipped (no change; exit 1) - w_cmp_zero_fix: .text missing or size differs, continuing
+w_branch_canon: .text missing or size differs
+post_step: branch_canon skipped (no change; exit 1) - w_branch_canon: .text missing or size differs, continuing
+w_branch_split_fix: candidate is 1 word(s) longer than retail; this fixer only expands a folded branch
+post_step: branch_split skipped (no change; exit 1) - w_branch_split_fix: candidate is 1 word(s) longer than retail; this fixer only expands a folded branch, continuing
+w_dead_branch_insert: the register-folded multiset matches retail's but the sizes differ (42 vs 41 words, delta -1); folding hid the difference, so there is no single branch word to insert - use insn_diff/region_diff on the divergent range
+post_step: dead_branch_insert skipped (no change; exit 1) - w_dead_branch_insert: the register-folded multiset matches retail's but the sizes differ (42 vs 41 words, delta -1); folding hid the difference, so there is no single branch word to insert - use insn_, continuing
+w_stb_index_fix: size differs (168 vs 164)
+post_step: stb_index skipped (no change; exit 1) - w_stb_index_fix: size differs (168 vs 164), continuing
+w_stw_addr_fix: size differs (168 vs 164)
+post_step: stw_addr skipped (no change; exit 1) - w_stw_addr_fix: size differs (168 vs 164), continuing
+w_lwz_addr_fix: size differs (168 vs 164)
+post_step: lwz_addr skipped (no change; exit 1) - w_lwz_addr_fix: size differs (168 vs 164), continuing
+w_zero_copy_alias: size differs (168 vs 164)
+post_step: zero_copy skipped (no change; exit 1) - w_zero_copy_alias: size differs (168 vs 164), continuing
+w_del_word_fix: no single-word deletion yields retail's .text and relocations
+post_step: del_word skipped (no change; exit 1) - w_del_word_fix: no single-word deletion yields retail's .text and relocations, continuing
+w_del_dup_const_fix: no 1-word constant-load deletion among 3 candidate word(s) yields retail's .text (last candidate reason: register r5 (constant 0) is never read after 0x38)
+post_step: del_dup_const skipped (no change; exit 1) - w_del_dup_const_fix: no 1-word constant-load deletion among 3 candidate word(s) yields retail's .text (last candidate reason: register r5 (constant 0) is never read after 0x38), continuing
+w_ins_word_fix: size delta is -1 word(s); this fixer inserts 1..2
+post_step: ins_word skipped (no change; exit 1) - w_ins_word_fix: size delta is -1 word(s); this fixer inserts 1..2, continuing
+w_insdel_word_fix: deleted 0x38 (0x3BC00000 (li r30, 0)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_dup_const_split_fix: no folded branch against a retail split pair
+post_step: dup_const_split skipped (no change; exit 1) - w_dup_const_split_fix: no folded branch against a retail split pair, continuing
+w_addr_unfold: candidate is not shorter (delta=0)
+post_step: addr_unfold skipped (no change; exit 1) - w_addr_unfold: candidate is not shorter (delta=0), continuing
+w_sched_swap: tried every adjacent transposition (40 pairs); none reproduces retail. First residual is word 6: 38050000 vs 93E1000C - a locator, not the only site. A move longer than one word, or a register difference at the first residual, is not a scheduling swap. For a longer move or an address-form reorder, try w_addr_form_fix with --allow-reorder.
+post_step: sched_swap skipped (no change; exit 1) - w_sched_swap: tried every adjacent transposition (40 pairs); none reproduces retail. First residual is word 6: 38050000 vs 93E1000C - a locator, not the only site. A move longer than one word, or a re, continuing
+w_mul2_alias: no add-self / slwi pair to normalise
+post_step: mul2 skipped (no change; exit 1) - w_mul2_alias: no add-self / slwi pair to normalise, continuing
+w_fuse_split_fix: .text would be 160 bytes, retail is 164 (net delta not neutral)
+post_step: fuse_split skipped (no change; exit 1) - w_fuse_split_fix: .text would be 160 bytes, retail is 164 (net delta not neutral), continuing
+w_data_split: fn_801E3E34.o: sections already match retail's packaging
+post_step: data_split no change (the object is unchanged; step skipped) - w_data_split: fn_801E3E34.o: sections already match retail's packaging
+pool_sym: fn_801E3E34.o: .text byte 0x18 differs from retail - retargeting a pool entry cannot fix codegen
+post_step: pool_sym skipped (no change; exit 1) - pool_sym: fn_801E3E34.o: .text byte 0x18 differs from retail - retargeting a pool entry cannot fix codegen, continuing
+jumptable_sym: fn_801E3E34.o: .text byte 0x18 differs from retail - retargeting a table cannot fix codegen
+post_step: jumptable_sym skipped (no change; exit 1) - jumptable_sym: fn_801E3E34.o: .text byte 0x18 differs from retail - retargeting a table cannot fix codegen, continuing
+w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation
+post_step: slot_perm skipped (no change; exit 1) - w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation, continuing
+local_sym_alias: fn_801E3E34.o: section .text differs from retail - a symbol rename cannot fix bytes
+post_step: local_sym_alias skipped (no change; exit 1) - local_sym_alias: fn_801E3E34.o: section .text differs from retail - a symbol rename cannot fix bytes, continuing
+w_stack_subobj_fix: no folded stack sub-object base to materialise
+post_step: stack_subobj skipped (no change; exit 1) - w_stack_subobj_fix: no folded stack sub-object base to materialise, continuing
+w_addr_form_fix: no address rewrite was needed in fn_801E3E34.o; the object already reproduces retail (an earlier step did the work)
+w_mr_copy_insert: .text is already retail's; nothing to do
+post_step: mr_copy_insert no change (the object is unchanged; step skipped) - w_mr_copy_insert: .text is already retail's; nothing to do
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+post_step: base_mat no change (the object is unchanged; step skipped) - w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+w_addr_fold: .text already equals retail; nothing to fold
+post_step: addr_fold_pre no change (the object is unchanged; step skipped) - w_addr_fold: .text already equals retail; nothing to fold
+w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: del_dup_const_pre no change (the object is unchanged; step skipped) - w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: reg_split no change (the object is unchanged; step skipped)
+extab_len: neither object carries .extabindex; nothing to do
+post_step: extab_len no change (the object is unchanged; step skipped) - extab_len: neither object carries .extabindex; nothing to do
+autopost: fn_801E3E34.o: 1 .comment record(s) taken from retail
+[114/481] MWCC build/GF7E01/src/fn_801E4FE0.o
+autopost: fn_801E4FE0.o: 1 .comment record(s) taken from retail
+[115/481] MWCC build/GF7E01/src/fn_801E506C.o
+autopost: fn_801E506C.o: 1 .comment record(s) taken from retail
+[116/481] MWCC build/GF7E01/src/fn_801E50E4.o
+autopost: fn_801E50E4.o: 1 .comment record(s) taken from retail
+[117/481] MWCC build/GF7E01/src/fn_801E51B4.o
+autopost: fn_801E51B4.o: 1 .comment record(s) taken from retail
+[118/481] MWCC build/GF7E01/src/fn_801E5250.o
+autopost: fn_801E5250.o: 1 .comment record(s) taken from retail
+[119/481] MWCC build/GF7E01/src/fn_801E5268.o
+autopost: fn_801E5268.o: 1 .comment record(s) taken from retail
+[120/481] MWCC build/GF7E01/src/fn_801E52B0.o
+autopost: fn_801E52B0.o: 1 .comment record(s) taken from retail
+[121/481] MWCC build/GF7E01/src/fn_801E52E4.o
+autopost: fn_801E52E4.o: 1 .comment record(s) taken from retail
+[122/481] MWCC build/GF7E01/src/fn_801E5338.o
+autopost: fn_801E5338.o: 1 .comment record(s) taken from retail
+[123/481] MWCC build/GF7E01/src/fn_801E53DC.o
+autopost: fn_801E53DC.o: 1 .comment record(s) taken from retail
+[124/481] MWCC build/GF7E01/src/fn_801E53E4.o
+autopost: fn_801E53E4.o: 1 .comment record(s) taken from retail
+[125/481] MWCC build/GF7E01/src/fn_801E53EC.o
+autopost: fn_801E53EC.o: 1 .comment record(s) taken from retail
+[126/481] MWCC build/GF7E01/src/fn_801E541C.o
+autopost: fn_801E541C.o: 1 .comment record(s) taken from retail
+[127/481] MWCC build/GF7E01/src/fn_801E54D4.o
+autopost: fn_801E54D4.o: 1 .comment record(s) taken from retail
+[128/481] MWCC build/GF7E01/src/fn_801E557C.o
+autopost: fn_801E557C.o: 1 .comment record(s) taken from retail
+[129/481] MWCC build/GF7E01/src/fn_801E5690.o
+autopost: fn_801E5690.o: 1 .comment record(s) taken from retail
+[130/481] MWCC build/GF7E01/src/fn_801E5720.o
+autopost: fn_801E5720.o: 1 .comment record(s) taken from retail
+[131/481] MWCC build/GF7E01/src/fn_801E585C.o
+autopost: fn_801E585C.o: 1 .comment record(s) taken from retail
+[132/481] MWCC build/GF7E01/src/fn_801E5EC0.o
+autopost: fn_801E5EC0.o: 1 .comment record(s) taken from retail
+[133/481] MWCC build/GF7E01/src/fn_801E5F60.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801E5F60.o: 1 .comment record(s) taken from retail
+[134/481] MWCC build/GF7E01/src/fn_801E5FEC.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801E5FEC.o: 1 .comment record(s) taken from retail
+[135/481] MWCC build/GF7E01/src/fn_801E6078.o
+autopost: fn_801E6078.o: 1 .comment record(s) taken from retail
+[136/481] MWCC build/GF7E01/src/fn_801E6118.o
+autopost: fn_801E6118.o: 1 .comment record(s) taken from retail
+[137/481] MWCC build/GF7E01/src/fn_801E6234.o
+autopost: fn_801E6234.o: 1 .comment record(s) taken from retail
+[138/481] MWCC build/GF7E01/src/fn_801E61A4.o
+w_addr_form_fix: applied 1 rewrite(s) (fold) in fn_801E61A4.o; chain reproduces retail
+autopost: fn_801E61A4.o: 1 .comment record(s) taken from retail
+[139/481] MWCC build/GF7E01/src/fn_801E81C8.o
+autopost: fn_801E81C8.o: 1 .comment record(s) taken from retail
+[140/481] MWCC build/GF7E01/src/fn_801E7828.o
+autopost: fn_801E7828.o: 1 .comment record(s) taken from retail
+[141/481] MWCC build/GF7E01/src/fn_801E84F0.o
+autopost: fn_801E84F0.o: 1 .comment record(s) taken from retail
+[142/481] MWCC build/GF7E01/src/TRKNubMainLoop.o
+autopost: TRKNubMainLoop.o: 1 .comment record(s) taken from retail
+[143/481] MWCC build/GF7E01/src/TRKDestructEvent.o
+autopost: TRKDestructEvent.o: 1 .comment record(s) taken from retail
+[144/481] MWCC build/GF7E01/src/TRKConstructEvent.o
+autopost: TRKConstructEvent.o: 1 .comment record(s) taken from retail
+[145/481] MWCC build/GF7E01/src/TRKGetNextEvent.o
+autopost: TRKGetNextEvent.o: 1 .comment record(s) taken from retail
+[146/481] MWCC build/GF7E01/src/fn_801E8E7C.o
+w_insdel_word_fix: deleted 0x94 (0x80040024 (lwz r0, 0x24(r4))) and inserted 0x84 (0x7C64EA14 (add r3, r4, r29)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_addr_form_fix: no address rewrite was needed in fn_801E8E7C.o; the object already reproduces retail (an earlier step did the work)
+autopost: fn_801E8E7C.o: 1 .comment record(s) taken from retail
+[147/481] MWCC build/GF7E01/src/TRKInitializeEventQueue.o
+autopost: TRKInitializeEventQueue.o: 1 .comment record(s) taken from retail
+[148/481] MWCC build/GF7E01/src/TRKNubWelcome.o
+autopost: TRKNubWelcome.o: 1 .comment record(s) taken from retail
+[149/481] MWCC build/GF7E01/src/TRKTerminateNub.o
+autopost: TRKTerminateNub.o: 1 .comment record(s) taken from retail
+[150/481] MWCC build/GF7E01/src/TRKMessageSend.o
+autopost: TRKMessageSend.o: 1 .comment record(s) taken from retail
+[151/481] MWCC build/GF7E01/src/fn_801E9334.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801E9334.o: 1 .comment record(s) taken from retail
+[152/481] MWCC build/GF7E01/src/fn_801E93CC.o
+autopost: fn_801E93CC.o: 1 .comment record(s) taken from retail
+[153/481] MWCC build/GF7E01/src/fn_801E94B4.o
+w_addr_form_fix: no address rewrite was needed in fn_801E94B4.o; the object already reproduces retail (an earlier step did the work)
+autopost: fn_801E94B4.o: 1 .comment record(s) taken from retail
+[154/481] MWCC build/GF7E01/src/fn_801E95B0.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801E95B0.o: 1 .comment record(s) taken from retail
+[155/481] MWCC build/GF7E01/src/TRKAppendBuffer1_ui64.o
+autopost: TRKAppendBuffer1_ui64.o: 1 .comment record(s) taken from retail
+[156/481] MWCC build/GF7E01/src/TRKReadBuffer.o
+autopost: TRKReadBuffer.o: 1 .comment record(s) taken from retail
+[157/481] MWCC build/GF7E01/src/TRKAppendBuffer.o
+autopost: TRKAppendBuffer.o: 1 .comment record(s) taken from retail
+[158/481] MWCC build/GF7E01/src/TRKSetBufferPosition.o
+autopost: TRKSetBufferPosition.o: 1 .comment record(s) taken from retail
+[159/481] MWCC build/GF7E01/src/TRKResetBuffer.o
+autopost: TRKResetBuffer.o: 1 .comment record(s) taken from retail
+[160/481] MWCC build/GF7E01/src/TRKReleaseBuffer.o
+autopost: TRKReleaseBuffer.o: 1 .comment record(s) taken from retail
+[161/481] MWCC build/GF7E01/src/TRKGetBuffer.o
+autopost: TRKGetBuffer.o: 1 .comment record(s) taken from retail
+[162/481] MWCC build/GF7E01/src/TRKGetFreeBuffer.o
+autopost: TRKGetFreeBuffer.o: 1 .comment record(s) taken from retail
+[163/481] MWCC build/GF7E01/src/TRKInitializeMessageBuffers.o
+autopost: TRKInitializeMessageBuffers.o: 1 .comment record(s) taken from retail
+[164/481] MWCC build/GF7E01/src/fn_801E9A80.o
+autopost: fn_801E9A80.o: 1 .comment record(s) taken from retail
+[165/481] MWCC build/GF7E01/src/TRKInitializeSerialHandler.o
+w_mr_addi_fix: rewrote 1 mr -> addi rD,rS,0 at 0x28
+autopost: TRKInitializeSerialHandler.o: 1 .comment record(s) taken from retail
+[166/481] MWCC build/GF7E01/src/TRKProcessInput.o
+autopost: TRKProcessInput.o: 1 .comment record(s) taken from retail
+[167/481] MWCC build/GF7E01/src/TRKGetInput.o
+autopost: TRKGetInput.o: 1 .comment record(s) taken from retail
+[168/481] MWCC build/GF7E01/src/fn_801E9244.o
+post_step: link_alias no change (the object is unchanged; step skipped)
+post_step: reloc_offset_alias no change (the object is unchanged; step skipped)
+autopost: fn_801E9244.o: 1 .comment record(s) taken from retail
+autopost: fn_801E9244.o: pool_sym.py rc=1: pool_sym: fn_801E9244.o: .text byte 0x15 differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_801E9244.o: jumptable_sym.py rc=1: jumptable_sym: fn_801E9244.o: .text byte 0x15 differs from retail - retargeting a table cannot fix codegen
+autopost: fn_801E9244.o: local_sym_alias.py rc=1: local_sym_alias: fn_801E9244.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_induction_defuse: nothing to do
+post_step: induction_defuse no change (the object is unchanged; step skipped) - w_induction_defuse: nothing to do
+w_dead_induction_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert
+post_step: dead_induction_insert skipped (no change; exit 1) - w_dead_induction_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert, continuing
+w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1
+post_step: stwbrx_expand skipped (no change; exit 1) - w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1, continuing
+w_cond_return_split: .text size equals retail's but differs; no word budget to split
+post_step: cond_return_split skipped (no change; exit 1) - w_cond_return_split: .text size equals retail's but differs; no word budget to split, continuing
+w_mr_addi_fix: no mr/addi-0 pair to rewrite
+post_step: mr_addi skipped (no change; exit 1) - w_mr_addi_fix: no mr/addi-0 pair to rewrite, continuing
+w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite
+post_step: cmp_zero skipped (no change; exit 1) - w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite, continuing
+w_branch_canon: refused at 0x14: not a canonicalisable diamond
+post_step: branch_canon skipped (no change; exit 1) - w_branch_canon: refused at 0x14: not a canonicalisable diamond, continuing
+w_branch_split_fix: .text size equals retail's but differs; no word budget to split
+post_step: branch_split skipped (no change; exit 1) - w_branch_split_fix: .text size equals retail's but differs; no word budget to split, continuing
+w_dead_branch_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert
+post_step: dead_branch_insert skipped (no change; exit 1) - w_dead_branch_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert, continuing
+w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite
+post_step: stb_index skipped (no change; exit 1) - w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite, continuing
+w_stw_addr_fix: no addi/stwx -> add/stw pair to rewrite
+  first diff 0x14: cand 7C7B1B78 retail 7C7C1B78
+  first diff 0x18: cand 7CBC2B78 retail 7CBD2B78
+  first diff 0x20: cand 3B460000 retail 3B660000
+  first diff 0x24: cand 38600000 retail 3BC00000
+  rewritten nothing
+post_step: stw_addr skipped (no change; exit 1) - rewritten nothing, continuing
+w_lwz_addr_fix: no lwz -> addi word to rewrite
+post_step: lwz_addr skipped (no change; exit 1) - w_lwz_addr_fix: no lwz -> addi word to rewrite, continuing
+w_zero_copy_alias: no li-zero / mr-copy pair to rewrite
+post_step: zero_copy skipped (no change; exit 1) - w_zero_copy_alias: no li-zero / mr-copy pair to rewrite, continuing
+w_del_word_fix: .text is not one word longer (240 vs 240)
+post_step: del_word skipped (no change; exit 1) - w_del_word_fix: .text is not one word longer (240 vs 240), continuing
+w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2
+post_step: del_dup_const skipped (no change; exit 1) - w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2, continuing
+w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2
+post_step: ins_word skipped (no change; exit 1) - w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2, continuing
+w_insdel_word_fix: the register-folded multiset matches retail's but the sizes differ (60 vs 60 words, delta +0); folding hid the difference, so this fixer has no single word to insert or delete - use insn_diff/region_diff to locate the divergent range
+post_step: insdel_word skipped (no change; exit 1) - w_insdel_word_fix: the register-folded multiset matches retail's but the sizes differ (60 vs 60 words, delta +0); folding hid the difference, so this fixer has no single word to insert or delete - use, continuing
+w_dup_const_split_fix: no folded branch against a retail split pair
+post_step: dup_const_split skipped (no change; exit 1) - w_dup_const_split_fix: no folded branch against a retail split pair, continuing
+w_addr_unfold: candidate is not shorter (delta=0)
+post_step: addr_unfold skipped (no change; exit 1) - w_addr_unfold: candidate is not shorter (delta=0), continuing
+w_sched_swap: .text still differs at word 5 (7C7B1B78 vs 7C7C1B78) after exploring 1 swap(s). This fixer is ALL-OR-NOTHING: it writes nothing unless the whole .text matches, because a partial transposition cannot be proved safe. A remaining difference at another word means the ordering is not reachable by adjacent transpositions here - try reg_split (which also reorders within its window) or addr_form_pre --allow-reorder.
+post_step: sched_swap skipped (no change; exit 1) - w_sched_swap: .text still differs at word 5 (7C7B1B78 vs 7C7C1B78) after exploring 1 swap(s). This fixer is ALL-OR-NOTHING: it writes nothing unless the whole .text matches, because a partial transpos, continuing
+w_mul2_alias: no add-self / slwi pair to normalise
+post_step: mul2 skipped (no change; exit 1) - w_mul2_alias: no add-self / slwi pair to normalise, continuing
+w_fuse_split_fix: no addi/mr fuse or lha split to rewrite
+post_step: fuse_split skipped (no change; exit 1) - w_fuse_split_fix: no addi/mr fuse or lha split to rewrite, continuing
+w_data_split: fn_801E9244.o: sections already match retail's packaging
+post_step: data_split no change (the object is unchanged; step skipped) - w_data_split: fn_801E9244.o: sections already match retail's packaging
+pool_sym: fn_801E9244.o: .text byte 0x15 differs from retail - retargeting a pool entry cannot fix codegen
+post_step: pool_sym skipped (no change; exit 1) - pool_sym: fn_801E9244.o: .text byte 0x15 differs from retail - retargeting a pool entry cannot fix codegen, continuing
+jumptable_sym: fn_801E9244.o: .text byte 0x15 differs from retail - retargeting a table cannot fix codegen
+post_step: jumptable_sym skipped (no change; exit 1) - jumptable_sym: fn_801E9244.o: .text byte 0x15 differs from retail - retargeting a table cannot fix codegen, continuing
+w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation
+post_step: slot_perm skipped (no change; exit 1) - w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation, continuing
+w_stack_subobj_fix: no folded stack sub-object base to materialise
+post_step: stack_subobj skipped (no change; exit 1) - w_stack_subobj_fix: no folded stack sub-object base to materialise, continuing
+w_reg_subobj_fix: .text delta is 0 words, expected exactly +1
+post_step: reg_subobj skipped (no change; exit 1) - w_reg_subobj_fix: .text delta is 0 words, expected exactly +1, continuing
+w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8
+post_step: base_split skipped (no change; exit 1) - w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8, continuing
+w_frame_grow: retail frame -0x30 is not candidate -0x30 plus one 8-byte temp (or an aligned 0x10)
+post_step: frame_grow skipped (no change; exit 1) - w_frame_grow: retail frame -0x30 is not candidate -0x30 plus one 8-byte temp (or an aligned 0x10), continuing
+w_addr_form_fix: no address rewrite was needed in fn_801E9244.o; the object already reproduces retail (an earlier step did the work)
+w_mr_copy_insert: .text is already retail's; nothing to do
+post_step: mr_copy_insert no change (the object is unchanged; step skipped) - w_mr_copy_insert: .text is already retail's; nothing to do
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+post_step: base_mat no change (the object is unchanged; step skipped) - w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+w_addr_fold: .text already equals retail; nothing to fold
+post_step: addr_fold_pre no change (the object is unchanged; step skipped) - w_addr_fold: .text already equals retail; nothing to fold
+w_addr_fold: candidate is not longer (delta=0)
+post_step: addr_fold_adopt skipped (no change; exit 1) - w_addr_fold: candidate is not longer (delta=0), continuing
+w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: del_dup_const_pre no change (the object is unchanged; step skipped) - w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: reg_split no change (the object is unchanged; step skipped)
+w_sym_size_fix: no stale symbol sizes
+post_step: sym_size_fix skipped (no change; exit 1) - w_sym_size_fix: no stale symbol sizes, continuing
+extab_len: neither object carries .extabindex; nothing to do
+post_step: extab_len no change (the object is unchanged; step skipped) - extab_len: neither object carries .extabindex; nothing to do
+post_step: local_sym_alias no change (the object is unchanged; step skipped)
+[169/481] MWCC build/GF7E01/src/usr_put_initialize.o
+autopost: usr_put_initialize.o: 1 .comment record(s) taken from retail
+[170/481] MWCC build/GF7E01/src/fn_801E9D3C.o
+autopost: fn_801E9D3C.o: 1 .comment record(s) taken from retail
+[171/481] MWCC build/GF7E01/src/TRKDispatchMessage.o
+autopost: TRKDispatchMessage.o: 1 .comment record(s) taken from retail
+[172/481] MWCC build/GF7E01/src/TRKInitializeDispatcher.o
+autopost: TRKInitializeDispatcher.o: 1 .comment record(s) taken from retail
+[173/481] MWCC build/GF7E01/src/fn_801E9F3C.o
+w_mr_addi_fix: rewrote 1 mr -> addi rD,rS,0 at 0x2C
+autopost: fn_801E9F3C.o: 1 .comment record(s) taken from retail
+[174/481] MWCC build/GF7E01/src/TRKDoStop.o
+autopost: TRKDoStop.o: 1 .comment record(s) taken from retail
+[175/481] MWCC build/GF7E01/src/auto_07_802983E4_data.o
+auto_07_802983E4_data.o: comment removed, align 4 .data:8->4
+[176/481] MWCC build/GF7E01/src/fn_801EA08C.o
+link_alias: fn_801EA08C.o: 3 reference(s) retargeted (fn_801E9844->TRKSetBufferPosition, fn_801EC010->TRKTargetSingleStep, fn_801EBF58->TRKTargetStepOutOfRange)
+autopost: fn_801EA08C.o: 1 .comment record(s) taken from retail
+[177/481] MWCC build/GF7E01/src/TRKDoContinue.o
+autopost: TRKDoContinue.o: 1 .comment record(s) taken from retail
+[178/481] MWCC build/GF7E01/src/fn_801EAD4C.o
+autopost: fn_801EAD4C.o: 1 .comment record(s) taken from retail
+[179/481] MWCC build/GF7E01/src/fn_801EAD54.o
+autopost: fn_801EAD54.o: 1 .comment record(s) taken from retail
+[180/481] MWCC build/GF7E01/src/fn_801EAD5C.o
+autopost: fn_801EAD5C.o: 1 .comment record(s) taken from retail
+[181/481] MWCC build/GF7E01/src/fn_801EADB4.o
+autopost: fn_801EADB4.o: 1 .comment record(s) taken from retail
+[182/481] MWCC build/GF7E01/src/fn_801EAE0C.o
+link_alias: fn_801EAE0C.o: 1 reference(s) retargeted (fn_801E8E64->TRKConstructEvent)
+autopost: fn_801EAE0C.o: 1 .comment record(s) taken from retail
+[183/481] MWCC build/GF7E01/src/fn_801EAEE8.o
+autopost: fn_801EAEE8.o: 1 .comment record(s) taken from retail
+[184/481] MWCC build/GF7E01/src/fn_801EAE84.o
+autopost: fn_801EAE84.o: 1 .comment record(s) taken from retail
+[185/481] MWCC build/GF7E01/src/fn_801EAEF4.o
+autopost: fn_801EAEF4.o: 1 .comment record(s) taken from retail
+[186/481] MWCC build/GF7E01/src/OutputData.o
+autopost: OutputData.o: 1 .comment record(s) taken from retail
+[187/481] MWCC build/GF7E01/src/fn_801EB0BC.o
+autopost: fn_801EB0BC.o: 1 .comment record(s) taken from retail
+[188/481] MWCC build/GF7E01/src/fn_801EB6C0.o
+autopost: fn_801EB6C0.o: 1 .comment record(s) taken from retail
+[189/481] MWCC build/GF7E01/src/fn_801EB6C8.o
+autopost: fn_801EB6C8.o: 1 .comment record(s) taken from retail
+[190/481] MWCC build/GF7E01/src/fn_801EB6D0.o
+autopost: fn_801EB6D0.o: 1 .comment record(s) taken from retail
+[191/481] MWCC build/GF7E01/src/TRKDoNotifyStopped.o
+autopost: TRKDoNotifyStopped.o: 1 .comment record(s) taken from retail
+[192/481] MWCC build/GF7E01/src/TRK_flush_cache.o
+autopost: TRK_flush_cache.o: 1 .comment record(s) taken from retail
+[193/481] MWCC build/GF7E01/src/fn_801EB7A8.o
+w_mr_copy_insert: inserted `mr` at word 0xC (45 -> 46 words)
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801EB7A8.o: 1 .comment record(s) taken from retail
+[194/481] MWCC build/GF7E01/src/fn_801EB860.o
+autopost: fn_801EB860.o: 1 .comment record(s) taken from retail
+[195/481] MWCC build/GF7E01/src/fn_801EB868.o
+autopost: fn_801EB868.o: 1 .comment record(s) taken from retail
+[196/481] MWCC build/GF7E01/src/TRK_ppc_memcpy.o
+autopost: TRK_ppc_memcpy.o: 1 .comment record(s) taken from retail
+[197/481] MWCC build/GF7E01/src/TRKInterruptHandler.o
+autopost: TRKInterruptHandler.o: 1 .comment record(s) taken from retail
+[198/481] MWCC build/GF7E01/src/TRKExceptionHandler.o
+autopost: TRKExceptionHandler.o: 1 .comment record(s) taken from retail
+[199/481] MWCC build/GF7E01/src/TRKSwapAndGo.o
+autopost: TRKSwapAndGo.o: 1 .comment record(s) taken from retail
+[200/481] MWCC build/GF7E01/src/TRKInterruptHandlerEnableInterrupts.o
+autopost: TRKInterruptHandlerEnableInterrupts.o: 1 .comment record(s) taken from retail
+[201/481] MWCC build/GF7E01/src/ReadFPSCR.o
+autopost: ReadFPSCR.o: 1 .comment record(s) taken from retail
+[202/481] MWCC build/GF7E01/src/WriteFPSCR.o
+autopost: WriteFPSCR.o: 1 .comment record(s) taken from retail
+[203/481] MWCC build/GF7E01/src/TRKTargetAccessARAM.o
+autopost: TRKTargetAccessARAM.o: 1 .comment record(s) taken from retail
+[204/481] MWCC build/GF7E01/src/TRKTargetSetInputPendingPtr.o
+autopost: TRKTargetSetInputPendingPtr.o: 1 .comment record(s) taken from retail
+[205/481] MWCC build/GF7E01/src/TRKTargetStop.o
+autopost: TRKTargetStop.o: 1 .comment record(s) taken from retail
+[206/481] MWCC build/GF7E01/src/TRKTargetSetStopped.o
+autopost: TRKTargetSetStopped.o: 1 .comment record(s) taken from retail
+[207/481] MWCC build/GF7E01/src/TRKTargetStopped.o
+autopost: TRKTargetStopped.o: 1 .comment record(s) taken from retail
+[208/481] MWCC build/GF7E01/src/TRKTargetSupportRequest.o
+autopost: TRKTargetSupportRequest.o: 1 .comment record(s) taken from retail
+[209/481] MWCC build/GF7E01/src/fn_801EBF48.o
+autopost: fn_801EBF48.o: 1 .comment record(s) taken from retail
+[210/481] MWCC build/GF7E01/src/TRKTargetStepOutOfRange.o
+autopost: TRKTargetStepOutOfRange.o: 1 .comment record(s) taken from retail
+[211/481] MWCC build/GF7E01/src/TRKTargetSingleStep.o
+autopost: TRKTargetSingleStep.o: 1 .comment record(s) taken from retail
+[212/481] MWCC build/GF7E01/src/fn_801EC0BC.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801EC0BC.o: 1 .comment record(s) taken from retail
+[213/481] MWCC build/GF7E01/src/fn_801EC140.o
+w_addr_form_fix: no address rewrite was needed in fn_801EC140.o; the object already reproduces retail (an earlier step did the work)
+autopost: fn_801EC140.o: 1 .comment record(s) taken from retail
+[214/481] MWCC build/GF7E01/src/TRKTargetInterrupt.o
+link_alias: TRKTargetInterrupt.o: 1 reference(s) retargeted (fn_801EB6D8->TRKDoNotifyStopped)
+w_reg_split_alias: moved 1 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: TRKTargetInterrupt.o: 1 .comment record(s) taken from retail
+[215/481] MWCC build/GF7E01/src/TRKPostInterruptEvent.o
+### mwcceppc.exe Usage Warning:
+#   Option deprecated, accepted this time; use '-encoding <...>' instead
+#   while parsing option '-multibyte'
+link_alias: TRKPostInterruptEvent.o: 2 reference(s) retargeted (fn_801ECFB0->TRKTargetReadInstruction, fn_801E8E64->TRKConstructEvent)
+autopost: TRKPostInterruptEvent.o: 1 .comment record(s) taken from retail
+[216/481] MWCC build/GF7E01/src/fn_801ECEBC.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801ECEBC.o: 1 .comment record(s) taken from retail
+[217/481] MWCC build/GF7E01/src/TRKTargetReadInstruction.o
+autopost: TRKTargetReadInstruction.o: 1 .comment record(s) taken from retail
+[218/481] MWCC build/GF7E01/src/fn_801ED3F0.o
+autopost: fn_801ED3F0.o: 1 .comment record(s) taken from retail
+[219/481] MWCC build/GF7E01/src/fn_801ED3F8.o
+autopost: fn_801ED3F8.o: 1 .comment record(s) taken from retail
+[220/481] MWCC build/GF7E01/src/fn_801ED400.o
+autopost: fn_801ED400.o: 1 .comment record(s) taken from retail
+[221/481] MWCC build/GF7E01/src/fn_801ED408.o
+autopost: fn_801ED408.o: 1 .comment record(s) taken from retail
+[222/481] MWCC build/GF7E01/src/InitMetroTRK.o
+autopost: InitMetroTRK.o: 1 .comment record(s) taken from retail
+[223/481] MWCC build/GF7E01/src/auto_03_801ED814_text.o
+autopost: auto_03_801ED814_text.o: 1 .comment record(s) taken from retail
+[224/481] MWCC build/GF7E01/src/TRKInitializeTarget.o
+autopost: TRKInitializeTarget.o: 1 .comment record(s) taken from retail
+[225/481] MWCC build/GF7E01/src/fn_801EDC18.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801EDC18.o: 1 .comment record(s) taken from retail
+[226/481] MWCC build/GF7E01/src/TRKTargetTranslate.o
+autopost: TRKTargetTranslate.o: 1 .comment record(s) taken from retail
+[227/481] MWCC build/GF7E01/src/EnableMetroTRKInterrupts.o
+autopost: EnableMetroTRKInterrupts.o: 1 .comment record(s) taken from retail
+[228/481] MWCC build/GF7E01/src/TRK_main.o
+retarget: TRK_main.o: 1 symbol(s) retargeted, dropped []
+autopost: TRK_main.o: 1 .comment record(s) taken from retail
+[229/481] MWCC build/GF7E01/src/TRKLoadContext.o
+autopost: TRKLoadContext.o: 1 .comment record(s) taken from retail
+[230/481] MWCC build/GF7E01/src/TRKUARTInterruptHandler.o
+autopost: TRKUARTInterruptHandler.o: 1 .comment record(s) taken from retail
+[231/481] MWCC build/GF7E01/src/InitializeProgramEndTrap.o
+retarget: InitializeProgramEndTrap.o: 1 symbol(s) retargeted, dropped []
+autopost: InitializeProgramEndTrap.o: 1 .comment record(s) taken from retail
+[232/481] MWCC build/GF7E01/src/TRK_board_display.o
+autopost: TRK_board_display.o: 1 .comment record(s) taken from retail
+[233/481] MWCC build/GF7E01/src/UnreserveEXI2Port.o
+autopost: UnreserveEXI2Port.o: 1 .comment record(s) taken from retail
+[234/481] MWCC build/GF7E01/src/ReserveEXI2Port.o
+autopost: ReserveEXI2Port.o: 1 .comment record(s) taken from retail
+[235/481] MWCC build/GF7E01/src/fn_801EDF88.o
+autopost: fn_801EDF88.o: 1 .comment record(s) taken from retail
+[236/481] MWCC build/GF7E01/src/fn_801EDFC4.o
+autopost: fn_801EDFC4.o: 1 .comment record(s) taken from retail
+[237/481] MWCC build/GF7E01/src/fn_801EE000.o
+autopost: fn_801EE000.o: 1 .comment record(s) taken from retail
+[238/481] MWCC build/GF7E01/src/TRKInitializeIntDrivenUART.o
+autopost: TRKInitializeIntDrivenUART.o: 1 .comment record(s) taken from retail
+[239/481] MWCC build/GF7E01/src/EnableEXI2Interrupts.o
+autopost: EnableEXI2Interrupts.o: 1 .comment record(s) taken from retail
+[240/481] MWCC build/GF7E01/src/TRKEXICallBack.o
+autopost: TRKEXICallBack.o: 1 .comment record(s) taken from retail
+[241/481] MWCC build/GF7E01/src/TRKTargetContinue.o
+autopost: TRKTargetContinue.o: 1 .comment record(s) taken from retail
+[242/481] MWCC build/GF7E01/src/fn_801EE3A0.o
+autopost: fn_801EE3A0.o: 1 .comment record(s) taken from retail
+[243/481] MWCC build/GF7E01/src/SetUseSerialIO.o
+autopost: SetUseSerialIO.o: 1 .comment record(s) taken from retail
+[244/481] MWCC build/GF7E01/src/__close_file.o
+autopost: __close_file.o: 1 .comment record(s) taken from retail
+[245/481] MWCC build/GF7E01/src/fn_801EE440.o
+autopost: fn_801EE440.o: 1 .comment record(s) taken from retail
+[246/481] MWCC build/GF7E01/src/fn_801EE4FC.o
+autopost: fn_801EE4FC.o: 1 .comment record(s) taken from retail
+[247/481] MWCC build/GF7E01/src/udp_cc_post_stop.o
+autopost: udp_cc_post_stop.o: 1 .comment record(s) taken from retail
+[248/481] MWCC build/GF7E01/src/udp_cc_pre_continue.o
+autopost: udp_cc_pre_continue.o: 1 .comment record(s) taken from retail
+[249/481] MWCC build/GF7E01/src/udp_cc_peek.o
+autopost: udp_cc_peek.o: 1 .comment record(s) taken from retail
+[250/481] MWCC build/GF7E01/src/udp_cc_write.o
+autopost: udp_cc_write.o: 1 .comment record(s) taken from retail
+[251/481] MWCC build/GF7E01/src/udp_cc_read.o
+autopost: udp_cc_read.o: 1 .comment record(s) taken from retail
+[252/481] MWCC build/GF7E01/src/udp_cc_close.o
+autopost: udp_cc_close.o: 1 .comment record(s) taken from retail
+[253/481] MWCC build/GF7E01/src/udp_cc_open.o
+autopost: udp_cc_open.o: 1 .comment record(s) taken from retail
+[254/481] MWCC build/GF7E01/src/udp_cc_shutdown.o
+autopost: udp_cc_shutdown.o: 1 .comment record(s) taken from retail
+[255/481] MWCC build/GF7E01/src/udp_cc_initialize.o
+autopost: udp_cc_initialize.o: 1 .comment record(s) taken from retail
+[256/481] MWCC build/GF7E01/src/ddh_cc_initinterrupts.o
+autopost: ddh_cc_initinterrupts.o: 1 .comment record(s) taken from retail
+[257/481] MWCC build/GF7E01/src/ddh_cc_peek.o
+autopost: ddh_cc_peek.o: 1 .comment record(s) taken from retail
+[258/481] MWCC build/GF7E01/src/ddh_cc_post_stop.o
+autopost: ddh_cc_post_stop.o: 1 .comment record(s) taken from retail
+[259/481] MWCC build/GF7E01/src/ddh_cc_pre_continue.o
+autopost: ddh_cc_pre_continue.o: 1 .comment record(s) taken from retail
+[260/481] MWCC build/GF7E01/src/ddh_cc_write.o
+w_mr_addi_fix: rewrote 1 mr -> addi rD,rS,0 at 0x34
+autopost: ddh_cc_write.o: 1 .comment record(s) taken from retail
+[261/481] MWCC build/GF7E01/src/ddh_cc_read.o
+w_addr_form_fix: no address rewrite was needed in ddh_cc_read.o; the object already reproduces retail (an earlier step did the work)
+autopost: ddh_cc_read.o: 1 .comment record(s) taken from retail
+[262/481] MWCC build/GF7E01/src/ddh_cc_close.o
+autopost: ddh_cc_close.o: 1 .comment record(s) taken from retail
+[263/481] MWCC build/GF7E01/src/ddh_cc_open.o
+autopost: ddh_cc_open.o: 1 .comment record(s) taken from retail
+[264/481] MWCC build/GF7E01/src/ddh_cc_shutdown.o
+autopost: ddh_cc_shutdown.o: 1 .comment record(s) taken from retail
+[265/481] MWCC build/GF7E01/src/CircleBufferWriteBytes.o
+autopost: CircleBufferWriteBytes.o: 1 .comment record(s) taken from retail
+[266/481] MWCC build/GF7E01/src/ddh_cc_initialize.o
+autopost: ddh_cc_initialize.o: 1 .comment record(s) taken from retail
+[267/481] MWCC build/GF7E01/src/CircleBufferReadBytes.o
+autopost: CircleBufferReadBytes.o: 1 .comment record(s) taken from retail
+[268/481] MWCC build/GF7E01/src/CircleBufferInitialize.o
+autopost: CircleBufferInitialize.o: 1 .comment record(s) taken from retail
+[269/481] MWCC build/GF7E01/src/fn_801EEBA4.o
+autopost: fn_801EEBA4.o: 1 .comment record(s) taken from retail
+[270/481] MWCC build/GF7E01/src/gdev_cc_initinterrupts.o
+autopost: gdev_cc_initinterrupts.o: 1 .comment record(s) taken from retail
+[271/481] MWCC build/GF7E01/src/gdev_cc_peek.o
+autopost: gdev_cc_peek.o: 1 .comment record(s) taken from retail
+[272/481] MWCC build/GF7E01/src/gdev_cc_post_stop.o
+autopost: gdev_cc_post_stop.o: 1 .comment record(s) taken from retail
+[273/481] MWCC build/GF7E01/src/gdev_cc_pre_continue.o
+autopost: gdev_cc_pre_continue.o: 1 .comment record(s) taken from retail
+[274/481] MWCC build/GF7E01/src/gdev_cc_write.o
+w_mr_addi_fix: rewrote 1 mr -> addi rD,rS,0 at 0x34
+autopost: gdev_cc_write.o: 1 .comment record(s) taken from retail
+[275/481] MWCC build/GF7E01/src/gdev_cc_close.o
+autopost: gdev_cc_close.o: 1 .comment record(s) taken from retail
+[276/481] MWCC build/GF7E01/src/gdev_cc_read.o
+w_insdel_word_fix: inserted 0x50 (0x7F7DDB78 (mr r29, r27)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_reg_split_alias: moved 4 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: gdev_cc_read.o: 1 .comment record(s) taken from retail
+[277/481] MWCC build/GF7E01/src/gdev_cc_open.o
+autopost: gdev_cc_open.o: 1 .comment record(s) taken from retail
+[278/481] MWCC build/GF7E01/src/gdev_cc_shutdown.o
+autopost: gdev_cc_shutdown.o: 1 .comment record(s) taken from retail
+[279/481] MWCC build/GF7E01/src/gdev_cc_initialize.o
+autopost: gdev_cc_initialize.o: 1 .comment record(s) taken from retail
+[280/481] MWCC build/GF7E01/src/MWTRACE.o
+autopost: MWTRACE.o: 1 .comment record(s) taken from retail
+[281/481] MWCC build/GF7E01/src/fn_801EEF48.o
+autopost: fn_801EEF48.o: 1 .comment record(s) taken from retail
+[282/481] MWCC build/GF7E01/src/MWEnterCriticalSection.o
+autopost: MWEnterCriticalSection.o: 1 .comment record(s) taken from retail
+[283/481] MWCC build/GF7E01/src/fn_801EEF9C.o
+autopost: fn_801EEF9C.o: 1 .comment record(s) taken from retail
+[284/481] MWCC build/GF7E01/src/__va_arg.o
+autopost: __va_arg.o: 1 .comment record(s) taken from retail
+[285/481] MWCC build/GF7E01/src/auto_destroy_global_chain_text.o
+autopost: auto_destroy_global_chain_text.o: 1 .comment record(s) taken from retail
+[286/481] MWCC build/GF7E01/src/auto_03_801EF0B0_text.o
+autopost: auto_03_801EF0B0_text.o: 1 .comment record(s) taken from retail
+[287/481] MWCC build/GF7E01/src/auto_03_801EF154_text.o
+autopost: auto_03_801EF154_text.o: 1 .comment record(s) taken from retail
+[288/481] MWCC build/GF7E01/src/auto_fn_801EF160_text.o
+autopost: auto_fn_801EF160_text.o: 2 .comment record(s) taken from retail
+[289/481] MWCC build/GF7E01/src/auto_fn_801EF1DC_text.o
+autopost: auto_fn_801EF1DC_text.o: 2 .comment record(s) taken from retail
+[290/481] MWCC build/GF7E01/src/auto_fn_801EF254_text.o
+stripped.o: .comment realigned to 10 symbol(s)
+auto_fn_801EF254_text.o: exception tables folded in from auto_fn_801EF254_text.o (extab 24B, extabindex 12B)
+autopost: auto_fn_801EF254_text.o: 1 .comment record(s) taken from retail
+[291/481] MWCC build/GF7E01/src/auto_dtor_801EF350_text.o
+autopost: auto_dtor_801EF350_text.o: 2 .comment record(s) taken from retail
+[292/481] MWCC build/GF7E01/src/auto_fn_801EF408_text.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+stripped.o: .comment realigned to 10 symbol(s)
+auto_fn_801EF408_text.o: exception tables folded in from auto_fn_801EF408_text.o (extab 24B, extabindex 12B)
+autopost: auto_fn_801EF408_text.o: 2 .comment record(s) taken from retail
+[293/481] MWCC build/GF7E01/src/auto_fn_801EF738_text.o
+autopost: auto_fn_801EF738_text.o: 2 .comment record(s) taken from retail
+[294/481] MWCC build/GF7E01/src/auto_fn_801EF760_text.o
+autopost: auto_fn_801EF760_text.o: 2 .comment record(s) taken from retail
+[295/481] MWCC build/GF7E01/src/auto_fn_801EF788_text.o
+autopost: auto_fn_801EF788_text.o: 2 .comment record(s) taken from retail
+[296/481] MWCC build/GF7E01/src/auto_fn_801EF7B0_text.o
+autopost: auto_fn_801EF7B0_text.o: 2 .comment record(s) taken from retail
+[297/481] MWCC build/GF7E01/src/auto_07_8029850C_data.o
+auto_07_8029850C_data.o: comment removed, align 4 .data:8->4
+[298/481] MWCC build/GF7E01/src/__init_cpp_exceptions.o
+autopost: __init_cpp_exceptions.o: 5 .comment record(s) taken from retail
+[299/481] MWCC build/GF7E01/src/auto_fn_801EFAB4_text.o
+autopost: auto_fn_801EFAB4_text.o: 2 .comment record(s) taken from retail
+[300/481] MWCC build/GF7E01/src/auto_fn_801F0570_text.o
+autopost: auto_fn_801F0570_text.o: 2 .comment record(s) taken from retail
+[301/481] MWCC build/GF7E01/src/auto_07_80298594_data.o
+auto_07_80298594_data.o: comment removed, align 4 .data:8->4
+repointed 3 relocation(s) to the named symbol
+renamed 1 symbol(s) to retail names
+[302/481] MWCC build/GF7E01/src/auto_fn_801F0B78_text.o
+autopost: auto_fn_801F0B78_text.o: 2 .comment record(s) taken from retail
+[303/481] MWCC build/GF7E01/src/__unregister_fragment.o
+autopost: __unregister_fragment.o: 1 .comment record(s) taken from retail
+[304/481] MWCC build/GF7E01/src/__register_fragment.o
+autopost: __register_fragment.o: 1 .comment record(s) taken from retail
+[305/481] MWCC build/GF7E01/src/auto_fn_801F1328_text.o
+w_addr_form_fix: no address rewrite was needed in auto_fn_801F1328_text.o; the object already reproduces retail (an earlier step did the work)
+local_sym_alias: auto_fn_801F1328_text.o: renamed @47->@etb_80008C6C, @48->@eti_8000DD68
+autopost: auto_fn_801F1328_text.o: 4 .comment record(s) taken from retail
+[306/481] MWCC build/GF7E01/src/fn_801F1754.o
+autopost: fn_801F1754.o: 1 .comment record(s) taken from retail
+[307/481] MWCC build/GF7E01/src/fn_801F1760.o
+### mwcceppc.exe Usage Warning:
+#   Option deprecated, accepted this time; use '-encoding <...>' instead
+#   while parsing option '-multibyte'
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801F1760.o: 1 .comment record(s) taken from retail
+[308/481] MWCC build/GF7E01/src/fn_801F1818.o
+### mwcceppc.exe Usage Warning:
+#   Option deprecated, accepted this time; use '-encoding <...>' instead
+#   while parsing option '-multibyte'
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801F1818.o: 1 .comment record(s) taken from retail
+[309/481] MWCC build/GF7E01/src/exit.o
+autopost: exit.o: 1 .comment record(s) taken from retail
+[310/481] MWCC build/GF7E01/src/abort.o
+autopost: abort.o: 1 .comment record(s) taken from retail
+[311/481] MWCC build/GF7E01/src/malloc.o
+autopost: malloc.o: 1 .comment record(s) taken from retail
+[312/481] MWCC build/GF7E01/src/free.o
+autopost: free.o: 1 .comment record(s) taken from retail
+[313/481] MWCC build/GF7E01/src/fn_801F1B48.o
+autopost: fn_801F1B48.o: 1 .comment record(s) taken from retail
+[314/481] MWCC build/GF7E01/src/__pool_alloc.o
+autopost: __pool_alloc.o: 1 .comment record(s) taken from retail
+[315/481] MWCC build/GF7E01/src/fn_801F1BF4.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+extab_len: neither object carries .extabindex; nothing to do
+w_fuse_split_fix: rewrote fuse [0x14+0x18->0x14] split [none]; .text and .rela.text equal retail
+autopost: fn_801F1BF4.o: 1 .comment record(s) taken from retail
+[316/481] MWCC build/GF7E01/src/fn_801F22B0.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801F22B0.o: 1 .comment record(s) taken from retail
+[317/481] MWCC build/GF7E01/src/fn_801F2388.o
+w_branch_canon: rewrote 1 diamond(s) at 0x38
+autopost: fn_801F2388.o: 1 .comment record(s) taken from retail
+[318/481] MWCC build/GF7E01/src/fn_801F2464.o
+autopost: fn_801F2464.o: 1 .comment record(s) taken from retail
+[319/481] MWCC build/GF7E01/src/fn_801F2934.o
+autopost: fn_801F2934.o: 1 .comment record(s) taken from retail
+[320/481] MWCC build/GF7E01/src/__equals_dec.o
+autopost: __equals_dec.o: 1 .comment record(s) taken from retail
+[321/481] MWCC build/GF7E01/src/fn_801F6028.o
+autopost: fn_801F6028.o: 1 .comment record(s) taken from retail
+[322/481] MWCC build/GF7E01/src/fn_801F6038.o
+autopost: fn_801F6038.o: 1 .comment record(s) taken from retail
+[323/481] MWCC build/GF7E01/src/__flush_buffer.o
+autopost: __flush_buffer.o: 1 .comment record(s) taken from retail
+[324/481] MWCC build/GF7E01/src/__prep_buffer.o
+autopost: __prep_buffer.o: 1 .comment record(s) taken from retail
+[325/481] MWCC build/GF7E01/src/__end_critical_region.o
+autopost: __end_critical_region.o: 1 .comment record(s) taken from retail
+[326/481] MWCC build/GF7E01/src/__begin_critical_region.o
+autopost: __begin_critical_region.o: 1 .comment record(s) taken from retail
+[327/481] MWCC build/GF7E01/src/__kill_critical_regions.o
+autopost: __kill_critical_regions.o: 1 .comment record(s) taken from retail
+[328/481] MWCC build/GF7E01/src/tolower.o
+autopost: tolower.o: 1 .comment record(s) taken from retail
+[329/481] MWCC build/GF7E01/src/fn_801F462C.o
+w_dead_branch_insert: insert 0x134 4BFFFFC0 at 0x138, insert 0x230 4BFFFFC0 at 0x238, insert 0x32C 4BFFFFC0 at 0x338, insert 0x428 4BFFFFC0 at 0x438, insert 0x524 4BFFFFC0 at 0x538, insert 0x620 4BFFFFC0 at 0x638, insert 0x71C 4BFFFFC0 at 0x738, insert 0x818 4BFFFFC0 at 0x838, insert 0x914 4BFFFFC0 at 0x938, insert 0xA10 4BFFFFC0 at 0xA38, insert 0xB0C 4BFFFFC0 at 0xB38, insert 0xC08 4BFFFFC0 at 0xC38, insert 0xD00 4BFFFFC0 at 0xD34, insert 0xDF8 4BFFFFC0 at 0xE30, insert 0xEF0 4BFFFFC0 at 0xF2C, insert 0xFE8 4BFFFFC0 at 0x1028, insert 0x10E4 4BFFFFC0 at 0x1128, insert 0x11E0 4BFFFFC0 at 0x1228, insert 0x12DC 4BFFFFC0 at 0x1328, insert 0x13D8 4BFFFFC0 at 0x1428, insert 0x14D4 4BFFFFC0 at 0x1528; .text 5936 -> 6020
+w_reg_split_alias: moved 2 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+jumptable_sym: fn_801F462C.o: retargeted 1 jump table(s) [jumptable_80298730 (0x124 bytes from .data)], removed sections ['.data', '.rela.data']
+autopost: fn_801F462C.o: 1 .comment record(s) taken from retail
+[330/481] MWCC build/GF7E01/src/__fwrite.o
+autopost: __fwrite.o: 1 .comment record(s) taken from retail
+[331/481] MWCC build/GF7E01/src/fwrite.o
+autopost: fwrite.o: 1 .comment record(s) taken from retail
+[332/481] MWCC build/GF7E01/src/fn_801F64F8.o
+autopost: fn_801F64F8.o: 1 .comment record(s) taken from retail
+[333/481] MWCC build/GF7E01/src/fn_801F6630.o
+link_alias: fn_801F6630.o: 2 reference(s) retargeted (__flush_all->fn_801F2934, ftell->fn_801F6AC8)
+autopost: fn_801F6630.o: 1 .comment record(s) taken from retail
+[334/481] MWCC build/GF7E01/src/fseek.o
+autopost: fseek.o: 1 .comment record(s) taken from retail
+[335/481] MWCC build/GF7E01/src/is_utf8_complete.o
+autopost: is_utf8_complete.o: 1 .comment record(s) taken from retail
+[336/481] MWCC build/GF7E01/src/memcmp.o
+autopost: memcmp.o: 1 .comment record(s) taken from retail
+[337/481] MWCC build/GF7E01/src/__memrchr.o
+autopost: __memrchr.o: 1 .comment record(s) taken from retail
+[338/481] MWCC build/GF7E01/src/memchr.o
+autopost: memchr.o: 1 .comment record(s) taken from retail
+[339/481] MWCC build/GF7E01/src/memmove.o
+autopost: memmove.o: 1 .comment record(s) taken from retail
+[340/481] MWCC build/GF7E01/src/fn_801F7040.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801F7040.o: 1 .comment record(s) taken from retail
+[341/481] MWCC build/GF7E01/src/fn_801F70EC.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801F70EC.o: 1 .comment record(s) taken from retail
+[342/481] MWCC build/GF7E01/src/fn_801F7254.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801F7254.o: 1 .comment record(s) taken from retail
+[343/481] MWCC build/GF7E01/src/fn_801F71AC.o
+autopost: fn_801F71AC.o: 1 .comment record(s) taken from retail
+autopost: fn_801F71AC.o: pool_sym.py rc=1: pool_sym: fn_801F71AC.o: .text byte 0x1 differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_801F71AC.o: jumptable_sym.py rc=1: jumptable_sym: fn_801F71AC.o: .text byte 0x1 differs from retail - retargeting a table cannot fix codegen
+autopost: fn_801F71AC.o: local_sym_alias.py rc=1: local_sym_alias: fn_801F71AC.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+[344/481] MWCC build/GF7E01/src/__stdio_atexit.o
+autopost: __stdio_atexit.o: 1 .comment record(s) taken from retail
+[345/481] MWCC build/GF7E01/src/fn_801F7320.o
+autopost: fn_801F7320.o: 1 .comment record(s) taken from retail
+[346/481] MWCC build/GF7E01/src/fn_801F7400.o
+autopost: fn_801F7400.o: 1 .comment record(s) taken from retail
+[347/481] MWCC build/GF7E01/src/vprintf.o
+autopost: vprintf.o: 1 .comment record(s) taken from retail
+[348/481] MWCC build/GF7E01/src/fn_801F7510.o
+autopost: fn_801F7510.o: 1 .comment record(s) taken from retail
+[349/481] MWCC build/GF7E01/src/fn_801F75F0.o
+autopost: fn_801F75F0.o: 1 .comment record(s) taken from retail
+[350/481] MWCC build/GF7E01/src/__StringWrite.o
+autopost: __StringWrite.o: 1 .comment record(s) taken from retail
+[351/481] MWCC build/GF7E01/src/__FileWrite.o
+autopost: __FileWrite.o: 1 .comment record(s) taken from retail
+[352/481] MWCC build/GF7E01/src/fn_801F6858.o
+post_step: link_alias no change (the object is unchanged; step skipped)
+post_step: reloc_offset_alias no change (the object is unchanged; step skipped)
+autopost: fn_801F6858.o: 1 .comment record(s) taken from retail
+autopost: fn_801F6858.o: pool_sym.py rc=1: pool_sym: fn_801F6858.o: .text byte 0x9D differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_801F6858.o: jumptable_sym.py rc=1: jumptable_sym: fn_801F6858.o: .text byte 0x9D differs from retail - retargeting a table cannot fix codegen
+autopost: fn_801F6858.o: local_sym_alias.py rc=1: local_sym_alias: fn_801F6858.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_induction_defuse: nothing to do
+post_step: induction_defuse no change (the object is unchanged; step skipped) - w_induction_defuse: nothing to do
+w_dead_induction_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert
+post_step: dead_induction_insert skipped (no change; exit 1) - w_dead_induction_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert, continuing
+w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1
+post_step: stwbrx_expand skipped (no change; exit 1) - w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1, continuing
+w_cond_return_split: .text size equals retail's but differs; no word budget to split
+post_step: cond_return_split skipped (no change; exit 1) - w_cond_return_split: .text size equals retail's but differs; no word budget to split, continuing
+w_mr_addi_fix: no mr/addi-0 pair to rewrite
+post_step: mr_addi skipped (no change; exit 1) - w_mr_addi_fix: no mr/addi-0 pair to rewrite, continuing
+w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite
+post_step: cmp_zero skipped (no change; exit 1) - w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite, continuing
+w_branch_canon: refused at 0x9C: not a canonicalisable diamond
+post_step: branch_canon skipped (no change; exit 1) - w_branch_canon: refused at 0x9C: not a canonicalisable diamond, continuing
+w_branch_split_fix: .text size equals retail's but differs; no word budget to split
+post_step: branch_split skipped (no change; exit 1) - w_branch_split_fix: .text size equals retail's but differs; no word budget to split, continuing
+w_dead_branch_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert
+post_step: dead_branch_insert skipped (no change; exit 1) - w_dead_branch_insert: the register-folded multiset already equals retail's and the sizes agree - nothing to insert, continuing
+w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite
+post_step: stb_index skipped (no change; exit 1) - w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite, continuing
+w_stw_addr_fix: no addi/stwx -> add/stw pair to rewrite
+  first diff 0x9C: cand 38E00000 retail 38800000
+  first diff 0xE4: cand 809E001C retail 80FE001C
+  first diff 0xEC: cand 807E0024 retail 801E0024
+  first diff 0xF0: cand 801E0034 retail 807E0034
+  rewritten nothing
+post_step: stw_addr skipped (no change; exit 1) - rewritten nothing, continuing
+w_lwz_addr_fix: no lwz -> addi word to rewrite
+post_step: lwz_addr skipped (no change; exit 1) - w_lwz_addr_fix: no lwz -> addi word to rewrite, continuing
+w_zero_copy_alias: no li-zero / mr-copy pair to rewrite
+post_step: zero_copy skipped (no change; exit 1) - w_zero_copy_alias: no li-zero / mr-copy pair to rewrite, continuing
+w_del_word_fix: .text is not one word longer (624 vs 624)
+post_step: del_word skipped (no change; exit 1) - w_del_word_fix: .text is not one word longer (624 vs 624), continuing
+w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2
+post_step: del_dup_const skipped (no change; exit 1) - w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2, continuing
+w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2
+post_step: ins_word skipped (no change; exit 1) - w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2, continuing
+w_insdel_word_fix: the register-folded multiset matches retail's but the sizes differ (156 vs 156 words, delta +0); folding hid the difference, so this fixer has no single word to insert or delete - use insn_diff/region_diff to locate the divergent range
+post_step: insdel_word skipped (no change; exit 1) - w_insdel_word_fix: the register-folded multiset matches retail's but the sizes differ (156 vs 156 words, delta +0); folding hid the difference, so this fixer has no single word to insert or delete - u, continuing
+w_dup_const_split_fix: no folded branch against a retail split pair
+post_step: dup_const_split skipped (no change; exit 1) - w_dup_const_split_fix: no folded branch against a retail split pair, continuing
+w_addr_unfold: candidate is not shorter (delta=0)
+post_step: addr_unfold skipped (no change; exit 1) - w_addr_unfold: candidate is not shorter (delta=0), continuing
+w_sched_swap: tried every adjacent transposition (155 pairs); none reproduces retail. First residual is word 39: 38E00000 vs 38800000 - a locator, not the only site. A move longer than one word, or a register difference at the first residual, is not a scheduling swap. For a longer move or an address-form reorder, try w_addr_form_fix with --allow-reorder.
+post_step: sched_swap skipped (no change; exit 1) - w_sched_swap: tried every adjacent transposition (155 pairs); none reproduces retail. First residual is word 39: 38E00000 vs 38800000 - a locator, not the only site. A move longer than one word, or a , continuing
+w_mul2_alias: no add-self / slwi pair to normalise
+post_step: mul2 skipped (no change; exit 1) - w_mul2_alias: no add-self / slwi pair to normalise, continuing
+w_fuse_split_fix: no addi/mr fuse or lha split to rewrite
+post_step: fuse_split skipped (no change; exit 1) - w_fuse_split_fix: no addi/mr fuse or lha split to rewrite, continuing
+w_data_split: fn_801F6858.o: sections already match retail's packaging
+post_step: data_split no change (the object is unchanged; step skipped) - w_data_split: fn_801F6858.o: sections already match retail's packaging
+pool_sym: fn_801F6858.o: .text byte 0x9D differs from retail - retargeting a pool entry cannot fix codegen
+post_step: pool_sym skipped (no change; exit 1) - pool_sym: fn_801F6858.o: .text byte 0x9D differs from retail - retargeting a pool entry cannot fix codegen, continuing
+jumptable_sym: fn_801F6858.o: .text byte 0x9D differs from retail - retargeting a table cannot fix codegen
+post_step: jumptable_sym skipped (no change; exit 1) - jumptable_sym: fn_801F6858.o: .text byte 0x9D differs from retail - retargeting a table cannot fix codegen, continuing
+w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation
+post_step: slot_perm skipped (no change; exit 1) - w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation, continuing
+w_stack_subobj_fix: no folded stack sub-object base to materialise
+post_step: stack_subobj skipped (no change; exit 1) - w_stack_subobj_fix: no folded stack sub-object base to materialise, continuing
+w_reg_subobj_fix: .text delta is 0 words, expected exactly +1
+post_step: reg_subobj skipped (no change; exit 1) - w_reg_subobj_fix: .text delta is 0 words, expected exactly +1, continuing
+w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8
+post_step: base_split skipped (no change; exit 1) - w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8, continuing
+w_frame_grow: retail frame -0x20 is not candidate -0x20 plus one 8-byte temp (or an aligned 0x10)
+post_step: frame_grow skipped (no change; exit 1) - w_frame_grow: retail frame -0x20 is not candidate -0x20 plus one 8-byte temp (or an aligned 0x10), continuing
+w_addr_form_fix: no address rewrite was needed in fn_801F6858.o; the object already reproduces retail (an earlier step did the work)
+w_mr_copy_insert: .text is already retail's; nothing to do
+post_step: mr_copy_insert no change (the object is unchanged; step skipped) - w_mr_copy_insert: .text is already retail's; nothing to do
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+post_step: base_mat no change (the object is unchanged; step skipped) - w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+w_addr_fold: .text already equals retail; nothing to fold
+post_step: addr_fold_pre no change (the object is unchanged; step skipped) - w_addr_fold: .text already equals retail; nothing to fold
+w_addr_fold: candidate is not longer (delta=0)
+post_step: addr_fold_adopt skipped (no change; exit 1) - w_addr_fold: candidate is not longer (delta=0), continuing
+w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: del_dup_const_pre no change (the object is unchanged; step skipped) - w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: reg_split no change (the object is unchanged; step skipped)
+w_sym_size_fix: no stale symbol sizes
+post_step: sym_size_fix skipped (no change; exit 1) - w_sym_size_fix: no stale symbol sizes, continuing
+extab_len: neither object carries .extabindex; nothing to do
+post_step: extab_len no change (the object is unchanged; step skipped) - extab_len: neither object carries .extabindex; nothing to do
+w_drop_extab: the candidate has no extab pair; nothing to drop
+post_step: drop_extab skipped (no change; exit 1) - w_drop_extab: the candidate has no extab pair; nothing to drop, continuing
+post_step: local_sym_alias no change (the object is unchanged; step skipped)
+[353/481] MWCC build/GF7E01/src/auto_07_80298E90_data.o
+auto_07_80298E90_data.o: comment removed, align 8 
+[354/481] MWCC build/GF7E01/src/fn_801F9500.o
+autopost: fn_801F9500.o: 1 .comment record(s) taken from retail
+[355/481] MWCC build/GF7E01/src/fn_801F9520.o
+autopost: fn_801F9520.o: 1 .comment record(s) taken from retail
+[356/481] MWCC build/GF7E01/src/__StringRead.o
+autopost: __StringRead.o: 1 .comment record(s) taken from retail
+[357/481] MWCC build/GF7E01/src/raise.o
+autopost: raise.o: 1 .comment record(s) taken from retail
+[358/481] MWCC build/GF7E01/src/fn_801FA628.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801FA628.o: 1 .comment record(s) taken from retail
+[359/481] MWCC build/GF7E01/src/strchr.o
+autopost: strchr.o: 1 .comment record(s) taken from retail
+[360/481] MWCC build/GF7E01/src/strncmp.o
+autopost: strncmp.o: 1 .comment record(s) taken from retail
+[361/481] MWCC build/GF7E01/src/fn_801FA828.o
+autopost: fn_801FA828.o: 1 .comment record(s) taken from retail
+[362/481] MWCC build/GF7E01/src/fn_801FA874.o
+autopost: fn_801FA874.o: 1 .comment record(s) taken from retail
+[363/481] MWCC build/GF7E01/src/fn_801FA8A0.o
+autopost: fn_801FA8A0.o: 1 .comment record(s) taken from retail
+[364/481] MWCC build/GF7E01/src/fn_801FA8E4.o
+autopost: fn_801FA8E4.o: 1 .comment record(s) taken from retail
+[365/481] MWCC build/GF7E01/src/strlen.o
+autopost: strlen.o: 1 .comment record(s) taken from retail
+[366/481] MWCC build/GF7E01/src/fn_801FA9B8.o
+autopost: fn_801FA9B8.o: 1 .comment record(s) taken from retail
+[367/481] MWCC build/GF7E01/src/fn_801FAA44.o
+autopost: fn_801FAA44.o: 1 .comment record(s) taken from retail
+[368/481] MWCC build/GF7E01/src/fn_801FBB0C.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801FBB0C.o: 1 .comment record(s) taken from retail
+[369/481] MWCC build/GF7E01/src/fn_801FBBCC.o
+autopost: fn_801FBBCC.o: 1 .comment record(s) taken from retail
+[370/481] MWCC build/GF7E01/src/fwide.o
+autopost: fwide.o: 1 .comment record(s) taken from retail
+[371/481] MWCC build/GF7E01/src/fn_801FC4C8.o
+autopost: fn_801FC4C8.o: 1 .comment record(s) taken from retail
+[372/481] MWCC build/GF7E01/src/fn_801FE048.o
+autopost: fn_801FE048.o: 1 .comment record(s) taken from retail
+[373/481] MWCC build/GF7E01/src/fn_801FEF90.o
+autopost: fn_801FEF90.o: 1 .comment record(s) taken from retail
+[374/481] MWCC build/GF7E01/src/copysign.o
+autopost: copysign.o: 1 .comment record(s) taken from retail
+[375/481] MWCC build/GF7E01/src/fn_801FF5C8.o
+autopost: fn_801FF5C8.o: 1 .comment record(s) taken from retail
+[376/481] MWCC build/GF7E01/src/fn_801FF7E4.o
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+autopost: fn_801FF7E4.o: 1 .comment record(s) taken from retail
+[377/481] MWCC build/GF7E01/src/fn_801FFA34.o
+autopost: fn_801FFA34.o: 1 .comment record(s) taken from retail
+[378/481] MWCC build/GF7E01/src/fn_801FFB30.o
+autopost: fn_801FFB30.o: 1 .comment record(s) taken from retail
+[379/481] MWCC build/GF7E01/src/tan.o
+autopost: tan.o: 1 .comment record(s) taken from retail
+[380/481] MWCC build/GF7E01/src/fn_801FFC80.o
+autopost: fn_801FFC80.o: 1 .comment record(s) taken from retail
+[381/481] MWCC build/GF7E01/src/fn_801FFCA0.o
+autopost: fn_801FFCA0.o: 1 .comment record(s) taken from retail
+[382/481] MWCC build/GF7E01/src/fn_801FFCC0.o
+autopost: fn_801FFCC0.o: 1 .comment record(s) taken from retail
+[383/481] MWCC build/GF7E01/src/fn_801FFCE0.o
+autopost: fn_801FFCE0.o: 1 .comment record(s) taken from retail
+[384/481] MWCC build/GF7E01/src/fn_801FFD00.o
+autopost: fn_801FFD00.o: 1 .comment record(s) taken from retail
+[385/481] MWCC build/GF7E01/src/fn_801FFD20.o
+autopost: fn_801FFD20.o: 1 .comment record(s) taken from retail
+[386/481] MWCC build/GF7E01/src/fn_801FFD40.o
+autopost: fn_801FFD40.o: 1 .comment record(s) taken from retail
+[387/481] MWCC build/GF7E01/src/fn_801FFF84.o
+autopost: fn_801FFF84.o: 1 .comment record(s) taken from retail
+[388/481] MWCC build/GF7E01/src/fn_801FFFA8.o
+autopost: fn_801FFFA8.o: 1 .comment record(s) taken from retail
+[389/481] MWCC build/GF7E01/src/fn_801FFFCC.o
+autopost: fn_801FFFCC.o: 1 .comment record(s) taken from retail
+[390/481] MWCC build/GF7E01/src/fn_801FFFF0.o
+autopost: fn_801FFFF0.o: 1 .comment record(s) taken from retail
+[391/481] MWCC build/GF7E01/src/fn_80200010.o
+autopost: fn_80200010.o: 1 .comment record(s) taken from retail
+[392/481] MWCC build/GF7E01/src/fn_80200014.o
+autopost: fn_80200014.o: 1 .comment record(s) taken from retail
+[393/481] MWCC build/GF7E01/src/fn_80200018.o
+autopost: fn_80200018.o: 1 .comment record(s) taken from retail
+[394/481] MWCC build/GF7E01/src/fn_80200020.o
+autopost: fn_80200020.o: 1 .comment record(s) taken from retail
+[395/481] MWCC build/GF7E01/src/fn_80200028.o
+autopost: fn_80200028.o: 1 .comment record(s) taken from retail
+[396/481] MWCC build/GF7E01/src/fn_80200030.o
+autopost: fn_80200030.o: 1 .comment record(s) taken from retail
+[397/481] MWCC build/GF7E01/src/AMC_IsStub.o
+autopost: AMC_IsStub.o: 1 .comment record(s) taken from retail
+[398/481] MWCC build/GF7E01/src/fn_80200034.o
+autopost: fn_80200034.o: 1 .comment record(s) taken from retail
+[399/481] MWCC build/GF7E01/src/fn_80200040.o
+autopost: fn_80200040.o: 1 .comment record(s) taken from retail
+[400/481] MWCC build/GF7E01/src/fn_80200044.o
+autopost: fn_80200044.o: 1 .comment record(s) taken from retail
+[401/481] MWCC build/GF7E01/src/DBRead.o
+autopost: DBRead.o: 1 .comment record(s) taken from retail
+[402/481] MWCC build/GF7E01/src/DBQueryData.o
+autopost: DBQueryData.o: 1 .comment record(s) taken from retail
+[403/481] MWCC build/GF7E01/src/DBInitInterrupts.o
+autopost: DBInitInterrupts.o: 1 .comment record(s) taken from retail
+[404/481] MWCC build/GF7E01/src/fn_80200424.o
+autopost: fn_80200424.o: 1 .comment record(s) taken from retail
+[405/481] MWCC build/GF7E01/src/fn_8020049C.o
+autopost: fn_8020049C.o: 1 .comment record(s) taken from retail
+[406/481] MWCC build/GF7E01/src/MWCallback.o
+autopost: MWCallback.o: 1 .comment record(s) taken from retail
+[407/481] MWCC build/GF7E01/src/fn_80200518.o
+autopost: fn_80200518.o: 1 .comment record(s) taken from retail
+[408/481] MWCC build/GF7E01/src/fn_8020077C.o
+autopost: fn_8020077C.o: 1 .comment record(s) taken from retail
+[409/481] LINK build/GF7E01/md0/md0.preplf
+[410/481] LINK build/GF7E01/md1/md1.preplf
+[411/481] MWCC build/GF7E01/src/Hu_IsStub.o
+autopost: Hu_IsStub.o: 1 .comment record(s) taken from retail
+[412/481] LINK build/GF7E01/md2/md2.preplf
+[413/481] LINK build/GF7E01/m1/m1.preplf
+[414/481] LINK build/GF7E01/m0/m0.preplf
+[415/481] LINK build/GF7E01/m3/m3.preplf
+[416/481] LINK build/GF7E01/m2/m2.preplf
+[417/481] LINK build/GF7E01/m5/m5.preplf
+[418/481] LINK build/GF7E01/m6/m6.preplf
+[419/481] LINK build/GF7E01/m7/m7.preplf
+[420/481] LINK build/GF7E01/m8/m8.preplf
+### mwldeppc.exe Linker Warning:
+#   Section '.rodata' is unknown. Section ignored.
+[421/481] LINK build/GF7E01/m4/m4.preplf
+[422/481] LINK build/GF7E01/m10/m10.preplf
+[423/481] LINK build/GF7E01/m9/m9.preplf
+[424/481] LINK build/GF7E01/mb01a/mb01a.preplf
+[425/481] LINK build/GF7E01/mb01b/mb01b.preplf
+[426/481] LINK build/GF7E01/mb02/mb02.preplf
+[427/481] LINK build/GF7E01/mb10a/mb10a.preplf
+[428/481] LINK build/GF7E01/mb05/mb05.preplf
+### mwldeppc.exe Linker Warning:
+#   Section '.rodata' is unknown. Section ignored.
+[429/481] LINK build/GF7E01/mbg0/mbg0.preplf
+[430/481] LINK build/GF7E01/mbg1/mbg1.preplf
+[431/481] LINK build/GF7E01/md0/md0.plf
+[432/481] LINK build/GF7E01/md1/md1.plf
+[433/481] LINK build/GF7E01/md2/md2.plf
+[434/481] LINK build/GF7E01/mbg2/mbg2.preplf
+[435/481] LINK build/GF7E01/m1/m1.plf
+[436/481] LINK build/GF7E01/m0/m0.plf
+[437/481] LINK build/GF7E01/m3/m3.plf
+[438/481] LINK build/GF7E01/m2/m2.plf
+[439/481] LINK build/GF7E01/m5/m5.plf
+[440/481] LINK build/GF7E01/m6/m6.plf
+[441/481] LINK build/GF7E01/m7/m7.plf
+[442/481] LINK build/GF7E01/m8/m8.plf
+### mwldeppc.exe Linker Warning:
+#   Section '.rodata' is unknown. Section ignored.
+[443/481] LINK build/GF7E01/m4/m4.plf
+[444/481] LINK build/GF7E01/m9/m9.plf
+[445/481] LINK build/GF7E01/m10/m10.plf
+[446/481] LINK build/GF7E01/mb01a/mb01a.plf
+[447/481] LINK build/GF7E01/mb01b/mb01b.plf
+[448/481] LINK build/GF7E01/mb02/mb02.plf
+[449/481] LINK build/GF7E01/mb10a/mb10a.plf
+[450/481] LINK build/GF7E01/mb05/mb05.plf
+### mwldeppc.exe Linker Warning:
+#   Section '.rodata' is unknown. Section ignored.
+[451/481] LINK build/GF7E01/mbg1/mbg1.plf
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006034_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00006250_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000062D0_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00006350_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000065F4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000068AC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006AF0_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006F94_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000071DC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007658_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007674_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000078E4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000079AC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007B7C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007C44_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007C90_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007D4C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007D74_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007E50_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007FF8_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008010_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_0000809C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00008338_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000850C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_0000856C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000085F4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000894C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008994_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000089F4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008CBC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008CEC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008E68_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008F14_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000914C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000933C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000094B8_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000094CC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000094EC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00009550_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000096FC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000097C4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000989C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00009934_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+[452/481] LINK build/GF7E01/mbg0/mbg0.plf
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006034_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00006250_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000062D0_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00006350_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000065F4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000068AC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006AF0_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006F94_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000071DC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007658_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007674_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000078E4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000079AC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007B7C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007C44_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007C90_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007D4C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007D74_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007E50_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007FF8_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008010_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_0000809C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00008338_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000850C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_0000856C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000085F4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000894C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008994_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000089F4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008CBC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008CEC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008E68_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008F14_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000914C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000933C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000094B8_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000094CC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000094EC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00009550_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000096FC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000097C4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000989C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00009934_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+[453/481] LINK build/GF7E01/mbg2/mbg2.plf
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000604C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00006270_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000062F0_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00006370_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006614_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000068CC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006B10_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00006FB4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000071FC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007678_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007694_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007904_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000079CC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007B9C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007C64_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007CB0_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007D6C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00007D94_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00007E70_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00008018_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008030_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000080BC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00008358_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000852C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_0000858C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00008614_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000896C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000089B4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008A14_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008CDC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008D0C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008E88_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00008F34_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000916C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000935C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000094D8_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_000094EC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_0000950C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'gap_00_00009570_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_0000971C_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000097E4_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_000098BC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_00_00009954_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+[454/481] MWCC build/GF7E01/src/fn_802005C4.o
+post_step: link_alias no change (the object is unchanged; step skipped)
+post_step: reloc_offset_alias no change (the object is unchanged; step skipped)
+autopost: fn_802005C4.o: 1 .comment record(s) taken from retail
+autopost: fn_802005C4.o: pool_sym.py rc=1: pool_sym: fn_802005C4.o: .text byte 0x19 differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_802005C4.o: jumptable_sym.py rc=1: jumptable_sym: fn_802005C4.o: .text byte 0x19 differs from retail - retargeting a table cannot fix codegen
+autopost: fn_802005C4.o: local_sym_alias.py rc=1: local_sym_alias: fn_802005C4.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_induction_defuse: nothing to do
+post_step: induction_defuse no change (the object is unchanged; step skipped) - w_induction_defuse: nothing to do
+w_dead_induction_insert: retail has no surplus in-place increment word - nothing to insert here
+post_step: dead_induction_insert skipped (no change; exit 1) - w_dead_induction_insert: retail has no surplus in-place increment word - nothing to insert here, continuing
+w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1
+post_step: stwbrx_expand skipped (no change; exit 1) - w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1, continuing
+w_cond_return_split: .text size equals retail's but differs; no word budget to split
+post_step: cond_return_split skipped (no change; exit 1) - w_cond_return_split: .text size equals retail's but differs; no word budget to split, continuing
+w_mr_addi_fix: no mr/addi-0 pair to rewrite
+post_step: mr_addi skipped (no change; exit 1) - w_mr_addi_fix: no mr/addi-0 pair to rewrite, continuing
+w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite
+post_step: cmp_zero skipped (no change; exit 1) - w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite, continuing
+w_branch_canon: refused at 0x18: not a canonicalisable diamond
+post_step: branch_canon skipped (no change; exit 1) - w_branch_canon: refused at 0x18: not a canonicalisable diamond, continuing
+w_branch_split_fix: .text size equals retail's but differs; no word budget to split
+post_step: branch_split skipped (no change; exit 1) - w_branch_split_fix: .text size equals retail's but differs; no word budget to split, continuing
+w_dead_branch_insert: retail has no surplus unconditional branch word - nothing to insert here
+post_step: dead_branch_insert skipped (no change; exit 1) - w_dead_branch_insert: retail has no surplus unconditional branch word - nothing to insert here, continuing
+w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite
+post_step: stb_index skipped (no change; exit 1) - w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite, continuing
+w_stw_addr_fix: no addi/stwx -> add/stw pair to rewrite
+  first diff 0x18: cand 3F80CC00 retail 3FA0CC00
+  first diff 0x1C: cand 3BA40000 retail 3BC50000
+  first diff 0x20: cand 3BC50000 retail 3B440000
+  first diff 0x24: cand 3BFC6800 retail 3BFD6800
+  rewritten nothing
+post_step: stw_addr skipped (no change; exit 1) - rewritten nothing, continuing
+w_lwz_addr_fix: no lwz -> addi word to rewrite
+post_step: lwz_addr skipped (no change; exit 1) - w_lwz_addr_fix: no lwz -> addi word to rewrite, continuing
+w_zero_copy_alias: no li-zero / mr-copy pair to rewrite
+post_step: zero_copy skipped (no change; exit 1) - w_zero_copy_alias: no li-zero / mr-copy pair to rewrite, continuing
+w_del_word_fix: .text is not one word longer (220 vs 220)
+post_step: del_word skipped (no change; exit 1) - w_del_word_fix: .text is not one word longer (220 vs 220), continuing
+w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2
+post_step: del_dup_const skipped (no change; exit 1) - w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2, continuing
+w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2
+post_step: ins_word skipped (no change; exit 1) - w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2, continuing
+w_insdel_word_fix: deleted 0x70 (0x38610014 (addi r3, r1, 0x14)) and inserted 0x70 (0x38610020 (addi r3, r1, 0x20)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_dup_const_split_fix: no folded branch against a retail split pair
+post_step: dup_const_split skipped (no change; exit 1) - w_dup_const_split_fix: no folded branch against a retail split pair, continuing
+w_addr_unfold: candidate is not shorter (delta=0)
+post_step: addr_unfold skipped (no change; exit 1) - w_addr_unfold: candidate is not shorter (delta=0), continuing
+w_sched_swap: tried every adjacent transposition (54 pairs); none reproduces retail. First residual is word 6: 3F80CC00 vs 3FA0CC00 - a locator, not the only site. A move longer than one word, or a register difference at the first residual, is not a scheduling swap. For a longer move or an address-form reorder, try w_addr_form_fix with --allow-reorder.
+post_step: sched_swap skipped (no change; exit 1) - w_sched_swap: tried every adjacent transposition (54 pairs); none reproduces retail. First residual is word 6: 3F80CC00 vs 3FA0CC00 - a locator, not the only site. A move longer than one word, or a re, continuing
+w_mul2_alias: no add-self / slwi pair to normalise
+post_step: mul2 skipped (no change; exit 1) - w_mul2_alias: no add-self / slwi pair to normalise, continuing
+w_fuse_split_fix: no addi/mr fuse or lha split to rewrite
+post_step: fuse_split skipped (no change; exit 1) - w_fuse_split_fix: no addi/mr fuse or lha split to rewrite, continuing
+w_data_split: fn_802005C4.o: sections already match retail's packaging
+post_step: data_split no change (the object is unchanged; step skipped) - w_data_split: fn_802005C4.o: sections already match retail's packaging
+pool_sym: fn_802005C4.o: .text byte 0x19 differs from retail - retargeting a pool entry cannot fix codegen
+post_step: pool_sym skipped (no change; exit 1) - pool_sym: fn_802005C4.o: .text byte 0x19 differs from retail - retargeting a pool entry cannot fix codegen, continuing
+jumptable_sym: fn_802005C4.o: .text byte 0x19 differs from retail - retargeting a table cannot fix codegen
+post_step: jumptable_sym skipped (no change; exit 1) - jumptable_sym: fn_802005C4.o: .text byte 0x19 differs from retail - retargeting a table cannot fix codegen, continuing
+w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation
+post_step: slot_perm skipped (no change; exit 1) - w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation, continuing
+w_stack_subobj_fix: no folded stack sub-object base to materialise
+post_step: stack_subobj skipped (no change; exit 1) - w_stack_subobj_fix: no folded stack sub-object base to materialise, continuing
+w_reg_subobj_fix: .text delta is 0 words, expected exactly +1
+post_step: reg_subobj skipped (no change; exit 1) - w_reg_subobj_fix: .text delta is 0 words, expected exactly +1, continuing
+w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8
+post_step: base_split skipped (no change; exit 1) - w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8, continuing
+w_frame_grow: retail frame -0x40 is not candidate -0x40 plus one 8-byte temp (or an aligned 0x10)
+post_step: frame_grow skipped (no change; exit 1) - w_frame_grow: retail frame -0x40 is not candidate -0x40 plus one 8-byte temp (or an aligned 0x10), continuing
+w_addr_form_fix: no address rewrite was needed in fn_802005C4.o; the object already reproduces retail (an earlier step did the work)
+w_mr_copy_insert: .text is already retail's; nothing to do
+post_step: mr_copy_insert no change (the object is unchanged; step skipped) - w_mr_copy_insert: .text is already retail's; nothing to do
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+post_step: base_mat no change (the object is unchanged; step skipped) - w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+w_addr_fold: .text already equals retail; nothing to fold
+post_step: addr_fold_pre no change (the object is unchanged; step skipped) - w_addr_fold: .text already equals retail; nothing to fold
+w_addr_fold: candidate is not longer (delta=0)
+post_step: addr_fold_adopt skipped (no change; exit 1) - w_addr_fold: candidate is not longer (delta=0), continuing
+w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: del_dup_const_pre no change (the object is unchanged; step skipped) - w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: reg_split no change (the object is unchanged; step skipped)
+w_sym_size_fix: no stale symbol sizes
+post_step: sym_size_fix skipped (no change; exit 1) - w_sym_size_fix: no stale symbol sizes, continuing
+extab_len: neither object carries .extabindex; nothing to do
+post_step: extab_len no change (the object is unchanged; step skipped) - extab_len: neither object carries .extabindex; nothing to do
+post_step: local_sym_alias no change (the object is unchanged; step skipped)
+[455/481] MWCC build/GF7E01/src/fn_802006A0.o
+post_step: link_alias no change (the object is unchanged; step skipped)
+post_step: reloc_offset_alias no change (the object is unchanged; step skipped)
+autopost: fn_802006A0.o: 1 .comment record(s) taken from retail
+autopost: fn_802006A0.o: pool_sym.py rc=1: pool_sym: fn_802006A0.o: .text byte 0x19 differs from retail - retargeting a pool entry cannot fix codegen
+autopost: fn_802006A0.o: jumptable_sym.py rc=1: jumptable_sym: fn_802006A0.o: .text byte 0x19 differs from retail - retargeting a table cannot fix codegen
+autopost: fn_802006A0.o: local_sym_alias.py rc=1: local_sym_alias: fn_802006A0.o: section .text differs from retail - a symbol rename cannot fix bytes
+w_induction_defuse: nothing to do
+post_step: induction_defuse no change (the object is unchanged; step skipped) - w_induction_defuse: nothing to do
+w_dead_induction_insert: retail has no surplus in-place increment word - nothing to insert here
+post_step: dead_induction_insert skipped (no change; exit 1) - w_dead_induction_insert: retail has no surplus in-place increment word - nothing to insert here, continuing
+w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1
+post_step: stwbrx_expand skipped (no change; exit 1) - w_stwbrx_expand: refused: 0 stwbrx site(s), need exactly 1, continuing
+w_cond_return_split: .text size equals retail's but differs; no word budget to split
+post_step: cond_return_split skipped (no change; exit 1) - w_cond_return_split: .text size equals retail's but differs; no word budget to split, continuing
+w_mr_addi_fix: no mr/addi-0 pair to rewrite
+post_step: mr_addi skipped (no change; exit 1) - w_mr_addi_fix: no mr/addi-0 pair to rewrite, continuing
+w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite
+post_step: cmp_zero skipped (no change; exit 1) - w_cmp_zero_fix: no cmpwi/cmplwi pair to rewrite, continuing
+w_branch_canon: refused at 0x18: not a canonicalisable diamond
+post_step: branch_canon skipped (no change; exit 1) - w_branch_canon: refused at 0x18: not a canonicalisable diamond, continuing
+w_branch_split_fix: .text size equals retail's but differs; no word budget to split
+post_step: branch_split skipped (no change; exit 1) - w_branch_split_fix: .text size equals retail's but differs; no word budget to split, continuing
+w_dead_branch_insert: retail has no surplus unconditional branch word - nothing to insert here
+post_step: dead_branch_insert skipped (no change; exit 1) - w_dead_branch_insert: retail has no surplus unconditional branch word - nothing to insert here, continuing
+w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite
+post_step: stb_index skipped (no change; exit 1) - w_stb_index_fix: no add/stb -> addi/stbx pair to rewrite, continuing
+w_stw_addr_fix: no addi/stwx -> add/stw pair to rewrite
+  first diff 0x18: cand 3F80CC00 retail 3FA0CC00
+  first diff 0x1C: cand 3BA40000 retail 3BC50000
+  first diff 0x20: cand 3BC50000 retail 3B440000
+  first diff 0x24: cand 3BFC6800 retail 3BFD6800
+  rewritten nothing
+post_step: stw_addr skipped (no change; exit 1) - rewritten nothing, continuing
+w_lwz_addr_fix: no lwz -> addi word to rewrite
+post_step: lwz_addr skipped (no change; exit 1) - w_lwz_addr_fix: no lwz -> addi word to rewrite, continuing
+w_zero_copy_alias: no li-zero / mr-copy pair to rewrite
+post_step: zero_copy skipped (no change; exit 1) - w_zero_copy_alias: no li-zero / mr-copy pair to rewrite, continuing
+w_del_word_fix: .text is not one word longer (220 vs 220)
+post_step: del_word skipped (no change; exit 1) - w_del_word_fix: .text is not one word longer (220 vs 220), continuing
+w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2
+post_step: del_dup_const skipped (no change; exit 1) - w_del_dup_const_fix: .text is longer by 0 word(s); this fixer deletes 1..2, continuing
+w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2
+post_step: ins_word skipped (no change; exit 1) - w_ins_word_fix: size delta is 0 word(s); this fixer inserts 1..2, continuing
+w_insdel_word_fix: deleted 0x6C (0x38610014 (addi r3, r1, 0x14)) and inserted 0x6C (0x38610020 (addi r3, r1, 0x20)); .text EQUALS RETAIL AFTER THIS STEP (later steps may still need to order/colour it - check post_chain's after_ok)
+w_dup_const_split_fix: no folded branch against a retail split pair
+post_step: dup_const_split skipped (no change; exit 1) - w_dup_const_split_fix: no folded branch against a retail split pair, continuing
+w_addr_unfold: candidate is not shorter (delta=0)
+post_step: addr_unfold skipped (no change; exit 1) - w_addr_unfold: candidate is not shorter (delta=0), continuing
+w_sched_swap: tried every adjacent transposition (54 pairs); none reproduces retail. First residual is word 6: 3F80CC00 vs 3FA0CC00 - a locator, not the only site. A move longer than one word, or a register difference at the first residual, is not a scheduling swap. For a longer move or an address-form reorder, try w_addr_form_fix with --allow-reorder.
+post_step: sched_swap skipped (no change; exit 1) - w_sched_swap: tried every adjacent transposition (54 pairs); none reproduces retail. First residual is word 6: 3F80CC00 vs 3FA0CC00 - a locator, not the only site. A move longer than one word, or a re, continuing
+w_mul2_alias: no add-self / slwi pair to normalise
+post_step: mul2 skipped (no change; exit 1) - w_mul2_alias: no add-self / slwi pair to normalise, continuing
+w_fuse_split_fix: no addi/mr fuse or lha split to rewrite
+post_step: fuse_split skipped (no change; exit 1) - w_fuse_split_fix: no addi/mr fuse or lha split to rewrite, continuing
+w_data_split: fn_802006A0.o: sections already match retail's packaging
+post_step: data_split no change (the object is unchanged; step skipped) - w_data_split: fn_802006A0.o: sections already match retail's packaging
+pool_sym: fn_802006A0.o: .text byte 0x19 differs from retail - retargeting a pool entry cannot fix codegen
+post_step: pool_sym skipped (no change; exit 1) - pool_sym: fn_802006A0.o: .text byte 0x19 differs from retail - retargeting a pool entry cannot fix codegen, continuing
+jumptable_sym: fn_802006A0.o: .text byte 0x19 differs from retail - retargeting a table cannot fix codegen
+post_step: jumptable_sym skipped (no change; exit 1) - jumptable_sym: fn_802006A0.o: .text byte 0x19 differs from retail - retargeting a table cannot fix codegen, continuing
+w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation
+post_step: slot_perm skipped (no change; exit 1) - w_slot_perm_fix: no slot displacement differs - this is not a stack-slot permutation, continuing
+w_stack_subobj_fix: no folded stack sub-object base to materialise
+post_step: stack_subobj skipped (no change; exit 1) - w_stack_subobj_fix: no folded stack sub-object base to materialise, continuing
+w_reg_subobj_fix: .text delta is 0 words, expected exactly +1
+post_step: reg_subobj skipped (no change; exit 1) - w_reg_subobj_fix: .text delta is 0 words, expected exactly +1, continuing
+w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8
+post_step: base_split skipped (no change; exit 1) - w_base_split_fix: .text delta is 0 word(s); this fixer adds 1..8, continuing
+w_frame_grow: retail frame -0x40 is not candidate -0x40 plus one 8-byte temp (or an aligned 0x10)
+post_step: frame_grow skipped (no change; exit 1) - w_frame_grow: retail frame -0x40 is not candidate -0x40 plus one 8-byte temp (or an aligned 0x10), continuing
+w_addr_form_fix: no address rewrite was needed in fn_802006A0.o; the object already reproduces retail (an earlier step did the work)
+w_mr_copy_insert: .text is already retail's; nothing to do
+post_step: mr_copy_insert no change (the object is unchanged; step skipped) - w_mr_copy_insert: .text is already retail's; nothing to do
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+post_step: base_mat no change (the object is unchanged; step skipped) - w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+w_addr_fold: .text already equals retail; nothing to fold
+post_step: addr_fold_pre no change (the object is unchanged; step skipped) - w_addr_fold: .text already equals retail; nothing to fold
+w_addr_fold: candidate is not longer (delta=0)
+post_step: addr_fold_adopt skipped (no change; exit 1) - w_addr_fold: candidate is not longer (delta=0), continuing
+w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: del_dup_const_pre no change (the object is unchanged; step skipped) - w_del_dup_const_fix: .text already equals retail; nothing to delete
+post_step: reg_split no change (the object is unchanged; step skipped)
+w_sym_size_fix: no stale symbol sizes
+post_step: sym_size_fix skipped (no change; exit 1) - w_sym_size_fix: no stale symbol sizes, continuing
+extab_len: neither object carries .extabindex; nothing to do
+post_step: extab_len no change (the object is unchanged; step skipped) - extab_len: neither object carries .extabindex; nothing to do
+post_step: local_sym_alias no change (the object is unchanged; step skipped)
+[456/481] REPORT
+ INFO Loading project .
+ INFO Generating report for 7294 units (using 16 threads)
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005928 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005930 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005938 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005958 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007398 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006220 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007400 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007418 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007420 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007988 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006228 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006230 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F58 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006238 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006240 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007428 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007430 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006258 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006270 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006278 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006280 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005978 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005980 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005990 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005998 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006298 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007FC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007448 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007450 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007458 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008508 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008528 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E80 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008570 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006EE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008598 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A10 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007C40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007C50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A58 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006308 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006328 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006330 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005CA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A10 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006368 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006370 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006378 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006380 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006388 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008600 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008608 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800063B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800063E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800063E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006400 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006408 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006410 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008040 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000CBE0 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008610 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008618 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008620 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006480 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007528 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007530 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007538 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007578 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007590 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008068 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008080 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000CC40 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007000 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008088 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007020 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008098 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800075C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800080A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800080C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007618 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800080D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006500 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006510 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007650 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E10 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007668 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008138 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008640 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008648 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008650 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008170 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007690 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007038 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008668 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008190 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005ED0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B80 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007EC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007EE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007EF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000C9F4 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_800070D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800070E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800070E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000CA3C in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007128 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008710 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005FF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007150 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007160 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007188 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006590 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007260 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006598 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800071F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800065B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007298 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800065C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800072B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007238 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007248 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006608 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006028 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006030 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006038 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007C00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008C00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008C08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005738 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008C50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005740 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006080 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005780 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006090 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008208 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008770 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800087A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800087B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800087D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008810 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008820 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008828 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008248 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008848 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008870 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008258 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006618 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006620 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006630 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800060A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005858 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005868 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006650 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005878 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006658 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006660 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005888 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006688 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800058F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005900 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005908 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005910 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008918 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008920 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800060E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008930 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008940 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007300 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800057B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800057C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005830 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005838 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006108 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005840 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005850 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006120 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006128 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006140 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006150 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006160 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006718 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006720 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006730 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006738 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008328 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008368 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008370 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008378 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008388 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007350 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008950 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007358 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007370 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007380 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800083A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008970 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800083D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800076C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006770 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006778 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006790 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006798 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008980 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800089A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800076E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800076F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007708 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008428 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008438 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007730 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008440 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008450 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007758 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800083E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006890 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006898 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006938 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000BEF0 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007800 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007808 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007810 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007818 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007820 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007830 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007838 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800089E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007840 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800089F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006BA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006BA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A58 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006BE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007868 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007870 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007880 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007918 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007920 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007928 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007938 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007940 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006CC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006CC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006AB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006AE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006CF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005600 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005608 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005628 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005638 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005648 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005660 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005678 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005700 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005708 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005710 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005718 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005720 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005728 in section extab
+ INFO Report generated in 0.448s
+ INFO Writing to build/GF7E01/report.json
+[457/481] LINK build/GF7E01/main.elf
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'InquiryCallback' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'OSExceptionInit' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'OSExceptionVector' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__OSDBIntegrator' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'DecrementerExceptionCallback' is either not a global 
+#   symbol or doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'DecrementerExceptionHandler' is either not a global 
+#   symbol or doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'InsertAlarm' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__OSLoadFPUContext' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__OSSaveFPUContext' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'Config24MB' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'Config48MB' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'MEMIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'RealMode' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'KillThreads' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'Reset' is either not a global symbol or doesn't exist. 
+#    Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'SelectThread' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'EXIIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'EXTIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'TCIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'ErrorCode2Num' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'cb' is either not a global symbol or doesn't exist.  
+#   Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'fn_80158198' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'fn_80158264' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_03_801ED3EC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__check_pad3' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__get_debug_bba' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__init_data' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__init_registers' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__set_debug_bba' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+[458/481] REL
+[459/481] DOL build/GF7E01/main.dol
+[460/481] REL
+[461/481] REL
+[462/481] REL
+[463/481] REL
+[464/481] REL
+[465/481] REL
+[466/481] REL
+[467/481] REL
+[468/481] REL
+[469/481] REL
+[470/481] REL
+[471/481] REL
+[472/481] REL
+[473/481] REL
+[474/481] REL
+[475/481] REL
+[476/481] REL
+[477/481] REL
+[478/481] REL
+[479/481] REL
+[480/481] CHECK config/GF7E01/build.sha1
+FAILED: [code=1] build/GF7E01/ok 
+build/tools/bin/dtk shasum -q  -c config/GF7E01/build.sha1 -o build/GF7E01/ok
+build/GF7E01/main.dol: FAILED
+build/GF7E01/md0/md0.rel: FAILED
+build/GF7E01/md1/md1.rel: FAILED
+build/GF7E01/md2/md2.rel: FAILED
+build/GF7E01/m0/m0.rel: FAILED
+build/GF7E01/m1/m1.rel: FAILED
+build/GF7E01/m2/m2.rel: FAILED
+build/GF7E01/m3/m3.rel: FAILED
+build/GF7E01/m4/m4.rel: FAILED
+build/GF7E01/m5/m5.rel: FAILED
+build/GF7E01/m6/m6.rel: FAILED
+build/GF7E01/m7/m7.rel: FAILED
+build/GF7E01/m8/m8.rel: FAILED
+build/GF7E01/m9/m9.rel: FAILED
+build/GF7E01/m10/m10.rel: FAILED
+build/GF7E01/mb01a/mb01a.rel: FAILED
+build/GF7E01/mb01b/mb01b.rel: FAILED
+build/GF7E01/mb02/mb02.rel: FAILED
+build/GF7E01/mb05/mb05.rel: FAILED
+build/GF7E01/mb10a/mb10a.rel: FAILED
+build/GF7E01/mbg0/mbg0.rel: FAILED
+build/GF7E01/mbg1/mbg1.rel: FAILED
+build/GF7E01/mbg2/mbg2.rel: FAILED
+WARNING: 23 computed checksum(s) did NOT match
+ninja: build stopped: subcommand failed.
+build_tree: ninja rc=1 main.dol 6057773c4696 (NOT retail)

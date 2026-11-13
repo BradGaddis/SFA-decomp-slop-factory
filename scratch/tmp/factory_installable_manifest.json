@@ -1,0 +1,13 @@
+[
+ {
+  "unit": "main:fn_80180A2C",
+  "src": "scratch/cand/auto_182814/main/cbe0113ad6c4.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nocse"
+  ],
+  "post": null
+ }
+]

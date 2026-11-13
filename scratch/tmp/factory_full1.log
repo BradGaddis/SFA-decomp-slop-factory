@@ -1,0 +1,144 @@
+{"priors": {"units_with_wall": 1891, "fixers_measured": 27}}
+{"wave": "full1", "selected": 1929, "workers": 6, "order": "size-asc"}
+{"done": 10, "of": 1929, "installable": 1, "failed": 0, "elapsed_s": 35.8}
+{"done": 20, "of": 1929, "installable": 1, "failed": 0, "elapsed_s": 63.0}
+{"done": 30, "of": 1929, "installable": 1, "failed": 0, "elapsed_s": 97.2}
+{"done": 40, "of": 1929, "installable": 1, "failed": 0, "elapsed_s": 128.4}
+{"done": 50, "of": 1929, "installable": 1, "failed": 0, "elapsed_s": 160.4}
+{"done": 60, "of": 1929, "installable": 1, "failed": 0, "elapsed_s": 197.3}
+{"done": 70, "of": 1929, "installable": 2, "failed": 1, "elapsed_s": 224.0}
+{"done": 80, "of": 1929, "installable": 2, "failed": 1, "elapsed_s": 251.0}
+{"done": 90, "of": 1929, "installable": 2, "failed": 1, "elapsed_s": 274.7}
+{"done": 100, "of": 1929, "installable": 2, "failed": 2, "elapsed_s": 307.2}
+{"done": 110, "of": 1929, "installable": 4, "failed": 2, "elapsed_s": 336.2}
+{"done": 120, "of": 1929, "installable": 4, "failed": 3, "elapsed_s": 358.9}
+{"done": 130, "of": 1929, "installable": 4, "failed": 3, "elapsed_s": 393.4}
+{"done": 140, "of": 1929, "installable": 4, "failed": 4, "elapsed_s": 417.9}
+{"done": 150, "of": 1929, "installable": 4, "failed": 4, "elapsed_s": 453.7}
+{"done": 160, "of": 1929, "installable": 4, "failed": 5, "elapsed_s": 487.5}
+{"done": 170, "of": 1929, "installable": 4, "failed": 6, "elapsed_s": 511.3}
+{"done": 180, "of": 1929, "installable": 4, "failed": 6, "elapsed_s": 546.7}
+{"done": 190, "of": 1929, "installable": 4, "failed": 6, "elapsed_s": 581.0}
+{"done": 200, "of": 1929, "installable": 4, "failed": 7, "elapsed_s": 613.7}
+{"done": 210, "of": 1929, "installable": 4, "failed": 7, "elapsed_s": 645.3}
+{"done": 220, "of": 1929, "installable": 4, "failed": 8, "elapsed_s": 681.9}
+{"done": 230, "of": 1929, "installable": 4, "failed": 8, "elapsed_s": 709.4}
+{"done": 240, "of": 1929, "installable": 4, "failed": 8, "elapsed_s": 744.4}
+{"done": 250, "of": 1929, "installable": 4, "failed": 8, "elapsed_s": 783.2}
+{"done": 260, "of": 1929, "installable": 4, "failed": 9, "elapsed_s": 810.7}
+{"done": 270, "of": 1929, "installable": 4, "failed": 11, "elapsed_s": 835.4}
+{"done": 280, "of": 1929, "installable": 4, "failed": 12, "elapsed_s": 867.8}
+{"done": 290, "of": 1929, "installable": 4, "failed": 12, "elapsed_s": 898.9}
+{"done": 300, "of": 1929, "installable": 4, "failed": 12, "elapsed_s": 928.4}
+{"done": 310, "of": 1929, "installable": 4, "failed": 13, "elapsed_s": 963.6}
+{"done": 320, "of": 1929, "installable": 4, "failed": 14, "elapsed_s": 994.6}
+{"done": 330, "of": 1929, "installable": 4, "failed": 14, "elapsed_s": 1033.5}
+{"done": 340, "of": 1929, "installable": 4, "failed": 14, "elapsed_s": 1074.6}
+{"done": 350, "of": 1929, "installable": 4, "failed": 14, "elapsed_s": 1117.3}
+{"done": 360, "of": 1929, "installable": 4, "failed": 15, "elapsed_s": 1149.1}
+{"done": 370, "of": 1929, "installable": 4, "failed": 16, "elapsed_s": 1187.9}
+{"done": 380, "of": 1929, "installable": 4, "failed": 17, "elapsed_s": 1215.3}
+{"done": 390, "of": 1929, "installable": 4, "failed": 17, "elapsed_s": 1258.7}
+{"done": 400, "of": 1929, "installable": 4, "failed": 17, "elapsed_s": 1303.4}
+{"done": 410, "of": 1929, "installable": 4, "failed": 17, "elapsed_s": 1341.4}
+{"done": 420, "of": 1929, "installable": 4, "failed": 18, "elapsed_s": 1376.2}
+{"done": 430, "of": 1929, "installable": 4, "failed": 19, "elapsed_s": 1410.0}
+{"done": 440, "of": 1929, "installable": 4, "failed": 20, "elapsed_s": 1447.5}
+{"done": 450, "of": 1929, "installable": 4, "failed": 20, "elapsed_s": 1481.8}
+{"done": 460, "of": 1929, "installable": 4, "failed": 21, "elapsed_s": 1511.6}
+{"done": 470, "of": 1929, "installable": 4, "failed": 21, "elapsed_s": 1546.6}
+{"done": 480, "of": 1929, "installable": 4, "failed": 22, "elapsed_s": 1574.8}
+{"done": 490, "of": 1929, "installable": 4, "failed": 23, "elapsed_s": 1606.4}
+{"done": 500, "of": 1929, "installable": 4, "failed": 23, "elapsed_s": 1641.9}
+{"done": 510, "of": 1929, "installable": 4, "failed": 24, "elapsed_s": 1678.0}
+{"done": 520, "of": 1929, "installable": 4, "failed": 25, "elapsed_s": 1712.8}
+{"done": 530, "of": 1929, "installable": 4, "failed": 25, "elapsed_s": 1745.7}
+{"done": 540, "of": 1929, "installable": 4, "failed": 26, "elapsed_s": 1774.5}
+{"done": 550, "of": 1929, "installable": 4, "failed": 26, "elapsed_s": 1817.2}
+{"done": 560, "of": 1929, "installable": 4, "failed": 26, "elapsed_s": 1865.6}
+{"done": 570, "of": 1929, "installable": 5, "failed": 26, "elapsed_s": 1900.7}
+{"done": 580, "of": 1929, "installable": 5, "failed": 28, "elapsed_s": 1942.3}
+{"done": 590, "of": 1929, "installable": 6, "failed": 28, "elapsed_s": 1977.2}
+{"done": 600, "of": 1929, "installable": 6, "failed": 28, "elapsed_s": 2012.7}
+{"done": 610, "of": 1929, "installable": 6, "failed": 28, "elapsed_s": 2054.5}
+{"done": 620, "of": 1929, "installable": 6, "failed": 29, "elapsed_s": 2083.5}
+{"done": 630, "of": 1929, "installable": 6, "failed": 30, "elapsed_s": 2120.3}
+{"done": 640, "of": 1929, "installable": 6, "failed": 30, "elapsed_s": 2153.3}
+{"done": 650, "of": 1929, "installable": 6, "failed": 30, "elapsed_s": 2196.3}
+{"done": 660, "of": 1929, "installable": 6, "failed": 31, "elapsed_s": 2234.4}
+{"done": 670, "of": 1929, "installable": 6, "failed": 32, "elapsed_s": 2270.4}
+{"done": 680, "of": 1929, "installable": 6, "failed": 32, "elapsed_s": 2310.0}
+{"done": 690, "of": 1929, "installable": 7, "failed": 32, "elapsed_s": 2350.4}
+{"done": 700, "of": 1929, "installable": 7, "failed": 33, "elapsed_s": 2390.6}
+{"done": 710, "of": 1929, "installable": 7, "failed": 33, "elapsed_s": 2416.1}
+{"done": 720, "of": 1929, "installable": 7, "failed": 35, "elapsed_s": 2452.5}
+{"done": 730, "of": 1929, "installable": 7, "failed": 35, "elapsed_s": 2480.0}
+{"done": 740, "of": 1929, "installable": 7, "failed": 35, "elapsed_s": 2529.6}
+{"done": 750, "of": 1929, "installable": 7, "failed": 36, "elapsed_s": 2565.5}
+{"done": 760, "of": 1929, "installable": 7, "failed": 36, "elapsed_s": 2603.5}
+{"done": 770, "of": 1929, "installable": 7, "failed": 36, "elapsed_s": 2642.8}
+{"done": 780, "of": 1929, "installable": 7, "failed": 37, "elapsed_s": 2676.7}
+{"done": 790, "of": 1929, "installable": 7, "failed": 38, "elapsed_s": 2714.2}
+{"done": 800, "of": 1929, "installable": 7, "failed": 38, "elapsed_s": 2756.6}
+{"done": 810, "of": 1929, "installable": 7, "failed": 38, "elapsed_s": 2794.1}
+{"done": 820, "of": 1929, "installable": 7, "failed": 39, "elapsed_s": 2842.3}
+{"done": 830, "of": 1929, "installable": 7, "failed": 39, "elapsed_s": 2886.6}
+{"done": 840, "of": 1929, "installable": 7, "failed": 40, "elapsed_s": 2926.4}
+{"done": 850, "of": 1929, "installable": 7, "failed": 40, "elapsed_s": 2977.3}
+{"done": 860, "of": 1929, "installable": 7, "failed": 40, "elapsed_s": 3019.6}
+{"done": 870, "of": 1929, "installable": 7, "failed": 42, "elapsed_s": 3069.4}
+{"done": 880, "of": 1929, "installable": 7, "failed": 42, "elapsed_s": 3102.4}
+{"done": 890, "of": 1929, "installable": 7, "failed": 42, "elapsed_s": 3153.6}
+{"done": 900, "of": 1929, "installable": 7, "failed": 42, "elapsed_s": 3203.6}
+{"done": 910, "of": 1929, "installable": 7, "failed": 44, "elapsed_s": 3246.3}
+{"done": 920, "of": 1929, "installable": 7, "failed": 45, "elapsed_s": 3283.8}
+{"done": 930, "of": 1929, "installable": 7, "failed": 45, "elapsed_s": 3325.6}
+{"done": 940, "of": 1929, "installable": 7, "failed": 46, "elapsed_s": 3373.7}
+{"done": 950, "of": 1929, "installable": 7, "failed": 47, "elapsed_s": 3416.6}
+{"done": 960, "of": 1929, "installable": 7, "failed": 47, "elapsed_s": 3458.6}
+{"done": 970, "of": 1929, "installable": 7, "failed": 47, "elapsed_s": 3495.0}
+{"done": 980, "of": 1929, "installable": 7, "failed": 47, "elapsed_s": 3538.7}
+{"done": 990, "of": 1929, "installable": 7, "failed": 47, "elapsed_s": 3584.2}
+{"done": 1000, "of": 1929, "installable": 7, "failed": 48, "elapsed_s": 3629.4}
+{"done": 1010, "of": 1929, "installable": 7, "failed": 48, "elapsed_s": 3681.6}
+{"done": 1020, "of": 1929, "installable": 7, "failed": 49, "elapsed_s": 3726.4}
+{"done": 1030, "of": 1929, "installable": 7, "failed": 50, "elapsed_s": 3765.7}
+{"done": 1040, "of": 1929, "installable": 7, "failed": 51, "elapsed_s": 3810.8}
+{"done": 1050, "of": 1929, "installable": 7, "failed": 51, "elapsed_s": 3856.5}
+{"done": 1060, "of": 1929, "installable": 7, "failed": 51, "elapsed_s": 3907.2}
+/*
+Decompilation failure in function longlong2str_801F8A90:
+
+Unable to determine jump table for bctr instruction at longlong2str.s line 49 (address 0x801F8B24): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+{"done": 1070, "of": 1929, "installable": 7, "failed": 54, "elapsed_s": 3950.9}
+{"done": 1080, "of": 1929, "installable": 7, "failed": 54, "elapsed_s": 3993.8}
+{"done": 1090, "of": 1929, "installable": 7, "failed": 54, "elapsed_s": 4036.6}
+{"done": 1100, "of": 1929, "installable": 7, "failed": 55, "elapsed_s": 4085.8}
+{"done": 1110, "of": 1929, "installable": 7, "failed": 55, "elapsed_s": 4138.7}
+{"done": 1120, "of": 1929, "installable": 7, "failed": 55, "elapsed_s": 4187.0}
+{"done": 1130, "of": 1929, "installable": 7, "failed": 55, "elapsed_s": 4237.2}
+{"done": 1140, "of": 1929, "installable": 7, "failed": 55, "elapsed_s": 4289.8}
+{"done": 1150, "of": 1929, "installable": 7, "failed": 56, "elapsed_s": 4322.4}
+{"done": 1160, "of": 1929, "installable": 7, "failed": 57, "elapsed_s": 4367.0}
+{"done": 1170, "of": 1929, "installable": 7, "failed": 57, "elapsed_s": 4412.7}
+{"done": 1180, "of": 1929, "installable": 7, "failed": 59, "elapsed_s": 4455.8}
+{"done": 1190, "of": 1929, "installable": 7, "failed": 60, "elapsed_s": 4502.3}
+{"done": 1200, "of": 1929, "installable": 7, "failed": 60, "elapsed_s": 4540.7}
+{"done": 1210, "of": 1929, "installable": 7, "failed": 60, "elapsed_s": 4588.1}
+{"done": 1220, "of": 1929, "installable": 7, "failed": 60, "elapsed_s": 4643.0}
+{"done": 1230, "of": 1929, "installable": 7, "failed": 61, "elapsed_s": 4688.1}
+{"done": 1240, "of": 1929, "installable": 7, "failed": 62, "elapsed_s": 4734.4}
+{"done": 1250, "of": 1929, "installable": 7, "failed": 65, "elapsed_s": 4764.7}
+{"done": 1260, "of": 1929, "installable": 7, "failed": 65, "elapsed_s": 4805.8}
+{"done": 1270, "of": 1929, "installable": 7, "failed": 66, "elapsed_s": 4845.1}
+{"done": 1280, "of": 1929, "installable": 7, "failed": 66, "elapsed_s": 4886.5}
+{"done": 1290, "of": 1929, "installable": 7, "failed": 67, "elapsed_s": 4936.2}
+{"done": 1300, "of": 1929, "installable": 7, "failed": 67, "elapsed_s": 4976.0}
+{"done": 1310, "of": 1929, "installable": 7, "failed": 69, "elapsed_s": 5017.1}
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-3kpcyr24', '/mp-rocpx8xl', '/mp-ybe2tycw', '/mp-2q3sa4_m', '/mp-v6xqu0dg'}
+  warnings.warn(

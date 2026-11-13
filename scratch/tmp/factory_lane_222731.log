@@ -1,0 +1,3 @@
+{"frontier_pruned_matched": 5}
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "corpus_lane_222731", "selected": 12, "workers": 12, "order": "size-asc"}

@@ -1,0 +1,142 @@
+{"priors": {"units_with_wall": 1576, "fixers_measured": 30}}
+{"wave": "corpus_210808", "selected": 1583, "workers": 12, "order": "size-asc"}
+{"done": 10, "of": 1583, "installable": 0, "new_installable": 0, "failed": 1, "elapsed_s": 41.0}
+{"done": 20, "of": 1583, "installable": 0, "new_installable": 0, "failed": 2, "elapsed_s": 56.7}
+{"done": 30, "of": 1583, "installable": 0, "new_installable": 0, "failed": 3, "elapsed_s": 85.1}
+{"done": 40, "of": 1583, "installable": 1, "new_installable": 1, "failed": 4, "elapsed_s": 101.3}
+{"done": 50, "of": 1583, "installable": 1, "new_installable": 1, "failed": 4, "elapsed_s": 126.1}
+{"done": 60, "of": 1583, "installable": 1, "new_installable": 1, "failed": 4, "elapsed_s": 158.3}
+{"done": 70, "of": 1583, "installable": 1, "new_installable": 1, "failed": 5, "elapsed_s": 183.7}
+{"done": 80, "of": 1583, "installable": 1, "new_installable": 1, "failed": 5, "elapsed_s": 218.9}
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+{"done": 90, "of": 1583, "installable": 1, "new_installable": 1, "failed": 6, "elapsed_s": 248.6}
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+{"done": 100, "of": 1583, "installable": 1, "new_installable": 1, "failed": 9, "elapsed_s": 265.6}
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+cand_store: fn_801A5CA4: refused a body containing a selftest probe function
+{"done": 110, "of": 1583, "installable": 1, "new_installable": 1, "failed": 9, "elapsed_s": 295.6}
+{"done": 120, "of": 1583, "installable": 1, "new_installable": 1, "failed": 10, "elapsed_s": 325.2}
+{"done": 130, "of": 1583, "installable": 1, "new_installable": 1, "failed": 10, "elapsed_s": 350.6}
+{"done": 140, "of": 1583, "installable": 1, "new_installable": 1, "failed": 12, "elapsed_s": 376.2}
+{"done": 150, "of": 1583, "installable": 1, "new_installable": 1, "failed": 13, "elapsed_s": 404.3}
+{"done": 160, "of": 1583, "installable": 1, "new_installable": 1, "failed": 15, "elapsed_s": 431.5}
+{"done": 170, "of": 1583, "installable": 1, "new_installable": 1, "failed": 15, "elapsed_s": 470.8}
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+{"done": 180, "of": 1583, "installable": 1, "new_installable": 1, "failed": 15, "elapsed_s": 498.1}
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+{"done": 190, "of": 1583, "installable": 1, "new_installable": 1, "failed": 15, "elapsed_s": 525.4}
+{"done": 200, "of": 1583, "installable": 1, "new_installable": 1, "failed": 17, "elapsed_s": 544.1}
+{"done": 210, "of": 1583, "installable": 1, "new_installable": 1, "failed": 18, "elapsed_s": 580.4}
+{"done": 220, "of": 1583, "installable": 1, "new_installable": 1, "failed": 19, "elapsed_s": 608.1}
+{"done": 230, "of": 1583, "installable": 1, "new_installable": 1, "failed": 20, "elapsed_s": 627.3}
+{"done": 240, "of": 1583, "installable": 1, "new_installable": 1, "failed": 21, "elapsed_s": 660.7}
+{"done": 250, "of": 1583, "installable": 1, "new_installable": 1, "failed": 22, "elapsed_s": 678.1}
+{"done": 260, "of": 1583, "installable": 1, "new_installable": 1, "failed": 23, "elapsed_s": 712.0}
+{"done": 270, "of": 1583, "installable": 1, "new_installable": 1, "failed": 24, "elapsed_s": 744.1}
+{"done": 280, "of": 1583, "installable": 1, "new_installable": 1, "failed": 24, "elapsed_s": 767.8}
+{"done": 290, "of": 1583, "installable": 1, "new_installable": 1, "failed": 26, "elapsed_s": 802.9}
+{"done": 300, "of": 1583, "installable": 1, "new_installable": 1, "failed": 26, "elapsed_s": 832.0}
+{"done": 310, "of": 1583, "installable": 1, "new_installable": 1, "failed": 26, "elapsed_s": 861.3}
+{"done": 320, "of": 1583, "installable": 1, "new_installable": 1, "failed": 28, "elapsed_s": 897.6}
+{"done": 330, "of": 1583, "installable": 1, "new_installable": 1, "failed": 28, "elapsed_s": 918.3}
+{"done": 340, "of": 1583, "installable": 1, "new_installable": 1, "failed": 28, "elapsed_s": 949.6}
+{"done": 350, "of": 1583, "installable": 1, "new_installable": 1, "failed": 29, "elapsed_s": 982.6}
+{"done": 360, "of": 1583, "installable": 1, "new_installable": 1, "failed": 30, "elapsed_s": 1011.2}
+{"done": 370, "of": 1583, "installable": 1, "new_installable": 1, "failed": 30, "elapsed_s": 1054.6}
+{"done": 380, "of": 1583, "installable": 1, "new_installable": 1, "failed": 32, "elapsed_s": 1076.2}
+{"done": 390, "of": 1583, "installable": 1, "new_installable": 1, "failed": 32, "elapsed_s": 1108.5}
+{"done": 400, "of": 1583, "installable": 1, "new_installable": 1, "failed": 34, "elapsed_s": 1132.0}
+{"done": 410, "of": 1583, "installable": 1, "new_installable": 1, "failed": 34, "elapsed_s": 1158.9}
+{"done": 420, "of": 1583, "installable": 1, "new_installable": 1, "failed": 34, "elapsed_s": 1182.9}
+{"done": 430, "of": 1583, "installable": 1, "new_installable": 1, "failed": 35, "elapsed_s": 1221.3}
+{"done": 440, "of": 1583, "installable": 1, "new_installable": 1, "failed": 35, "elapsed_s": 1256.9}
+{"done": 450, "of": 1583, "installable": 1, "new_installable": 1, "failed": 35, "elapsed_s": 1288.0}
+{"done": 460, "of": 1583, "installable": 1, "new_installable": 1, "failed": 36, "elapsed_s": 1319.4}
+{"done": 470, "of": 1583, "installable": 1, "new_installable": 1, "failed": 37, "elapsed_s": 1334.9}
+{"done": 480, "of": 1583, "installable": 1, "new_installable": 1, "failed": 37, "elapsed_s": 1359.7}
+{"done": 490, "of": 1583, "installable": 1, "new_installable": 1, "failed": 38, "elapsed_s": 1384.0}
+{"done": 500, "of": 1583, "installable": 1, "new_installable": 1, "failed": 38, "elapsed_s": 1411.0}
+{"done": 510, "of": 1583, "installable": 1, "new_installable": 1, "failed": 39, "elapsed_s": 1427.6}
+{"done": 520, "of": 1583, "installable": 1, "new_installable": 1, "failed": 39, "elapsed_s": 1464.1}
+{"done": 530, "of": 1583, "installable": 1, "new_installable": 1, "failed": 40, "elapsed_s": 1511.0}
+{"done": 540, "of": 1583, "installable": 1, "new_installable": 1, "failed": 41, "elapsed_s": 1529.4}
+{"done": 550, "of": 1583, "installable": 1, "new_installable": 1, "failed": 41, "elapsed_s": 1567.3}
+{"done": 560, "of": 1583, "installable": 1, "new_installable": 1, "failed": 41, "elapsed_s": 1599.2}
+{"done": 570, "of": 1583, "installable": 1, "new_installable": 1, "failed": 42, "elapsed_s": 1622.7}
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-9v1xfenc', '/mp-d6c0q2xr', '/mp-ay3chntq', '/mp-jjrkla4b', '/mp-8bjr91go'}
+  warnings.warn(

@@ -1,0 +1,92 @@
+  SAFE main:fn_801DACBC
+  SAFE main:InitMetroTRK
+  SAFE main:TRKExceptionHandler
+  SAFE main:auto_03_80109F3C_text
+link_screen: 4/4 link-safe
+link_screen: wrote scratch/work/w_lane22/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_lane22/manifest_ok.json",
+ "wave": "lane22",
+ "rows": 4,
+ "verified": [
+  {
+   "unit": "main:fn_801DACBC",
+   "ok": true,
+   "size": {
+    "cand": 39,
+    "retail": 39,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:InitMetroTRK",
+   "ok": true,
+   "size": {
+    "cand": 37,
+    "retail": 37,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:TRKExceptionHandler",
+   "ok": true,
+   "size": {
+    "cand": 39,
+    "retail": 39,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_80109F3C_text",
+   "ok": true,
+   "size": {
+    "cand": 41,
+    "retail": 41,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_lane22/manifest.land.json",
+ "proof": {
+  "total": 4,
+  "safe": [
+   "main:InitMetroTRK",
+   "main:TRKExceptionHandler",
+   "main:auto_03_80109F3C_text",
+   "main:fn_801DACBC"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_lane22/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:InitMetroTRK",
+  "main:TRKExceptionHandler",
+  "main:auto_03_80109F3C_text",
+  "main:fn_801DACBC"
+ ],
+ "registered": [
+  "main:fn_801DACBC",
+  "main:InitMetroTRK",
+  "main:TRKExceptionHandler",
+  "main:auto_03_80109F3C_text"
+ ],
+ "submit": {
+  "rc": 1,
+  "out": "submit: refusing a manifest whose entries carry no compiler/flags - the measurement cannot be reproduced by the installer.\n  missing on: main:InitMetroTRK, main:TRKExceptionHandler\n  add \"compiler\": \"GC/1.3\" and the exact \"flags\" list that unit_sections accepted.\n"
+ },
+ "note": "submit failed; nothing drained"
+}

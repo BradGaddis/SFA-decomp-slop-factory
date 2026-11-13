@@ -141,8 +141,13 @@ def child_cmd(a, wave: str, resumed: bool) -> list[str]:
            # sweep, and `--shallow` is the cheap mode. Forwarding them means the supervisor
            # can be asked for them instead of every caller re-learning the child's CLI.
            "--shape-budget", str(a.shape_budget),
-           "--spell-budget", str(a.spell_budget),
-           "--jobs", str(a.jobs)]
+           "--spell-budget", str(a.spell_budget)]
+    if a.jobs is not None:
+        # Forwarded ONLY when the operator asked for it.  The child derives it from
+        # --workers otherwise (cand_search.auto_jobs), and a hard-coded `2` here is what
+        # kept the supervisor from ever using the machine it was given: --workers 4 left
+        # 8 of 16 cores idle with no way to see why.
+        cmd += ["--jobs", str(a.jobs)]
     if a.class_:
         cmd += ["--class", a.class_]
     if a.status_filter:
@@ -423,8 +428,9 @@ def lane_scope_pass(a, index: int) -> dict | None:
     cmd = [PY, str(ROOT / "tools" / "candidate_factory.py"),
            "--wave", wave, "--units", ",".join(units), "--include-claimed",
            "--limit", str(len(units)), "--workers", str(a.workers),
-           "--budget-seconds", str(min(30.0, float(a.budget_seconds))),
-           "--jobs", str(a.jobs)]
+           "--budget-seconds", str(min(30.0, float(a.budget_seconds)))]
+    if a.jobs is not None:
+        cmd += ["--jobs", str(a.jobs)]  # same rule as the sweep pass: derive unless told
     if a.shallow:
         cmd.append("--shallow")
     started = time.time()
@@ -579,7 +585,10 @@ def main(argv: list[str]) -> int:
     # budget, rounds) or to sweep one class/status.
     ap.add_argument("--shape-budget", type=int, default=48)
     ap.add_argument("--spell-budget", type=int, default=24)
-    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--jobs", type=int, default=None,
+                    help="compile threads inside one unit search; omit to let "
+                         "candidate_factory derive it from --workers so the two "
+                         "together fill the machine exactly once")
     ap.add_argument("--class", dest="class_",
                     choices=["ordinary-c", "asm-only", "psq", "needs-tu", "unknown"])
     ap.add_argument("--status-filter", dest="status_filter",

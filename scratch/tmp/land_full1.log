@@ -1,0 +1,153 @@
+  SAFE main:auto_fn_800B0FA4_text
+  SAFE main:auto_fn_8011A950_text
+  SAFE m8:fn_11_373D8
+  SAFE main:fn_8017DBD0
+  SAFE main:fn_801D6858
+  SAFE main:auto_fn_8001271C_text
+  SAFE main:fn_8017F748
+link_screen: 7/7 link-safe
+link_screen: wrote scratch/cand/full1/manifest.land.clean.json
+{
+ "manifest": "scratch/cand/full1/manifest.json",
+ "wave": "full1land",
+ "rows": 7,
+ "verified": [
+  {
+   "unit": "main:auto_fn_800B0FA4_text",
+   "ok": true,
+   "size": {
+    "cand": 57,
+    "retail": 57,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8011A950_text",
+   "ok": true,
+   "size": {
+    "cand": 63,
+    "retail": 63,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "m8:fn_11_373D8",
+   "ok": true,
+   "size": {
+    "cand": 68,
+    "retail": 68,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_8017DBD0",
+   "ok": true,
+   "size": {
+    "cand": 68,
+    "retail": 68,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801D6858",
+   "ok": true,
+   "size": {
+    "cand": 119,
+    "retail": 119,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8001271C_text",
+   "ok": true,
+   "size": {
+    "cand": 121,
+    "retail": 121,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_8017F748",
+   "ok": true,
+   "size": {
+    "cand": 136,
+    "retail": 136,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/cand/full1/manifest.land.json",
+ "proof": {
+  "total": 7,
+  "safe": [
+   "m8:fn_11_373D8",
+   "main:auto_fn_8001271C_text",
+   "main:auto_fn_800B0FA4_text",
+   "main:auto_fn_8011A950_text",
+   "main:fn_8017DBD0",
+   "main:fn_8017F748",
+   "main:fn_801D6858"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/full1/manifest.land.clean.json"
+ },
+ "safe": [
+  "m8:fn_11_373D8",
+  "main:auto_fn_8001271C_text",
+  "main:auto_fn_800B0FA4_text",
+  "main:auto_fn_8011A950_text",
+  "main:fn_8017DBD0",
+  "main:fn_8017F748",
+  "main:fn_801D6858"
+ ],
+ "registered": [
+  "main:auto_fn_800B0FA4_text",
+  "main:auto_fn_8011A950_text",
+  "m8:fn_11_373D8",
+  "main:fn_8017DBD0",
+  "main:fn_801D6858",
+  "main:auto_fn_8001271C_text",
+  "main:fn_8017F748"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-123007-full1land.json\",\n \"units\": 7,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": " main:auto_fn_8001271C_text\n      installed main:fn_8017F748\n    \n    installed 3 unit(s), 0 rejected by the gate\n--- chunk 2/2: queued=3 installed=3 dropped=0 rc=0 (gate)\n  shapes: +0 registered, 6866 unit shapes / 7278 distinct\n{\n \"drained\": true,\n \"units\": 7,\n \"dropped_in_preflight\": 0,\n \"installed\": 7,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 118.1,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"full1land\",\n    \"units\": 7,\n    \"installed\": 7,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"full1land\",\n    \"units\": 7,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane15\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane15\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"test_supersede\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane16\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane16\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane17\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane17\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane14\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane14\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid21recheck\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mid21recheck\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane13\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane13\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane12\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane12\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane11\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane11\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane10\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "m8:fn_11_373D8",
+  "main:auto_fn_8001271C_text",
+  "main:auto_fn_800B0FA4_text",
+  "main:auto_fn_8011A950_text",
+  "main:fn_8017DBD0",
+  "main:fn_8017F748",
+  "main:fn_801D6858"
+ ],
+ "ok": true
+}

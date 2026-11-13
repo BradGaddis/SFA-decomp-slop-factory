@@ -1,0 +1,1281 @@
+{
+ "unit": "main:fn_8018D25C",
+ "cell_count": 12,
+ "built_count": 12,
+ "cells": [
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 63,
+    "retail": 62,
+    "delta": 1
+   },
+   "seq_exact": 63.49,
+   "folded_exact": 65.08,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 252 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 60,
+    "retail": 62,
+    "delta": -2
+   },
+   "seq_exact": 62.9,
+   "folded_exact": 66.13,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 240 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 76,
+    "retail": 62,
+    "delta": 14
+   },
+   "seq_exact": 30.26,
+   "folded_exact": 31.58,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 304 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "addi": 14,
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 63,
+    "retail": 62,
+    "delta": 1
+   },
+   "seq_exact": 30.16,
+   "folded_exact": 65.08,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 252 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 60,
+    "retail": 62,
+    "delta": -2
+   },
+   "seq_exact": 29.03,
+   "folded_exact": 66.13,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 240 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 76,
+    "retail": 62,
+    "delta": 14
+   },
+   "seq_exact": 23.68,
+   "folded_exact": 32.89,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 304 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "addi": 14,
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 63,
+    "retail": 62,
+    "delta": 1
+   },
+   "seq_exact": 63.49,
+   "folded_exact": 65.08,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 252 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 60,
+    "retail": 62,
+    "delta": -2
+   },
+   "seq_exact": 62.9,
+   "folded_exact": 66.13,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 240 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 76,
+    "retail": 62,
+    "delta": 14
+   },
+   "seq_exact": 30.26,
+   "folded_exact": 31.58,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 304 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "addi": 14,
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 63,
+    "retail": 62,
+    "delta": 1
+   },
+   "seq_exact": 30.16,
+   "folded_exact": 65.08,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 252 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 60,
+    "retail": 62,
+    "delta": -2
+   },
+   "seq_exact": 29.03,
+   "folded_exact": 66.13,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 240 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 76,
+    "retail": 62,
+    "delta": 14
+   },
+   "seq_exact": 23.68,
+   "folded_exact": 32.89,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 304 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "addi": 14,
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ]
+  }
+ ],
+ "installable": [],
+ "ranked": [
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 88.71,
+   "folded_exact": 90.32,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noloopinvariants"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nodeadstore"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 62,
+    "retail": 62,
+    "delta": 0
+   },
+   "seq_exact": 32.26,
+   "folded_exact": 91.94,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: contents differ",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O3,p",
+    "-opt",
+    "nopropagation"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 63,
+    "retail": 62,
+    "delta": 1
+   },
+   "seq_exact": 63.49,
+   "folded_exact": 65.08,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 252 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 60,
+    "retail": 62,
+    "delta": -2
+   },
+   "seq_exact": 62.9,
+   "folded_exact": 66.13,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 240 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 76,
+    "retail": 62,
+    "delta": 14
+   },
+   "seq_exact": 30.26,
+   "folded_exact": 31.58,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 304 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "addi": 14,
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 63,
+    "retail": 62,
+    "delta": 1
+   },
+   "seq_exact": 30.16,
+   "folded_exact": 65.08,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 252 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 60,
+    "retail": 62,
+    "delta": -2
+   },
+   "seq_exact": 29.03,
+   "folded_exact": 66.13,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 240 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "mr": 2
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "noschedule"
+   ]
+  },
+  {
+   "src": "scratch/work/w_lane109/d25c_b.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 76,
+    "retail": 62,
+    "delta": 14
+   },
+   "seq_exact": 23.68,
+   "folded_exact": 32.89,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 304 B, retail 248 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "addi": 14,
+    "mr": 1
+   },
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation,nopeephole"
+   ]
+  }
+ ],
+ "failures": [],
+ "cache_hits": 0,
+ "grading": "install predicate first, then size equal, then seq_exact"
+}

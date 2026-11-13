@@ -1,0 +1,73 @@
+  SAFE main:fn_801B7980
+link_screen: 1/1 link-safe
+link_screen: wrote scratch/work/w_tiny2/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_tiny2/manifest_asm.json",
+ "wave": "tiny2asm",
+ "rows": 3,
+ "verified": [
+  {
+   "unit": "main:fn_801B7980",
+   "ok": true,
+   "size": {
+    "cand": 21,
+    "retail": 21,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [
+  {
+   "unit": "main:fn_801DF7C8",
+   "ok": false,
+   "size": {
+    "cand": 23,
+    "retail": 23,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [
+    "the source names @ha, @l, lbl_ret, lbl_time, which nothing in the tree defines"
+   ],
+   "attempts": 2
+  },
+  {
+   "unit": "main:fn_8016EDD4",
+   "ok": false,
+   "size": {
+    "cand": 24,
+    "retail": 24,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [
+    "the source names lbl_loop, which nothing in the tree defines"
+   ],
+   "attempts": 2
+  }
+ ],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_tiny2/manifest.land.json",
+ "proof": {
+  "total": 1,
+  "safe": [
+   "main:fn_801B7980"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_tiny2/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:fn_801B7980"
+ ],
+ "registered": [
+  "main:fn_801B7980"
+ ],
+ "submit": {
+  "rc": 1,
+  "out": "submit: refusing asm-block bodies - a transcription reproduces the bytes but is not a reconstruction (see tools/faithful.py and AGENTS.md).\n  offending: main:fn_801B7980 (asm {)\n  write C, or bring proof the original was hand-written assembly.\n"
+ },
+ "note": "submit failed; nothing drained"
+}

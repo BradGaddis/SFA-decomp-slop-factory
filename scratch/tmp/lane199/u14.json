@@ -1,0 +1,83 @@
+{
+ "unit": "main:fn_80196B4C",
+ "built": true,
+ "_obj": "/var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-d6u2juxx/fn_80196B4C.o",
+ "_retail": "/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/fn_80196B4C.o",
+ "post_requested": "",
+ "post_command": "",
+ "post_steps": [],
+ "post_ran": [
+  "link_alias.py",
+  "reloc_offset_alias.py",
+  "autopost.py"
+ ],
+ "post_ok": true,
+ "size": {
+  "cand": 76,
+  "retail": 78,
+  "delta": -2
+ },
+ "size_equal": false,
+ "seq_exact": 44.87,
+ "folded_exact": 78.21,
+ "opcode_bag": {
+  "addi": 2,
+  "cmplwi": 1,
+  "bgt": 1,
+  "lis": 1,
+  "slwi": 1,
+  "lwzx": 1,
+  "mtctr": 1,
+  "bctr": 1
+ },
+ "opcode_bag_retail_only": {
+  "cmpwi": 4,
+  "beq": 3,
+  "b": 2,
+  "bge": 1,
+  "bne": 1
+ },
+ "operand_bag": {
+  "addi #, #, 0xd": 1,
+  "cmplwi #, 0xd": 1,
+  "bgt 0xe4": 1,
+  "lis #, 0": 1,
+  "slwi #, #, 2": 1,
+  "addi #, #, 0": 1,
+  "lwzx #, #, #": 1,
+  "mtctr #": 1,
+  "bctr ": 1,
+  "b 0xc8": 1,
+  "beq 0x24": 1,
+  "b 0x74": 1
+ },
+ "operand_bag_retail_only": {
+  "cmpwi #, -6": 1,
+  "beq 0x20": 1,
+  "bge 0x10": 1,
+  "cmpwi #, -0xd": 1,
+  "beq 0x40": 1,
+  "b 0x90": 1,
+  "cmpwi #, 0": 1,
+  "beq 8": 1,
+  "b 0x84": 1,
+  "b 0xd0": 1,
+  "beq 0x9c": 1,
+  "b 0x7c": 1,
+  "cmpwi #, -2": 1,
+  "bne 0x24": 1
+ },
+ "branch_bag": {
+  "bgt": 1,
+  "bctr": 1
+ },
+ "multiset_equal": false,
+ "first_structural": {
+  "off": "0x8",
+  "retail": "cmpwi #, -6",
+  "cand": "stw #, 0x14(#)"
+ },
+ "grading": "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset equality and will FALL when a correction relocates a block - ignore it.",
+ "positional_pct": 21.794871794871796,
+ "reloc_equal": false
+}

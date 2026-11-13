@@ -1,0 +1,96 @@
+{
+ "unit": "m4:fn_8_7634",
+ "built": true,
+ "_obj": "/var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-w_52pblo/fn_8_7634.o",
+ "_retail": "/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/m4/obj/fn_8_7634.o",
+ "post_requested": "",
+ "post_command": "",
+ "post_steps": [],
+ "post_ran": [
+  "link_alias.py",
+  "reloc_offset_alias.py",
+  "autopost.py"
+ ],
+ "post_ok": true,
+ "size": {
+  "cand": 161,
+  "retail": 154,
+  "delta": 7
+ },
+ "size_equal": false,
+ "seq_exact": 15.53,
+ "folded_exact": 78.88,
+ "opcode_bag": {
+  "addi": 7,
+  "beq": 2,
+  "lwz": 2,
+  "slwi": 2,
+  "lis": 1,
+  "bge": 1,
+  "stbx": 1
+ },
+ "opcode_bag_retail_only": {
+  "bne": 2,
+  "crclr": 2,
+  "lwzu": 2,
+  "b": 1,
+  "blt": 1,
+  "stwx": 1
+ },
+ "operand_bag": {
+  "addi #, #, 0": 7,
+  "lwz #, 0(#)": 2,
+  "slwi #, #, 2": 2,
+  "li #, 0": 1,
+  "beq 0x244": 1,
+  "lis #, 0": 1,
+  "beq 0x24": 1,
+  "blt 0x28": 1,
+  "bge 0x10": 1,
+  "stbx #, #, #": 1,
+  "b 0x150": 1,
+  "b 0x194": 1,
+  "beq 0x20": 1,
+  "beq 0x8c": 1,
+  "bne 0x50": 1,
+  "ble 0x18": 1,
+  "b 0xc": 1,
+  "b 0xffffffffffffff74": 1,
+  "b 0x94": 1,
+  "addi #, #, 0x40": 1
+ },
+ "operand_bag_retail_only": {
+  "crclr cr1eq": 2,
+  "lwzu #, 0(#)": 2,
+  "beq 0x22c": 1,
+  "bne 8": 1,
+  "b 0x20": 1,
+  "blt 0x18": 1,
+  "blt 0x1c": 1,
+  "b 0x18c": 1,
+  "stwx #, #, #": 1,
+  "b 0x128": 1,
+  "beq 0x14": 1,
+  "addi #, #, 0x10": 1,
+  "b 0x80": 1,
+  "bne 0x4c": 1,
+  "ble 0x14": 1,
+  "b 0x10": 1,
+  "bne 0xffffffffffffff80": 1,
+  "li #, 4": 1,
+  "b 0x8c": 1
+ },
+ "branch_bag": {
+  "beq": 2,
+  "bge": 1
+ },
+ "multiset_equal": false,
+ "first_structural": {
+  "off": "0x10",
+  "retail": "stw #, 0xc(#)",
+  "cand": "li #, 0"
+ },
+ "grading": "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset equality and will FALL when a correction relocates a block - ignore it.",
+ "positional_pct": 2.5974025974025974,
+ "reloc_equal": false
+}

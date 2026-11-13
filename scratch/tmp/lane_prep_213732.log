@@ -1,0 +1,6 @@
+{"frontier_pruned_matched": 1}
+{"priors": {"units_with_wall": 20, "fixers_measured": 30}}
+{"wave": "lane_prep_213732", "selected": 20, "workers": 4, "order": "size-asc"}
+{"done": 10, "of": 20, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 50.8}
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-76sa31gh', '/mp-pv5k9f2o', '/mp-iu5w897o', '/mp-nq2qk8n3', '/mp-j2cuzxnk'}
+  warnings.warn(

@@ -37,6 +37,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -63,7 +64,10 @@ CAND = ROOT / "scratch" / "cand"
 
 # The order is the project's measured priority: an equal-size body first, then an
 # identical instruction bag, then sequence alignment.  Positional pct never ranks.
-OBJECTIVE_FIELDS = ("size_equal", "multiset_equal", "seq_exact", "folded_exact")
+# The fifth term, `residual_blocks`, is the only one NEGATED in the tuple (fewer blocks
+# is better) and is the tiebreak for bodies that score identically on the first four.
+OBJECTIVE_FIELDS = ("size_equal", "multiset_equal", "seq_exact", "folded_exact",
+                    "-residual_blocks")
 
 RESIDUAL_LEVER = {
     "register": "decl_order / reg_split",
@@ -358,12 +362,24 @@ def _flags(value):
 
 
 def objective(row: dict) -> tuple:
-    """The progress tuple.  Never substitute positional pct for this."""
+    """The progress tuple.  Never substitute positional pct for this.
+
+    `residual_blocks` is the last term, and it is the only distance measure in the
+    tuple that is not a percentage: two bodies can tie on size/bag/seq/folded and
+    differ by 3 vs 40 blocks, and the body with FEWER blocks is the one a fixer can
+    still close.  Before this the tie was broken by measurement order, so the post
+    stage could be handed the worse of two equal-scoring bodies.  `body_sweep._rank`
+    has always ranked on blocks; this is the same key, in dot-product form (higher
+    is better, so blocks are negated).  A body with no block count ranks last
+    rather than winning by omission - the same `10**6` sentinel body_sweep uses.
+    """
+    blocks = row.get("residual_blocks")
     return (
         1 if row.get("size_equal") else 0,
         1 if row.get("multiset_equal") else 0,
         round(_float(row.get("seq_exact"), -1.0), 4),
         round(_float(row.get("folded_exact"), -1.0), 4),
+        -(blocks if blocks is not None else 10 ** 6),
     )
 
 
@@ -383,6 +399,31 @@ def _better(new: dict, old: dict | None) -> bool:
                                                                 objective(old))
 
 
+def auto_jobs(workers: int = 1, ncpu: int | None = None) -> int:
+    """Threads inside ONE unit search, sized so `workers * jobs` fills the box once.
+
+    `--workers` is processes (the factory's unit pool) and `--jobs` is the compile
+    ThreadPool inside each one, so the machine sees workers*jobs concurrent compiles.
+    A hard-coded `--jobs 2` coupled the two knobs invisibly: 8 workers * 2 = 16 on this
+    16-core box, but lowering --workers to 4 left half the cores idle (4*2=8), and
+    raising --jobs by hand to compensate oversubscribed every compile instead.  Derive
+    it from the product.
+
+    The product never EXCEEDS the core count: compiles are CPU-bound subprocesses, so
+    oversubscription buys no throughput and pays for itself in per-unit latency (16
+    workers * 2 = 32 compiles on 16 cores is the failure mode this avoids).  Under-
+    filling by less than one thread per worker is the cheaper error.  The floor is
+    therefore 2 only when the box has room for it, else 1.  The ceiling is 12 because
+    `permute_run` caps its own executor at 12 threads, so asking for more buys nothing.
+    """
+    n = int(ncpu if ncpu is not None else (os.cpu_count() or 4))
+    w = max(1, int(workers or 1))
+    jobs = max(1, n // w)
+    if jobs < 2 and w * 2 <= n:
+        jobs = 2  # integer division rounded away an overlap the box can afford
+    return max(1, min(12, jobs))
+
+
 # The post stage runs a ~55-step gated chain (~3.5 s per trial). On a body 50+ blocks from
 # retail no post fixer can close, so the budget belongs to lift/acquire. Measured blocks are
 # the only distance the factory carries; the threshold is deliberately conservative and
@@ -393,8 +434,9 @@ POST_MAX_RESIDUAL_BLOCKS = int(os.environ.get("SFA_POST_MAX_BLOCKS") or 12)
 def _structurally_near(best) -> bool:
     """Is this body close enough that a recipe or a spelling can plausibly close it?
 
-    Measured over 7 days: flags bought 22 installables in 167k trials and spell1 bought 2
-    in 211k, while the same budget spent on a far body's lift/shape rarely changes size.
+    Measured over the whole ledger: flags bought 22 installables in ~182k trials and
+    spell1 bought 3 in ~238k, while the same budget spent on a far body's lift/shape
+    rarely changes size.
     A far body still gets the matrix, acquire and shape; it no longer gets the full
     recipe/flag ladder or the spelling search.
     """
@@ -419,6 +461,319 @@ def post_allowed(best) -> bool:
     return (best.get("seq_exact") or 0.0) >= 85.0
 
 
+# How many bodies BEYOND the best one get a fixer chain.  A real chain costs 2.91 s
+# measured (12,393 chains / 36,119 s of stage cost) and needs no compile here - the
+# alternates are bodies acquire already built.  1 is the setting the measured pool
+# supports: 401 open units own more than one size-equal body, 37,126
+# size-equal cells in body_measure carry post='', and post is the best-yield heavy stage
+# (1.72 installs per 1000 s, 582.6 s per install).  The lever is reported separately by
+# candidate_factory.stage_yield -> `post_bodies` so it can be judged on its own numbers.
+# Set SFA_POST_EXTRA_BODIES=0 to restore best-only behaviour.
+POST_EXTRA_BODIES = int(os.environ.get("SFA_POST_EXTRA_BODIES") or 1)
+
+
+def _post_alternates(best, rows: list, limit: int) -> list:
+    """The other already-built bodies worth a fixer chain, best-scoring first.
+
+    `objective` ranks size first, so when acquire measured ANY size-equal body the
+    winner is size-equal too - the alternates are therefore the runner-up size-equal
+    bodies, not size-unequal ones.  They are still worth a chain: the tuple's
+    seq/folded/blocks terms only APPROXIMATE the residual the fixers work on, and two
+    size-equal bodies at seq 96 and 94 can differ in whether `sched` or `word_move`
+    closes them.  That is not hypothetical - 401 open units own more than one size-equal
+    body (averaging 95.68 distinct cells each across recipes), and in 253 of them those
+    bodies span 5 or more seq points, so the runner-up is a materially different
+    residual rather than a duplicate.  At 2.91 s a chain and no compile, trying the
+    runner-up is the cheapest remaining move in the ladder.
+
+    Alternates pass through the SAME gate the primary body gets (`post_allowed`) and are
+    deduplicated by source hash and path, so a far body never buys a chain and one body
+    is never chained twice under two recipes.
+    """
+    if limit <= 0 or not rows:
+        return []
+    out: list = []
+    seen: set = set()
+    if best:
+        seen |= {k for k in (best.get("src_sha1") or "", best.get("src") or "") if k}
+    ranked = sorted((r for r in rows if r.get("built") and not _is_exact(r)),
+                    key=objective, reverse=True)
+    for row in ranked:
+        keys = {k for k in (row.get("src_sha1") or "", row.get("src") or "") if k}
+        if keys & seen:
+            continue
+        if not post_allowed(row):
+            continue
+        seen |= keys
+        out.append(row)
+        if len(out) >= limit:
+            break
+    return out
+
+
+# The mnemonics worth matching a strategy against.  A first diff of `stwu` is a frame
+# shape, `andi.`/`rlwinm` is a mask spelling, `beq`/`bctr` is control flow.  Restricting
+# the vocabulary keeps a match meaningful: `r1` or a hex offset in the operand would
+# match half the strategy library and turn the wall lever back into a blind sweep.
+LEVER_MNEMONICS = frozenset((
+    "stwu", "stmw", "mflr", "mtlr", "stwux", "lwz", "stw", "lbz", "stb", "lhax",
+    "lis", "addi", "addis", "subfic", "addic", "andi", "ori", "rlwinm", "rlwimi",
+    "slwi", "srwi", "srawi", "mr", "cmpwi", "cmplwi", "cmpw", "cmplw", "beq", "bne",
+    "blt", "bge", "bgt", "ble", "bdnz", "bctr", "bl", "mtctr", "lfs", "lfd", "stfs",
+    "stfd", "fmuls", "fmadds", "fsubs", "fadds", "fcmpo", "fcmpu", "cror", "mullw",
+    "divw", "extsb", "extsh", "clrlwi", "srw", "slw", "and", "or", "xor", "neg",
+    "lha", "lhz", "sth", "lwzx", "stwx", "lwzu", "psq_l", "psq_st", "ps_add",
+    "ps_mul", "ps_sub", "ps_merge00", "ps_merge11", "lwarx", "stwcx", "dcbf",
+    "sync", "isync",
+))
+# Kinds a permute run can actually apply.  `flags`/`recipe` rows are consumed by their
+# own stages and would be refused as strategies, so they are not candidates here.
+_LEVER_KINDS = frozenset((
+    "edit", "spelling", "spellings", "source", "source-shape", "source-edit",
+    "source_edit", "source-spelling", "source-type", "source-qualifier", "transform",
+    "body", "body-shape", "body_transform", "rewrite", "shape", "slot", "array_size",
+    "decl_order", "decl_insert", "member_order", "ctor_init", "class_name",
+    "opcode-class", "vtable_order", "source+post",
+))
+_PROVEN = re.compile(r"(auto_fn_|fn_\d|\bmain:|\bm\d+:|\bm[0-9a-z]+:|scratch/)")
+
+
+def _insn_token(insn: str | None) -> str:
+    raw = (insn or "").strip().lower()
+    if not raw or raw.startswith("-"):
+        return ""
+    tok = raw.split(" ", 1)[0].split(",", 1)[0]
+    if tok.startswith("0x") or not tok:
+        return ""
+    return tok if tok in LEVER_MNEMONICS else ""
+
+
+# Residual classes that say nothing about the source shape: `wall`/`recipe` are the
+# hand-off's own vocabulary, `general`/`body` are catch-alls.  Learning a lever from
+# them would be learning from a label that was never a diff.
+_LEVER_KLASS_SKIP = frozenset(("wall", "recipe", "general", "body", "close", "cascade"))
+_LEVER_CACHE: dict | None = None
+_PRECISION_CACHE: dict | None = None
+
+# How many class-evidenced levers one round tries.  Was 3.  The stage costs 0.091 s a
+# trial against shape1's 0.522 s and lift's 0.975 s, and it produced an improvement on
+# its first day of live data (loop_counter_declared_first) - so the budget belongs here
+# rather than in the generic sweep.  6 levers is 24 variants, still half of shape's 48.
+WALL_LEVER_LIMIT = int(os.environ.get("SFA_WALL_LEVERS") or 6)
+
+# Below this many observations a strategy's fixed/broke ratio is noise, not evidence.
+_PRECISION_MIN_TRIES = 20
+
+
+def _lever_precision() -> dict[str, float]:
+    """strategy -> fixed/(fixed+broke), measured over every permute trial ever run.
+
+    `permute_effect` is the aggregate the permute handlers already maintain, and it is
+    the only place in the database that says how often a lever HELPS rather than how
+    often it was tried.  Ordering by raw `fixed` counts favours levers that run a lot:
+    `alias_store_breaks_global_cse` fixed 250,928 words and broke 326,730 (precision
+    0.43 - it is net-negative), while `body`-scoped rows sit at 0.88-0.97.  Restricted to
+    names in `permute_strategy`, because the effect table also holds rows whose strategy
+    column was populated with junk ('body', 'strategy') by older writers.
+    """
+    global _PRECISION_CACHE
+    if _PRECISION_CACHE is not None:
+        return _PRECISION_CACHE
+    out: dict[str, float] = {}
+    try:
+        con = advisory_connect(5000)
+        try:
+            registered = {r[0] for r in con.execute("SELECT name FROM permute_strategy")}
+            for name, fixed, broke in con.execute(
+                    "SELECT strategy, COALESCE(SUM(fixed),0), COALESCE(SUM(broke),0) "
+                    "FROM permute_effect GROUP BY strategy"):
+                if name not in registered:
+                    continue
+                total = int(fixed or 0) + int(broke or 0)
+                if total < _PRECISION_MIN_TRIES:
+                    continue
+                out[name] = round(float(fixed or 0) / total, 4)
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no precision data just means no reordering
+        out = {}
+    _PRECISION_CACHE = out
+    return out
+
+
+def _lever_table() -> dict:
+    """klass -> {strategy: units}, learned from the units each strategy's evidence names.
+
+    `permute_strategy.evidence` names the unit a lever closed ("main:auto_fn_8012427C_text
+    exact 62/62"), and `finding_unit` records the residual class that unit was fighting.
+    Joining the two answers "which registered edits actually closed a `prologue` /
+    `missing-word` / `register-home` unit?" from measured history instead of from a
+    guess about mnemonics.  Built once per process: 432 strategies and a few thousand
+    findings, then every unit in the pass is a dict lookup.
+
+    Deliberately confined to strategies a permute run can apply.  A `flags`/`recipe`
+    row is consumed by its own stage and is not a source edit.
+    """
+    global _LEVER_CACHE
+    if _LEVER_CACHE is not None:
+        return _LEVER_CACHE
+    table: dict[str, dict[str, int]] = {}
+    try:
+        con = db.connect()
+        try:
+            strategies = [dict(r) for r in con.execute(
+                "SELECT name, kind, params, evidence FROM permute_strategy")]
+            findings = [dict(r) for r in con.execute(
+                "SELECT module, unit, klass, COUNT(*) n FROM finding_unit "
+                "GROUP BY module, unit, klass")]
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no table is "no targeted lever"
+        _LEVER_CACHE = {}
+        return _LEVER_CACHE
+    # unit -> {klass: n}.  Also index the module-qualified spelling, because a bare
+    # `fn_8_4F4D4` exists in m4 and m8 and must not lend its class across modules.
+    klasses: dict[str, dict[str, int]] = {}
+    for f in findings:
+        klass = (f["klass"] or "").strip()
+        if not klass or klass in _LEVER_KLASS_SKIP:
+            continue
+        n = int(f["n"] or 1)
+        for key in {f["unit"], f"{f['module']}:{f['unit']}"}:
+            if key:
+                klasses.setdefault(key, {})[klass] = n
+    for s in strategies:
+        kind = (s["kind"] or "").strip().lower()
+        if kind not in _LEVER_KINDS:
+            continue
+        evidence = s["evidence"] or ""
+        if not evidence:
+            continue
+        tokens = set(re.findall(r"[A-Za-z0-9_]+", evidence))
+        # Prefer the module-qualified spelling when the evidence carries one.
+        named = [k for k in klasses if k in tokens
+                 or (":" in k and k.split(":", 1)[1] in tokens)]
+        for key in named:
+            for klass, n in klasses[key].items():
+                bucket = table.setdefault(klass, {})
+                bucket[s["name"]] = bucket.get(s["name"], 0) + n
+    _LEVER_CACHE = table
+    return table
+
+
+def wall_levers(unit: str, limit: int | None = None) -> dict:
+    """The registered strategies that closed OTHER units of this unit's residual class.
+
+    The factory used to ask the shape ladder a generic question ("which of 48
+    registered levers helps?"), which is how ~159k shape trials bought one install.
+    Two measured facts are sitting in the database and were not being joined:
+
+      * `finding_unit` names the dominant residual class of every open unit
+        (`missing-word` 523 findings, `prologue` 313, `register-home` 1548);
+      * `permute_strategy.evidence` names the unit each lever closed.
+
+    So "which edits closed a `prologue` wall?" is a query, not a search.  The wall
+    atlas's first-diff mnemonics are used only to ORDER the class' strategies, so an
+    edit that touches the instruction we disagree on runs first.
+
+    Pure read: two indexed queries, no compile, no writes.  `{}` means "no evidence
+    for this class" and the caller falls back to the ordinary ladder.
+    """
+    module, _, name = unit.partition(":")
+    limit = WALL_LEVER_LIMIT if limit is None else max(1, int(limit))
+    try:
+        con = db.connect()
+        try:
+            rows = con.execute(
+                "SELECT klass, COUNT(*) n FROM finding_unit WHERE module=? AND unit=? "
+                "AND klass<>'' GROUP BY klass ORDER BY n DESC", (module, name)).fetchall()
+            atlas_row = con.execute(
+                "SELECT wall, blocker, words_off, size_delta, best_pct, first_diff_off, "
+                "       retail_insn, cand_insn, note FROM wall_atlas_unit "
+                "WHERE module=? AND unit=?", (module, name)).fetchone()
+        finally:
+            con.close()
+    except Exception as exc:  # noqa: BLE001 - a missing table is not a failure
+        return {"error": f"{type(exc).__name__}: {exc}"[:200]}
+    klasses = {r["klass"]: int(r["n"] or 0) for r in rows
+               if r["klass"] not in _LEVER_KLASS_SKIP}
+    atlas = dict(atlas_row) if atlas_row else {}
+    tokens = {t for t in (_insn_token(atlas.get("retail_insn")),
+                          _insn_token(atlas.get("cand_insn"))) if t}
+    table = _lever_table()
+    precision = _lever_precision()
+    scored: list[tuple] = []
+    for klass, weight in klasses.items():
+        for strategy, n in (table.get(klass) or {}).items():
+            scored.append((klass, strategy, n, weight))
+    # Order: the strongest class first, then the lever that closed the most units of
+    # it, then a lever whose own text mentions the instruction we disagree on.
+    params = {}
+    try:
+        con = db.connect()
+        try:
+            params = {r[0]: (r[1] or "") for r in con.execute(
+                "SELECT name, COALESCE(name,'')||' '||COALESCE(params,'')||' '||"
+                "COALESCE(evidence,'') FROM permute_strategy")}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - ordering degrades, matching does not
+        params = {}
+    def _key(item):
+        klass, strategy, n, weight = item
+        hay = (params.get(strategy) or strategy).lower()
+        hits = sum(1 for t in tokens if re.search(rf"\b{re.escape(t)}\b", hay))
+        # `edit:<sha>` rows are auto-distilled one-off patches: they close the body
+        # they came from and are refused elsewhere when their find text is not
+        # unique.  A NAMED strategy is a generalised rule, so it goes first.
+        auto = 1 if strategy.startswith("edit:") else 0
+        # Measured precision breaks ties between levers of the same class.  A lever
+        # with too few observations to judge sorts as neutral (0.5) rather than last,
+        # so new strategies still get their chance.
+        prec = precision.get(strategy, 0.5)
+        return (-weight, -hits, auto, -prec, -n, strategy)
+    scored.sort(key=_key)
+    seen, picked = set(), []
+    for klass, strategy, n, weight in scored:
+        if strategy in seen:
+            continue
+        seen.add(strategy)
+        picked.append({"name": strategy, "class": klass, "closed": n, "basis": "class",
+                       "precision": precision.get(strategy)})
+        if len(picked) >= limit:
+            break
+    # No class evidence (a unit no lane has written up yet) is not "no lever": the
+    # first diff still names an instruction, and a strategy whose params spell that
+    # instruction is the closest thing to a targeted edit we have.  This is what
+    # finds the aligned-frame strategies for a `stwu -0x20` vs `stwu -0x40` diff.
+    if tokens and len(picked) < limit:
+        hits = []
+        for sname, hay in params.items():
+            low = hay.lower()
+            n_hits = sum(1 for t in tokens if re.search(rf"\b{re.escape(t)}\b", low))
+            if n_hits and sname not in seen:
+                hits.append((-n_hits, sname.startswith("edit:"),
+                             -precision.get(sname, 0.5), sname))
+        hits.sort()
+        for _, _, _, sname in hits:
+            if sname in seen:
+                continue
+            seen.add(sname)
+            picked.append({"name": sname, "class": "", "closed": 0, "basis": "mnemonic",
+                           "precision": precision.get(sname)})
+            if len(picked) >= limit:
+                break
+    if not picked:
+        return {"atlas": atlas, "tokens": sorted(tokens), "strategies": [],
+                "classes": sorted(klasses),
+                "why": ("no strategy evidence for this unit's residual classes"
+                        if klasses else "no residual class recorded for this unit")}
+    return {"atlas": atlas, "tokens": sorted(tokens), "classes": sorted(klasses),
+            "strategies": [p["name"] for p in picked], "matched": picked,
+            "why": (f"classes {sorted(klasses)} -> {len(picked)} lever(s): "
+                    + ", ".join(f"{p['name']}({p['basis']})" for p in picked))}
+
+
 def _is_exact(row: dict) -> bool:
     """The search is finished only for a REAL body that passes the install predicate.
 
@@ -429,17 +784,266 @@ def _is_exact(row: dict) -> bool:
     return bool(row.get("installable")) and not row.get("asm_block")
 
 
-def measure(unit: str, src: str | Path, compiler: str | None = None,
-            flags=None, post: str = "") -> dict:
-    """One install-identical measurement (body_sweep.one does the proof)."""
-    row = BS.one((unit, str(src), compiler, _flags(flags), post or ""))
-    row["src"] = str(src)
+# A memo hit is served only for a body the tuple already says is NOT exact.  At or above
+# this seq with size equality the body may be installable, and `installable` is the whole
+# product: unit_sections.verdict compares relocations, the symbol table and the extra
+# sections, none of which body_measure stores.  99.99 is the bar `_is_exact`'s callers and
+# `tu_readiness` already use for "the sequence is retail's".
+MEMO_EXACT_SEQ = 99.99
+# Kill switch: SFA_MEMO_REUSE=0 restores compile-every-measurement behaviour.
+MEMO_REUSE = (os.environ.get("SFA_MEMO_REUSE") or "1") != "0"
+
+
+# Files whose CONTENT decides what a trial produces.  A repeat is only a repeat while
+# every one of these is byte-identical: the same strategy applied to the same body by a
+# different generator is a different experiment, and skipping it would freeze the
+# factory's memory at whatever the ledger happened to hold when the row was written.
+EPOCH_FILES = (
+    "tools/cand_search.py", "tools/body_sweep.py", "tools/match.py",
+    "tools/unit_sections.py", "tools/buildflags.py", "tools/lift_matrix.py",
+    "tools/lift_scaffold.py", "tools/cpp_gen.py",
+    "tools/mcp/handlers/permute.py", "tools/mcp/handlers/protofast.py",
+    "tools/mcp/handlers/memo.py",
+)
+
+_EPOCH_CACHE: dict[str, str] = {}
+# Kill switch: SFA_REPEAT_GUARD=0 re-runs every dispatch every wave.
+REPEAT_GUARD = (os.environ.get("SFA_REPEAT_GUARD") or "1") != "0"
+
+
+def inputs_epoch(budgets: tuple | None = None) -> str:
+    """A fingerprint of everything that decides what a trial would produce.
+
+    WHY THIS EXISTS: `candidate_try` held 1,233,113 rows but only 411,651 distinct
+    (unit, stage, strategy, src_sha1) cells - two thirds of every trial the factory ever
+    ran was an exact repeat of one it had already settled, and `lift` alone repeated 15x
+    (139,854 rows over 9,205 cells) for zero installs.  Generation is deterministic: the
+    same strategy set applied to the same body under the same tools produces the same
+    variants, so re-running it buys nothing but the compile bill.
+
+    The fingerprint covers the generator/scorer source, the fixer vocabulary, the
+    registered strategy and shape libraries, and the search budgets (a bigger budget is a
+    different experiment, so it must not be served from the smaller one's answer).  It
+    deliberately EXCLUDES `permute_effect`, which every permute run updates: including it
+    would move the epoch every wave and the guard would never fire.
+
+    Computed once per process per budget tuple; hashing eleven source files is ~10 ms
+    against the minutes of compile it saves.
+    """
+    key = ",".join(str(b) for b in (budgets or ()))
+    cached = _EPOCH_CACHE.get(key)
+    if cached:
+        return cached
+    h = hashlib.sha1()
+    for rel in EPOCH_FILES:
+        p = ROOT / rel
+        h.update(rel.encode())
+        try:
+            h.update(p.read_bytes())
+        except OSError:
+            h.update(b"missing")  # a tool that vanished is itself a change of inputs
     try:
-        row["src_sha1"] = _sha(Path(src).read_text(errors="replace"))
-    except OSError:
-        row["src_sha1"] = ""
+        from handlers.protofast import FIXERS  # noqa: PLC0415
+        h.update("|".join(sorted(FIXERS)).encode())
+    except Exception:  # noqa: BLE001 - the fixer list is part of the fingerprint, not a gate
+        pass
+    try:
+        con = db.connect()
+        try:
+            for sql in ("SELECT COUNT(*), COALESCE(MAX(ts),0) FROM permute_strategy",
+                        "SELECT COUNT(*), COALESCE(MAX(ts),0) FROM shape_store"):
+                h.update(repr(tuple(con.execute(sql).fetchone())).encode())
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no library rows is a valid (empty) signature
+        pass
+    h.update(key.encode())
+    out = h.hexdigest()[:16]
+    _EPOCH_CACHE[key] = out
+    return out
+
+
+def prior_cells(unit: str, epoch: str) -> set:
+    """The (stage, strategy, src_sha1) cells this unit already settled under `epoch`.
+
+    One indexed read per unit (candidate_try_unit_ts), loaded before the ladder starts so
+    the guard costs a set membership test rather than a query per dispatch.  Rows written
+    before the epoch column existed carry '' and never match, so the first pass after this
+    change re-runs everything once and records the answer under the new epoch.
+    """
+    if not epoch or not REPEAT_GUARD:
+        return set()
+    try:
+        # Bounded like the other pre-search reads: this is an optimisation, and a lock
+        # wait here would come out of the unit's search budget.  An empty set is the
+        # correct degradation - it means "nothing is known to be a repeat".
+        con = advisory_connect(5000)
+        try:
+            return {(r[0], r[1], r[2]) for r in con.execute(
+                "SELECT stage, strategy, src_sha1 FROM candidate_try "
+                "WHERE unit=? AND epoch=?", (unit, epoch))}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no history is "nothing is a repeat"
+        return set()
+
+
+def advisory_connect(timeout_ms: int = 2000):
+    """A connection for writes whose LOSS is harmless, with a short lock wait.
+
+    `db.connect()` sets busy_timeout=120000, which is right for the ledger and wrong for
+    monitoring: a worker that blocks on the write lock inside an advisory upsert spends
+    its whole per-unit budget waiting and then returns an empty result.  That is not
+    hypothetical - a run_unit call under live factory contention returned after 120.1 s
+    (the busy timeout to the second) with an empty ledger, no body and zero compiles:
+    the deadline had already passed before the acquire loop began, so the unit's entire
+    search was consumed by bookkeeping.  Two seconds is plenty for a row that only feeds
+    factory_watch, and losing it costs nothing.
+    """
+    con = sqlite3.connect(db.DB_PATH, timeout=timeout_ms / 1000.0)
+    con.row_factory = sqlite3.Row
+    con.execute(f"PRAGMA busy_timeout={int(timeout_ms)}")
+    return con
+
+
+def _memo_flags_key(flags) -> str:
+    """The spelling `body_measure` stores flags under (handlers.memo._flags_key)."""
+    if isinstance(flags, str):
+        return flags
+    return " ".join(str(f) for f in (flags or []))
+
+
+def _memo_cell(unit: str, sha1: str, compiler, flags, post: str):
+    """The recorded measurement of THIS cell, or None when unknown or ambiguous.
+
+    The exact-recipe lookup comes first.  It misses whenever the caller asked with
+    `compiler=None` (every acquired body does) because the writer stored the EFFECTIVE
+    compiler, so the fallback resolves the recipe from the cell list and serves it only
+    when exactly one recipe is on file - two or more means the answer depends on which
+    cell the caller meant, and guessing is how a lane gets a number it cannot reproduce.
+    """
+    try:
+        from handlers import memo as MEMO  # noqa: PLC0415
+    except Exception:  # noqa: BLE001 - no memo is a miss, never a failure
+        return None
+    try:
+        row = MEMO.lookup(unit, sha1, compiler, flags, post)
+    except Exception:  # noqa: BLE001
+        row = None
+    if row:
+        return row
+    try:
+        cells = MEMO.cells(unit, sha1, post)
+    except Exception:  # noqa: BLE001
+        return None
+    if not cells:
+        return None
+    want = _memo_flags_key(flags) if flags is not None else None
+    picks = []
+    for cell in cells:
+        mw = cell.get("measured_with") or {}
+        if compiler is not None and (mw.get("compiler") or "") != (compiler or ""):
+            continue
+        if want is not None and (mw.get("flags") or "") != want:
+            continue
+        picks.append(cell)
+    recipes = {((c.get("measured_with") or {}).get("compiler") or "",
+                (c.get("measured_with") or {}).get("flags") or "") for c in picks}
+    if len(recipes) != 1:
+        return None
+    return picks[0]
+
+
+def _memo_row(unit: str, src, hit, compiler, flags, post: str, sha1: str,
+              text: str = ""):
+    """A measure() row built from a memo hit, or None when the hit must not be served."""
+    if not hit:
+        return None
+    if hit.get("size_equal") and _float(hit.get("seq_exact"), 0.0) >= MEMO_EXACT_SEQ:
+        return None  # possibly installable: the verdict needs a real object
+    mw = hit.get("measured_with") or {}
+    size = hit.get("size") or {}
+    # A recorded flag failure is a row with no candidate size: `body_sweep.one` writes
+    # body_measure only for a built object, and `_memo_flag_failure` writes the zero row
+    # for a flag set that produced none.  Serving that as built=True would tell the
+    # ladder a recipe compiles when the project already measured that it does not.
+    built = size.get("cand") is not None
+    # `asm_block` is NOT in the memo, and skipping it would be a real regression: an asm
+    # transcript scores 100% on the tuple, so `_admissible` would rank it above a
+    # repairable 60% body and persist() would write asm_block=0 for it.  The check is a
+    # regex over text we already read, so it costs nothing next to the compile it saved.
+    asm_block = False
+    if text:
+        try:
+            import faithful  # noqa: PLC0415
+            asm_block = bool(faithful.find_asm(text))
+        except Exception:  # noqa: BLE001 - same policy as body_sweep.one
+            asm_block = False
+    recorded_flags = (mw.get("flags") or "").split()
+    row = {"unit": unit, "src": str(src), "src_sha1": sha1, "built": built,
+           "memo_hit": True, "asm_block": asm_block,
+           # Name the recipe that actually produced the tuple, so a persisted candidate
+           # row is reproducible even when the caller asked with None.
+           "compiler": compiler or mw.get("compiler"),
+           "effective_compiler": mw.get("compiler"),
+           "flags": flags if flags is not None else (recorded_flags or None),
+           "effective_flags": mw.get("flags"),
+           "size_equal": bool(hit.get("size_equal")),
+           "multiset_equal": bool(hit.get("multiset_equal")),
+           "seq_exact": hit.get("seq_exact"),
+           "folded_exact": hit.get("folded_exact"),
+           "positional_pct": hit.get("positional_pct"),
+           "residual_blocks": hit.get("residual_blocks"),
+           "size": size,
+           "installable": False,
+           "not_installable": (
+               ["memo: this cell is a recorded build failure; not re-compiled"]
+               if not built else
+               ["memo: text is not exact, so the install predicate was not re-run"])}
     if post:
         row["post"] = post
+    return row
+
+
+def measure(unit: str, src: str | Path, compiler: str | None = None,
+            flags=None, post: str = "", reuse: bool = True) -> dict:
+    """One install-identical measurement (body_sweep.one does the proof).
+
+    MEMO-FIRST.  247,881 of 270,753 acquire trials (92%) measured a (unit, body) pair
+    `body_measure` already held, at 0.81 s a trial - the factory was paying to recompile
+    and re-diff bodies whose tuple it had already recorded.  `handlers.memo` IS that
+    table (body_sweep.one writes it on every built cell), so the tuple was sitting there
+    with no reader on the hot path.
+
+    Two things are deliberately NOT served from the memo:
+      * a body that could be installable (size-equal with seq at or above the exact bar),
+        because `installable` is `unit_sections.verdict` over relocations, the symbol
+        table and the extra sections - none of which the memo stores.  Serving that
+        verdict from a cache would hand the installer a body nobody proved;
+      * an ambiguous recipe.  The ladder asks with compiler=None while the memo recorded
+        the EFFECTIVE compiler `prepare_candidate` resolved, so when more than one recipe
+        is on file for the body, serving one would answer with another cell's numbers
+        (the 52.57-vs-58.01 mismatch `memo.best_for` documents).
+
+    Everything else is an indexed lookup, and the row says so: `memo_hit=True`.
+    """
+    fl = _flags(flags)
+    pst = post or ""
+    try:
+        text = Path(src).read_text(errors="replace")
+    except OSError:
+        text = ""
+    sha1 = _sha(text) if text else ""
+    if reuse and MEMO_REUSE and sha1:
+        row = _memo_row(unit, src, _memo_cell(unit, sha1, compiler, fl, pst),
+                        compiler, fl, pst, sha1, text)
+        if row is not None:
+            return row
+    row = BS.one((unit, str(src), compiler, fl, pst))
+    row["src"] = str(src)
+    row["src_sha1"] = sha1
+    if pst:
+        row["post"] = pst
     return row
 
 
@@ -693,7 +1297,6 @@ def _twin_source(unit: str, wave: str, module: str) -> dict | None:
 
 
 def acquire(unit: str, wave: str) -> list[dict]:
-    """Materialise the best existing bodies, then generate one if there are none."""
     module, name = unit.split(":", 1)
     seen: set[str] = set()
     out: list[dict] = []
@@ -777,8 +1380,6 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
         if digest in tried:
             continue
         tried.add(digest)
-        if compiles is not None:
-            compiles[0] += 1
         stage_t0 = time.time()
         try:
             # Measure under the recipe that produced the base body: a variant of a
@@ -791,6 +1392,11 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
                            "cost_s": round(time.time() - stage_t0, 2),
                            "src_sha1": digest})
             continue
+        if compiles is not None and not row.get("memo_hit"):
+            # Counted AFTER the measure: a memo hit is a dict lookup, not a compile, and
+            # counting it up front inflated every cost-per-compile figure by the repeat
+            # rate (247,881 of 270,753 acquire trials were re-measurements).
+            compiles[0] += 1
         improved = _better(row, best)
         if improved:
             best = row
@@ -954,8 +1560,45 @@ def peer_compilers(unit: str, module: str, text_size: int, limit: int = 3) -> li
         return []
 
 
-def claimed_by_lane(unit: str, own_lane: str = "") -> str:
-    """The lane holding a LIVE lease on this unit, or "".
+def claim_stale_seconds() -> float:
+    """The project's own idle-claim window, read not re-derived.
+
+    `handlers.protofast.BEAT_STALE_MINUTES` (15) is what `lane_reap` and `lane_claims`
+    already use to call a lease `idle`, so the factory and the lease machinery agree on
+    when a claim is a reservation rather than work in progress.
+    """
+    try:
+        from handlers.protofast import BEAT_STALE_MINUTES  # noqa: PLC0415
+        return float(BEAT_STALE_MINUTES) * 60.0
+    except Exception:  # noqa: BLE001 - fall back to the documented default
+        return 900.0
+
+
+def claimed_units(con, idle_too: bool = False) -> set[str]:
+    """Units a lane is ACTIVELY holding (`idle_too` adds reserved-but-silent ones).
+
+    One definition, shared by selection and the in-search guard: they must agree, or
+    selection hands a worker a unit the guard then refuses and the pass burns its budget
+    writing `skipped_claimed` rows.  `lane_beat(lane)` beats EVERY claim a lane holds, so
+    a claim whose beat has gone stale is not a lane mid-unit - it is a bulk reservation
+    with no holder working it.  Measured 2026-11-13: three lanes reserved 1,464 of the
+    1,474 open units with a 24-hour TTL and never beat, which idled a default sweep
+    entirely (and made candidate_factory --self-test report 11 empty selections).
+    """
+    now = time.time()
+    if idle_too:
+        sql, args = "SELECT unit FROM lane_claim WHERE expires_at>?", (now,)
+    else:
+        sql, args = ("SELECT unit FROM lane_claim WHERE expires_at>? "
+                     "AND COALESCE(beat,0)>=?"), (now, now - claim_stale_seconds())
+    try:
+        return {r[0] for r in con.execute(sql, args)}
+    except Exception:  # noqa: BLE001 - no claim table is "nothing is claimed"
+        return set()
+
+
+def claimed_by_lane(unit: str, own_lane: str = "", idle_too: bool = False) -> str:
+    """The lane ACTIVELY holding a lease on this unit, or "".
 
     `own_lane` is the caller's own lane: a lane searching ITS OWN claimed unit must not be
     refused (the orchestrator's lane_claim makes every wave unit claimed, so without this a
@@ -964,13 +1607,23 @@ def claimed_by_lane(unit: str, own_lane: str = "") -> str:
     Selection already skips live leases, but a lane can claim a unit after the pass started;
     the search would then spend its budget on work the lane is doing at the same time (and its
     candidate row could later be submitted over the lane's). Re-check at the unit.
+
+    `idle_too` restores the old "any unexpired lease" rule for a caller that must respect a
+    reservation it is not working (the lane-scoped pass passes --include-claimed instead).
     """
     try:
         con = db.connect()
         try:
-            row = con.execute(
-                "SELECT lane FROM lane_claim WHERE unit=? AND expires_at > ?",
-                (unit, time.time())).fetchone()
+            now = time.time()
+            if idle_too:
+                row = con.execute(
+                    "SELECT lane FROM lane_claim WHERE unit=? AND expires_at > ?",
+                    (unit, now)).fetchone()
+            else:
+                row = con.execute(
+                    "SELECT lane FROM lane_claim WHERE unit=? AND expires_at > ? "
+                    "AND COALESCE(beat,0) >= ?",
+                    (unit, now, now - claim_stale_seconds())).fetchone()
             holder = (row[0] or "") if row else ""
             if holder and own_lane and holder == own_lane:
                 return ""
@@ -1081,13 +1734,14 @@ def _recombine_round(unit: str, module: str, name: str, wave: str, best: dict | 
                 continue
             tried.add(digest)
             path = _write(wave, module, name, merged, suffix)
-            compiles[0] += 1
             try:
                 # `_timed_measure` is a closure inside run_unit and is not visible at module
-                # scope; use the module-level `measure` (compiles was already counted).
+                # scope; use the module-level `measure`, counting a real compile only.
                 row = measure(unit, str(path), comp, fl)
             except Exception:  # noqa: BLE001 - a bad merge is data
                 continue
+            if not row.get("memo_hit"):
+                compiles[0] += 1
             improved = _better(row, best)
             if note_fn:
                 note_fn("recombine",
@@ -1130,20 +1784,69 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         return _claimed_result(module, name, unit, holder, unit_status)
     ledger: list[dict] = []
     best: dict | None = None
+    # Every body that compiled during acquire, winner or not.  The post stage chains
+    # the best one and then the nearest alternates from here (see POST_EXTRA_BODIES).
+    acquired_rows: list[dict] = []
     source_kind = ""
     compiles = [0]
 
+    # THE REPEAT GUARD.  Two thirds of every trial this factory ever ran was an exact
+    # repeat of one it had already settled (1,233,113 rows, 411,651 distinct cells), and
+    # the expensive part of a repeat is not the measurement - memo-first handles that -
+    # it is the GENERATION: permute_run and the m2c matrix each compile every variant
+    # they produce before the ladder ever sees a path.  So the guard sits at the
+    # dispatch, keyed on the generator's INPUTS (strategy set + base body), and the
+    # marker row is written only after the call returns: a dispatch the budget cut short
+    # leaves no marker and is retried next wave instead of being skipped forever.
+    epoch = inputs_epoch((shape_budget, spell_budget, flag_budget, compiler_budget,
+                          rounds, POST_EXTRA_BODIES))
+    prior = prior_cells(unit, epoch)
+    skipped = [0]
+    memo_hits = [0]
+
+    def _repeat(stage: str, key: str, sha: str) -> bool:
+        """True when this exact dispatch already completed under this epoch."""
+        if not prior or (stage, f"dispatch:{key}", sha) not in prior:
+            return False
+        skipped[0] += 1
+        ledger.append({
+            "stage": stage, "strategy": f"skipped-repeat:dispatch:{key}",
+            "built": False, "objective": list(objective(best)) if best else [],
+            "improved": False, "installable": False, "cost_s": 0.0,
+            "verdict": (f"already run on this body under epoch {epoch}; generation is "
+                        f"deterministic, so the variants and their scores are unchanged")
+            [:300],
+            "src_sha1": sha, "epoch": epoch})
+        return True
+
+    def _mark_dispatch(stage: str, key: str, sha: str, why: str = "") -> None:
+        """Record that a dispatch COMPLETED, which is what makes it skippable later."""
+        ledger.append({"stage": stage, "strategy": f"dispatch:{key}", "built": False,
+                       "objective": list(objective(best)) if best else [],
+                       "improved": False, "installable": False, "cost_s": 0.0,
+                       "verdict": (why or "dispatch completed")[:300],
+                       "src_sha1": sha, "epoch": epoch})
+
     def _timed_measure(src, compiler=None, flags=None, post=""):
-        compiles[0] += 1
-        return measure(unit, src, compiler, flags, post)
+        row = measure(unit, src, compiler, flags, post)
+        # A memo hit is a dict lookup, not a compile.  Counting it inflated `compiles`
+        # (and every cost-per-compile figure derived from it) by the whole repeat rate.
+        if row.get("memo_hit"):
+            memo_hits[0] += 1
+        else:
+            compiles[0] += 1
+        return row
 
     last_note = [started]
 
     def _activity(stage: str, strategy: str, row: dict, improved: bool) -> None:
-        """One upsert per stage for factory_watch; never allowed to break a search."""
+        """One upsert per stage for factory_watch; never allowed to break a search.
+
+        Uses `advisory_connect` (2 s lock wait) rather than `db.connect` (120 s): this row
+        is pure monitoring, and blocking on it once cost a worker its entire unit budget.
+        """
         try:
-            import db  # noqa: PLC0415
-            con = db.connect()
+            con = advisory_connect()
             try:
                 path = str(row.get("src") or row.get("path") or "")
                 sha = str(row.get("src_sha1") or row.get("sha1") or "")
@@ -1230,6 +1933,14 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         if improved:
             best = row
             source_kind = cand["kind"]
+        # Keep every body that BUILT, not just the winner.  The post stage is the most
+        # efficient heavy stage in the ledger (62 installs, 582.6 s of cost per install,
+        # 2.91 s a real chain) and it used to be handed `best` alone, so bodies 2..6 of
+        # the same unit - already compiled and measured, costing nothing but a chain run
+        # - never saw a fixer.  401 open units own more than one size-equal body, and
+        # 37,126 size-equal cells in body_measure carry post=''.
+        if row.get("built") and not _is_exact(row):
+            acquired_rows.append(row)
         _note("acquire", cand["kind"], row, improved, digest)
         if _is_exact(best):
             break
@@ -1240,26 +1951,54 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #    `lift_matrix` exposes to an agent - so the ladder and the tool cannot drift.
     #    Bounded to the most likely five modes; each is measured through the install
     #    path inside the matrix, and the rows are already the cand row shape.
+    #
+    #    GATED ON BODY SUPPLY, NOT ON SCORE.  Measured over the whole ledger, `lift` is
+    #    the most expensive stage that has never paid: 139,628 trials and 136,160 s of
+    #    stage cost for 4,115 improvements and ZERO installs, while every install the
+    #    factory ever closed came from a body the project already had.  (Those figures
+    #    drift as the ledger grows; `candidate_factory --report WAVE` now prints them
+    #    live under stage_yield_alltime / budget_advice rather than leaving them to be
+    #    re-derived by hand.)
+    #    A unit with a compiling body therefore gets at most two modes, and only when
+    #    that body is far from retail (a second opinion is still cheap insurance); a
+    #    unit with NO compiling body keeps the full matrix, because the matrix is the
+    #    only lever that can produce one.  That population is small and distinct: 70
+    #    open units have never produced a built acquire row.  Do not confuse it with the
+    #    wall atlas's 1,109 `no-compiling-body` units, which means no candidate
+    #    reproduces retail's .text LENGTH - a different and much larger problem.
+    has_body = bool(best and best.get("built"))
+    lift_modes = ["gotos", "passes1", "void", "no-andor", "no-frame"]
+    if has_body:
+        lift_modes = ["gotos", "no-frame"] if (best.get("seq_exact") or 0) < 40 else []
     if deep and time.time() < deadline and (
-            best is None or (not _is_exact(best)
-                             and (best.get("seq_exact") or 0) < 90)):
+            best is None or (not _is_exact(best) and lift_modes)):
         holder = guard.check()
         if holder:
             return _claimed_result(module, name, unit, holder, unit_status,
                                    cluster, tu_ready, mid=True)
-        try:
-            import lift_matrix as LM  # noqa: PLC0415
-            matrix = LM.run(unit, modes=["gotos", "passes1", "void", "no-andor",
-                                        "no-frame"],
-                            wave=wave, repair=True, record=True,
-                            compiler=(best or {}).get("compiler"),
-                            flags=_flags((best or {}).get("flags")))
-        except Exception as exc:  # noqa: BLE001 - a failed matrix is data
-            ledger.append({"stage": "lift", "strategy": "error", "built": False,
-                           "objective": [], "improved": False, "installable": False,
-                           "verdict": f"{type(exc).__name__}: {exc}"[:300],
-                           "cost_s": 0.0, "src_sha1": ""})
-            matrix = {}
+        # `lift` is the worst repeater in the ledger: 139,854 rows over 9,205 distinct
+        # cells (15x) for zero installs.  Each row is an m2c run, so the repeat is the
+        # single most expensive thing the factory does twice.
+        lift_key = "modes:" + ("+".join(lift_modes) if lift_modes else "none")
+        lift_sha = (best or {}).get("src_sha1") or ""
+        matrix: dict = {}
+        if not _repeat("lift", lift_key, lift_sha):
+            try:
+                import lift_matrix as LM  # noqa: PLC0415
+                matrix = LM.run(unit, modes=lift_modes,
+                                wave=wave, repair=True, record=True,
+                                compiler=(best or {}).get("compiler"),
+                                flags=_flags((best or {}).get("flags")))
+            except Exception as exc:  # noqa: BLE001 - a failed matrix is data
+                ledger.append({"stage": "lift", "strategy": "error", "built": False,
+                               "objective": [], "improved": False, "installable": False,
+                               "verdict": f"{type(exc).__name__}: {exc}"[:300],
+                               "cost_s": 0.0, "src_sha1": "", "epoch": epoch})
+                matrix = {}
+            else:
+                _mark_dispatch("lift", lift_key, lift_sha,
+                               f"{len(matrix.get('rows') or [])} matrix row(s) from "
+                               f"{len(lift_modes)} mode(s)")
         for row in (matrix.get("rows") or []):
             if not row.get("built"):
                 continue
@@ -1281,6 +2020,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         return {"unit": unit, "module": module, "name": name, "unit_status": unit_status,
                 "built": False, "best": None, "ledger": ledger,
                 "cost_s": round(time.time() - started, 2), "compiles": compiles[0],
+                "epoch": epoch, "skipped_repeat": skipped[0],
+                "memo_hits": memo_hits[0],
                 "error": "no acquired body or m2c matrix mode compiled",
                 "source_kind": "", "residual": {}, "blocker": "lift",
                 "next_lever": "write/lift a body; the matrix modes were exhausted",
@@ -1411,6 +2152,16 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #    rounds: a winning edit is a new base, and the next round applies a different
     #    lever to it.  One pass stops as soon as the first edit lands, which is what
     #    made the pilot's shape stage improve only 11 of 728 trials.
+    #
+    #    Order inside a round is by EVIDENCE, not by budget:
+    #      2a  the levers that closed other units of this unit's residual class
+    #          (`wall_levers`: two or three trials, from measured history);
+    #      2b  spellings, only for a body the ladder can plausibly close;
+    #      2c  the generic shape sweep, also gated: over the whole ledger the shape
+    #          stage bought ONE install in ~159k trials, and 81% of those trials
+    #          (129,338 of 159,485) ran on a body whose seq was below 60 - only 14%
+    #          ever saw a size-equal body.  A source edit cannot reach a body that far
+    #          from retail, so the sweep is now gated on the body being near enough.
     if deep and best and not _is_exact(best):
         round_no = 0
         while round_no < max(1, int(rounds)) and time.time() < deadline \
@@ -1426,31 +2177,91 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 from handlers.permute import permute_spell, permute_run  # noqa: PLC0415
                 comp = best.get("compiler") or best.get("effective_compiler")
                 fl = _flags(best.get("flags") or best.get("effective_flags"))
+                if round_no == 1:
+                    lever = wall_levers(unit)
+                    lever_names = lever.get("strategies") or []
+                    base_sha = best.get("src_sha1") or ""
+                    # The key carries the lever NAMES, not just the body: the class
+                    # evidence that picks them lives in the database, so a newly
+                    # registered strategy changes the key and re-opens the dispatch
+                    # without having to move the epoch.
+                    if lever_names and not _repeat("walllever", "+".join(lever_names),
+                                                   base_sha):
+                        wl = permute_run(
+                            unit, best["src"], strategies=lever_names,
+                            budget=max(4, min(shape_budget, 4 * len(lever_names))),
+                            jobs=jobs,
+                            compilers=[comp] if comp else None,
+                            flags_sets=[fl] if fl else None)
+                        results = wl.get("results") or []
+                        round_rows += results
+                        # permute_run compiles its own variants internally, so these are
+                        # real compiles whatever the memo did for the ladder's measures.
+                        compiles[0] += len(results)
+                        best = _search_stage(
+                            unit, _variant_paths(wl, 4 * len(lever_names)),
+                            best, ledger, "walllever", started, deadline, tried,
+                            compiles, comp, fl)
+                        _mark_dispatch("walllever", "+".join(lever_names), base_sha,
+                                       f"{len(results)} variant(s) from "
+                                       f"{len(lever_names)} lever(s)")
+                        if not results:
+                            # The lever was refused on this body (find text absent or
+                            # ambiguous).  Record the DECISION - otherwise a class with
+                            # no applicable edit looks like a class with no evidence.
+                            # `built=False` and the `skipped-` strategy prefix are both
+                            # load-bearing: this row compiled NOTHING, and factory_ops'
+                            # stage-cost check excludes `skipped%` rows when it looks for
+                            # work that was done but never timed.  Claiming a build here
+                            # made `walllever` report as an untimed stage on its first
+                            # day of live data (89 zero-cost "built" rows in wave
+                            # auto_113846).
+                            ledger.append({
+                                "stage": "walllever",
+                                "strategy": "skipped-lever:" + "+".join(lever_names),
+                                "built": False,
+                                "objective": list(objective(best)), "improved": False,
+                                "installable": False, "cost_s": 0.0,
+                                "verdict": (lever.get("why") or "")[:300],
+                                "src_sha1": best.get("src_sha1") or ""})
                 if round_no == 1 and _structurally_near(best):
-                    spell = permute_spell(unit, best["src"], budget=spell_budget,
-                                          jobs=jobs,
-                                          compilers=[comp] if comp else None,
-                                          flags_sets=[fl] if fl else None)
-                    round_rows += spell.get("results") or []
-                    compiles[0] += len(spell.get("results") or [])
-                    best = _search_stage(unit, _variant_paths(spell, spell_budget),
-                                         best, ledger, f"spell{round_no}", started,
-                                         deadline, tried, compiles, comp, fl)
-                if not _is_exact(best) and time.time() < deadline:
-                    shape = permute_run(unit, best["src"], budget=shape_budget,
-                                        jobs=jobs,
-                                        compilers=[comp] if comp else None,
-                                        flags_sets=[fl] if fl else None)
-                    round_rows += shape.get("results") or []
-                    compiles[0] += len(shape.get("results") or [])
-                    best = _search_stage(unit, _variant_paths(shape, shape_budget),
-                                         best, ledger, f"shape{round_no}", started,
-                                         deadline, tried, compiles, comp, fl)
+                    spell_sha = best.get("src_sha1") or ""
+                    if not _repeat(f"spell{round_no}", "spell", spell_sha):
+                        spell = permute_spell(unit, best["src"], budget=spell_budget,
+                                              jobs=jobs,
+                                              compilers=[comp] if comp else None,
+                                              flags_sets=[fl] if fl else None)
+                        round_rows += spell.get("results") or []
+                        compiles[0] += len(spell.get("results") or [])
+                        best = _search_stage(unit, _variant_paths(spell, spell_budget),
+                                             best, ledger, f"spell{round_no}", started,
+                                             deadline, tried, compiles, comp, fl)
+                        _mark_dispatch(f"spell{round_no}", "spell", spell_sha,
+                                       f"{len(spell.get('results') or [])} spelling "
+                                       f"variant(s)")
+                near_enough = _structurally_near(best) or (best.get("seq_exact") or 0) >= 60
+                if not _is_exact(best) and time.time() < deadline and near_enough:
+                    shape_sha = best.get("src_sha1") or ""
+                    if not _repeat(f"shape{round_no}", "shape", shape_sha):
+                        shape = permute_run(unit, best["src"], budget=shape_budget,
+                                            jobs=jobs,
+                                            compilers=[comp] if comp else None,
+                                            flags_sets=[fl] if fl else None)
+                        round_rows += shape.get("results") or []
+                        compiles[0] += len(shape.get("results") or [])
+                        best = _search_stage(unit, _variant_paths(shape, shape_budget),
+                                             best, ledger, f"shape{round_no}", started,
+                                             deadline, tried, compiles, comp, fl)
+                        _mark_dispatch(f"shape{round_no}", "shape", shape_sha,
+                                       f"{len(shape.get('results') or [])} shape "
+                                       f"variant(s)")
                 # A+B: two winners with disjoint edits can be better than either.
-                # Only for bodies a recombination can plausibly close: 3,361 trials
-                # produced 20 improvements and no exact in 7 days, at 21k CPU-s.
+                # OFF BY DEFAULT: 5,632 trials bought 30 improvements and no exact, at
+                # 11.5 s per trial - the worst yield of any stage in the ledger.  Kept
+                # behind SFA_RECOMBINE for a lane that wants it deliberately.
                 if (not _is_exact(best) and _structurally_near(best)
-                        and time.time() < deadline):
+                        and time.time() < deadline
+                        and os.environ.get("SFA_RECOMBINE", "0") == "1"):
                     best, holder = _recombine_round(
                         unit, module, name, wave, best, round_rows, ledger, tried,
                         compiles, comp, fl, deadline, guard, note_fn=_note)
@@ -1468,20 +2279,61 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 break  # the round paid for nothing; another will not either
 
     # 3. Packaging: the fixer chain is gated and refuses unless it reproduces retail.
+    #
+    #    THE CHAIN RUNS ON MORE THAN ONE BODY.  `post` is the most efficient heavy stage
+    #    in the ledger - 2.91 s a real chain, 582.6 s of attributed cost per install and
+    #    1.72 installs per 1000 s, against lift's 139,536 trials / 136,091 s for ZERO
+    #    installs - and it used to be handed `best` alone.  The alternates are bodies
+    #    acquire ALREADY compiled and measured, so the extra cost is the ~3 s chain and
+    #    no compiles.  The pool is large and measured: 401 open units own more than one
+    #    size-equal body (95.68 distinct cells each on average, across recipes), in 253
+    #    of them spanning 5+ seq points, and 37,126 size-equal cells in body_measure
+    #    carry post='' - measured, then never chained.
+    #
+    #    WHY THE RUNNER-UP IS WORTH 3 s: the tuple's seq/folded/blocks terms only
+    #    APPROXIMATE the residual the fixers actually work on, so two size-equal bodies
+    #    at seq 96 and 94 can differ in whether `sched` or `word_move` closes them.  The
+    #    ledger cannot yet tell us how often it pays, because post rows recorded the
+    #    chain's AFTER state in `objective` and that is null on failure - 12,349 of
+    #    12,393 real chains, which also makes "filter objective[0]=1" a circular query
+    #    that returns only the successes.  Fixed below, so the next wave can answer it;
+    #    until then `candidate_factory.stage_yield -> post_bodies` reports this lever's
+    #    own chains and installs separately from the best-body ones.
     holder = guard.check()
     if holder:
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
     post = ""
-    if best and not _is_exact(best) and not post_allowed(best):
-        ledger.append({"stage": "post", "strategy": "skipped-far", "built": True,
-                       "objective": list(objective(best)), "improved": False,
-                       "installable": False, "cost_s": 0.0,
-                       "verdict": (f"{best.get('residual_blocks')} residual blocks > "
-                                   f"{POST_MAX_RESIDUAL_BLOCKS}; a post fixer cannot close "
-                                   f"this and the budget belongs to lift/acquire")[:300],
-                       "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
-    elif best and not _is_exact(best) and time.time() < deadline:
+    post_bodies: list[dict] = []
+    if best and not _is_exact(best):
+        post_bodies.append(best)
+        if POST_EXTRA_BODIES > 0 and time.time() < deadline:
+            post_bodies += _post_alternates(best, acquired_rows, POST_EXTRA_BODIES)
+    for rank, body in enumerate(post_bodies):
+        if rank and (time.time() >= deadline or _is_exact(best)):
+            break  # the budget is spent, or an earlier body already closed the unit
+        body_sha1 = body.get("src_sha1") or ""
+        if not body_sha1:
+            try:
+                body_sha1 = _sha(Path(body["src"]).read_text(errors="replace"))
+            except OSError:
+                body_sha1 = ""
+        if not post_allowed(body):
+            # Only the primary body gets a ledger row: one "skipped-far" per unit keeps
+            # the stage's verdict readable, and an alternate that fails the same gate is
+            # not new information.
+            if not rank:
+                ledger.append({
+                    "stage": "post", "strategy": "skipped-far", "built": True,
+                    "objective": list(objective(body)), "improved": False,
+                    "installable": False, "cost_s": 0.0,
+                    "verdict": (f"{body.get('residual_blocks')} residual blocks > "
+                                f"{POST_MAX_RESIDUAL_BLOCKS}; a post fixer cannot close "
+                                f"this and the budget belongs to lift/acquire"
+                                + (f"; {len(post_bodies) - 1} alternate body(ies) also "
+                                   f"gated" if len(post_bodies) > 1 else ""))[:300],
+                    "src_sha1": body_sha1})
+            continue
         # The fixer chain does real work (plan + run + re-measure) but every `post` row
         # used to be written with cost_s=0.0, so post-stage yield had no cost and the
         # ladder could not see how expensive a repair is.  Time the whole block and
@@ -1489,8 +2341,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         post_t0 = time.time()
         try:
             from handlers.protofast import FIXERS, post_chain, post_plan  # noqa: PLC0415
-            plan = post_plan(unit, src=best["src"], compiler=best.get("compiler"),
-                             flags=_flags(best.get("flags")))
+            plan = post_plan(unit, src=body["src"], compiler=body.get("compiler"),
+                             flags=_flags(body.get("flags")))
             # Spend the FIRST chain on what has actually closed units of this wall, then on
             # the residual's own plan. The measured priors were only used as advice text
             # before, so every wave re-tried the plan's order and none of the ledger's
@@ -1500,48 +2352,72 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             plan_fixers = [f for f in (plan.get("planned_fixers") or []) if f in FIXERS]
             fixers = prior_fixers + [f for f in plan_fixers if f not in prior_fixers]
             if fixers:
-                chain = post_chain(unit, best["src"], fixes=fixers,
-                                   compiler=best.get("compiler"),
-                                   flags=_flags(best.get("flags")))
+                chain = post_chain(unit, body["src"], fixes=fixers,
+                                   compiler=body.get("compiler"),
+                                   flags=_flags(body.get("flags")))
+                # An alternate's strategy is tagged `altN+...` so the ledger can answer
+                # "did chaining a second body ever pay?" with one LIKE, instead of the
+                # question being unanswerable because both rows look identical.
+                tag = "+".join(fixers) if not rank else f"alt{rank}+" + "+".join(fixers)
                 if chain.get("after_ok"):
-                    post = chain.get("command") or ""
+                    body_post = chain.get("command") or ""
                     # Re-measure the PACKAGED object: the chain's verdict is the
                     # install proof, but the tuple (and the body we hand over) must
                     # describe the object that will be installed, not the raw body.
-                    packaged = _timed_measure(best["src"], best.get("compiler"),
-                                              best.get("flags"), post)
+                    packaged = _timed_measure(body["src"], body.get("compiler"),
+                                              body.get("flags"), body_post)
                     # The packaged row is what an install would produce, so only ITS verdict
                     # may be called installable. This used to force installable=True whenever
                     # the chain reported after_ok, even when the re-measure disagreed: a false
                     # green that `--land` would then submit.
-                    best = packaged
-                    best["post"] = post
+                    packaged["post"] = body_post
                     packaged_exact = _is_exact(packaged)
-                    ledger.append({"stage": "post", "strategy": "+".join(fixers),
-                                   "built": True, "objective": list(objective(best)),
-                                   "improved": True, "installable": packaged_exact,
+                    ledger.append({"stage": "post", "strategy": tag,
+                                   "built": True, "objective": list(objective(packaged)),
+                                   "improved": bool(_better(packaged, best)),
+                                   "installable": packaged_exact,
                                    "verdict": ("install verdict after chain" if packaged_exact
                                                else "; ".join(
                                                    (packaged.get("not_installable") or
                                                     ["packaged object is not exact"])[:2])),
                                    "cost_s": round(time.time() - post_t0, 2),
-                                   "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
+                                   "src_sha1": _sha(
+                                       Path(packaged["src"]).read_text(errors="replace"))})
+                    # Adopt it only when it actually wins.  The old unconditional
+                    # `best = packaged` could hand back a WORSE body than the ladder had
+                    # already reached when the chain said ok and the re-measure did not.
+                    if _better(packaged, best):
+                        best = packaged
+                        post = body_post
                 else:
-                    ledger.append({"stage": "post", "strategy": "+".join(fixers),
+                    # The tuple records the BODY THE CHAIN WAS GIVEN, not the chain's
+                    # after-state.  It used to be [after_size_equal, None, after_seq,
+                    # after_folded], and after_size_equal is null whenever the chain
+                    # fails, so 12,349 of 12,393 real post rows carried objective[0]
+                    # = NULL.  That made the stage unqueryable and produced a circular
+                    # result when someone asked "which bodies does a chain close?":
+                    # filtering objective[0]=1 selects only the 44 SUCCESSES, which then
+                    # "prove" that chains only close size-equal bodies.  The after-state
+                    # still matters, so it goes in the verdict where it can be read
+                    # without being mistaken for a measurement of the input.
+                    after_txt = (f"after: size_equal={chain.get('after_size_equal')} "
+                                 f"seq={chain.get('after_seq_exact')} "
+                                 f"folded={chain.get('after_folded_exact')}")
+                    ledger.append({"stage": "post", "strategy": tag,
                                    "built": True,
-                                   "objective": [chain.get("after_size_equal"),
-                                                 None, chain.get("after_seq_exact"),
-                                                 chain.get("after_folded_exact")],
+                                   "objective": list(objective(body)),
                                    "improved": False, "installable": False,
-                                   "verdict": (chain.get("first_blocking_reason") or {}).get(
-                                       "reason", "chain did not reach the install verdict")[:300],
+                                   "verdict": ((chain.get("first_blocking_reason") or {}).get(
+                                       "reason", "chain did not reach the install verdict")
+                                       + " | " + after_txt)[:300],
                                    "cost_s": round(time.time() - post_t0, 2),
-                                   "src_sha1": _sha(Path(best["src"]).read_text(errors="replace"))})
+                                   "src_sha1": body_sha1})
         except Exception as exc:  # noqa: BLE001
             ledger.append({"stage": "post", "strategy": "error", "built": False,
                            "objective": [], "improved": False, "installable": False,
                            "verdict": f"{type(exc).__name__}: {exc}"[:300], "cost_s": 0.0,
-                           "src_sha1": ""})
+                           "src_sha1": body_sha1})
+            break  # the fixers themselves are broken; another body will fail the same way
 
     # 4. Classify the remaining residual so the hand-off names the next lever.
     holder = guard.check()
@@ -1605,6 +2481,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         "built": bool(best and best.get("built")),
         "best": best, "ledger": ledger,
         "cost_s": round(time.time() - started, 2), "compiles": compiles[0],
+        # `epoch` is what makes a repeat a repeat: the writer stores it on every
+        # candidate_try row so the next wave can tell "already settled" from "settled
+        # by an older version of the tools".  `skipped_repeat` counts the dispatches
+        # this pass declined to re-run, which is the guard's own yield.
+        "epoch": epoch, "skipped_repeat": skipped[0], "memo_hits": memo_hits[0],
         "source_kind": source_kind, "residual": residual,
         "residual_class": residual_class, "blocker": blocker,
         "next_lever": next_lever, "tu_cluster": cluster, "tu_ready": ready,
@@ -1620,13 +2501,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--shape-budget", type=int, default=32)
     ap.add_argument("--spell-budget", type=int, default=16)
     ap.add_argument("--shallow", action="store_true")
-    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--jobs", type=int, default=None,
+                    help="threads inside one unit search (default: auto - fills the "
+                         "box once; this CLI is a single unit, so it gets up to 12)")
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--lane", default="",
                     help="your own lane name: your OWN live claims are searchable")
     ap.add_argument("--allow-claimed", action="store_true",
                     help="ignore every lane's claim (the factory's lane-scoped pass)")
     a = ap.parse_args(argv)
+    if a.jobs is None:
+        a.jobs = auto_jobs(1)
     if a.self_test:
         # The objective is the one thing every consumer depends on: a body that is
         # size-equal and bag-equal must outrank a higher positional-pct body, and a
@@ -1648,6 +2533,57 @@ def main(argv: list[str]) -> int:
         assert not _is_exact(trans) and not _is_exact({"installable": 1, "asm_block": True})
         assert _is_exact({"installable": 1, "asm_block": False})
         assert objective({"seq_exact": None})[2] == -1.0
+        # The 5th term: two bodies that tie on size/bag/seq/folded are separated by
+        # residual blocks, and a body with NO block count ranks last rather than
+        # winning by omission.
+        assert _better({"size_equal": 1, "seq_exact": 60.0, "residual_blocks": 3},
+                       {"size_equal": 1, "seq_exact": 60.0, "residual_blocks": 40})
+        assert _better({"size_equal": 1, "seq_exact": 60.0, "residual_blocks": 3},
+                       {"size_equal": 1, "seq_exact": 60.0})
+        assert objective({})[4] == -(10 ** 6)
+        # The post alternates: ranked by the tuple (which puts size-equal first), deduped
+        # by source hash AND path, gate-filtered, and never the best body itself.
+        _b = {"src": "/x/b.c", "src_sha1": "b", "built": True,
+             "size_equal": False, "seq_exact": 70.0, "residual_blocks": 5}
+        _rows = [_b,
+                 {"src": "/x/w.c", "src_sha1": "w", "built": True,
+                  "size_equal": True, "seq_exact": 55.0, "residual_blocks": 9},
+                 {"src": "/x/v.c", "src_sha1": "v", "built": True,
+                  "size_equal": True, "seq_exact": 96.0, "residual_blocks": 3},
+                 {"src": "/x/u.c", "src_sha1": "u", "built": True,
+                  "size_equal": False, "seq_exact": 80.0, "residual_blocks": 200},
+                 {"src": "/x/t.c", "src_sha1": "t", "built": False,
+                  "size_equal": True, "seq_exact": 99.0},
+                 _b]
+        assert [r["src_sha1"] for r in _post_alternates(_b, _rows, 1)] == ["v"]
+        # `u` is size-unequal AND far (200 blocks, seq below the 85 escape) so the gate
+        # must drop it rather than spend a chain on it.
+        assert [r["src_sha1"] for r in _post_alternates(_b, _rows, 9)] == ["v", "w"]
+        assert _post_alternates(_b, _rows, 0) == []
+        assert _post_alternates(None, [], 3) == []
+        # ...but the documented escape hatch holds: a far body whose ORDER is nearly
+        # right (seq >= 85) is exactly what sched/word_move can still close, so it is
+        # admitted despite 200 blocks.  Dropping it would re-create the old best-only
+        # behaviour for high-seq units.
+        _far = dict(_rows[3], seq_exact=99.0)
+        assert [r["src_sha1"] for r in _post_alternates(_b, [_far], 1)] == ["u"]
+        # auto_jobs keeps workers*jobs near the core count and NEVER above it.
+        assert auto_jobs(8, 16) == 2 and auto_jobs(4, 16) == 4
+        assert auto_jobs(2, 16) == 8 and auto_jobs(1, 16) == 12
+        # The two defaults actually shipped (factory --workers 8, loop --workers 6) keep
+        # their old effective value, so deriving changes nothing for a running setup.
+        assert auto_jobs(6, 16) == 2 and auto_jobs(8, 16) == 2
+        # A worker count at or above the core count gets ONE thread each: 16*2=32
+        # compiles on 16 cores is pure oversubscription, not throughput.
+        assert auto_jobs(16, 16) == 1 and auto_jobs(24, 16) == 1
+        assert auto_jobs(1, 1) == 1  # a one-core box cannot overlap anything
+        assert auto_jobs(0, 8) == 8  # a degenerate worker count is treated as 1
+        for _w in range(1, 33):
+            assert 1 <= auto_jobs(_w, 16) <= 12
+            # The product stays at or under the core count, except where one thread per
+            # worker already exceeds it - there is no way to run 24 workers on 16 cores
+            # without that, and it is the caller's choice of --workers, not ours.
+            assert _w * auto_jobs(_w, 16) <= max(16, _w)
         # The mid-search claim guard: a live lease must be seen, a released one must clear.
         # A matched unit is used so this cannot steal work from a running sweep.
         con = db.connect()

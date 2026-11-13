@@ -1,0 +1,26 @@
+{
+ "built": true,
+ "error": null,
+ "post_ok": true,
+ "post_log": "w_pool_sym_rename: fn_8017A708.o: @51 -> jumptable_802959D4\nw_pool_sym_rename: fn_8017A708.o: @52 -> jumptable_80295998\nw_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)\nfn_8017A708.o: dropped jumptable_802959D4 52B from .data at 0x3C\n"
+}
+{
+ ".text": [
+  628,
+  628,
+  true
+ ],
+ ".data": [
+  60,
+  60,
+  true
+ ],
+ "relocs_by_name_equal": true,
+ "seq": 100.0,
+ "folded": 100.0,
+ "size": {
+  "cand": 157,
+  "retail": 157,
+  "delta": 0
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "pass": 1,
+ "wave": "auto_130611",
+ "rc": -15,
+ "started": 1794247571.9199133,
+ "seconds": 38.5,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "measures": [
+   57699,
+   57718
+  ],
+  "waves": [
+   26,
+   27
+  ]
+ },
+ "log_tail": "{\"priors\": {\"units_with_wall\": 229, \"fixers_measured\": 27}}\n{\"wave\": \"auto_130611\", \"selected\": 230, \"workers\": 6, \"order\": \"size-asc\"}\nUserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-gtiixstf', '/mp-4_fg9qiw', '/mp-q0r8te8x', '/mp-o812osbd', '/mp-o_x6d5c4'}\n  warnings.warn(\n"
+}

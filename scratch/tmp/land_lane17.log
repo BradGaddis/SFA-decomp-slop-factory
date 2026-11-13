@@ -1,0 +1,68 @@
+  SAFE main:fn_8017F58C
+  SAFE main:fn_801B47A8
+link_screen: 2/2 link-safe
+link_screen: wrote scratch/work/w_lane17/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_lane17/manifest_ok.json",
+ "wave": "lane17",
+ "rows": 2,
+ "verified": [
+  {
+   "unit": "main:fn_8017F58C",
+   "ok": true,
+   "size": {
+    "cand": 111,
+    "retail": 111,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801B47A8",
+   "ok": true,
+   "size": {
+    "cand": 64,
+    "retail": 64,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_lane17/manifest.land.json",
+ "proof": {
+  "total": 2,
+  "safe": [
+   "main:fn_8017F58C",
+   "main:fn_801B47A8"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_lane17/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:fn_8017F58C",
+  "main:fn_801B47A8"
+ ],
+ "registered": [
+  "main:fn_8017F58C",
+  "main:fn_801B47A8"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-120344-lane17.json\",\n \"units\": 2,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "8C\n      installed main:fn_801B47A8\n    \n    installed 2 unit(s), 0 rejected by the gate\n--- chunk 1/1: queued=2 installed=2 dropped=0 rc=0 (gate)\n  shapes: +1 registered, 6723 unit shapes / 6585 distinct\n{\n \"drained\": true,\n \"units\": 2,\n \"dropped_in_preflight\": 0,\n \"installed\": 2,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 37.9,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"lane17\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane17\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane14\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane14\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid21recheck\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mid21recheck\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane13\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane13\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane12\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane12\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane11\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane11\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane10\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane10\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane9\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane9\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"handoff_handoff_lane8_104730\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"handoff_handoff_lane8_104730\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane8\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane8\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "main:fn_8017F58C",
+  "main:fn_801B47A8"
+ ],
+ "ok": true
+}

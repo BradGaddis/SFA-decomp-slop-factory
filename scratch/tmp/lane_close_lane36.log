@@ -1,0 +1,183 @@
+{
+ "lane": "lane36",
+ "manifest": "scratch/work/w_lane36/manifest.json",
+ "land": {
+  "ok": true,
+  "rows": 6,
+  "landed": [
+   "main:auto_fn_800A96F4_text",
+   "main:auto_fn_800D255C_text",
+   "main:auto_fn_8009338C_text",
+   "mbg2:fn_21_7CC0",
+   "mbg0:fn_19_7CA0",
+   "mbg1:fn_20_7CA0"
+  ],
+  "still_open": [],
+  "rc": 0,
+  "out": "led\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane38\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane35\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane35\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane34\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 2,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane34\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   }\\n  ]\\n }\\n}\\n\"\n },\n \"landed\": [\n  \"main:auto_fn_8009338C_text\",\n  \"main:auto_fn_800A96F4_text\",\n  \"main:auto_fn_800D255C_text\",\n  \"mbg0:fn_19_7CA0\",\n  \"mbg1:fn_20_7CA0\",\n  \"mbg2:fn_21_7CC0\"\n ],\n \"ok\": true\n}\n"
+ },
+ "lane_audit": {
+  "rc": 0,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 47,\n  \"post_scripts_referenced\": 77,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane36\",\n  \"findings\": 5,\n  \"closed_rows\": 6,\n  \"bodies\": [\n   {\n    \"unit\": \"main:auto_fn_800A96F4_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane36/96f4_s.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:auto_fn_800D255C_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane36/d255c_h.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:auto_fn_8009338C_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane36/9338c_w1.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"mbg2:fn_21_7CC0\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane36/mbg2_pool2.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"mbg0:fn_19_7CA0\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane36/mbg0_pool2.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"mbg1:fn_20_7CA0\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane36/mbg1_pool2.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   }\n  ],\n  \"recipe_findings\": [],\n  \"unmeasured_strategies\": [\n   \"alloc_remnant_int_add\",\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"class_rename\",\n   \"const_rodata_global\",\n   \"ctor_init_order\",\n   \"deref_then_advance\",\n   \"double_sign_extend_second_use\",\n   \"edit:02b115cb31\",\n   \"edit:02d41b5945\",\n   \"edit:0e5fdd76c8\",\n   \"edit:14115170a3\",\n   \"edit:15781c9168\",\n   \"edit:1cdbf1a426\",\n   \"edit:1f965b3b8b\",\n   \"edit:2639124f6b\",\n   \"edit:29db0ac6e6\",\n   \"edit:2b3e8fce33\",\n   \"edit:342f570ab3\"\n  ],\n  \"gaps\": []\n },\n \"gaps\": []\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 47,
+   "post_scripts_referenced": 77,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane36",
+   "findings": 5,
+   "closed_rows": 6,
+   "bodies": [
+    {
+     "unit": "main:auto_fn_800A96F4_text",
+     "matched": true,
+     "src": "scratch/work/w_lane36/96f4_s.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:auto_fn_800D255C_text",
+     "matched": true,
+     "src": "scratch/work/w_lane36/d255c_h.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:auto_fn_8009338C_text",
+     "matched": true,
+     "src": "scratch/work/w_lane36/9338c_w1.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "mbg2:fn_21_7CC0",
+     "matched": true,
+     "src": "scratch/work/w_lane36/mbg2_pool2.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "mbg0:fn_19_7CA0",
+     "matched": true,
+     "src": "scratch/work/w_lane36/mbg0_pool2.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "mbg1:fn_20_7CA0",
+     "matched": true,
+     "src": "scratch/work/w_lane36/mbg1_pool2.c",
+     "reachable": true,
+     "via": "tree"
+    }
+   ],
+   "recipe_findings": [],
+   "unmeasured_strategies": [
+    "alloc_remnant_int_add",
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "class_rename",
+    "const_rodata_global",
+    "ctor_init_order",
+    "deref_then_advance",
+    "double_sign_extend_second_use",
+    "edit:02b115cb31",
+    "edit:02d41b5945",
+    "edit:0e5fdd76c8",
+    "edit:14115170a3",
+    "edit:15781c9168",
+    "edit:1cdbf1a426",
+    "edit:1f965b3b8b",
+    "edit:2639124f6b",
+    "edit:29db0ac6e6",
+    "edit:2b3e8fce33",
+    "edit:342f570ab3"
+   ],
+   "gaps": []
+  },
+  "gaps": []
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1113736,
+    "code_pct": 33.6299,
+    "data_total": 1988209,
+    "data_matched": 1966569,
+    "data_pct": 98.9116,
+    "open_units": 2086,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [],
+    "stale": false
+   },
+   "heartbeat_age_s": 4.0,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_153049",
+    "units": 1,
+    "installable": 0,
+    "improved": {
+     "seq": 1,
+     "folded": 1,
+     "size": 0
+    },
+    "started": 1794256249.8118393,
+    "seconds": 60.1
+   },
+   "watermark": {
+    "findings": 2680,
+    "findings_ts": 1794256912.764843,
+    "measures": 89317,
+    "strategies": 105,
+    "atlas": 3272,
+    "candidates": 3994,
+    "waves": 48,
+    "fixers": 47
+   }
+  },
+  "loop_lock": true,
+  "restarted": false
+ },
+ "lanes_live": [
+  "lane44",
+  "lane45",
+  "lane46",
+  "lane47",
+  "lane48"
+ ],
+ "gaps": [],
+ "ok": true
+}

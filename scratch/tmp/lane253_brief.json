@@ -1,0 +1,1013 @@
+{
+ "briefs": {
+  "main:fn_8019436C": {
+   "unit": "main:fn_8019436C",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "39985ac8e444869875f25600da68e187940c0dba",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p"
+    ],
+    "post": "",
+    "seq_exact": 36.14,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794268679.4108026,
+    "folded_exact": 55.42,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 66,
+    "size_retail": 83,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/919f6db498.c",
+    "factory_wave": null,
+    "folded_exact": 55.42,
+    "recorded_folded_exact": 55.42,
+    "seq_exact": 36.14,
+    "recorded_seq_exact": 36.14,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": "-O4,p -opt nocse -Cpp_exceptions off",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O4,p -opt nocse -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround",
+    "frame_head_hint": "retail's first word is `stwu` with `mflr` second - the aligned frame head. Cross-check GC/2.6 (and another 2.x) even when the .comment says gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also come out of the legacy family, so judge by the whole prologue and by what actually measures (lane167 #487)"
+   }
+  },
+  "m8:fn_11_42CB0": {
+   "unit": "m8:fn_11_42CB0",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "24af0ccedacd55ea03ecb1e7ab9d557571f43585",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/1.3",
+    "flags": [
+     "-O4,p",
+     "-sdata",
+     "0",
+     "-sdata2",
+     "0"
+    ],
+    "post": "",
+    "seq_exact": 29.41,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794343416.1930795,
+    "folded_exact": 45.32,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 459,
+    "size_retail": 358,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/fc4d109f11.c",
+    "factory_wave": "auto_043005",
+    "folded_exact": 53.01,
+    "recorded_folded_exact": 53.01,
+    "seq_exact": 44.99,
+    "recorded_seq_exact": 44.99,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-opt",
+     "nocse",
+     "-sdata",
+     "0",
+     "-sdata2",
+     "0"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O4,p -opt nocse -sdata 0 -sdata2 0 -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "semantic, extra-word, missing-word, displacement, register-home, color-conflict",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:auto_03_80126758_text": {
+   "unit": "main:auto_03_80126758_text",
+   "status": "needs-tu",
+   "best_measured": {
+    "sha1": "c98e79eeb55fade71e1d6d6aa6bb35d0f58ce4f0",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p"
+    ],
+    "post": "",
+    "seq_exact": 31.58,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794258610.0177953,
+    "folded_exact": 64.21,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 95,
+    "size_retail": 85,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/c98e79eeb5.c",
+    "factory_wave": null,
+    "folded_exact": 64.21,
+    "recorded_folded_exact": 64.21,
+    "seq_exact": 31.58,
+    "recorded_seq_exact": 31.58,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/3.0a3",
+    "flags": "-O4,p -Cpp_exceptions off",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/3.0a3",
+     "flags": "-O4,p -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:auto_fn_80069954_text": {
+   "unit": "main:auto_fn_80069954_text",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "13c3f8fbee8ab184be7df51371d08c7ba4960a48",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": "",
+    "seq_exact": 40.12,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794377720.4588525,
+    "folded_exact": 51.06,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 329,
+    "size_retail": 313,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/8cc2fb9def.c",
+    "factory_wave": null,
+    "folded_exact": 53.27,
+    "recorded_folded_exact": 53.27,
+    "seq_exact": 41.74,
+    "recorded_seq_exact": 41.74,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": "-O3,p -Cpp_exceptions on",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O3,p -Cpp_exceptions on",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:fn_801B834C": {
+   "unit": "main:fn_801B834C",
+   "status": "needs-tu",
+   "best_measured": {
+    "sha1": "b6814fe89134040d11f47da505f0e8f063aa9bc4",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p"
+    ],
+    "post": "",
+    "seq_exact": 9.91,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794255081.1597939,
+    "folded_exact": 40.09,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 212,
+    "size_retail": 204,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/09764dd02d.c",
+    "factory_wave": null,
+    "folded_exact": 53.43,
+    "recorded_folded_exact": 53.43,
+    "seq_exact": 8.82,
+    "recorded_seq_exact": 8.82,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/3.0a3",
+    "flags": "-O4,p -Cpp_exceptions off",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/3.0a3",
+     "flags": "-O4,p -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:auto_fn_800D5E48_text": {
+   "unit": "main:auto_fn_800D5E48_text",
+   "status": "needs-tu",
+   "best_measured": {
+    "sha1": "1321f05823b0312124e6faf3363c1a114f0adaed",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": "",
+    "seq_exact": 36.19,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794245143.4767437,
+    "folded_exact": 52.92,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 181,
+    "size_retail": 257,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/efaaf50688.c",
+    "factory_wave": "lane_prep_091038",
+    "folded_exact": 52.92,
+    "recorded_folded_exact": 52.92,
+    "seq_exact": 36.19,
+    "recorded_seq_exact": 36.19,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O4,p -Cpp_exceptions on",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "missing-word, semantic, extra-word, register-home, displacement, color-conflict",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround",
+    "frame_head_hint": "retail's first word is `stwu` with `mflr` second - the aligned frame head. Cross-check GC/2.6 (and another 2.x) even when the .comment says gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also come out of the legacy family, so judge by the whole prologue and by what actually measures (lane167 #487)"
+   }
+  },
+  "main:fn_8018B9E8": {
+   "unit": "main:fn_8018B9E8",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "1fb0c937ad84934e2e2b6ed7d70d35b921d3bdbe",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p"
+    ],
+    "post": "",
+    "seq_exact": 37.56,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794244033.3690429,
+    "folded_exact": 52.79,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 197,
+    "size_retail": 193,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/b6ccdcb085.c",
+    "factory_wave": "lane_prep_091038",
+    "folded_exact": 52.79,
+    "recorded_folded_exact": 52.79,
+    "seq_exact": 37.56,
+    "recorded_seq_exact": 37.56,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "off"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O4,p -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "extra-word, missing-word, register-home, displacement, semantic",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround",
+    "frame_head_hint": "retail's first word is `stwu` with `mflr` second - the aligned frame head. Cross-check GC/2.6 (and another 2.x) even when the .comment says gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also come out of the legacy family, so judge by the whole prologue and by what actually measures (lane167 #487)"
+   }
+  },
+  "main:auto_fn_80118B0C_text": {
+   "unit": "main:auto_fn_80118B0C_text",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "f80513a82022f1c92517cff0d5d0bb1d0488e685",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": "",
+    "seq_exact": 44.42,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794386429.1858883,
+    "folded_exact": 51.66,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 511,
+    "size_retail": 484,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/358951fba6.c",
+    "factory_wave": null,
+    "folded_exact": 54.11,
+    "recorded_folded_exact": 54.11,
+    "seq_exact": 44.29,
+    "recorded_seq_exact": 44.29,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": "-O4,s -Cpp_exceptions on",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O4,s -Cpp_exceptions on",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:fn_80166950": {
+   "unit": "main:fn_80166950",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "5f8c56980e3332988645f18a06d355def84ad6c3",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/1.3",
+    "flags": [
+     "-O4,p",
+     "-opt",
+     "off"
+    ],
+    "post": "",
+    "seq_exact": 25.74,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794291526.5489175,
+    "folded_exact": 43.76,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 777,
+    "size_retail": 610,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/4a5d3ffd1a.c",
+    "factory_wave": null,
+    "folded_exact": 52.77,
+    "recorded_folded_exact": 52.77,
+    "seq_exact": 45.43,
+    "recorded_seq_exact": 45.43,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/1.2.5n",
+    "flags": "-O4,p -opt off -Cpp_exceptions off",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/1.2.5n",
+     "flags": "-O4,p -opt off -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround",
+    "frame_head_hint": "retail's first word is `stwu` with `mflr` second - the aligned frame head. Cross-check GC/2.6 (and another 2.x) even when the .comment says gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also come out of the legacy family, so judge by the whole prologue and by what actually measures (lane167 #487)"
+   }
+  },
+  "m2:fn_6_276C": {
+   "unit": "m2:fn_6_276C",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "e5da251b7b836e9bf6c71b94c67a39d8b3d3a492",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/3.0a3",
+    "flags": [
+     "-O4,p",
+     "-sdata",
+     "0",
+     "-sdata2",
+     "0"
+    ],
+    "post": "",
+    "seq_exact": 36.53,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794274907.2874203,
+    "measured_under": "GC/3.0a3 -O4,p -sdata 0 -sdata2 0",
+    "folded_exact": 56.66,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 323,
+    "size_retail": 286,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/5307b60ccf.c",
+    "factory_wave": null,
+    "folded_exact": 55.11,
+    "recorded_folded_exact": 55.11,
+    "seq_exact": 35.6,
+    "recorded_seq_exact": 35.6,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/1.2.5",
+    "flags": "-O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/1.2.5",
+     "flags": "-O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround",
+    "frame_head_hint": "retail's first word is `stwu` with `mflr` second - the aligned frame head. Cross-check GC/2.6 (and another 2.x) even when the .comment says gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also come out of the legacy family, so judge by the whole prologue and by what actually measures (lane167 #487)"
+   }
+  },
+  "main:auto_fn_8006900C_text": {
+   "unit": "main:auto_fn_8006900C_text",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "61714855ef83aa7b8b1581a205df5cc54b0077b8",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": "",
+    "seq_exact": 44.91,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794299807.0271606,
+    "folded_exact": 51.93,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 285,
+    "size_retail": 275,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/04df39d321.c",
+    "factory_wave": "auto_234144",
+    "folded_exact": 52.71,
+    "recorded_folded_exact": 52.71,
+    "seq_exact": 49.46,
+    "recorded_seq_exact": 49.46,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/3.0a3",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/3.0a3",
+     "flags": "-O4,p -Cpp_exceptions on",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "semantic, displacement, missing-word, extra-word, register-home",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "m8:fn_11_1EA9C": {
+   "unit": "m8:fn_11_1EA9C",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "093e7d1cd0ef29bfd233d256fb30cb788db7da65",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/1.3.2",
+    "flags": [
+     "-O4,p",
+     "-opt",
+     "off",
+     "-sdata",
+     "0",
+     "-sdata2",
+     "0"
+    ],
+    "post": "",
+    "seq_exact": 16.72,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794400408.1440115,
+    "folded_exact": 32.77,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 891,
+    "size_retail": 573,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/4a56743256.c",
+    "factory_wave": null,
+    "folded_exact": 53.66,
+    "recorded_folded_exact": 53.66,
+    "seq_exact": 30.14,
+    "recorded_seq_exact": 30.14,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/1.2.5n",
+    "flags": "-O4,p -opt nocse -sdata 0 -sdata2 0 -Cpp_exceptions off",
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/1.2.5n",
+     "flags": "-O4,p -opt nocse -sdata 0 -sdata2 0 -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": ""
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:auto_fn_80029178_text": {
+   "unit": "main:auto_fn_80029178_text",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "04e69c9d331c697b34795ebfc8343cd9c3727f76",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": "",
+    "seq_exact": 46.81,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794357402.0185552,
+    "folded_exact": 52.13,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 188,
+    "size_retail": 150,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/f3eb316fd4.c",
+    "factory_wave": "lane_prep_091038",
+    "folded_exact": 52.66,
+    "recorded_folded_exact": 52.66,
+    "seq_exact": 47.34,
+    "recorded_seq_exact": 47.34,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.0p1",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.0p1",
+     "flags": "-O4,p -Cpp_exceptions on",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "semantic, extra-word, missing-word, displacement, register-home",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:fn_8015EE30": {
+   "unit": "main:fn_8015EE30",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "00e4c78af95765a99ce9cc6555894bf8efd35ec0",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p"
+    ],
+    "post": "",
+    "seq_exact": 44.33,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794240843.3806224,
+    "folded_exact": 52.58,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 97,
+    "size_retail": 81,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/b34c53abd8.c",
+    "factory_wave": "lane_prep_091038",
+    "folded_exact": 52.58,
+    "recorded_folded_exact": 52.58,
+    "seq_exact": 44.33,
+    "recorded_seq_exact": 44.33,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "off"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O4,p -Cpp_exceptions off",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "semantic, extra-word, missing-word, displacement, register-home",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+   }
+  },
+  "main:auto_fn_8011AAB4_text": {
+   "unit": "main:auto_fn_8011AAB4_text",
+   "status": "asm",
+   "best_measured": {
+    "sha1": "b7ee74b14c278eddd9f1eb62314487f23d19cf25",
+    "words_cand": null,
+    "words_retail": null,
+    "size_unit": "words",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O4,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": "",
+    "seq_exact": 14.65,
+    "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+    "ts": 1794265528.0505881,
+    "folded_exact": 52.2,
+    "pct": null,
+    "size_equal": false,
+    "size_cand": 546,
+    "size_retail": 512,
+    "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+    "compiler_source": "body_measure"
+   },
+   "start_from": {
+    "src": "scratch/work/w_lane253/7682d2e0e5.cp",
+    "factory_wave": "auto_043005",
+    "folded_exact": 52.56,
+    "recorded_folded_exact": 52.56,
+    "seq_exact": 15.93,
+    "recorded_seq_exact": 15.93,
+    "reverified": false,
+    "reverified_note": "the factory's recorded tuple could NOT be re-measured here: re-measure this body before treating a lower score as your regression",
+    "size_equal": false,
+    "size_equal_means": "true/false from the recorded tuple (candidate words == retail words); null only when neither record has it",
+    "compiler": "GC/2.6",
+    "flags": [
+     "-O3,p",
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "post": null,
+    "flags_has_opt_level": true,
+    "row_recipe": {
+     "compiler": "GC/2.6",
+     "flags": "-O3,p -Cpp_exceptions on",
+     "means": "the candidate row's own recipe; NOT the one that produced the recorded score unless it equals the tuple above"
+    },
+    "recipe_note": "these are the compiler/flags/post that produced the scores above; the registered `recipe` can differ - measure with the body's own tuple before concluding it regressed",
+    "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+    "residual_class": "extra-word, missing-word, semantic, register-home, displacement",
+    "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+   },
+   "stale": false,
+   "stale_reason": "",
+   "retail_compiler_family": {
+    "family": "gc-1.x",
+    "try": [
+     "GC/1.0",
+     "GC/1.1",
+     "GC/1.1p1",
+     "GC/1.2.5",
+     "GC/1.2.5n"
+    ],
+    "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround",
+    "frame_head_hint": "retail's first word is `stwu` with `mflr` second - the aligned frame head. Cross-check GC/2.6 (and another 2.x) even when the .comment says gc-1.x. This is a HINT, not a rule: a 1.x build usually emits `mflr` first, but an aligned `stmw`/`clrlwi`/`mr`/`subfic`/`stwux` head can also come out of the legacy family, so judge by the whole prologue and by what actually measures (lane167 #487)"
+   }
+  }
+ },
+ "pending": [],
+ "seconds": 3.1,
+ "briefs_cached": 0,
+ "budget_s": 1500.0,
+ "summary_means": "one compact row per unit (status, best_measured, start_from). The FULL brief for each is cached on disk: call lane_brief(unit=...) for it - it is a file read, not a compile"
+}

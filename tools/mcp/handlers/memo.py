@@ -35,7 +35,7 @@ _SCHEMA = (
     "unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, post TEXT, "
     "pct REAL, size_cand INTEGER, size_retail INTEGER, size_equal INTEGER, "
     "seq_exact REAL, folded_exact REAL, multiset_equal INTEGER, "
-    "classes TEXT, ts REAL, tool TEXT, "
+    "classes TEXT, ts REAL, tool TEXT, blocks INTEGER, "
     "PRIMARY KEY (unit, sha1, compiler, flags, post))")
 
 
@@ -48,6 +48,9 @@ _READY = False
 _PENDING: list[tuple] = []
 _FLUSH_AT = 64
 _FLUSH_EVERY_S = 5.0
+# Short on purpose: flush() sits on the measurement hot path (lookup/cells call it), so a
+# lock wait here is a stalled search, not a delayed cache write.
+_FLUSH_TIMEOUT_S = 5.0
 _FLUSH_TS = 0.0
 
 
@@ -63,30 +66,54 @@ def _connect() -> sqlite3.Connection:
         present = {row[1] for row in con.execute("PRAGMA table_info(body_measure)")}
         if "tool" not in present:
             con.execute("ALTER TABLE body_measure ADD COLUMN tool TEXT")
+        # `blocks` is the residual-block count the ranking tuple's fifth term uses.  It
+        # lives here because a caller that serves a measurement from this table instead of
+        # recompiling must be able to rank the row identically - without it a memo hit
+        # ties against a freshly measured body and loses by omission.
+        if "blocks" not in present:
+            con.execute("ALTER TABLE body_measure ADD COLUMN blocks INTEGER")
         _READY = True
     return con
 
 
 def flush() -> None:
-    """Write buffered rows in ONE transaction. Best-effort, like record()."""
+    """Write buffered rows in ONE transaction. Best-effort, like record().
+
+    Two properties matter, both learned the hard way:
+      * the lock wait is SHORT.  `flush()` runs inside `lookup()`/`cells()`, i.e. on the
+        measurement hot path, and the 60 s timeout `_connect` uses for its DDL turns
+        write contention into a stalled search rather than a skipped cache write;
+      * a failed flush RE-QUEUES its rows.  They used to be popped before the write and
+        dropped when it raised, so one lock timeout silently deleted up to 64
+        measurements - the cache losing entries is exactly when the next caller has to
+        recompile them.
+    """
     global _FLUSH_TS
     if not _PENDING:
         _FLUSH_TS = time.time()
         return
-    rows, _PENDING[:] = list(_PENDING), []
+    if not _READY:
+        try:
+            _connect().close()   # creates the table/index before the first write
+        except Exception:  # noqa: BLE001
+            pass
+    rows = list(_PENDING)
     try:
-        con = _connect()
+        con = sqlite3.connect(DB, timeout=_FLUSH_TIMEOUT_S)
+        con.execute(f"PRAGMA busy_timeout={int(_FLUSH_TIMEOUT_S * 1000)}")
         try:
             con.executemany(
                 "INSERT OR REPLACE INTO body_measure"
                 "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
-                " seq_exact, folded_exact, multiset_equal, classes, ts, tool) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             con.commit()
         finally:
             con.close()
     except Exception:  # noqa: BLE001 - measurement is the product, the memo is a cache
-        pass
+        _FLUSH_TS = time.time()
+        return  # rows stay queued and go out with the next flush
+    del _PENDING[:len(rows)]
     _FLUSH_TS = time.time()
 
 
@@ -124,7 +151,10 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
          1 if measure.get("size_equal") else 0,
          measure.get("seq_exact"), measure.get("folded_exact"),
          1 if measure.get("multiset_equal") else 0,
-         json.dumps(measure.get("opcode_bag") or {}), time.time(), tool or ""))
+         json.dumps(measure.get("opcode_bag") or {}), time.time(), tool or "",
+         # The ranking tuple's fifth term.  A caller that serves this row instead of
+         # recompiling must rank it identically, so the count travels with the tuple.
+         measure.get("residual_blocks")))
     if len(_PENDING) >= _FLUSH_AT or (time.time() - _FLUSH_TS) >= _FLUSH_EVERY_S:
         flush()
 
@@ -138,7 +168,7 @@ def lookup(unit: str, sha1: str, compiler: str | None = None, flags=None,
         try:
             row = con.execute(
                 "SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-                " multiset_equal, classes, ts, compiler, flags, post FROM body_measure "
+                " multiset_equal, classes, ts, compiler, flags, post, blocks FROM body_measure "
                 "WHERE unit=? AND sha1=? AND compiler=? AND flags=? AND post=?",
                 (unit, sha1, compiler or "", _flags_key(flags), post or "")).fetchone()
         finally:
@@ -160,7 +190,7 @@ def best_for(unit: str, sha1: str, compiler: str | None = None,
     """
     flush()
     sql = ("SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-           " multiset_equal, classes, ts, compiler, flags, post FROM body_measure "
+           " multiset_equal, classes, ts, compiler, flags, post, blocks FROM body_measure "
            "WHERE unit=? AND sha1=?")
     args: list = [unit, sha1]
     if compiler:
@@ -188,7 +218,40 @@ def _row_full(row) -> dict | None:
     if d is None:
         return None
     d["measured_with"] = {"compiler": row[9], "flags": row[10], "post": row[11]}
+    # Appended last so the positional slice above keeps its meaning; rows written
+    # before the column existed carry None and rank by the tuple's sentinel.
+    d["residual_blocks"] = row[12] if len(row) > 12 else None
     return d
+
+
+def cells(unit: str, sha1: str, post: str | None = None) -> list[dict]:
+    """Every recipe this body was measured under, newest first.
+
+    `lookup` needs the EXACT cell, but a caller that asked for `compiler=None` cannot
+    name one: the measuring tool resolved it to the module's default and stored THAT.
+    Serving `best_for` in that situation would answer with a different recipe's tuple -
+    the failure mode `best_for`'s own docstring records (a lane measured 52.57 where the
+    tool promised 58.01).  So the ambiguous case gets the list and decides: one recorded
+    recipe is unambiguous and may be served, two or more is not.
+    """
+    flush()
+    sql = ("SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
+           " multiset_equal, classes, ts, compiler, flags, post, blocks FROM body_measure "
+           "WHERE unit=? AND sha1=?")
+    args: list = [unit, sha1]
+    if post is not None:
+        sql += " AND post=?"
+        args.append(post)
+    sql += " ORDER BY ts DESC"
+    try:
+        con = _connect()
+        try:
+            rows = con.execute(sql, args).fetchall()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - the memo is a cache, never a reason to fail
+        return []
+    return [d for d in (_row_full(r) for r in rows) if d]
 
 
 def _row(row) -> dict | None:

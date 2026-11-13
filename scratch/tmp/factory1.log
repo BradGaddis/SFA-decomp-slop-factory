@@ -1,0 +1,387 @@
+{"priors": {"units_with_wall": 7, "fixers_measured": 27}}
+{"wave": "factory1", "selected": 8, "workers": 3, "order": "size-asc"}
+/* Warning: missing "blr" in last block of fn_80135C1C (initial). */
+
+/* Warning: missing "blr" in last block of __OSSystemCallVectorEnd (initial). */
+
+M2C_UNK memcpy(M2C_UNK, M2C_UNK (*)(), s32);        /* extern */
+M2C_UNK __OSSystemCallVectorStart();                /* static */
+
+/*
+Decompilation failure in function __OSSystemCallVectorStart:
+
+Function __OSSystemCallVectorStart contains no instructions. Maybe it is rodata?
+*/
+
+u32 fn_80135C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    M2C_ERROR(/* unknown instruction: mfspr $r9, HID0 */);
+    M2C_ERROR(/* unknown instruction: mtspr HID0, $r10 */);
+    M2C_SYNC();
+    M2C_SYNC();
+    M2C_ERROR(/* unknown instruction: mtspr HID0, $r9 */);
+    M2C_ERROR(/* unknown instruction: rfi */);
+    return arg0;
+}
+
+void __OSSystemCallVectorEnd(void) {
+
+}
+
+void __OSInitSystemCall(void) {
+    memcpy(0x80000C00, __OSSystemCallVectorStart, __OSSystemCallVectorEnd - __OSSystemCallVectorStart);
+    DCFlushRangeNoSync((void *)0x80000C00, 0x100);
+    M2C_SYNC();
+    ICInvalidateRange((void *)0x80000C00, 0x100);
+}
+
+/* Warning: missing "blr" in last block of fn_80135C1C (initial). */
+
+/* Warning: missing "blr" in last block of __OSSystemCallVectorEnd (initial). */
+
+M2C_UNK memcpy(M2C_UNK, M2C_UNK (*)(), s32);        /* extern */
+M2C_UNK __OSSystemCallVectorStart();                /* static */
+
+/*
+Decompilation failure in function __OSSystemCallVectorStart:
+
+Function __OSSystemCallVectorStart contains no instructions. Maybe it is rodata?
+*/
+
+u32 fn_80135C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    M2C_ERROR(/* unknown instruction: mfspr $r9, HID0 */);
+    M2C_ERROR(/* unknown instruction: mtspr HID0, $r10 */);
+    M2C_SYNC();
+    M2C_SYNC();
+    M2C_ERROR(/* unknown instruction: mtspr HID0, $r9 */);
+    M2C_ERROR(/* unknown instruction: rfi */);
+    return arg0;
+}
+
+void __OSSystemCallVectorEnd(void) {
+
+}
+
+void __OSInitSystemCall(void) {
+    memcpy(0x80000C00, __OSSystemCallVectorStart, __OSSystemCallVectorEnd - __OSSystemCallVectorStart);
+    DCFlushRangeNoSync((void *)0x80000C00, 0x100);
+    M2C_SYNC();
+    ICInvalidateRange((void *)0x80000C00, 0x100);
+}
+
+s32 fn_801EF7D0(void *arg0) {
+    s32 temp_cr0_eq;
+
+    temp_cr0_eq = (s32) M2C_FIELD(arg0, s32 *, 0) == 0;
+    M2C_ERROR(/* "cmpwi $cr6, $r6, 0x0" is not supported, the first arg is not $cr0 */);
+    M2C_ERROR(/* "cmpwi $cr7, $r7, 0x0" is not supported, the first arg is not $cr0 */);
+    if ((temp_cr0_eq != 0) && (temp_cr0_eq != 0) && (temp_cr0_eq != 0)) {
+        return 0;
+    }
+    return 1;
+}
+
+/*
+Decompilation failure in function __ptmf_scall:
+
+Unable to determine jump table for bctr instruction at auto_03_801EF7D0_text.s line 36 (address 0x801EF824): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+/*
+Decompilation failure in function fn_801EF828:
+
+Unable to determine jump table for bctr instruction at auto_03_801EF7D0_text.s line 51 (address 0x801EF84C): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+/* Warning: missing "blr" in last block of fn_80135C1C (initial). */
+
+/* Warning: missing "blr" in last block of __OSSystemCallVectorEnd (initial). */
+
+M2C_UNK memcpy(M2C_UNK, M2C_UNK (*)(), s32);        /* extern */
+M2C_UNK __OSSystemCallVectorStart();                /* static */
+
+/*
+Decompilation failure in function __OSSystemCallVectorStart:
+
+Function __OSSystemCallVectorStart contains no instructions. Maybe it is rodata?
+*/
+
+u32 fn_80135C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    M2C_ERROR(/* unknown instruction: mfspr $r9, HID0 */);
+    M2C_ERROR(/* unknown instruction: mtspr HID0, $r10 */);
+    M2C_SYNC();
+    M2C_SYNC();
+    M2C_ERROR(/* unknown instruction: mtspr HID0, $r9 */);
+    M2C_ERROR(/* unknown instruction: rfi */);
+    return arg0;
+}
+
+void __OSSystemCallVectorEnd(void) {
+
+}
+
+void __OSInitSystemCall(void) {
+    memcpy(0x80000C00, __OSSystemCallVectorStart, __OSSystemCallVectorEnd - __OSSystemCallVectorStart);
+    DCFlushRangeNoSync((void *)0x80000C00, 0x100);
+    M2C_SYNC();
+    ICInvalidateRange((void *)0x80000C00, 0x100);
+}
+
+s32 fn_801EF7D0(void *arg0) {
+    s32 temp_cr0_eq;
+
+    temp_cr0_eq = (s32) M2C_FIELD(arg0, s32 *, 0) == 0;
+    M2C_ERROR(/* "cmpwi $cr6, $r6, 0x0" is not supported, the first arg is not $cr0 */);
+    M2C_ERROR(/* "cmpwi $cr7, $r7, 0x0" is not supported, the first arg is not $cr0 */);
+    if ((temp_cr0_eq != 0) && (temp_cr0_eq != 0) && (temp_cr0_eq != 0)) {
+        return 0;
+    }
+    return 1;
+}
+
+/*
+Decompilation failure in function __ptmf_scall:
+
+Unable to determine jump table for bctr instruction at auto_03_801EF7D0_text.s line 36 (address 0x801EF824): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+/*
+Decompilation failure in function fn_801EF828:
+
+Unable to determine jump table for bctr instruction at auto_03_801EF7D0_text.s line 51 (address 0x801EF84C): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+s32 fn_801EF7D0(void *arg0) {
+    s32 temp_cr0_eq;
+
+    temp_cr0_eq = (s32) M2C_FIELD(arg0, s32 *, 0) == 0;
+    M2C_ERROR(/* "cmpwi $cr6, $r6, 0x0" is not supported, the first arg is not $cr0 */);
+    M2C_ERROR(/* "cmpwi $cr7, $r7, 0x0" is not supported, the first arg is not $cr0 */);
+    if ((temp_cr0_eq != 0) && (temp_cr0_eq != 0) && (temp_cr0_eq != 0)) {
+        return 0;
+    }
+    return 1;
+}
+
+/*
+Decompilation failure in function __ptmf_scall:
+
+Unable to determine jump table for bctr instruction at auto_03_801EF7D0_text.s line 36 (address 0x801EF824): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+/*
+Decompilation failure in function fn_801EF828:
+
+Unable to determine jump table for bctr instruction at auto_03_801EF7D0_text.s line 51 (address 0x801EF84C): no earlier read named a "jtbl"/"jpt_"/"lbl_"/"jumptable_" symbol, so the CTR is probably a computed or struct-field address and no static jump table exists in the input.
+
+There must be a read of a variable before the instruction
+which has a name starting with with "jtbl"/"jpt_"/"lbl_"/"jumptable_".
+*/
+
+{"tu_profile": {"clusters": 208, "complete": 8}}
+{
+ "wave": "factory1",
+ "selected": 8,
+ "done": 8,
+ "built": 8,
+ "installable": 0,
+ "failed": 0,
+ "cost_s": 78.52,
+ "compiles": 178,
+ "elapsed_s": 34.6,
+ "report": {
+  "wave": {
+   "wave": "factory1",
+   "started": 1794237331.3885658,
+   "finished": 1794237367.5388663,
+   "units": 8,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 8,
+   "compiles": 178,
+   "cpu_s": 78.52,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 150.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 3, \"order\": \"size-asc\", \"rounds\": 1}"
+  },
+  "units": {
+   "n": 8,
+   "built": 8,
+   "size_equal": 2,
+   "installable": 0,
+   "avg_seq": 65.7675,
+   "avg_cost": 9.815,
+   "cost": 78.52,
+   "trials": 100
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "seq 1-50",
+    "n": 3,
+    "avg_seq": 27.88
+   },
+   {
+    "bucket": "seq 75-99",
+    "n": 2,
+    "avg_seq": 91.66
+   },
+   {
+    "bucket": "text-exact/packaging",
+    "n": 1,
+    "avg_seq": 100.0
+   },
+   {
+    "bucket": "size-equal/bag",
+    "n": 1,
+    "avg_seq": 86.21
+   },
+   {
+    "bucket": "seq 50-75",
+    "n": 1,
+    "avg_seq": 72.97
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "acquire",
+    "trials": 40,
+    "improved": 9,
+    "installable": 0
+   },
+   {
+    "stage": "recipe",
+    "trials": 29,
+    "improved": 1,
+    "installable": 0
+   },
+   {
+    "stage": "spell1",
+    "trials": 11,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "shape1",
+    "trials": 10,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "post",
+    "trials": 7,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "lift",
+    "trials": 3,
+    "improved": 0,
+    "installable": 0
+   }
+  ],
+  "blockers": [
+   {
+    "blocker": "tu",
+    "n": 5,
+    "needs_tu": 5
+   },
+   {
+    "blocker": "text",
+    "n": 2,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "build-config",
+    "n": 1,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "displacement",
+    "n": 2
+   },
+   {
+    "residual_class": "missing-word, semantic, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, semantic",
+    "n": 1
+   },
+   {
+    "residual_class": "extra-word, semantic, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "displacement, semantic, extra-word, missing-word, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "displacement, semantic, extra-word",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "TU main:MWInitializeMutex is large (378/505 members exact): this member's body is the lever, not the join",
+    "n": 2
+   },
+   {
+    "next_lever": "TU main:ARAlloc is large (3170/4804 members exact): this member's body is the lever, not the join",
+    "n": 2
+   },
+   {
+    "next_lever": "packaging: run unit_sections; try data_split / local_sym_alias",
+    "n": 1
+   },
+   {
+    "next_lever": "ins_word / base_mat / addr_form_pre | wall no-compiling-body: base_mat, insdel_word, addr_unfold",
+    "n": 1
+   },
+   {
+    "next_lever": "del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: base_mat, insdel_word, addr_unfold",
+    "n": 1
+   },
+   {
+    "next_lever": "TU main:auto_06_8021751C_rodata is large (111/159 members exact): this member's body is the lever, not the join",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "tu_progress": [
+   {
+    "tu_cluster": "main:MWInitializeMutex",
+    "tu_members": 505,
+    "tu_ready": 378,
+    "members_in_wave": 2
+   },
+   {
+    "tu_cluster": "main:auto_06_8021751C_rodata",
+    "tu_members": 159,
+    "tu_ready": 111,
+    "members_in_wave": 1
+   },
+   {
+    "tu_cluster": "main:ARAlloc",
+    "tu_members": 4804,
+    "tu_ready": 3170,
+    "members_in_wave": 2
+   }
+  ],
+  "tu_complete": []
+ },
+ "landing": null
+}

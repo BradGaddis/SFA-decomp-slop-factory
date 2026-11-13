@@ -1,0 +1,226 @@
+{
+ "lane": "lane93",
+ "manifest": "scratch/work/w_lane93/manifest.json",
+ "land": {
+  "ok": false,
+  "rows": 4,
+  "landed": [],
+  "still_open": [
+   "main:auto_fn_801EF254_text",
+   "main:fn_801B018C",
+   "main:auto_fn_800E5D70_text",
+   "main:auto_fn_801EF408_text"
+  ],
+  "rc": 1,
+  "out": "ain:auto_fn_801EF254_text\",\n  \"main:fn_801B018C\",\n  \"main:auto_fn_800E5D70_text\",\n  \"main:auto_fn_801EF408_text\"\n ],\n \"submit\": {\n  \"rc\": 0,\n  \"out\": \"{\\n \\\"queued\\\": \\\"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-225717-w_lane93.json\\\",\\n \\\"units\\\": 4,\\n \\\"already_queued\\\": 0,\\n \\\"replaced\\\": 0\\n}\\n\"\n },\n \"drain\": {\n  \"rc\": 1,\n  \"out\": \"refused: a drain is already running (pid 1166268); the queue is single-writer. Wait for it to finish. (owner cmdline: /usr/bin/python3 tools/land_manifest.py /var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_lane92/manifest.close.j)\\n\"\n },\n \"landed\": [],\n \"submitted_not_matched\": [\n  \"main:auto_fn_800E5D70_text\",\n  \"main:auto_fn_801EF254_text\",\n  \"main:auto_fn_801EF408_text\",\n  \"main:fn_801B018C\"\n ],\n \"ok\": false\n}\n"
+ },
+ "lane_audit": {
+  "rc": 1,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 47,\n  \"post_scripts_referenced\": 77,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane93\",\n  \"findings\": 13,\n  \"closed_rows\": 4,\n  \"bodies\": [\n   {\n    \"unit\": \"main:auto_fn_801EF254_text\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane93/auto_fn_801EF254_text.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:fn_801B018C\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane93/fn_801B018C.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:auto_fn_800E5D70_text\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane93/auto_fn_800E5D70_text.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:auto_fn_801EF408_text\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane93/auto_fn_801EF408_text.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   }\n  ],\n  \"recipe_findings\": [\n   {\n    \"unit\": \"main:auto_fn_801EF254_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on + extab autolink/localize po\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_801B018C\",\n    \"recipe\": \"GC/2.6 -O4,p + post all\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_800E5D70_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on -opt nocse\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_800E5D70_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on -opt nocse\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_801EF408_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on + reg_split + extab autolink\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_801EF254_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on + extab autolink/localize\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_801B018C\",\n    \"recipe\": \"GC/2.6 -O4,p + post all\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_800E5D70_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on -opt nocse\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_801EF408_text\",\n    \"recipe\": \"GC/2.6 -O4,p -Cpp_exceptions on + reg_split + extab autolink\",\n    \"unit_has_registered_recipe\": true\n   }\n  ],\n  \"unmeasured_strategies\": [\n   \"aggregate_copy_for_repeated_base_load\",\n   \"aggregate_copy_for_two_word_load\",\n   \"aggregate_extern_for_sda21_base\",\n   \"aligned16_frame_slot_order\",\n   \"aligned16_local_for_dynamic_frame\",\n   \"aligned16_local_large_frame\",\n   \"aligned16_local_selects_stwux_frame\",\n   \"alloc_remnant_int_add\",\n   \"base_mat_size_neutral_align\",\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"callee_arity_drops_dup_zero_arg\",\n   \"class_rename\",\n   \"cmd_array_slot_shift\",\n   \"compute_return_before_errno_store\",\n   \"const_rodata_global\",\n   \"constant_on_left_float_compare\",\n   \"countdown16_to_mtctr_copy\",\n   \"cpp-exceptions-on-for-extab-image\"\n  ],\n  \"gaps\": [\n   \"main:auto_fn_801EF254_text\",\n   \"main:fn_801B018C\",\n   \"main:auto_fn_800E5D70_text\",\n   \"main:auto_fn_801EF408_text\"\n  ]\n },\n \"gaps\": [\n  \"lane93: body unreachable by acquire: main:auto_fn_801EF254_text\",\n  \"lane93: body unreachable by acquire: main:fn_801B018C\",\n  \"lane93: body unreachable by acquire: main:auto_fn_800E5D70_text\",\n  \"lane93: body unreachable by acquire: main:auto_fn_801EF408_text\"\n ]\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 47,
+   "post_scripts_referenced": 77,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane93",
+   "findings": 13,
+   "closed_rows": 4,
+   "bodies": [
+    {
+     "unit": "main:auto_fn_801EF254_text",
+     "matched": false,
+     "src": "scratch/work/w_lane93/auto_fn_801EF254_text.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:fn_801B018C",
+     "matched": false,
+     "src": "scratch/work/w_lane93/fn_801B018C.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:auto_fn_800E5D70_text",
+     "matched": false,
+     "src": "scratch/work/w_lane93/auto_fn_800E5D70_text.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:auto_fn_801EF408_text",
+     "matched": false,
+     "src": "scratch/work/w_lane93/auto_fn_801EF408_text.c",
+     "reachable": false,
+     "via": ""
+    }
+   ],
+   "recipe_findings": [
+    {
+     "unit": "main:auto_fn_801EF254_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on + extab autolink/localize po",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_801B018C",
+     "recipe": "GC/2.6 -O4,p + post all",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_800E5D70_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on -opt nocse",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_800E5D70_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on -opt nocse",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_801EF408_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on + reg_split + extab autolink",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_801EF254_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on + extab autolink/localize",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_801B018C",
+     "recipe": "GC/2.6 -O4,p + post all",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_800E5D70_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on -opt nocse",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_801EF408_text",
+     "recipe": "GC/2.6 -O4,p -Cpp_exceptions on + reg_split + extab autolink",
+     "unit_has_registered_recipe": true
+    }
+   ],
+   "unmeasured_strategies": [
+    "aggregate_copy_for_repeated_base_load",
+    "aggregate_copy_for_two_word_load",
+    "aggregate_extern_for_sda21_base",
+    "aligned16_frame_slot_order",
+    "aligned16_local_for_dynamic_frame",
+    "aligned16_local_large_frame",
+    "aligned16_local_selects_stwux_frame",
+    "alloc_remnant_int_add",
+    "base_mat_size_neutral_align",
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "callee_arity_drops_dup_zero_arg",
+    "class_rename",
+    "cmd_array_slot_shift",
+    "compute_return_before_errno_store",
+    "const_rodata_global",
+    "constant_on_left_float_compare",
+    "countdown16_to_mtctr_copy",
+    "cpp-exceptions-on-for-extab-image"
+   ],
+   "gaps": [
+    "main:auto_fn_801EF254_text",
+    "main:fn_801B018C",
+    "main:auto_fn_800E5D70_text",
+    "main:auto_fn_801EF408_text"
+   ]
+  },
+  "gaps": [
+   "lane93: body unreachable by acquire: main:auto_fn_801EF254_text",
+   "lane93: body unreachable by acquire: main:fn_801B018C",
+   "lane93: body unreachable by acquire: main:auto_fn_800E5D70_text",
+   "lane93: body unreachable by acquire: main:auto_fn_801EF408_text"
+  ]
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311860,
+    "code_matched": 1141012,
+    "code_pct": 34.4523,
+    "data_total": 1988209,
+    "data_matched": 1967405,
+    "data_pct": 98.9536,
+    "open_units": 1976,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [],
+    "stale": false
+   },
+   "heartbeat_age_s": 210.8,
+   "last_pass": {
+    "pass": 2,
+    "wave": "auto_182644",
+    "units": 4,
+    "installable": 0,
+    "improved": {
+     "seq": 1,
+     "folded": 1,
+     "size": 0
+    },
+    "started": 1794266804.024235,
+    "seconds": 90.3
+   },
+   "watermark": {
+    "findings": 3220,
+    "findings_ts": 1794282921.5610428,
+    "measures": 151383,
+    "strategies": 244,
+    "atlas": 3272,
+    "candidates": 7837,
+    "waves": 55,
+    "fixers": 47
+   }
+  },
+  "loop_lock": true,
+  "restarted": false
+ },
+ "lanes_live": [
+  "lane91",
+  "lane94",
+  "lane96"
+ ],
+ "gaps": [
+  "lane93: body unreachable by acquire: main:auto_fn_801EF254_text",
+  "lane93: body unreachable by acquire: main:fn_801B018C",
+  "lane93: body unreachable by acquire: main:auto_fn_800E5D70_text",
+  "lane93: body unreachable by acquire: main:auto_fn_801EF408_text"
+ ],
+ "ok": false
+}

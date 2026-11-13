@@ -1,0 +1,375 @@
+{"frontier_pruned_matched": 2}
+{"priors": {"units_with_wall": 15, "fixers_measured": 30}}
+{"wave": "lane_prep_234649", "selected": 15, "workers": 15, "order": "size-asc"}
+{"done": 10, "of": 15, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 32.0}
+{"tu_profile": {"clusters": 208, "complete": 13}}
+{
+ "wave": "lane_prep_234649",
+ "selected": 15,
+ "done": 15,
+ "built": 15,
+ "installable": 0,
+ "new_installable": 0,
+ "failed": 0,
+ "cost_s": 474.74000000000007,
+ "compiles": 112,
+ "skipped_claimed": 0,
+ "elapsed_s": 40.4,
+ "report": {
+  "wave": {
+   "wave": "lane_prep_234649",
+   "started": 1794372409.6969407,
+   "finished": 1794372444.874568,
+   "units": 15,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 15,
+   "compiles": 112,
+   "cpu_s": 474.74,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 30.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 15, \"order\": \"size-asc\", \"rounds\": 2, \"include_claimed\": true}",
+   "new_installable": 0
+  },
+  "improved": {
+   "seq": 0,
+   "folded": 0,
+   "size": 0,
+   "seq_gain": 0.0
+  },
+  "units": {
+   "n": 15,
+   "built": 15,
+   "size_equal": 5,
+   "installable": 0,
+   "avg_seq": 55.150666666666666,
+   "avg_cost": 31.649333333333335,
+   "cost": 474.74,
+   "trials": 187
+  },
+  "new_installable": 0,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".c",
+     "n": 11,
+     "installable": 0
+    },
+    {
+     "suffix": ".cp",
+     "n": 4,
+     "installable": 0
+    }
+   ],
+   "stage": [
+    {
+     "stage": "cpp",
+     "trials": 2,
+     "improved": 0,
+     "installable": 0
+    }
+   ],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "seq 50-75",
+    "n": 6,
+    "avg_seq": 61.48
+   },
+   {
+    "bucket": "size-equal/bag",
+    "n": 5,
+    "avg_seq": 54.36
+   },
+   {
+    "bucket": "seq 1-50",
+    "n": 4,
+    "avg_seq": 46.65
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "acquire",
+    "trials": 89,
+    "improved": 21,
+    "installable": 0
+   },
+   {
+    "stage": "lift",
+    "trials": 59,
+    "improved": 2,
+    "installable": 0
+   },
+   {
+    "stage": "recipe",
+    "trials": 21,
+    "improved": 3,
+    "installable": 0
+   },
+   {
+    "stage": "post",
+    "trials": 14,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "flags",
+    "trials": 2,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "cpp",
+    "trials": 2,
+    "improved": 0,
+    "installable": 0
+   }
+  ],
+  "blockers": [
+   {
+    "blocker": "tu",
+    "n": 7,
+    "needs_tu": 7
+   },
+   {
+    "blocker": "text",
+    "n": 5,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "bag",
+    "n": 3,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "semantic, register-home, missing-word, reorder, displacement, extra-word",
+    "n": 2
+   },
+   {
+    "residual_class": "semantic, extra-word, register-home, displacement, reorder, missing-word, color-conflict",
+    "n": 2
+   },
+   {
+    "residual_class": "semantic, register-home, displacement, reorder, extra-word, missing-word",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, missing-word, extra-word, register-home, displacement",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, extra-word, register-home, missing-word, reorder",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, extra-word, missing-word, register-home, reorder, displacement",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, extra-word, missing-word, register-home, reorder, color-conflict, displacement",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, displacement, register-home, extra-word, missing-word, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, displacement, missing-word, extra-word, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, semantic, register-home, extra-word, displacement, reorder",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, semantic, extra-word, displacement, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "extra-word, missing-word, displacement, semantic, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "displacement, semantic, missing-word, reorder, register-home",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+    "n": 5
+   },
+   {
+    "next_lever": "TU main:ARAlloc is large (3539/4804 members exact): this member's body is the lever, not the join",
+    "n": 5
+   },
+   {
+    "next_lever": "inspect semantic",
+    "n": 1
+   },
+   {
+    "next_lever": "ins_word / base_mat / addr_form_pre | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+    "n": 1
+   },
+   {
+    "next_lever": "del_dup_const / addr_fold_pre / insdel_word | wall form-other: addr_fold_pre, addr_fold_adopt, reg_subobj",
+    "n": 1
+   },
+   {
+    "next_lever": "TU main:fn_8017703C: 0/2 members exact, 2 to go; w_tujoin_plan --cluster main:fn_8017703C",
+    "n": 1
+   },
+   {
+    "next_lever": "TU main:auto_03_8003DDEC_text: 3/5 members exact, 2 to go; w_tujoin_plan --cluster main:auto_03_8003DDEC_text",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "residual_cells": [
+   {
+    "class": "semantic, extra-word, register-home, displacement, reorder, missing-word, color-conflict",
+    "module": "main",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_80084434_text"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "missing-word, semantic, register-home, extra-word, displacement, reorder",
+    "module": "main",
+    "band": "<=512",
+    "count": 1,
+    "examples": [
+     "main:fn_80197260"
+    ],
+    "levers": [
+     [
+      "TU main:ARAlloc is large (3539/4804 members exact): this member's body is the lever, not the join",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "displacement, semantic, missing-word, reorder, register-home",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_800F2278_text"
+    ],
+    "levers": [
+     [
+      "TU main:ARAlloc is large (3539/4804 members exact): this member's body is the lever, not the join",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "extra-word, missing-word, displacement, semantic, register-home",
+    "module": "main",
+    "band": "<=2048",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8001B7E4_text"
+    ],
+    "levers": [
+     [
+      "del_dup_const / addr_fold_pre / insdel_word | wall form-other: addr_fold_pre, addr_fold_adopt, reg_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, displacement, register-home, extra-word, missing-word, color-conflict",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:fn_80194654"
+    ],
+    "levers": [
+     [
+      "TU main:ARAlloc is large (3539/4804 members exact): this member's body is the lever, not the join",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, missing-word, extra-word, register-home, displacement",
+    "module": "main",
+    "band": "<=512",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8003DEA8_text"
+    ],
+    "levers": [
+     [
+      "TU main:auto_03_8003DDEC_text: 3/5 members exact, 2 to go; w_tujoin_plan --cluster main:auto_03_8003DDEC_text",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, extra-word, missing-word, register-home, reorder, displacement",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_801208E8_text"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, extra-word, missing-word, register-home, reorder, color-conflict, displacement",
+    "module": "mb05",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "mb05:fn_17_9D90"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      1
+     ]
+    ]
+   }
+  ],
+  "tu_progress": [
+   {
+    "tu_cluster": "main:ARAlloc",
+    "tu_members": 4804,
+    "tu_ready": 3539,
+    "members_in_wave": 5
+   },
+   {
+    "tu_cluster": "main:auto_03_8003DDEC_text",
+    "tu_members": 5,
+    "tu_ready": 3,
+    "members_in_wave": 1
+   },
+   {
+    "tu_cluster": "main:fn_8017703C",
+    "tu_members": 2,
+    "tu_ready": 0,
+    "members_in_wave": 1
+   }
+  ],
+  "tu_complete": []
+ }
+}

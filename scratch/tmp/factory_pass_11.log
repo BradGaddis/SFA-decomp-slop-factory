@@ -1,0 +1,25 @@
+cycle: fresh set exhausted (1596 searched recently); re-sweeping 1582 units oldest-first
+{"priors": {"units_with_wall": 1575, "fixers_measured": 30}}
+{"wave": "corpus_185629", "selected": 1582, "workers": 6, "order": "size-asc"}
+{"done": 10, "of": 1582, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 57.9}
+{"done": 20, "of": 1582, "installable": 0, "new_installable": 0, "failed": 1, "elapsed_s": 106.2}
+{"done": 30, "of": 1582, "installable": 0, "new_installable": 0, "failed": 1, "elapsed_s": 141.8}
+{"done": 40, "of": 1582, "installable": 0, "new_installable": 0, "failed": 2, "elapsed_s": 189.6}
+{"done": 50, "of": 1582, "installable": 0, "new_installable": 0, "failed": 4, "elapsed_s": 227.7}
+{"done": 60, "of": 1582, "installable": 0, "new_installable": 0, "failed": 4, "elapsed_s": 272.7}
+{"done": 70, "of": 1582, "installable": 0, "new_installable": 0, "failed": 4, "elapsed_s": 308.1}
+{"done": 80, "of": 1582, "installable": 0, "new_installable": 0, "failed": 6, "elapsed_s": 347.0}
+{"done": 90, "of": 1582, "installable": 0, "new_installable": 0, "failed": 7, "elapsed_s": 378.4}
+{"done": 100, "of": 1582, "installable": 0, "new_installable": 0, "failed": 8, "elapsed_s": 419.7}
+{"done": 110, "of": 1582, "installable": 0, "new_installable": 0, "failed": 8, "elapsed_s": 467.5}
+{"done": 120, "of": 1582, "installable": 0, "new_installable": 0, "failed": 9, "elapsed_s": 504.6}
+{"done": 130, "of": 1582, "installable": 0, "new_installable": 0, "failed": 10, "elapsed_s": 553.2}
+{"done": 140, "of": 1582, "installable": 0, "new_installable": 0, "failed": 10, "elapsed_s": 592.3}
+{"done": 150, "of": 1582, "installable": 0, "new_installable": 0, "failed": 10, "elapsed_s": 633.2}
+{"done": 160, "of": 1582, "installable": 0, "new_installable": 0, "failed": 11, "elapsed_s": 665.8}
+{"done": 170, "of": 1582, "installable": 0, "new_installable": 0, "failed": 11, "elapsed_s": 712.1}
+{"done": 180, "of": 1582, "installable": 0, "new_installable": 0, "failed": 11, "elapsed_s": 753.2}
+{"done": 190, "of": 1582, "installable": 0, "new_installable": 0, "failed": 11, "elapsed_s": 796.7}
+{"done": 200, "of": 1582, "installable": 0, "new_installable": 0, "failed": 11, "elapsed_s": 846.0}
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-32_zda5p', '/mp-uinihtsn', '/mp-ck44al83', '/mp-lrq_3cqi', '/mp-u8neg6g4'}
+  warnings.warn(

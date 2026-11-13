@@ -1,0 +1,52 @@
+#include "types.h"
+
+extern u8 lbl_19_bss_18[];
+
+extern void fn_19_89A0(void);
+extern void fn_19_8C40(void);
+extern s32 fn_19_6B00(void);
+extern s32 fn_19_71E0(void);
+extern s32 fn_19_8340(void);
+extern s32 fn_19_79C0(void);
+extern s32 fn_19_7EA0(void);
+
+void fn_19_8D00(s32 n, s16 *out) {
+    u8 *p = lbl_19_bss_18;
+    s32 i;
+    s32 off = 0;
+    s32 v;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 d;
+    s32 e;
+    s32 t;
+
+    fn_19_89A0();
+    for (i = 0; i < n; i++) {
+        fn_19_8C40();
+        a = fn_19_6B00();
+        b = fn_19_71E0();
+        c = fn_19_8340();
+        d = fn_19_79C0();
+        e = fn_19_7EA0();
+        v = (s16) e + ((s16) a + (s16) b - (s16) c - (s16) d);
+        if (0x7FFF <= v) {
+            v = 0x7FFF;
+        } else if (v <= -0x7FFF) {
+            v = -0x7FFF;
+        }
+        t = v - *(s32 *) (p + 0x44A4);
+        t = t / 2;
+        t = *(s32 *) (p + 0x44A4) + t;
+        *(s32 *) (p + 0x44A4) = t;
+        *(s16 *) ((u8 *) off + out) = t;
+        off += 2;
+        *(u32 *) (p + 0x364) = 0;
+        *(u32 *) (p + 0x368) = 0;
+    }
+    *(u8 *) (p + 0x358) = 0;
+    for (i = 1; i <= 8; i++) {
+        *(u8 *) (p + 0x358 + i) = 0;
+    }
+}

@@ -1,0 +1,19 @@
+  build failed (ninja rc=1) for build/GF7E01/main.dol: section_header = self._get_section_header(n) | File "/home/brad/.local/lib/python3.15/site-packages/elftools/elf/elffile.py", line 715, in _get_section_header | return struct_parse( | self.structs.Elf_Shdr, | self.stream, | stream_pos=stream_pos) | File "/home/brad/.local/lib/python3.15/site-packages/elftools/common/utils.py", line 59, in struct_parse | raise ELFParseError(str(e)) | elftools.common.exceptions.ELFParseError: expected 4, found 0 | [486/872] MWCC build/GF7E01/src/fn_801A8198.o | autopost: fn_801A8198.o: 1 .comment record(s) taken from retail | [487/872] MWCC build/GF7E01/src/fn_801A81B8.o | autopost: fn_801A81B8.o: 1 .comment record(s) taken from retail | ninja: build stopped: subcommand failed.
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 167, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 161, in main
+    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 96, in land
+    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True)
+                   ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/handlers/protofast.py", line 1628, in image_proof
+    safe = LS.screen_entries(rows, clean, take_lock=True)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/link_screen.py", line 129, in screen_entries
+    return _screen_entries(rows, clean_path, together)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/link_screen.py", line 290, in _screen_entries
+    raise ScreenError(
+        f"baseline image is red ({got[:12]} != {want[:12]}); "
+        f"rebuild the tree before screening")
+link_screen.ScreenError: baseline image is red ( != ae7201e7acd5); rebuild the tree before screening

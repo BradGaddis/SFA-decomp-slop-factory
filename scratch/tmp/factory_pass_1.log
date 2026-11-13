@@ -1,0 +1,27 @@
+{"priors": {"units_with_wall": 1452, "fixers_measured": 30}}
+{"wave": "auto_002442", "selected": 1461, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+{"done": 10, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 23.4}
+{"done": 20, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 47.0}
+{"done": 30, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 75.3}
+cand_store: fn_11_8868: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp64;) - re-author from the split assembly instead
+cand_store: fn_11_8868: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp64;) - re-author from the split assembly instead
+{"done": 40, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 89.0}
+{"done": 50, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 106.1}
+{"done": 60, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 131.4}
+cand_store: fn_12_1AE9C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp28;) - re-author from the split assembly instead
+cand_store: fn_11_10FFC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp44;) - re-author from the split assembly instead
+cand_store: fn_12_14FCC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+{"done": 70, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 151.9}
+{"done": 80, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 173.1}
+{"done": 90, "of": 1461, "installable": 0, "new_installable": 0, "failed": 0, "elapsed_s": 208.5}
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_80170198: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_spA8;) - re-author from the split assembly instead
+cand_store: fn_11_2AA20: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp74;) - re-author from the split assembly instead
+cand_store: fn_11_1EA9C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+resolve_recipe: m8:fn_11_1EA9C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_1EA9C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise

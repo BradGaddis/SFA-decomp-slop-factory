@@ -1,0 +1,66 @@
+{
+ "pass": 1,
+ "wave": "auto_153156",
+ "rc": 0,
+ "started": 1794266683.8463151,
+ "seconds": 120.2,
+ "units": 2084,
+ "installable": 18,
+ "improved": {
+  "seq": 440,
+  "folded": 349,
+  "size": 61
+ },
+ "changed": {
+  "findings": [
+   2966,
+   2970
+  ],
+  "findings_ts": [
+   1794266673.7953012,
+   1794266788.8601024
+  ],
+  "measures": [
+   113338,
+   113381
+  ],
+  "strategies": [
+   156,
+   157
+  ],
+  "candidates": [
+   5977,
+   5981
+  ]
+ },
+ "log_tail": ": 5\n   },\n   {\n    \"tu_cluster\": \"main:fn_8015F458\",\n    \"tu_members\": 10,\n    \"tu_ready\": 6,\n    \"members_in_wave\": 3\n   },\n   {\n    \"tu_cluster\": \"main:fn_8017FA2C\",\n    \"tu_members\": 5,\n    \"tu_ready\": 3,\n    \"members_in_wave\": 2\n   }\n  ],\n  \"tu_complete\": []\n },\n \"landing\": {\n  \"manifest\": \"scratch/cand/auto_153156/manifest.json\",\n  \"rows\": 0,\n  \"note\": \"no installable candidate to land\"\n }\n}\n"
+}
+{
+ "pass": 2,
+ "wave": "auto_182644",
+ "rc": 0,
+ "started": 1794266804.024235,
+ "seconds": 90.3,
+ "units": 4,
+ "installable": 0,
+ "improved": {
+  "seq": 1,
+  "folded": 1,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   113381,
+   113468
+  ],
+  "candidates": [
+   5981,
+   5985
+  ],
+  "waves": [
+   53,
+   54
+  ]
+ },
+ "log_tail": "rs exact): this member's body is the lever, not the join\",\n    \"n\": 1\n   }\n  ],\n  \"new_fixer_gaps\": [],\n  \"tu_progress\": [\n   {\n    \"tu_cluster\": \"main:ARAlloc\",\n    \"tu_members\": 4804,\n    \"tu_ready\": 3318,\n    \"members_in_wave\": 1\n   }\n  ],\n  \"tu_complete\": []\n },\n \"landing\": {\n  \"manifest\": \"scratch/cand/auto_182644/manifest.json\",\n  \"rows\": 0,\n  \"note\": \"no installable candidate to land\"\n }\n}\n"
+}

@@ -1,0 +1,74 @@
+# mbg1:fn_20_8D00  compiler=GC/1.3.2  flags=-O4,s -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8
+# candidate 284 B  retail 288 B  delta -1 words
+   0:	94 21 ff d0 	stwu    r1,-48(r1)                | 0:	94 21 ff d0 	stwu    r1,-48(r1)
+   4:	7c 08 02 a6 	mflr    r0                        | 4:	7c 08 02 a6 	mflr    r0
+   8:	90 01 00 34 	stw     r0,52(r1)                 | 8:	90 01 00 34 	stw     r0,52(r1)
+   c:	39 61 00 30 	addi    r11,r1,48                 | c:	39 61 00 30 	addi    r11,r1,48
+  10:	48 00 00 01 	bl      10 <fn_20_8D00+0x10>      | 10:	48 00 00 01 	bl      10 <fn_20_8D00+0x10>
+  14:	3c a0 00 00 	lis     r5,0                      | 14:	3c a0 00 00 	lis     r5,0
+  18:	7c 7c 1b 78 	mr      r28,r3                    | 18:	7c 7c 1b 78 	mr      r28,r3
+  1c:	7c 9d 23 78 	mr      r29,r4                    | 1c:	7c 9d 23 78 	mr      r29,r4
+  20:	3b e5 00 00 	addi    r31,r5,0                  | 20:	3b e5 00 00 	addi    r31,r5,0
+  24:	48 00 00 01 	bl      24 <fn_20_8D00+0x24>      | 24:	48 00 00 01 	bl      24 <fn_20_8D00+0x24>
+  28:	3b c0 00 00 	li      r30,0                     | 28:	3b c0 00 00 	li      r30,0
+  2c:	3b 60 00 00 	li      r27,0                     | 2c:	3b 60 00 00 	li      r27,0
+  30:	48 00 00 a0 	b       d0 <fn_20_8D00+0xd0>      | 30:	48 00 00 a0 	b       d0 <fn_20_8D00+0xd0>
+  34:	60 00 00 00 	nop                               | 34:	60 00 00 00 	nop
+  38:	48 00 00 01 	bl      38 <fn_20_8D00+0x38>      | 38:	48 00 00 01 	bl      38 <fn_20_8D00+0x38>
+  3c:	48 00 00 01 	bl      3c <fn_20_8D00+0x3c>      | 3c:	48 00 00 01 	bl      3c <fn_20_8D00+0x3c>
+  40:	7c 77 1b 78 	mr      r23,r3                    | 40:	7c 77 1b 78 	mr      r23,r3
+  44:	48 00 00 01 	bl      44 <fn_20_8D00+0x44>      | 44:	48 00 00 01 	bl      44 <fn_20_8D00+0x44>
+  48:	7c 78 1b 78 	mr      r24,r3                    | 48:	7c 78 1b 78 	mr      r24,r3
+  4c:	48 00 00 01 	bl      4c <fn_20_8D00+0x4c>      | 4c:	48 00 00 01 	bl      4c <fn_20_8D00+0x4c>
+  50:	7c 79 1b 78 	mr      r25,r3                    | 50:	7c 79 1b 78 	mr      r25,r3
+  54:	48 00 00 01 	bl      54 <fn_20_8D00+0x54>      | 54:	48 00 00 01 	bl      54 <fn_20_8D00+0x54>
+  58:	7c 7a 1b 78 	mr      r26,r3                    | 58:	7c 7a 1b 78 	mr      r26,r3
+  5c:	48 00 00 01 	bl      5c <fn_20_8D00+0x5c>      | 5c:	48 00 00 01 	bl      5c <fn_20_8D00+0x5c>
+  60:	7e e4 07 34 	extsh   r4,r23                    | 60:	7e e4 07 34 	extsh   r4,r23
+  64:	7f 00 07 34 	extsh   r0,r24                    | 64:	7f 00 07 34 	extsh   r0,r24
+  68:	7f 25 07 34 	extsh   r5,r25                    | 68:	7f 25 07 34 	extsh   r5,r25
+  6c:	7f 46 07 34 	extsh   r6,r26                    | 6c:	7f 46 07 34 	extsh   r6,r26
+  70:	7c 04 02 14 	add     r0,r4,r0                  | 70:	7c 04 02 14 	add     r0,r4,r0
+  74:	7c 63 07 34 	extsh   r3,r3                     | 74:	7c 63 07 34 	extsh   r3,r3
+  78:	7c 05 00 50 	subf    r0,r5,r0                  | 78:	7c 05 00 50 	subf    r0,r5,r0
+  7c:	7c 06 00 50 	subf    r0,r6,r0                  | 7c:	7c 06 00 50 	subf    r0,r6,r0
+  80:	7c 63 02 14 	add     r3,r3,r0                  | 80:	7c 63 02 14 	add     r3,r3,r0
+  84:	2c 03 7f ff 	cmpwi   r3,32767                  | 84:	2c 03 7f ff 	cmpwi   r3,32767
+  88:	41 80 00 0c 	blt     94 <fn_20_8D00+0x94>      | 88:	41 80 00 0c 	blt     94 <fn_20_8D00+0x94>
+  8c:	38 60 7f ff 	li      r3,32767                  | 8c:	38 60 7f ff 	li      r3,32767
+  90:	48 00 00 10 	b       a0 <fn_20_8D00+0xa0>      | 90:	48 00 00 10 	b       a0 <fn_20_8D00+0xa0>
+  94:	2c 03 80 01 	cmpwi   r3,-32767                 | 94:	2c 03 80 01 	cmpwi   r3,-32767
+  98:	41 81 00 08 	bgt     a0 <fn_20_8D00+0xa0>      | 98:	41 81 00 08 	bgt     a0 <fn_20_8D00+0xa0>
+  9c:	38 60 80 01 	li      r3,-32767                 | 9c:	38 60 80 01 	li      r3,-32767
+  a0:	80 9f 44 a4 	lwz     r4,17572(r31)             | a0:	80 9f 44 a4 	lwz     r4,17572(r31)
+  a4:	38 00 00 00 	li      r0,0                      | a4:	38 00 00 00 	li      r0,0
+  a8:	3b de 00 01 	addi    r30,r30,1                 | a8:	3b de 00 01 	addi    r30,r30,1
+  ac:	7c 64 18 50 	subf    r3,r4,r3                  | ac:	7c 64 18 50 	subf    r3,r4,r3
+  b0:	7c 63 0e 70 	srawi   r3,r3,1                   | b0:	7c 63 0e 70 	srawi   r3,r3,1
+  b4:	7c 63 01 94 	addze   r3,r3                     | b4:	7c 63 01 94 	addze   r3,r3
+  b8:	7c 64 1a 14 	add     r3,r4,r3                  | b8:	7c 64 1a 14 	add     r3,r4,r3
+  bc:	90 7f 44 a4 	stw     r3,17572(r31)             | bc:	90 7f 44 a4 	stw     r3,17572(r31)
+  c0:	7c 7d db 2e 	sthx    r3,r29,r27                | c0:	7c 7d db 2e 	sthx    r3,r29,r27
+  c4:	3b 7b 00 02 	addi    r27,r27,2                 | c4:	3b 7b 00 02 	addi    r27,r27,2
+  c8:	90 1f 03 64 	stw     r0,868(r31)               | c8:	90 1f 03 64 	stw     r0,868(r31)
+  cc:	90 1f 03 68 	stw     r0,872(r31)               | cc:	90 1f 03 68 	stw     r0,872(r31)
+  d0:	7c 1e e0 00 	cmpw    r30,r28                   | d0:	7c 1e e0 00 	cmpw    r30,r28
+  d4:	41 80 ff 64 	blt     38 <fn_20_8D00+0x38>      | d4:	41 80 ff 64 	blt     38 <fn_20_8D00+0x38>
+  d8:	38 00 00 00 	li      r0,0                      | d8:	38 00 00 00 	li      r0,0
+  dc:	38 60 00 00 	li      r3,0                      | dc:	38 9f 03 58 	addi    r4,r31,856
+  e0:	98 1f 03 58 	stb     r0,856(r31)               | e0:	98 1f 03 58 	stb     r0,856(r31)
+  e4:	98 1f 03 59 	stb     r0,857(r31)               | e4:	38 60 00 00 	li      r3,0
+  e8:	98 1f 03 5a 	stb     r0,858(r31)               | e8:	98 04 00 01 	stb     r0,1(r4)
+  ec:	98 1f 03 5b 	stb     r0,859(r31)               | ec:	98 04 00 02 	stb     r0,2(r4)
+  f0:	98 1f 03 5c 	stb     r0,860(r31)               | f0:	98 04 00 03 	stb     r0,3(r4)
+  f4:	98 1f 03 5d 	stb     r0,861(r31)               | f4:	98 04 00 04 	stb     r0,4(r4)
+  f8:	98 1f 03 5e 	stb     r0,862(r31)               | f8:	98 04 00 05 	stb     r0,5(r4)
+  fc:	98 1f 03 5f 	stb     r0,863(r31)               | fc:	98 04 00 06 	stb     r0,6(r4)
+ 100:	98 1f 03 60 	stb     r0,864(r31)               | 100:	98 04 00 07 	stb     r0,7(r4)
+ 104:	39 61 00 30 	addi    r11,r1,48                 | 104:	98 04 00 08 	stb     r0,8(r4)
+ 108:	48 00 00 01 	bl      108 <fn_20_8D00+0x108>    | 108:	39 61 00 30 	addi    r11,r1,48
+ 10c:	80 01 00 34 	lwz     r0,52(r1)                 | 10c:	48 00 00 01 	bl      10c <fn_20_8D00+0x10c>
+ 110:	7c 08 03 a6 	mtlr    r0                        | 110:	80 01 00 34 	lwz     r0,52(r1)
+ 114:	38 21 00 30 	addi    r1,r1,48                  | 114:	7c 08 03 a6 	mtlr    r0
+ 118:	4e 80 00 20 	blr                               | 118:	38 21 00 30 	addi    r1,r1,48
+                                                     | 11c:	4e 80 00 20 	blr

@@ -1,0 +1,297 @@
+cand_store: fn_11_D080: refused a body containing a selftest probe function
+cand_store: fn_12_2C54: refused a body containing a selftest probe function
+cand_store: fn_12_2C54: refused a body containing a selftest probe function
+cand_store: fn_12_2C54: refused a body containing a selftest probe function
+cand_store: fn_12_2C54: refused a body containing a selftest probe function
+ok   registry loads and every handler imports
+mcp: 250 tools, 5 resources; manifest, handlers and database agree
+ok   database agrees with the manifest
+ok   fixer registry default flags are lists
+ok   handshake
+ok   ping
+ok   tools/list
+ok   tools/list matches the manifest
+ok   every tool advertises an object schema
+FAIL schema and handler signature agree: RuntimeError: permute_run: handler accepts ['compiler', 'flags'], schema does not advertise them
+ok   argument validation checks array items
+ok   a module cached before a helper existed still works
+ok   lane list matches the schema
+ok   lane table has no duplicate keys
+ok   lane whitelist covers the wave vocabulary
+ok   job tools declare wait
+ok   long compiles are jobs
+ok   jobs lock the tree they write
+ok   a bounded post step is killed at its deadline
+ok   a running job reports what it waits on
+ok   the wave index serves briefs
+ok   registered flags reach the factory ladder
+ok   wall fixers are registered
+ok   publication refuses asm blocks
+ok   captured stdout is per thread
+ok   the latency ledger records calls
+ok   concurrent reads overlap
+ok   a tool lookup never waits for a reload
+ok   database-only mutations have their own lane
+ok   a compute overrun keeps its lane until it ends
+     fixture unit: fn_801BE2FC
+ok   census fixture is a classified unit
+ok   TU fixture is in a multi-member cluster
+ok   call project_status
+ok   call scoreboard
+ok   call knowledge_playbook
+ok   call workqueue_summary
+ok   call workqueue_pull
+ok   call db_query
+ok   call unit_functions
+ok   call unit_brief
+ok   call unit_info
+ok   call knowledge_screen
+ok   call unit_class
+ok   call interp_table
+ok   call lane_census
+ok   call job_list
+ok   call untried
+ok   call spend
+ok   call factory_heartbeat
+ok   call factory_audit
+ok   call factory_invalidate
+ok   call installable_ready
+ok   call body_twin
+ok   call rule_revalidate
+ok   call defect_list
+ok   call cpp_profile
+ok   call unit_names
+ok   call name_report
+ok   call symbol_search
+ok   call unit_class_row
+ok   call unit_class_summary
+ok   call tu_census
+ok   call tu_members
+ok   unit_class_row reports the census verdict
+ok   unit_class_row answers an unknown unit as not classified
+ok   unit_class_summary reports positive bytes
+ok   tu_members returns a multi-member cluster
+FAIL untried excludes a lever the unit already tried: RuntimeError: db_query: db_query: CaptureTimeout: handler exceeded 30s; long work belongs in a job tool
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/capture.py", line 229, in call
+    return future.result(timeout=timeout_s)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/_base.py", line 456, in result
+    raise TimeoutError()
+T
+ok   spend ranks a plan without running it
+FAIL factory heartbeat answers a verdict and a coverage percent: RuntimeError: factory_heartbeat: factory_heartbeat: CaptureTimeout: handler exceeded 30s; long work belongs in a job tool
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/capture.py", line 229, in call
+    return future.result(timeout=timeout_s)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/_base.py", line 456, in result
+    raise Timeout
+ok   factory audit returns fixable checks
+ok   factory invalidate dry run writes nothing
+ok   defect ledger round-trips
+ok   cpp_profile separates vtable dispatch from a function-pointer member
+ok   artifact sections
+     measurement fixture: auto_03_80043D20_text (4 bytes)
+ok   match_score without a source scores the built object
+ok   unit_functions reports the unit's measured status
+ok   unit_info reports the split's text size
+ok   artifact symbols are scoped to the unit
+ok   unit_class hint flags is a list
+ok   unit_build_flags reports the registered recipe
+ok   scoring tools agree on one recipe
+ok   unit_score applies a manifest post
+ok   a failed manifest post cannot pass acceptance
+ok   the scoring recipe is the build's recipe
+ok   lane_census scopes every block to the modules asked for
+ok   granular battle battery loads
+ok   granular: object= compiles nothing and keeps the envelope
+ok   granular: retail diffed against itself is all-equal
+ok   granular: field classes add up to the raw differing words
+ok   granular: truncation is reported, not silent
+ok   granular: bad input is an error, not a traceback
+ok   granular: one compile, staged .cp for an extab unit
+ok   granular: session delta is lexicographic and objects persist
+ok   granular: a suggestion never writes its own outcome
+ok   granular: handlers name no build entry point
+ok   piece battle battery loads
+ok   piece: the .line section decodes to sorted records
+ok   piece: every instruction belongs to one line range
+ok   piece: object= compiles nothing
+ok   piece: an identical edit is a no-op
+ok   piece: a bad edit is a clean refusal
+ok   piece: a real edit reports its delta
+ok   efficacy: the tool tag crosses the handler thread
+ok   efficacy: a measurement carries the tool that made it
+ok   efficacy: a call ledger row carries the call's effect
+ok   piece: -g does not change the measured object
+ok   piece: an extab body still stages .cp
+ok   piece: a span edit is a splice
+ok   piece: focus ranks only the focused class
+ok   piece: a statement extent is the whole statement
+ok   piece: every mapped line has a span inside the body
+ok   piece: expand edits the whole statement
+ok   piece: strategy search stays inside the span
+ok   efficacy: tool_value reports lift and cost
+ok   piece: handlers name no build entry point
+ok   glob battle battery loads
+ok   glob: the index matches the object's own instructions
+ok   glob: a second index pass is a no-op
+ok   glob: a literal instruction is found at its offset
+ok   glob: a block matches only at consecutive offsets
+ok   glob: # is a numeric literal and not a register
+ok   glob: exact mode needs the whole body
+ok   glob: pagination is honest
+ok   glob: from_unit seeds a pattern
+ok   glob: an unindexed module names the job to run
+ok   glob: a query is recorded as a pattern
+ok   glob: the oracle closes an improving suggestion
+ok   glob: a query surfaces an open unit and its outcome closes
+ok   glob: candidate scope compiles one body
+ok   glob: handlers name no build entry point
+ok   fixer battle battery loads
+ok   fixers: the six new fixers are registered in canonical order
+ok   fixers: insn_pair restores equivalent encodings
+ok   fixers: insn_pair refuses a semantic change
+ok   fixers: reg_copy restores register-only differences
+ok   fixers: reg_copy refuses a structural difference
+ok   fixers: frame_adopt restores edge words
+ok   fixers: frame_adopt refuses a body difference
+ok   fixers: block_insert restores a deleted word
+ok   fixers: fpr_save_pair restores a deleted psq_st
+ok   fixers: block_insert refuses a surplus word
+ok   fixers: section_align trims trailing padding
+ok   fixers: every refusal is atomic
+ok   fixers: fixer_gaps ranks a queue
+ok   fixers: the chain prunes a triggerless fixer
+ok   fixers: class mapping covers the new fixers
+ok   fixers: post_plan honours the new classes
+ok   fixers: the post stage skips far bodies
+ok   workup battle battery loads
+ok   workup: the default pack compiles nothing
+ok   workup: measure=true spends one compile
+ok   workup: a matched unit gets no actions
+ok   workup: every action is executable
+ok   workup: include filters the sections
+ok   workup: a denied claim returns no work
+FAIL workup: prior dead ends are reported: RuntimeError: prior section failed: TimeoutError: selftest exceeded its wall-clock budget
+ok   workup: findings are consumed or acted on
+ok   declaration/adoption battle battery loads
+ok   decls: prelude contains only proven declarations
+ok   decls: header_lint catches the known faults
+ok   cascade: the global plan is executable and compiles nothing
+ok   cascade: unit mode filters to that unit
+ok   signatures: proof is separated from inference
+ok   signatures: rewrite writes scratch only
+ok   adoption: refuses without equal text or a unique pair
+ok   codegen: psq_author reports sites and forms
+ok   codegen: sched_block_move is bounded and size-gated
+ok   recipe: recipes are ranked with evidence
+ok   wall: a unit is never called dead
+ok   wall: the census is scoped to wall findings
+ok   verdict: refresh is DB-only by default
+ok   verdict: provenance reads without writing
+ok   monkey battle battery loads
+ok   monkey: publication/learning contract
+ok   monkey: blocked units are closed and not queued
+ok   monkey: a later factory body supersedes the result
+ok   monkey: strategy selection skips recipe rows
+ok   monkey: lane release reopens the newest body
+ok   monkey: queue skips uncompiled parents
+ok   monkey: pair selection follows adoption
+ok   monkey: no candidate body idles
+ok   monkey: dry-run compiles nothing
+ok   monkey: a better child is published and adopted
+ok   monkey: a worse child is not published
+ok   monkey: a matched unit is not pending
+ok   monkey: build/install guard
+ok   monkey: factories are independent
+ok   monkey: the factory re-opens a monkey-stale unit
+ok   monkey: queue is unmatched and unclaimed only
+ok   monkey: queue is smallest-first
+ok   monkey: reset_cycle reopens only unmatched
+ok   monkey: explicit matched/claimed unit is refused
+ok   monkey: --while-factory stops with the factory
+ok   monkey: idle does not stop the companion loop
+ok   monkey: queue inspection is read-only
+ok   monkey: status and report shapes
+ok   factory watch battle battery loads
+ok   watch: snapshot shape
+ok   watch: render has no selected tables
+ok   watch: no selected tables; Enter expands the row
+ok   watch: the 100% table excludes installed units
+ok   watch: near misses are above 90 and collapsible
+ok   watch: the two selections are independent
+ok   watch: tuple and delta formatting
+ok   watch: body pane skips the prelude
+ok   watch: a dead pid is dead
+ok   watch: arrow selection moves and clamps
+ok   watch: tables collapse and re-expand
+ok   watch: PgUp/PgDn scroll the whole viewport
+ok   devkitPro buildscripts battle battery loads
+ok   devkitpro: version table is parsed from the scripts
+ok   devkitpro: plan names archives and patches
+ok   devkitpro: progress localises a build from stamps
+ok   devkitpro: doctor reports host readiness
+ok   devkitpro: logs are scoped to build logs
+ok   devkitpro: configure refuses to clobber a config
+ok   devkitpro: build refuses before starting
+ok   devkitpro: clean removes build trees only
+ok   devkitpro: a stale lock records its outcome
+ok   devkitpro: cancel refuses when idle
+ok   devkitpro: verify names missing checks
+ok   devkitpro: fetch requires confirmation
+ok   devkitpro: every row is registered here
+ok   a call ledger row carries the unit the call touched
+ok   a measurement through the server carries the tool
+ok   db_query reads a keyword inside a literal
+ok   db_query allows the replace() scalar function
+ok   db_query reports a bad column as a clean error
+ok   workqueue_pull refuses a negative limit
+ok   joined_score ok means the run matches
+ok   tu_members agrees with its own member list
+ok   job start returns a handle
+ok   job reaches a terminal state
+ok   job result names the failure
+ok   job log is readable
+ok   a finished job leaves no zombie
+ok   job fixture is cleaned up
+ok   a finished job reports the handler's answer
+ok   a waited job returns the failure
+ok   install_manifest reports a pre-flight refusal
+ok   refuses unknown argument
+ok   refuses write SQL
+ok   refuses unknown job
+ok   refuses unknown lane
+ok   refuses source outside the project
+ok   unknown tool is a JSON-RPC error
+ok   resources/list
+ok   every declared resource is listed
+ok   read sfa://playbook
+ok   read sfa://status
+ok   read sfa://queue/summary
+ok   read sfa://dtk
+ok   read sfa://dtk/manual
+ok   unknown method is a JSON-RPC error
+
+server stderr (tail):
+  sfa: 250 tools, 5 resources, 8 read + 4 db + 4 waiting job worker(s), 1 compute, root /var/home/brad/Projects/starfox-decomp-v5
+
+250/254 checks passed
+  FAILED schema and handler signature agree: RuntimeError: permute_run: handler accepts ['compiler', 'flags'], schema does not advertise them
+  FAILED untried excludes a lever the unit already tried: RuntimeError: db_query: db_query: CaptureTimeout: handler exceeded 30s; long work belongs in a job tool
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/capture.py", line 229, in call
+    return future.result(timeout=timeout_s)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/_base.py", line 456, in result
+    raise TimeoutError()
+T
+  FAILED factory heartbeat answers a verdict and a coverage percent: RuntimeError: factory_heartbeat: factory_heartbeat: CaptureTimeout: handler exceeded 30s; long work belongs in a job tool
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/capture.py", line 229, in call
+    return future.result(timeout=timeout_s)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/_base.py", line 456, in result
+    raise Timeout
+  FAILED workup: prior dead ends are reported: RuntimeError: prior section failed: TimeoutError: selftest exceeded its wall-clock budget

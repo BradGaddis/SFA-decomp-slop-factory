@@ -1,0 +1,758 @@
+{
+ "unit": "main:fn_80176E98",
+ "cell_count": 5,
+ "built_count": 5,
+ "cells": [
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0p1",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0p1",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.5",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.5",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/1.3",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/1.3",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  }
+ ],
+ "rows": [
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0p1",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0p1",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.5",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.5",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/1.3",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/1.3",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  }
+ ],
+ "installable": [
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0p1",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0p1",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.5",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.5",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/1.3",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/1.3",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  }
+ ],
+ "ranked": [
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.0p1",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.0p1",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/2.5",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/2.5",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  },
+  {
+   "src": "scratch/work/w_lane254/fn_80176E98.c",
+   "compiler": "GC/1.3",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "post": "",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 80,
+    "retail": 80,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "folded_exact": 100.0,
+   "multiset_equal": true,
+   "reloc_equal": true,
+   "installable": true,
+   "not_installable": [],
+   "classes": {},
+   "classes_retail_only": {},
+   "classes_means": "classes = candidate-only opcode counts; classes_retail_only = retail-only",
+   "effective_compiler": "GC/1.3",
+   "effective_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse",
+    "-Cpp_exceptions",
+    "off"
+   ],
+   "arity_warning": "the body declares 2 integer / 0 float argument(s) but retail reads 2 / 1 - a DROPPED argument is invisible to the folded score, so this row can outrank the correct body; add the missing parameter(s) before ranking it"
+  }
+ ],
+ "failures": [],
+ "cache_hits": 0,
+ "post_source": "registered",
+ "post_used": "",
+ "grading": "install predicate first, then size equal, then seq_exact"
+}

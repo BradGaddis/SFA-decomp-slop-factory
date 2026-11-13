@@ -1,0 +1,21 @@
+ok    test_agent_report_fixes:check_a_bare_fixer_name_is_expanded_for_the_build
+ok    test_agent_report_fixes:check_a_compile_failure_keeps_the_result_shape
+ok    test_agent_report_fixes:check_a_pure_reorder_is_classified_as_reorder
+ok    test_agent_report_fixes:check_addr_form_pre_uses_allow_reorder
+ok    test_agent_report_fixes:check_addr_form_reports_the_real_reason_not_no_anchor
+ok    test_agent_report_fixes:check_addr_form_says_a_missing_word_belongs_to_ins_word
+ok    test_agent_report_fixes:check_argument_aliases_are_accepted
+ok    test_agent_report_fixes:check_artifact_symbols_include_references
+ok    test_agent_report_fixes:check_artifact_symbols_returns_text
+ok    test_agent_report_fixes:check_asm_allow_list_is_read_by_one_rule
+ok    test_agent_report_fixes:check_auto_close_reports_which_post_it_used
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+ok    test_agent_report_fixes:check_base_materialise_fixes_the_parked_e3664
+ok    test_agent_report_fixes:check_best_measured_reports_word_sizes
+ok    test_agent_report_fixes:check_body_report_carries_the_post_log
+ok    test_agent_report_fixes:check_body_report_reports_verdict_reasons
+ok    test_agent_report_fixes:check_body_report_says_a_registered_chain_ran
+ok    test_agent_report_fixes:check_body_skeleton_calls_register_moves_not_prologue_moves
+ok    test_agent_report_fixes:check_body_sweep_distinguishes_same_object_from_same_command
+ok    test_agent_report_fixes:check_body_sweep_keeps_the_requested_cell
+ok    test_agent_report_fixes:check_body_sweep_rejects_an_invalid_opt_suboption

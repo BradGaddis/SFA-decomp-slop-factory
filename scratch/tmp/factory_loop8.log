@@ -1,0 +1,4 @@
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}

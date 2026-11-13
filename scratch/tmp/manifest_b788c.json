@@ -1,0 +1,37 @@
+[
+ {
+  "unit": "main:fn_801B788C",
+  "module": "main",
+  "lane": "lane81",
+  "src": "scratch/work/w_lane81/fn_801B788C.c",
+  "origin": "fresh lift from disasm: select first 0x1380-stride entry with state==1, inline dcbi/dcbz_l flush, then fn_801B7670/fn_801BE2EC",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p"
+  ],
+  "post": "all",
+  "ok": true,
+  "status": "blocked: asm-block not allow-listed (config/GF7E01/asm_allowed.json needs \"fn_801B788C\": [\"<asm{} block>\"]); body itself is 100% seq, 61/61 words",
+  "size": {
+   "cand": 61,
+   "retail": 61,
+   "delta": 0,
+   "unit": "words"
+  },
+  "seq_exact": 100,
+  "folded_exact": 100,
+  "evidence_chain": [
+   "dtk elf disasm: search loop over (count at 0x54, list at 0x58) and 0x1380 stride; inline dcbi rA,rB + dcbz_l rA,rB cached-flush loop ctr 0x1A",
+   "matched siblings src/GF7E01/fn_801B7584.c and fn_801B7980.c show the identical cache idiom (`asm { dcbi p, i }` under register u8 *p / register u32 i)",
+   "e == 0 (not e == NULL) keeps the null check as cmplwi r4,0 without a stray li r0,0",
+   "r = (u32)e before the check and r = fn_801B7670((void*)r) force retail's two mr r31,r4 / mr r3,r31",
+   "duplicated `if (state==1) goto; if (state!=1) e+=` gives a beq;beq diamond; post_chain branch_canon rewrites it to retail bne;b",
+   "post_chain fixes=all: 100% seq, size 61/61, multiset equal",
+   "unit_sections image=true: REFUSED - asm block not allow-listed for this unit (config has only fn_801B7584, fn_801B7980)"
+  ],
+  "next_steps": [
+   "orchestrator: add \"fn_801B788C\": [\"<asm{} block>\"] to config/GF7E01/asm_allowed.json, then install with post=all",
+   "no pure-C route found: __dcbi/__dcbz_l/__dcbzl all compile to bl __dcb*, not inline instructions"
+  ]
+ }
+]

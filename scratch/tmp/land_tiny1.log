@@ -1,0 +1,102 @@
+  SAFE main:auto_fn_800EB480_text
+  SAFE m2:fn_6_D830
+  SAFE main:auto_fn_800E86E4_text
+  SAFE mbg1:fn_20_7E60
+link_screen: 4/4 link-safe
+link_screen: wrote scratch/work/w_tiny1/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_tiny1/manifest.json",
+ "wave": "tiny1",
+ "rows": 4,
+ "verified": [
+  {
+   "unit": "main:auto_fn_800EB480_text",
+   "ok": true,
+   "size": {
+    "cand": 8,
+    "retail": 8,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "m2:fn_6_D830",
+   "ok": true,
+   "size": {
+    "cand": 12,
+    "retail": 12,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_800E86E4_text",
+   "ok": true,
+   "size": {
+    "cand": 14,
+    "retail": 14,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "mbg1:fn_20_7E60",
+   "ok": true,
+   "size": {
+    "cand": 16,
+    "retail": 16,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_tiny1/manifest.land.json",
+ "proof": {
+  "total": 4,
+  "safe": [
+   "m2:fn_6_D830",
+   "main:auto_fn_800E86E4_text",
+   "main:auto_fn_800EB480_text",
+   "mbg1:fn_20_7E60"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_tiny1/manifest.land.clean.json"
+ },
+ "safe": [
+  "m2:fn_6_D830",
+  "main:auto_fn_800E86E4_text",
+  "main:auto_fn_800EB480_text",
+  "mbg1:fn_20_7E60"
+ ],
+ "registered": [
+  "main:auto_fn_800EB480_text",
+  "m2:fn_6_D830",
+  "main:auto_fn_800E86E4_text",
+  "mbg1:fn_20_7E60"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-085615-tiny1.json\",\n \"units\": 4,\n \"already_queued\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": " installed main:auto_fn_800E86E4_text\n      installed mbg1:fn_20_7E60\n    \n    installed 2 unit(s), 0 rejected by the gate\n--- chunk 2/2: queued=2 installed=2 dropped=0 rc=0 (gate)\n  shapes: +1 registered, 6699 unit shapes / 6518 distinct\n{\n \"drained\": true,\n \"units\": 4,\n \"dropped_in_preflight\": 0,\n \"installed\": 4,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 66.0,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"tiny1\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny1\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mb05fin\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mb05fin\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid32\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid32\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_big13\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_big13\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid30\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid30\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid25\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid25\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid26\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid26\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid24\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid24\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid21c\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid23\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid21c\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid23\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "m2:fn_6_D830",
+  "main:auto_fn_800E86E4_text",
+  "main:auto_fn_800EB480_text",
+  "mbg1:fn_20_7E60"
+ ],
+ "ok": true
+}

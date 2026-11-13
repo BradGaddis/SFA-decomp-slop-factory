@@ -1,0 +1,142 @@
+stwu r1, -0x20(r1)
+mflr r0
+lis r4, lbl_12_rodata_E88@ha
+stw r0, 0x24(r1)
+lfs f0, lbl_12_rodata_E88@l(r4)
+stw r31, 0x1c(r1)
+mr r31, r3
+lfs f2, 0x10c(r3)
+fcmpo cr0, f2, f0
+bge .L_00000040
+lis r4, lbl_12_rodata_DC0@ha
+lis r3, lbl_80385B00@ha
+lfs f1, lbl_12_rodata_DC0@l(r4)
+lfs f0, lbl_80385B00@l(r3)
+fmadds f0, f1, f0, f2
+stfs f0, 0x10c(r31)
+lfs f1, 0xc0(r31)
+li r0, 0x0
+lfs f0, 0xcc(r31)
+addi r3, r31, 0xd8
+addi r4, r1, 0x8
+addi r6, r31, 0xc0
+fadds f0, f1, f0
+li r5, 0x0
+stfs f0, 0xc0(r31)
+lfs f1, 0xc4(r31)
+lfs f0, 0xd0(r31)
+fadds f0, f1, f0
+stfs f0, 0xc4(r31)
+lfs f1, 0xc8(r31)
+lfs f0, 0xd4(r31)
+fadds f0, f1, f0
+stfs f0, 0xc8(r31)
+sth r0, 0x8(r1)
+sth r0, 0xa(r1)
+sth r0, 0xc(r1)
+bl fn_800139B8
+lfs f1, 0xd8(r31)
+addi r3, r31, 0x40
+lfs f0, 0x10c(r31)
+addi r4, r31, 0xd8
+fmuls f0, f1, f0
+stfs f0, 0xd8(r31)
+lfs f1, 0xdc(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xdc(r31)
+lfs f1, 0xe0(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xe0(r31)
+lfs f1, 0xe4(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xe4(r31)
+lfs f1, 0xe8(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xe8(r31)
+lfs f1, 0xec(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xec(r31)
+lfs f1, 0xf0(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xf0(r31)
+lfs f1, 0xf4(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xf4(r31)
+lfs f1, 0xf8(r31)
+lfs f0, 0x10c(r31)
+fmuls f0, f1, f0
+stfs f0, 0xf8(r31)
+lfs f0, 0xc0(r31)
+stfs f0, 0x80(r31)
+lfs f0, 0xc4(r31)
+stfs f0, 0x84(r31)
+lfs f0, 0xc8(r31)
+stfs f0, 0x88(r31)
+lha r0, 0x8(r1)
+stw r0, 0x90(r31)
+lha r0, 0xa(r1)
+stw r0, 0x94(r31)
+lha r0, 0xc(r1)
+stw r0, 0x98(r31)
+bl fn_80011CCC
+lis r3, lbl_12_bss_2D4@ha
+lfs f2, 0x10c(r31)
+addi r6, r3, lbl_12_bss_2D4@l
+lis r5, lbl_12_rodata_E8C@ha
+lfs f1, 0x8(r6)
+lis r4, lbl_12_rodata_E90@ha
+lfs f0, 0xc8(r31)
+fmuls f5, f2, f2
+lfs f3, lbl_12_rodata_E8C@l(r5)
+lis r3, lbl_12_rodata_DA8@ha
+fsubs f0, f1, f0
+lfs f2, lbl_12_rodata_E90@l(r4)
+fmuls f6, f5, f3
+fmuls f5, f5, f2
+lfs f4, 0x0(r6)
+fmuls f1, f0, f0
+lfs f0, lbl_12_rodata_DA8@l(r3)
+lfs f3, 0xc0(r31)
+fcmpo cr0, f1, f0
+lfs f2, 0x4(r6)
+lfs f0, 0xc4(r31)
+fsubs f1, f4, f3
+fsubs f0, f2, f0
+bge .L_000001E4
+fmuls f0, f0, f0
+fmadds f0, f1, f1, f0
+fcmpo cr0, f6, f0
+bge .L_000001E4
+fcmpo cr0, f0, f5
+bge .L_000001E4
+lwz r3, 0x10(r31)
+li r4, 0xa4
+bl fn_8001F670
+lwz r4, 0x108(r31)
+cmpwi r4, 0x0
+ble .L_00000224
+lis r3, lbl_80385AFC@ha
+lwz r0, lbl_80385AFC@l(r3)
+subf r0, r0, r4
+stw r0, 0x108(r31)
+lwz r0, 0x108(r31)
+cmpwi r0, 0x0
+bgt .L_00000224
+li r0, 0x0
+lis r3, lbl_802B2900@ha
+stw r0, 0x108(r31)
+addi r3, r3, lbl_802B2900@l
+mr r4, r31
+bl fn_8003CFD0
+lwz r0, 0x24(r1)
+lwz r31, 0x1c(r1)
+mtlr r0
+addi r1, r1, 0x20
+blr

@@ -1,0 +1,52 @@
+#include "types.h"
+extern u32 fn_801CF194();
+extern u32 saved_reg_lr;
+
+void *__restrict fn_801B2250(M2C_UNK);                         /* extern */
+
+u32 fn_801CF1B4(u32 arg0) {
+    u16 s0;
+    s32 var_ctr;
+    s32 var_ctr_2;
+    s32 var_r6;
+    u8 *temp_r31;
+    void *__restrict temp_r3;
+    u8 *var_r4;
+    u8 *var_r7;
+
+    var_r6 = 0;
+    temp_r31 = (unsigned char *)(arg0 + 0x2190);
+    M2C_FIELD(arg0, void **, 0x1F74) = temp_r31;
+    var_r7 = temp_r31;
+    M2C_FIELD(arg0, void **, 0x2190) = NULL;
+    M2C_FIELD(arg0, s32 *, 0x2194) = 0;
+    M2C_FIELD(arg0, s32 *, 0x2198) = 0;
+    M2C_FIELD(arg0, s32 *, 0x21A4) = -1;
+    M2C_FIELD(arg0, s32 *, 0x21A0) = 0x7FFFFFFF;
+    M2C_FIELD(arg0, s32 *, 0x21AC) = -1;
+    M2C_FIELD(arg0, s32 *, 0x21A8) = 0x7FFFFFFF;
+    M2C_FIELD(arg0, s32 *, 0x21B0) = 0;
+    M2C_FIELD(arg0, s32 *, 0x21B4) = 0x7FFFFFFF;
+    M2C_FIELD(arg0, s32 *, 0x21B8) = 0x7FFFFFFF;
+    M2C_FIELD(arg0, s32 *, 0x21BC) = -1;
+    M2C_FIELD(arg0, s32 *, 0x21C0) = -1;
+    M2C_FIELD(arg0, s32 *, 0x21C4) = -1;
+    M2C_FIELD(arg0, s32 *, 0x21C8) = -1;
+    M2C_FIELD(arg0, s32 *, 0x21CC) = 0;
+    for (var_ctr = 0; var_ctr < 0x44; var_ctr++) {
+        M2C_FIELD(temp_r31 + (var_ctr * 4), s32 *, 0x40) = 0;
+    }
+    M2C_FIELD(temp_r31, s32 *, 0x150) = 0;
+    M2C_FIELD(temp_r31, s32 *, 0x154) = 0;
+    M2C_FIELD(temp_r31, s32 *, 0x158) = -1;
+    temp_r3 = fn_801B2250(0);
+    if (temp_r3 == NULL) {
+        return fn_801CEB3C(0, -0xFFF2F8);
+    }
+    if (fn_801B2400(temp_r3, (s32) fn_801CF194, (s32) arg0) != 0) {
+        fn_801B21B8((u32) temp_r3);
+        return fn_801CEB3C(0, -0xFFF2F7);
+    }
+    M2C_FIELD(arg0, void **, 0x2190) = temp_r3;
+    return 0U;
+}

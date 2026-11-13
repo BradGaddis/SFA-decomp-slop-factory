@@ -1,0 +1,63 @@
+{
+ "unit": "main:fn_801DF340",
+ "built": true,
+ "_obj": "/var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-xkji3vwc/fn_801DF340.o",
+ "_retail": "/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/fn_801DF340.o",
+ "post_requested": "",
+ "post_command": "",
+ "post_steps": [],
+ "post_ran": [
+  "link_alias.py",
+  "reloc_offset_alias.py",
+  "autopost.py"
+ ],
+ "post_ok": true,
+ "size": {
+  "cand": 78,
+  "retail": 77,
+  "delta": 1
+ },
+ "size_equal": false,
+ "seq_exact": 16.67,
+ "folded_exact": 78.21,
+ "opcode_bag": {
+  "addic.": 2,
+  "bne": 2,
+  "lis": 1
+ },
+ "opcode_bag_retail_only": {
+  "mtctr": 2,
+  "bdnz": 2
+ },
+ "operand_bag": {
+  "addic. #, #, -1": 2,
+  "lis #, 0": 1,
+  "addi #, #, 0": 1,
+  "ble 0x98": 1,
+  "stw #, 0xc(#)": 1,
+  "bne 0xffffffffffffff70": 1,
+  "bge 0x24": 1,
+  "bne 0xffffffffffffffe8": 1
+ },
+ "operand_bag_retail_only": {
+  "mtctr #": 2,
+  "ble 0x94": 1,
+  "stw #, 4(#)": 1,
+  "bdnz 0xffffffffffffff74": 1,
+  "bge 0x1c": 1,
+  "bdnz 0xffffffffffffffec": 1,
+  "addi #, #, 4": 1
+ },
+ "branch_bag": {
+  "bne": 2
+ },
+ "multiset_equal": false,
+ "first_structural": {
+  "off": "0x14",
+  "retail": "lis #, 0",
+  "cand": "addi #, #, 1"
+ },
+ "grading": "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset equality and will FALL when a correction relocates a block - ignore it.",
+ "positional_pct": 9.090909090909092,
+ "reloc_equal": false
+}

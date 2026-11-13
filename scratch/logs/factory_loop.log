@@ -1,0 +1,20 @@
+{
+ "wave": "sweep_lane_122238",
+ "units": [
+  "m9:fn_12_4CC4",
+  "main:auto_fn_80068C7C_text",
+  "main:auto_fn_80076554_text",
+  "main:fn_8015CB84",
+  "main:fn_8016F9D4",
+  "m8:fn_11_29D40",
+  "m9:fn_12_13C50",
+  "main:auto_fn_8007C2C8_text",
+  "main:fn_801B2B18",
+  "mbg0:fn_19_1D14",
+  "m4:fn_8_4131C",
+  "main:auto_fn_80015E8C_text"
+ ],
+ "rc": 0,
+ "seconds": 76.5,
+ "log": "scratch/tmp/factory_lane_122238.log"
+}

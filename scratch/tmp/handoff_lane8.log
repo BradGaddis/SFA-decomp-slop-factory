@@ -1,0 +1,119 @@
+{
+ "lane": "lane8",
+ "wave": "handoff_lane8_104730",
+ "seconds": 57.8,
+ "lane_findings": 7,
+ "closed_by_lane": [
+  "main:fn_801754B0",
+  "main:fn_8018AA20",
+  "main:fn_801ACD20",
+  "main:fn_801BCFC8"
+ ],
+ "free_units": 12,
+ "recipe_hints": 3,
+ "factory_rc": 0,
+ "result": {
+  "units": 12,
+  "installable": 3,
+  "best": [
+   {
+    "unit": "main:fn_801DA040",
+    "size_equal": 1,
+    "seq_exact": 100.0,
+    "folded_exact": 100.0,
+    "residual_class": ""
+   },
+   {
+    "unit": "main:fn_801A894C",
+    "size_equal": 1,
+    "seq_exact": 100.0,
+    "folded_exact": 100.0,
+    "residual_class": ""
+   },
+   {
+    "unit": "mbg2:fn_21_7E80",
+    "size_equal": 1,
+    "seq_exact": 100.0,
+    "folded_exact": 100.0,
+    "residual_class": ""
+   },
+   {
+    "unit": "main:auto_fn_80016ED0_text",
+    "size_equal": 1,
+    "seq_exact": 70.37,
+    "folded_exact": 77.78,
+    "residual_class": "missing-word, semantic, extra-word, register-home"
+   },
+   {
+    "unit": "main:fn_80194294",
+    "size_equal": 1,
+    "seq_exact": 14.81,
+    "folded_exact": 72.22,
+    "residual_class": "semantic, register-home, missing-word, extra-word, displacement, color-conflict"
+   },
+   {
+    "unit": "main:fn_80169184",
+    "size_equal": 0,
+    "seq_exact": 72.22,
+    "folded_exact": 87.04,
+    "residual_class": "semantic, register-home, missing-word, displacement"
+   },
+   {
+    "unit": "main:fn_801AB4BC",
+    "size_equal": 0,
+    "seq_exact": 35.19,
+    "folded_exact": 40.74,
+    "residual_class": "missing-word, semantic, displacement"
+   },
+   {
+    "unit": "main:fn_801FFB30",
+    "size_equal": 0,
+    "seq_exact": 35.0,
+    "folded_exact": 36.25,
+    "residual_class": "extra-word, semantic, displacement, missing-word, register-home"
+   }
+  ]
+ },
+ "hint_examples": {
+  "main:fn_801A894C": {
+   "from": "main:fn_801754B0",
+   "via": "size",
+   "distance": 28,
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p"
+   ],
+   "post": "addr_form_pre"
+  },
+  "main:fn_801DA040": {
+   "from": "main:fn_801754B0",
+   "via": "size",
+   "distance": 28,
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p"
+   ],
+   "post": "addr_form_pre"
+  },
+  "main:fn_8020077C": {
+   "from": "main:fn_801754B0",
+   "via": "size",
+   "distance": 24,
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p"
+   ],
+   "post": "addr_form_pre"
+  }
+ },
+ "installable": [
+  "main:fn_801DA040",
+  "main:fn_801A894C",
+  "mbg2:fn_21_7E80"
+ ],
+ "landing": {
+  "rows": 3,
+  "rc": 0,
+  "out": "  SAFE main:fn_801DA040\n  SAFE main:fn_801A894C\n  SAFE mbg2:fn_21_7E80\nlink_screen: 3/3 link-safe\nlink_screen: wrote scratch/cand/handoff_lane8_104730/manifest.land.clean.json\n{\n \"manifest\": \"scratch/cand/handoff_lane8_104730/manifest.json\",\n \"wave\": \"handoff_handoff_lane8_104730\",\n \"rows\": 3,\n \"verified\": [\n  {\n   \"unit\": \"main:fn_801DA040\",\n   \"ok\": true,\n   \"size\": {\n    \"cand\": 30,\n    \"retail\": 30,\n    \"delta\": 0\n   },\n   \"seq_exact\": 100.0,\n   \"not_installable\": [],\n   \"attempts\": 1\n  },\n  {\n   \"unit\": \"main:fn_801A894C\",\n   \"ok\": true,\n   \"size\": {\n    \"cand\": 30,\n    \"retail\": 30,\n    \"delta\": 0\n   },\n   \"seq_exact\": 100.0,\n   \"not_installable\": [],\n   \"attempts\": 1\n  },\n  {\n   \"unit\": \"mbg2:fn_21_7E80\",\n   \"ok\": true,\n   \"size\": {\n    \"cand\": 16,\n    \"retail\": 16,\n    \"delta\": 0\n   },\n   \"seq_exact\": 100.0,\n   \"not_installable\": [],\n   \"attempts\": 1\n  }\n ],\n \"refused\": [],\n \"confirm\": true,\n \"clean_manifest\": \"scratch/cand/handoff_lane8_104730/manifest.land.json\",\n \"proof\": {\n  \"total\": 3,\n  \"safe\": [\n   \"main:fn_801A894C\",\n   \"main:fn_801DA040\",\n   \"mbg2:fn_21_7E80\"\n  ],\n  \"bad\": [],\n  \"clean_manifest\": \"/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/handoff_lane8_104730/manifest.land.clean.json\"\n },\n \"safe\": [\n  \"main:fn_801A894C\",\n  \"main:fn_801DA040\",\n  \"mbg2:fn_21_7E80\"\n ],\n \"registered\": [\n  \"main:fn_801DA040\",\n  \"main:fn_801A894C\",\n  \"mbg2:fn_21_7E80\"\n ],\n \"submit\": {\n  \"rc\": 0,\n  \"out\": \"{\\n \\\"queued\\\": \\\"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-104944-handoff_handoff_lane8_104730.json\\\",\\n \\\"units\\\": 3,\\n \\\"already_queued\\\": 0,\\n \\\"replaced\\\": 0\\n}\\n\"\n },\n \"drain\": {\n  \"rc\": 0,\n  \"out\": \"   installed mbg2:fn_21_7E80\\n    \\n    installed 3 unit(s), 0 rejected by the gate\\n--- chunk 1/1: queued=3 installed=3 dropped=0 rc=0 (gate)\\n  shapes: +0 registered, 6721 unit shapes / 6583 distinct\\n{\\n \\\"drained\\\": true,\\n \\\"units\\\": 3,\\n \\\"dropped_in_preflight\\\": 0,\\n \\\"installed\\\": 3,\\n \\\"returncode\\\": 0,\\n \\\"verdict\\\": \\\"installed\\\",\\n \\\"conflicts\\\": 0,\\n \\\"conflict_examples\\\": [],\\n \\\"seconds\\\": 33.0,\\n \\\"log\\\": \\\"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\\\",\\n \\\"status\\\": {\\n  \\\"pending_files\\\": [],\\n  \\\"recent\\\": [\\n   {\\n    \\\"wave\\\": \\\"handoff_handoff_lane8_104730\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"handoff_handoff_lane8_104730\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane8\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane8\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane6b\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane6b\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane5b\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane5b\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"small5\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"small5\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane4\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane4\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"test_supersede\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"test_supersede\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"test_supersede\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"mid2\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 2,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"mid2\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"mid1d\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"mid1d\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"mid1\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"batch-failed\\\"\\n   }\\n  ]\\n }\\n}\\n\"\n },\n \"landed\": [\n  \"main:fn_801A894C\",\n  \"main:fn_801DA040\",\n  \"mbg2:fn_21_7E80\"\n ],\n \"ok\": true\n}\n"
+ }
+}

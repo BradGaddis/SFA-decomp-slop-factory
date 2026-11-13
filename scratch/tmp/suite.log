@@ -1,0 +1,467 @@
+ok    test_agent_report_fixes:check_a_bare_fixer_name_is_expanded_for_the_build
+ok    test_agent_report_fixes:check_a_compile_failure_keeps_the_result_shape
+ok    test_agent_report_fixes:check_a_pure_reorder_is_classified_as_reorder
+ok    test_agent_report_fixes:check_addr_form_pre_uses_allow_reorder
+ok    test_agent_report_fixes:check_addr_form_reports_the_real_reason_not_no_anchor
+ok    test_agent_report_fixes:check_addr_form_says_a_missing_word_belongs_to_ins_word
+ok    test_agent_report_fixes:check_argument_aliases_are_accepted
+ok    test_agent_report_fixes:check_artifact_symbols_include_references
+ok    test_agent_report_fixes:check_artifact_symbols_returns_text
+ok    test_agent_report_fixes:check_auto_close_reports_which_post_it_used
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+ok    test_agent_report_fixes:check_base_materialise_fixes_the_parked_e3664
+ok    test_agent_report_fixes:check_best_measured_reports_word_sizes
+ok    test_agent_report_fixes:check_body_report_carries_the_post_log
+ok    test_agent_report_fixes:check_body_report_reports_verdict_reasons
+ok    test_agent_report_fixes:check_body_report_says_a_registered_chain_ran
+ok    test_agent_report_fixes:check_body_skeleton_calls_register_moves_not_prologue_moves
+ok    test_agent_report_fixes:check_body_sweep_distinguishes_same_object_from_same_command
+ok    test_agent_report_fixes:check_body_sweep_keeps_the_requested_cell
+ok    test_agent_report_fixes:check_body_sweep_rejects_an_invalid_opt_suboption
+post_step: slot_perm skipped (no change; exit 1) - not applicable to this body, continuing
+post_step: broken FAILED after changing the object (exit 1) - stopping the chain
+t.o: --sym named symbol(s) lbl_absent that the object does not define; nothing to redirect for them
+t.o: nothing to redirect in ['.text'] (no global definition and no compiler section pseudo-symbol there)
+d.o: --sym named symbol(s) jumptable_802268EC that the object does not define; nothing to redirect for them
+ok    test_agent_report_fixes:check_body_sweep_reports_identical_objects
+ok    test_agent_report_fixes:check_body_sweep_treats_argv_flags_as_one_set
+ok    test_agent_report_fixes:check_cache_hit_reports_the_caller_source_path
+ok    test_agent_report_fixes:check_callee_signature_counts_only_real_arguments
+ok    test_agent_report_fixes:check_candidate_body_measures_at_the_recipe_it_prints
+ok    test_agent_report_fixes:check_candidate_body_save_to_accepts_a_file
+ok    test_agent_report_fixes:check_candidate_body_writes_unique_files
+ok    test_agent_report_fixes:check_canonical_order_puts_local_sym_alias_last
+ok    test_agent_report_fixes:check_close_kit_bodies_are_unique_by_sha
+ok    test_agent_report_fixes:check_close_kit_measures_the_recipe_it_prints
+ok    test_agent_report_fixes:check_data_packaging_fixers_are_registered
+ok    test_agent_report_fixes:check_data_peek_reads_a_module_symbol
+ok    test_agent_report_fixes:check_db_query_allows_schema_introspection_only
+ok    test_agent_report_fixes:check_db_query_column_error_names_columns
+ok    test_agent_report_fixes:check_dead_end_labels_word_sizes
+ok    test_agent_report_fixes:check_dead_end_lists_installed_compilers
+ok    test_agent_report_fixes:check_decl_permute_ranks_on_the_aligned_tuple
+ok    test_agent_report_fixes:check_decl_permute_samples_every_window
+ok    test_agent_report_fixes:check_demand_explains_withheld_units
+ok    test_agent_report_fixes:check_demand_largest_free_excludes_installed_units
+ok    test_agent_report_fixes:check_demand_lists_the_cheapest_near_misses
+ok    test_agent_report_fixes:check_demand_offers_smallest_first
+ok    test_agent_report_fixes:check_demand_replacement_queue_is_dispatchable
+ok    test_agent_report_fixes:check_diagnose_checks_the_atlas_against_the_retail_asm
+ok    test_agent_report_fixes:check_diagnose_labels_module_wide_evidence
+ok    test_agent_report_fixes:check_diff_report_finds_a_source_when_none_is_passed
+ok    test_agent_report_fixes:check_diff_report_names_the_size_unit
+ok    test_agent_report_fixes:check_diff_report_offset_frame_says_bytes
+ok    test_agent_report_fixes:check_diff_report_says_what_extra_word_counts_mean
+ok    test_agent_report_fixes:check_flag_strings_are_flattened
+ok    test_agent_report_fixes:check_flag_strings_are_split_into_tokens
+ok    test_agent_report_fixes:check_flags_may_be_passed_as_a_string
+ok    test_agent_report_fixes:check_induction_defuse_is_registered_and_matches_the_mb05_fixture
+ok    test_agent_report_fixes:check_ins_word_names_the_instruction
+ok    test_agent_report_fixes:check_insn_seq_says_when_only_folding_matches
+ok    test_agent_report_fixes:check_land_manifest_reports_only_what_the_tree_holds
+ok    test_agent_report_fixes:check_lane_brief_accepts_a_lane
+ok    test_agent_report_fixes:check_lane_brief_best_measured_comes_from_body_measure
+ok    test_agent_report_fixes:check_lane_brief_builds_a_stale_index
+ok    test_agent_report_fixes:check_lane_brief_fills_the_stored_recipe
+ok    test_agent_report_fixes:check_lane_brief_flags_a_placeholder_recipe
+ok    test_agent_report_fixes:check_lane_brief_labels_a_stale_best_measurement
+ok    test_agent_report_fixes:check_lane_brief_labels_recipe_provenance
+ok    test_agent_report_fixes:check_lane_brief_marks_a_default_recipe_and_names_a_sibling
+ok    test_agent_report_fixes:check_lane_brief_orders_bodies_by_seq
+ok    test_agent_report_fixes:check_lane_brief_prefers_a_size_equal_body
+ok    test_agent_report_fixes:check_lane_claim_accepts_a_singular_unit
+ok    test_agent_report_fixes:check_lane_finish_joins_a_bare_unit_with_its_module
+ok    test_agent_report_fixes:check_lane_finish_refuses_an_unknown_lane
+ok    test_agent_report_fixes:check_local_sym_alias_counts_as_a_change
+ok    test_agent_report_fixes:check_manifest_check_validates_a_manifest_only_directory
+ok    test_agent_report_fixes:check_manifest_info_does_not_report_a_bare_manifest_as_dirty
+ok    test_agent_report_fixes:check_manifest_lint_accepts_object_manifests
+ok    test_agent_report_fixes:check_manifest_lint_accepts_path
+ok    test_agent_report_fixes:check_near_twin_reports_truncation
+ok    test_agent_report_fixes:check_near_twin_scopes_to_one_unit
+ok    test_agent_report_fixes:check_paired_single_needs_arithmetic_not_save_restore
+ok    test_agent_report_fixes:check_permute_measure_reports_aligned_metrics
+ok    test_agent_report_fixes:check_permute_names_registered_strategies
+ok    test_agent_report_fixes:check_permute_run_reports_budget_exhaustion
+ok    test_agent_report_fixes:check_pool_foreign_is_a_note_not_a_blocker
+ok    test_agent_report_fixes:check_post_chain_accepts_a_fixer_flag
+ok    test_agent_report_fixes:check_post_chain_blocking_names_a_refusal_inside_a_skip_line
+ok    test_agent_report_fixes:check_post_chain_changed_means_bytes_changed
+ok    test_agent_report_fixes:check_post_chain_defaults_to_the_canonical_chain
+ok    test_agent_report_fixes:check_post_chain_flags_an_all_skipped_chain_and_reports_seq
+ok    test_agent_report_fixes:check_post_chain_names_the_first_blocking_reason
+ok    test_agent_report_fixes:check_post_chain_reports_skipped_fixers
+ok    test_agent_report_fixes:check_post_chain_reports_which_fixers_changed_the_object
+ok    test_agent_report_fixes:check_post_chain_retries_mr_copy_before_ins_word
+ok    test_agent_report_fixes:check_post_chain_says_when_no_fixer_changed_anything
+ok    test_agent_report_fixes:check_post_chain_steps_carry_name_and_changed
+ok    test_agent_report_fixes:check_post_chain_steps_carry_the_full_command
+ok    test_agent_report_fixes:check_post_step_fails_when_a_fixer_never_ran
+ok    test_agent_report_fixes:check_post_step_skips_no_op_and_stops_on_a_partial_edit
+ok    test_agent_report_fixes:check_prepare_candidate_returns_size_and_seq
+ok    test_agent_report_fixes:check_probe_body_expands_the_compiler_grid
+ok    test_agent_report_fixes:check_probe_body_reports_aligned_metrics
+ok    test_agent_report_fixes:check_probe_body_success_reports_the_source
+ok    test_agent_report_fixes:check_probe_body_variants_carry_size
+ok    test_agent_report_fixes:check_recheck_walls_manifest_roundtrip
+ok    test_agent_report_fixes:check_recipe_register_refuses_an_open_unit
+ok    test_agent_report_fixes:check_recipe_register_refuses_an_open_unit_without_commit
+ok    test_agent_report_fixes:check_reg_split_accepts_the_flag_before_the_paths
+ok    test_agent_report_fixes:check_region_diff_accepts_a_lane
+ok    test_agent_report_fixes:check_region_diff_centres_and_echoes_the_offset
+ok    test_agent_report_fixes:check_region_diff_names_the_offset_unit
+ok    test_agent_report_fixes:check_register_recipe_never_writes_an_empty_post
+ok    test_agent_report_fixes:check_register_recipe_refuses_an_open_unit_from_the_cli
+ok    test_agent_report_fixes:check_reloc_addend_is_a_registered_fixer
+ok    test_agent_report_fixes:check_residual_reports_blocks_and_net_words
+ok    test_agent_report_fixes:check_retarget_post_rewrites_both_arguments_once
+ok    test_agent_report_fixes:check_reuse_unit_reports_open_twins_and_staleness_fields
+ok    test_agent_report_fixes:check_reuse_unit_verify_reproduces_the_indexed_score
+ok    test_agent_report_fixes:check_savereg_absence_says_it_is_a_census_gap
+ok    test_agent_report_fixes:check_savereg_measures_a_supplied_body
+ok    test_agent_report_fixes:check_shape_match_answers_from_unit_shape
+ok    test_agent_report_fixes:check_shape_open_uses_the_units_own_body
+ok    test_agent_report_fixes:check_spell_variants_do_not_produce_invalid_c
+ok    test_agent_report_fixes:check_try_body_accepts_a_single_flag_set
+ok    test_agent_report_fixes:check_try_body_expands_the_grid_for_a_single_variant
+ok    test_agent_report_fixes:check_try_body_reports_a_variant_that_does_not_compile
+ok    test_agent_report_fixes:check_try_body_rows_carry_aligned_metrics
+ok    test_agent_report_fixes:check_unit_build_flags_answers_for_an_uninstalled_unit
+ok    test_agent_report_fixes:check_unit_build_flags_flags_a_placeholder_recipe
+ok    test_agent_report_fixes:check_unit_build_flags_reports_the_full_cflags
+ok    test_agent_report_fixes:check_unit_diff_accepts_a_post_argument
+ok    test_agent_report_fixes:check_unit_frame_does_not_crash_with_a_source
+ok    test_agent_report_fixes:check_unit_frame_reads_aligned_frame_and_address_taken_slots
+ok    test_agent_report_fixes:check_unit_post_config_has_no_empty_entries
+ok    test_agent_report_fixes:check_unit_score_carries_the_aligned_metrics
+ok    test_agent_report_fixes:check_unit_score_names_the_post_mode
+ok    test_agent_report_fixes:check_unit_sections_accepts_a_fixer_name_as_post
+ok    test_agent_report_fixes:check_unit_sections_accepts_a_lane
+ok    test_agent_report_fixes:check_unit_sections_accepts_the_src_alias
+ok    test_agent_report_fixes:check_unit_sections_says_which_post_it_ran
+ok    test_agent_report_fixes:check_unit_sections_wraps_a_raw_chain_in_post_step
+ok    test_agent_report_fixes:check_unit_triage_flags_a_stale_atlas
+ok    test_agent_report_fixes:check_use_def_models_paired_single_and_double_stores
+ok    test_agent_report_fixes:check_wall_advisor_does_not_contradict_a_compiling_body
+ok    test_agent_report_fixes:check_wall_advisor_ranks_regressions_last_and_shows_the_measured_seq
+ok    test_args:check_already_joined_is_untouched
+ok    test_args:check_argparse_accepts_the_obvious_spelling
+ok    test_args:check_multi_token_flagset_survives
+ok    test_args:check_positional_that_starts_with_dash_is_not_absorbed
+ok    test_args:check_separate_flag_value_is_joined
+ok    test_asm_scanners:check_faithful_sees_midline_block
+  reject main:zzz: asm block(s) ['<asm{} block>'] not allow-listed
+ok    test_asm_scanners:check_installer_rejects_midline_block
+ok    test_asm_scanners:check_named_asm_still_seen
+1 asm block(s) in 1 unit(s); 1 not allow-listed, 1 in unmatched units
+  VIOLATION main:zzz.c:3 <asm{} block>
+ok    test_asm_scanners:check_strict_fails_on_planted_block
+ok    test_asm_scanners:check_three_scanners_agree
+ok    test_asm_scanners:check_unit_sections_sees_midline_block
+ok    test_cand_store:check_backfill_recovers_a_draft_set
+ok    test_cand_store:check_prepare_candidate_persists_the_body
+ok    test_cand_store:check_record_persists_with_attempt_log_off
+ok    test_cand_store:check_save_is_content_addressed_and_best_recipe_wins
+ok    test_cand_store:check_source_suffix_follows_the_retail_sections
+ok    test_cand_store:check_wrap_cpp_linkage_keeps_includes_outside
+ok    test_cand_store_waves:check_get_keeps_every_body_not_just_the_newest_twenty
+ok    test_cand_store_waves:check_show_is_wired_to_the_cross_wave_query
+ok    test_cand_store_waves:check_show_returns_bodies_and_attempt_rows_from_every_wave
+ok    test_cfgfix_post_recipe:check_a_manifest_recipe_that_cannot_run_is_refused_before_the_build
+ok    test_cfgfix_post_recipe:check_a_module_source_without_a_split_is_not_registered
+ok    test_cfgfix_post_recipe:check_a_recipe_that_can_do_nothing_still_fails_loudly
+ok    test_cfgfix_post_recipe:check_a_staged_module_unit_is_registered
+auto_fn_8003BF68_text.o: nothing to redirect (auto_07_802268EC_data not defined here)
+auto_fn_80124E20_text.o: nothing to redirect (auto_11_80386C20_sdata2 not defined here)
+ok    test_cfgfix_post_recipe:check_a_sym_only_recipe_is_not_refused
+ok    test_cfgfix_post_recipe:check_every_registered_recipe_in_the_tree_is_runnable
+d.o: 1 data symbol(s) -> retail, dropped .data
+d.o: ['.data'] already retargeted; nothing to do
+ok    test_cfgfix_post_recipe:check_rerunning_a_recipe_on_an_already_processed_object_is_not_an_error
+ok    test_cfgfix_post_recipe:check_the_registered_recipes_of_the_two_poisoned_units_are_runnable
+ok    test_clone_convert_manifest:check_default_manifest_is_project_local
+ok    test_clone_convert_manifest:check_merge_is_opt_in
+ok    test_clone_convert_manifest:check_new_run_does_not_merge_stale
+ok    test_clone_scan_main_path:check_both_read_main
+ok    test_clone_scan_main_path:check_fn_scan_uses_same_path
+ok    test_clone_scan_main_path:check_main_objects_resolve_to_real_directory
+  config gate: configure failed rc=1; staged units could not be checked
+ok    test_config_gate:check_a_configure_crash_is_not_read_as_all_clear
+ok    test_config_gate:check_a_configured_unit_is_not_flagged
+ok    test_config_gate:check_a_nonzero_configure_with_missing_lines_is_still_read
+ok    test_config_gate:check_a_skipped_unit_becomes_a_named_prebuild_problem
+ok    test_config_gate:check_bare_and_qualified_units_both_match
+ok    test_config_gate:check_config_skipped_is_memoised_until_refreshed
+  config gate: configure did not run: Command 'configure.py' timed out after 1 seconds
+refused: word at .extab+0x0 differs beyond the FP-state bit (candidate 0x18080000, retail 0x18080004)
+refused: word at .extab+0x0 differs beyond the FP-state bit (candidate 0x180a0000, retail 0x18080000)
+refused: relocation at 0x0 names 'lbl_80230734_34', retail names 'lbl_80230734'
+ok    test_config_gate:check_configure_timeout_does_not_raise
+ok    test_config_gate:check_missing_lines_are_parsed_from_stdout_and_stderr
+ok    test_db_sync_cpath:check_deleted_source_clears_c_path
+ok    test_db_sync_cpath:check_needs_tu_without_source_keeps_status_but_clears_path
+ok    test_dissolve_tools:check_a_body_that_does_not_compile_is_lift_fails_whatever_the_shape
+ok    test_dissolve_tools:check_a_caret_line_is_not_a_wall
+ok    test_dissolve_tools:check_asm_body_is_a_permission_question_not_a_byte_question
+ok    test_dissolve_tools:check_exact_outranks_everything
+ok    test_dissolve_tools:check_shape_bands_are_ordered_at_their_boundaries
+ok    test_dissolve_tools:check_text_identical_but_data_differs
+ok    test_dissolve_tools:check_wall_classes_are_stable
+ok    test_drain_lock:check_a_second_live_drain_is_refused
+ok    test_drain_lock:check_a_stale_lock_is_reclaimed
+ok    test_drain_lock:check_the_lock_can_be_taken_and_released
+ok    test_dtk_diff_parse:check_ansi_and_info_lines
+ok    test_dtk_diff_parse:check_config_copy_rebases_module_paths
+ok    test_dtk_diff_parse:check_data_mismatch_with_continuation
+ok    test_dtk_diff_parse:check_missing_symbol
+ok    test_dtk_diff_parse:check_section_warning_is_not_fatal
+ok    test_dtk_diff_parse:check_size_mismatch_then_at_found_is_a_wrong_address
+ok    test_dtk_diff_parse:check_unknown_error_is_unclassified
+ok    test_dtk_diff_parse:check_wrong_address
+ok    test_dtk_diff_parse:check_wrong_size
+ok    test_extab_fpstate:check_a_different_bit_is_refused
+extab_fpstate: nothing to do
+ok    test_extab_fpstate:check_an_already_equal_section_is_a_no_op
+ok    test_extab_fpstate:check_clearing_the_bit_is_refused
+ok    test_extab_fpstate:check_the_dot_less_section_name_is_found
+extab_fpstate: 1 FP-state bit(s) set from retail
+ok    test_extab_fpstate:check_the_fp_bit_is_set_from_retail
+ok    test_flags_tokenise:check_comma_form
+ok    test_flags_tokenise:check_empty
+ok    test_flags_tokenise:check_no_bare_optimisation_flag
+ok    test_flags_tokenise:check_sdata_value_group_survives
+ok    test_flags_tokenise:check_space_form
+ok    test_insn_diff_denominator:check_a_one_word_stub_against_a_large_function_is_not_100
+ok    test_insn_diff_denominator:check_a_truncated_body_cannot_be_installable
+ok    test_insn_diff_denominator:check_an_identical_body_is_100
+ok    test_insn_diff_denominator:check_the_shared_match_module_is_restored
+ok    test_insn_diff_verdict:check_identical_text_different_reloc_is_not_a_match
+{
+ "retail_bytes": 8,
+ "candidate_bytes": 8,
+ "size_match": true,
+ "difference_count": 0,
+ "text_pct": 100.0,
+ "relocations_equal": true,
+ "sections_equal": true,
+ "installable": true,
+ "first_differences": [],
+ "relocation_deltas": [],
+ "notes": []
+}
+ok    test_insn_diff_verdict:check_main_accepts_a_real_match
+{
+ "retail_bytes": 8,
+ "candidate_bytes": 8,
+ "size_match": true,
+ "difference_count": 0,
+ "text_pct": 100.0,
+ "relocations_equal": false,
+ "sections_equal": true,
+ "installable": false,
+ "first_differences": [],
+ "relocation_deltas": [
+  "want 00000000 R_PPC_EMB_SDA21 b+0 got 00000000 R_PPC_EMB_SDA21 a+0"
+ ],
+ "notes": []
+}
+ok    test_insn_diff_verdict:check_main_exits_nonzero_on_reloc_difference
+{
+ "retail_bytes": 8,
+ "candidate_bytes": 8,
+ "size_match": true,
+ "difference_count": 0,
+ "text_pct": 100.0,
+ "relocations_equal": true,
+ "sections_equal": true,
+ "installable": false,
+ "first_differences": [],
+ "relocation_deltas": [],
+ "notes": [],
+ "installer_score_ok": false,
+ "installer_sections": {
+  ".text": "ok"
+ }
+}
+ok    test_insn_diff_verdict:check_source_path_uses_the_installer_recipe
+ok    test_insn_seq:check_a_swapped_independent_load_is_named_a_swap
+ok    test_insn_seq:check_one_inserted_instruction_is_a_near_miss_not_zero
+ok    test_insn_seq:check_register_allocation_only_is_its_own_answer
+ok    test_insn_seq:check_sequence_never_changes_the_install_verdict
+ok    test_insn_seq:check_the_three_mbg_bodies_are_named_in_one_call
+ok    test_install_lock_writer:check_installer_takes_the_exclusive_lock
+ok    test_install_lock_writer:check_lock_is_actually_exclusive
+ok    test_integration_outcome:check_drain_attributes_qualified_units
+ok    test_integration_outcome:check_drain_key_is_canonical
+ok    test_integration_outcome:check_record_outcome_is_idempotent_per_wave
+ok    test_integration_outcome:check_record_outcome_writes_a_row
+ok    test_lane_tools:check_land_manifest_refuses_an_unbuildable_row
+ok    test_lane_tools:check_lane_brief_returns_the_starting_position
+ok    test_lane_tools:check_lift_context_and_callers
+ok    test_lane_tools:check_measure_batch_hits_the_cache_and_reports_the_verdict
+ok    test_lane_tools:check_near_twin_finds_the_1dec_family
+ok    test_lane_tools:check_object_cache_returns_the_same_object
+ok    test_lane_tools:check_savereg_advise_reports_the_delta
+ok    test_lane_tools:check_tu_cluster_lists_members_and_residual
+ok    test_lane_tools:check_tu_join_refuses_mixed_modules
+ok    test_lane_tools:check_tu_plan_cli_accepts_commas_and_score
+ok    test_lane_tools:check_tu_plan_ranks_joinable_clusters
+ok    test_lane_tools:check_tu_verify_accepts_an_empty_manifest
+ok    test_lane_tools:check_variant_rank_orders_by_distance
+ok    test_lane_tools:check_wall_advisor_names_measured_levers
+ok    test_lift_batch_extab:check_build_like_install_overrides_exceptions_off
+ok    test_lift_batch_extab:check_cp_with_extern_c_keeps_symbol_and_adds_extab
+ok    test_lift_batch_extab:check_extab_unit_is_written_as_cp_with_c_linkage
+ok    test_lift_batch_extab:check_plain_unit_stays_c
+ok    test_lift_batch_extab:check_w_small_lift_falls_back_to_c_when_cp_does_not_compile
+ok    test_lift_batch_extab:check_worker_initializer_sets_its_own_mwcc_tmp
+ok    test_lift_sym_bctr:check_bctr_failure_names_address_and_table
+ok    test_lift_sym_bctr:check_dtk_sym_labels_become_labels
+ok    test_lift_sym_bctr:check_sym_fix_gets_past_branch_target
+ok    test_mbg_pool_ladder:check_byte_table_is_refused_with_its_reason
+ok    test_mbg_pool_ladder:check_ladder_reproduces_retail_bytes
+ok    test_mbg_pool_ladder:check_refs_finds_the_pool_base_and_displacements
+ok    test_mbg_pool_ladder:check_seed_puts_the_ladder_before_the_body
+ok    test_mbg_pool_ladder:check_seed_refuses_a_body_that_already_has_a_pool_helper
+mbg0:fn_19_6260: sections match (100.00%); relocations equal; defined symbols equal; ownership preflights pass
+ok    test_mbg_pool_ladder:check_the_installed_6260_re_authors_on_the_generated_ladder
+ok    test_mbg_pool_ladder:check_two_pool_bases_are_refused
+ok    test_mcp_dtk:check_batch_caps
+ok    test_mcp_dtk:check_batch_reports_per_symbol
+ok    test_mcp_dtk:check_built
+ok    test_mcp_dtk:check_help_is_the_binary_text
+ok    test_mcp_dtk:check_manifest_and_database_agree
+ok    test_mcp_dtk:check_manual_is_generated_from_the_binary
+ok    test_mcp_dtk:check_mw_extensions_resolves_what_bare_cannot
+ok    test_mcp_dtk:check_outside_paths_are_refused
+ok    test_mcp_dtk:check_read_only_run_works
+ok    test_mcp_dtk:check_resource_lists_the_boundary
+ok    test_mcp_dtk:check_write_flags_are_refused
+ok    test_mcp_dtk:check_write_paths_are_refused
+ok    test_mcp_queue_summary:check_partial_census_says_unmeasured_not_blocked
+ok    test_mcp_queue_summary:check_summary_is_graceful_without_a_census
+ok    test_mcp_queue_summary:check_summary_reports_the_measured_taxonomy
+ok    test_measure_install_parity:check_clean_candidate_still_exact
+ok    test_measure_install_parity:check_extra_nobits_section_is_not_exact
+ok    test_measure_install_parity:check_failing_registered_post_does_not_abort_the_chain
+ok    test_measure_install_parity:check_lost_compiler_local_definition_is_reported
+ok    test_measure_install_parity:check_ownership_preflight_catches_a_real_duplicate
+ok    test_measure_install_parity:check_ownership_preflight_passes_the_real_candidate
+ok    test_measure_install_parity:check_undefined_object_is_not_a_definition
+ok    test_measure_install_parity:check_undefined_reference_is_reported
+ok    test_measure_install_parity:check_unit_sections_fails_the_sbss_candidate
+ok    test_module_flags:check_a_caller_chosen_stmw_flag_is_not_duplicated
+ok    test_module_flags:check_a_rel_module_still_gets_the_memory_model
+ok    test_module_flags:check_an_mbg_module_keeps_stmw_off_when_the_caller_states_sdata
+ok    test_module_flags:check_main_gets_neither
+ok    test_module_flags:check_the_result_matches_default_flags_when_the_caller_states_nothing
+ok    test_pending_audit:check_a_unit_the_split_dropped_is_a_dead_name_not_open
+ok    test_pending_audit:check_an_open_unit_in_partial_is_reported
+ok    test_pending_audit:check_manifest_unit_spellings_agree
+ok    test_pending_audit:check_matched_units_are_not_reported_open
+ok    test_pending_audit:check_the_newest_manifest_wins
+ok    test_pending_prune:check_bare_stem_is_qualified_by_its_module
+ok    test_pending_prune:check_prune_drops_a_unit_the_split_no_longer_has
+ok    test_pending_prune:check_prune_drops_matched_entries_and_keeps_open_ones
+ok    test_pending_prune:check_prune_pending_matches_the_evaluated_keys
+ok    test_pending_prune:check_prune_retires_a_fully_installed_manifest
+ok    test_permute_flags:check_decl_permute_keeps_module_flags
+ok    test_permute_flags:check_space_form_and_comma_form_agree
+ok    test_permute_flags:check_stmt_permute_keeps_module_flags
+ok    test_progress_sampling:check_a_sample_is_recorded_on_a_change
+ok    test_progress_sampling:check_repeat_without_change_is_throttled
+code  [####------------------------------------]  10.00%  100/1,000 B
+data  [----------------------------------------]   0.00%  0/0 B
+units [####################--------------------]  50.00%  1/2
+
+(one reading so far - take another with --sample to start measuring)
+ok    test_progress_sampling:check_the_cli_dashboard_takes_a_reading
+ok    test_relift_asm:check_a_generated_struct_tag_survives_context_sanitising
+ok    test_relift_asm:check_a_register_killed_by_a_call_is_not_an_argument
+ok    test_relift_asm:check_bctrl_falls_through_to_the_epilogue
+ok    test_relift_asm:check_body_arity_sees_a_parameter_used_as_a_load_base
+ok    test_relift_asm:check_indirect_dispatch_is_spelled_as_a_function_pointer
+ok    test_relift_asm:check_retune_replaces_only_the_return_type
+ok    test_relift_asm:check_sda21_r0_base_is_not_a_register_read
+ok    test_relift_asm:check_stack_slot_is_declared_once_and_only_when_missing
+ok    test_relift_asm:check_stack_slot_normalisation_is_identity_when_nothing_is_missing
+ok    test_relift_asm:check_varargs_evidence_does_not_read_back_past_a_call
+ok    test_reloc_addend:check_a_different_symbol_is_refused
+reloc_addend: 1 addend(s) copied from retail
+ok    test_reloc_addend:check_addend_is_copied_from_retail
+reloc_addend: 1 addend(s) copied from retail (dry run)
+ok    test_reloc_addend:check_dry_run_does_not_write
+ok    test_reuse_tools:check_dead_end_lists_tried_and_untried
+ok    test_reuse_tools:check_demand_maps_walls_to_fixers
+ok    test_reuse_tools:check_fixer_yield_is_coherent
+ok    test_reuse_tools:check_index_uses_the_right_join_keys
+ok    test_reuse_tools:check_shape_open_makes_family_lookup_answer
+ok    test_reuse_tools:check_transplant_pairs_a_non_prefix_symbol
+ok    test_reuse_tools:check_transplant_refuses_a_non_twin
+ok    test_reuse_tools:check_transplant_refuses_self
+ok    test_reuse_tools:check_transplant_reproduces_a_matched_twin
+ok    test_reuse_tools:check_tu_decls_come_from_matched_peers
+ok    test_reuse_tools:check_unit_bundle_returns_existing_findings
+ok    test_scratch_index_unmatched:check_headline_is_total_not_limit
+ok    test_shape_mutate:check_decl_init_then_fold_composes
+ok    test_shape_mutate:check_decl_order_swaps_exactly_one_pair
+ok    test_shape_mutate:check_operand_order_swaps_but_never_moves_a_unary_minus
+ok    test_shape_mutate:check_recipe_lattice_starts_at_home_and_carries_the_module_model
+ok    test_shape_mutate:check_residual_features_rank_block_scope_for_a_hoisted_load
+ok    test_shape_mutate:check_residual_features_rank_operand_order_for_a_transposition
+ok    test_shape_mutate:check_stmt_swap_respects_dependencies
+ok    test_shape_mutate:check_unroll_expands_a_counted_copy_loop
+ok    test_shape_mutate_compiled:check_a_compiled_zero_beats_an_uncompiled_zero
+ok    test_shape_mutate_compiled:check_top_variants_drops_uncompiled_rows
+ok    test_shape_mutate_compiled:check_uncompiled_row_is_not_usable
+ok    test_split_obj_path:check_pool_sym_derives_the_module_obj_path
+ok    test_split_obj_path:check_pool_sym_refusal_still_names_the_pool_state
+ok    test_split_obj_path:check_retail_obj_is_loud_about_a_missing_unit
+ok    test_split_obj_path:check_retail_obj_resolves_a_bare_rel_stem
+ok    test_split_obj_path:check_retail_obj_resolves_a_qualified_rel_unit
+ok    test_split_obj_path:check_the_canonical_pattern_is_documented_where_tools_quote_it
+ok    test_stale_image:check_a_fresh_image_is_not_stale
+ok    test_stale_image:check_a_missing_image_is_not_reported_as_stale
+ok    test_stale_image:check_an_image_older_than_a_source_is_stale
+ok    test_stale_image:check_an_image_older_than_an_object_is_stale
+ok    test_stale_image:check_config_json_and_report_do_not_make_a_fresh_image_stale
+ok    test_stale_image_orphan:check_a_cpp_source_counts
+ok    test_stale_image_orphan:check_a_main_object_without_its_source_is_ignored
+ok    test_stale_image_orphan:check_a_module_object_with_its_source_is_counted
+ok    test_stale_image_orphan:check_a_module_object_without_its_source_is_ignored
+ok    test_stale_image_orphan:check_an_object_outside_the_src_tree_is_still_counted
+ok    test_tu_decls_sweep_grade:check_asm_without_source_is_not_measured
+ok    test_tu_decls_sweep_grade:check_body_work_requires_every_source
+ok    test_tu_decls_sweep_grade:check_needs_tu_without_source_is_not_body_work
+ok    test_tu_decls_sweep_grade:check_partial_source_is_unmeasured_not_body_work
+ok    test_tu_decls_sweep_grade:check_report_does_not_call_no_source_body_work
+ok    test_tu_decls_verdict:check_full_coverage_can_be_exact
+ok    test_tu_decls_verdict:check_not_exact_still_says_so
+ok    test_tu_decls_verdict:check_phantom_exact_is_refused
+ok    test_unit_key:check_key_helper
+ok    test_unit_key:check_views_are_idempotent
+ok    test_unit_key:check_views_normalise_and_join
+ok    test_unit_sections_gate:check_bss_size_difference_is_a_verdict
+ok    test_unit_sections_gate:check_bss_symbol_layout_difference_is_a_verdict
+ok    test_unit_sections_gate:check_one_reads_score_ok
+ok    test_unit_sections_gate:check_staged_flags_stale_object
+staged: 1 of 1 object(s) differ from retail
+ok    test_unit_sections_gate:check_staged_routes_through_one
+ok    test_unit_sections_verdict:check_compilable_extension_not_flagged
+ok    test_unit_sections_verdict:check_draft_reports_extension_cause
+ok    test_unit_sections_verdict:check_success_line_names_all_four
+ok    test_unit_size:check_cache_reuses_and_invalidates
+ok    test_unit_size:check_missing_object_is_absent_not_zero
+ok    test_unit_size:check_no_text_section_is_none_not_zero
+ok    test_unit_size:check_non_elf_raises
+ok    test_unit_size:check_text_size_big_endian
+ok    test_unit_size:check_text_size_little_endian
+ok    test_variant_lab_flags:check_flag_spellings_accepted
+ok    test_w_tu2_status:check_backfill_measures_stored_rows
+ok    test_w_tu2_status:check_open_bytes_follow_the_open_set
+ok    test_w_tu2_status:check_status_row_is_measured
+ok    test_worklist_status:check_dup_scan_refresh_recounts_open_members
+ok    test_worklist_status:check_queue_refresh_drops_installed_and_missing_units
+ok    test_worklist_status:check_sib_template_refresh_drops_now_matched_open_members
+
+391 passed, 0 failed

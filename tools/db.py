@@ -248,6 +248,10 @@ CREATE TABLE IF NOT EXISTS candidate_try (
     installable INTEGER NOT NULL DEFAULT 0,
     cost_s     REAL NOT NULL DEFAULT 0,
     verdict    TEXT NOT NULL DEFAULT '',
+    -- Fingerprint of the tools/strategy-library/budgets that produced this row
+    -- (cand_search.inputs_epoch).  The repeat guard only treats a cell as settled when
+    -- the epoch matches, so a change to a generator re-opens every unit exactly once.
+    epoch      TEXT NOT NULL DEFAULT '',
     ts         REAL NOT NULL,
     PRIMARY KEY (wave, unit, stage, strategy, src_sha1)
 );
@@ -725,6 +729,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "candidate_frontier": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
                                "tu_ready": "INTEGER NOT NULL DEFAULT 0",
                                "stale": "INTEGER NOT NULL DEFAULT 0"},
+        "candidate_try": {"epoch": "TEXT NOT NULL DEFAULT ''"},
         "candidate_wave": {"new_installable": "INTEGER NOT NULL DEFAULT 0"},
         # Which pool a tool runs on. Declared in the manifest, recorded here so the
         # inventory explains why a call queued (a db-lane tool must never wait on a

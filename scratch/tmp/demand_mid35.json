@@ -1,0 +1,855 @@
+{
+ "walls": [
+  {
+   "wall": "no-compiling-body",
+   "units": 1512,
+   "bytes": 1812176,
+   "candidate_fixers": [
+    {
+     "fixer": "base_mat",
+     "units_improved": 44,
+     "closed_recipes": 38
+    },
+    {
+     "fixer": "prologue_move",
+     "units_improved": 1,
+     "closed_recipes": 2
+    },
+    {
+     "fixer": "addr_unfold",
+     "units_improved": 29,
+     "closed_recipes": 23
+    },
+    {
+     "fixer": "stack_subobj",
+     "units_improved": 35,
+     "closed_recipes": 26
+    },
+    {
+     "fixer": "insdel_word",
+     "units_improved": 42,
+     "closed_recipes": 42
+    }
+   ]
+  },
+  {
+   "wall": "form-other",
+   "units": 405,
+   "bytes": 244444,
+   "candidate_fixers": [
+    {
+     "fixer": "addr_form_pre",
+     "units_improved": 62,
+     "closed_recipes": 93
+    },
+    {
+     "fixer": "addr_fold_pre",
+     "units_improved": 34,
+     "closed_recipes": 24
+    },
+    {
+     "fixer": "stack_subobj",
+     "units_improved": 35,
+     "closed_recipes": 26
+    },
+    {
+     "fixer": "reg_subobj",
+     "units_improved": null,
+     "closed_recipes": null
+    }
+   ]
+  },
+  {
+   "wall": "body-mismatch",
+   "units": 141,
+   "bytes": 69964,
+   "candidate_fixers": [
+    {
+     "fixer": "branch_split",
+     "units_improved": 43,
+     "closed_recipes": 44
+    },
+    {
+     "fixer": "base_mat",
+     "units_improved": 44,
+     "closed_recipes": 38
+    },
+    {
+     "fixer": "insdel_word",
+     "units_improved": 42,
+     "closed_recipes": 42
+    },
+    {
+     "fixer": "del_word",
+     "units_improved": 39,
+     "closed_recipes": 37
+    },
+    {
+     "fixer": "prologue_move",
+     "units_improved": 1,
+     "closed_recipes": 2
+    }
+   ]
+  },
+  {
+   "wall": "allocator-temp-reg",
+   "units": 107,
+   "bytes": 50564,
+   "candidate_fixers": [
+    {
+     "fixer": "reg_split",
+     "units_improved": 137,
+     "closed_recipes": 573
+    },
+    {
+     "fixer": "zero_copy",
+     "units_improved": 43,
+     "closed_recipes": 39
+    },
+    {
+     "fixer": "del_word",
+     "units_improved": 39,
+     "closed_recipes": 37
+    },
+    {
+     "fixer": "del_dup_const",
+     "units_improved": 38,
+     "closed_recipes": 28
+    },
+    {
+     "fixer": "reg_split",
+     "units_improved": 137,
+     "closed_recipes": 573
+    }
+   ]
+  },
+  {
+   "wall": "instruction-placement",
+   "units": 15,
+   "bytes": 9668,
+   "candidate_fixers": [
+    {
+     "fixer": "insdel_word",
+     "units_improved": 42,
+     "closed_recipes": 42
+    },
+    {
+     "fixer": "sched_swap",
+     "units_improved": null,
+     "closed_recipes": null
+    },
+    {
+     "fixer": "branch_split",
+     "units_improved": 43,
+     "closed_recipes": 44
+    },
+    {
+     "fixer": "reg_split",
+     "units_improved": 137,
+     "closed_recipes": 573
+    }
+   ]
+  },
+  {
+   "wall": "asm-block",
+   "units": 1,
+   "bytes": 8860,
+   "candidate_fixers": []
+  },
+  {
+   "wall": "fpr-homes",
+   "units": 6,
+   "bytes": 2880,
+   "candidate_fixers": [
+    {
+     "fixer": "reg_split",
+     "units_improved": 137,
+     "closed_recipes": 573
+    },
+    {
+     "fixer": "sched_swap",
+     "units_improved": null,
+     "closed_recipes": null
+    },
+    {
+     "fixer": "addr_form_pre",
+     "units_improved": 62,
+     "closed_recipes": 93
+    }
+   ]
+  },
+  {
+   "wall": "folded-base",
+   "units": 6,
+   "bytes": 2500,
+   "candidate_fixers": [
+    {
+     "fixer": "base_mat",
+     "units_improved": 44,
+     "closed_recipes": 38
+    },
+    {
+     "fixer": "addr_form_pre",
+     "units_improved": 62,
+     "closed_recipes": 93
+    },
+    {
+     "fixer": "addr_fold_pre",
+     "units_improved": 34,
+     "closed_recipes": 24
+    }
+   ]
+  },
+  {
+   "wall": "empty-then-branch-layout",
+   "units": 6,
+   "bytes": 1384,
+   "candidate_fixers": [
+    {
+     "fixer": "branch_split",
+     "units_improved": 43,
+     "closed_recipes": 44
+    },
+    {
+     "fixer": "branch_canon",
+     "units_improved": 40,
+     "closed_recipes": 32
+    },
+    {
+     "fixer": "cmp_zero",
+     "units_improved": 39,
+     "closed_recipes": 33
+    }
+   ]
+  }
+ ],
+ "duplicate_tool_groups": [
+  {
+   "function": "conn",
+   "copies": 10,
+   "files": "[\"relift\", \"split_prior_sweep\", \"w_bulk_small\", \"w_bulk_small_arity\", \"w_bulk_small_bot\", \"w_bulk_small_construct\", \"w_bulk_small_recipe\", \"w_bulk_small_scale\", \"w_bulk_small_stackslot\", \"w_finish_scr"
+  },
+  {
+   "function": "__init__",
+   "copies": 4,
+   "files": "[\"data_extern\", \"drop_blob\", \"trim_dead\", \"w_data_syms\"]"
+  },
+  {
+   "function": "sh",
+   "copies": 4,
+   "files": "[\"data_extern\", \"drop_blob\", \"trim_dead\", \"w_data_syms\"]"
+  },
+  {
+   "function": "conn",
+   "copies": 4,
+   "files": "[\"w_blobB_db\", \"w_smallband_lane\", \"w_tu2_auto\", \"wm5_lib\"]"
+  },
+  {
+   "function": "is_mr",
+   "copies": 4,
+   "files": "[\"w_fuse_split_fix\", \"w_mr_addi_fix\", \"w_sched_equiv_fix\", \"w_zero_copy_alias\"]"
+  },
+  {
+   "function": "db",
+   "copies": 3,
+   "files": "[\"queue_measure\", \"w_bulk_mid_grind\", \"w_bulk_mid_sweep\"]"
+  },
+  {
+   "function": "disp",
+   "copies": 3,
+   "files": "[\"w_branch_split_fix\", \"w_del_dup_const_fix\", \"w_stack_subobj_fix\"]"
+  },
+  {
+   "function": "symtab",
+   "copies": 3,
+   "files": "[\"w_del_word_fix\", \"w_fuse_split_fix\", \"w_sched_swap\"]"
+  },
+  {
+   "function": "is_lwz",
+   "copies": 3,
+   "files": "[\"w_lwz_addr_fix\", \"w_stb_index_fix\", \"w_stw_addr_fix\"]"
+  },
+  {
+   "function": "conn",
+   "copies": 3,
+   "files": "[\"w_small2_relocfix\", \"w_small2_submit\", \"w_small2_sweep\"]"
+  }
+ ],
+ "duplicate_group_count": 10,
+ "next_units": [
+  {
+   "unit": "main:auto_fn_8002010C_text",
+   "bucket": 3,
+   "text_size": 380,
+   "seq_exact": 63.16,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_2920C",
+   "bucket": 3,
+   "text_size": 548,
+   "seq_exact": 63.06,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801DF968",
+   "bucket": 3,
+   "text_size": 472,
+   "seq_exact": 63.03,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801BC1FC",
+   "bucket": 3,
+   "text_size": 292,
+   "seq_exact": 63.01,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_3D478",
+   "bucket": 3,
+   "text_size": 408,
+   "seq_exact": 62.75,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_BF4C",
+   "bucket": 3,
+   "text_size": 328,
+   "seq_exact": 62.65,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801D2324",
+   "bucket": 3,
+   "text_size": 1072,
+   "seq_exact": 62.59,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801F2518",
+   "bucket": 3,
+   "text_size": 484,
+   "seq_exact": 62.3,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m4:fn_8_3CB0",
+   "bucket": 3,
+   "text_size": 564,
+   "seq_exact": 61.97,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_80171A34",
+   "bucket": 3,
+   "text_size": 284,
+   "seq_exact": 61.97,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801FBBCC",
+   "bucket": 3,
+   "text_size": 240,
+   "seq_exact": 61.67,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801EE4FC",
+   "bucket": 3,
+   "text_size": 188,
+   "seq_exact": 61.54,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801E95B0",
+   "bucket": 3,
+   "text_size": 104,
+   "seq_exact": 61.54,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mb01b:fn_15_232C",
+   "bucket": 3,
+   "text_size": 580,
+   "seq_exact": 61.49,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801BCEF0",
+   "bucket": 3,
+   "text_size": 172,
+   "seq_exact": 61.36,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801DDAC8",
+   "bucket": 3,
+   "text_size": 372,
+   "seq_exact": 61.29,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_8002B934_text",
+   "bucket": 3,
+   "text_size": 1028,
+   "seq_exact": 60.74,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801FA700",
+   "bucket": 3,
+   "text_size": 296,
+   "seq_exact": 60.53,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801AEEC0",
+   "bucket": 3,
+   "text_size": 800,
+   "seq_exact": 60.5,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m9:fn_12_29FD0",
+   "bucket": 3,
+   "text_size": 540,
+   "seq_exact": 60.42,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mb02:fn_16_1F1C",
+   "bucket": 3,
+   "text_size": 444,
+   "seq_exact": 60.36,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_10FFC",
+   "bucket": 3,
+   "text_size": 1152,
+   "seq_exact": 60.26,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mb05:fn_17_4684",
+   "bucket": 3,
+   "text_size": 712,
+   "seq_exact": 60.22,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_1F390",
+   "bucket": 3,
+   "text_size": 592,
+   "seq_exact": 60.12,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mbg0:fn_19_8D00",
+   "bucket": 3,
+   "text_size": 288,
+   "seq_exact": 59.72,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mb05:fn_17_53A4",
+   "bucket": 3,
+   "text_size": 388,
+   "seq_exact": 59.62,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m0:fn_4_1DE4",
+   "bucket": 3,
+   "text_size": 476,
+   "seq_exact": 59.5,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:fn_801DD934",
+   "bucket": 3,
+   "text_size": 404,
+   "seq_exact": 59.41,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mb05:fn_17_A194",
+   "bucket": 3,
+   "text_size": 480,
+   "seq_exact": 59.2,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_8009FB2C_text",
+   "bucket": 3,
+   "text_size": 592,
+   "seq_exact": 58.97,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  }
+ ],
+ "largest_free": [
+  {
+   "unit": "main:auto_fn_800BB370_text",
+   "bucket": 13,
+   "text_size": 8904,
+   "seq_exact": 20.77,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800FEFBC_text",
+   "bucket": 3,
+   "text_size": 8896,
+   "seq_exact": 49.63,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800BFA18_text",
+   "bucket": 5,
+   "text_size": 8692,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_27304",
+   "bucket": 6,
+   "text_size": 7944,
+   "seq_exact": null,
+   "action": "cold lift",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "mb02:fn_16_260C",
+   "bucket": 5,
+   "text_size": 7472,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:tu_d01",
+   "bucket": 5,
+   "text_size": 7048,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:tu_d02",
+   "bucket": 6,
+   "text_size": 7004,
+   "seq_exact": null,
+   "action": "cold lift",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_80059348_text",
+   "bucket": 5,
+   "text_size": 6964,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m3:fn_7_6264",
+   "bucket": 5,
+   "text_size": 6960,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800CC59C_text",
+   "bucket": 5,
+   "text_size": 6436,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800E19C0_text",
+   "bucket": 6,
+   "text_size": 6244,
+   "seq_exact": null,
+   "action": "cold lift",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800CFAD4_text",
+   "bucket": 5,
+   "text_size": 6124,
+   "seq_exact": null,
+   "action": "cold lift (sibling windows exist)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "m8:fn_11_24EC4",
+   "bucket": 6,
+   "text_size": 6016,
+   "seq_exact": null,
+   "action": "cold lift",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800DABE8_text",
+   "bucket": 3,
+   "text_size": 5936,
+   "seq_exact": 13.68,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  },
+  {
+   "unit": "main:auto_fn_800DD68C_text",
+   "bucket": 3,
+   "text_size": 5824,
+   "seq_exact": 14.73,
+   "action": "finish the stored body (size differs)",
+   "twin_partner": null,
+   "free": true
+  }
+ ],
+ "withheld": [
+  {
+   "unit": ":auto_fn_80057378_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m10:fn_13_6AC4",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m10:fn_13_8CAC",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m2:fn_6_4084",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m2:fn_6_6918",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m4:fn_8_19D3C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m4:fn_8_3B3DC",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m4:fn_8_3B57C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m4:fn_8_41A4",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m5:fn_9_28E0",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m5:fn_9_2C5C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m8:fn_11_2BF4C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m8:fn_11_35BA4",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m8:fn_11_3B74C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m9:fn_12_19B18",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m9:fn_12_1FAD8",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m9:fn_12_2153C",
+   "why": "claimed by a live lane"
+  },
+  {
+   "unit": "m9:fn_12_23220",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "m9:fn_12_23468",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:InitMetroTRK_BBA",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:TRKTargetInterrupt",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_80043784_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_80057378_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_8005AE7C_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_80061EE4_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_8007AE78_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_8009040C_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_800D18C8_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_800D6B68_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_800D782C_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_800EA3F4_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_800F8840_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:auto_fn_801EF0E0_text",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_80162078",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_80173C4C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_80176218",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_8019870C",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_801A7468",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_801B2250",
+   "why": "a finding marks it potentially exhausted"
+  },
+  {
+   "unit": "main:fn_801B504C",
+   "why": "a finding marks it potentially exhausted"
+  }
+ ],
+ "largest_free_means": "the same queue sorted by size, largest first, with units a lane holds already excluded",
+ "near_miss": [],
+ "near_miss_means": "open units <= 512 B whose stored body is already >= 85 seq_exact, smallest first: the cheapest closes",
+ "tool_rows": 1013,
+ "tool_files": 897
+}

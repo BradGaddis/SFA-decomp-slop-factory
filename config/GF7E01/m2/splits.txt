@@ -169,11 +169,8 @@ fn_6_FA40:
 fn_6_11184:
 	.text       start:0x00011184 end:0x000113E0
 
-fn_6_113E0:
-	.text       start:0x000113E0 end:0x00011B9C
-
-fn_6_11B9C:
-	.text       start:0x00011B9C end:0x000124E0
+tu_6_113E0:
+	.text       start:0x000113E0 end:0x000124E0
 
 fn_6_124E0:
 	.text       start:0x000124E0 end:0x00012A04

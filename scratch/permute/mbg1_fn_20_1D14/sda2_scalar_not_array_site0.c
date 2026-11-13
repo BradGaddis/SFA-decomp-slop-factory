@@ -1,0 +1,63 @@
+#include "types.h"
+
+typedef struct {
+    s32 a;
+    s32 b;
+    s32 c;
+    u8 _pad4[0x13FC - 0x138F];
+} Quad;
+
+typedef struct {
+    s32 (*fn)(void);
+    Quad q;
+} TblEntry;
+
+typedef struct {
+    u8 _pad0;
+    Quad q;
+    u8 _pad1[0x1364 - 0x1200];
+    u8 f1364;
+    u8 _pad2[0x1389 - 0x1365];
+    u8 f1389;
+    u8 f138A;
+    s32 f13FC;
+    u8 f138D;
+    u8 f138E;
+    s32 d;
+    u8 _pad3[0x138D - 0x138B];
+} Obj;
+
+extern u8 lbl_19_data_A260[];
+
+s32 fn_19_1D14(s32 arg0, Obj *self) {
+    s32 result = 0;
+    s32 flag = 0;
+    u8 idx = self->f1364;
+
+    (void)arg0;
+
+    if (idx >= 1) {
+        result = 0x969;
+    } else {
+        TblEntry *e = (TblEntry *)((u8 *)lbl_19_data_A260 + idx * 0x14);
+        (*self).q = e->q;
+        if (e->q.a == 0) {
+            result = 0x969;
+        } else {
+            if (e->fn) {
+                return e->fn();
+            }
+            if (flag) {
+                self->f138E = 5;
+                self->f1389 = 0xf;
+                if (self->f13FC != 8) {
+                    return 0;
+                }
+                self->f138D = 1;
+                self->f138A = 0x10;
+                return 0;
+            }
+        }
+    }
+    return result;
+}

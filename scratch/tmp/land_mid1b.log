@@ -1,0 +1,103 @@
+  SAFE main:fn_801E95B0
+  SAFE main:fn_801FA628
+  SAFE main:fn_801DF2A4
+link_screen: 3/3 link-safe
+link_screen: wrote scratch/work/w_mid1/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_mid1/manifest.json",
+ "wave": "mid1",
+ "rows": 4,
+ "verified": [
+  {
+   "unit": "main:fn_801E95B0",
+   "ok": true,
+   "size": {
+    "cand": 26,
+    "retail": 26,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801FA628",
+   "ok": true,
+   "size": {
+    "cand": 26,
+    "retail": 26,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801DF2A4",
+   "ok": true,
+   "size": {
+    "cand": 27,
+    "retail": 27,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [
+  {
+   "unit": "main:auto_fn_801EF0E0_text",
+   "ok": false,
+   "size": {
+    "cand": 29,
+    "retail": 29,
+    "delta": 0
+   },
+   "seq_exact": 86.21,
+   "not_installable": [
+    ".text: contents differ",
+    "extab: contents differ",
+    "relocations differ from retail"
+   ],
+   "attempts": 2
+  }
+ ],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_mid1/manifest.land.json",
+ "proof": {
+  "total": 3,
+  "safe": [
+   "main:fn_801DF2A4",
+   "main:fn_801E95B0",
+   "main:fn_801FA628"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_mid1/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:fn_801DF2A4",
+  "main:fn_801E95B0",
+  "main:fn_801FA628"
+ ],
+ "registered": [
+  "main:fn_801E95B0",
+  "main:fn_801FA628",
+  "main:fn_801DF2A4"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-094843-mid1.json\",\n \"units\": 3,\n \"already_queued\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "ar/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [\n   \"20261109-094843-mid1.json\"\n  ],\n  \"recent\": [\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"small4\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"small4\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 2,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"edd4\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"small3\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny2asm2\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"small3\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny2asm2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"tiny2asm2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny2asm\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny2asm\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny2\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny1\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny1\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\nchunk 1 installed 0 of 2 and exited 0; stopping rather than draining the rest into the same failure. Top drop reasons: 2x fn_801E95B0: 65.38461538461539% reloc_equal=True extra=[]; 2x fn_801FA628: 53.84615384615385% reloc_equal=True extra=[]; 1x fn_801E95B0: no build configuration (configure.py skips this unit; not a body pr; 1x fn_801FA628: no build configuration (configure.py skips this unit; not a body pr\n"
+ },
+ "landed": [],
+ "submitted_not_matched": [
+  "main:fn_801DF2A4",
+  "main:fn_801E95B0",
+  "main:fn_801FA628"
+ ],
+ "ok": false
+}

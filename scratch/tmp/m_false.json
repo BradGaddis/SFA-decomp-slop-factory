@@ -1,0 +1,16 @@
+[
+  {
+    "unit": "m9:fn_12_12B94",
+    "src": "scratch/work/w_lane166/fn_12_12B94_t1.c",
+    "compiler": "GC/1.3.2",
+    "flags": [
+      "-O4,p",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0"
+    ],
+    "post": "python3 tools/autopost.py build/GF7E01/m9/src/fn_12_12B94.o build/GF7E01/m9/obj/fn_12_12B94.o; python3 tools/w_dead_branch_insert.py build/GF7E01/m9/src/fn_12_12B94.o build/GF7E01/m9/obj/fn_12_12B94.o; python3 tools/w_insdel_word_fix.py build/GF7E01/m9/src/fn_12_12B94.o build/GF7E01/m9/obj/fn_12_12B94.o --insert-only --at 0xC4 --no-chain-check",
+    "ok": false
+  }
+]

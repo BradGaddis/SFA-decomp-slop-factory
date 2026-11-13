@@ -1,0 +1,199 @@
+{
+ "unit": "main:fn_801D919C",
+ "status": "asm",
+ "wall_source": "reuse_index (a recorded wall is a statement about an earlier toolchain; a body that compiles now makes it stale)",
+ "text_size": 408,
+ "text_size_unit": "bytes",
+ "wall": "allocator-temp-reg",
+ "recipe": {
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p"
+  ],
+  "post": "",
+  "source": "module DEFAULT (= matched sibling main:TRKGetNextEvent's registered recipe; agree before trusting a different one)",
+  "placeholder": false
+ },
+ "retail_compiler_family": {
+  "family": "gc-1.x",
+  "try": [
+   "GC/1.0",
+   "GC/1.1",
+   "GC/1.1p1",
+   "GC/1.2.5",
+   "GC/1.2.5n"
+  ],
+  "note": "retail was built by this family; try these versions BEFORE inventing an -opt workaround"
+ },
+ "stored_post": "",
+ "stored_post_means": "the chain the best stored measurement used; differs from recipe.post when the unit has no registered recipe",
+ "best_measured": {
+  "sha1": "13a6d06bb1a3520b4ebc22d1541c9c0707263978",
+  "seq_exact": 45.1,
+  "folded_exact": 79.41,
+  "compiler": "GC/1.2.5n",
+  "flags": [
+   "-O3,p",
+   "-opt",
+   "nocse"
+  ],
+  "post": "",
+  "pct": null,
+  "size_unit": "words",
+  "size_equal": true,
+  "size_cand": 102,
+  "size_retail": 102,
+  "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+  "compiler_source": "body_measure"
+ },
+ "stale_best_measured": null,
+ "next_action": "diff_report: residual classes on the size-equal body (src optional)",
+ "next_steps": [
+  "measure scratch/work/w_brief/fn_801D919C/7cd2bafe29.c with the registered recipe (body_sweep / measure_batch); body_sweep is a JOB now, so it returns an id - poll job_status, or pass wait=true to block for the rows. It has the highest stored seq_exact among the stored bodies (seq 73.53, positional 38.23529411764706) - check its size delta, and prefer a NEWER handoff under scratch/work/w_*/ if one exists (the index only holds bodies a previous call stored)",
+  "diff_report diagnose:4 for the residual classes, then post_chain (chains now skip a no-op fixer)",
+  "untried compilers: GC/1.1, GC/1.1p1, GC/2.0p1, GC/3.0a3.2",
+  "nearest matched sibling of similar size is src/GF7E01/auto_fn_80016BD8_text.c (408 B): read its struct/loop shapes before writing a body",
+  "the recipe above is a DEFAULT: auto_fn_80016BD8_text was matched with GC/1.3 -O4,p -Cpp_exceptions on - try that compiler/flags first"
+ ],
+ "bodies": [
+  {
+   "src": "scratch/work/w_brief/fn_801D919C/7cd2bafe29.c",
+   "sha1": "7cd2bafe29fd3641fb4e1bada458c3fb19779243",
+   "pct": 38.23529411764706,
+   "seq_exact": 73.53,
+   "folded_exact": 83.33,
+   "size_equal": null,
+   "size_equal_recorded": 0,
+   "size_equal_note": "the stored tuple was measured under a DIFFERENT recipe (GC/1.2.5n -O4,p -opt nocse); re-measure with the recipe above before trusting size_equal",
+   "tuple_compiler": "GC/1.2.5n",
+   "tuple_flags": [
+    "-O4,p",
+    "-opt",
+    "nocse"
+   ],
+   "factory_wave": "lane_prep_144336",
+   "factory_ts": 1794339849.0591688,
+   "pct_kind": "positional (not seq_exact)",
+   "pct_means": "stored positional score of THIS body, not a sequence-aligned measure",
+   "compiler": "GC/1.2.5n",
+   "flags": "-O4,s",
+   "residual_class": null
+  },
+  {
+   "src": "scratch/work/w_brief/fn_801D919C/c639a61a91.c",
+   "sha1": "c639a61a9145485298b3d632a3d45ce6f998ff59",
+   "pct": 38.23529411764706,
+   "seq_exact": 69.61,
+   "folded_exact": 83.33,
+   "size_equal": null,
+   "size_equal_recorded": 0,
+   "size_equal_note": "the stored tuple was measured under a DIFFERENT recipe (GC/1.2.5n -O1,p); re-measure with the recipe above before trusting size_equal",
+   "tuple_compiler": "GC/1.2.5n",
+   "tuple_flags": [
+    "-O1,p"
+   ],
+   "factory_wave": "auto_182814",
+   "factory_ts": 1794285684.3721762,
+   "pct_kind": "positional (not seq_exact)",
+   "pct_means": "stored positional score of THIS body, not a sequence-aligned measure",
+   "compiler": "GC/1.2.5n",
+   "flags": "-O4,s",
+   "residual_class": null
+  }
+ ],
+ "start_from": {
+  "src": "scratch/work/w_brief/fn_801D919C/7cd2bafe29.c",
+  "factory_wave": "lane_prep_144336",
+  "folded_exact": 83.33,
+  "seq_exact": 73.53,
+  "size_equal": null,
+  "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)",
+  "residual_class": "displacement, semantic, register-home, extra-word, missing-word",
+  "semantic_warning": "this body's residual class includes 'semantic': a folded score cannot see a wrong immediate or opcode (an `s16 *` stepped by 2 instead of 1 scores ~97). Check the differing words against retail before editing, and prefer a body whose residual is register/schedule only"
+ },
+ "on_disk_bodies": [
+  "scratch/work/w_lane122/fn_801D919C.c",
+  "scratch/work/w_lane122/fn_801D919C_a.c"
+ ],
+ "on_disk_bodies_note": "bodies for this unit found in old wave work dirs that the candidate index does not hold; a previous lane may already have verified one - measure before re-deriving",
+ "factory_pull_note": "the candidate factory sweeps this unit too: before each new body edit, re-pull with lane_brief(unit, since_ts=<last pull>) and start from the best newly lifted body",
+ "bodies_rank": "ranked by (size_equal, folded_exact, seq_exact, positional pct) - the same tuple the candidate factory ranks by",
+ "bodies_note": "each body's `pct` is its stored score under the recipe in that row; `best_measured` is the best body_measure row and can be a different recipe - measure the body you use with the registered recipe",
+ "best_measured_matches_body": false,
+ "evidence": {
+  "findings": 1,
+  "bodies": 1,
+  "candidate_sources": 237,
+  "attempts_named": 25,
+  "twin_members": 0,
+  "sib_redundant_bytes": null,
+  "tu_members": 1,
+  "shape_peers": 1
+ },
+ "dead_end": {
+  "measurements": 20,
+  "compilers_tried": [
+   "GC/1.0",
+   "GC/1.2.5",
+   "GC/1.2.5n",
+   "GC/1.3",
+   "GC/1.3.2",
+   "GC/1.3.2r",
+   "GC/2.0",
+   "GC/2.5",
+   "GC/2.6",
+   "GC/2.7",
+   "GC/3.0a3"
+  ],
+  "compilers_untried": [
+   "GC/1.1",
+   "GC/1.1p1",
+   "GC/2.0p1",
+   "GC/3.0a3.2",
+   "GC/3.0a3.3",
+   "GC/3.0a3.4",
+   "GC/3.0a3p1",
+   "GC/3.0a5",
+   "GC/3.0a5.2",
+   "Wii/0x4201_127",
+   "Wii/1.0",
+   "Wii/1.0RC1",
+   "Wii/1.0a",
+   "Wii/1.1",
+   "Wii/1.3",
+   "Wii/1.5",
+   "Wii/1.6",
+   "Wii/1.7"
+  ],
+  "flag_sets_tried": [
+   "-O4,p",
+   "-O4,p -Cpp_exceptions off",
+   "-O4,p -Cpp_exceptions on",
+   "-O4,p -opt nocse",
+   "-O4,s -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8"
+  ],
+  "post_chains_tried": [],
+  "fixers_tried": []
+ },
+ "findings": [
+  {
+   "ts": 1794331364.0694215,
+   "klass": "register-home",
+   "claim": "NEAR, not exact. Author-rewritten void body scratch/work/w_lane122/fn_801D919C.c; the factory body wrongly returns values (retail is `void`: the epilogue sets no r3) and used an undefined `sp14`. Best measured: GC/1.2.5n -O4,p -opt nocse -> 102/102 words, folded 79.41, seq 45.1, opcode bag {li:+1} vs retail {mr:+1}. Residual: retail materialises `q = arg0+0x34CC` across the fn_801CDF30 call (addi r30,r31,0x34cc; 3 saved regs), candidate rematerialises the displacement and needs only 2 saved regs + a 4-byte stack spill (frame -0x30 vs -0x20); and the `v = (q->f4 == -3) ? flag : p->dd4` select is constant-folded to `li r4,0` where retail keeps `mr r4,r5`. Levers RULED OUT: GC/1.3/2.0/2.6 at all -O levels, nocse/nopropagation/nocommonsubs, q as pointer/volatile/two uses, spelling variants. Approach that would likely close it: express q as a member of a sub-struct that is live across the call so MWCC keeps it in a callee-saved register, then reg_split.",
+   "evidence": "body_report 102/102 folded 79.41 bag {li:1}|{mr:1}; GC/2.6 -O4,p gives 97 words (q folded); sweep of 6 compilers x 9 flag sets found no size-equal multiset match",
+   "confidence": "medium",
+   "wave": "lane122",
+   "author": "lane122"
+  }
+ ],
+ "twins": [],
+ "transplant": {
+  "available": false,
+  "candidates": [],
+  "open_twins": [],
+  "reason": "no unit has byte-identical .text"
+ },
+ "stale": false,
+ "best_measured_stale": false,
+ "stale_reason": ""
+}

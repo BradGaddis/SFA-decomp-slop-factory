@@ -1,0 +1,89 @@
+#include "types.h"
+
+typedef struct {
+    u16 mask;
+    u8 val;
+    u8 pad;
+} Entry;
+
+extern Entry lbl_80215128[8];
+
+extern const f32 lbl_803897F8;
+extern const f32 lbl_80389800;
+
+u32 fn_800EBD3C(u8 a[0], u16 arg1, f32 f1, f32 f2) {
+    u8 v;
+    u8 *tbl;
+    s32 i;
+    s32 j;
+    u32 bytes;
+    u32 lim;
+    s32 base;
+
+    v = 0;
+    *(u16 *)(a + 0x38) = arg1;
+    if (lbl_80389800 != f1 || lbl_80389800 != f2) {
+        v = 1;
+    }
+    a[0x3A] = v;
+    if (a[0x3A] != 0) {
+        *(u16 *)(a + 0x38) = *(u16 *)(a + 0x38) | 0x7B00;
+    } else {
+        *(u16 *)(a + 0x38) = *(u16 *)(a + 0x38) & 0xFFFFBFFF;
+    }
+    if (!(*(u16 *)(a + 0x38) & 0x7F00)) {
+        return 0;
+    }
+    {
+        f32 f3;
+        f32 f0;
+
+        f3 = lbl_80389800;
+        if (f3 != f1) {
+            f3 = lbl_803897F8 / f1;
+        }
+        *(f32 *)(a + 0x40) = f3;
+        f0 = lbl_80389800;
+        if (f0 != f2) {
+            f0 = lbl_803897F8 / f2;
+        }
+        *(f32 *)(a + 0x44) = f0;
+    }
+    bytes = 0;
+    for (i = 0; i < 8; i++) {
+        if (*(u16 *)(a + 0x38) & lbl_80215128[i].mask) {
+            bytes += lbl_80215128[i].val;
+        }
+    }
+    lim = 0x400;
+    if (*(u16 *)(a + 0xA) < 0x400) {
+        lim = *(u16 *)(a + 0xA);
+    }
+    a[0x3B] = (u8)((lim - 0x50) / bytes);
+    for (;;) {
+        tbl = (u8 *)lbl_80215128;
+        base = 0x50;
+        for (j = 0; j < 8; j++) {
+            if (*(u16 *)(a + 0x38) & ((Entry *)(j + tbl * 4))->mask) {
+                a[0x48 + j] = (u8)(base >> 2);
+                base = (base + (a[0x3B] * ((Entry *)(tbl + j * 4))->val + 3)) & 0xFFFFFFFC;
+            } else {
+                a[0x48 + j] = 0;
+            }
+        }
+        if ((s32)base <= (s32)lim) {
+            break;
+        }
+        a[0x3B] = a[0x3B] - 1;
+    }
+    a[0x3C] = 0;
+    {
+        u8 *p = 0;
+
+        if (a[0x48] != 0) {
+            p = a + ((a[0x48] * 4) & 0x3FC);
+        }
+        memset(p, 0, a[0x3B]);
+    }
+    return a[0x3B];
+}

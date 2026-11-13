@@ -1,0 +1,512 @@
+{
+ "unit": "main:auto_fn_8009789C_text",
+ "recipe": "GC/1.1,GC/2.0p1,GC/2.5,GC/3.0a3.2,GC/3.0a3.3,GC/3.0a3.4,GC/3.0a3p1,GC/3.0a5,GC/3.0a5.2 / ['-O4,p -Cpp_exceptions on']",
+ "cell_count": 9,
+ "measured_cells": 9,
+ "truncated": false,
+ "remaining_cells": [],
+ "cells_means": "`cells` is a COUNT; the scored rows are in `ranked`",
+ "cells": 9,
+ "duplicate_objects": [
+  [
+   "9C.cp [GC/2.0p1 -O4,p -Cpp_exceptions on]",
+   "9C.cp [GC/2.5 -O4,p -Cpp_exceptions on]"
+  ],
+  [
+   "9C.cp [GC/3.0a3.2 -O4,p -Cpp_exceptions on]",
+   "9C.cp [GC/3.0a3.3 -O4,p -Cpp_exceptions on]",
+   "9C.cp [GC/3.0a3.4 -O4,p -Cpp_exceptions on]",
+   "9C.cp [GC/3.0a3p1 -O4,p -Cpp_exceptions on]",
+   "9C.cp [GC/3.0a5 -O4,p -Cpp_exceptions on]",
+   "9C.cp [GC/3.0a5.2 -O4,p -Cpp_exceptions on]"
+  ]
+ ],
+ "duplicate_objects_means": "source file names that compiled to the same object; duplicate_object_groups carries the sha1",
+ "duplicate_object_groups": [
+  {
+   "obj_sha": "1952aaaeb00f27cc4c7b389f2e3bea9a669c2fa6",
+   "sources": [
+    "9C.cp [GC/2.0p1 -O4,p -Cpp_exceptions on]",
+    "9C.cp [GC/2.5 -O4,p -Cpp_exceptions on]"
+   ]
+  },
+  {
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "sources": [
+    "9C.cp [GC/3.0a3.2 -O4,p -Cpp_exceptions on]",
+    "9C.cp [GC/3.0a3.3 -O4,p -Cpp_exceptions on]",
+    "9C.cp [GC/3.0a3.4 -O4,p -Cpp_exceptions on]",
+    "9C.cp [GC/3.0a3p1 -O4,p -Cpp_exceptions on]",
+    "9C.cp [GC/3.0a5 -O4,p -Cpp_exceptions on]",
+    "9C.cp [GC/3.0a5.2 -O4,p -Cpp_exceptions on]"
+   ]
+  }
+ ],
+ "duplicate_group_count": 2,
+ "duplicate_source_count": 4,
+ "failed_cells": 0,
+ "transcriptions": [],
+ "installable": [],
+ "ranked": [
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "1952aaaeb00f27cc4c7b389f2e3bea9a669c2fa6",
+   "compiler": "GC/2.0p1",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/2.0p1",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 12,
+   "residual_blocks_masked": 12,
+   "built": true,
+   "size_equal": true,
+   "seq_exact": 74.68,
+   "folded_exact": 97.47,
+   "multiset_equal": true,
+   "size": {
+    "cand": 79,
+    "retail": 79,
+    "delta": 0
+   },
+   "first_structural": {
+    "off": "0x20",
+    "retail": "lfs #, 0x10(#)",
+    "cand": "lfs #, 0(0)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {},
+   "positional_pct": 70.88607594936708,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: contents differ",
+    "relocations differ from retail",
+    "extra section(s) ['.sdata2']"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "1952aaaeb00f27cc4c7b389f2e3bea9a669c2fa6",
+   "compiler": "GC/2.5",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/2.5",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 12,
+   "residual_blocks_masked": 12,
+   "built": true,
+   "size_equal": true,
+   "seq_exact": 74.68,
+   "folded_exact": 97.47,
+   "multiset_equal": true,
+   "size": {
+    "cand": 79,
+    "retail": 79,
+    "delta": 0
+   },
+   "first_structural": {
+    "off": "0x20",
+    "retail": "lfs #, 0x10(#)",
+    "cand": "lfs #, 0(0)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {},
+   "positional_pct": 70.88607594936708,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: contents differ",
+    "relocations differ from retail",
+    "extra section(s) ['.sdata2']"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "compiler": "GC/3.0a3.2",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/3.0a3.2",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 19,
+   "residual_blocks_masked": 19,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 43.04,
+   "folded_exact": 70.89,
+   "multiset_equal": false,
+   "size": {
+    "cand": 73,
+    "retail": 79,
+    "delta": -6
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x20(#)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {
+    "lbzx": 3,
+    "stbx": 3
+   },
+   "positional_pct": 29.11392405063291,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 292 B, retail 316 B",
+    "extabindex: contents differ",
+    "relocations differ from retail"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "compiler": "GC/3.0a3.3",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/3.0a3.3",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 19,
+   "residual_blocks_masked": 19,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 43.04,
+   "folded_exact": 70.89,
+   "multiset_equal": false,
+   "size": {
+    "cand": 73,
+    "retail": 79,
+    "delta": -6
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x20(#)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {
+    "lbzx": 3,
+    "stbx": 3
+   },
+   "positional_pct": 29.11392405063291,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 292 B, retail 316 B",
+    "extabindex: contents differ",
+    "relocations differ from retail"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "compiler": "GC/3.0a3.4",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/3.0a3.4",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 19,
+   "residual_blocks_masked": 19,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 43.04,
+   "folded_exact": 70.89,
+   "multiset_equal": false,
+   "size": {
+    "cand": 73,
+    "retail": 79,
+    "delta": -6
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x20(#)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {
+    "lbzx": 3,
+    "stbx": 3
+   },
+   "positional_pct": 29.11392405063291,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 292 B, retail 316 B",
+    "extabindex: contents differ",
+    "relocations differ from retail"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "compiler": "GC/3.0a3p1",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/3.0a3p1",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 19,
+   "residual_blocks_masked": 19,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 43.04,
+   "folded_exact": 70.89,
+   "multiset_equal": false,
+   "size": {
+    "cand": 73,
+    "retail": 79,
+    "delta": -6
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x20(#)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {
+    "lbzx": 3,
+    "stbx": 3
+   },
+   "positional_pct": 29.11392405063291,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 292 B, retail 316 B",
+    "extabindex: contents differ",
+    "relocations differ from retail"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "compiler": "GC/3.0a5",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/3.0a5",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 19,
+   "residual_blocks_masked": 19,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 43.04,
+   "folded_exact": 70.89,
+   "multiset_equal": false,
+   "size": {
+    "cand": 73,
+    "retail": 79,
+    "delta": -6
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x20(#)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {
+    "lbzx": 3,
+    "stbx": 3
+   },
+   "positional_pct": 29.11392405063291,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 292 B, retail 316 B",
+    "extabindex: contents differ",
+    "relocations differ from retail"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "87db26098af08403e0d8643c95a9ac41c0cacd87",
+   "compiler": "GC/3.0a5.2",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/3.0a5.2",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 19,
+   "residual_blocks_masked": 19,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 43.04,
+   "folded_exact": 70.89,
+   "multiset_equal": false,
+   "size": {
+    "cand": 73,
+    "retail": 79,
+    "delta": -6
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x20(#)"
+   },
+   "opcode_bag": {},
+   "opcode_bag_retail_only": {
+    "lbzx": 3,
+    "stbx": 3
+   },
+   "positional_pct": 29.11392405063291,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 292 B, retail 316 B",
+    "extabindex: contents differ",
+    "relocations differ from retail"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8009789C_text",
+   "src": "scratch/work/w_lane140/9C.cp",
+   "obj_sha": "507ca870fc487078c26809dd27f84f6799b15df3",
+   "compiler": "GC/1.1",
+   "flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/1.1",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 20,
+   "residual_blocks_masked": 21,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 33.75,
+   "folded_exact": 67.5,
+   "multiset_equal": false,
+   "size": {
+    "cand": 80,
+    "retail": 79,
+    "delta": 1
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "stwu #, -0x40(#)",
+    "cand": "stwu #, -0x38(#)"
+   },
+   "opcode_bag": {
+    "lbz": 4,
+    "stb": 4,
+    "add": 1
+   },
+   "opcode_bag_retail_only": {
+    "lbzx": 4,
+    "stbx": 4
+   },
+   "positional_pct": 15.189873417721518,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 320 B, retail 316 B",
+    "extab: missing (retail 8 B)",
+    "extabindex: missing (retail 12 B)"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": false
+  }
+ ],
+ "ranked_total": 9,
+ "ranked_truncated": false,
+ "grading": "rank by (size_equal, seq_exact, folded_exact); composed by lanes.prepare_candidate so the cell is the install object"
+}

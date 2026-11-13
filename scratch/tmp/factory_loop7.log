@@ -1,0 +1,28 @@
+{
+ "pass": 1,
+ "wave": "auto_130940",
+ "rc": -15,
+ "started": 1794247780.9465551,
+ "seconds": 30.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "findings": [
+   2482,
+   2487
+  ],
+  "findings_ts": [
+   1794246921.4010434,
+   1794247801.0334423
+  ],
+  "measures": [
+   58326,
+   58328
+  ],
+  "waves": [
+   28,
+   29
+  ]
+ },
+ "log_tail": ""
+}

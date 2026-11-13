@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 167, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 161, in main
+    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 96, in land
+    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True)
+                   ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/handlers/protofast.py", line 1613, in image_proof
+    safe = LS.screen_entries(rows, clean, take_lock=True)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/link_screen.py", line 129, in screen_entries
+    return _screen_entries(rows, clean_path, together)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/link_screen.py", line 290, in _screen_entries
+    raise ScreenError(
+        f"baseline image is red ({got[:12]} != {want[:12]}); "
+        f"rebuild the tree before screening")
+link_screen.ScreenError: baseline image is red (1d3dadb3ad41 != ae7201e7acd5); rebuild the tree before screening

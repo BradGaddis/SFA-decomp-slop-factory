@@ -1,0 +1,1 @@
+[{"unit": "main:auto_fn_8002BDA0_text", "src": "scratch/work/w_lane244/u07c.c", "compiler": "GC/2.6", "flags": ["-O4,p", "-Cpp_exceptions", "on"], "post": "retarget_sym", "ok": true}]

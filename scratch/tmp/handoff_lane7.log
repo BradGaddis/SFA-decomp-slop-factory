@@ -1,0 +1,72 @@
+{
+ "lane": "lane7",
+ "wave": "handoff_lane7_104410",
+ "seconds": 76.4,
+ "lane_findings": 4,
+ "closed_by_lane": [],
+ "free_units": 12,
+ "recipe_hints": 0,
+ "factory_rc": 0,
+ "result": {
+  "units": 12,
+  "installable": 0,
+  "best": [
+   {
+    "unit": "m8:fn_11_35BA4",
+    "size_equal": 1,
+    "seq_exact": 81.13,
+    "folded_exact": 83.02,
+    "residual_class": "semantic, missing-word, register-home"
+   },
+   {
+    "unit": "main:fn_801905F4",
+    "size_equal": 1,
+    "seq_exact": 56.6,
+    "folded_exact": 69.81,
+    "residual_class": "semantic, extra-word, missing-word, displacement, register-home"
+   },
+   {
+    "unit": "m8:fn_11_355CC",
+    "size_equal": 1,
+    "seq_exact": 48.08,
+    "folded_exact": 90.38,
+    "residual_class": "register-home, semantic, displacement, missing-word, extra-word"
+   },
+   {
+    "unit": "main:auto_fn_800C567C_text",
+    "size_equal": 1,
+    "seq_exact": 43.4,
+    "folded_exact": 81.13,
+    "residual_class": "register-home, missing-word, extra-word, semantic"
+   },
+   {
+    "unit": "main:auto_fn_80120128_text",
+    "size_equal": 1,
+    "seq_exact": 30.19,
+    "folded_exact": 35.85,
+    "residual_class": "extra-word, missing-word, semantic"
+   },
+   {
+    "unit": "main:memmove",
+    "size_equal": 0,
+    "seq_exact": 69.23,
+    "folded_exact": 75.0,
+    "residual_class": "semantic, extra-word, register-home, displacement"
+   },
+   {
+    "unit": "main:auto_03_80029520_text",
+    "size_equal": 0,
+    "seq_exact": 66.04,
+    "folded_exact": 75.47,
+    "residual_class": "semantic, register-home, displacement, extra-word, missing-word"
+   },
+   {
+    "unit": "main:fn_80177514",
+    "size_equal": 0,
+    "seq_exact": 55.77,
+    "folded_exact": 78.85,
+    "residual_class": "register-home, displacement, semantic, missing-word, extra-word, color-conflict"
+   }
+  ]
+ }
+}

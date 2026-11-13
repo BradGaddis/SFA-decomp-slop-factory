@@ -8,7 +8,12 @@
 extern u8 *lbl_80386700;
 extern u8 *lbl_80386704;
 
- asm void fn_80143DA8(register void* cb) {
+/* The AI callback stack-switch helper the SDK ships as `static asm void
+ * __AICallbackStackSwitch` (src/sdk/ai/ai.c); this TU is that function's own
+ * split, so the asm block keeps its shipped name and the preprocessor renames
+ * it to the split's symbol. */
+#define __AICallbackStackSwitch fn_80143DA8
+asm void __AICallbackStackSwitch(register void* cb) {
     nofralloc
     mflr r0
     stw r0, 0x4(r1)

@@ -1,0 +1,13 @@
+[
+ {
+  "unit": "main:fn_80180A2C",
+  "src": "scratch/cand/auto_182814/main/cbe0113ad6c4.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nocse"
+  ],
+  "post": "$python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name dead_induction_insert -- $python tools/w_dead_induction_insert.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name stwbrx_expand -- $python tools/w_stwbrx_expand.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name cond_return_split -- $python tools/w_cond_return_split.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name dead_branch_insert -- $python tools/w_dead_branch_insert.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name del_word -- $python tools/w_del_word_fix.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name dup_const_split -- $python tools/w_dup_const_split_fix.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name slot_perm -- $python tools/w_slot_perm_fix.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name frame_grow -- $python tools/w_frame_grow.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80180A2C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80180A2C.o build/GF7E01/obj/fn_80180A2C.o"
+ }
+]

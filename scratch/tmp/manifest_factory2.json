@@ -1,0 +1,36 @@
+[
+ {
+  "unit": "main:auto_fn_8012427C_text",
+  "module": "main",
+  "lane": "orchestrator",
+  "src": "scratch/cand/auto_182814/main/597270e49fb8.c",
+  "origin": "factory auto_182814 installable",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "",
+  "ok": true,
+  "status": "factory installable, re-verified",
+  "seq_exact": 100,
+  "folded_exact": 100
+ },
+ {
+  "unit": "main:fn_8018BCEC",
+  "module": "main",
+  "lane": "orchestrator",
+  "src": "scratch/cand/auto_182814/main/9fa78271c76b.c",
+  "origin": "factory auto_182814 installable",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p"
+  ],
+  "post": "",
+  "ok": true,
+  "status": "factory installable, re-verified",
+  "seq_exact": 100,
+  "folded_exact": 100
+ }
+]

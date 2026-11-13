@@ -1,0 +1,23 @@
+{
+ "pass": 1,
+ "wave": "auto_124008",
+ "rc": -9,
+ "seconds": 285.9,
+ "units": 47,
+ "installable": 0,
+ "changed": {
+  "measures": [
+   50996,
+   52182
+  ],
+  "candidates": [
+   1932,
+   1979
+  ],
+  "waves": [
+   23,
+   24
+  ]
+ },
+ "log_tail": " \"fixers_measured\": 27}}\n{\"wave\": \"auto_124008\", \"selected\": 499, \"workers\": 6, \"order\": \"size-asc\"}\n{\"done\": 10, \"of\": 499, \"installable\": 0, \"failed\": 1, \"elapsed_s\": 60.3}\n{\"done\": 20, \"of\": 499, \"installable\": 0, \"failed\": 2, \"elapsed_s\": 121.4}\n{\"done\": 30, \"of\": 499, \"installable\": 0, \"failed\": 2, \"elapsed_s\": 178.2}\n{\"done\": 40, \"of\": 499, \"installable\": 0, \"failed\": 4, \"elapsed_s\": 217.6}\nUserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-m3umfwrm', '/mp-3wmn9_v_', '/mp-re0quavf', '/mp-upi76y26', '/mp-9ifosxrm'}\n  warnings.warn(\n"
+}

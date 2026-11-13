@@ -1,0 +1,76 @@
+#include "types.h"
+
+u32 fn_801DDC3C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
+    s32 temp_r0;
+    s32 temp_r3;
+    s32 var_ctr;
+    s32 var_r0;
+    s32 var_r0_2;
+    s32 var_r0_3;
+    u32 var_r0_4;
+    void *var_r3;
+    u8 *var_r8;
+    u8 *var_q;
+
+    M2C_FIELD(arg2, M2C_UNK *, 0) = -1;
+    temp_r0 = M2C_FIELD(arg0, s32 *, 0);
+    var_r8 = M2C_FIELD(arg0, void **, 4);
+    if ((temp_r0 < 2) != 0) {
+        if ((temp_r0 < -1) != 0) {
+            goto block_4;
+        }
+        var_r0 = 0;
+    } else {
+block_4:
+        var_r0 = 1;
+    }
+    if (!var_r0) {
+        var_r0_2 = 0;
+    } else {
+        temp_r3 = M2C_FIELD(arg0, s32 *, 0xC);
+        var_r0_3 = 0;
+        if ((temp_r3 == 0x6B) || (temp_r3 >= 0x6E)) {
+            var_r0_3 = 1;
+        }
+        if (var_r0_3 == 0) {
+            var_r0_2 = 0;
+        } else {
+            var_r0_2 = 1;
+        }
+    }
+    if (var_r0_2 == 0) {
+        var_r3 = NULL;
+    } else {
+        var_r3 = NULL;
+        for (var_ctr = 0; var_ctr < 0xD; var_ctr++) {
+            var_q = var_r8 + 0x180;
+            if ((u8) M2C_FIELD(var_r8, u8 *, 0x198) == (u8) arg1) {
+                var_r3 = var_q;
+                break;
+            }
+            var_q = var_r8 + 0x1C0;
+            if ((u8) M2C_FIELD(var_r8, u8 *, 0x1D8) == (u8) arg1) {
+                var_r3 = var_q;
+                break;
+            }
+            var_r8 = (u8 *) var_r8 + 0x80;
+        }
+    }
+    if (var_r3 == NULL) {
+        return 0U;
+    }
+    if (((u8) arg1 >= 0xC0U) && ((u8) arg1 <= 0xDFU)) {
+        var_r0_4 = 0xC0U;
+    } else if (((u8) arg1 >= 0xE0U) && ((u8) arg1 <= 0xEFU)) {
+        var_r0_4 = 0xE0U;
+    } else if (((u8) arg1 == 0xBD) || ((arg1 & 0xFF) == 0xBF)) {
+        var_r0_4 = 0xBDU;
+    } else {
+        var_r0_4 = 0U;
+    }
+    if (var_r0_4 != 0xE0U) {
+        return 0U;
+    }
+    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) M2C_FIELD(var_r3, u8 *, 0x19);
+    return 1U;
+}

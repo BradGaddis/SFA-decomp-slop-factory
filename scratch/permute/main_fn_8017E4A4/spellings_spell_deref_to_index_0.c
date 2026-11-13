@@ -1,0 +1,59 @@
+#include "types.h"
+
+
+u32 fn_8017E4A4(u32 arg0, u32 arg1) {
+    M2C_UNK *spC;
+    M2C_UNK *sp8;
+    M2C_UNK *temp_r5;
+    u32 temp_r3_2;
+    u8 *temp_r30;
+    void *temp_r3;
+    void *phi_r30;
+
+    temp_r3 = (void *) (fn_8017C340(M2C_FIELD(arg0, u8 **, 0xC) + 0x70));
+    phi_r30 = temp_r3;
+    if (temp_r3 == NULL) {
+        phi_r30 = (void *) (arg0 + 0x4C);
+    }
+    if (M2C_FIELD(M2C_FIELD(phi_r30, void **, 0), u32 (**)(void *), 0x24)(phi_r30) != 0U) {
+        return 0U;
+    }
+    M2C_FIELD(phi_r30, s16 *, 0x20) = (s16) (M2C_FIELD(phi_r30, s16 *, 0x20) - 1);
+    if ((s16) M2C_FIELD(phi_r30, s16 *, 0x20) < 0) {
+        M2C_FIELD(phi_r30, s16 *, 0x20) = 0;
+    }
+    if ((s16) M2C_FIELD(phi_r30, s16 *, 0x20) != 0) {
+        return 1U;
+    }
+    if ((u32) M2C_FIELD(phi_r30, u32 *, 0x1C) != 0U) {
+        fn_8017CA10(M2C_FIELD(arg0, s32 *, 4), phi_r30);
+    }
+    if ((s16) M2C_FIELD(phi_r30, s16 *, 0x24) == 0) {
+        temp_r30 = M2C_FIELD(arg0, void **, 0xC);
+        temp_r3_2 = fn_8017C340(temp_r30 + 0x70);
+        if (temp_r3_2 != 0U) {
+            sp8 = M2C_FIELD(temp_r30, M2C_UNK **, 0x34);
+loop_18:
+            if (sp8 != (void *) (temp_r30 + 0x34)) {
+                if ((u32) (sp8 + 8) == temp_r3_2) {
+                    spC = sp8;
+                    if ((u32) M2C_FIELD(temp_r30, u32 *, 0x68) != 0U) {
+                        M2C_FIELD[0](sp8, M2C_UNK **, 4) = (int) (M2C_FIELD(sp8, M2C_UNK **, 0));
+                        M2C_FIELD(M2C_FIELD(sp8, M2C_UNK **, 0), M2C_UNK **, 4) = (M2C_UNK *) M2C_FIELD(sp8, M2C_UNK **, 4);
+                        temp_r5 = M2C_FIELD(temp_r30, M2C_UNK **, 4);
+                        M2C_FIELD(sp8, M2C_UNK **, 0) = temp_r5;
+                        M2C_FIELD(sp8, M2C_UNK **, 4) = (M2C_UNK *) M2C_FIELD(temp_r5, M2C_UNK **, 4);
+                        *M2C_FIELD(temp_r5, M2C_UNK **, 4) = (int) (sp8);
+                        M2C_FIELD(temp_r5, M2C_UNK **, 4) = sp8;
+                        M2C_FIELD(temp_r30, u32 *, 0x68) = (u32) (M2C_FIELD(temp_r30, u32 *, 0x68) - 1);
+                    }
+                    fn_8017EC40((u32) (temp_r30 + 0x70), arg1);
+                } else {
+                    sp8 = M2C_FIELD(sp8, M2C_UNK **, 0);
+                    goto loop_18;
+                }
+            }
+        }
+    }
+    return 1U;
+}

@@ -21,7 +21,7 @@ SFA-Decomp is not the same game as the game we are trying to decomp. That game i
 * You will not challenge the user on what is impossible, practical or the feasbility of it. Instead, you must do research, and create new knowledge if you must, you argue with a skeptic instead, debating their findings until you find a solution.
 * You must not write markdown tables inside this directory. Make use of databases instead. 
 * In this project, do not keep a ledger outside of git commits. Keep a database instead.
-* Do not write *.txt files. Keep a single database instead. This extends to the /tmp/ folder as well. If you are using a *.txt file (for example, "symbols.txt", use a script to convert it to a database instead of referencing the .txt file.
+* Do not write *.txt files. Keep a single database instead. This extends to the /tmp/ folder as well. If you are using a *.txt file 
 * You must not write markdown files in this project. Only AGENT.md should be the only markdown files
 * Keep your inventory in a database. Do not have files like "inventory.md". Keep track of your tools and what you might use them for. Check periodically if a tool might be useful to you.
 * If a problem becomes more than trivial, you must consider what is a smarter approach that will reap rewards in the future.
@@ -66,27 +66,3 @@ You must never question or say that you cannot meet the boss' expectations.
 You must never think something is unrealistic of infeasable. These expectations are perfectly reasonable. The solution may be simpler than you first realized.
 You are never time-boxed unless explicitly told so.
 
-## Standing directive:
-### For the top-level orchestrator agent (not a subagent):
-* Maintain no more than 5 subagent lanes for matching code.
-    * One lane should be reserved for any amount of units that will meaningfully move the scoreboard.
-    * One other lane should be dedicated to fixing/removing blockers and walls along the way. This agent may develop tools that would help break a wall.
-* run every shell in the foreground with the exception of the factory_loop, monkey loop, and lane_prepare or landing. unless the user specifies otherwise or backgrounds it themselves.
-* run every subagent in the background.
-* the candidate_factory's intended purpose it to mechanically lift, close, or just improve the scores of units based on the information available. we want it to be constantly sweeping the unmatched code, and restarting when new information is presented so that it is always lifting and matching code in an ascending order from smallest to largest. 
-* when a lane returns
-    * install any units/code that it closed
-    * update/fix the tool defects that the lane reports. if there are error effects, you must fix all of the errors before delegating the next wave/lane
-    * check the candidate_factory heartbeat for installable units or units that we can handoff to an subagent to make it installable
-    * If you installed any units, ensure that the factor won't pick them up on it's passes
-    * launch the next subagent a remaining lane immediately to replace the one that closed.
-        * first use lane_prepare so that the lane doesn't start working from zero and continues from where the factory left off. Start with the highest scoring units for agents to work on
-    * if you must kill the candidate_factory loop or the monkey loop, restart it immediately and in the background.
-* asm blocks may only be installed if (and only if) we can prove that the original developers wrote them.
-### for subagents:
-* You must always use the findings tool to update the database to pay it forward to the next wave.
-* You must never install units directly
-* You have tools that can contribute to other waves' and factory progress. Such as the permute_edit or recipe_register, spellings, etc. You must use them when applicable.
-* You also have a plethora of tools. Some granular.
-* ASM blocks may only be installed if (and ONLY if) we can prove that the original developers wrote them. Update findings when you discover one way or the other for blocks that you geniuenly believe to be ASM.
-* You must claim and release units during your runs

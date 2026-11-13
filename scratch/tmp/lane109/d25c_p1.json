@@ -1,0 +1,60 @@
+{
+ "unit": "main:fn_8018D25C",
+ "cell_count": 1,
+ "built_count": 0,
+ "cells": [
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation",
+    "--post",
+    "addr_form_pre"
+   ],
+   "post": "",
+   "cached": false,
+   "built": false,
+   "error": "### mwcceppc.exe Usage Error:\n#   Unknown option '-post'\n\nErrors caused tool to abort."
+  }
+ ],
+ "rows": [
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation",
+    "--post",
+    "addr_form_pre"
+   ],
+   "post": "",
+   "cached": false,
+   "built": false,
+   "error": "### mwcceppc.exe Usage Error:\n#   Unknown option '-post'\n\nErrors caused tool to abort."
+  }
+ ],
+ "installable": [],
+ "ranked": [],
+ "failures": [
+  {
+   "src": "scratch/work/w_lane109/d25c_a.c",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p",
+    "-opt",
+    "nopropagation",
+    "--post",
+    "addr_form_pre"
+   ],
+   "post": "",
+   "cached": false,
+   "built": false,
+   "error": "### mwcceppc.exe Usage Error:\n#   Unknown option '-post'\n\nErrors caused tool to abort."
+  }
+ ],
+ "cache_hits": 0,
+ "grading": "install predicate first, then size equal, then seq_exact"
+}

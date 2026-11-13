@@ -1,0 +1,13 @@
+[
+ {
+  "wave": "auto_182814",
+  "unit": "main:fn_80180A2C",
+  "path": "scratch/cand/auto_182814/main/cbe0113ad6c4.c",
+  "compiler": "GC/1.3",
+  "flags": "[\"-O4,p\", \"-opt\", \"nocse\"]",
+  "seq_exact": 100.0,
+  "folded_exact": 100.0,
+  "size_equal": 1,
+  "ts": 1794279300.4413557
+ }
+]

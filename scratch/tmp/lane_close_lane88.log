@@ -1,0 +1,172 @@
+{
+ "lane": "lane88",
+ "manifest": "scratch/work/w_lane88/manifest.json",
+ "land": {
+  "ok": false,
+  "rows": 3,
+  "landed": [],
+  "still_open": [
+   "main:fn_801ABEA4",
+   "main:fn_801690A0",
+   "main:auto_03_8002A14C_text"
+  ],
+  "rc": 1,
+  "out": ""
+ },
+ "lane_audit": {
+  "rc": 1,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 47,\n  \"post_scripts_referenced\": 77,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane88\",\n  \"findings\": 7,\n  \"closed_rows\": 3,\n  \"bodies\": [\n   {\n    \"unit\": \"main:fn_801ABEA4\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane88/bodies/fn_801ABEA4.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:fn_801690A0\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane88/bodies/fn_801690A0.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:auto_03_8002A14C_text\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane88/bodies/auto_03_8002A14C_text.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   }\n  ],\n  \"recipe_findings\": [],\n  \"unmeasured_strategies\": [\n   \"aggregate_copy_for_repeated_base_load\",\n   \"aggregate_copy_for_two_word_load\",\n   \"aggregate_extern_for_sda21_base\",\n   \"aligned16_frame_slot_order\",\n   \"aligned16_local_for_dynamic_frame\",\n   \"aligned16_local_selects_stwux_frame\",\n   \"alloc_remnant_int_add\",\n   \"base_mat_size_neutral_align\",\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"callee_arity_drops_dup_zero_arg\",\n   \"class_rename\",\n   \"cmd_array_slot_shift\",\n   \"compute_return_before_errno_store\",\n   \"const_rodata_global\",\n   \"constant_on_left_float_compare\",\n   \"countdown16_to_mtctr_copy\",\n   \"cpp-exceptions-on-for-extab-image\",\n   \"ctor_init_order\"\n  ],\n  \"gaps\": [\n   \"main:fn_801ABEA4\",\n   \"main:fn_801690A0\",\n   \"main:auto_03_8002A14C_text\"\n  ]\n },\n \"gaps\": [\n  \"lane88: body unreachable by acquire: main:fn_801ABEA4\",\n  \"lane88: body unreachable by acquire: main:fn_801690A0\",\n  \"lane88: body unreachable by acquire: main:auto_03_8002A14C_text\"\n ]\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 47,
+   "post_scripts_referenced": 77,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane88",
+   "findings": 7,
+   "closed_rows": 3,
+   "bodies": [
+    {
+     "unit": "main:fn_801ABEA4",
+     "matched": false,
+     "src": "scratch/work/w_lane88/bodies/fn_801ABEA4.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:fn_801690A0",
+     "matched": false,
+     "src": "scratch/work/w_lane88/bodies/fn_801690A0.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:auto_03_8002A14C_text",
+     "matched": false,
+     "src": "scratch/work/w_lane88/bodies/auto_03_8002A14C_text.c",
+     "reachable": false,
+     "via": ""
+    }
+   ],
+   "recipe_findings": [],
+   "unmeasured_strategies": [
+    "aggregate_copy_for_repeated_base_load",
+    "aggregate_copy_for_two_word_load",
+    "aggregate_extern_for_sda21_base",
+    "aligned16_frame_slot_order",
+    "aligned16_local_for_dynamic_frame",
+    "aligned16_local_selects_stwux_frame",
+    "alloc_remnant_int_add",
+    "base_mat_size_neutral_align",
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "callee_arity_drops_dup_zero_arg",
+    "class_rename",
+    "cmd_array_slot_shift",
+    "compute_return_before_errno_store",
+    "const_rodata_global",
+    "constant_on_left_float_compare",
+    "countdown16_to_mtctr_copy",
+    "cpp-exceptions-on-for-extab-image",
+    "ctor_init_order"
+   ],
+   "gaps": [
+    "main:fn_801ABEA4",
+    "main:fn_801690A0",
+    "main:auto_03_8002A14C_text"
+   ]
+  },
+  "gaps": [
+   "lane88: body unreachable by acquire: main:fn_801ABEA4",
+   "lane88: body unreachable by acquire: main:fn_801690A0",
+   "lane88: body unreachable by acquire: main:auto_03_8002A14C_text"
+  ]
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311860,
+    "code_matched": 1138308,
+    "code_pct": 34.3707,
+    "data_total": 1988209,
+    "data_matched": 1967305,
+    "data_pct": 98.9486,
+    "open_units": 1987,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [],
+    "stale": false
+   },
+   "heartbeat_age_s": 9.0,
+   "last_pass": {
+    "pass": 2,
+    "wave": "auto_182644",
+    "units": 4,
+    "installable": 0,
+    "improved": {
+     "seq": 1,
+     "folded": 1,
+     "size": 0
+    },
+    "started": 1794266804.024235,
+    "seconds": 90.3
+   },
+   "watermark": {
+    "findings": 3155,
+    "findings_ts": 1794276904.275223,
+    "measures": 135800,
+    "strategies": 234,
+    "atlas": 3272,
+    "candidates": 7834,
+    "waves": 55,
+    "fixers": 47
+   }
+  },
+  "loop_lock": true,
+  "restarted": false
+ },
+ "lanes_live": [
+  "lane86",
+  "lane89",
+  "lane90",
+  "lane91",
+  "lane93",
+  "lane94"
+ ],
+ "gaps": [
+  "lane88: body unreachable by acquire: main:fn_801ABEA4",
+  "lane88: body unreachable by acquire: main:fn_801690A0",
+  "lane88: body unreachable by acquire: main:auto_03_8002A14C_text"
+ ],
+ "ok": false
+}

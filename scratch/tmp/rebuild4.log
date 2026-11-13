@@ -1,0 +1,701 @@
+[1/31] MWCC build/GF7E01/src/fn_801A73C0.o
+autopost: fn_801A73C0.o: 1 .comment record(s) taken from retail
+[2/31] MWCC build/GF7E01/src/fn_801DC8C0.o
+[3/31] MWCC build/GF7E01/src/fn_801DC8B8.o
+autopost: fn_801DC8B8.o: 1 .comment record(s) taken from retail
+[4/31] MWCC build/GF7E01/src/fn_801DC838.o
+autopost: fn_801DC838.o: 1 .comment record(s) taken from retail
+[5/31] MWCC build/GF7E01/src/fn_801A81B8.o
+autopost: fn_801A81B8.o: 1 .comment record(s) taken from retail
+[6/31] REPORT
+ INFO Loading project .
+ INFO Generating report for 7294 units (using 16 threads)
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005978 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005928 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005980 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005930 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006328 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005938 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005958 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005990 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005998 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006220 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005ED0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006228 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006230 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006330 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006238 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006500 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006240 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006368 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006258 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005738 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006270 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800059B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006510 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A10 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006370 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005AA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006278 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005740 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006280 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005858 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E80 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006378 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005780 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A58 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006380 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005A60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800084D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005868 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006388 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006298 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007988 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005B80 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006E90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800063B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800057B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800057C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006590 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006598 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800065B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006EE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800065C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006608 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006618 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006620 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006630 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006650 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006658 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006660 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006688 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006F78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006FF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007000 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007020 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005878 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005888 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800058F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005900 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005908 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005910 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800063E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800063E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006400 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006408 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006410 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005BB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005830 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005838 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005840 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005850 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008508 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005DF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800062F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006308 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005C88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007398 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008528 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006480 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005E90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800066F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005CA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006718 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006720 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006730 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006738 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008570 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800073C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800064A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007400 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005EC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800079F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006898 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A10 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007418 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007420 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008598 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007428 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007430 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007038 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006770 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006778 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007448 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005D30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006790 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006798 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007450 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007458 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006890 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800067C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006B68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006BA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800070D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800070E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800070E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005F98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800085F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007128 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008600 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008608 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008610 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007A78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006BA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006AB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008618 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006A00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008620 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005FF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800074F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008640 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006AE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007150 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006938 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006BE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007160 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006028 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006030 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006038 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007AE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007528 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007530 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007538 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007188 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008648 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008650 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008668 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A58 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006C88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006CC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006CC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008770 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800087A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800087B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006CF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800087D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007B90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BA0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800086F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006080 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008810 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BA8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008710 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008AF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007690 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BD0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008820 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007BF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008828 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007C00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008848 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008870 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007C40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800071F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007C50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007238 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007248 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007578 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006090 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007260 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007590 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800060A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800088F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B20 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800075C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800089A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800060E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007298 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008918 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800072B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D68 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006108 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800089E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006120 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007618 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800089F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006128 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006140 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006D98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006150 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008A30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80006160 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007650 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008920 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008930 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D78 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007D90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007800 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007808 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007810 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DB0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007818 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007820 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007830 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008940 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007838 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007668 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007840 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008950 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DC0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008970 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007868 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007870 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007880 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800061D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007DF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008980 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007300 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F30 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E10 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E18 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F40 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E38 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F58 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E48 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F70 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007E60 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F88 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007FC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007350 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007EC8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007EE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007EF8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000C9F4 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007F28 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000CA3C in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007370 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007380 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800078D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008248 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008258 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007358 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007918 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007920 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007928 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800082F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007938 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007940 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008040 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000CBE0 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008328 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008068 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008080 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000CC40 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008088 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008368 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008370 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008098 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800080A8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008378 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800080C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800080D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008388 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800083A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800083D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800083E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008138 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008170 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008190 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008428 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081B0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008438 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008440 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007758 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800076E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800076F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800081E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008208 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007708 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008450 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B90 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80007730 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008B98 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BB8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BD8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800076C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BE0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BE8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008BF0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008C00 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077A0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @eti_8000BEF0 in section extabindex
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008C08 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80008C50 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800077B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005600 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005608 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005628 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005638 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005648 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005660 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005678 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056B8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056C0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056C8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056D0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056D8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056E0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056E8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056F0 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_800056F8 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005700 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005708 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005710 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005718 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005720 in section extab
+ WARN Failed to find right side symbol for paired left side symbol @etb_80005728 in section extab
+ INFO Report generated in 0.305s
+ INFO Writing to build/GF7E01/report.json
+[7/31] LINK build/GF7E01/main.elf
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'InquiryCallback' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'OSExceptionInit' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'OSExceptionVector' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__OSDBIntegrator' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'DecrementerExceptionCallback' is either not a global 
+#   symbol or doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'DecrementerExceptionHandler' is either not a global 
+#   symbol or doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'InsertAlarm' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__OSLoadFPUContext' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__OSSaveFPUContext' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'Config24MB' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'Config48MB' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'MEMIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'RealMode' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'KillThreads' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'Reset' is either not a global symbol or doesn't exist. 
+#    Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'SelectThread' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'EXIIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'EXTIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'TCIntrruptHandler' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'ErrorCode2Num' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'cb' is either not a global symbol or doesn't exist.  
+#   Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'fn_80158198' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'fn_80158264' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol 'pad_03_801ED3EC_text' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__check_pad3' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__get_debug_bba' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__init_data' is either not a global symbol or doesn't 
+#   exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__init_registers' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+### mwldeppc.exe Linker Warning:
+#   FORCEACTIVE symbol '__set_debug_bba' is either not a global symbol or 
+#   doesn't exist.  Ignored.
+[8/31] DOL build/GF7E01/main.dol
+[9/31] REL
+[10/31] REL
+[11/31] REL
+[12/31] REL
+[13/31] REL
+[14/31] REL
+[15/31] REL
+[16/31] REL
+[17/31] REL
+[18/31] REL
+[19/31] REL
+[20/31] REL
+[21/31] REL
+[22/31] REL
+[23/31] REL
+[24/31] REL
+[25/31] REL
+[26/31] REL
+[27/31] REL
+[28/31] REL
+[29/31] REL
+[30/31] CHECK config/GF7E01/build.sha1
+23 files OK
+[31/31] PROGRESS
+configure: 13 unit(s) own extab/extabindex but unit_flags.json lacks -Cpp_exceptions on; derived it from the retail objects (e.g. auto_fn_8000EBAC_text, auto_fn_80012900_text, auto_fn_8001D968_text)
+Progress:
+  All: 32.76% fuzzy, 32.76% matched, 32.76% linked (5071 / 7294 files)
+    Code: 1084780 / 3310972 bytes (5324 / 7737 functions)
+    Data: 1856609 / 1988225 bytes (93.38%)
+  DOL: 30.11% fuzzy, 30.11% matched, 30.11% linked (3266 / 4873 files)
+    Code: 615540 / 2044472 bytes (3580 / 5377 functions)
+    Data: 1519890 / 1651506 bytes (92.03%)
+  Modules: 37.05% fuzzy, 37.05% matched, 37.05% linked (1805 / 2421 files)
+    Code: 469240 / 1266500 bytes (1744 / 2360 functions)
+    Data: 336719 / 336719 bytes (100.00%)
+  Game Code: 100.00% fuzzy, 100.00% matched, 100.00% linked (5071 / 5071 files)
+    Code: 1084780 / 1084780 bytes (5324 / 5324 functions)
+    Data: 1856609 / 1965961 bytes (94.44%)
+  SDK Code: 100.00% fuzzy, 100.00% matched, 100.00% linked (0 / 0 files)
+    Code: 0 / 0 bytes (0 / 0 functions)
+    Data: 0 / 0 bytes (100.00%)
+
+From the project database (authoritative):
+  All:      32.78%  1,085,668 / 3,311,744 code bytes
+  DOL:      30.11%  615,540 / 2,044,356
+  Modules:  37.09%  470,128 / 1,267,388

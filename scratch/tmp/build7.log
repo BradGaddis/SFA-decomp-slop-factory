@@ -1,0 +1,29 @@
+[1/2] CHECK config/GF7E01/build.sha1
+FAILED: [code=1] build/GF7E01/ok 
+build/tools/bin/dtk shasum -q  -c config/GF7E01/build.sha1 -o build/GF7E01/ok
+build/GF7E01/main.dol: FAILED
+build/GF7E01/md0/md0.rel: FAILED
+build/GF7E01/md1/md1.rel: FAILED
+build/GF7E01/md2/md2.rel: FAILED
+build/GF7E01/m0/m0.rel: FAILED
+build/GF7E01/m1/m1.rel: FAILED
+build/GF7E01/m2/m2.rel: FAILED
+build/GF7E01/m3/m3.rel: FAILED
+build/GF7E01/m4/m4.rel: FAILED
+build/GF7E01/m5/m5.rel: FAILED
+build/GF7E01/m6/m6.rel: FAILED
+build/GF7E01/m7/m7.rel: FAILED
+build/GF7E01/m8/m8.rel: FAILED
+build/GF7E01/m9/m9.rel: FAILED
+build/GF7E01/m10/m10.rel: FAILED
+build/GF7E01/mb01a/mb01a.rel: FAILED
+build/GF7E01/mb01b/mb01b.rel: FAILED
+build/GF7E01/mb02/mb02.rel: FAILED
+build/GF7E01/mb05/mb05.rel: FAILED
+build/GF7E01/mb10a/mb10a.rel: FAILED
+build/GF7E01/mbg0/mbg0.rel: FAILED
+build/GF7E01/mbg1/mbg1.rel: FAILED
+build/GF7E01/mbg2/mbg2.rel: FAILED
+WARNING: 23 computed checksum(s) did NOT match
+ninja: build stopped: subcommand failed.
+build_tree: ninja rc=1 main.dol 6057773c4696 (NOT retail)

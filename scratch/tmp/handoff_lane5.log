@@ -1,0 +1,48 @@
+{
+ "lane": "lane5",
+ "wave": "handoff_lane5_102438",
+ "seconds": 32.5,
+ "lane_findings": 4,
+ "closed_by_lane": [
+  "main:TRKLoadContext",
+  "main:auto_fn_800A8F88_text",
+  "main:fn_801E9D3C"
+ ],
+ "free_units": 4,
+ "recipe_hints": 0,
+ "factory_rc": 0,
+ "result": {
+  "units": 4,
+  "installable": 0,
+  "best": [
+   {
+    "unit": "main:TRKInitializeSerialHandler",
+    "size_equal": 1,
+    "seq_exact": 63.27,
+    "folded_exact": 69.39,
+    "residual_class": "semantic, extra-word, missing-word"
+   },
+   {
+    "unit": "main:auto_03_800951BC_text",
+    "size_equal": 1,
+    "seq_exact": 38.78,
+    "folded_exact": 87.76,
+    "residual_class": "missing-word, register-home, semantic, color-conflict"
+   },
+   {
+    "unit": "main:fn_801D86C0",
+    "size_equal": 0,
+    "seq_exact": 81.63,
+    "folded_exact": 87.76,
+    "residual_class": "displacement, semantic, missing-word, register-home"
+   },
+   {
+    "unit": "main:auto_fn_8004EB70_text",
+    "size_equal": 0,
+    "seq_exact": 57.89,
+    "folded_exact": 68.42,
+    "residual_class": "semantic, displacement, extra-word, register-home, missing-word"
+   }
+  ]
+ }
+}

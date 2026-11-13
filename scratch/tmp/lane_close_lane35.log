@@ -1,0 +1,223 @@
+{
+ "lane": "lane35",
+ "manifest": "scratch/work/w_lane35/manifest.json",
+ "land": {
+  "ok": true,
+  "rows": 4,
+  "landed": [
+   "main:auto_03_80067DF4_text",
+   "main:auto_03_80074800_text",
+   "main:fn_801CBFF0",
+   "main:fn_801EE4FC"
+  ],
+  "still_open": [],
+  "rc": 0,
+  "out": ",\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane28\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane26\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane26\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane25\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 1,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane25\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   }\\n  ]\\n }\\n}\\n\"\n },\n \"landed\": [\n  \"main:auto_03_80067DF4_text\",\n  \"main:auto_03_80074800_text\",\n  \"main:fn_801CBFF0\",\n  \"main:fn_801EE4FC\"\n ],\n \"ok\": true\n}\n"
+ },
+ "lane_audit": {
+  "rc": 0,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 46,\n  \"post_scripts_referenced\": 76,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane35\",\n  \"findings\": 11,\n  \"closed_rows\": 4,\n  \"bodies\": [\n   {\n    \"unit\": \"main:auto_03_80067DF4_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane35/bodies/u1_b.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:auto_03_80074800_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane35/bodies/u2_b.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:fn_801CBFF0\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane35/bodies/u3_a.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:fn_801EE4FC\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane35/bodies/u4_a.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   }\n  ],\n  \"recipe_findings\": [\n   {\n    \"unit\": \"main:auto_03_80067DF4_text\",\n    \"recipe\": \"GC/2.6 -O4,p post=autopost && addr_form_pre\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_03_80074800_text\",\n    \"recipe\": \"GC/2.6 -O4,p post=\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_801CBFF0\",\n    \"recipe\": \"GC/2.6 -O4,p -sdata 0 -sdata2 0 post=autopost && addr_form_p\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_801EE4FC\",\n    \"recipe\": \"GC/2.6 -O4,p post=\",\n    \"unit_has_registered_recipe\": true\n   }\n  ],\n  \"unmeasured_strategies\": [\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"class_rename\",\n   \"const_rodata_global\",\n   \"ctor_init_order\",\n   \"double_sign_extend_second_use\",\n   \"edit:02b115cb31\",\n   \"edit:02d41b5945\",\n   \"edit:14115170a3\",\n   \"edit:15781c9168\",\n   \"edit:1cdbf1a426\",\n   \"edit:1f965b3b8b\",\n   \"edit:2639124f6b\",\n   \"edit:2b3e8fce33\",\n   \"edit:342f570ab3\",\n   \"edit:36183cd522\",\n   \"edit:3d2b839916\",\n   \"edit:454de2ab6e\",\n   \"edit:4bec583d33\"\n  ],\n  \"gaps\": []\n },\n \"gaps\": []\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 46,
+   "post_scripts_referenced": 76,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane35",
+   "findings": 11,
+   "closed_rows": 4,
+   "bodies": [
+    {
+     "unit": "main:auto_03_80067DF4_text",
+     "matched": true,
+     "src": "scratch/work/w_lane35/bodies/u1_b.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:auto_03_80074800_text",
+     "matched": true,
+     "src": "scratch/work/w_lane35/bodies/u2_b.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:fn_801CBFF0",
+     "matched": true,
+     "src": "scratch/work/w_lane35/bodies/u3_a.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:fn_801EE4FC",
+     "matched": true,
+     "src": "scratch/work/w_lane35/bodies/u4_a.c",
+     "reachable": true,
+     "via": "tree"
+    }
+   ],
+   "recipe_findings": [
+    {
+     "unit": "main:auto_03_80067DF4_text",
+     "recipe": "GC/2.6 -O4,p post=autopost && addr_form_pre",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_03_80074800_text",
+     "recipe": "GC/2.6 -O4,p post=",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_801CBFF0",
+     "recipe": "GC/2.6 -O4,p -sdata 0 -sdata2 0 post=autopost && addr_form_p",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_801EE4FC",
+     "recipe": "GC/2.6 -O4,p post=",
+     "unit_has_registered_recipe": true
+    }
+   ],
+   "unmeasured_strategies": [
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "class_rename",
+    "const_rodata_global",
+    "ctor_init_order",
+    "double_sign_extend_second_use",
+    "edit:02b115cb31",
+    "edit:02d41b5945",
+    "edit:14115170a3",
+    "edit:15781c9168",
+    "edit:1cdbf1a426",
+    "edit:1f965b3b8b",
+    "edit:2639124f6b",
+    "edit:2b3e8fce33",
+    "edit:342f570ab3",
+    "edit:36183cd522",
+    "edit:3d2b839916",
+    "edit:454de2ab6e",
+    "edit:4bec583d33"
+   ],
+   "gaps": []
+  },
+  "gaps": []
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1109232,
+    "code_pct": 33.4939,
+    "data_total": 1988209,
+    "data_matched": 1966349,
+    "data_pct": 98.9005,
+    "open_units": 2110,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [
+     "tools/mcp/handlers/protofast.py"
+    ],
+    "stale": true
+   },
+   "heartbeat_age_s": 1.3,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_135333",
+    "units": 241,
+    "installable": 0,
+    "started": 1794250413.1231947,
+    "seconds": 997.6
+   },
+   "watermark": {
+    "findings": 2601,
+    "findings_ts": 1794253529.1759448,
+    "measures": 78795,
+    "strategies": 94,
+    "atlas": 3272,
+    "candidates": 3379,
+    "waves": 41,
+    "fixers": 46
+   }
+  },
+  "loop_lock": true,
+  "restarted": true,
+  "audit_after": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1109232,
+    "code_pct": 33.4939,
+    "data_total": 1988209,
+    "data_matched": 1966349,
+    "data_pct": 98.9005,
+    "open_units": 2110,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [
+     "tools/mcp/handlers/protofast.py"
+    ],
+    "stale": true
+   },
+   "heartbeat_age_s": 7.3,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_135333",
+    "units": 241,
+    "installable": 0,
+    "started": 1794250413.1231947,
+    "seconds": 997.6
+   },
+   "watermark": {
+    "findings": 2601,
+    "findings_ts": 1794253529.1759448,
+    "measures": 78808,
+    "strategies": 94,
+    "atlas": 3272,
+    "candidates": 3379,
+    "waves": 41,
+    "fixers": 46
+   }
+  }
+ },
+ "lanes_live": [
+  "lane36",
+  "lane37",
+  "lane38",
+  "lane39",
+  "lane40"
+ ],
+ "gaps": [],
+ "ok": true
+}

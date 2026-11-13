@@ -1,0 +1,218 @@
+{
+ "unit": "main:fn_80173C4C",
+ "status": "asm",
+ "wall_source": "reuse_index (a recorded wall is a statement about an earlier toolchain; a body that compiles now makes it stale)",
+ "text_size": 616,
+ "text_size_unit": "bytes",
+ "wall": "no-compiling-body",
+ "recipe": {
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p"
+  ],
+  "post": "",
+  "source": "module DEFAULT (= matched sibling main:TRKGetNextEvent's registered recipe; agree before trusting a different one)",
+  "placeholder": false
+ },
+ "stored_post": "$python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name induction_defuse -- $python tools/w_induction_defuse.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o --allow-none && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stwbrx_expand -- $python tools/w_stwbrx_expand.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cond_return_split -- $python tools/w_cond_return_split.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mr_addi -- $python tools/w_mr_addi_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cmp_zero -- $python tools/w_cmp_zero_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name branch_canon -- $python tools/w_branch_canon.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stb_index -- $python tools/w_stb_index_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stw_addr -- $python tools/w_stw_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name lwz_addr -- $python tools/w_lwz_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name zero_copy -- $python tools/w_zero_copy_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name insdel_word -- $python tools/w_insdel_word_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name dup_const_split -- $python tools/w_dup_const_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sched_swap -- $python tools/w_sched_swap.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mul2 -- $python tools/w_mul2_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name fuse_split -- $python tools/w_fuse_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name slot_perm -- $python tools/w_slot_perm_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_subobj -- $python tools/w_reg_subobj_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sym_size_fix -- $python tools/w_sym_size_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name extab_len -- $python tools/w_extab_len_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name local_sym_alias -- $python tools/local_sym_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o",
+ "stored_post_means": "the chain the best stored measurement used; differs from recipe.post when the unit has no registered recipe",
+ "best_measured": {
+  "sha1": "7127c7ddd8e28924193776946e7114da4c7ac256",
+  "words_cand": null,
+  "words_retail": null,
+  "size_unit": "words",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p"
+  ],
+  "post": "$python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name induction_defuse -- $python tools/w_induction_defuse.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o --allow-none && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stwbrx_expand -- $python tools/w_stwbrx_expand.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cond_return_split -- $python tools/w_cond_return_split.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mr_addi -- $python tools/w_mr_addi_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cmp_zero -- $python tools/w_cmp_zero_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name branch_canon -- $python tools/w_branch_canon.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stb_index -- $python tools/w_stb_index_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stw_addr -- $python tools/w_stw_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name lwz_addr -- $python tools/w_lwz_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name zero_copy -- $python tools/w_zero_copy_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name insdel_word -- $python tools/w_insdel_word_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name dup_const_split -- $python tools/w_dup_const_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sched_swap -- $python tools/w_sched_swap.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mul2 -- $python tools/w_mul2_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name fuse_split -- $python tools/w_fuse_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name slot_perm -- $python tools/w_slot_perm_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_subobj -- $python tools/w_reg_subobj_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sym_size_fix -- $python tools/w_sym_size_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name extab_len -- $python tools/w_extab_len_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name local_sym_alias -- $python tools/local_sym_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o",
+  "seq_exact": 96.75,
+  "seq_exact_means": "sequence-aligned percentage with register names folded; NOT the positional text_pct that diff_report prints",
+  "ts": 1794335105.108982,
+  "folded_exact": 96.75,
+  "pct": null,
+  "size_equal": false,
+  "size_cand": 152,
+  "size_retail": 154,
+  "ranked_by": "size_equal, then folded_exact, then seq_exact (most-complete body, not the highest ratio)",
+  "compiler_source": "body_measure"
+ },
+ "stale_best_measured": null,
+ "next_action": "finish the stored body (size differs)",
+ "next_steps": [
+  "the unit has a STORED measurement chain (best_measured.post); measure with it before re-deriving anything",
+  "measure scratch/work/w_brief/fn_80173C4C/7127c7ddd8.c with the registered recipe (body_sweep / measure_batch); body_sweep is a JOB now, so it returns an id - poll job_status, or pass wait=true to block for the rows. It has the highest stored seq_exact among the stored bodies (seq 96.75, positional 23.376623376623378) - check its size delta, and prefer a NEWER handoff under scratch/work/w_*/ if one exists (the index only holds bodies a previous call stored)",
+  "untried compilers: GC/1.1p1, GC/2.0p1, GC/3.0a3.2, GC/3.0a3.3",
+  "nearest matched sibling of similar size is src/GF7E01/fn_80186430.c (612 B): read its struct/loop shapes before writing a body",
+  "the recipe above is a DEFAULT: fn_80186430 was matched with GC/1.3 -O4,p - try that compiler/flags first"
+ ],
+ "bodies": [
+  {
+   "src": "scratch/work/w_brief/fn_80173C4C/7127c7ddd8.c",
+   "sha1": "7127c7ddd8e28924193776946e7114da4c7ac256",
+   "pct": 23.376623376623378,
+   "seq_exact": 96.75,
+   "folded_exact": 96.75,
+   "size_equal": false,
+   "size_equal_recorded": 0,
+   "size_equal_note": null,
+   "tuple_compiler": "GC/2.6",
+   "tuple_flags": [
+    "-O4,p"
+   ],
+   "factory_wave": "lane_prep_133314",
+   "factory_ts": 1794335608.8331218,
+   "pct_kind": "positional (not seq_exact)",
+   "pct_means": "stored positional score of THIS body, not a sequence-aligned measure",
+   "compiler": "GC/2.6",
+   "flags": "-O4,p"
+  },
+  {
+   "src": "scratch/work/w_brief/fn_80173C4C/3923f82c9a.c",
+   "sha1": "3923f82c9ad86bc2bc40e41da99869acaa03a783",
+   "pct": 14.935064935064934,
+   "seq_exact": 73.38,
+   "folded_exact": 87.66,
+   "size_equal": null,
+   "size_equal_recorded": 0,
+   "size_equal_note": "the stored tuple was measured under a DIFFERENT recipe (GC/2.7 -O1,p); re-measure with the recipe above before trusting size_equal",
+   "tuple_compiler": "GC/2.7",
+   "tuple_flags": [
+    "-O1,p"
+   ],
+   "factory_wave": "auto_065140",
+   "factory_ts": 1794321192.8686428,
+   "pct_kind": "positional (not seq_exact)",
+   "pct_means": "stored positional score of THIS body, not a sequence-aligned measure",
+   "compiler": "GC/2.7",
+   "flags": "-O4,p -sdata 0 -sdata2 0 -opt nocse"
+  }
+ ],
+ "start_from": {
+  "src": "scratch/work/w_brief/fn_80173C4C/7127c7ddd8.c",
+  "factory_wave": "lane_prep_133314",
+  "folded_exact": 96.75,
+  "seq_exact": 96.75,
+  "size_equal": false,
+  "rule": "edit THIS body. Author new source only if the factory's best is genuinely insufficient, and then say why in your finding (rederived_reason)"
+ },
+ "on_disk_bodies": [
+  "scratch/work/w_lane131/fn_80173C4C.near.c",
+  "scratch/work/w_small3/fn_80173C4C.c"
+ ],
+ "on_disk_bodies_note": "bodies for this unit found in old wave work dirs that the candidate index does not hold; a previous lane may already have verified one - measure before re-deriving",
+ "factory_pull_note": "the candidate factory sweeps this unit too: before each new body edit, re-pull with lane_brief(unit, since_ts=<last pull>) and start from the best newly lifted body",
+ "bodies_rank": "ranked by (size_equal, folded_exact, seq_exact, positional pct) - the same tuple the candidate factory ranks by",
+ "bodies_note": "each body's `pct` is its stored score under the recipe in that row; `best_measured` is the best body_measure row and can be a different recipe - measure the body you use with the registered recipe",
+ "best_measured_matches_body": true,
+ "evidence": {
+  "findings": 4,
+  "bodies": 1,
+  "candidate_sources": 104,
+  "attempts_named": 71,
+  "twin_members": 0,
+  "sib_redundant_bytes": null,
+  "tu_members": 1,
+  "shape_peers": 1
+ },
+ "dead_end": {
+  "measurements": 20,
+  "compilers_tried": [
+   "GC/1.0",
+   "GC/1.1",
+   "GC/1.2.5",
+   "GC/1.2.5n",
+   "GC/1.3",
+   "GC/1.3.2",
+   "GC/1.3.2r",
+   "GC/2.0",
+   "GC/2.5",
+   "GC/2.6",
+   "GC/2.7",
+   "GC/3.0a3"
+  ],
+  "compilers_untried": [
+   "GC/1.1p1",
+   "GC/2.0p1",
+   "GC/3.0a3.2",
+   "GC/3.0a3.3",
+   "GC/3.0a3.4",
+   "GC/3.0a3p1",
+   "GC/3.0a5",
+   "GC/3.0a5.2",
+   "Wii/0x4201_127",
+   "Wii/1.0",
+   "Wii/1.0RC1",
+   "Wii/1.0a",
+   "Wii/1.1",
+   "Wii/1.3",
+   "Wii/1.5",
+   "Wii/1.6",
+   "Wii/1.7"
+  ],
+  "flag_sets_tried": [
+   "-O3,p -opt nocse",
+   "-O4,p",
+   "-O4,p -Cpp_exceptions off",
+   "-O4,p -Cpp_exceptions on",
+   "-O4,p -opt nocse",
+   "-O4,s -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8"
+  ],
+  "post_chains_tried": [
+   "$python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name induction_defuse -- $python tools/w_induction_defuse.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o --allow-none && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stwbrx_expand -- $python tools/w_stwbrx_expand.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cond_return_split -- $python tools/w_cond_return_split.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mr_addi -- $python tools/w_mr_addi_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cmp_zero -- $python tools/w_cmp_zero_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name branch_canon -- $python tools/w_branch_canon.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stb_index -- $python tools/w_stb_index_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stw_addr -- $python tools/w_stw_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name lwz_addr -- $python tools/w_lwz_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name zero_copy -- $python tools/w_zero_copy_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name insdel_word -- $python tools/w_insdel_word_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name dup_const_split -- $python tools/w_dup_const_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sched_swap -- $python tools/w_sched_swap.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mul2 -- $python tools/w_mul2_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name fuse_split -- $python tools/w_fuse_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name slot_perm -- $python tools/w_slot_perm_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_subobj -- $python tools/w_reg_subobj_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sym_size_fix -- $python tools/w_sym_size_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name extab_len -- $python tools/w_extab_len_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name local_sym_alias -- $python tools/local_sym_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o",
+   "$python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name induction_defuse -- $python tools/w_induction_defuse.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o --allow-none && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stwbrx_expand -- $python tools/w_stwbrx_expand.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cond_return_split -- $python tools/w_cond_return_split.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mr_addi -- $python tools/w_mr_addi_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name cmp_zero -- $python tools/w_cmp_zero_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name branch_canon -- $python tools/w_branch_canon.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stb_index -- $python tools/w_stb_index_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name stw_addr -- $python tools/w_stw_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name lwz_addr -- $python tools/w_lwz_addr_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name zero_copy -- $python tools/w_zero_copy_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name insdel_word -- $python tools/w_insdel_word_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name dup_const_split -- $python tools/w_dup_const_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sched_swap -- $python tools/w_sched_swap.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name mul2 -- $python tools/w_mul2_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name fuse_split -- $python tools/w_fuse_split_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name slot_perm -- $python tools/w_slot_perm_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_subobj -- $python tools/w_reg_subobj_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name sym_size_fix -- $python tools/w_sym_size_fix.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o && $python tools/post_step.py --object build/GF7E01/src/fn_80173C4C.o --name local_sym_alias -- $python tools/local_sym_alias.py build/GF7E01/src/fn_80173C4C.o build/GF7E01/obj/fn_80173C4C.o"
+  ],
+  "fixers_tried": [
+   "branch_canon",
+   "cmp_zero",
+   "extab_len",
+   "insdel_word",
+   "local_sym_alias",
+   "lwz_addr",
+   "mr_addi",
+   "reg_split",
+   "stb_index",
+   "stw_addr",
+   "zero_copy"
+  ]
+ },
+ "findings": [
+  {
+   "ts": 1794335406.4220967,
+   "klass": "missing-word",
+   "claim": "NEAR. 94.84 seq / 94.84 folded, 155 vs 154 words, after restoring the 12-word GQR/mtspr asm block (SPRs 914-917) that m2c dropped. Single residual: MWCC switch decision-tree pivot. Retail probes case values 1 then 3; every compiler and -O level tried probes 2. Bodies at scratch/work/w_lane131/fn_80173C4C.near.c and fn_80173C4C/v6b.c.",
+   "evidence": "measure_batch delta +1 seq 94.84 folded 94.84; residual confined to 0x06C-0x084",
+   "confidence": "high",
+   "wave": "lane131",
+   "author": "lane131"
+  },
+  {
+   "ts": 1794335371.4040399,
+   "klass": "missing-word",
+   "claim": "NEAR, not installed. Improved 73.38 -> 94.84 seq_exact / 94.84 folded_exact, 155 words vs retail 154, with `asm { li r3,4; oris r3,r3,4; mtspr 914,r3; ... }` (12 words, SPRs 914-917) restored at the top of the body - the m2c lift had DROPPED the whole GQR set-up, which alone accounted for the 15-word size gap. Exactly ONE residual block remains: MWCC's switch decision tree. Retail emits `cmpwi r0,1; beq A; bge L; b A; L: cmpwi r0,3; bge A; b B` (probes case values 1 then 3). Every source shape tried - `switch(arg0&3)` with cases {0,1,3}+default, {0,1,2,3}, case 2 first/last, `default:` sharing the A body, and an `if`-chain - compiles to a pivot-2 tree (`cmpwi r0,2; beq B; bge; cmpwi r0,0; bge; b; cmpwi r0,4`) on EVERY compiler in the batteries (GC/1.1p1 .. GC/2.7, GC/3.0a3) and every -O level/-O4,s. The 3 WORD gap in the tree is the whole remaining delta. Bodies: scratch/work/w_lane131/fn_80173C4C.near.c (switch form, 155 words, +1) and fn_80173C4C/v6b.c (155 words, tree 5 words short under -O4,p; diagnostic only). Also recorded: RenderModeObj is 0x3C bytes and lbl_803869C8[1] must be written as `*(u32*)((u8*)&lbl_803869C8 + 4)` so the base is materialised (retail `addi r4,r13,sym@sda21` then `lwz r0,4(r4)`).",
+   "evidence": "measure_batch({unit:'main:fn_80173C4C', src:'scratch/work/w_lane131/fn_80173C4C/v5.c', compiler:'GC/2.6', flags:['-O4,p']}) -> size delta +1, seq 94.84, folded 94.84, classes {cmpwi:1,bge:1}; diff_report shows the single residual cluster at 0x06C-0x084",
+   "confidence": "high",
+   "wave": "lane131",
+   "author": "lane131"
+  },
+  {
+   "ts": 1794217722.273031,
+   "klass": "general",
+   "claim": "Reconstruction facts found before the wall (useful if the dispatch is ever cracked): RenderModeObj is 0x3C bytes, same layout as matched sibling fn_80173EB4; lbl_803869E0 is `RenderModeObj*`; the six mode tables are lbl_8026A360/39C/3D8/414/48C/4C8; lbl_803869C8 is a 2-word .sdata object (write `lbl_803869C4 = lbl_803869C8[1]`); call order fn_80177628(); DVDInit(); fn_801400C0(); then the mode table pick, fn_8012E820(lbl_80385790,0x40000), GXInit(ptr,0x40000), fn_80158678(mode,&lbl_802FAFA0,0,0x10), ...; fn_80177628 takes no arguments (retail r3=0x00070007 is just the last GQR-setup li/oris leftover).",
+   "evidence": "matches matched sibling src/GF7E01/fn_80173EB4.c and retail relocations.",
+   "confidence": "high",
+   "wave": "small3",
+   "author": "small3"
+  }
+ ],
+ "twins": [],
+ "transplant": {
+  "available": false,
+  "candidates": [],
+  "open_twins": [],
+  "reason": "no unit has byte-identical .text"
+ },
+ "stale": false,
+ "best_measured_stale": false,
+ "stale_reason": ""
+}

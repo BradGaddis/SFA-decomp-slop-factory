@@ -42,11 +42,8 @@ fn_11_458:
 fn_11_4A0:
 	.text       start:0x000004A0 end:0x00000500
 
-fn_11_500:
-	.text       start:0x00000500 end:0x00000D50
-
-fn_11_D50:
-	.text       start:0x00000D50 end:0x000010F0
+tu_11_500:
+	.text       start:0x00000500 end:0x000010F0
 
 fn_11_10F0:
 	.text       start:0x000010F0 end:0x000014B8
@@ -99,11 +96,8 @@ fn_11_22D0:
 fn_11_2AC4:
 	.text       start:0x00002AC4 end:0x00002D48
 
-fn_11_2D48:
-	.text       start:0x00002D48 end:0x00003B04
-
-fn_11_3B04:
-	.text       start:0x00003B04 end:0x00003F38
+tu_11_2D48:
+	.text       start:0x00002D48 end:0x00003F38
 
 fn_11_3F38:
 	.text       start:0x00003F38 end:0x00003F60
@@ -156,11 +150,8 @@ fn_11_41E4:
 fn_11_4210:
 	.text       start:0x00004210 end:0x0000426C
 
-fn_11_426C:
-	.text       start:0x0000426C end:0x00004534
-
-fn_11_4534:
-	.text       start:0x00004534 end:0x00004730
+tu_11_426C:
+	.text       start:0x0000426C end:0x00004730
 
 fn_11_4730:
 	.text       start:0x00004730 end:0x000048D8

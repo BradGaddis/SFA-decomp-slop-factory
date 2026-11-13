@@ -1,0 +1,156 @@
+{
+ "lane": "lane63",
+ "manifest": "scratch/work/w_lane63/manifest.json",
+ "land": {
+  "ok": true,
+  "rows": 1,
+  "landed": [
+   "main:auto_fn_8001C924_text"
+  ],
+  "still_open": [],
+  "rc": 0,
+  "out": "\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane56\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane56\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane54\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 1,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane54\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane51\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 1,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane51\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   }\\n  ]\\n }\\n}\\n\"\n },\n \"landed\": [\n  \"main:auto_fn_8001C924_text\"\n ],\n \"ok\": true\n}\n"
+ },
+ "lane_audit": {
+  "rc": 0,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 47,\n  \"post_scripts_referenced\": 77,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane63\",\n  \"findings\": 6,\n  \"closed_rows\": 1,\n  \"bodies\": [\n   {\n    \"unit\": \"main:auto_fn_8001C924_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane63/auto_fn_8001C924_text.cp\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   }\n  ],\n  \"recipe_findings\": [\n   {\n    \"unit\": \"main:auto_fn_8001C924_text\",\n    \"recipe\": \"GC/2.6 | -Cpp_exceptions on -O4,p | objcopy --redefine-sym @\",\n    \"unit_has_registered_recipe\": true\n   }\n  ],\n  \"unmeasured_strategies\": [\n   \"aggregate_copy_for_two_word_load\",\n   \"aligned16_frame_slot_order\",\n   \"alloc_remnant_int_add\",\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"class_rename\",\n   \"cmd_array_slot_shift\",\n   \"const_rodata_global\",\n   \"ctor_init_order\",\n   \"deref_then_advance\",\n   \"div_by_2_not_mul_half\",\n   \"double_sign_extend_second_use\",\n   \"edit:02b115cb31\",\n   \"edit:02d41b5945\",\n   \"edit:0e5fdd76c8\",\n   \"edit:1024c05392\",\n   \"edit:14115170a3\",\n   \"edit:1567c25cd8\",\n   \"edit:15781c9168\"\n  ],\n  \"gaps\": []\n },\n \"gaps\": []\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 47,
+   "post_scripts_referenced": 77,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane63",
+   "findings": 6,
+   "closed_rows": 1,
+   "bodies": [
+    {
+     "unit": "main:auto_fn_8001C924_text",
+     "matched": true,
+     "src": "scratch/work/w_lane63/auto_fn_8001C924_text.cp",
+     "reachable": true,
+     "via": "tree"
+    }
+   ],
+   "recipe_findings": [
+    {
+     "unit": "main:auto_fn_8001C924_text",
+     "recipe": "GC/2.6 | -Cpp_exceptions on -O4,p | objcopy --redefine-sym @",
+     "unit_has_registered_recipe": true
+    }
+   ],
+   "unmeasured_strategies": [
+    "aggregate_copy_for_two_word_load",
+    "aligned16_frame_slot_order",
+    "alloc_remnant_int_add",
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "class_rename",
+    "cmd_array_slot_shift",
+    "const_rodata_global",
+    "ctor_init_order",
+    "deref_then_advance",
+    "div_by_2_not_mul_half",
+    "double_sign_extend_second_use",
+    "edit:02b115cb31",
+    "edit:02d41b5945",
+    "edit:0e5fdd76c8",
+    "edit:1024c05392",
+    "edit:14115170a3",
+    "edit:1567c25cd8",
+    "edit:15781c9168"
+   ],
+   "gaps": []
+  },
+  "gaps": []
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311860,
+    "code_matched": 1122796,
+    "code_pct": 33.9023,
+    "data_total": 1988209,
+    "data_matched": 1966873,
+    "data_pct": 98.9269,
+    "open_units": 2044,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [
+     "tools/candidate_factory.py",
+     "tools/cand_search.py",
+     "tools/db.py",
+     "tools/mcp/handlers/protofast.py"
+    ],
+    "stale": true
+   },
+   "heartbeat_age_s": 12.3,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_153049",
+    "units": 1,
+    "installable": 0,
+    "improved": {
+     "seq": 1,
+     "folded": 1,
+     "size": 0
+    },
+    "started": 1794256249.8118393,
+    "seconds": 60.1
+   },
+   "watermark": {
+    "findings": 2922,
+    "findings_ts": 1794264847.159111,
+    "measures": 110710,
+    "strategies": 144,
+    "atlas": 3272,
+    "candidates": 5666,
+    "waves": 51,
+    "fixers": 47
+   }
+  },
+  "loop_lock": true,
+  "restarted": false,
+  "needs_restart": true
+ },
+ "lanes_live": [
+  "lane64",
+  "lane65",
+  "lane66",
+  "lane67"
+ ],
+ "gaps": [
+  "factory supervisor is stale; restart it"
+ ],
+ "ok": false
+}

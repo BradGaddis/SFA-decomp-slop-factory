@@ -1,0 +1,85 @@
+  SAFE main:auto_fn_800A8F88_text
+  SAFE main:fn_801E9D3C
+  SAFE main:TRKLoadContext
+link_screen: 3/3 link-safe
+link_screen: wrote scratch/work/w_lane5b/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_lane5b/manifest_ok.json",
+ "wave": "lane5b",
+ "rows": 3,
+ "verified": [
+  {
+   "unit": "main:auto_fn_800A8F88_text",
+   "ok": true,
+   "size": {
+    "cand": 34,
+    "retail": 34,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801E9D3C",
+   "ok": true,
+   "size": {
+    "cand": 34,
+    "retail": 34,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:TRKLoadContext",
+   "ok": true,
+   "size": {
+    "cand": 34,
+    "retail": 34,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_lane5b/manifest.land.json",
+ "proof": {
+  "total": 3,
+  "safe": [
+   "main:TRKLoadContext",
+   "main:auto_fn_800A8F88_text",
+   "main:fn_801E9D3C"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_lane5b/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:TRKLoadContext",
+  "main:auto_fn_800A8F88_text",
+  "main:fn_801E9D3C"
+ ],
+ "registered": [
+  "main:auto_fn_800A8F88_text",
+  "main:fn_801E9D3C",
+  "main:TRKLoadContext"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-102054-lane5b.json\",\n \"units\": 3,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "text\n      installed main:fn_801E9D3C\n      installed main:TRKLoadContext\n    \n    installed 3 unit(s), 0 rejected by the gate\n--- chunk 1/1: queued=3 installed=3 dropped=0 rc=0 (gate)\n  shapes: +0 registered, 6721 unit shapes / 6583 distinct\n{\n \"drained\": true,\n \"units\": 3,\n \"dropped_in_preflight\": 0,\n \"installed\": 3,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 33.4,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"lane5b\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane5b\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"small5\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"small5\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane4\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane4\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"test_supersede\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"test_supersede\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"test_supersede\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid2\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mid2\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid1d\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mid1d\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"small4\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"small4\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 2,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "main:TRKLoadContext",
+  "main:auto_fn_800A8F88_text",
+  "main:fn_801E9D3C"
+ ],
+ "ok": true
+}

@@ -1,0 +1,438 @@
+{
+ "unit": "main:auto_fn_8010A85C_text",
+ "recipe": "GC/1.1p1,GC/1.2.5n,GC/1.3,GC/1.3.2,GC/2.0,GC/2.6 / ['-Cpp_exceptions on']",
+ "cell_count": 6,
+ "measured_cells": 6,
+ "truncated": false,
+ "remaining_cells": [],
+ "cells_means": "`cells` is a COUNT; the scored rows are in `ranked`",
+ "cells": 6,
+ "duplicate_objects": [
+  [
+   "auto_fn_8010A85C_text.c [GC/2.0 -O4,p -Cpp_exceptions on]",
+   "auto_fn_8010A85C_text.c [GC/2.6 -O4,p -Cpp_exceptions on]"
+  ]
+ ],
+ "duplicate_objects_means": "source file names that compiled to the same object; duplicate_object_groups carries the sha1",
+ "duplicate_object_groups": [
+  {
+   "obj_sha": "ce43c9f1b996148a608f7d342c4ab831a4ee410b",
+   "sources": [
+    "auto_fn_8010A85C_text.c [GC/2.0 -O4,p -Cpp_exceptions on]",
+    "auto_fn_8010A85C_text.c [GC/2.6 -O4,p -Cpp_exceptions on]"
+   ]
+  }
+ ],
+ "duplicate_group_count": 1,
+ "duplicate_source_count": 2,
+ "failed_cells": 0,
+ "transcriptions": [],
+ "best_per_source": [
+  {
+   "src": "auto_fn_8010A85C_text.c",
+   "best_ranked": {
+    "compiler": "GC/1.1p1",
+    "flags": [
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "seq_exact": 35.04,
+    "folded_exact": 49.87,
+    "size_equal": false,
+    "installable": false
+   },
+   "best_seq": {
+    "compiler": "GC/2.0",
+    "flags": [
+     "-Cpp_exceptions",
+     "on"
+    ],
+    "seq_exact": 53.1,
+    "folded_exact": 71.7,
+    "size_equal": false,
+    "installable": false
+   },
+   "cells": 6
+  }
+ ],
+ "installable": [],
+ "ranked": [
+  {
+   "unit": "main:auto_fn_8010A85C_text",
+   "src": "scratch/work/w_lane215/auto_fn_8010A85C_text.c",
+   "obj_sha": "ce09429e97d3eec6ca85d6363751b05256747139",
+   "compiler": "GC/1.1p1",
+   "flags": [
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/1.1p1",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 84,
+   "residual_blocks_masked": 82,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 35.04,
+   "folded_exact": 49.87,
+   "multiset_equal": false,
+   "size": {
+    "cand": 296,
+    "retail": 371,
+    "delta": -75
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "clrlwi #, #, 0x1c",
+    "cand": "mflr #"
+   },
+   "opcode_bag": {
+    "stwu": 1,
+    "stmw": 1,
+    "xoris": 1,
+    "lmw": 1
+   },
+   "opcode_bag_retail_only": {
+    "lis": 19,
+    "addi": 16,
+    "lwz": 9,
+    "mr": 4,
+    "stw": 4,
+    "slwi": 4,
+    "lwzx": 4,
+    "xxsel": 2,
+    "xvtstdcdp": 2,
+    "li": 2,
+    "clrlwi": 1,
+    "subfic": 1,
+    "stwux": 1,
+    "xvnmsubmdp": 1,
+    "xvcmpgedp.": 1
+   },
+   "positional_pct": 1.8867924528301887,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 1184 B, retail 1484 B",
+    "extab: contents differ",
+    "extabindex: contents differ"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": false
+  },
+  {
+   "unit": "main:auto_fn_8010A85C_text",
+   "src": "scratch/work/w_lane215/auto_fn_8010A85C_text.c",
+   "obj_sha": "e5457e2847a8c51ae8d491b388cc1d4f7ed805dd",
+   "compiler": "GC/1.2.5n",
+   "flags": [
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/1.2.5n",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 84,
+   "residual_blocks_masked": 81,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 35.04,
+   "folded_exact": 49.6,
+   "multiset_equal": false,
+   "size": {
+    "cand": 296,
+    "retail": 371,
+    "delta": -75
+   },
+   "first_structural": {
+    "off": "0x0",
+    "retail": "clrlwi #, #, 0x1c",
+    "cand": "mflr #"
+   },
+   "opcode_bag": {
+    "stwu": 1,
+    "stmw": 1,
+    "xoris": 1,
+    "lmw": 1
+   },
+   "opcode_bag_retail_only": {
+    "lis": 19,
+    "addi": 16,
+    "lwz": 9,
+    "mr": 4,
+    "stw": 4,
+    "slwi": 4,
+    "lwzx": 4,
+    "xxsel": 2,
+    "xvtstdcdp": 2,
+    "li": 2,
+    "clrlwi": 1,
+    "subfic": 1,
+    "stwux": 1,
+    "xvnmsubmdp": 1,
+    "xvcmpgedp.": 1
+   },
+   "positional_pct": 1.8867924528301887,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 1184 B, retail 1484 B",
+    "extab: contents differ",
+    "extabindex: contents differ"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": false
+  },
+  {
+   "unit": "main:auto_fn_8010A85C_text",
+   "src": "scratch/work/w_lane215/auto_fn_8010A85C_text.c",
+   "obj_sha": "150ee1cc5265d308733bedddf294b9094d8a3c67",
+   "compiler": "GC/1.3.2",
+   "flags": [
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/1.3.2",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 99,
+   "residual_blocks_masked": 85,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 51.75,
+   "folded_exact": 71.7,
+   "multiset_equal": false,
+   "size": {
+    "cand": 320,
+    "retail": 371,
+    "delta": -51
+   },
+   "first_structural": {
+    "off": "0x8",
+    "retail": "subfic #, #, -0xb0",
+    "cand": "subfic #, #, -0xc0"
+   },
+   "opcode_bag": {
+    "mr": 6,
+    "stmw": 1,
+    "xoris": 1,
+    "lmw": 1
+   },
+   "opcode_bag_retail_only": {
+    "addi": 26,
+    "lis": 12,
+    "lwz": 8,
+    "stw": 4,
+    "slwi": 4,
+    "lwzx": 4,
+    "li": 2
+   },
+   "positional_pct": 8.086253369272237,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 1280 B, retail 1484 B",
+    "extab: contents differ",
+    "extabindex: contents differ"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": false
+  },
+  {
+   "unit": "main:auto_fn_8010A85C_text",
+   "src": "scratch/work/w_lane215/auto_fn_8010A85C_text.c",
+   "obj_sha": "ce43c9f1b996148a608f7d342c4ab831a4ee410b",
+   "compiler": "GC/2.0",
+   "flags": [
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/2.0",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 104,
+   "residual_blocks_masked": 85,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 53.1,
+   "folded_exact": 71.7,
+   "multiset_equal": false,
+   "size": {
+    "cand": 319,
+    "retail": 371,
+    "delta": -52
+   },
+   "first_structural": {
+    "off": "0x8",
+    "retail": "subfic #, #, -0xb0",
+    "cand": "subfic #, #, -0xc0"
+   },
+   "opcode_bag": {
+    "mr": 6,
+    "stmw": 1,
+    "lmw": 1
+   },
+   "opcode_bag_retail_only": {
+    "addi": 26,
+    "lis": 12,
+    "lwz": 8,
+    "stw": 4,
+    "slwi": 4,
+    "lwzx": 4,
+    "li": 2
+   },
+   "positional_pct": 7.816711590296496,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 1276 B, retail 1484 B",
+    "extab: contents differ",
+    "extabindex: contents differ"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8010A85C_text",
+   "src": "scratch/work/w_lane215/auto_fn_8010A85C_text.c",
+   "obj_sha": "ce43c9f1b996148a608f7d342c4ab831a4ee410b",
+   "compiler": "GC/2.6",
+   "flags": [
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/2.6",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 104,
+   "residual_blocks_masked": 85,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 53.1,
+   "folded_exact": 71.7,
+   "multiset_equal": false,
+   "size": {
+    "cand": 319,
+    "retail": 371,
+    "delta": -52
+   },
+   "first_structural": {
+    "off": "0x8",
+    "retail": "subfic #, #, -0xb0",
+    "cand": "subfic #, #, -0xc0"
+   },
+   "opcode_bag": {
+    "mr": 6,
+    "stmw": 1,
+    "lmw": 1
+   },
+   "opcode_bag_retail_only": {
+    "addi": 26,
+    "lis": 12,
+    "lwz": 8,
+    "stw": 4,
+    "slwi": 4,
+    "lwzx": 4,
+    "li": 2
+   },
+   "positional_pct": 7.816711590296496,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 1276 B, retail 1484 B",
+    "extab: contents differ",
+    "extabindex: contents differ"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": true
+  },
+  {
+   "unit": "main:auto_fn_8010A85C_text",
+   "src": "scratch/work/w_lane215/auto_fn_8010A85C_text.c",
+   "obj_sha": "b80df5e31d71146c180ddf6f3c94ffb309b0d805",
+   "compiler": "GC/1.3",
+   "flags": [
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "effective_compiler": "GC/1.3",
+   "effective_flags": [
+    "-O4,p",
+    "-Cpp_exceptions",
+    "on"
+   ],
+   "residual_blocks": 112,
+   "residual_blocks_masked": 98,
+   "built": true,
+   "size_equal": false,
+   "seq_exact": 50.13,
+   "folded_exact": 70.08,
+   "multiset_equal": false,
+   "size": {
+    "cand": 320,
+    "retail": 371,
+    "delta": -51
+   },
+   "first_structural": {
+    "off": "0x8",
+    "retail": "subfic #, #, -0xb0",
+    "cand": "subfic #, #, -0xc0"
+   },
+   "opcode_bag": {
+    "mr": 6,
+    "stmw": 1,
+    "xoris": 1,
+    "lmw": 1
+   },
+   "opcode_bag_retail_only": {
+    "addi": 26,
+    "lis": 12,
+    "lwz": 8,
+    "stw": 4,
+    "slwi": 4,
+    "lwzx": 4,
+    "li": 2
+   },
+   "positional_pct": 6.199460916442049,
+   "reloc_equal": false,
+   "asm_block": false,
+   "installable": false,
+   "not_installable": [
+    ".sdata2: candidate 8 B, not in retail",
+    ".text: candidate 1280 B, retail 1484 B",
+    "extab: contents differ",
+    "extabindex: contents differ"
+   ],
+   "same_compile_as_other_cells": false,
+   "same_object_as_other_cells": false
+  }
+ ],
+ "ranked_total": 6,
+ "ranked_truncated": false,
+ "grading": "rank by (size_equal, seq_exact, folded_exact); composed by lanes.prepare_candidate so the cell is the install object"
+}

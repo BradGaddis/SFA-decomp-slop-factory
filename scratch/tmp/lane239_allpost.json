@@ -1,0 +1,254 @@
+[
+ {
+  "unit": "main:fn_801E4B4C",
+  "src": "3dee6abb6b1c.c",
+  "before_seq": 37.37,
+  "after_seq": 37.37,
+  "after_folded": 70.53,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 760,
+   "retail_bytes": 712,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "m4:fn_8_183C0",
+  "src": "7c25c65d20e3.c",
+  "before_seq": 41.47,
+  "after_seq": 41.47,
+  "after_folded": 60.85,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 2064,
+   "retail_bytes": 1856,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "m4:fn_8_4DA48",
+  "src": "fn_8_4DA48.no-andor.fixed.c",
+  "before_seq": 23.58,
+  "after_seq": 23.58,
+  "after_folded": 69.34,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 848,
+   "retail_bytes": 756,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:auto_fn_80082DA0_text",
+  "src": "d1a04081ddc5.c",
+  "before_seq": 43.8,
+  "after_seq": 43.8,
+  "after_folded": 60.45,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 4228,
+   "retail_bytes": 3572,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:auto_fn_80123238_text",
+  "src": "75aa075bc915.c",
+  "before_seq": 55.19,
+  "after_seq": 55.19,
+  "after_folded": 59.02,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 732,
+   "retail_bytes": 600,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:fn_8019FF04",
+  "src": "7cd5658209ce.c",
+  "before_seq": 53.57,
+  "after_seq": 53.57,
+  "after_folded": 57.14,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 544,
+   "retail_bytes": 560,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "block_insert",
+   "addr_form_pre",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:auto_fn_80040898_text",
+  "src": "d589ec8663a0.c",
+  "before_seq": 50.57,
+  "after_seq": 50.57,
+  "after_folded": 59.77,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 1044,
+   "retail_bytes": 808,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:auto_fn_80129CDC_text",
+  "src": "75fe6e396b29.cp",
+  "before_seq": 54.06,
+  "after_seq": 54.06,
+  "after_folded": 55.33,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 1576,
+   "retail_bytes": 1536,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:fn_80196C84",
+  "src": "d5b5524c4d.c",
+  "before_seq": null,
+  "after_seq": null,
+  "after_folded": null,
+  "after_ok": false,
+  "size": null,
+  "applied": null,
+  "refused": null
+ },
+ {
+  "unit": "main:auto_fn_8009D228_text",
+  "src": "77fb27a6aeab.c",
+  "before_seq": 50.42,
+  "after_seq": 50.42,
+  "after_folded": 60.34,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 1896,
+   "retail_bytes": 1712,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "m4:fn_8_4D73C",
+  "src": "fn_8_4D73C.no-andor.fixed.c",
+  "before_seq": 24.31,
+  "after_seq": 24.31,
+  "after_folded": 68.81,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 872,
+   "retail_bytes": 780,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "m5:fn_9_F18",
+  "src": "4377137e5bc7.c",
+  "before_seq": 34.32,
+  "after_seq": 34.32,
+  "after_folded": 52.26,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 2832,
+   "retail_bytes": 2260,
+   "size_equal": false
+  },
+  "applied": [],
+  "refused": [
+   "gap_trim",
+   "addr_form_pre",
+   "savereg_fold",
+   "extab_len"
+  ]
+ },
+ {
+  "unit": "main:fn_801FF45C",
+  "src": "47b55383635e.c",
+  "before_seq": 28.4,
+  "after_seq": 29.63,
+  "after_folded": 62.96,
+  "after_ok": false,
+  "size": {
+   "candidate_bytes": 320,
+   "retail_bytes": 324,
+   "size_equal": false
+  },
+  "applied": [
+   "mr_copy_insert"
+  ],
+  "refused": [
+   "dead_branch_insert",
+   "block_insert",
+   "addr_form_pre",
+   "extab_len"
+  ]
+ }
+]

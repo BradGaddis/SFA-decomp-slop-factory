@@ -96,13 +96,16 @@ def _blacklist() -> set[str]:
         return set()
 
 
-def _claimed(con: sqlite3.Connection) -> set[str]:
-    try:
-        now = time.time()
-        return {r[0] for r in con.execute(
-            "SELECT unit FROM lane_claim WHERE expires_at>?", (now,))}
-    except sqlite3.Error:
-        return set()
+def _claimed(con: sqlite3.Connection, idle_too: bool = False) -> set[str]:
+    """Units a lane is ACTIVELY holding, so a sweep does not duplicate its work.
+
+    Delegates to `cand_search.claimed_units` so selection and the in-search guard cannot
+    drift apart.  This used to be "every lease that has not expired", which is not the
+    same thing: measured on 2026-11-13, three lanes reserved 1,464 of the 1,474 open
+    units in one bulk call with a 24-hour TTL and then never beat, so a default sweep
+    selected nothing at all.  A reservation is intent; a heartbeat is work.
+    """
+    return cand_search.claimed_units(con, idle_too=idle_too)
 
 
 def priors(units: list[str]) -> dict:
@@ -630,13 +633,16 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
     for row in out.get("ledger") or []:
         con.execute(
             """INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, src_sha1,
-                   built, objective, improved, installable, cost_s, verdict, ts)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   built, objective, improved, installable, cost_s, verdict, ts, epoch)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (wave, unit, row.get("stage") or "", row.get("strategy") or "",
              row.get("src_sha1") or "", 1 if row.get("built") else 0,
              json.dumps(row.get("objective") or []), 1 if row.get("improved") else 0,
              1 if row.get("installable") else 0, row.get("cost_s") or 0.0,
-             (row.get("verdict") or "")[:400], now))
+             (row.get("verdict") or "")[:400], now,
+             # The search's own fingerprint: what makes "this cell was already settled"
+             # a true statement rather than a guess (see cand_search.inputs_epoch).
+             row.get("epoch") or out.get("epoch") or ""))
     if installable:
         # A unit that becomes installable on a re-run must LEAVE the frontier.  The old
         # row was never deleted, so a wave could list a 100% body as open work (and
@@ -776,9 +782,14 @@ def self_test(a) -> int:
     try:
         for class_ in list(CLASS_QUERY) + [None]:
             for status in ("all", "asm", "needs-tu"):
+                # include_claimed=True on purpose: this loop tests the class/status
+                # FILTERS, and with it False the result depends on which lanes happen to
+                # hold leases right now - three lanes reserving 1,464 of the 1,474 open
+                # units made all 11 of these report "empty" with the filters working
+                # perfectly.  The claim predicate gets its own deterministic check below.
                 ap = argparse.Namespace(status=status, module=None, class_=class_,
                                         order="sample", limit=1, force=True,
-                                        wave="__selftest__", include_claimed=False)
+                                        wave="__selftest__", include_claimed=True)
                 try:
                     rows = select_units(con, ap)
                 except Exception as exc:  # noqa: BLE001
@@ -786,6 +797,43 @@ def self_test(a) -> int:
                     continue
                 if not rows:
                     failures.append(f"select {class_}/{status}: empty")
+        # A LIVE claim must be skipped (a lane is mid-unit and a factory candidate row
+        # could be submitted over its work); a reservation whose holder has gone silent
+        # must NOT starve the sweep.  Probed on a synthetic unit name so this can never
+        # touch a real lane's lease.
+        probe = "__selftest__:__claim_probe__"
+        now = time.time()
+        try:
+            con.execute("DELETE FROM lane_claim WHERE unit=? AND lane='__selftest__'",
+                        (probe,))
+            con.execute(
+                "INSERT INTO lane_claim(unit, lane, ts, ttl, expires_at, beat, token, fence) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (probe, "__selftest__", now, 3600.0, now + 3600.0, now, "__selftest__", 1))
+            con.commit()
+            if probe not in cand_search.claimed_units(con):
+                failures.append("claim: a beating lease is not reported as live")
+            if cand_search.claimed_by_lane(probe) != "__selftest__":
+                failures.append("claim: claimed_by_lane missed a live lease")
+            if cand_search.claimed_by_lane(probe, own_lane="__selftest__"):
+                failures.append("claim: a lane was refused its own unit")
+            con.execute("UPDATE lane_claim SET beat=? WHERE unit=? AND lane='__selftest__'",
+                        (now - cand_search.claim_stale_seconds() - 60.0, probe))
+            con.commit()
+            if probe in cand_search.claimed_units(con):
+                failures.append("claim: a silent reservation still counts as live, so a "
+                                "bulk 24h reservation would idle the whole sweep")
+            if probe not in cand_search.claimed_units(con, idle_too=True):
+                failures.append("claim: idle_too must still respect an unexpired lease")
+        except sqlite3.Error as exc:
+            failures.append(f"claim probe: {exc}")
+        finally:
+            try:
+                con.execute("DELETE FROM lane_claim WHERE unit=? AND lane='__selftest__'",
+                            (probe,))
+                con.commit()
+            except sqlite3.Error:
+                pass
         # Blocker taxonomy: the pilot mislabelled a size-equal body at 19% seq as
         # `sections`, which sends it to the packaging levers instead of its residual.
         cases = [
@@ -850,7 +898,111 @@ def new_counts() -> dict:
     with KeyError after persisting every row.
     """
     return {"done": 0, "built": 0, "installable": 0, "new_installable": 0,
-            "failed": 0, "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0}
+            "failed": 0, "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0,
+            # What the two Wave-A levers saved, so the wave summary can price them
+            # instead of leaving the saving invisible inside a lower cost_s.
+            "skipped_repeat": 0, "memo_hits": 0}
+
+
+def stage_yield(con, wave: str) -> dict:
+    """Per-stage cost and yield: this wave, all-time, and the advice that follows.
+
+    WHY ALL-TIME AND NOT ONLY THE WAVE: a wave is a few hundred trials, and no stage
+    that installs one body in 2,000 trials can be judged from forty of them.  Every
+    decision that now gates the ladder (lift restricted to units with no compiling
+    body, recombine off, the generic shape sweep gated) was taken from the all-time
+    ledger, so the report has to show the same figures the decisions were made from -
+    otherwise the next operator re-derives them by hand or trusts the sparse view.
+
+    WHY COST AND NOT ONLY TRIALS: trial counts cannot rank a stage.  `post` has 39,708
+    trials and 36,119 s of stage cost for 62 installs - 582.6 s per install, 1.72 per
+    1000 s, the best of any stage with enough trials to judge.  `lift` has 139,536
+    trials and 136,091 s for ZERO installs.  Both look busy on a trial count; only
+    seconds-per-install separates them, which is why every row here carries cost.
+
+    `installs_per_1000s` treats a free install as +inf rather than dropping the row:
+    the `experiment`/`repair` stages install at zero recorded cost and are the highest
+    yield per CPU-second the project has, so a NULLIF that ranked them last would have
+    pointed the budget at exactly the wrong place.
+    """
+    cols = """stage, COUNT(*) trials, SUM(built) built, SUM(improved) improved,
+              SUM(installable) installable, ROUND(SUM(cost_s),1) cost_s,
+              ROUND(SUM(cost_s)*1.0/COUNT(*),3) sec_per_trial,
+              ROUND(SUM(cost_s)*1.0/NULLIF(SUM(installable),0),1) sec_per_install"""
+    rate = ("ROUND(CASE WHEN SUM(cost_s)>0 THEN 1000.0*SUM(installable)/SUM(cost_s) "
+            "WHEN SUM(installable)>0 THEN 1e9 ELSE 0.0 END, 4) installs_per_1000s")
+    order = "GROUP BY stage ORDER BY installs_per_1000s DESC, trials DESC"
+    wave_rows = [dict(r) for r in con.execute(
+        f"SELECT {cols}, {rate} FROM candidate_try WHERE wave=? {order}", (wave,))]
+    alltime = [dict(r) for r in con.execute(
+        f"SELECT {cols}, {rate} FROM candidate_try {order}")]
+
+    # The post-on-alternates lever is new, so its own yield is reported separately from
+    # day one instead of after someone wonders whether it was worth the extra chains.
+    # `altN+...` is the tag cand_search writes for a non-primary body.
+    post_split = [dict(r) for r in con.execute(
+        """SELECT CASE WHEN strategy LIKE 'alt%' THEN 'alternate-body'
+                       ELSE 'best-body' END body,
+                  COUNT(*) chains, SUM(installable) installable,
+                  ROUND(SUM(cost_s),1) cost_s,
+                  ROUND(SUM(cost_s)*1.0/NULLIF(SUM(installable),0),1) sec_per_install
+           FROM candidate_try
+           WHERE stage='post' AND cost_s>0
+             AND COALESCE(strategy,'') NOT LIKE 'skipped%' AND strategy<>'error'
+           GROUP BY body ORDER BY chains DESC""")]
+
+    advice = _budget_advice(alltime, post_split)
+    return {"wave": wave_rows, "alltime": alltime,
+            "post_bodies": post_split, "budget_advice": advice}
+
+
+# Judging a stage needs enough trials to see a 1-in-2000 event, and enough cost for the
+# seconds-per-install figure to mean anything.  Below these the advice stays silent:
+# telling an operator to cut a stage that ran nine times is how a report earns itself
+# being ignored.
+_YIELD_MIN_TRIALS = 1000
+_YIELD_MIN_COST_S = 5000.0
+
+
+def _budget_advice(alltime: list, post_split: list) -> list:
+    """Where the next hour of CPU should go, computed from the ledger, not asserted.
+
+    Three statements, each carrying its own numbers so the advice can be checked
+    against the rows it came from:
+      * `fund`   - the best installs-per-1000s among stages with real evidence;
+      * `cut`    - a stage that spent real CPU and installed nothing;
+      * `measure`- the new post lever, until it has enough chains to judge.
+    """
+    out = []
+    judged = [r for r in alltime
+              if int(r.get("trials") or 0) >= _YIELD_MIN_TRIALS]
+    funded = [r for r in judged if int(r.get("installable") or 0) > 0]
+    if funded:
+        best = max(funded, key=lambda r: float(r.get("installs_per_1000s") or 0.0))
+        out.append(
+            f"fund `{best['stage']}`: {best['installable']} installs from "
+            f"{best['trials']} trials at {best['sec_per_trial']} s/trial "
+            f"({best['sec_per_install']} s per install) - the best measured rate of any "
+            f"stage with >= {_YIELD_MIN_TRIALS} trials")
+    for r in judged:
+        if int(r.get("installable") or 0) == 0 and float(r.get("cost_s") or 0) >= _YIELD_MIN_COST_S:
+            out.append(
+                f"cut `{r['stage']}`: {r['trials']} trials, {r['cost_s']} s of stage cost, "
+                f"{r['improved']} improvements and ZERO installs ever")
+    alt = next((r for r in post_split if r["body"] == "alternate-body"), None)
+    if alt is None:
+        out.append("measure post-on-alternate-bodies: no chains recorded yet "
+                   "(SFA_POST_EXTRA_BODIES, default 1)")
+    elif int(alt.get("chains") or 0) < _YIELD_MIN_TRIALS // 10:
+        out.append(f"measure post-on-alternate-bodies: only {alt['chains']} chains so far, "
+                   f"{alt['installable']} installs - not yet enough to judge")
+    else:
+        best_body = next((r for r in post_split if r["body"] == "best-body"), None)
+        cmp_txt = (f"; best-body chains install {best_body['installable']}/{best_body['chains']}"
+                   if best_body else "")
+        out.append(f"post-on-alternate-bodies: {alt['installable']} installs from "
+                   f"{alt['chains']} chains at {alt['cost_s']} s{cmp_txt}")
+    return out
 
 
 def report(wave: str) -> dict:
@@ -920,11 +1072,12 @@ def report(wave: str) -> dict:
                   COUNT(*) n, ROUND(AVG(seq_exact),2) avg_seq
                FROM candidate WHERE wave=? GROUP BY bucket ORDER BY n DESC""",
             (wave,))]
-        stages = [dict(r) for r in con.execute(
-            """SELECT stage, COUNT(*) trials, SUM(improved) improved,
-                      SUM(installable) installable
-               FROM candidate_try WHERE wave=? GROUP BY stage ORDER BY trials DESC""",
-            (wave,))]
+        # Per-stage cost and yield, this wave AND all-time, plus the advice that follows.
+        # The wave rows are a superset of the old (stage, trials, improved, installable)
+        # table, so they replace it rather than being queried twice: candidate_try is
+        # 1.2M rows and report() runs at every wave end.
+        yield_ = stage_yield(con, wave)
+        stages = yield_["wave"]
         # A needs-tu unit only closes with its whole translation unit.  Report the
         # clusters whose members are now all exact, because those are the next
         # joins to assemble rather than more per-function repair.
@@ -968,6 +1121,9 @@ def report(wave: str) -> dict:
                         "units_with_a_class": cpp_units,
                         "units_with_a_symbol": named_units},
                 "tuple_buckets": buckets, "stage_yield": stages,
+                "stage_yield_alltime": yield_["alltime"],
+                "post_bodies": yield_["post_bodies"],
+                "budget_advice": yield_["budget_advice"],
                 "blockers": blockers, "residual_classes": classes,
                 "next_levers": levers, "new_fixer_gaps": gaps,
                 "residual_cells": residual_cells,
@@ -995,7 +1151,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--budget-seconds", type=float, default=600.0)
     ap.add_argument("--shape-budget", type=int, default=48)
     ap.add_argument("--spell-budget", type=int, default=24)
-    ap.add_argument("--jobs", type=int, default=2, help="threads inside one unit search")
+    ap.add_argument("--jobs", type=int, default=None,
+                    help="threads inside one unit search (default: auto, so that "
+                         "--workers * --jobs fills the machine exactly once)")
     ap.add_argument("--shallow", action="store_true")
     ap.add_argument("--rounds", type=int, default=2,
                     help="shape-ladder rounds on the winner (default 2; 1 = old behaviour)")
@@ -1016,6 +1174,11 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     if isinstance(getattr(a, "units", None), str):
         a.units = [u for u in a.units.split(",") if u.strip()]
+    if a.jobs is None:
+        # One knob, derived: `--workers` is processes and `--jobs` is the compile pool
+        # inside each, so the box sees workers*jobs concurrent compiles. A fixed
+        # `--jobs 2` meant lowering --workers silently idled half the cores.
+        a.jobs = cand_search.auto_jobs(a.workers)
 
     if a.self_test:
         return self_test(a)
@@ -1078,6 +1241,9 @@ def main(argv: list[str]) -> int:
          json.dumps({"status": a.status, "module": a.module, "class": a.class_,
                      "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
                      "spell_budget": a.spell_budget, "workers": a.workers,
+                     # `jobs` is the derived compile pool per worker; recording the
+                     # product makes the box utilisation auditable after the fact.
+                     "jobs": a.jobs, "concurrent_compiles": a.workers * a.jobs,
                      "order": a.order, "rounds": a.rounds,
                      # Record the deliberate claim override so the audit can tell a
                      # lane-scoped pass (which WANTS claimed units) from a default sweep.
@@ -1101,7 +1267,8 @@ def main(argv: list[str]) -> int:
                         "yield": prior.get("yield") or {}}}
             for unit in full]
     print(json.dumps({"wave": a.wave, "selected": len(units), "workers": a.workers,
-                      "order": a.order}), flush=True)
+                      "jobs": a.jobs, "concurrent_compiles": a.workers * a.jobs,
+                      "cores": os.cpu_count(), "order": a.order}), flush=True)
 
     counts = new_counts()
     t0 = time.time()
@@ -1132,6 +1299,8 @@ def main(argv: list[str]) -> int:
             counts["failed"] += 0 if out.get("built") else 1
             counts["cost_s"] += out.get("cost_s") or 0.0
             counts["compiles"] += out.get("compiles") or 0
+            counts["skipped_repeat"] += out.get("skipped_repeat") or 0
+            counts["memo_hits"] += out.get("memo_hits") or 0
             try:
                 persist(con, a.wave, out)
                 con.commit()

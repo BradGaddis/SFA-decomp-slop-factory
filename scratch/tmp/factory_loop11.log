@@ -1,0 +1,242 @@
+{
+ "pass": 1,
+ "wave": "auto_132624",
+ "rc": 0,
+ "started": 1794248784.0194883,
+ "seconds": 601.6,
+ "units": 67,
+ "installable": 0,
+ "changed": {
+  "findings": [
+   2488,
+   2507
+  ],
+  "findings_ts": [
+   1794248295.489537,
+   1794248913.6561248
+  ],
+  "measures": [
+   61907,
+   63563
+  ],
+  "candidates": [
+   2364,
+   2431
+  ],
+  "waves": [
+   32,
+   33
+  ]
+ },
+ "log_tail": "u_cluster\": \"main:auto_03_800B466C_text\",\n    \"tu_members\": 32,\n    \"tu_ready\": 17,\n    \"members_in_wave\": 1\n   },\n   {\n    \"tu_cluster\": \"main:auto_03_8005E0BC_text\",\n    \"tu_members\": 4,\n    \"tu_ready\": 1,\n    \"members_in_wave\": 1\n   }\n  ],\n  \"tu_complete\": []\n },\n \"landing\": {\n  \"manifest\": \"scratch/cand/auto_132624/manifest.json\",\n  \"rows\": 0,\n  \"note\": \"no installable candidate to land\"\n }\n}\nerred the table name lbl_19_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)\n*/\n\n"
+}
+{
+ "pass": 2,
+ "wave": "auto_133625",
+ "rc": 0,
+ "started": 1794249385.5922983,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {},
+ "log_tail": "{\n \"wave\": \"auto_133625\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 3,
+ "wave": "auto_133732",
+ "rc": 0,
+ "started": 1794249452.8740053,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {},
+ "log_tail": "{\n \"wave\": \"auto_133732\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 4,
+ "wave": "auto_133752",
+ "rc": 0,
+ "started": 1794249472.9291828,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {},
+ "log_tail": "{\n \"wave\": \"auto_133752\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 5,
+ "wave": "auto_133812",
+ "rc": 0,
+ "started": 1794249492.9935508,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "findings": [
+   2507,
+   2519
+  ],
+  "findings_ts": [
+   1794248913.6561248,
+   1794249506.489132
+  ],
+  "measures": [
+   63567,
+   63571
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133812\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 6,
+ "wave": "auto_133828",
+ "rc": 0,
+ "started": 1794249508.0258436,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "measures": [
+   63571,
+   63572
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133828\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 7,
+ "wave": "auto_133843",
+ "rc": 0,
+ "started": 1794249523.0535238,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "findings": [
+   2519,
+   2526
+  ],
+  "findings_ts": [
+   1794249506.489132,
+   1794249530.4045064
+  ],
+  "measures": [
+   63572,
+   63573
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133843\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 8,
+ "wave": "auto_133858",
+ "rc": 0,
+ "started": 1794249538.1129987,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "findings": [
+   2529,
+   2532
+  ],
+  "findings_ts": [
+   1794249538.1115391,
+   1794249538.1196434
+  ],
+  "measures": [
+   63573,
+   63576
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133858\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 9,
+ "wave": "auto_133913",
+ "rc": 0,
+ "started": 1794249553.1540246,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "measures": [
+   63576,
+   63581
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133913\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 10,
+ "wave": "auto_133928",
+ "rc": 0,
+ "started": 1794249568.2070277,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "measures": [
+   63581,
+   63584
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133928\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 11,
+ "wave": "auto_133943",
+ "rc": 0,
+ "started": 1794249583.2391198,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {
+  "measures": [
+   63584,
+   63585
+  ]
+ },
+ "log_tail": "{\n \"wave\": \"auto_133943\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{
+ "pass": 12,
+ "wave": "auto_133958",
+ "rc": 0,
+ "started": 1794249598.2807195,
+ "seconds": 15.0,
+ "units": 0,
+ "installable": 0,
+ "changed": {},
+ "log_tail": "{\n \"wave\": \"auto_133958\",\n \"selected\": 0,\n \"note\": \"no units left for this wave/filter\"\n}\n"
+}
+{"INSTALLABLE": "main:fn_801DA92C", "wave": "auto_134023"}
+{"INSTALLABLE": "main:auto_fn_80057378_text", "wave": "auto_134023"}
+{"INSTALLABLE": "main:fn_80200518", "wave": "auto_134023"}
+{"INSTALLABLE": "main:fn_801F7040", "wave": "auto_134023"}
+{
+ "pass": 13,
+ "wave": "auto_134023",
+ "rc": -15,
+ "started": 1794249623.3613613,
+ "seconds": 90.3,
+ "units": 13,
+ "installable": 4,
+ "changed": {
+  "measures": [
+   63592,
+   63870
+  ],
+  "candidates": [
+   2431,
+   2444
+  ],
+  "waves": [
+   33,
+   34
+  ]
+ },
+ "log_tail": "{\"priors\": {\"units_with_wall\": 764, \"fixers_measured\": 28}}\n{\"wave\": \"auto_134023\", \"selected\": 775, \"workers\": 6, \"order\": \"size-asc\"}\n{\"done\": 10, \"of\": 775, \"installable\": 4, \"failed\": 0, \"elapsed_s\": 45.5}\nUserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-bwwxq6jr', '/mp-qtkk1p6b', '/mp-bzryoksf', '/mp-515kaaok', '/mp-riyix7e0'}\n  warnings.warn(\n"
+}
+{"INSTALLABLE": "main:fn_801DF4C0", "wave": "auto_134153"}
+{"INSTALLABLE": "main:auto_fn_8001D024_text", "wave": "auto_134153"}

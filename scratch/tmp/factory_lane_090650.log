@@ -1,0 +1,65 @@
+{"frontier_pruned_matched": 15}
+{"priors": {"units_with_wall": 4, "fixers_measured": 28}}
+{"wave": "autotest_lane_090650", "selected": 4, "workers": 2, "order": "size-asc"}
+{"tu_profile": {"clusters": 208, "complete": 11}}
+{
+ "wave": "autotest_lane_090650",
+ "selected": 4,
+ "done": 4,
+ "built": 0,
+ "installable": 0,
+ "new_installable": 0,
+ "failed": 0,
+ "cost_s": 0.0,
+ "compiles": 0,
+ "skipped_claimed": 4,
+ "elapsed_s": 6.5,
+ "report": {
+  "wave": {
+   "wave": "autotest_lane_090650",
+   "started": 1794319610.6668634,
+   "finished": 1794319716.353371,
+   "units": 0,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 4,
+   "compiles": 0,
+   "cpu_s": 0.0,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 5.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 2, \"order\": \"size-asc\", \"rounds\": 2}",
+   "new_installable": 0
+  },
+  "improved": {
+   "seq": 0,
+   "folded": 0,
+   "size": 0,
+   "seq_gain": 0.0
+  },
+  "units": {
+   "n": 0,
+   "built": null,
+   "size_equal": null,
+   "installable": null,
+   "avg_seq": null,
+   "avg_cost": null,
+   "cost": null,
+   "trials": null
+  },
+  "new_installable": 0,
+  "cpp": {
+   "suffixes": [],
+   "stage": [],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [],
+  "stage_yield": [],
+  "blockers": [],
+  "residual_classes": [],
+  "next_levers": [],
+  "new_fixer_gaps": [],
+  "tu_progress": [],
+  "tu_complete": []
+ },
+ "landing": null
+}

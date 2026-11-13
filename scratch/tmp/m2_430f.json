@@ -1,0 +1,138 @@
+{
+ "unit": "m2:fn_6_6918",
+ "cell_count": 1,
+ "built_count": 1,
+ "cells": [
+  {
+   "src": "scratch/work/w_brief/fn_6_6918/430f7071f5.c",
+   "compiler": "GC/1.3.2",
+   "flags": [
+    "-O4,p",
+    "-sdata",
+    "0",
+    "-sdata2",
+    "0"
+   ],
+   "post": "$python tools/post_step.py --object build/GF7E01/m2/src/fn_6_6918.o --name data_extern -- $python tools/data_extern.py build/GF7E01/m2/src/fn_6_6918.o --sym @845=jumptable_6_data_A34 --sym @846=jumptable_6_data_A00 && $python tools/post_step.py --object build/GF7E01/m2/src/fn_6_6918.o --name drop_data -- $python tools/w_repair2_drop_sections.py build/GF7E01/m2/src/fn_6_6918.o .data",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 3080,
+    "retail": 3087,
+    "delta": -7
+   },
+   "seq_exact": 85.81,
+   "folded_exact": 94.2,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 12320 B, retail 12348 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "li": 1,
+    "lbz": 1,
+    "extsb": 1
+   },
+   "effective_compiler": "GC/1.3.2",
+   "effective_flags": [
+    "-O4,p",
+    "-sdata",
+    "0",
+    "-sdata2",
+    "0"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "src": "scratch/work/w_brief/fn_6_6918/430f7071f5.c",
+   "compiler": "GC/1.3.2",
+   "flags": [
+    "-O4,p",
+    "-sdata",
+    "0",
+    "-sdata2",
+    "0"
+   ],
+   "post": "$python tools/post_step.py --object build/GF7E01/m2/src/fn_6_6918.o --name data_extern -- $python tools/data_extern.py build/GF7E01/m2/src/fn_6_6918.o --sym @845=jumptable_6_data_A34 --sym @846=jumptable_6_data_A00 && $python tools/post_step.py --object build/GF7E01/m2/src/fn_6_6918.o --name drop_data -- $python tools/w_repair2_drop_sections.py build/GF7E01/m2/src/fn_6_6918.o .data",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 3080,
+    "retail": 3087,
+    "delta": -7
+   },
+   "seq_exact": 85.81,
+   "folded_exact": 94.2,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 12320 B, retail 12348 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "li": 1,
+    "lbz": 1,
+    "extsb": 1
+   },
+   "effective_compiler": "GC/1.3.2",
+   "effective_flags": [
+    "-O4,p",
+    "-sdata",
+    "0",
+    "-sdata2",
+    "0"
+   ]
+  }
+ ],
+ "installable": [],
+ "ranked": [
+  {
+   "src": "scratch/work/w_brief/fn_6_6918/430f7071f5.c",
+   "compiler": "GC/1.3.2",
+   "flags": [
+    "-O4,p",
+    "-sdata",
+    "0",
+    "-sdata2",
+    "0"
+   ],
+   "post": "$python tools/post_step.py --object build/GF7E01/m2/src/fn_6_6918.o --name data_extern -- $python tools/data_extern.py build/GF7E01/m2/src/fn_6_6918.o --sym @845=jumptable_6_data_A34 --sym @846=jumptable_6_data_A00 && $python tools/post_step.py --object build/GF7E01/m2/src/fn_6_6918.o --name drop_data -- $python tools/w_repair2_drop_sections.py build/GF7E01/m2/src/fn_6_6918.o .data",
+   "cached": false,
+   "built": true,
+   "size": {
+    "cand": 3080,
+    "retail": 3087,
+    "delta": -7
+   },
+   "seq_exact": 85.81,
+   "folded_exact": 94.2,
+   "multiset_equal": false,
+   "reloc_equal": false,
+   "installable": false,
+   "not_installable": [
+    ".text: candidate 12320 B, retail 12348 B",
+    "relocations differ from retail"
+   ],
+   "classes": {
+    "li": 1,
+    "lbz": 1,
+    "extsb": 1
+   },
+   "effective_compiler": "GC/1.3.2",
+   "effective_flags": [
+    "-O4,p",
+    "-sdata",
+    "0",
+    "-sdata2",
+    "0"
+   ]
+  }
+ ],
+ "failures": [],
+ "cache_hits": 0,
+ "grading": "install predicate first, then size equal, then seq_exact"
+}

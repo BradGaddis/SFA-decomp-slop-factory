@@ -1,0 +1,1 @@
+void fn(void) { u32 b; u32 a; a = 1; b = 2; }

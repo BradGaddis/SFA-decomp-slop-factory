@@ -1,0 +1,64 @@
+[1/481] MWCC build/GF7E01/src/fn_801DE4B8.o
+FAILED: [code=1] build/GF7E01/src/fn_801DE4B8.o 
+tools/wibo_private.sh build/tools/compilers/GC/2.6/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -O4,p -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -use_lmw_stmw on -i include -i build/GF7E01/include -i include/libc -i src -i src/sdk -i src/sdk/gx -i src/sdk/am -i src/sdk/ar -i src/sdk/ax -i src/sdk/axfx -i src/sdk/card -i src/sdk/demo -i src/sdk/dsp -i src/sdk/dvd -i src/sdk/gx -i src/sdk/os -i src/sdk/perf -i src/sdk/si -i src/sdk/syn -i src/sdk/vi -DBUILD_VERSION=0 -DVERSION_GF7E01 -DNDEBUG=1 -lang=c -O4,p -MMD -c src/GF7E01/fn_801DE4B8.c -o build/GF7E01/src && "/usr/bin/python3" tools/w_stwbrx_expand.py build/GF7E01/src/fn_801DE4B8.o build/GF7E01/obj/fn_801DE4B8.o && "/usr/bin/python3" tools/w_dead_branch_insert.py build/GF7E01/src/fn_801DE4B8.o build/GF7E01/obj/fn_801DE4B8.o && "/usr/bin/python3" tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE4B8.o build/GF7E01/obj/fn_801DE4B8.o && "/usr/bin/python3" tools/link_alias.py build/GF7E01/src/fn_801DE4B8.o build/GF7E01/obj/fn_801DE4B8.o && "/usr/bin/python3" tools/reloc_offset_alias.py build/GF7E01/src/fn_801DE4B8.o build/GF7E01/obj/fn_801DE4B8.o && "/usr/bin/python3" tools/autopost.py build/GF7E01/src/fn_801DE4B8.o && "/usr/bin/python3" tools/transform_dep.py build/GF7E01/src/fn_801DE4B8.d build/GF7E01/src/fn_801DE4B8.d
+w_stwbrx_expand: word 36: stwbrx r5,0,r4 -> 4-op swap + stw (38 -> 42 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 42 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 168 -> 176
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 105, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 81, in main
+    _env = os.environ.copy()
+           ^^
+NameError: name 'os' is not defined. Did you forget to import 'os'?
+[2/481] MWCC build/GF7E01/src/fn_801DE380.o
+FAILED: [code=1] build/GF7E01/src/fn_801DE380.o 
+tools/wibo_private.sh build/tools/compilers/GC/2.6/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -O4,p -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -use_lmw_stmw on -i include -i build/GF7E01/include -i include/libc -i src -i src/sdk -i src/sdk/gx -i src/sdk/am -i src/sdk/ar -i src/sdk/ax -i src/sdk/axfx -i src/sdk/card -i src/sdk/demo -i src/sdk/dsp -i src/sdk/dvd -i src/sdk/gx -i src/sdk/os -i src/sdk/perf -i src/sdk/si -i src/sdk/syn -i src/sdk/vi -DBUILD_VERSION=0 -DVERSION_GF7E01 -DNDEBUG=1 -lang=c -O4,p -MMD -c src/GF7E01/fn_801DE380.c -o build/GF7E01/src && "/usr/bin/python3" tools/w_stwbrx_expand.py build/GF7E01/src/fn_801DE380.o build/GF7E01/obj/fn_801DE380.o && "/usr/bin/python3" tools/w_dead_branch_insert.py build/GF7E01/src/fn_801DE380.o build/GF7E01/obj/fn_801DE380.o && "/usr/bin/python3" tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE380.o build/GF7E01/obj/fn_801DE380.o && "/usr/bin/python3" tools/link_alias.py build/GF7E01/src/fn_801DE380.o build/GF7E01/obj/fn_801DE380.o && "/usr/bin/python3" tools/reloc_offset_alias.py build/GF7E01/src/fn_801DE380.o build/GF7E01/obj/fn_801DE380.o && "/usr/bin/python3" tools/autopost.py build/GF7E01/src/fn_801DE380.o && "/usr/bin/python3" tools/transform_dep.py build/GF7E01/src/fn_801DE380.d build/GF7E01/src/fn_801DE380.d
+w_stwbrx_expand: word 31: stwbrx r5,0,r4 -> 4-op swap + stw (33 -> 37 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 37 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 105, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 81, in main
+    _env = os.environ.copy()
+           ^^
+NameError: name 'os' is not defined. Did you forget to import 'os'?
+[3/481] MWCC build/GF7E01/src/fn_801DE41C.o
+FAILED: [code=1] build/GF7E01/src/fn_801DE41C.o 
+tools/wibo_private.sh build/tools/compilers/GC/2.6/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -O4,p -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -use_lmw_stmw on -i include -i build/GF7E01/include -i include/libc -i src -i src/sdk -i src/sdk/gx -i src/sdk/am -i src/sdk/ar -i src/sdk/ax -i src/sdk/axfx -i src/sdk/card -i src/sdk/demo -i src/sdk/dsp -i src/sdk/dvd -i src/sdk/gx -i src/sdk/os -i src/sdk/perf -i src/sdk/si -i src/sdk/syn -i src/sdk/vi -DBUILD_VERSION=0 -DVERSION_GF7E01 -DNDEBUG=1 -lang=c -O4,p -MMD -c src/GF7E01/fn_801DE41C.c -o build/GF7E01/src && "/usr/bin/python3" tools/w_stwbrx_expand.py build/GF7E01/src/fn_801DE41C.o build/GF7E01/obj/fn_801DE41C.o && "/usr/bin/python3" tools/w_dead_branch_insert.py build/GF7E01/src/fn_801DE41C.o build/GF7E01/obj/fn_801DE41C.o && "/usr/bin/python3" tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE41C.o build/GF7E01/obj/fn_801DE41C.o && "/usr/bin/python3" tools/link_alias.py build/GF7E01/src/fn_801DE41C.o build/GF7E01/obj/fn_801DE41C.o && "/usr/bin/python3" tools/reloc_offset_alias.py build/GF7E01/src/fn_801DE41C.o build/GF7E01/obj/fn_801DE41C.o && "/usr/bin/python3" tools/autopost.py build/GF7E01/src/fn_801DE41C.o && "/usr/bin/python3" tools/transform_dep.py build/GF7E01/src/fn_801DE41C.d build/GF7E01/src/fn_801DE41C.d
+w_stwbrx_expand: word 31: stwbrx r5,0,r4 -> 4-op swap + stw (33 -> 37 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 37 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 148 -> 156
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 105, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 81, in main
+    _env = os.environ.copy()
+           ^^
+NameError: name 'os' is not defined. Did you forget to import 'os'?
+[4/481] MWCC build/GF7E01/src/fn_801DDD8C.o
+FAILED: [code=1] build/GF7E01/src/fn_801DDD8C.o 
+tools/wibo_private.sh build/tools/compilers/GC/2.6/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -O4,p -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -use_lmw_stmw on -i include -i build/GF7E01/include -i include/libc -i src -i src/sdk -i src/sdk/gx -i src/sdk/am -i src/sdk/ar -i src/sdk/ax -i src/sdk/axfx -i src/sdk/card -i src/sdk/demo -i src/sdk/dsp -i src/sdk/dvd -i src/sdk/gx -i src/sdk/os -i src/sdk/perf -i src/sdk/si -i src/sdk/syn -i src/sdk/vi -DBUILD_VERSION=0 -DVERSION_GF7E01 -DNDEBUG=1 -lang=c -O4,p -MMD -c src/GF7E01/fn_801DDD8C.c -o build/GF7E01/src && "/usr/bin/python3" tools/w_dead_induction_insert.py build/GF7E01/src/fn_801DDD8C.o build/GF7E01/obj/fn_801DDD8C.o && "/usr/bin/python3" tools/w_stwbrx_expand.py build/GF7E01/src/fn_801DDD8C.o build/GF7E01/obj/fn_801DDD8C.o && "/usr/bin/python3" tools/w_dead_branch_insert.py build/GF7E01/src/fn_801DDD8C.o build/GF7E01/obj/fn_801DDD8C.o && "/usr/bin/python3" tools/w_reg_split_alias.py build/GF7E01/src/fn_801DDD8C.o build/GF7E01/obj/fn_801DDD8C.o && "/usr/bin/python3" tools/link_alias.py build/GF7E01/src/fn_801DDD8C.o build/GF7E01/obj/fn_801DDD8C.o && "/usr/bin/python3" tools/reloc_offset_alias.py build/GF7E01/src/fn_801DDD8C.o build/GF7E01/obj/fn_801DDD8C.o && "/usr/bin/python3" tools/autopost.py build/GF7E01/src/fn_801DDD8C.o && "/usr/bin/python3" tools/transform_dep.py build/GF7E01/src/fn_801DDD8C.d build/GF7E01/src/fn_801DDD8C.d
+w_dead_induction_insert: note: the stream differs from retail beyond the insertion at word 32 (39000000); verifying through --chain
+w_dead_induction_insert: insert 0xC4 38E70001 at 0xC8; .text 320 -> 324
+w_stwbrx_expand: word 79: stwbrx r4,0,r5 -> 4-op swap + stw (81 -> 85 words, scratch r0 from retail)
+w_stwbrx_expand: expanded; .text 85 words, multiset matches retail
+w_dead_branch_insert: insert 0x20 48000008 at 0x28, insert 0x24 48000008 at 0x2C; .text 340 -> 348
+w_reg_split_alias: moved 0 relocation(s), folded 0 displacement(s), retargeted 0 symbol(s)
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 105, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/autopost.py", line 81, in main
+    _env = os.environ.copy()
+           ^^
+NameError: name 'os' is not defined. Did you forget to import 'os'?
+ninja: build stopped: subcommand failed.
+build_tree: ninja rc=1 main.dol ae7201e7acd5 (retail)

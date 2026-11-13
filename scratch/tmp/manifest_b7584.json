@@ -1,0 +1,38 @@
+[
+ {
+  "unit": "main:fn_801B7584",
+  "module": "main",
+  "lane": "lane55",
+  "src": "scratch/work/w_lane55/fn_801B7584.c",
+  "origin": "reconstructed from retail disasm + the address-adjacent matched sibling src/GF7E01/fn_801B7980.c (identical lbl_8036AAAC bit-test + inline `dcbi` loop)",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p"
+  ],
+  "post": [
+   "addr_form_pre --allow-reorder"
+  ],
+  "ok": true,
+  "status": "CODE IS BYTE-EXACT (54/54 words, seq 100, folded 100, text+relocs+sections+symtab all equal, post_chain after_ok true) but the submit guard refuses it: the unit needs `asm { dcbi p, i }` and config/GF7E01/asm_allowed.json has no entry for fn_801B7584",
+  "size": {
+   "cand": 54,
+   "retail": 54,
+   "delta": 0,
+   "unit": "words"
+  },
+  "seq_exact": 100,
+  "folded_exact": 100,
+  "evidence_chain": [
+   "retail 0x60-0xD4 (li 0x1A / mtctr / 6x(dcbi,addi 0x20) / bdnz / stw 1 / epilogue) is reproduced EXACTLY by ONE loop `for (i = 0; i < 0x1380; i += 0x20) asm { dcbi p, i }` - MWCC unrolls it 6x itself",
+   "arg0 must be u32 (not u8*) to get retail's single `or. r31,r3,r3`",
+   "the global needs __declspec(section \".data\") extern u32 lbl_8036AAA0; or the store loses its `lis` and becomes `stw r31, 0(0)`",
+   "fn_801BE2E8 takes arg0 (retail `mr r3, r31`)",
+   "body: 90.74 positional, only the hoisted `lis r4` + its scratch register differ; post addr_form_pre --allow-reorder closes both -> 100/100, after_ok true, symtab_equal true",
+   "asm_scan: one `<asm{} block>` at line 29, allow_listed false; the sibling fn_801B7980 is allow-listed for exactly that block"
+  ],
+  "next_steps": [
+   "add `\"fn_801B7584\": [\"<asm{} block>\"]` to config/GF7E01/asm_allowed.json (lane cannot edit config), then install with post [\"addr_form_pre --allow-reorder\"] and re-run image proof",
+   "the asm block is faithful: retail genuinely contains the inline dcbi loop, and the address-adjacent matched sibling uses the identical construct"
+  ]
+ }
+]

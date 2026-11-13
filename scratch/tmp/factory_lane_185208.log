@@ -1,0 +1,21 @@
+{"priors": {"units_with_wall": 11, "fixers_measured": 30}}
+{"wave": "corpus_11_16_lane_185208", "selected": 11, "workers": 6, "order": "size-asc"}
+Process ForkServerProcess-6:
+Traceback (most recent call last):
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 101, in get
+    res = self._recv_bytes()
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 226, in recv_bytes
+    buf = self._recv_bytes(maxlength)
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 451, in _recv_bytes
+    buf = self._recv(4)
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 416, in _recv
+    chunk = read(handle, to_read)
+KeyboardInterrupt

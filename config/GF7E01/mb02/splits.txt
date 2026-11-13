@@ -102,14 +102,8 @@ fn_16_260C:
 fn_16_433C:
 	.text       start:0x0000433C end:0x00004EF4
 
-fn_16_4EF4:
-	.text       start:0x00004EF4 end:0x000053A0
-
-fn_16_53A0:
-	.text       start:0x000053A0 end:0x000055B8
-
-fn_16_55B8:
-	.text       start:0x000055B8 end:0x00005804
+tu_16_4EF4:
+	.text       start:0x00004EF4 end:0x00005804
 
 __destroy_global_chain:
 	.text       start:0x00005804 end:0x0000585C

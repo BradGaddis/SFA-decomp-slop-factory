@@ -1,0 +1,9 @@
+{"priors": {"units_with_wall": 4, "fixers_measured": 28}}
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/candidate_factory.py", line 1064, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/candidate_factory.py", line 958, in main
+    "allow_claimed": bool(args.include_claimed),
+                          ^^^^
+NameError: name 'args' is not defined. Did you mean: 'argv'?

@@ -279,14 +279,8 @@ fn_12_E6D8:
 fn_12_E7D4:
 	.text       start:0x0000E7D4 end:0x0000E8CC
 
-fn_12_E8CC:
-	.text       start:0x0000E8CC end:0x0000EC9C
-
-fn_12_EC9C:
-	.text       start:0x0000EC9C end:0x0000EF94
-
-fn_12_EF94:
-	.text       start:0x0000EF94 end:0x0000F2D8
+tu_12_E8CC:
+	.text       start:0x0000E8CC end:0x0000F2D8
 
 fn_12_F2D8:
 	.text       start:0x0000F2D8 end:0x0000F328

@@ -1,0 +1,94 @@
+  SAFE main:fn_801DF474
+link_screen: 1/1 link-safe
+link_screen: wrote scratch/work/w_tiny2/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_tiny2/manifest.json",
+ "wave": "tiny2",
+ "rows": 4,
+ "verified": [
+  {
+   "unit": "main:fn_801DF474",
+   "ok": true,
+   "size": {
+    "cand": 19,
+    "retail": 19,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [
+  {
+   "unit": "main:fn_801B7980",
+   "ok": false,
+   "size": {
+    "cand": 21,
+    "retail": 21,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [
+    "asm block(s) ['<asm{} block>'] not allow-listed - not installable whatever the sections say"
+   ],
+   "attempts": 2
+  },
+  {
+   "unit": "main:fn_801DF7C8",
+   "ok": false,
+   "size": {
+    "cand": 23,
+    "retail": 23,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [
+    "the source names @ha, @l, lbl_ret, lbl_time, which nothing in the tree defines"
+   ],
+   "attempts": 2
+  },
+  {
+   "unit": "main:fn_8016EDD4",
+   "ok": false,
+   "size": {
+    "cand": 24,
+    "retail": 24,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [
+    "asm block(s) ['fn_8016EDD4'] not allow-listed - not installable whatever the sections say"
+   ],
+   "attempts": 2
+  }
+ ],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_tiny2/manifest.land.json",
+ "proof": {
+  "total": 1,
+  "safe": [
+   "main:fn_801DF474"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_tiny2/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:fn_801DF474"
+ ],
+ "registered": [
+  "main:fn_801DF474"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-090334-tiny2.json\",\n \"units\": 1,\n \"already_queued\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "atched, 32.73% linked (5060 / 7294 files)\n      installed main:fn_801DF474\n    \n    installed 1 unit(s), 0 rejected by the gate\n--- chunk 1/1: queued=1 installed=1 dropped=0 rc=0 (gate)\n  shapes: +4 registered, 6699 unit shapes / 6522 distinct\n{\n \"drained\": true,\n \"units\": 1,\n \"dropped_in_preflight\": 0,\n \"installed\": 1,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 33.4,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"tiny2\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny1\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny1\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mb05fin\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mb05fin\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid32\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid32\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_big13\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_big13\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid30\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid30\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid25\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid25\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid26\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid26\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid24\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid24\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"w_mid21c\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"w_mid23\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "main:fn_801DF474"
+ ],
+ "ok": true
+}

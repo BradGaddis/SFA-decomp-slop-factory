@@ -1,0 +1,64 @@
+{
+ "unit": "main:auto_fn_8001F1BC_text",
+ "built": true,
+ "_obj": "/var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-3m_xzkzo/auto_fn_8001F1BC_text.o",
+ "_retail": "/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_8001F1BC_text.o",
+ "post_requested": "",
+ "post_command": "",
+ "post_steps": [],
+ "post_ran": [
+  "link_alias.py",
+  "reloc_offset_alias.py",
+  "autopost.py"
+ ],
+ "post_ok": true,
+ "size": {
+  "cand": 100,
+  "retail": 98,
+  "delta": 2
+ },
+ "size_equal": false,
+ "seq_exact": 60.0,
+ "folded_exact": 78.0,
+ "opcode_bag": {
+  "lis": 3,
+  "addi": 2,
+  "mr": 1
+ },
+ "opcode_bag_retail_only": {
+  "stw": 3,
+  "lwz": 1
+ },
+ "operand_bag": {
+  "lis #, 0": 3,
+  "addi #, #, 0": 2,
+  "mr #, #": 1,
+  "bne 0x1c": 1,
+  "b 0x3c": 1,
+  "beq 0x1c": 1,
+  "beq 0x68": 1,
+  "beq 0x3c": 1,
+  "b 0x20": 1
+ },
+ "operand_bag_retail_only": {
+  "stw #, 0(0)": 2,
+  "stw #, 0x10(#)": 1,
+  "bne 0x14": 1,
+  "b 0x2c": 1,
+  "beq 0x14": 1,
+  "b 0x10": 1,
+  "beq 0x34": 1,
+  "beq 0x64": 1,
+  "lwz #, 0x10(#)": 1
+ },
+ "branch_bag": {},
+ "multiset_equal": false,
+ "first_structural": {
+  "off": "0x14",
+  "retail": "stw #, 0x18(#)",
+  "cand": "mr #, #"
+ },
+ "grading": "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset equality and will FALL when a correction relocates a block - ignore it.",
+ "positional_pct": 5.1020408163265305,
+ "reloc_equal": false
+}

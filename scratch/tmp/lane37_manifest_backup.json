@@ -1,0 +1,101 @@
+[
+  {
+    "unit": "main:gdev_cc_write",
+    "module": "main",
+    "lane": "lane37",
+    "src": "scratch/work/w_lane37/src/gdev_cc_write.c",
+    "origin": "reconstructed",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p"],
+    "post": "mr_addi",
+    "ok": true,
+    "status": "matched",
+    "size": { "cand": 48, "retail": 48, "delta": 0, "unit": "words" },
+    "seq_exact": 100,
+    "folded_exact": 100,
+    "evidence_chain": [
+      "retail: build/GF7E01/asm/gdev_cc_write.s (0xC0, 192 B .text split)",
+      "twin main:ddh_cc_write is byte-identical except base/flag/call symbols (lbl_8021C790 vs lbl_8021C6B0, lbl_80386BB8 vs lbl_80386BB0, fn_80200048 vs fn_80200028) and is ALREADY installed with registered post 'mr_addi' - this unit is the same body with the other symbol names",
+      "retail keeps the message base in r31 (lis+addi @0x8/0x14, reused at +0/+0x14/+0x40) because the source holds a live local pointer (u8* msg = lbl_8021C790) across the MWTRACE calls; three separate symbol references make MWCC re-materialise lis per call (+2 words)",
+      "the second trace passes (buf, len): retail r5=r3, r6=r4 before the call - source is MWTRACE(8U, msg + 0x14, buf, len)",
+      "body with msg local, while (n > 0) and 'if (r == 0) break' scores 47/48 with exactly one residue: retail 'addi r4,r31,0' vs candidate 'mr r4,r31' at 0x34",
+      "post_chain fixes=all: mr_addi rewrote 1 mr -> addi rD,rS,0 at 0x34 -> after_seq_exact 100, symtab equal, after_ok true",
+      "unit_sections post='mr_addi': pct 100, sections match, symtab equal"
+    ],
+    "next_steps": ["none - installable"]
+  },
+  {
+    "unit": "main:auto_fn_800F27C4_text",
+    "module": "main",
+    "lane": "lane37",
+    "src": "scratch/work/w_lane37/src/auto_fn_800F27C4_text.c",
+    "origin": "reconstructed",
+    "compiler": "GC/2.6",
+    "flags": ["-Cpp_exceptions", "on"],
+    "post": "dead_branch_insert && addr_form_pre && extab_len && local_sym_alias",
+    "ok": true,
+    "status": "matched",
+    "size": { "cand": 46, "retail": 46, "delta": 0, "unit": "words" },
+    "seq_exact": 100,
+    "folded_exact": 100,
+    "evidence_chain": [
+      "retail: build/GF7E01/asm/auto_fn_800F27C4_text.s - fn_800F27C4(idx r3, flag r4, x f1), float block over sda2 floats, 5-entry 8-byte table lbl_802D3D40, then fn_800D22B4(&pair, 0.5f, scale)",
+      "sibling fn_800F287C walks the same lbl_802D3D40 as 'u8* base + 8*i' and copies entries through a pointer - 8-byte element struct",
+      "two locals exist (sp8 chosen, sp10 out): only reproduced by a pointer phi (p = &chosen in BOTH arms, out = *p). A plain 'out = chosen' forwards and collapses to one slot (frame 0x10)",
+      "declaration order is load-bearing: 'Pair out;' BEFORE 'Pair chosen;' puts chosen at sp8 and out at sp10",
+      "in-range arm must be fieldwise (chosen.a = tbl[idx].a; chosen.b = tbl[idx].b;) - a struct copy makes add+lwz+lwz; fieldwise gives the retail lwzx r4,r4,r0 + lwz r0,4(r3)",
+      "residual after source work: exactly the 2-word else-arm branch pair (retail 'b L_a; b L_b(dead); L_a: li r0,-1; L_b: stw'). No C form tried (nested if, ternary, switch, goto pairs, comma, do-while, compound literal) produced the dead branch",
+      "post_chain fixes=all: dead_branch_insert (+addr_form_pre, local_sym_alias) -> after_seq_exact 100, after_ok true",
+      "unit_sections post='dead_branch_insert && addr_form_pre && extab_len && local_sym_alias': pct 100, sections match, symtab equal (extab_len fixes the @15/@16 -> @etb_/@eti_ extabindex naming)"
+    ],
+    "next_steps": ["none - installable", "the dead-branch shape is unexplained at source level: if a later wave finds the construct, dead_branch_insert could be dropped"]
+  },
+  {
+    "unit": "main:fn_801FAA44",
+    "module": "main",
+    "lane": "lane37",
+    "src": "scratch/work/w_lane37/src/fn_801FAA44.c",
+    "origin": "reconstructed",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p"],
+    "post": "",
+    "ok": true,
+    "status": "matched",
+    "size": { "cand": 47, "retail": 47, "delta": 0, "unit": "words" },
+    "seq_exact": 100,
+    "folded_exact": 100,
+    "evidence_chain": [
+      "retail: build/GF7E01/asm/fn_801FAA44.s - MSL strtod: 0x7FFFFFFF, __StringRead, 2-word state, &consumed, &err to fn_801FAB00",
+      "matched sibling src/GF7E01/fn_801FA9B8.c is the same call and the same ERANGE test, one argument shorter; copying its exact spelling (Pair v; __fabs; the (lbl_8038B118 != r) && ((f < lbl_80385AB0[0]) || (f > lbl_80385AB8[0])) chain) reproduced the whole float block",
+      "the only new part is the endptr block: if (arg1 != 0) *arg1 = arg0 + spC, emitted as cmplwi/beq + lwz spC + add + stw",
+      "unit_score -O4,p: 100, 47/47 words, reloc equal, 'identical instruction streams', no post chain"
+    ],
+    "next_steps": ["none - installable"]
+  },
+  {
+    "unit": "main:fn_801F7254",
+    "module": "main",
+    "lane": "lane37",
+    "src": "scratch/work/w_lane37/src/fn_801F7254.c",
+    "origin": "reconstructed",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p"],
+    "post": "reg_split",
+    "ok": true,
+    "status": "matched",
+    "size": { "cand": 47, "retail": 47, "delta": 0, "unit": "words" },
+    "seq_exact": 100,
+    "folded_exact": 100,
+    "evidence_chain": [
+      "retail: build/GF7E01/asm/fn_801F7254.s - forward dst-aligned memmove helper called by memmove.s at 0x801F6FC8",
+      "matched twins gave the idiom: src/GF7E01/fn_801F71AC.c (aligned backward) and fn_801F7040.c (unaligned backward)",
+      "pre-increment pointers are required: 's = src - 1; ... do { *++d = *++s; } while (--t);' emits the retail lbzu/stbu; post-increment emits lbz+addi",
+      "the alignment count is bytes-to-alignment: t = (0u - (u32)dst) & 3 emits 'neg r0,r3; clrlwi. r6,r0,30' exactly; t = (u32)dst & 3 copies the wrong count and emits a different prologue",
+      "the 32-byte block is 8 successive '*++dw = *++sw' on u32 walkers biased by '- 1' (dw = (u32*)(dst+1) - 1): that makes MWCC fold the final update into lwzu 0x20/stwu 0x20 with +4..+0x20 displacements",
+      "the tail byte pointers are re-derived from the word walkers (src = (u8*)sw + 3; dst = (u8*)dw + 3) BEFORE the count test - reproduces the retail addi/addi/beqlr sequence",
+      "remaining 13-word residue was pure register colouring; post_chain fixes=all applied reg_split only -> after_seq_exact 100",
+      "unit_sections post='reg_split': pct 100, sections match, symtab equal"
+    ],
+    "next_steps": ["none - installable", "if a wave wants zero post steps, vary u32* declaration order to try to flip the r3/r7 colours"]
+  }
+]

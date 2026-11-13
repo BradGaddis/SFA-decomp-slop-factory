@@ -1,0 +1,89 @@
+{
+ "lane": "lane9",
+ "wave": "handoff_lane9_105956",
+ "seconds": 78.5,
+ "lane_findings": 7,
+ "closed_by_lane": [
+  "main:fn_801DE2E4",
+  "main:fn_801DE380",
+  "main:fn_801DE41C",
+  "main:fn_801DE798"
+ ],
+ "free_units": 12,
+ "recipe_hints": 1,
+ "factory_rc": 0,
+ "result": {
+  "units": 12,
+  "installable": 0,
+  "best": [
+   {
+    "unit": "main:auto_fn_80072930_text",
+    "size_equal": 1,
+    "seq_exact": 54.55,
+    "folded_exact": 56.36,
+    "residual_class": "semantic, extra-word, missing-word, displacement"
+   },
+   {
+    "unit": "main:auto_fn_8001D024_text",
+    "size_equal": 1,
+    "seq_exact": 52.73,
+    "folded_exact": 87.27,
+    "residual_class": "missing-word, extra-word, semantic, displacement"
+   },
+   {
+    "unit": "main:fn_802006A0",
+    "size_equal": 1,
+    "seq_exact": 21.82,
+    "folded_exact": 34.55,
+    "residual_class": "semantic, missing-word, register-home, extra-word, displacement"
+   },
+   {
+    "unit": "main:auto_fn_800C3D54_text",
+    "size_equal": 0,
+    "seq_exact": 72.58,
+    "folded_exact": 82.26,
+    "residual_class": "extra-word, semantic, displacement, register-home, color-conflict"
+   },
+   {
+    "unit": "main:fn_801E42C0",
+    "size_equal": 0,
+    "seq_exact": 68.42,
+    "folded_exact": 85.96,
+    "residual_class": "register-home, displacement, semantic, extra-word"
+   },
+   {
+    "unit": "main:fn_801B7584",
+    "size_equal": 0,
+    "seq_exact": 61.11,
+    "folded_exact": 64.81,
+    "residual_class": "missing-word, semantic, displacement, extra-word, register-home"
+   },
+   {
+    "unit": "main:auto_fn_80082AD4_text",
+    "size_equal": 0,
+    "seq_exact": 54.55,
+    "folded_exact": 81.82,
+    "residual_class": "semantic, register-home, displacement, missing-word"
+   },
+   {
+    "unit": "main:fn_801ABEA4",
+    "size_equal": 0,
+    "seq_exact": 49.09,
+    "folded_exact": 85.45,
+    "residual_class": "register-home, semantic, displacement, missing-word, extra-word"
+   }
+  ]
+ },
+ "hint_examples": {
+  "main:fn_8020077C": {
+   "from": "main:fn_801DE2E4",
+   "via": "size",
+   "distance": 16,
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O4,p"
+   ],
+   "post": "$python tools/w_stwbrx_expand.py build/GF7E01/src/fn_801DE2E4.o build/GF7E01/obj/fn_801DE2E4.o && $python tools/w_dead_branch_insert.py build/GF7E01/src/fn_801DE2E4.o build/GF7E01/obj/fn_801DE2E4.o && $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE2E4.o build/GF7E01/obj/fn_801DE2E4.o"
+  }
+ }
+}

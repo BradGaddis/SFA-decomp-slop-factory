@@ -1,0 +1,15 @@
+[
+ {
+  "unit": "m9:fn_12_330",
+  "src": "scratch/cand/auto_153156/m9/fn_12_330.extern_c.cp",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0"
+  ],
+  "post": ""
+ }
+]

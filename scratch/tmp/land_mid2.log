@@ -1,0 +1,68 @@
+  SAFE main:fn_801A894C
+  SAFE main:fn_801766C0
+link_screen: 2/2 link-safe
+link_screen: wrote scratch/work/w_mid2/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_mid2/manifest_ok.json",
+ "wave": "mid2",
+ "rows": 2,
+ "verified": [
+  {
+   "unit": "main:fn_801A894C",
+   "ok": true,
+   "size": {
+    "cand": 30,
+    "retail": 30,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801766C0",
+   "ok": true,
+   "size": {
+    "cand": 29,
+    "retail": 29,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_mid2/manifest.land.json",
+ "proof": {
+  "total": 2,
+  "safe": [
+   "main:fn_801766C0",
+   "main:fn_801A894C"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_mid2/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:fn_801766C0",
+  "main:fn_801A894C"
+ ],
+ "registered": [
+  "main:fn_801A894C",
+  "main:fn_801766C0"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-095921-mid2.json\",\n \"units\": 2,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": " (5076 / 7294 files)\n      installed main:fn_801A894C\n      installed main:fn_801766C0\n    \n    installed 2 unit(s), 0 rejected by the gate\n--- chunk 1/1: queued=2 installed=2 dropped=0 rc=0 (gate)\n  shapes: +0 registered, 6700 unit shapes / 6544 distinct\n{\n \"drained\": true,\n \"units\": 2,\n \"dropped_in_preflight\": 0,\n \"installed\": 2,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 43.9,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"mid2\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mid2\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid1d\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"mid1d\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"mid1\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"small4\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"small4\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 2,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4b\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"edd4\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"edd4\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"small3\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"tiny2asm2\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"small3\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny2asm2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"tiny2asm2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"tiny2asm\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "main:fn_801766C0",
+  "main:fn_801A894C"
+ ],
+ "ok": true
+}

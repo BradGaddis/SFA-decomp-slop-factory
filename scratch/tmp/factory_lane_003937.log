@@ -1,0 +1,34 @@
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "corpus_lane_003937", "selected": 12, "workers": 12, "order": "size-asc"}
+Process ForkServerProcess-12:
+Traceback (most recent call last):
+Exception ignored while closing generator <generator object Cs.disasm at 0x7fbd625f38b0>:
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 101, in get
+    res = self._recv_bytes()
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 226, in recv_bytes
+    buf = self._recv_bytes(maxlength)
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 451, in _recv_bytes
+    buf = self._recv(4)
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 416, in _recv
+    chunk = read(handle, to_read)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/brad/.local/lib/python3.15/site-packages/capstone/__init__.py", line 1180, in disasm
+    yield CsInsn(self, all_insn[i])
+GeneratorExit
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/brad/.local/lib/python3.15/site-packages/capstone/__init__.py", line 1182, in disasm
+    _cs.cs_free(all_insn, res)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+KeyboardInterrupt

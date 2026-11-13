@@ -1,0 +1,450 @@
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{"INSTALLABLE": "main:auto_fn_8003E054_text", "wave": "auto_182814"}
+{"INSTALLABLE": "main:fn_8019094C", "wave": "auto_182814"}
+{"INSTALLABLE": "main:fn_801FFA34", "wave": "auto_182814"}
+{"INSTALLABLE": "main:auto_fn_8011BF34_text", "wave": "auto_182814"}
+{"INSTALLABLE": "main:auto_fn_800A0EEC_text", "wave": "auto_182814"}
+{"INSTALLABLE": "main:fn_8017EEEC", "wave": "auto_182814"}
+{"INSTALLABLE": "main:auto_fn_80124990_text", "wave": "auto_182814"}
+{
+ "pass": 1,
+ "wave": "auto_182814",
+ "rc": 0,
+ "started": 1794283699.2948928,
+ "seconds": 8670.4,
+ "units": 2026,
+ "installable": 20,
+ "improved": {
+  "seq": 565,
+  "folded": 404,
+  "size": 81
+ },
+ "changed": {
+  "findings": [
+   3220,
+   3248
+  ],
+  "findings_ts": [
+   1794282921.5610428,
+   1794287465.9139671
+  ],
+  "measures": [
+   153264,
+   170995
+  ],
+  "strategies": [
+   244,
+   254
+  ],
+  "candidates": [
+   7837,
+   8011
+  ]
+ },
+ "log_tail": "\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"lane93b\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane92\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 2,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   }\\n  ]\\n }\\n}\\n\",\n   \"waited_for_other_drain\": false\n  },\n  \"landed\": [\n   \"main:auto_fn_80124990_text\"\n  ],\n  \"ok\": true\n }\n}\nerred the table name lbl_19_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)\n*/\n\n"
+}
+{"INSTALLABLE": "main:fn_801B6330", "wave": "auto_020301"}
+{"INSTALLABLE": "main:auto_fn_800B1088_text", "wave": "auto_020301"}
+{"INSTALLABLE": "m8:fn_11_26644", "wave": "auto_020301"}
+{
+ "pass": 2,
+ "wave": "auto_020301",
+ "rc": 0,
+ "started": 1794294181.721735,
+ "seconds": 8572.7,
+ "units": 1952,
+ "installable": 3,
+ "improved": {
+  "seq": 88,
+  "folded": 74,
+  "size": 9
+ },
+ "changed": {
+  "measures": [
+   170995,
+   183338
+  ],
+  "candidates": [
+   8011,
+   9963
+  ],
+  "waves": [
+   55,
+   56
+  ]
+ },
+ "log_tail": "\\n   {\\n    \\\"wave\\\": \\\"lane93b\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane95\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   }\\n  ]\\n }\\n}\\n\",\n   \"waited_for_other_drain\": false\n  },\n  \"landed\": [\n   \"m8:fn_11_26644\",\n   \"main:auto_fn_800B1088_text\",\n   \"main:fn_801B6330\"\n  ],\n  \"ok\": true\n }\n}\nerred the table name lbl_19_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)\n*/\n\n"
+}
+{
+ "pass": 3,
+ "wave": "auto_043005",
+ "rc": 0,
+ "started": 1794303005.507255,
+ "seconds": 8301.6,
+ "units": 1949,
+ "installable": 0,
+ "improved": {
+  "seq": 38,
+  "folded": 25,
+  "size": 5
+ },
+ "changed": {
+  "measures": [
+   183338,
+   192168
+  ],
+  "candidates": [
+   9963,
+   11912
+  ],
+  "waves": [
+   56,
+   57
+  ]
+ },
+ "log_tail": "   {\n    \"tu_cluster\": \"main:fn_8015F458\",\n    \"tu_members\": 10,\n    \"tu_ready\": 6,\n    \"members_in_wave\": 3\n   },\n   {\n    \"tu_cluster\": \"main:auto_03_8003DDEC_text\",\n    \"tu_members\": 5,\n    \"tu_ready\": 3,\n    \"members_in_wave\": 2\n   }\n  ],\n  \"tu_complete\": []\n },\n \"landing\": {\n  \"manifest\": \"scratch/cand/auto_043005/manifest.json\",\n  \"rows\": 0,\n  \"note\": \"no installable candidate to land\"\n }\n}\nerred the table name lbl_19_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)\n*/\n\n"
+}
+{
+ "wave": "auto_lane_091404",
+ "units": [
+  "m1:fn_5_230",
+  "main:auto_fn_8007B1D0_text",
+  "main:fn_801A61F0",
+  "main:fn_801D66D8",
+  "main:fn_801F6858",
+  "main:auto_fn_8001A24C_text",
+  "m9:fn_12_23220",
+  "main:fn_80175CCC",
+  "main:fn_801A46A0",
+  "m2:fn_6_6918",
+  "m8:fn_11_355CC",
+  "main:fn_8017A708"
+ ],
+ "rc": 0,
+ "seconds": 159.1,
+ "log": "scratch/tmp/factory_lane_091404.log"
+}
+{
+ "wave": "auto_lane_092144",
+ "units": [
+  "m1:fn_5_230",
+  "main:auto_fn_8007B1D0_text",
+  "main:fn_801A61F0",
+  "main:fn_801D66D8",
+  "main:fn_801F6858",
+  "main:auto_fn_8001A24C_text",
+  "m9:fn_12_23220",
+  "main:fn_80175CCC",
+  "main:fn_801A46A0",
+  "m2:fn_6_6918",
+  "m8:fn_11_355CC",
+  "main:fn_8017A708"
+ ],
+ "rc": 0,
+ "seconds": 171.9,
+ "log": "scratch/tmp/factory_lane_092144.log"
+}
+{
+ "wave": "auto_lane_100114",
+ "units": [
+  "main:fn_801A46A0",
+  "m2:fn_6_6918",
+  "m8:fn_11_355CC",
+  "main:fn_8017A708",
+  "main:fn_801D544C",
+  "m0:fn_4_1DE4",
+  "main:fn_8018D25C",
+  "main:fn_8017BAAC",
+  "main:auto_fn_80087EB8_text",
+  "main:auto_fn_80044AD0_text",
+  "main:fn_80148D18",
+  "m9:fn_12_1D0D8"
+ ],
+ "rc": 0,
+ "seconds": 209.6,
+ "log": "scratch/tmp/factory_lane_100114.log"
+}
+{"INSTALLABLE": "main:fn_801D66D8", "wave": "auto_091643"}
+{"INSTALLABLE": "main:fn_801A46A0", "wave": "auto_091643"}
+{"INSTALLABLE": "main:fn_801A61F0", "wave": "auto_091643"}
+{
+ "wave": "auto_lane_104423",
+ "units": [
+  "main:fn_80148D18",
+  "m9:fn_12_1D0D8",
+  "m0:fn_4_37E0",
+  "m8:fn_11_2D52C",
+  "m10:fn_13_2560",
+  "main:fn_801F1BF4",
+  "main:auto_fn_800685DC_text",
+  "m8:fn_11_34FD4",
+  "main:auto_fn_80077328_text",
+  "m9:fn_12_12B94",
+  "main:auto_fn_800211C0_text",
+  "main:fn_801F64F8"
+ ],
+ "rc": 0,
+ "seconds": 175.7,
+ "log": "scratch/tmp/factory_lane_104423.log"
+}
+{"INSTALLABLE": "main:fn_801ABF80", "wave": "auto_091643"}
+{"INSTALLABLE": "m0:fn_4_1DE4", "wave": "auto_091643"}
+{"INSTALLABLE": "m8:fn_11_2FB50", "wave": "auto_091643"}
+{"INSTALLABLE": "m9:fn_12_23220", "wave": "auto_091643"}
+{"INSTALLABLE": "main:fn_801F6858", "wave": "auto_091643"}
+{"INSTALLABLE": "main:fn_80175CCC", "wave": "auto_091643"}
+{
+ "wave": "auto_lane_120717",
+ "units": [
+  "m4:fn_8_33A4",
+  "m8:fn_11_3AB7C",
+  "main:fn_801B57C8",
+  "main:auto_fn_8006DBB0_text",
+  "m9:fn_12_14ADC",
+  "main:auto_fn_80026670_text",
+  "main:fn_8017A36C",
+  "main:fn_801DD468",
+  "m0:fn_4_2ED4",
+  "main:auto_fn_8001DF1C_text",
+  "main:fn_801B5D38",
+  "main:fn_801D919C"
+ ],
+ "rc": 0,
+ "seconds": 146.3,
+ "log": "scratch/tmp/factory_lane_120717.log"
+}
+{"INSTALLABLE": "main:auto_fn_80105644_text", "wave": "auto_091643"}
+{
+ "wave": "auto_lane_122648",
+ "units": [
+  "main:fn_801DCB00",
+  "main:auto_fn_800328A8_text",
+  "mbg0:fn_19_8D00",
+  "main:auto_fn_800D8DF0_text",
+  "m8:fn_11_18A4",
+  "m8:fn_11_35BA4",
+  "main:auto_03_8004A61C_text",
+  "main:fn_801CB4C4"
+ ],
+ "rc": 0,
+ "seconds": 122.2,
+ "log": "scratch/tmp/factory_lane_122648.log"
+}
+{"INSTALLABLE": "main:auto_fn_80020FD4_text", "wave": "auto_091643"}
+{
+ "wave": "auto_lane_123850",
+ "units": [
+  "main:auto_fn_8009F654_text",
+  "main:auto_fn_8003A290_text",
+  "main:fn_8018DC98",
+  "main:fn_801CF1B4",
+  "main:auto_03_800463B4_text",
+  "main:auto_fn_800D8AAC_text",
+  "main:auto_fn_8011A564_text",
+  "main:fn_80174C50",
+  "main:fn_801D95B8",
+  "main:auto_fn_80072658_text",
+  "main:fn_8017A708",
+  "main:fn_80171A34"
+ ],
+ "rc": 0,
+ "seconds": 149.1,
+ "log": "scratch/tmp/factory_lane_123850.log"
+}
+{
+ "wave": "auto_lane_130050",
+ "units": [
+  "main:auto_03_800463B4_text",
+  "main:auto_fn_800D8AAC_text",
+  "main:auto_fn_8011A564_text",
+  "main:fn_80174C50",
+  "main:fn_8019706C",
+  "main:auto_fn_8010712C_text",
+  "m4:fn_8_4DD3C",
+  "main:auto_03_80054C98_text",
+  "m4:fn_8_3CB0",
+  "main:auto_fn_8003CE84_text",
+  "main:fn_801B5548",
+  "m9:fn_12_4114"
+ ],
+ "rc": 0,
+ "seconds": 66.1,
+ "log": "scratch/tmp/factory_lane_130050.log"
+}
+{"INSTALLABLE": "main:fn_80174C50", "wave": "auto_lane_130013"}
+{"INSTALLABLE": "main:auto_03_800463B4_text", "wave": "auto_lane_130013"}
+{"INSTALLABLE": "main:fn_80171A34", "wave": "auto_lane_130013"}
+{"INSTALLABLE": "mbg0:fn_19_8D00", "wave": "auto_lane_130013"}
+{"INSTALLABLE": "main:fn_801CB4C4", "wave": "auto_lane_130013"}
+{"INSTALLABLE": "main:auto_fn_800A1160_text", "wave": "auto_lane_130013"}
+{"INSTALLABLE": "main:auto_03_8004A61C_text", "wave": "auto_lane_130013"}
+{
+ "wave": "auto_lane_132421",
+ "units": [
+  "main:fn_8019706C",
+  "main:auto_fn_8010712C_text",
+  "m4:fn_8_4DD3C",
+  "main:auto_03_80054C98_text",
+  "m8:fn_11_3D478",
+  "main:auto_fn_80113080_text",
+  "main:fn_80173C4C",
+  "main:fn_8018B390",
+  "main:auto_fn_8001234C_text",
+  "m9:fn_12_29FD0",
+  "main:auto_fn_80126E4C_text",
+  "main:fn_8017E0C0"
+ ],
+ "rc": 0,
+ "seconds": 69.1,
+ "log": "scratch/tmp/factory_lane_132421.log"
+}
+{"INSTALLABLE": "main:fn_801CD340", "wave": "auto_lane_130013"}
+{
+ "wave": "auto_lane_134235",
+ "units": [
+  "main:fn_8019706C",
+  "main:auto_fn_8010712C_text",
+  "m4:fn_8_4DD3C",
+  "main:auto_03_80054C98_text",
+  "m9:fn_12_14ADC",
+  "main:auto_fn_8003A290_text",
+  "main:auto_fn_8009F654_text",
+  "main:fn_8018DC98",
+  "main:auto_fn_801100B0_text",
+  "main:auto_fn_8003CB48_text",
+  "m8:fn_11_A4F8",
+  "main:auto_fn_80011F78_text"
+ ],
+ "rc": 0,
+ "seconds": 70.2,
+ "log": "scratch/tmp/factory_lane_134235.log"
+}
+{"INSTALLABLE": "main:auto_fn_8001234C_text", "wave": "auto_lane_130013"}
+{
+ "wave": "auto_lane_134453",
+ "units": [
+  "main:fn_8019706C",
+  "main:auto_fn_8010712C_text",
+  "m4:fn_8_4DD3C",
+  "main:auto_03_80054C98_text",
+  "m9:fn_12_14ADC",
+  "main:auto_fn_8003A290_text",
+  "main:auto_fn_8009F654_text",
+  "main:fn_8018DC98",
+  "main:auto_fn_801100B0_text",
+  "main:auto_fn_8003CB48_text",
+  "m8:fn_11_A4F8",
+  "main:auto_fn_80011F78_text"
+ ],
+ "rc": 0,
+ "seconds": 64.8,
+ "log": "scratch/tmp/factory_lane_134453.log"
+}
+{
+ "wave": "auto_lane_135110",
+ "units": [
+  "main:auto_fn_801100B0_text",
+  "main:auto_fn_8003CB48_text",
+  "m8:fn_11_A4F8",
+  "main:auto_fn_80011F78_text",
+  "m4:fn_8_33A4",
+  "m9:fn_12_29FD0",
+  "main:auto_fn_8009145C_text",
+  "main:fn_80173C4C",
+  "main:auto_fn_800950A4_text",
+  "main:auto_03_80113498_text",
+  "main:auto_fn_80109044_text",
+  "main:auto_fn_80126E4C_text"
+ ],
+ "rc": 0,
+ "seconds": 70.3,
+ "log": "scratch/tmp/factory_lane_135110.log"
+}
+{"INSTALLABLE": "main:auto_fn_800987B0_text", "wave": "auto_lane_130013"}
+{
+ "wave": "auto_lane_140910",
+ "units": [
+  "m9:fn_12_1B3AC",
+  "main:auto_fn_80020650_text",
+  "main:fn_801D76D0",
+  "main:fn_801DF968",
+  "m8:fn_11_3F3F4",
+  "main:auto_fn_800D8FF0_text",
+  "main:fn_801DD778",
+  "mbg1:fn_20_7900",
+  "main:auto_fn_8011FA4C_text",
+  "m8:fn_11_3D478",
+  "main:auto_fn_8009789C_text",
+  "main:auto_fn_8009F654_text"
+ ],
+ "rc": 0,
+ "seconds": 70.1,
+ "log": "scratch/tmp/factory_lane_140910.log"
+}
+{
+ "wave": "auto_lane_141555",
+ "units": [
+  "m9:fn_12_1B3AC",
+  "main:auto_fn_80020650_text",
+  "main:fn_801D76D0",
+  "main:fn_801DF968",
+  "m8:fn_11_3F3F4",
+  "main:auto_fn_800D8FF0_text",
+  "main:fn_801DD778",
+  "mbg1:fn_20_7900",
+  "main:auto_fn_8011FA4C_text",
+  "m8:fn_11_3D478",
+  "main:auto_fn_8009789C_text",
+  "main:auto_fn_8009F654_text"
+ ],
+ "rc": 0,
+ "seconds": 74.6,
+ "log": "scratch/tmp/factory_lane_141555.log"
+}

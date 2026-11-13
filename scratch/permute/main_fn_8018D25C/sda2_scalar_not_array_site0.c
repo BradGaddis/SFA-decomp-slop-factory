@@ -1,0 +1,35 @@
+#include "types.h"
+
+typedef struct Elem {
+    s32 a;
+    s32 b;
+    s32 c;
+} Elem;
+
+extern void fn_8018AA20();
+extern void fn_8018CE8C(u32, ...);
+__declspec(section ".data") extern Elem (?P=s);
+__declspec(section ".data") extern u16 lbl_80326960[0x80];
+extern u8 lbl_80216074[];
+extern s32 lbl_80385A50;
+extern s32 lbl_80385A54;
+
+s32 fn_8018D25C(void) {
+    s32 i;
+
+    fn_8018AA20();
+    {
+        Elem *p = lbl_80327A60;
+        u16 *q = (u16 *)lbl_80326960;
+        for (i = 0; i < 0x80; i++) {
+            p->a = -1;
+            p->b = 0;
+            p->c = 0;
+            *q++ = 0;
+            p++;
+        }
+    }
+    lbl_80385A54 = lbl_80385A50;
+    fn_8018CE8C((u32) lbl_80216074, lbl_80385A54);
+    return 0;
+}

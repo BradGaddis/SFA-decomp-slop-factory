@@ -1,0 +1,155 @@
+{
+ "lane": "lane40",
+ "manifest": "scratch/work/w_lane40/manifest.json",
+ "land": {
+  "ok": true,
+  "rows": 3,
+  "landed": [
+   "main:fn_801F70EC",
+   "main:fn_801A8084",
+   "main:auto_fn_80025EA0_text"
+  ],
+  "still_open": [],
+  "rc": 0,
+  "out": " \\\"w_lane32\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 2,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane32\\\",\\n    \\\"units\\\": 2,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane31\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane31\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane29\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane29\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   }\\n  ]\\n }\\n}\\n\"\n },\n \"landed\": [\n  \"main:auto_fn_80025EA0_text\",\n  \"main:fn_801A8084\",\n  \"main:fn_801F70EC\"\n ],\n \"ok\": true\n}\n"
+ },
+ "lane_audit": {
+  "rc": 0,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 46,\n  \"post_scripts_referenced\": 76,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane40\",\n  \"findings\": 7,\n  \"closed_rows\": 3,\n  \"bodies\": [\n   {\n    \"unit\": \"main:fn_801F70EC\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane40/final/fn_801F70EC.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:fn_801A8084\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane40/final/fn_801A8084.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:auto_fn_80025EA0_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane40/final/auto_fn_80025EA0_text.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   }\n  ],\n  \"recipe_findings\": [],\n  \"unmeasured_strategies\": [\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"class_rename\",\n   \"const_rodata_global\",\n   \"ctor_init_order\",\n   \"deref_then_advance\",\n   \"double_sign_extend_second_use\",\n   \"edit:02b115cb31\",\n   \"edit:02d41b5945\",\n   \"edit:0e5fdd76c8\",\n   \"edit:14115170a3\",\n   \"edit:15781c9168\",\n   \"edit:1cdbf1a426\",\n   \"edit:1f965b3b8b\",\n   \"edit:2639124f6b\",\n   \"edit:2b3e8fce33\",\n   \"edit:342f570ab3\",\n   \"edit:36183cd522\",\n   \"edit:3d2b839916\"\n  ],\n  \"gaps\": []\n },\n \"gaps\": []\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 46,
+   "post_scripts_referenced": 76,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane40",
+   "findings": 7,
+   "closed_rows": 3,
+   "bodies": [
+    {
+     "unit": "main:fn_801F70EC",
+     "matched": true,
+     "src": "scratch/work/w_lane40/final/fn_801F70EC.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:fn_801A8084",
+     "matched": true,
+     "src": "scratch/work/w_lane40/final/fn_801A8084.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:auto_fn_80025EA0_text",
+     "matched": true,
+     "src": "scratch/work/w_lane40/final/auto_fn_80025EA0_text.c",
+     "reachable": true,
+     "via": "tree"
+    }
+   ],
+   "recipe_findings": [],
+   "unmeasured_strategies": [
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "class_rename",
+    "const_rodata_global",
+    "ctor_init_order",
+    "deref_then_advance",
+    "double_sign_extend_second_use",
+    "edit:02b115cb31",
+    "edit:02d41b5945",
+    "edit:0e5fdd76c8",
+    "edit:14115170a3",
+    "edit:15781c9168",
+    "edit:1cdbf1a426",
+    "edit:1f965b3b8b",
+    "edit:2639124f6b",
+    "edit:2b3e8fce33",
+    "edit:342f570ab3",
+    "edit:36183cd522",
+    "edit:3d2b839916"
+   ],
+   "gaps": []
+  },
+  "gaps": []
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1111512,
+    "code_pct": 33.5627,
+    "data_total": 1988209,
+    "data_matched": 1966449,
+    "data_pct": 98.9055,
+    "open_units": 2098,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [],
+    "stale": false
+   },
+   "heartbeat_age_s": 2.0,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_135333",
+    "units": 241,
+    "installable": 0,
+    "improved": null,
+    "started": 1794250413.1231947,
+    "seconds": 997.6
+   },
+   "watermark": {
+    "findings": 2648,
+    "findings_ts": 1794255824.6323671,
+    "measures": 85937,
+    "strategies": 100,
+    "atlas": 3272,
+    "candidates": 3801,
+    "waves": 46,
+    "fixers": 46
+   }
+  },
+  "loop_lock": true,
+  "restarted": false
+ },
+ "lanes_live": [
+  "lane36",
+  "lane41",
+  "lane42",
+  "lane43",
+  "lane44"
+ ],
+ "gaps": [],
+ "ok": true
+}

@@ -1,0 +1,36 @@
+{
+ "pass": 1,
+ "wave": "auto_135333",
+ "rc": -15,
+ "started": 1794250413.1231947,
+ "seconds": 997.6,
+ "units": 241,
+ "installable": 0,
+ "changed": {
+  "findings": [
+   2549,
+   2559
+  ],
+  "findings_ts": [
+   1794250102.2430375,
+   1794250917.914995
+  ],
+  "measures": [
+   66335,
+   69937
+  ],
+  "strategies": [
+   92,
+   94
+  ],
+  "candidates": [
+   2624,
+   2865
+  ],
+  "waves": [
+   35,
+   36
+  ]
+ },
+ "log_tail": "\": 752.1}\n{\"done\": 200, \"of\": 1764, \"installable\": 0, \"failed\": 11, \"elapsed_s\": 791.2}\n{\"done\": 210, \"of\": 1764, \"installable\": 0, \"failed\": 11, \"elapsed_s\": 828.8}\n{\"done\": 220, \"of\": 1764, \"installable\": 0, \"failed\": 12, \"elapsed_s\": 862.5}\n{\"done\": 230, \"of\": 1764, \"installable\": 0, \"failed\": 12, \"elapsed_s\": 908.7}\n{\"done\": 240, \"of\": 1764, \"installable\": 0, \"failed\": 12, \"elapsed_s\": 944.5}\nUserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-y2d2bvf9', '/mp-tp94emzi', '/mp-l9cebd10', '/mp-3jl5cwro', '/mp-j568n_4o'}\n  warnings.warn(\n"
+}

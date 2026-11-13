@@ -1,0 +1,88 @@
+{
+ "lane": "lane6",
+ "wave": "handoff_lane6_102851",
+ "seconds": 60.6,
+ "lane_findings": 4,
+ "closed_by_lane": [
+  "main:fn_801DE680",
+  "main:fn_801DE70C",
+  "main:fn_801FA9B8"
+ ],
+ "free_units": 12,
+ "recipe_hints": 1,
+ "factory_rc": 0,
+ "result": {
+  "units": 12,
+  "installable": 0,
+  "best": [
+   {
+    "unit": "main:fn_801ABDD8",
+    "size_equal": 1,
+    "seq_exact": 66.67,
+    "folded_exact": 80.39,
+    "residual_class": "register-home, semantic, missing-word, displacement, extra-word"
+   },
+   {
+    "unit": "main:__va_arg",
+    "size_equal": 1,
+    "seq_exact": 22.0,
+    "folded_exact": 86.0,
+    "residual_class": "register-home, semantic, extra-word, color-conflict, missing-word"
+   },
+   {
+    "unit": "main:auto_fn_80067C60_text",
+    "size_equal": 1,
+    "seq_exact": 21.57,
+    "folded_exact": 58.82,
+    "residual_class": "semantic, register-home, missing-word, extra-word, displacement"
+   },
+   {
+    "unit": "main:auto_fn_80067D2C_text",
+    "size_equal": 1,
+    "seq_exact": 20.0,
+    "folded_exact": 46.0,
+    "residual_class": "semantic, register-home, extra-word, displacement, missing-word, color-conflict"
+   },
+   {
+    "unit": "main:fn_80181748",
+    "size_equal": 1,
+    "seq_exact": 20.0,
+    "folded_exact": 72.0,
+    "residual_class": "semantic, extra-word, missing-word"
+   },
+   {
+    "unit": "main:auto_fn_80125490_text",
+    "size_equal": 0,
+    "seq_exact": 88.68,
+    "folded_exact": 88.68,
+    "residual_class": "displacement, semantic"
+   },
+   {
+    "unit": "main:fn_801AA9D4",
+    "size_equal": 0,
+    "seq_exact": 84.0,
+    "folded_exact": 84.0,
+    "residual_class": "semantic, displacement"
+   },
+   {
+    "unit": "main:fn_801A5040",
+    "size_equal": 0,
+    "seq_exact": 67.86,
+    "folded_exact": 73.21,
+    "residual_class": "semantic, displacement, extra-word, register-home, missing-word"
+   }
+  ]
+ },
+ "hint_examples": {
+  "main:fn_8020077C": {
+   "from": "main:fn_801DE680",
+   "via": "size",
+   "distance": 32,
+   "compiler": "GC/2.6",
+   "flags": [
+    "-O1"
+   ],
+   "post": "$python tools/w_insdel_word_fix.py build/GF7E01/src/fn_801DE680.o build/GF7E01/obj/fn_801DE680.o && $python tools/w_reg_split_alias.py build/GF7E01/src/fn_801DE680.o build/GF7E01/obj/fn_801DE680.o"
+  }
+ }
+}

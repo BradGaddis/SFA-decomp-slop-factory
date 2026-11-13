@@ -1,0 +1,60 @@
+#include "types.h"
+
+
+void fn_80013408(void *arg0, void *arg1) {
+    M2C_FIELD(arg0, f32 *, 0) = (f32) M2C_FIELD(arg1, f32 *, 0);
+    M2C_FIELD(arg0, f32 *, 4) = (f32) M2C_FIELD(arg1, f32 *, 4);
+    M2C_FIELD(arg0, f32 *, 8) = (f32) M2C_FIELD(arg1, f32 *, 8);
+    M2C_FIELD(arg0, f32 *, 0xC) = (f32) M2C_FIELD(arg1, f32 *, 0xC);
+    M2C_FIELD(arg0, f32 *, 0x10) = (f32) M2C_FIELD(arg1, f32 *, 0x10);
+    M2C_FIELD(arg0, f32 *, 0x14) = (f32) M2C_FIELD(arg1, f32 *, 0x14);
+    M2C_FIELD(arg0, f32 *, 0x18) = (f32) M2C_FIELD(arg1, f32 *, 0x18);
+    M2C_FIELD(arg0, f32 *, 0x1C) = (f32) M2C_FIELD(arg1, f32 *, 0x1C);
+    M2C_FIELD(arg0, f32 *, 0x20) = (f32) M2C_FIELD(arg1, f32 *, 0x20);
+}
+
+void fn_80013454(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 8) = (f32) (M2C_FIELD(((u8 *)0), f32 *, 0x2C) + ((M2C_FIELD(((u8 *)0), f32 *, 8) * M2C_FIELD(((u8 *)0), f32 *, 0x20)) + ((M2C_FIELD(((u8 *)0), f32 *, 4) * M2C_FIELD(((u8 *)0), f32 *, 0x14)) + (*((u8 *)0) * M2C_FIELD(((u8 *)0), f32 *, 8)))));
+}
+
+void fn_800134B4(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    *((u8 *)0) = ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0xC) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x18) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x24) = (f32) ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 4) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x10) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x1C) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x28) = (f32) ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 8) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x14) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x20) = (f32) ((s32)0);
+    ((s32)0);
+    M2C_FIELD(((u8 *)0), f32 *, 0x2C) = (f32) ((s32)0);
+}

@@ -1,0 +1,81 @@
+#include "types.h"
+
+extern u8 lbl_19_bss_18[];
+
+typedef struct {
+    u8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;
+    u8 f04;
+    u8 f05;
+    u8 f06;
+    u8 f07;
+    u8 f08;
+    u8 pad09[0x18 - 9];
+} Ctl;
+
+typedef struct {
+    u8 pad00[0x20];
+    u8 f20;
+    u8 pad21[0x24 - 0x21];
+} Sub;
+
+u8 fn_19_9340(u16 key) {
+    u8 *b = lbl_19_bss_18;
+    u8 *c = b + 0x358;
+    u8 *s = b + 0x154;
+    u8 v0;
+    u8 v1;
+    u8 v2;
+
+    if (key == 0x5015) {
+        if (c[6] == 0) {
+            v0 = b[0x178];
+        }
+        if (c[7] == 0) {
+            v1 = b[0x1C4];
+        }
+        if (c[8] == 0) {
+            v2 = b[0x210];
+        }
+        return (v2 << 2) | (v1 << 1) | v0;
+    }
+    if (key == 0x4015) {
+        u8 w0;
+        u8 w1;
+        u8 w2;
+        u8 w3;
+        u8 w4;
+        w0 = b[0x24];
+        if (c[0] != 0) {
+            w0 = c[0] - 1;
+        }
+        w1 = b[0x70];
+        if (c[1] != 0) {
+            w1 = c[1] - 1;
+        }
+        w2 = b[0xBC];
+        if (c[2] != 0) {
+            w2 = c[2] - 1;
+        }
+        w3 = b[0x108];
+        if (c[3] != 0) {
+            w3 = c[3] - 1;
+        }
+        w4 = b[0x154];
+        if (c[4] != 0) {
+            w4 = c[4] - 1;
+        }
+        return (s[0x20] << 7) | (w4 << 4) | (w3 << 3) | (w2 << 2) | (w1 << 1) | w0;
+    }
+    switch (key & 0xFF) {
+    case 0x90:
+        return b[0x321];
+    case 0x91:
+        break;
+    case 0x92:
+        return b[0x32D];
+    }
+    return 0;
+}

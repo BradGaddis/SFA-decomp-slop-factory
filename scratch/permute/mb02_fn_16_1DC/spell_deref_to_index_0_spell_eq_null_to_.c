@@ -1,0 +1,56 @@
+#include "types.h"
+
+__declspec(section ".data") extern f32 lbl_16_rodata_23C;
+__declspec(section ".data") extern f32 lbl_16_rodata_240;
+__declspec(section ".data") extern f32 lbl_16_rodata_244;
+__declspec(section ".data") extern f32 lbl_16_rodata_248;
+__declspec(section ".data") extern f32 lbl_16_rodata_24C;
+extern f32 lbl_80385B08;
+
+void fn_16_1DC(u8 *arg0) {
+    u8 sp_frame[48] __attribute__((aligned(16)));
+#define arg_sp0 (*(void* *)(sp_frame - 0x20))
+#define arg_sp10 (*(s32 *)(sp_frame - 0x10))
+#define arg_sp14 (*(s32 *)(sp_frame - 0xC))
+#define arg_sp18 (*(M2C_UNK *)(sp_frame - 0x8))
+#define arg_sp20 (*(s32 *)(sp_frame + 0x0))
+#define arg_sp24 (*(s32 *)(sp_frame + 0x4))
+#define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x10))
+
+    u32 *var_r5;
+
+    if ((s32) M2C_FIELD(arg0, s32 *, 0xC8) >= 4) {
+        goto block_11;
+    }
+    var_r5 = M2C_FIELD(arg0, u32 **, 0x100);
+    if (!var_r5) {
+        goto block_4;
+    }
+    if ((u32) var_r5[0] != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
+        goto block_4;
+    }
+    goto block_5;
+block_4:
+    var_r5 = NULL;
+block_5:
+    if (var_r5 == NULL) {
+        goto block_11;
+    }
+    M2C_FIELD(arg0, f32 *, 0xC0) = (f32) (M2C_FIELD(arg0, f32 *, 0xC0) - lbl_80385B08);
+    if (M2C_FIELD(arg0, f32 *, 0xC0) > lbl_16_rodata_23C) {
+        goto block_11;
+    }
+    fn_8015D214((s32) (var_r5 + 0x40));
+    fn_8015EA1C(&arg_sp30, arg0 + ((M2C_FIELD(arg0, s32 *, 0xC8) * 0xC) + 0xD0), M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
+    arg_sp20 = 0;
+    arg_sp24 = -1;
+    fn_800D335C((u32) &arg_sp18, (u32) &arg_sp20, (u32) arg0, 0x230U, (u32) (arg0 + ((M2C_FIELD(arg0, s32 *, 0xC8) * 0xC) + 0xD0)), 0U, 0U, 1U, lbl_16_rodata_240);
+    fn_8009145C(0x3AU, (u32) (arg0 + ((M2C_FIELD(arg0, s32 *, 0xC8) * 0xC) + 0xD0)), 0U, 0U, lbl_16_rodata_244, lbl_16_rodata_23C);
+    arg_sp10 = arg_sp20;
+    arg_sp14 = arg_sp24;
+    fn_800D2D78(&arg_sp10, (s32) (arg0 + 0x70));
+    M2C_FIELD(arg0, f32 *, 0xC0) = (f32) ((lbl_16_rodata_24C * (f32) fn_800203E4(0x64)) + lbl_16_rodata_248);
+    M2C_FIELD(arg0, s32 *, 0xC8) = (s32) (M2C_FIELD(arg0, s32 *, 0xC8) + 1);
+block_11:
+    return;
+}

@@ -1,0 +1,190 @@
+#include "types.h"
+
+M2C_UNK fn_8_39790(M2C_UNK *, void *, void **);     /* extern */
+f32 fn_8_39BB0(M2C_UNK *, M2C_UNK);                 /* extern */
+M2C_UNK fn_8_3B644(M2C_UNK *, s32, M2C_UNK *);      /* extern */
+M2C_UNK fn_8_3B768(void *, M2C_UNK *, M2C_UNK, M2C_UNK *, M2C_UNK); /* extern */
+f32 fn_8_4131C(M2C_UNK *, void *, s32 *, void ***); /* extern */
+void *fn_8_4AB4(M2C_UNK);                           /* extern */
+M2C_UNK fn_8_7634(void ***, void *);                /* extern */
+__declspec(section ".data") extern u32 lbl_8_bss_10;
+__declspec(section ".data") extern s32 lbl_8_bss_14;
+extern M2C_UNK *lbl_8_bss_18;
+__declspec(section ".data") extern s32 lbl_8_bss_1C;
+__declspec(section ".data") extern u8 lbl_8_bss_24[];
+extern M2C_UNK *lbl_8_bss_28;
+extern M2C_UNK *lbl_8_bss_2C;
+__declspec(section ".data") extern s32 lbl_8_bss_30;
+__declspec(section ".data") extern u32 lbl_8_bss_34;
+__declspec(section ".data") extern M2C_UNK lbl_8_data_128C;
+__declspec(section ".data") extern M2C_UNK lbl_8_data_1334;
+__declspec(section ".data") extern M2C_UNK lbl_8_data_1D68;
+__declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
+__declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
+__declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
+
+void fn_8_1C4EC(u8 *arg0) {
+    M2C_UNK sp2C;
+    M2C_UNK *sp28;
+    void **sp24;
+    M2C_UNK *sp20;
+    void **sp1C;
+    void *sp18;
+    M2C_UNK sp14;
+    s32 sp10;
+    M2C_UNK spC;
+    M2C_UNK sp8;
+    M2C_UNK **temp_r4_2;
+    M2C_UNK **temp_r4_4;
+    M2C_UNK *temp_r0;
+    M2C_UNK *temp_r0_2;
+    M2C_UNK *temp_r3_3;
+    s8 var_r29;
+    M2C_UNK *temp_r4;
+    M2C_UNK *temp_r4_3;
+    M2C_UNK *temp_r4_5;
+    f32 var_f1;
+    s32 var_r6;
+    s32 var_r6_2;
+    M2C_UNK *temp_r3_4;
+    u32 temp_r7;
+    u32 temp_r7_2;
+    u8 *temp_r3_2;
+    void *temp_r3;
+
+    temp_r3 = M2C_FIELD(arg0, void **, 0x138);
+    temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);
+    sp28 = temp_r4;
+    sp24 = M2C_FIELD(temp_r3, void ***, 8);
+    if (temp_r4 != NULL) {
+        *temp_r4 += 1;
+    }
+    sp18 = M2C_FIELD(arg0, void **, 0x138);
+    fn_8_39790(&sp14, arg0 + 0x134, &sp18);
+    var_r29 = 0;
+    temp_r3_2 = fn_8_4AB4(0x28);
+    if (temp_r3_2 != NULL) {
+        fn_8_3B644(&sp2C, M2C_FIELD(*sp24, s32 (**)(void **), 0x20)(sp24), &sp8);
+        M2C_FIELD(temp_r3_2, M2C_UNK **, 0) = &lbl_8_data_1334;
+        M2C_FIELD(temp_r3_2, M2C_UNK **, 0) = &lbl_8_data_128C;
+        M2C_FIELD(temp_r3_2, s32 *, 4) = 0;
+        var_r29 = 1;
+        M2C_FIELD(temp_r3_2, M2C_UNK **, 0) = &lbl_8_data_1D68;
+        M2C_FIELD(temp_r3_2, s8 *, 8) = 1;
+        M2C_FIELD(temp_r3_2, s32 *, 0xC) = 0;
+        M2C_FIELD(temp_r3_2, s32 *, 0x10) = -1;
+        M2C_FIELD(temp_r3_2, s32 *, 0x14) = 0;
+        M2C_FIELD(temp_r3_2, s32 *, 0x18) = 0;
+        fn_8_3B768(temp_r3_2 + 0x1C, &sp2C, 1, &lbl_8_data_1D68, 0);
+    }
+    fn_8_7634(&sp1C, temp_r3_2);
+    sp10 = (int) (arg0 + 0x138);
+    var_f1 = fn_8_4131C(&spC, arg0 + 0x134, &sp10, &sp1C);
+    if (sp20 != NULL) {
+        temp_r0 = (int *) (*sp20 - 1);
+        *sp20 = (int) (temp_r0);
+        if (temp_r0 == NULL) {
+            if (sp20 != NULL) {
+                temp_r3_3 = sp20 - 0x10;
+                if ((s32) temp_r3_3 & 0xF) {
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_304, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */)));
+                } else if ((s32) M2C_FIELD(temp_r3_3, s32 *, 0xC) != 0) {
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_330, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */)));
+                } else if (((unsigned int) sp20 < (u32) lbl_8_bss_10) || ((unsigned int) sp20 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_364, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */)));
+                } else {
+                    temp_r4_2 = M2C_FIELD(temp_r3_3, M2C_UNK ***, 4);
+                    if (temp_r4_2 != NULL) {
+                        *temp_r4_2 = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
+                    }
+                    temp_r4_3 = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
+                    if (temp_r4_3 != NULL) {
+                        M2C_FIELD(temp_r4_3, M2C_UNK ***, 4) = (M2C_UNK **) M2C_FIELD(temp_r3_3, M2C_UNK ***, 4);
+                    }
+                    if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_3) {
+                        lbl_8_bss_2C = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
+                    }
+                    temp_r7 = M2C_FIELD(temp_r3_3, u32 *, 8);
+                    var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
+                    if (temp_r7 >= (u32) lbl_8_bss_34) {
+                        var_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
+                    }
+                    if ((M2C_UNK *) lbl_8_bss_18 == (void *) (temp_r3_3 + var_r6)) {
+                        lbl_8_bss_18 = temp_r3_3;
+                        lbl_8_bss_1C += var_r6;
+                    } else if (temp_r7 >= (u32) lbl_8_bss_34) {
+                        if ((M2C_UNK *) lbl_8_bss_28 != NULL) {
+                            M2C_FIELD(lbl_8_bss_28, M2C_UNK **, 4) = temp_r3_3;
+                        }
+                        M2C_FIELD(temp_r3_3, M2C_UNK ***, 4) = NULL;
+                        M2C_FIELD(temp_r3_3, M2C_UNK **, 0) = lbl_8_bss_28;
+                        lbl_8_bss_28 = temp_r3_3;
+                    } else {
+                        M2C_FIELD(temp_r3_3, M2C_UNK **, 0) = (int *) (M2C_FIELD(lbl_8_bss_24 + (temp_r7 * 4), M2C_UNK *, 0));
+                        *((u8 *) (lbl_8_bss_24) + (M2C_FIELD(temp_r3_3, u32 *, 8) * 4)) = (unsigned char) (temp_r3_3);
+                    }
+                }
+            }
+            if (sp1C != NULL) {
+                var_f1 = M2C_FIELD(*sp1C, f32 (**)(M2C_UNK), 8)(1);
+            }
+        }
+        sp20 = NULL;
+        sp1C = NULL;
+    }
+    if (var_r29 != 0) {
+        var_f1 = fn_8_39BB0(&sp2C, -1);
+    }
+    if (sp28 != NULL) {
+        temp_r0_2 = (int *) (*sp28 - 1);
+        *sp28 = (int) (temp_r0_2);
+        if (!temp_r0_2) {
+            if (sp28 != NULL) {
+                temp_r3_4 = sp28 - 0x10;
+                if ((s32) temp_r3_4 & 0xF) {
+                    fn_801F75F0((u32) &lbl_8_rodata_304, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+                } else if ((s32) M2C_FIELD(temp_r3_4, s32 *, 0xC) != 0) {
+                    fn_801F75F0((u32) &lbl_8_rodata_330, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+                } else if (((unsigned int) sp28 < (u32) lbl_8_bss_10) || ((unsigned int) sp28 >= (u32) (lbl_8_bss_14 + lbl_8_bss_10))) {
+                    fn_801F75F0((u32) &lbl_8_rodata_364, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+                } else {
+                    temp_r4_4 = M2C_FIELD(temp_r3_4, M2C_UNK ***, 4);
+                    if (temp_r4_4 != NULL) {
+                        *temp_r4_4 = M2C_FIELD(temp_r3_4, M2C_UNK **, 0);
+                    }
+                    temp_r4_5 = M2C_FIELD(temp_r3_4, M2C_UNK **, 0);
+                    if (temp_r4_5 != NULL) {
+                        M2C_FIELD(temp_r4_5, M2C_UNK ***, 4) = (M2C_UNK **) M2C_FIELD(temp_r3_4, M2C_UNK ***, 4);
+                    }
+                    if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_4) {
+                        lbl_8_bss_2C = M2C_FIELD(temp_r3_4, M2C_UNK **, 0);
+                    }
+                    temp_r7_2 = M2C_FIELD(temp_r3_4, u32 *, 8);
+                    var_r6_2 = (1 << (temp_r7_2 + (lbl_8_bss_30 + 1))) + 0x10;
+                    if (temp_r7_2 >= (u32) lbl_8_bss_34) {
+                        var_r6_2 = ((temp_r7_2 + 0xF) & 0xFFFFFFF0) + 0x10;
+                    }
+                    if ((M2C_UNK *) lbl_8_bss_18 == (void *) (temp_r3_4 + var_r6_2)) {
+                        lbl_8_bss_18 = temp_r3_4;
+                        lbl_8_bss_1C += var_r6_2;
+                    } else if (temp_r7_2 >= (u32) lbl_8_bss_34) {
+                        if ((M2C_UNK *) lbl_8_bss_28 != NULL) {
+                            M2C_FIELD(lbl_8_bss_28, M2C_UNK **, 4) = temp_r3_4;
+                        }
+                        M2C_FIELD(temp_r3_4, M2C_UNK ***, 4) = NULL;
+                        M2C_FIELD(temp_r3_4, M2C_UNK **, 0) = lbl_8_bss_28;
+                        lbl_8_bss_28 = temp_r3_4;
+                    } else {
+                        M2C_FIELD(temp_r3_4, M2C_UNK **, 0) = (int *) (*((u8 *) (lbl_8_bss_24) + (temp_r7_2 * 4)));
+                        *(lbl_8_bss_24 + (M2C_FIELD(temp_r3_4, u32 *, 8) * 4)) = (unsigned char) (temp_r3_4);
+                    }
+                }
+            }
+            if (sp24 != NULL) {
+                M2C_FIELD(*sp24, M2C_UNK (**)(M2C_UNK), 8)(1);
+            }
+        }
+        sp28 = NULL;
+        sp24 = NULL;
+    }
+}

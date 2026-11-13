@@ -1,9 +1,13 @@
 /* Metrowerks C++ runtime: pointer-to-member-function helpers.  The shipped
    build carries these as hand-written assembly (MSL ptmf support), so the
    reconstruction keeps them as asm blocks and only the symbol names are the
-   split's. */
+   split's.  The MSL names are __ptmf_test / __ptmf_scall / __ptmf_rcall; the
+   preprocessor renames two of them to the split's address-based symbols. */
 
-asm void fn_801EF7D0(void) {
+#define __ptmf_test fn_801EF7D0
+#define __ptmf_rcall fn_801EF828
+
+asm void __ptmf_test(void) {
     nofralloc
     lwz r5, 0x0(r3)
     lwz r6, 0x4(r3)
@@ -34,7 +38,7 @@ L_801EF820:
     bctr
 }
 
-asm void fn_801EF828(void) {
+asm void __ptmf_rcall(void) {
     nofralloc
     lwz r0, 0x0(r12)
     lwz r11, 0x4(r12)

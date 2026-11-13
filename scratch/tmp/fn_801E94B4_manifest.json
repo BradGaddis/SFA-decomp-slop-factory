@@ -1,0 +1,13 @@
+[
+ {
+  "unit": "main:fn_801E94B4",
+  "src": "scratch/cand/auto_182814/main/8d90b6447266.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "$python tools/post_step.py --object build/GF7E01/src/fn_801E94B4.o --name drop_extab -- $python tools/w_repair2_drop_sections.py build/GF7E01/src/fn_801E94B4.o extab extabindex"
+ }
+]

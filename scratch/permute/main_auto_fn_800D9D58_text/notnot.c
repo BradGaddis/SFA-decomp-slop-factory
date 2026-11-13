@@ -1,0 +1,29 @@
+#include "types.h"
+
+extern u8 *lbl_803861DC;
+extern u8 *lbl_803861E0;
+extern const f32 lbl_803894F0;
+void fn_800D92A4(void *, s32, s32);
+
+void fn_800D9D58(u8 *a) {
+    u8 v;
+    s32 count;
+    s32 i;
+
+    if ((a[4] & 1) == 0) {
+        return;
+    }
+    v = 0;
+    if (lbl_803861E0[0x70] != 0 && *(f32 *)(lbl_803861E0 + 0x6C) != lbl_803894F0) {
+        v = 1;
+    }
+    if (v != 0) {
+        v = a[lbl_803861DC[0x55] + 9];
+    } else {
+        v = 0;
+    }
+    count = v + 1;
+    for (i = 0; i < count; i++) {
+        fn_800D92A4(a, i, count);
+    }
+}

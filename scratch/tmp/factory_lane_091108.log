@@ -1,0 +1,172 @@
+{"priors": {"units_with_wall": 4, "fixers_measured": 28}}
+{"wave": "autotest_lane_091108", "selected": 4, "workers": 2, "order": "size-asc"}
+{"tu_profile": {"clusters": 208, "complete": 11}}
+{
+ "wave": "autotest_lane_091108",
+ "selected": 4,
+ "done": 4,
+ "built": 4,
+ "installable": 2,
+ "new_installable": 2,
+ "failed": 0,
+ "cost_s": 94.53,
+ "compiles": 184,
+ "skipped_claimed": 0,
+ "elapsed_s": 69.9,
+ "report": {
+  "wave": {
+   "wave": "autotest_lane_091108",
+   "started": 1794319868.5648713,
+   "finished": 1794320019.965766,
+   "units": 4,
+   "exact": 2,
+   "installable": 2,
+   "frontier": 2,
+   "compiles": 184,
+   "cpu_s": 94.53,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 20.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 2, \"order\": \"size-asc\", \"rounds\": 2}",
+   "new_installable": 2
+  },
+  "improved": {
+   "seq": 2,
+   "folded": 3,
+   "size": 2,
+   "seq_gain": 12.29
+  },
+  "units": {
+   "n": 4,
+   "built": 4,
+   "size_equal": 4,
+   "installable": 2,
+   "avg_seq": 92.43,
+   "avg_cost": 23.6325,
+   "cost": 94.53,
+   "trials": 82
+  },
+  "new_installable": 2,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".c",
+     "n": 4,
+     "installable": 2
+    }
+   ],
+   "stage": [],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "size-equal/bag",
+    "n": 2,
+    "avg_seq": 84.86
+   },
+   {
+    "bucket": "installable",
+    "n": 2,
+    "avg_seq": 100.0
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "spell1",
+    "trials": 29,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "acquire",
+    "trials": 19,
+    "improved": 5,
+    "installable": 1
+   },
+   {
+    "stage": "flags",
+    "trials": 15,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "recipe",
+    "trials": 12,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "shape1",
+    "trials": 5,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "post",
+    "trials": 1,
+    "improved": 1,
+    "installable": 1
+   },
+   {
+    "stage": "lift",
+    "trials": 1,
+    "improved": 0,
+    "installable": 0
+   }
+  ],
+  "blockers": [
+   {
+    "blocker": "tu",
+    "n": 1,
+    "needs_tu": 1
+   },
+   {
+    "blocker": "bag",
+    "n": 1,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "semantic, displacement, missing-word",
+    "n": 1
+   },
+   {
+    "residual_class": "register-home, semantic, missing-word, displacement, extra-word",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "inspect register-home | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+    "n": 1
+   },
+   {
+    "next_lever": "TU main:auto_06_8021751C_rodata is large (127/159 members exact): this member's body is the lever, not the join",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "tu_progress": [
+   {
+    "tu_cluster": "main:MWInitializeMutex",
+    "tu_members": 505,
+    "tu_ready": 408,
+    "members_in_wave": 1
+   },
+   {
+    "tu_cluster": "main:auto_06_8021751C_rodata",
+    "tu_members": 159,
+    "tu_ready": 127,
+    "members_in_wave": 1
+   },
+   {
+    "tu_cluster": "main:ARAlloc",
+    "tu_members": 4804,
+    "tu_ready": 3412,
+    "members_in_wave": 1
+   }
+  ],
+  "tu_complete": []
+ },
+ "landing": null
+}

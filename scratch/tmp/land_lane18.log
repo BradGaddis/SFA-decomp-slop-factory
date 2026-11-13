@@ -1,0 +1,102 @@
+  SAFE main:auto_fn_800D3814_text
+  SAFE main:auto_03_801EF7D0_text
+  SAFE main:OSSync
+  SAFE main:fn_801D0B08
+link_screen: 4/4 link-safe
+link_screen: wrote scratch/work/w_lane18/manifest.land.clean.json
+{
+ "manifest": "scratch/work/w_lane18/manifest_ok.json",
+ "wave": "lane18",
+ "rows": 4,
+ "verified": [
+  {
+   "unit": "main:auto_fn_800D3814_text",
+   "ok": true,
+   "size": {
+    "cand": 15,
+    "retail": 15,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_801EF7D0_text",
+   "ok": true,
+   "size": {
+    "cand": 32,
+    "retail": 32,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:OSSync",
+   "ok": true,
+   "size": {
+    "cand": 33,
+    "retail": 33,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_801D0B08",
+   "ok": true,
+   "size": {
+    "cand": 35,
+    "retail": 35,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "clean_manifest": "scratch/work/w_lane18/manifest.land.json",
+ "proof": {
+  "total": 4,
+  "safe": [
+   "main:OSSync",
+   "main:auto_03_801EF7D0_text",
+   "main:auto_fn_800D3814_text",
+   "main:fn_801D0B08"
+  ],
+  "bad": [],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_lane18/manifest.land.clean.json"
+ },
+ "safe": [
+  "main:OSSync",
+  "main:auto_03_801EF7D0_text",
+  "main:auto_fn_800D3814_text",
+  "main:fn_801D0B08"
+ ],
+ "registered": [
+  "main:auto_fn_800D3814_text",
+  "main:auto_03_801EF7D0_text",
+  "main:OSSync",
+  "main:fn_801D0B08"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261109-131204-lane18.json\",\n \"units\": 4,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": " installed main:OSSync\n      installed main:fn_801D0B08\n    \n    installed 2 unit(s), 0 rejected by the gate\n--- chunk 2/2: queued=2 installed=2 dropped=0 rc=0 (gate)\n  shapes: +0 registered, 6866 unit shapes / 7278 distinct\n{\n \"drained\": true,\n \"units\": 4,\n \"dropped_in_preflight\": 0,\n \"installed\": 4,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 79.8,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"lane18\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane18\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane22b\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane22b\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane21\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane21\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane20\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane20\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane23\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane23\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"auto123023land\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"auto123023land\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"full1land\",\n    \"units\": 7,\n    \"installed\": 7,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"full1land\",\n    \"units\": 7,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane15\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane15\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"test_supersede\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane16\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"lane16\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"lane17\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   }\n  ]\n }\n}\n"
+ },
+ "landed": [
+  "main:OSSync",
+  "main:auto_03_801EF7D0_text",
+  "main:auto_fn_800D3814_text",
+  "main:fn_801D0B08"
+ ],
+ "ok": true
+}

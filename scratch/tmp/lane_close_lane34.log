@@ -1,0 +1,201 @@
+{
+ "lane": "lane34",
+ "manifest": "scratch/work/w_lane34/manifest.json",
+ "land": {
+  "ok": true,
+  "rows": 2,
+  "landed": [
+   "main:auto_fn_80124664_text",
+   "main:auto_fn_80123C54_text"
+  ],
+  "still_open": [],
+  "rc": 0,
+  "out": "   \\\"wave\\\": \\\"w_lane26\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 3,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane26\\\",\\n    \\\"units\\\": 3,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane25\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 1,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane25\\\",\\n    \\\"units\\\": 1,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane24\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 4,\\n    \\\"verdict\\\": \\\"installed\\\"\\n   },\\n   {\\n    \\\"wave\\\": \\\"w_lane24\\\",\\n    \\\"units\\\": 4,\\n    \\\"installed\\\": 0,\\n    \\\"verdict\\\": \\\"submitted\\\"\\n   }\\n  ]\\n }\\n}\\n\"\n },\n \"landed\": [\n  \"main:auto_fn_80123C54_text\",\n  \"main:auto_fn_80124664_text\"\n ],\n \"ok\": true\n}\n"
+ },
+ "lane_audit": {
+  "rc": 0,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 46,\n  \"post_scripts_referenced\": 76,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane34\",\n  \"findings\": 9,\n  \"closed_rows\": 2,\n  \"bodies\": [\n   {\n    \"unit\": \"main:auto_fn_80124664_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane34/u1/final.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   },\n   {\n    \"unit\": \"main:auto_fn_80123C54_text\",\n    \"matched\": true,\n    \"src\": \"scratch/work/w_lane34/u2/final.c\",\n    \"reachable\": true,\n    \"via\": \"tree\"\n   }\n  ],\n  \"recipe_findings\": [\n   {\n    \"unit\": \"main:auto_fn_80124664_text\",\n    \"recipe\": \"GC/2.6 -Cpp_exceptions on\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_80123C54_text\",\n    \"recipe\": \"GC/2.6\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_fn_80031934_text\",\n    \"recipe\": \"GC/2.6\",\n    \"unit_has_registered_recipe\": false\n   }\n  ],\n  \"unmeasured_strategies\": [\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"class_rename\",\n   \"const_rodata_global\",\n   \"ctor_init_order\",\n   \"double_sign_extend_second_use\",\n   \"edit:02b115cb31\",\n   \"edit:02d41b5945\",\n   \"edit:14115170a3\",\n   \"edit:15781c9168\",\n   \"edit:1cdbf1a426\",\n   \"edit:1f965b3b8b\",\n   \"edit:2639124f6b\",\n   \"edit:2b3e8fce33\",\n   \"edit:342f570ab3\",\n   \"edit:36183cd522\",\n   \"edit:3d2b839916\",\n   \"edit:454de2ab6e\",\n   \"edit:4bec583d33\"\n  ],\n  \"gaps\": []\n },\n \"gaps\": []\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 46,
+   "post_scripts_referenced": 76,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane34",
+   "findings": 9,
+   "closed_rows": 2,
+   "bodies": [
+    {
+     "unit": "main:auto_fn_80124664_text",
+     "matched": true,
+     "src": "scratch/work/w_lane34/u1/final.c",
+     "reachable": true,
+     "via": "tree"
+    },
+    {
+     "unit": "main:auto_fn_80123C54_text",
+     "matched": true,
+     "src": "scratch/work/w_lane34/u2/final.c",
+     "reachable": true,
+     "via": "tree"
+    }
+   ],
+   "recipe_findings": [
+    {
+     "unit": "main:auto_fn_80124664_text",
+     "recipe": "GC/2.6 -Cpp_exceptions on",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_80123C54_text",
+     "recipe": "GC/2.6",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_fn_80031934_text",
+     "recipe": "GC/2.6",
+     "unit_has_registered_recipe": false
+    }
+   ],
+   "unmeasured_strategies": [
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "class_rename",
+    "const_rodata_global",
+    "ctor_init_order",
+    "double_sign_extend_second_use",
+    "edit:02b115cb31",
+    "edit:02d41b5945",
+    "edit:14115170a3",
+    "edit:15781c9168",
+    "edit:1cdbf1a426",
+    "edit:1f965b3b8b",
+    "edit:2639124f6b",
+    "edit:2b3e8fce33",
+    "edit:342f570ab3",
+    "edit:36183cd522",
+    "edit:3d2b839916",
+    "edit:454de2ab6e",
+    "edit:4bec583d33"
+   ],
+   "gaps": []
+  },
+  "gaps": []
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1108492,
+    "code_pct": 33.4715,
+    "data_total": 1988209,
+    "data_matched": 1966349,
+    "data_pct": 98.9005,
+    "open_units": 2114,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [
+     "tools/mcp/handlers/protofast.py"
+    ],
+    "stale": true
+   },
+   "heartbeat_age_s": 13.9,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_135333",
+    "units": 241,
+    "installable": 0,
+    "started": 1794250413.1231947,
+    "seconds": 997.6
+   },
+   "watermark": {
+    "findings": 2601,
+    "findings_ts": 1794253529.1759448,
+    "measures": 77945,
+    "strategies": 94,
+    "atlas": 3272,
+    "candidates": 3335,
+    "waves": 41,
+    "fixers": 46
+   }
+  },
+  "loop_lock": true,
+  "restarted": true,
+  "audit_after": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1108492,
+    "code_pct": 33.4715,
+    "data_total": 1988209,
+    "data_matched": 1966349,
+    "data_pct": 98.9005,
+    "open_units": 2114,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [
+     "tools/mcp/handlers/protofast.py"
+    ],
+    "stale": true
+   },
+   "heartbeat_age_s": 4.8,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_135333",
+    "units": 241,
+    "installable": 0,
+    "started": 1794250413.1231947,
+    "seconds": 997.6
+   },
+   "watermark": {
+    "findings": 2601,
+    "findings_ts": 1794253529.1759448,
+    "measures": 77945,
+    "strategies": 94,
+    "atlas": 3272,
+    "candidates": 3336,
+    "waves": 41,
+    "fixers": 46
+   }
+  }
+ },
+ "lanes_live": [
+  "lane36",
+  "lane37",
+  "lane38",
+  "lane39"
+ ],
+ "gaps": [],
+ "ok": true
+}

@@ -1,0 +1,194 @@
+{"frontier_pruned_matched": 1}
+{"priors": {"units_with_wall": 5, "fixers_measured": 30}}
+{"wave": "lane_prep_172300", "selected": 5, "workers": 4, "order": "size-asc"}
+{"frontier_pruned_matched": 1}
+{"tu_profile": {"clusters": 208, "complete": 20}}
+{
+ "wave": "lane_prep_172300",
+ "selected": 5,
+ "done": 5,
+ "built": 5,
+ "installable": 0,
+ "new_installable": 0,
+ "failed": 0,
+ "cost_s": 174.41,
+ "compiles": 243,
+ "skipped_claimed": 0,
+ "elapsed_s": 62.6,
+ "report": {
+  "wave": {
+   "wave": "lane_prep_172300",
+   "started": 1794435780.3525226,
+   "finished": 1794435838.6846273,
+   "units": 5,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 5,
+   "compiles": 243,
+   "cpu_s": 174.41,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 30.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 4, \"order\": \"size-asc\", \"rounds\": 2, \"include_claimed\": true}",
+   "new_installable": 0
+  },
+  "improved": {
+   "seq": 5,
+   "folded": 5,
+   "size": 0,
+   "seq_gain": 142.58
+  },
+  "units": {
+   "n": 5,
+   "built": 5,
+   "size_equal": 0,
+   "installable": 0,
+   "avg_seq": 28.516000000000002,
+   "avg_cost": 34.882,
+   "cost": 174.41,
+   "trials": 81
+  },
+  "new_installable": 0,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".c",
+     "n": 5,
+     "installable": 0
+    }
+   ],
+   "stage": [],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "seq 1-50",
+    "n": 5,
+    "avg_seq": 28.52
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "shape1",
+    "trials": 32,
+    "improved": 1,
+    "installable": 0
+   },
+   {
+    "stage": "acquire",
+    "trials": 30,
+    "improved": 5,
+    "installable": 0
+   },
+   {
+    "stage": "spell1",
+    "trials": 5,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "post",
+    "trials": 5,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "flags",
+    "trials": 5,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "recipe",
+    "trials": 4,
+    "improved": 0,
+    "installable": 0
+   }
+  ],
+  "blockers": [
+   {
+    "blocker": "text",
+    "n": 5,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "extra-word, semantic, displacement, register-home, missing-word, reorder",
+    "n": 2
+   },
+   {
+    "residual_class": "semantic, missing-word, extra-word, register-home, reorder, displacement",
+    "n": 1
+   },
+   {
+    "residual_class": "extra-word, missing-word, semantic, register-home, displacement",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+    "n": 3
+   },
+   {
+    "next_lever": "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+    "n": 1
+   },
+   {
+    "next_lever": ".rodata: candidate 8 B, not in retail .text: candidate 1240 B, retail 1056 B relocations differ from retail extra section(s) ['.rodata']",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "residual_cells": [
+   {
+    "class": "extra-word, semantic, displacement, register-home, missing-word, reorder",
+    "module": "m4",
+    "band": "<=2048",
+    "count": 2,
+    "examples": [
+     "m4:fn_8_42200",
+     "m4:fn_8_4D2E4"
+    ],
+    "levers": [
+     [
+      "del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      2
+     ]
+    ]
+   },
+   {
+    "class": "semantic, missing-word, extra-word, register-home, reorder, displacement",
+    "module": "main",
+    "band": "<=2048",
+    "count": 1,
+    "examples": [
+     "main:fn_80183240"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "extra-word, missing-word, semantic, register-home, displacement",
+    "module": "m4",
+    "band": "<=2048",
+    "count": 1,
+    "examples": [
+     "m4:fn_8_8C24"
+    ],
+    "levers": [
+     [
+      "del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      1
+     ]
+    ]
+   }
+  ],
+  "tu_progress": [],
+  "tu_complete": []
+ }
+}

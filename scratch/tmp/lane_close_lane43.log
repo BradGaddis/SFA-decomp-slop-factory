@@ -1,0 +1,222 @@
+{
+ "lane": "lane43",
+ "manifest": "scratch/work/w_lane43/manifest.json",
+ "land": {
+  "ok": true,
+  "rows": 4,
+  "landed": [],
+  "still_open": [
+   "main:auto_03_800951BC_text",
+   "main:fn_801F9520",
+   "main:fn_80181684",
+   "main:fn_80181748"
+  ],
+  "rc": 0,
+  "out": "ane43/manifest.land.json\",\n \"proof\": {\n  \"total\": 4,\n  \"safe\": [\n   \"main:auto_03_800951BC_text\",\n   \"main:fn_80181684\",\n   \"main:fn_80181748\",\n   \"main:fn_801F9520\"\n  ],\n  \"bad\": [],\n  \"clean_manifest\": \"/var/home/brad/Projects/starfox-decomp-v5/scratch/work/w_lane43/manifest.land.clean.json\"\n },\n \"safe\": [\n  \"main:auto_03_800951BC_text\",\n  \"main:fn_80181684\",\n  \"main:fn_80181748\",\n  \"main:fn_801F9520\"\n ],\n \"registered\": [\n  \"main:auto_03_800951BC_text\",\n  \"main:fn_801F9520\",\n  \"main:fn_80181684\",\n  \"main:fn_80181748\"\n ],\n \"submit\": {\n  \"rc\": 1,\n  \"out\": \"submit: refusing units another lane holds a live lease on - pass --lane <your lane> (and claim them) or --force if the lease is stale.\\n  main:fn_80181748 held by lane45 (live, fence 2)\\n\"\n },\n \"note\": \"submit failed; nothing drained\"\n}\n"
+ },
+ "lane_audit": {
+  "rc": 1,
+  "out": "{\n \"registry\": {\n  \"registered_fixers\": 47,\n  \"post_scripts_referenced\": 77,\n  \"unregistered_lane_scripts\": {},\n  \"config_only_scripts_not_fixers\": [\n   \"comment_fix.py\",\n   \"data_fix.py\",\n   \"data_label.py\",\n   \"data_reloc.py\",\n   \"data_sym.py\",\n   \"drop_blob.py\",\n   \"extab_fpstate.py\",\n   \"extab_rename.py\",\n   \"helper_sym.py\",\n   \"post_step.py\",\n   \"post_strip_extra.py\",\n   \"privdrop.py\",\n   \"reloc_target_alias.py\",\n   \"retarget_sym.py\",\n   \"strpool_extern.py\",\n   \"trim_dead.py\",\n   \"w5_nobits_layout.py\",\n   \"w5_reloc_pair_section.py\",\n   \"w_autolink_extab.py\",\n   \"w_bind_like_retail.py\"\n  ],\n  \"registered_but_missing_script\": [],\n  \"registered_but_no_wall_mapping\": []\n },\n \"lane\": {\n  \"lane\": \"lane43\",\n  \"findings\": 12,\n  \"closed_rows\": 4,\n  \"bodies\": [\n   {\n    \"unit\": \"main:auto_03_800951BC_text\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane43/src/auto_03_800951BC_text.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:fn_801F9520\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane43/src/fn_801F9520.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:fn_80181684\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane43/src/fn_80181684.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   },\n   {\n    \"unit\": \"main:fn_80181748\",\n    \"matched\": false,\n    \"src\": \"scratch/work/w_lane43/src/fn_80181748.c\",\n    \"reachable\": false,\n    \"via\": \"\"\n   }\n  ],\n  \"recipe_findings\": [\n   {\n    \"unit\": \"main:auto_03_800951BC_text\",\n    \"recipe\": \"GC/3.0a3 -O4,p post=addr_form_pre\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_801F9520\",\n    \"recipe\": \"GC/2.6 -O4,p\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_80181684\",\n    \"recipe\": \"GC/3.0a3 -O4,p post=reg_split\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_80181748\",\n    \"recipe\": \"GC/2.6 -O4,p\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:auto_03_800951BC_text\",\n    \"recipe\": \"GC/3.0a3 -O4,p post=addr_form_pre\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_801F9520\",\n    \"recipe\": \"GC/2.6 -O4,p\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_80181684\",\n    \"recipe\": \"GC/3.0a3 -O4,p post=reg_split\",\n    \"unit_has_registered_recipe\": true\n   },\n   {\n    \"unit\": \"main:fn_80181748\",\n    \"recipe\": \"GC/2.6 -O4,p\",\n    \"unit_has_registered_recipe\": true\n   }\n  ],\n  \"unmeasured_strategies\": [\n   \"alloc_remnant_int_add\",\n   \"bitfield_write_for_rlwimi\",\n   \"bool_width_u8\",\n   \"branch_polarity_early_return\",\n   \"class_rename\",\n   \"const_rodata_global\",\n   \"ctor_init_order\",\n   \"deref_then_advance\",\n   \"double_sign_extend_second_use\",\n   \"edit:02b115cb31\",\n   \"edit:02d41b5945\",\n   \"edit:0e5fdd76c8\",\n   \"edit:14115170a3\",\n   \"edit:15781c9168\",\n   \"edit:1cdbf1a426\",\n   \"edit:1f965b3b8b\",\n   \"edit:2639124f6b\",\n   \"edit:29db0ac6e6\",\n   \"edit:2b3e8fce33\",\n   \"edit:342f570ab3\"\n  ],\n  \"gaps\": [\n   \"main:auto_03_800951BC_text\",\n   \"main:fn_801F9520\",\n   \"main:fn_80181684\",\n   \"main:fn_80181748\"\n  ]\n },\n \"gaps\": [\n  \"lane43: body unreachable by acquire: main:auto_03_800951BC_text\",\n  \"lane43: body unreachable by acquire: main:fn_801F9520\",\n  \"lane43: body unreachable by acquire: main:fn_80181684\",\n  \"lane43: body unreachable by acquire: main:fn_80181748\"\n ]\n}\n",
+  "err": ""
+ },
+ "lane_audit_json": {
+  "registry": {
+   "registered_fixers": 47,
+   "post_scripts_referenced": 77,
+   "unregistered_lane_scripts": {},
+   "config_only_scripts_not_fixers": [
+    "comment_fix.py",
+    "data_fix.py",
+    "data_label.py",
+    "data_reloc.py",
+    "data_sym.py",
+    "drop_blob.py",
+    "extab_fpstate.py",
+    "extab_rename.py",
+    "helper_sym.py",
+    "post_step.py",
+    "post_strip_extra.py",
+    "privdrop.py",
+    "reloc_target_alias.py",
+    "retarget_sym.py",
+    "strpool_extern.py",
+    "trim_dead.py",
+    "w5_nobits_layout.py",
+    "w5_reloc_pair_section.py",
+    "w_autolink_extab.py",
+    "w_bind_like_retail.py"
+   ],
+   "registered_but_missing_script": [],
+   "registered_but_no_wall_mapping": []
+  },
+  "lane": {
+   "lane": "lane43",
+   "findings": 12,
+   "closed_rows": 4,
+   "bodies": [
+    {
+     "unit": "main:auto_03_800951BC_text",
+     "matched": false,
+     "src": "scratch/work/w_lane43/src/auto_03_800951BC_text.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:fn_801F9520",
+     "matched": false,
+     "src": "scratch/work/w_lane43/src/fn_801F9520.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:fn_80181684",
+     "matched": false,
+     "src": "scratch/work/w_lane43/src/fn_80181684.c",
+     "reachable": false,
+     "via": ""
+    },
+    {
+     "unit": "main:fn_80181748",
+     "matched": false,
+     "src": "scratch/work/w_lane43/src/fn_80181748.c",
+     "reachable": false,
+     "via": ""
+    }
+   ],
+   "recipe_findings": [
+    {
+     "unit": "main:auto_03_800951BC_text",
+     "recipe": "GC/3.0a3 -O4,p post=addr_form_pre",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_801F9520",
+     "recipe": "GC/2.6 -O4,p",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_80181684",
+     "recipe": "GC/3.0a3 -O4,p post=reg_split",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_80181748",
+     "recipe": "GC/2.6 -O4,p",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:auto_03_800951BC_text",
+     "recipe": "GC/3.0a3 -O4,p post=addr_form_pre",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_801F9520",
+     "recipe": "GC/2.6 -O4,p",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_80181684",
+     "recipe": "GC/3.0a3 -O4,p post=reg_split",
+     "unit_has_registered_recipe": true
+    },
+    {
+     "unit": "main:fn_80181748",
+     "recipe": "GC/2.6 -O4,p",
+     "unit_has_registered_recipe": true
+    }
+   ],
+   "unmeasured_strategies": [
+    "alloc_remnant_int_add",
+    "bitfield_write_for_rlwimi",
+    "bool_width_u8",
+    "branch_polarity_early_return",
+    "class_rename",
+    "const_rodata_global",
+    "ctor_init_order",
+    "deref_then_advance",
+    "double_sign_extend_second_use",
+    "edit:02b115cb31",
+    "edit:02d41b5945",
+    "edit:0e5fdd76c8",
+    "edit:14115170a3",
+    "edit:15781c9168",
+    "edit:1cdbf1a426",
+    "edit:1f965b3b8b",
+    "edit:2639124f6b",
+    "edit:29db0ac6e6",
+    "edit:2b3e8fce33",
+    "edit:342f570ab3"
+   ],
+   "gaps": [
+    "main:auto_03_800951BC_text",
+    "main:fn_801F9520",
+    "main:fn_80181684",
+    "main:fn_80181748"
+   ]
+  },
+  "gaps": [
+   "lane43: body unreachable by acquire: main:auto_03_800951BC_text",
+   "lane43: body unreachable by acquire: main:fn_801F9520",
+   "lane43: body unreachable by acquire: main:fn_80181684",
+   "lane43: body unreachable by acquire: main:fn_80181748"
+  ]
+ },
+ "factory": {
+  "audit": {
+   "coverage": {
+    "code_total": 3311744,
+    "code_matched": 1113736,
+    "code_pct": 33.6299,
+    "data_total": 1988209,
+    "data_matched": 1966569,
+    "data_pct": 98.9116,
+    "open_units": 2086,
+    "complete": false
+   },
+   "code_freshness": {
+    "watched": 11,
+    "newer_than_pass": [],
+    "stale": false
+   },
+   "heartbeat_age_s": 3.0,
+   "last_pass": {
+    "pass": 1,
+    "wave": "auto_153049",
+    "units": 1,
+    "installable": 0,
+    "improved": {
+     "seq": 1,
+     "folded": 1,
+     "size": 0
+    },
+    "started": 1794256249.8118393,
+    "seconds": 60.1
+   },
+   "watermark": {
+    "findings": 2685,
+    "findings_ts": 1794257363.01624,
+    "measures": 89423,
+    "strategies": 105,
+    "atlas": 3272,
+    "candidates": 4020,
+    "waves": 48,
+    "fixers": 47
+   }
+  },
+  "loop_lock": true,
+  "restarted": false
+ },
+ "lanes_live": [
+  "lane45",
+  "lane46",
+  "lane47",
+  "lane48"
+ ],
+ "gaps": [
+  "lane43: body unreachable by acquire: main:auto_03_800951BC_text",
+  "lane43: body unreachable by acquire: main:fn_801F9520",
+  "lane43: body unreachable by acquire: main:fn_80181684",
+  "lane43: body unreachable by acquire: main:fn_80181748"
+ ],
+ "ok": false
+}

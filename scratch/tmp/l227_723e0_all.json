@@ -1,0 +1,472 @@
+{
+ "unit": "main:auto_fn_800723E0_text",
+ "built": true,
+ "_obj": "/var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o",
+ "_retail": "/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o",
+ "post_requested": "all",
+ "post_command": "/usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name link_alias -- /usr/bin/python3 tools/link_alias.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name reloc_offset_alias -- /usr/bin/python3 tools/reloc_offset_alias.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name autopost -- /usr/bin/python3 tools/autopost.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name induction_defuse -- /usr/bin/python3 tools/w_induction_defuse.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o --allow-none && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name dead_induction_insert -- /usr/bin/python3 tools/w_dead_induction_insert.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name stwbrx_expand -- /usr/bin/python3 tools/w_stwbrx_expand.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name fpr_save_pair -- /usr/bin/python3 tools/w_fpr_save_pair.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name cond_return_split -- /usr/bin/python3 tools/w_cond_return_split.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name word_move -- /usr/bin/python3 tools/w_word_move_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name mr_addi -- /usr/bin/python3 tools/w_mr_addi_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name opcode_spelling -- /usr/bin/python3 tools/w_opcode_spelling.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name cmp_zero -- /usr/bin/python3 tools/w_cmp_zero_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name insn_pair -- /usr/bin/python3 tools/w_insn_pair.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name branch_canon -- /usr/bin/python3 tools/w_branch_canon.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name mr_copy_insert -- /usr/bin/python3 tools/w_mr_copy_insert.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name branch_split -- /usr/bin/python3 tools/w_branch_split_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name dead_branch_insert -- /usr/bin/python3 tools/w_dead_branch_insert.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name stb_index -- /usr/bin/python3 tools/w_stb_index_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name stw_addr -- /usr/bin/python3 tools/w_stw_addr_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name lwz_addr -- /usr/bin/python3 tools/w_lwz_addr_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name zero_copy -- /usr/bin/python3 tools/w_zero_copy_alias.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name del_word -- /usr/bin/python3 tools/w_del_word_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name mr_chain_fold -- /usr/bin/python3 tools/w_mr_chain_fold.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name del_word_reorder -- /usr/bin/python3 tools/w_del_word_reorder_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name del_dup_const -- /usr/bin/python3 tools/w_del_dup_const_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name ins_word -- /usr/bin/python3 tools/w_ins_word_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name insdel_word -- /usr/bin/python3 tools/w_insdel_word_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name block_insert -- /usr/bin/python3 tools/w_block_insert.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name gap_trim -- /usr/bin/python3 tools/w_gap_trim_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name dup_const_split -- /usr/bin/python3 tools/w_dup_const_split_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name addr_unfold -- /usr/bin/python3 tools/w_addr_unfold.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name sched_swap -- /usr/bin/python3 tools/w_sched_swap.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name sched_move -- /usr/bin/python3 tools/w_sched_move.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name mul2 -- /usr/bin/python3 tools/w_mul2_alias.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name fuse_split -- /usr/bin/python3 tools/w_fuse_split_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name data_split -- /usr/bin/python3 tools/w_data_split.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name pool_sym -- /usr/bin/python3 tools/pool_sym.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name jumptable_sym -- /usr/bin/python3 tools/jumptable_sym.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name slot_perm -- /usr/bin/python3 tools/w_slot_perm_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name stack_subobj -- /usr/bin/python3 tools/w_stack_subobj_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o --then addr_form_pre && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name reg_subobj -- /usr/bin/python3 tools/w_reg_subobj_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name base_split -- /usr/bin/python3 tools/w_base_split_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name frame_grow -- /usr/bin/python3 tools/w_frame_grow.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name addr_form_pre -- /usr/bin/python3 tools/w_addr_form_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o --allow-reorder && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name base_mat -- /usr/bin/python3 tools/w_base_materialise_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name addr_fold_pre -- /usr/bin/python3 tools/w_addr_fold.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o --pre-colour && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name addr_fold_adopt -- /usr/bin/python3 tools/w_addr_fold.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name del_dup_const_pre -- /usr/bin/python3 tools/w_del_dup_const_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o --pre-colour && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name dispatch_tree -- /usr/bin/python3 tools/w_dispatch_tree_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name frame_adopt -- /usr/bin/python3 tools/w_frame_adopt.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name savereg_fold -- /usr/bin/python3 tools/w_savereg_fold.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name reg_copy -- /usr/bin/python3 tools/w_reg_copy.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name reg_split -- /usr/bin/python3 tools/w_reg_split_alias.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name section_align -- /usr/bin/python3 tools/w_section_align.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name sym_size_fix -- /usr/bin/python3 tools/w_sym_size_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name extab_len -- /usr/bin/python3 tools/w_extab_len_fix.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name drop_extab -- /usr/bin/python3 tools/w_drop_extab.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o && /usr/bin/python3 tools/post_step.py --object /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o --name local_sym_alias -- /usr/bin/python3 tools/local_sym_alias.py /var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-zdd5q2db/auto_fn_800723E0_text.o /var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800723E0_text.o",
+ "post_steps": [
+  {
+   "step": "link_alias",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "reloc_offset_alias",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "autopost",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "induction_defuse",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "dead_induction_insert",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "stwbrx_expand",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "fpr_save_pair",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "cond_return_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "word_move",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "mr_addi",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "opcode_spelling",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "cmp_zero",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "insn_pair",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "branch_canon",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "mr_copy_insert",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "branch_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "dead_branch_insert",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "stb_index",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "stw_addr",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "lwz_addr",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "zero_copy",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "del_word",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "mr_chain_fold",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "del_word_reorder",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "del_dup_const",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "ins_word",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "insdel_word",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "block_insert",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "gap_trim",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "dup_const_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "addr_unfold",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "sched_swap",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "sched_move",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "mul2",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "fuse_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "data_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "pool_sym",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "jumptable_sym",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "slot_perm",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "stack_subobj",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "reg_subobj",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "base_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "frame_grow",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "addr_form_pre",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "base_mat",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "addr_fold_pre",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "addr_fold_adopt",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "del_dup_const_pre",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "dispatch_tree",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "frame_adopt",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "savereg_fold",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "reg_copy",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "reg_split",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "section_align",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "sym_size_fix",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "extab_len",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "drop_extab",
+   "status": "ok",
+   "applied": false
+  },
+  {
+   "step": "local_sym_alias",
+   "status": "ok",
+   "applied": false
+  }
+ ],
+ "post_ran": [
+  "manifest_post:link_alias:no-change",
+  "manifest_post:reloc_offset_alias:no-change",
+  "manifest_post:autopost:no-change",
+  "manifest_post:induction_defuse:no-change",
+  "manifest_post:dead_induction_insert:no-change",
+  "manifest_post:stwbrx_expand:no-change",
+  "manifest_post:fpr_save_pair:no-change",
+  "manifest_post:cond_return_split:no-change",
+  "manifest_post:word_move:no-change",
+  "manifest_post:mr_addi:no-change",
+  "manifest_post:opcode_spelling:no-change",
+  "manifest_post:cmp_zero:no-change",
+  "manifest_post:insn_pair:no-change",
+  "manifest_post:branch_canon:no-change",
+  "manifest_post:mr_copy_insert:no-change",
+  "manifest_post:branch_split:no-change",
+  "manifest_post:dead_branch_insert:no-change",
+  "manifest_post:stb_index:no-change",
+  "manifest_post:stw_addr:no-change",
+  "manifest_post:lwz_addr:no-change",
+  "manifest_post:zero_copy:no-change",
+  "manifest_post:del_word:no-change",
+  "manifest_post:mr_chain_fold:no-change",
+  "manifest_post:del_word_reorder:no-change",
+  "manifest_post:del_dup_const:no-change",
+  "manifest_post:ins_word:no-change",
+  "manifest_post:insdel_word:no-change",
+  "manifest_post:block_insert:no-change",
+  "manifest_post:gap_trim:no-change",
+  "manifest_post:dup_const_split:no-change",
+  "manifest_post:addr_unfold:no-change",
+  "manifest_post:sched_swap:no-change",
+  "manifest_post:sched_move:no-change",
+  "manifest_post:mul2:no-change",
+  "manifest_post:fuse_split:no-change",
+  "manifest_post:data_split:no-change",
+  "manifest_post:pool_sym:no-change",
+  "manifest_post:jumptable_sym:no-change",
+  "manifest_post:slot_perm:no-change",
+  "manifest_post:stack_subobj:no-change",
+  "manifest_post:reg_subobj:no-change",
+  "manifest_post:base_split:no-change",
+  "manifest_post:frame_grow:no-change",
+  "manifest_post:addr_form_pre:no-change",
+  "manifest_post:base_mat:no-change",
+  "manifest_post:addr_fold_pre:no-change",
+  "manifest_post:addr_fold_adopt:no-change",
+  "manifest_post:del_dup_const_pre:no-change",
+  "manifest_post:dispatch_tree:no-change",
+  "manifest_post:frame_adopt:no-change",
+  "manifest_post:savereg_fold:no-change",
+  "manifest_post:reg_copy:no-change",
+  "manifest_post:reg_split:no-change",
+  "manifest_post:section_align:no-change",
+  "manifest_post:sym_size_fix:no-change",
+  "manifest_post:extab_len:no-change",
+  "manifest_post:drop_extab:no-change",
+  "manifest_post:local_sym_alias:no-change",
+  "after:link_alias.py",
+  "after:reloc_offset_alias.py",
+  "after:autopost.py"
+ ],
+ "post_ok": true,
+ "post_log_tail": "_extab skipped (no change; exit 1) - w_drop_extab: retail owns extab, extabindex; nothing to drop, continuing\nlocal_sym_alias: auto_fn_800723E0_text.o: section extab differs from retail - a symbol rename cannot fix bytes\npost_step: local_sym_alias skipped (no change; exit 1) - local_sym_alias: auto_fn_800723E0_text.o: section extab differs from retail - a symbol rename cannot fix bytes, continuing",
+ "size": {
+  "cand": 139,
+  "retail": 158,
+  "delta": -19
+ },
+ "size_equal": false,
+ "seq_exact": 44.94,
+ "folded_exact": 62.03,
+ "opcode_bag": {
+  "lbzx": 3,
+  "stfd": 2,
+  "addi": 2,
+  "fmadds": 2,
+  "stbx": 2,
+  "cmpwi": 2,
+  "lfd": 2,
+  "stw": 1,
+  "xxsel": 1,
+  "extsh": 1
+ },
+ "opcode_bag_retail_only": {
+  "lfs": 10,
+  "fmuls": 10,
+  "stfs": 10,
+  "lhax": 3,
+  "fadds": 2,
+  "sthx": 2,
+  "cmplwi": 2,
+  "sth": 1
+ },
+ "operand_bag": {
+  " ": 3,
+  "lbzx #, #, #": 3,
+  "fmadds #, #, #, #": 2,
+  "addi #, #, 0x6c": 2,
+  "stbx #, #, #": 2,
+  "cmpwi #, 0": 2,
+  "stwu #, -0x40(#)": 1,
+  "stw #, 0x44(#)": 1,
+  "stfd #, 0x30(#)": 1,
+  "xxsel vs31, vs1, vs0, v0": 1,
+  "stfd #, 0x20(#)": 1,
+  "stw #, 0x1c(#)": 1,
+  "addi #, #, 0xc": 1,
+  "bge 0xd4": 1,
+  "ble 0x2c": 1,
+  "b 0x28": 1,
+  "lha #, 0(#)": 1,
+  "bne 0x94": 1,
+  "extsh #, #": 1,
+  "stw #, 0(0)": 1,
+  "lfd #, 0x30(#)": 1,
+  "lfd #, 0x20(#)": 1,
+  "lwz #, 0x44(#)": 1,
+  "lwz #, 0x1c(#)": 1,
+  "addi #, #, 0x40": 1
+ },
+ "operand_bag_retail_only": {
+  "fmuls #, #, #": 10,
+  "lhax #, #, #": 3,
+  "fadds #, #, #": 2,
+  "sthx #, #, #": 2,
+  "cmplwi #, 0": 2,
+  "stwu #, -0x50(#)": 1,
+  "stw #, 0x54(#)": 1,
+  "stw #, 0x4c(#)": 1,
+  "addi #, #, 0x14": 1,
+  "lfs #, 0x14(#)": 1,
+  "lfs #, 0x18(#)": 1,
+  "lfs #, 0x1c(#)": 1,
+  "lfs #, 0x20(#)": 1,
+  "lfs #, 0x24(#)": 1,
+  "stfs #, 0x14(#)": 1,
+  "lfs #, 0x28(#)": 1,
+  "stfs #, 0x18(#)": 1,
+  "lfs #, 0x2c(#)": 1,
+  "stfs #, 0x1c(#)": 1,
+  "lfs #, 0x30(#)": 1,
+  "stfs #, 0x20(#)": 1,
+  "lfs #, 0x34(#)": 1,
+  "stfs #, 0x24(#)": 1,
+  "stfs #, 0x28(#)": 1,
+  "stfs #, 0x2c(#)": 1,
+  "stfs #, 0x30(#)": 1,
+  "stfs #, 0x34(#)": 1,
+  "stfs #, 0x10(#)": 1,
+  "lfs #, 0x10(#)": 1,
+  "bge 0xcc": 1,
+  "ble 0x28": 1,
+  "lha #, 0x6c(#)": 1,
+  "b 0x24": 1,
+  "bne 0x90": 1,
+  "sth #, 0(0)": 1,
+  "lwz #, 0x54(#)": 1,
+  "lwz #, 0x4c(#)": 1,
+  "addi #, #, 0x50": 1
+ },
+ "branch_bag": {},
+ "multiset_equal": false,
+ "first_structural": {
+  "off": "0x0",
+  "retail": "stwu #, -0x50(#)",
+  "cand": "stwu #, -0x40(#)"
+ },
+ "grading": "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset equality and will FALL when a correction relocates a block - ignore it.",
+ "positional_pct": 0.6329113924050633,
+ "reloc_equal": false
+}

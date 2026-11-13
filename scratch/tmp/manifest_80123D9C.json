@@ -1,0 +1,35 @@
+[
+ {
+  "unit": "main:auto_fn_80123D9C_text",
+  "module": "main",
+  "lane": "lane65",
+  "src": "scratch/work/w_lane65/final/auto_fn_80123D9C_text.cp",
+  "origin": "transcribed from retail + M2C scaffold: 4-arg wrapper calling fn_8009145C / fn_80160E14 / fn_800D335C / fn_800D2044; install as src/GF7E01/auto_fn_80123D9C_text.cp (build globs *.c and *.cp), extern \"C\" linkage",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "all",
+  "ok": true,
+  "status": "byte-exact",
+  "size": {
+   "cand": 57,
+   "retail": 57,
+   "delta": 0,
+   "unit": "words"
+  },
+  "seq_exact": 100,
+  "folded_exact": 100,
+  "evidence_chain": [
+   "retail has extab 0x180A0000 + extabindex => the TU is C++ (-Cpp_exceptions on), symbol needs extern \"C\"",
+   "16-aligned 16-byte local (v @0x30) is what produces the clrlwi/subfic/stwux dynamic frame; __attribute__((aligned(16))) reproduces it",
+   "4 parameters only (r31 homes the 6th register r6), not 6: fixing the arity fixed 0x4C `li r6,0` scheduling",
+   "retail keeps a dead 8-byte copy of the handle at 0x20: C++ DSE removes a plain `p2 = p1`, so stage two u32 temps and write p2 through volatile word stores (shared loads, 2 stores)",
+   "condition spelled constant-on-left (`lbl_8038A80C != v.unkC`) yields retail's fcmpu cr0,f0,f1 operand order",
+   "canonical post chain: addr_form_pre + local_sym_alias change the object; after_seq=100, symtab_equal, image_safe"
+  ],
+  "next_steps": []
+ }
+]

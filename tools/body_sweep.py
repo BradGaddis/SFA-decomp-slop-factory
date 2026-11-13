@@ -153,6 +153,10 @@ def one(job) -> dict:
         try:
             import handlers.memo as MEMO  # noqa: PLC0415
             res = L.paths.resolve_unit(unit)
+            # The block count is part of the ranking tuple's fifth term, so it belongs in
+            # the memo row: a caller that serves this measurement instead of recompiling
+            # must rank the body the same way this one did.
+            m["residual_blocks"] = blocks
             MEMO.record(f"{res['module']}:{res['unit']}",
                         hashlib.sha1(text.encode()).hexdigest(),
                         out.get("compiler"), out.get("flags"), post or "", m)

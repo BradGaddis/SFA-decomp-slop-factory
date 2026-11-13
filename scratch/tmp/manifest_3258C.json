@@ -1,0 +1,39 @@
+[
+ {
+  "unit": "m4:fn_8_3258C",
+  "module": "m4",
+  "lane": "lane73",
+  "src": "scratch/work/w_lane73/3258C_final.cpp",
+  "origin": "lane73: C++ virtual dispatch (23-slot vtable class) + explicit eager aggregate local + call2 nested as the last argument",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0"
+  ],
+  "post": "",
+  "ok": true,
+  "status": "closed",
+  "language": "c++",
+  "size": {
+   "cand": 51,
+   "retail": 51,
+   "delta": 0,
+   "unit": "words"
+  },
+  "seq_exact": 100,
+  "folded_exact": 100,
+  "evidence_chain": [
+   "retail disasm 0x325E4..0x325F0: the 16-byte copy 0x08->0x18 sits immediately after call1, before call2",
+   "by-value spelling puts the param copy at the call site (after call2): 51 words, seq 68.63",
+   "explicit `T16 copy = tmp;` is hoisted to retail's placement but a raw function-pointer call then emits an extra `mr r3,r5` object copy: 52 words, seq 84.62",
+   "C++ member-virtual call removes the object copy; nesting call2 as the 4th argument removes the `mr r0,r3; mr r31,r0` shuttle",
+   "unit_sections image=true with the registered recipe: sections match, symtab equal, image safe, ok=true"
+  ],
+  "next_steps": [
+   "install as-is; no post chain needed"
+  ]
+ }
+]

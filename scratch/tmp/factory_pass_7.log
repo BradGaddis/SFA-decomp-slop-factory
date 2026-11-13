@@ -1,0 +1,196 @@
+{"priors": {"units_with_wall": 2, "fixers_measured": 30}}
+{"wave": "corpus_163004", "selected": 2, "workers": 6, "order": "size-asc"}
+{"tu_profile": {"clusters": 208, "complete": 19}}
+{
+ "wave": "corpus_163004",
+ "selected": 2,
+ "done": 2,
+ "built": 2,
+ "installable": 0,
+ "new_installable": 0,
+ "failed": 0,
+ "cost_s": 47.82,
+ "compiles": 101,
+ "skipped_claimed": 0,
+ "elapsed_s": 31.6,
+ "report": {
+  "wave": {
+   "wave": "corpus_163004",
+   "started": 1794432604.4629927,
+   "finished": 1794432632.4412947,
+   "units": 2,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 2,
+   "compiles": 101,
+   "cpu_s": 47.82,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 20.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 6, \"order\": \"size-asc\", \"rounds\": 1, \"include_claimed\": false}",
+   "new_installable": 0
+  },
+  "improved": {
+   "seq": 0,
+   "folded": 0,
+   "size": 0,
+   "seq_gain": 0.0
+  },
+  "units": {
+   "n": 2,
+   "built": 2,
+   "size_equal": 0,
+   "installable": 0,
+   "avg_seq": 37.405,
+   "avg_cost": 23.91,
+   "cost": 47.82,
+   "trials": 52
+  },
+  "new_installable": 0,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".cp",
+     "n": 1,
+     "installable": 0
+    },
+    {
+     "suffix": ".c",
+     "n": 1,
+     "installable": 0
+    }
+   ],
+   "stage": [],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "seq 50-75",
+    "n": 1,
+    "avg_seq": 52.03
+   },
+   {
+    "bucket": "seq 1-50",
+    "n": 1,
+    "avg_seq": 22.78
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "shape1",
+    "trials": 22,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "acquire",
+    "trials": 12,
+    "improved": 2,
+    "installable": 0
+   },
+   {
+    "stage": "lift",
+    "trials": 6,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "recipe",
+    "trials": 4,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "flags",
+    "trials": 4,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "recombine",
+    "trials": 2,
+    "improved": 0,
+    "installable": 0
+   },
+   {
+    "stage": "post",
+    "trials": 2,
+    "improved": 0,
+    "installable": 0
+   }
+  ],
+  "blockers": [
+   {
+    "blocker": "tu",
+    "n": 1,
+    "needs_tu": 1
+   },
+   {
+    "blocker": "text",
+    "n": 1,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "semantic, displacement, extra-word, missing-word, register-home, reorder",
+    "n": 1
+   },
+   {
+    "residual_class": "extra-word, missing-word, semantic, register-home, displacement, color-conflict",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+    "n": 1
+   },
+   {
+    "next_lever": "TU main:auto_03_8004817C_text: 7/15 members exact, 8 to go; w_tujoin_plan --cluster main:auto_03_8004817C_text",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "residual_cells": [
+   {
+    "class": "semantic, displacement, extra-word, missing-word, register-home, reorder",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8011BA1C_text"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: prologue_move, reg_subobj, fuse_split",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "extra-word, missing-word, semantic, register-home, displacement, color-conflict",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8004980C_text"
+    ],
+    "levers": [
+     [
+      "TU main:auto_03_8004817C_text: 7/15 members exact, 8 to go; w_tujoin_plan --cluster main:auto_03_8004817C_text",
+      1
+     ]
+    ]
+   }
+  ],
+  "tu_progress": [
+   {
+    "tu_cluster": "main:auto_03_8004817C_text",
+    "tu_members": 15,
+    "tu_ready": 7,
+    "members_in_wave": 1
+   }
+  ],
+  "tu_complete": []
+ }
+}

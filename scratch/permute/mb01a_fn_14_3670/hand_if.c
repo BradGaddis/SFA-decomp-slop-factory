@@ -1,0 +1,17 @@
+#include "types.h"
+
+extern const f32 lbl_14_rodata_A8;
+extern const f32 lbl_14_rodata_B8;
+extern const f32 lbl_14_rodata_E8;
+extern const f32 lbl_14_rodata_1B4;
+extern f32 lbl_80385B08;
+u32 fn_8003BF68(u32,u32,u32,f32);
+void fn_14_3670(u8 *self) {
+    u8 *p = *(u8 **)(*(u8 **)(self + 0x10) + 0x10);
+    if ((*(s16 *)(p + 0xC4) == 4 || *(s16 *)(p + 0xC4) == 5) && *(f32 *)(p + 0xCC) < lbl_14_rodata_1B4)
+        *(f32 *)(self + 0xC4) = *(f32 *)(self + 0xC4) + lbl_80385B08 / lbl_14_rodata_E8;
+    else
+        *(f32 *)(self + 0xC4) = *(f32 *)(self + 0xC4) - lbl_80385B08 / lbl_14_rodata_E8;
+    { f32 v = *(f32 *)(self + 0xC4); f32 lo = lbl_14_rodata_A8; f32 m = lo; f32 r; if (m <= v) m = v; if (m > lbl_14_rodata_B8) r = lbl_14_rodata_B8; else { f32 m2 = lo; if (m2 <= v) m2 = v; r = m2; } *(f32 *)(self + 0xC4) = r; }
+    *(s32 *)(self + 0x90) = fn_8003BF68(0x31C7, 0xE38, 0, *(f32 *)(self + 0xC4));
+}

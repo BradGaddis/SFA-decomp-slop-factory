@@ -1,0 +1,7 @@
+{"priors": {"units_with_wall": 11, "fixers_measured": 30}}
+{"wave": "corpus_185629", "selected": 11, "workers": 12, "order": "size-asc"}
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/tu_c16.o: not ELF32 big-endian

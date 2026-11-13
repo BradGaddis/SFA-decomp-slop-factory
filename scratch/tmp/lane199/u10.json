@@ -1,0 +1,86 @@
+{
+ "unit": "main:auto_fn_800F1234_text",
+ "built": true,
+ "_obj": "/var/home/brad/Projects/starfox-decomp-v5/scratch/tmp/lane-nisrm7r6/auto_fn_800F1234_text.o",
+ "_retail": "/var/home/brad/Projects/starfox-decomp-v5/build/GF7E01/obj/auto_fn_800F1234_text.o",
+ "post_requested": "",
+ "post_command": "",
+ "post_steps": [],
+ "post_ran": [
+  "link_alias.py",
+  "reloc_offset_alias.py",
+  "autopost.py"
+ ],
+ "post_ok": true,
+ "size": {
+  "cand": 207,
+  "retail": 206,
+  "delta": 1
+ },
+ "size_equal": false,
+ "seq_exact": 70.53,
+ "folded_exact": 78.26,
+ "opcode_bag": {
+  "bl": 2,
+  "xoris": 2,
+  "lfd": 2,
+  "fsubs": 2,
+  "mr": 1,
+  "li": 1,
+  "cmpwi": 1,
+  "bge": 1
+ },
+ "opcode_bag_retail_only": {
+  "stw": 5,
+  "lis": 2,
+  "stmw": 1,
+  "cmplwi": 1,
+  "blt": 1,
+  "lmw": 1
+ },
+ "operand_bag": {
+  "li #, 0": 4,
+  "lfd #, 0x10(#)": 3,
+  "addi #, #, 0x40": 2,
+  "bl 0": 2,
+  "xoris #, #, 0x8000": 2,
+  "stw #, 0x14(#)": 2,
+  "fsubs #, #, #": 2,
+  "mr #, #": 1,
+  "cmpwi #, 0": 1,
+  "beq 0x17c": 1,
+  "bge 0xa0": 1,
+  "b 0xffffffffffffff5c": 1
+ },
+ "operand_bag_retail_only": {
+  "li #, 1": 2,
+  "lis #, 0": 2,
+  "addi #, #, 0": 2,
+  "stw #, 8(#)": 2,
+  "stw #, 0xc(#)": 2,
+  "stmw #, 0x28(#)": 1,
+  "cmplwi #, 0": 1,
+  "beq 0x19c": 1,
+  "li #, 0x3c": 1,
+  "stw #, 0x20(#)": 1,
+  "stw #, 0x18(#)": 1,
+  "b 0x84": 1,
+  "stw #, 0x24(#)": 1,
+  "lfd #, 0x20(#)": 1,
+  "blt 0xffffffffffffff78": 1,
+  "lmw #, 0x28(#)": 1
+ },
+ "branch_bag": {
+  "bl": 2,
+  "bge": 1
+ },
+ "multiset_equal": false,
+ "first_structural": {
+  "off": "0x34",
+  "retail": "stmw #, 0x28(#)",
+  "cand": "addi #, #, 0x40"
+ },
+ "grading": "rank by (size_equal, multiset_equal, seq_exact). positional_pct is fixed-offset equality and will FALL when a correction relocates a block - ignore it.",
+ "positional_pct": 12.62135922330097,
+ "reloc_equal": false
+}
