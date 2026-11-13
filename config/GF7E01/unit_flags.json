@@ -10210,6 +10210,24 @@
   "-sdata2",
   "0"
  ],
+ "fn_18_3C94": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_18_47F0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_18_4C38": [
   "-O4,p",
   "-sdata",
@@ -10606,6 +10624,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_4_4198": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_5_230": [
   "-O4,p",
   "-opt",
@@ -10654,7 +10681,25 @@
   "-sdata2",
   "0"
  ],
+ "fn_7_1C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_7_3AD0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_7_5FB0": [
   "-O4,p",
   "-sdata",
   "0",
@@ -15813,6 +15858,15 @@
   "-sdata2",
   "0"
  ],
+ "m0:fn_4_4198": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m0:fn_4_432C": [
   "-O4,p"
  ],
@@ -16481,6 +16535,15 @@
   "-sdata2",
   "0"
  ],
+ "m3:fn_7_1C0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m3:fn_7_3ACC": [
   "-O4,p"
  ],
@@ -16504,6 +16567,15 @@
   "-O4,p",
   "-sdata",
   "0"
+ ],
+ "m3:fn_7_5FB0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m3:fn_7_6150": [
   "-O4,p",
@@ -33084,77 +33156,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "fn_18_3C94": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_18_47F0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m0:fn_4_4198": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_4_4198": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m3:fn_7_5FB0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_7_5FB0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "m3:fn_7_1C0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_7_1C0": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
