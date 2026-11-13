@@ -437,6 +437,18 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     else:
         q += " ORDER BY text_size ASC"
     rows = [dict(r) for r in con.execute(q, params)]
+    if getattr(args, "order", None) == "model":
+        try:
+            import stat_ranker as _SR  # noqa: PLC0415
+            _c = _SR._connect() if False else None
+            import sqlite3 as _sq  # noqa: PLC0415
+            _cc = _sq.connect("file:scratch/data/project.db?mode=ro", uri=True)
+            _cc.row_factory = _sq.Row
+            rows.sort(key=lambda r: _SR.score(_cc, f"{r['module']}:{r['name']}"),
+                      reverse=True)
+            _cc.close()
+        except Exception:  # noqa: BLE001
+            pass
     done = set()
     try:
         # Explicit invalidation (factory_invalidate): the row says its inputs changed, so
