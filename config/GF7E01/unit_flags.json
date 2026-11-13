@@ -33016,5 +33016,19 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:long2str": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "long2str": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
