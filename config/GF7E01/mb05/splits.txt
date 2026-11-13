@@ -181,16 +181,7 @@ fn_17_99BC:
 	.text       start:0x000099BC end:0x000099F8
 
 fn_17_99F8:
-	.text       start:0x000099F8 end:0x00009B88
-
-fn_17_9B88:
-	.text       start:0x00009B88 end:0x00009D90
-
-fn_17_9D90:
-	.text       start:0x00009D90 end:0x0000A0B4
-
-fn_17_A0B4:
-	.text       start:0x0000A0B4 end:0x0000A154
+	.text       start:0x000099F8 end:0x0000A154
 
 fn_17_A154:
 	.text       start:0x0000A154 end:0x0000A194
