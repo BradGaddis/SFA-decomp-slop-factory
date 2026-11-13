@@ -5778,14 +5778,9 @@ auto_fn_800B0FA4_text:
 	.text       start:0x800B0FA4 end:0x800B1088
 
 auto_fn_800B1088_text:
-	extab       start:0x800076D8 end:0x800076E0
-	extabindex  start:0x8000BDC4 end:0x8000BDD0
-	.text       start:0x800B1088 end:0x800B1274
-
-auto_fn_800B1274_text:
-	extab       start:0x800076E0 end:0x800076E8
-	extabindex  start:0x8000BDD0 end:0x8000BDDC
-	.text       start:0x800B1274 end:0x800B14A0
+	extab       start:0x800076D8 end:0x800076E8
+	extabindex  start:0x8000BDC4 end:0x8000BDDC
+	.text       start:0x800B1088 end:0x800B14A0
 
 auto_03_800B14A0_text:
 	.text       start:0x800B14A0 end:0x800B14D8
