@@ -33230,5 +33230,23 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "m9:fn_12_2C54": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_12_2C54": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
