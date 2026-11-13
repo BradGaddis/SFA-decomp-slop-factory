@@ -908,6 +908,9 @@
  "__init_cpp_exceptions": [
   "-O4,p"
  ],
+ "__init_cpp_exceptions.cpp": [
+  "-O4,p"
+ ],
  "__init_hardware": [
   "-O4,p"
  ],
@@ -23940,6 +23943,9 @@
  "main:__init_cpp_exceptions": [
   "-O4,p"
  ],
+ "main:__init_cpp_exceptions.cpp": [
+  "-O4,p"
+ ],
  "main:__init_hardware": [
   "-O4,p"
  ],
@@ -26067,6 +26073,11 @@
   "on"
  ],
  "main:auto_fn_80117B90_text": [
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80118864_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32763,16 +32774,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:__init_cpp_exceptions.cpp": [
-  "-O4,p"
- ],
- "__init_cpp_exceptions.cpp": [
-  "-O4,p"
- ],
- "main:auto_fn_80118864_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
