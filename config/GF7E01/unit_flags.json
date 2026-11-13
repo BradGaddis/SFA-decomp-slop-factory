@@ -32670,5 +32670,23 @@
  ],
  "fn_801D08F0": [
   "-O4,p"
+ ],
+ "main:fn_8019DCD4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8019DCD4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
