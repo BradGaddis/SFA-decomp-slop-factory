@@ -653,11 +653,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
     ap.add_argument("--interval", type=float, default=60.0)
-    # Landing was REMOVED from the factory: it drove configure/ninja and dirtied the whole
-    # build on every pass.  The flags stay parseable so an existing supervisor command line
-    # (`--no-land`) still starts; `--land` is a hard error below.
+    # Landing stays GATED and supervisor-owned (D2): the factory only searches and hands
+    # off via installable_handoff; the supervisor calls install_units.py when --land.
     ap.add_argument("--land", action="store_true", default=False,
-                    help="REMOVED: the factory never lands; use land_manifest explicitly")
+                    help="run the gated lander (install_units --check) after each pass")
     ap.add_argument("--no-land", dest="land", action="store_false")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--status", action="store_true")
@@ -668,8 +667,6 @@ def main(argv: list[str]) -> int:
                     help="report coverage, heartbeat, and whether the running pass is stale")
     ap.add_argument("--forever", action="store_true",
                     help="ignore the matched-bytes stopping condition")
-    ap.add_argument("--land", action="store_true",
-                    help="run the gated lander (install_units --check) after each pass")
     ap.add_argument("--land-apply", action="store_true",
                     help="with --land, actually apply (default is --check only)")
     ap.add_argument("--prune-hours", type=float, default=6.0,
@@ -682,10 +679,6 @@ def main(argv: list[str]) -> int:
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
     a = ap.parse_args(argv)
-    if a.land:
-        print(json.dumps({"error": "landing removed from the factory; call land_manifest "
-                                   "explicitly (the factory only searches and hands off)"}))
-        return 2
 
     if a.audit:
         state = {}
