@@ -14,6 +14,9 @@
  "InitMetroTRK_BBA": [
   "*"
  ],
+ "OS": [
+  "<asm{} block>"
+ ],
  "OSAlarm": [
   "DecrementerExceptionHandler"
  ],
@@ -32,17 +35,26 @@
   "OSSwitchFPUContext",
   "OSFillFPUContext"
  ],
+ "OSDefaultExceptionHandler": [
+  "<asm{} block>"
+ ],
  "OSDisableInterrupts": [
   "*"
  ],
  "OSEnableInterrupts": [
   "*"
  ],
+ "OSExceptionVector": [
+  "<asm{} block>"
+ ],
  "OSGetTick": [
   "OSGetTick"
  ],
  "OSGetTime": [
   "OSGetTime"
+ ],
+ "OSLoadContext": [
+  "<asm{} block>"
  ],
  "OSMemory": [
   "Config24MB",
@@ -54,6 +66,12 @@
  ],
  "OSRestoreInterrupts": [
   "*"
+ ],
+ "OSSaveFPUContext": [
+  "<asm{} block>"
+ ],
+ "OSSetCurrentContext": [
+  "<asm{} block>"
  ],
  "OSSync": [
   "SystemCallVector",
@@ -118,6 +136,18 @@
  ],
  "__DBExceptionDestination": [
   "*"
+ ],
+ "__OSDBIntegrator": [
+  "<asm{} block>"
+ ],
+ "__OSFPRInit": [
+  "<asm{} block>"
+ ],
+ "__OSLoadFPUContext": [
+  "<asm{} block>"
+ ],
+ "__OSSaveFPUContext": [
+  "<asm{} block>"
  ],
  "__flush_cache": [
   "__flush_cache"
@@ -214,6 +244,9 @@
  "fn_801BCF9C": [
   "fn_801BCF9C"
  ],
+ "fn_801CC744": [
+  "fn_801CC744"
+ ],
  "fn_801DF7C8": [
   "fn_801DF7C8"
  ],
@@ -257,8 +290,5 @@
  ],
  "mbg2:fn_21_1E04": [
   "*"
- ],
- "fn_801CC744": [
-  "fn_801CC744"
  ]
 }
