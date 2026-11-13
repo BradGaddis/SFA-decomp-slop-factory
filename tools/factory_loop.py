@@ -393,53 +393,6 @@ def _unlock() -> None:
         pass
 
 
-def _land_step(a, wave: str) -> dict:
-    """Gated lander (D2): the supervisor, not the workers, calls install_units.
-
-    Default is --check only.  --land-apply is required to actually write the tree,
-    and even then one landing at a time (the install gate is not re-entrant).
-    """
-    if not getattr(a, "land", False):
-        return {"skipped": "land disabled"}
-    try:
-        con = _con()
-        try:
-            rows = con.execute(
-                "SELECT unit, src, compiler, flags, folded FROM installable_handoff").fetchall()
-        finally:
-            con.close()
-    except sqlite3.Error as exc:
-        return {"error": str(exc)}
-    if not rows:
-        return {"landed": 0, "reason": "no hand-off rows"}
-    entries = []
-    for r in rows:
-        src = r["src"] or ""
-        if src and not Path(src).is_absolute():
-            src = str(ROOT / src)
-        flags = (r["flags"] or "").split()
-        entries.append({"unit": r["unit"], "src": src,
-                        "compiler": r["compiler"] or "",
-                        "flags": flags})
-    manifest = ROOT / "scratch" / "manifests" / f"land_{wave}.json"
-    manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text(json.dumps(entries, indent=2))
-    cmd = [sys.executable, str(ROOT / "tools" / "install_units.py"),
-           "--manifest", str(manifest)]
-    if getattr(a, "land_apply", False):
-        cmd.append("--apply")
-    else:
-        cmd.append("--check")
-    try:
-        proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
-                              timeout=1800)
-        return {"manifest": str(manifest), "rc": proc.returncode,
-                "units": len(entries),
-                "tail": (proc.stdout + proc.stderr)[-1200:]}
-    except Exception as exc:  # noqa: BLE001
-        return {"error": f"{type(exc).__name__}: {exc}"}
-
-
 def _claimed_units(limit: int = 8) -> list[str]:
     """Units live lanes currently hold. Their bodies are the ones a lane will open next."""
     try:
@@ -583,17 +536,6 @@ def one_pass(a, index: int) -> dict:
     except OSError:
         tail = ""
     notify_installable(index, wave)
-    lander_result = None
-    if getattr(a, "run_lander", False):
-        try:
-            lander_result = subprocess.run(
-                [sys.executable, str(ROOT / "tools" / "land_handoff.py")] +
-                (["--apply"] if getattr(a, "land_apply", False) else []),
-                cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
-            lander_result = {"rc": lander_result.returncode,
-                            "tail": (lander_result.stdout + lander_result.stderr)[-800:]}
-        except Exception as exc:  # noqa: BLE001
-            lander_result = {"error": f"{type(exc).__name__}: {exc}"}
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
     con = _con()
@@ -623,7 +565,7 @@ def one_pass(a, index: int) -> dict:
     row = {"pass": index, "wave": wave, "rc": proc.returncode, "started": started,
            "seconds": round(time.time() - started, 1), "units": int(n or 0),
            "installable": int(exact or 0), "improved": improved,
-           "changed": changed, "log_tail": tail, "land": land_result}
+           "changed": changed, "log_tail": tail}
     try:
         STATE.write_text(json.dumps({"last": row, "watermark": after}, indent=1) + "\n")
     except OSError:
@@ -663,10 +605,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample"])
     ap.add_argument("--interval", type=float, default=60.0)
-    # Landing stays GATED and supervisor-owned (D2): the factory only searches and hands
-    # off via installable_handoff; the supervisor calls install_units.py when --land.
+    # The factory NEVER lands.  It searches and writes installable_handoff; landing is the
+    # orchestrator's call (tools/land_handoff.py), never the factory's.
     ap.add_argument("--land", action="store_true", default=False,
-                    help="run the gated lander (install_units --check) after each pass")
+                    help="REMOVED: the factory never lands; use land_handoff explicitly")
     ap.add_argument("--no-land", dest="land", action="store_false")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--status", action="store_true")
@@ -677,10 +619,6 @@ def main(argv: list[str]) -> int:
                     help="report coverage, heartbeat, and whether the running pass is stale")
     ap.add_argument("--forever", action="store_true",
                     help="ignore the matched-bytes stopping condition")
-    ap.add_argument("--land-apply", action="store_true",
-                    help="with --land, actually apply (default is --check only)")
-    ap.add_argument("--run-lander", action="store_true",
-                    help="after each pass, invoke land_handoff (gated lander) as a subprocess")
     ap.add_argument("--prune-hours", type=float, default=6.0,
                     help="how often the supervisor bounds the raw-evidence tables")
     ap.add_argument("--keep-days", type=float, default=0.5,
