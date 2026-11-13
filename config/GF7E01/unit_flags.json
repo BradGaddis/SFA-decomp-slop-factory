@@ -33365,5 +33365,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:wcstombs": [
+  "-O4,p"
+ ],
+ "wcstombs": [
+  "-O4,p"
  ]
 }
