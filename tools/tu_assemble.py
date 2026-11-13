@@ -123,6 +123,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--min-members", type=int, default=2)
     ap.add_argument("--out", default=str(DEFAULT_OUT))
+    ap.add_argument("--verify", action="store_true",
+                    help="run install_units --check on the emitted manifest")
     ap.add_argument("--stats", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--self-test", action="store_true")
@@ -137,6 +139,13 @@ def main(argv: list[str]) -> int:
             agg = scan(con, min_members=a.min_members)
             out = {"scan_s": round(__import__("time").time() - t0, 2)}
             out.update(apply(con, agg, Path(a.out)))
+            if a.verify:
+                import subprocess as _sp  # noqa: PLC0415
+                proc = _sp.run([sys.executable, str(ROOT / "tools" / "install_units.py"),
+                                "--manifest", a.out, "--check"],
+                               cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
+                out["verify_rc"] = proc.returncode
+                out["verify_tail"] = (proc.stdout + proc.stderr)[-800:]
             print(__import__("json").dumps(out))
         if a.stats or not a.apply:
             try:

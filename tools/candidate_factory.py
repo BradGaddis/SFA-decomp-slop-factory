@@ -184,31 +184,34 @@ def priors(units: list[str]) -> dict:
                 pcon = _PLAY._connect(readonly=True)
             except Exception:  # noqa: BLE001
                 pcon = None
+            cache: dict[tuple, list[str]] = {}
             try:
-                for k in set(class_of.values()):
-                    measured: list[str] = []
-                    if pcon is not None:
+                for u, k in class_of.items():
+                    sig = _PLAY.signature_for(pcon, u) if pcon is not None else ""
+                    key = (k, sig)
+                    if key not in cache:
+                        measured: list[str] = []
+                        if pcon is not None:
+                            try:
+                                measured = [r["fixer"] for r in
+                                            _PLAY.playbook(pcon, k, signature=sig, limit=6)]
+                            except Exception:  # noqa: BLE001 - no playbook is no prior
+                                measured = []
                         try:
-                            measured = [r["fixer"] for r in
-                                        _PLAY.playbook(pcon, k, limit=6)]
-                        except Exception:  # noqa: BLE001 - no playbook is no prior
-                            measured = []
-                    try:
-                        generic = [f["fixer"] for f in
-                                   (fix_index(k, limit=8).get("fixers") or [])]
-                    except Exception:  # noqa: BLE001
-                        generic = []
-                    by_class[k] = measured + [f for f in generic if f not in measured]
+                            generic = [f["fixer"] for f in
+                                       (fix_index(k, limit=8).get("fixers") or [])]
+                        except Exception:  # noqa: BLE001
+                            generic = []
+                        cache[key] = measured + [f for f in generic if f not in measured]
+                    cell = out["by_unit"].setdefault(u, {"wall": None, "fixers": [],
+                                                         "measured": []})
+                    fx = cell.setdefault("fixers", [])
+                    for f in cache[key]:
+                        if f not in fx:
+                            fx.append(f)
             finally:
                 if pcon is not None:
                     pcon.close()
-            for u, k in class_of.items():
-                cell = out["by_unit"].setdefault(u, {"wall": None, "fixers": [],
-                                                     "measured": []})
-                fx = cell.setdefault("fixers", [])
-                for f in by_class.get(k) or []:
-                    if f not in fx:
-                        fx.append(f)
     except Exception:  # noqa: BLE001 - priors are advisory
         pass
     return out

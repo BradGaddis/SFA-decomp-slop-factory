@@ -1517,6 +1517,34 @@ def acquire(unit: str, wave: str) -> list[dict]:
         row.update({"text": text, "sha1": sha,
                     "path": str(_write(wave, module, name, text, row["suffix"]))})
         out.append(row)
+    # C1: donor search.  A donor's C is renamed to the target's symbol and tried.
+    if os.environ.get("SFA_DONOR", "1") != "0":
+        try:
+            import donor_index as _DI  # noqa: PLC0415
+            import re as _re  # noqa: PLC0415
+            _con = advisory_connect()
+            try:
+                for donor, ov in _DI.donors_for(_con, unit, limit=3):
+                    _, dname = donor.split(":", 1) if ":" in donor else ("", donor)
+                    sp = ROOT / "src" / "GF7E01" / f"{dname}.c"
+                    if not sp.is_file():
+                        continue
+                    text = sp.read_text(errors="replace")
+                    # rename the donor's defined function to the target's name
+                    text = _re.sub(r"\\b" + _re.escape(dname) + r"\\b", name, text)
+                    text = text.rstrip() + "\\n"
+                    sha = _sha(text)
+                    if sha in seen:
+                        continue
+                    seen.add(sha)
+                    out.append({"text": text, "suffix": ".c", "kind": "donor",
+                                "compiler": None, "flags": None, "score": 0.0,
+                                "sha1": sha,
+                                "path": str(_write(wave, module, name, text, ".c"))})
+            finally:
+                _con.close()
+        except Exception:  # noqa: BLE001
+            pass
     # Twin proof: an open unit that shares a sib_body cluster with an installed unit
     # can try that unit's body first.  The bytes are identical, so the proof travels
     # with the cluster - but the twin still has to pass unit_sections on its own object.
@@ -1544,11 +1572,35 @@ def acquire(unit: str, wave: str) -> list[dict]:
                 _con.close()
         except Exception:  # noqa: BLE001 - twin proof is advisory
             pass
-    # The corpus source: size-equal bodies the four-row candidate window skipped.  They
-    # are already measured, so this costs a memo lookup each and gives the post stage and
-    # recombine the body diversity they were starved of (see _corpus_bodies).
-    for row in _corpus_bodies(unit, CORPUS_BODIES, seen):
-        out.append(row)
+    # B1: body_corpus first (materialised), then the live query as fallback.
+    _bc_done = False
+    if os.environ.get("SFA_BODY_CORPUS", "1") != "0":
+        try:
+            import body_corpus as _BC  # noqa: PLC0415
+            _con = advisory_connect()
+            try:
+                for r in _BC.corpus_for(_con, unit, CORPUS_BODIES):
+                    if (r.get("sha1") or "") in seen:
+                        continue
+                    p = r.get("path") or ""
+                    if not p or not Path(p).is_file():
+                        continue
+                    seen.add(r["sha1"])
+                    text = Path(p).read_text(errors="replace").rstrip() + "\\n"
+                    out.append({"text": text, "suffix": Path(p).suffix or ".c",
+                                "kind": "corpus", "compiler": r.get("compiler"),
+                                "flags": (r.get("flags") or "").split() or None,
+                                "score": 0.0, "sha1": r["sha1"],
+                                "path": str(_write(wave, module, name, text,
+                                                   Path(p).suffix or ".c"))})
+                    _bc_done = True
+            finally:
+                _con.close()
+        except Exception:  # noqa: BLE001
+            _bc_done = False
+    if not _bc_done:
+        for row in _corpus_bodies(unit, CORPUS_BODIES, seen):
+            out.append(row)
     if out:
         return out
     # Nothing stored: lift it now.  A failed lift is a finding, not an exception.
@@ -1560,7 +1612,40 @@ def acquire(unit: str, wave: str) -> list[dict]:
         return []
     if not target.is_file():
         return []
-    text = target.read_text(errors="replace").rstrip() + "\n"
+    text = target.read_text(errors="replace")
+    # B6: apply the scaffold repair loop before measuring, so the lifted body
+    # compiles when the dominant error class is one the repair owns.
+    if os.environ.get("SFA_ERROR_RULES", "1") != "0":
+        try:
+            import lift_scaffold as _LS  # noqa: PLC0415
+            ok, repaired, _ctx, _log = _LS.repair(
+                text, target, "GC/2.6", ["-Iinclude", "-Iinclude/libc"])
+            if ok and repaired:
+                text = repaired
+                target.write_text(text)
+        except Exception:  # noqa: BLE001 - repair is advisory
+            pass
+    # C2: inject synthesized prototypes for callees the body references.
+    if os.environ.get("SFA_PROTO_SYNTH", "1") != "0":
+        try:
+            import proto_synth as _PS  # noqa: PLC0415
+            import re as _re  # noqa: PLC0415
+            _con = advisory_connect()
+            try:
+                callees = set(_re.findall(r"\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(", text))
+                lines = []
+                for c in callees:
+                    p = _PS.protos_for(_con, c)
+                    if p:
+                        lines.append(p["proto"])
+                if lines:
+                    text = "\\n".join(lines) + "\\n" + text
+                    target.write_text(text)
+            finally:
+                _con.close()
+        except Exception:  # noqa: BLE001
+            pass
+    text = text.rstrip() + "\n"
     return [{"text": text, "suffix": ".c", "kind": "lift", "compiler": None,
              "flags": None, "score": 0.0, "sha1": _sha(text), "path": str(target)}]
 

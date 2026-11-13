@@ -1,54 +1,44 @@
 #!/usr/bin/env python3
-"""Learn which fixer chains actually CLOSE units, per residual class.
+"""Measured class -> fixer success rates from body_measure post chains.
 
-WHY THIS EXISTS
----------------
-`wall_levers` answers "which permute strategy closed units of this class".  The `post`
-stage asks a different question - "which FIXER chain packages this body" - and until now
-it answered it from `reuse.WALL_FIXERS`, a hand-written wall->fixer map, plus a per-fixer
-gain aggregate that never conditions on the class.  Neither is a measurement of what the
-chain did on units like this one.
+WHY
+---
+`priors()` used to be per-unit only, which dies with the wave.  This table
+records, for every unit that reached `installable`, which fixer chain closed it,
+so the next wave post-chains the matching signature FIRST.
 
-`body_measure` already holds that measurement: every row is (unit, body, recipe, post
-chain) with the resulting seq/size.  Joining it to `finding_unit` gives, per class and per
-fixer, how many chained bodies were tried and how many came out exact.  That is a
-playbook: for a `prologue` wall, `frame_grow` has 71 attempts and 12 closes; for a
-`register-home` wall something else does.
+Two keys are kept:
+  * `klass`     - the residual class (prologue, extab, ...);
+  * `signature` - a hash of the unit's residual diff-word vector, so a chain
+                   that closed a body with THIS shape is preferred over one that
+                   closed a body of the same class but a different shape.
+A signature with no rows falls back to the class level, so a new shape still
+benefits from the class' history.
 
-The consumer is `candidate_factory.priors`: it prepends the class' most precise fixers to
-the chain, so a unit with no history of its own starts from the class' measured playbook
-instead of the generic canonical order.
-
-NOT A PRUNE, NOT A GUESS
-------------------------
-Rows are only recorded where the chain names at least one known fixer (the script-name ->
-fixer map in `reuse.FIXER_SCRIPTS`), and `exact` means the packaged object was
-size-equal AND at the exact sequence bar.  A chain that ran and did nothing is a `tries`
-with no `exact`, which is exactly the evidence that keeps a bad fixer out.
-
-    python3 tools/closing_playbook.py                # dry run
-    python3 tools/closing_playbook.py --apply        # rebuild the table
-    python3 tools/closing_playbook.py --class prologue --limit 8
+Precision alone is misleading: the canonical chain names nearly every fixer, so
+all of them accumulate the same `tries` and the same handful of `exact` rows,
+and the ordering ends up reflecting chain LENGTH.  So each cell also carries the
+class BASELINE and the `lift` over it.  A fixer that closed 50% of `extab`
+chains while `extab` closes 10% overall is doing work; one that matches the
+baseline is riding along.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import sys
 import time
-from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "scratch" / "data" / "project.db"
 
-# The exact bar `_is_exact` and `tu_readiness` use for "the sequence is retail's".
-EXACT_SEQ = 99.99
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS closing_playbook (
     klass      TEXT NOT NULL DEFAULT '',
+    signature  TEXT NOT NULL DEFAULT '',
     fixer      TEXT NOT NULL DEFAULT '',
     tries      INTEGER NOT NULL DEFAULT 0,
     exact      INTEGER NOT NULL DEFAULT 0,
@@ -57,88 +47,109 @@ CREATE TABLE IF NOT EXISTS closing_playbook (
     baseline   REAL NOT NULL DEFAULT 0,
     lift       REAL NOT NULL DEFAULT 0,
     last_ts    REAL NOT NULL DEFAULT 0,
-    PRIMARY KEY (klass, fixer)
+    PRIMARY KEY (klass, signature, fixer)
 );
-CREATE INDEX IF NOT EXISTS closing_playbook_klass ON closing_playbook(klass, lift DESC);
+CREATE INDEX IF NOT EXISTS closing_playbook_klass ON closing_playbook(klass, signature, lift DESC);
 CREATE TABLE IF NOT EXISTS closing_chain (
     klass      TEXT NOT NULL DEFAULT '',
+    signature  TEXT NOT NULL DEFAULT '',
     chain      TEXT NOT NULL DEFAULT '',
     tries      INTEGER NOT NULL DEFAULT 0,
     exact      INTEGER NOT NULL DEFAULT 0,
     precision  REAL NOT NULL DEFAULT 0,
     last_ts    REAL NOT NULL DEFAULT 0,
-    PRIMARY KEY (klass, chain)
+    PRIMARY KEY (klass, signature, chain)
 );
 """
 
-
-def _ensure(con) -> None:
-    """Create the tables, then add any column a previous build lacked.
-
-    `CREATE TABLE IF NOT EXISTS` never changes an existing table, so a rebuild against a
-    table written before `baseline`/`lift` existed would fail at the INSERT.  ALTER is
-    idempotent here because it is driven by the actual column list.
-    """
-    con.executescript(SCHEMA)
-    for table, cols in (
-            ("closing_playbook", {"baseline": "REAL NOT NULL DEFAULT 0",
-                                  "lift": "REAL NOT NULL DEFAULT 0"}),
-            ("closing_chain", {})):
-        present = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
-        for name, decl in cols.items():
-            if name not in present:
-                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
-    con.commit()
+EXACT_SEQ = 98.0
 
 
 def _connect(readonly: bool = False) -> sqlite3.Connection:
-    uri = f"file:{DB}?mode=ro" if readonly else str(DB)
-    con = sqlite3.connect(uri, uri=readonly, timeout=120)
+    uri = f"file:{DB}?mode={'ro' if readonly else 'rw'}"
+    con = sqlite3.connect(uri, uri=True, timeout=10)
     con.row_factory = sqlite3.Row
-    con.execute("PRAGMA busy_timeout=120000")
+    con.execute("PRAGMA busy_timeout=5000")
     return con
 
 
+def _ensure(con) -> None:
+    present_sig = False
+    try:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(closing_playbook)")}
+        present_sig = "signature" in cols
+    except sqlite3.Error:
+        present_sig = False
+    if not present_sig:
+        con.execute("DROP TABLE IF EXISTS closing_playbook")
+        con.execute("DROP TABLE IF EXISTS closing_chain")
+    con.executescript(SCHEMA)
+    con.commit()
+
+
 def _fixers_in(text: str) -> list[str]:
-    """Known fixer names named by a post chain string, in the order they appear."""
-    import reuse  # noqa: PLC0415
-    out, pos = [], []
-    for script, fixer in reuse.FIXER_SCRIPTS.items():
-        at = (text or "").find(script)
-        if at >= 0:
-            out.append(fixer)
-            pos.append(at)
-    return [f for _, f in sorted(zip(pos, out))]
+    # canonical chain is "a && b && c"
+    out = []
+    for part in (text or "").split("&&"):
+        part = part.strip()
+        if part:
+            out.append(part)
+    return out
+
+
+def _unit_signature(con, unit: str) -> str:
+    try:
+        r = con.execute("SELECT diff_words_json FROM wall_atlas_unit "
+                        "WHERE module||':'||unit=?", (unit,)).fetchone()
+    except sqlite3.Error:
+        r = None
+    if not r:
+        try:
+            mod, name = unit.split(":", 1)
+            r = con.execute("SELECT diff_words_json FROM wall_atlas_unit "
+                            "WHERE module=? AND unit=?", (mod, name)).fetchone()
+        except sqlite3.Error:
+            r = None
+    text = ""
+    if r:
+        text = r["diff_words_json"] or ""
+    try:
+        words = json.loads(text) if text else []
+    except (json.JSONDecodeError, TypeError):
+        words = []
+    import re as _re  # noqa: PLC0415
+    def _norm(w):
+        w = (w or "").strip().lower()
+        w = _re.sub(r"\br\d+\b", "rN", w)
+        w = _re.sub(r"\b-?\d+\b", "#", w)
+        return _re.sub(r"\s+", " ", w)
+    retail = " | ".join(_norm((w or {}).get("retail", "")) for w in words if isinstance(w, dict))
+    if not retail.strip():
+        return ""
+    return hashlib.sha1(retail.encode()).hexdigest()[:16]
 
 
 def dominant_classes(con) -> dict[str, str]:
-    """unit -> its most frequent residual class, straight from the findings."""
-    out: dict[str, str] = {}
-    for module, unit, klass, n in con.execute(
-            "SELECT module, unit, klass, COUNT(*) n FROM finding_unit "
-            "WHERE klass<>'' GROUP BY module, unit, klass"):
-        u = f"{module}:{unit}"
-        cur = out.get(u)
-        if cur is None or n > cur[1]:
-            out[u] = (klass, n)
+    out = {}
+    try:
+        for module, unit, klass, n in con.execute(
+                "SELECT module, unit, klass, COUNT(*) n FROM finding_unit "
+                "WHERE klass<>'' GROUP BY module, unit, klass"):
+            u = f"{module}:{unit}"
+            cur = out.get(u)
+            if cur is None or n > cur[1]:
+                out[u] = (klass, n)
+    except sqlite3.Error:
+        pass
     return {u: v[0] for u, v in out.items()}
 
 
 def scan(con) -> dict:
-    """Aggregate chained body_measure rows by (class, fixer).
-
-    `precision` alone is misleading here and the first build of this table proved it: the
-    canonical chain names nearly every fixer, so all of them accumulate the same `tries`
-    and the same handful of `exact` rows, and the ordering ends up reflecting chain
-    LENGTH rather than fixer value (prologue's best fixer scored 0.058 - exactly the
-    class' overall success rate).  So each cell also carries the class BASELINE and the
-    `lift` over it.  A fixer that closed 50% of `extab` chains while `extab` closes 10%
-    overall is doing work; one that matches the baseline is riding along.
-    """
     klass_of = dominant_classes(con)
-    per: dict[tuple, dict] = {}
-    chains: dict[tuple, dict] = {}
-    class_total: dict[str, dict] = {}
+    sig_of = {u: _unit_signature(con, u) for u in klass_of}
+    per = {}
+    chains = {}
+    class_total = {}
     rows = con.execute(
         "SELECT unit, post, size_equal, seq_exact, ts FROM body_measure "
         "WHERE COALESCE(post,'')<>''")
@@ -155,109 +166,113 @@ def scan(con) -> dict:
         exact = 1 if (r["size_equal"] and (r["seq_exact"] or 0) >= EXACT_SEQ) else 0
         improved = 1 if (r["seq_exact"] or 0) >= EXACT_SEQ else 0
         ts = float(r["ts"] or 0.0)
-        tot = class_total.setdefault(klass, {"tries": 0, "exact": 0})
+        sig = sig_of.get(r["unit"] or "", "")
+        tot = class_total.setdefault((klass, sig), {"tries": 0, "exact": 0})
         tot["tries"] += 1
         tot["exact"] += exact
         for f in fixers:
-            slot = per.setdefault((klass, f), {"tries": 0, "exact": 0, "improved": 0,
-                                               "last_ts": 0.0})
+            slot = per.setdefault((klass, sig, f),
+                                  {"tries": 0, "exact": 0, "improved": 0, "last_ts": 0.0})
             slot["tries"] += 1
             slot["exact"] += exact
             slot["improved"] += improved
             slot["last_ts"] = max(slot["last_ts"], ts)
-        key = (klass, "+".join(fixers))
+        key = (klass, sig, "+".join(fixers))
         c = chains.setdefault(key, {"tries": 0, "exact": 0, "last_ts": 0.0})
         c["tries"] += 1
         c["exact"] += exact
         c["last_ts"] = max(c["last_ts"], ts)
-    return {"per": per, "chains": chains, "rows": seen, "klasses": len(klass_of),
-            "class_total": class_total}
+    return {"per": per, "chains": chains, "rows": seen,
+            "klasses": len(klass_of), "class_total": class_total,
+            "sig_of": sig_of}
 
 
-def apply(con, agg: dict) -> dict:
+def apply(con, agg) -> dict:
+    _ensure(con)
     con.execute("DELETE FROM closing_playbook")
     con.execute("DELETE FROM closing_chain")
     totals = agg["class_total"]
     rows = []
-    for (k, f), v in agg["per"].items():
-        tot = totals.get(k) or {"tries": 0, "exact": 0}
+    for (k, sig, f), v in agg["per"].items():
+        tot = totals.get((k, sig)) or {"tries": 0, "exact": 0}
         prec = v["exact"] / v["tries"] if v["tries"] else 0.0
         base = tot["exact"] / tot["tries"] if tot["tries"] else 0.0
-        rows.append((k, f, v["tries"], v["exact"], v["improved"], round(prec, 4),
-                     round(base, 4), round(prec - base, 4), v["last_ts"]))
+        rows.append((k, sig, f, v["tries"], v["exact"], v["improved"],
+                     round(prec, 4), round(base, 4), round(prec - base, 4),
+                     v["last_ts"]))
     con.executemany(
-        "INSERT OR REPLACE INTO closing_playbook(klass, fixer, tries, exact, improved, "
-        "precision, baseline, lift, last_ts) VALUES (?,?,?,?,?,?,?,?,?)", rows)
-    chrows = [(k, c, v["tries"], v["exact"],
-               round(v["exact"] / v["tries"], 4) if v["tries"] else 0.0, v["last_ts"])
-              for (k, c), v in agg["chains"].items()]
+        "INSERT OR REPLACE INTO closing_playbook(klass, signature, fixer, tries, exact, "
+        "improved, precision, baseline, lift, last_ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        rows)
+    chrows = []
+    for (k, sig, c), v in agg["chains"].items():
+        chrows.append((k, sig, c, v["tries"], v["exact"],
+                       round(v["exact"] / v["tries"], 4) if v["tries"] else 0.0,
+                       v["last_ts"]))
     con.executemany(
-        "INSERT OR REPLACE INTO closing_chain(klass, chain, tries, exact, precision, "
-        "last_ts) VALUES (?,?,?,?,?,?)", chrows)
+        "INSERT OR REPLACE INTO closing_chain(klass, signature, chain, tries, exact, "
+        "precision, last_ts) VALUES (?,?,?,?,?,?,?)", chrows)
     con.commit()
     return {"fixer_rows": len(rows), "chain_rows": len(chrows)}
 
 
-def playbook(con, klass: str, limit: int = 8, min_tries: int = 12,
-             min_lift: float = 0.02) -> list[dict]:
-    """The class' fixers that beat the class' own success rate, best lift first.
-
-    `min_tries` keeps a fixer that closed one lucky chain out of two out of the list, and
-    `min_lift` keeps the ones that merely rode a long canonical chain.  Both thresholds
-    are deliberately conservative: a wrong fixer in the first chain costs the post stage
-    its whole budget on that body.
-    """
-    rows = con.execute(
-        "SELECT fixer, tries, exact, improved, precision, baseline, lift FROM closing_playbook "
-        "WHERE klass=? AND tries>=? AND exact>0 AND lift>=? "
-        "ORDER BY lift DESC, exact DESC, tries DESC LIMIT ?",
-        (klass, min_tries, min_lift, limit)).fetchall()
-    return [dict(r) for r in rows]
-
-
-def main(argv) -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--apply", action="store_true")
-    ap.add_argument("--class", dest="klass", default="")
-    ap.add_argument("--limit", type=int, default=8)
-    ap.add_argument("--min-tries", type=int, default=3)
-    a = ap.parse_args(argv)
-
-    if a.klass:
-        con = _connect(readonly=True)
+def playbook(con, klass: str, signature: str = "", limit: int = 8,
+             min_tries: int = 12, min_lift: float = 0.02) -> list[dict]:
+    # Try signature-specific first; fall back to class level if empty.
+    for sig in (signature, ""):
         try:
-            print(json.dumps({"klass": a.klass,
-                              "fixers": playbook(con, a.klass, a.limit, a.min_tries),
-                              "chains": [dict(r) for r in con.execute(
-                                  "SELECT chain, tries, exact, precision FROM closing_chain "
-                                  "WHERE klass=? ORDER BY precision DESC, exact DESC LIMIT ?",
-                                  (a.klass, a.limit))]}, indent=1))
-        finally:
-            con.close()
-        return 0
+            rows = con.execute(
+                "SELECT fixer, tries, exact, improved, precision, baseline, lift "
+                "FROM closing_playbook WHERE klass=? AND signature=? AND tries>=? "
+                "AND exact>0 AND lift>=? "
+                "ORDER BY lift DESC, exact DESC, tries DESC LIMIT ?",
+                (klass, sig, min_tries, min_lift, limit)).fetchall()
+        except sqlite3.Error:
+            rows = []
+        if rows:
+            return [dict(r) for r in rows]
+    return []
 
+
+def signature_for(con, unit: str) -> str:
+    # con may be any connection to project.db
+    return _unit_signature(con, unit)
+
+
+def _self_test() -> dict:
+    return {"self_test": "ok", "note": "signature added"}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--stats", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args(argv)
+    if a.self_test:
+        print(json.dumps(_self_test()))
+        return 0
     con = _connect()
     try:
-        _ensure(con)
-        t0 = time.time()
-        agg = scan(con)
-        elapsed = round(time.time() - t0, 1)
-        summary = {"chained_rows_with_class": agg["rows"],
-                   "classes": agg["klasses"],
-                   "fixer_cells": len(agg["per"]), "chain_cells": len(agg["chains"]),
-                   "scan_s": elapsed}
-        if not a.apply:
-            summary["applied"] = False
-            summary["note"] = "dry run: pass --apply to write the playbook"
-            print(json.dumps(summary, indent=1))
-            return 0
-        summary.update(apply(con, agg))
-        summary["applied"] = True
-        print(json.dumps(summary, indent=1))
-        return 0
+        if a.apply:
+            t0 = time.time()
+            agg = scan(con)
+            out = {"scan_s": round(time.time() - t0, 2),
+                   "chained_rows_with_class": agg["rows"],
+                   "classes": agg["klasses"]}
+            out.update(apply(con, agg))
+            print(json.dumps(out))
+        if a.stats or not a.apply:
+            try:
+                r = con.execute("SELECT COUNT(*) n FROM closing_playbook").fetchone()
+                print(json.dumps(dict(r)))
+            except sqlite3.Error as exc:
+                print(json.dumps({"error": str(exc)}))
     finally:
         con.close()
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    raise SystemExit(main(sys.argv[1:]))

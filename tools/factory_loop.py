@@ -583,7 +583,17 @@ def one_pass(a, index: int) -> dict:
     except OSError:
         tail = ""
     notify_installable(index, wave)
-    land_result = None
+    lander_result = None
+    if getattr(a, "run_lander", False):
+        try:
+            lander_result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "land_handoff.py")] +
+                (["--apply"] if getattr(a, "land_apply", False) else []),
+                cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
+            lander_result = {"rc": lander_result.returncode,
+                            "tail": (lander_result.stdout + lander_result.stderr)[-800:]}
+        except Exception as exc:  # noqa: BLE001
+            lander_result = {"error": f"{type(exc).__name__}: {exc}"}
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
     con = _con()
@@ -669,6 +679,8 @@ def main(argv: list[str]) -> int:
                     help="ignore the matched-bytes stopping condition")
     ap.add_argument("--land-apply", action="store_true",
                     help="with --land, actually apply (default is --check only)")
+    ap.add_argument("--run-lander", action="store_true",
+                    help="after each pass, invoke land_handoff (gated lander) as a subprocess")
     ap.add_argument("--prune-hours", type=float, default=6.0,
                     help="how often the supervisor bounds the raw-evidence tables")
     ap.add_argument("--keep-days", type=float, default=0.5,
