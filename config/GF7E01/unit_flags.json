@@ -32996,5 +32996,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8019407C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8019407C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
