@@ -155,6 +155,18 @@ def apply(con, agg: dict) -> dict:
         "INSERT OR REPLACE INTO unit_prior(unit, compiler, flags, pct, length_equal, "
         "approach, tool, bytes_equal, source, tries, ts) "
         "VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+    try:
+        con.execute(
+            "INSERT INTO ledger_index(name, watermark, rows_seen, groups, built_ts, "
+            "elapsed_s, detail) VALUES (?,?,?,?,?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET watermark=excluded.watermark, "
+            "rows_seen=rows_seen+excluded.rows_seen, groups=excluded.groups, "
+            "built_ts=excluded.built_ts, elapsed_s=excluded.elapsed_s, "
+            "detail=excluded.detail",
+            ("recipe_prior", time.time(), len(rows), len(rows), time.time(), 0.0,
+             "recipe_prior refresh"))
+    except sqlite3.Error:
+        pass
     con.commit()
     return {"unit_prior": len(rows),
             "with_recipe": sum(1 for r in rows if r[1]),

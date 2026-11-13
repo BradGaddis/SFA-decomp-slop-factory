@@ -113,6 +113,18 @@ def apply(con, agg: dict) -> dict:
     con.executemany(
         "INSERT OR REPLACE INTO donor_unit(unit, donor, overlap, ts) VALUES (?,?,?,?)",
         agg["proofs"])
+    try:
+        con.execute(
+            "INSERT INTO ledger_index(name, watermark, rows_seen, groups, built_ts, "
+            "elapsed_s, detail) VALUES (?,?,?,?,?,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET watermark=excluded.watermark, "
+            "rows_seen=rows_seen+excluded.rows_seen, groups=excluded.groups, "
+            "built_ts=excluded.built_ts, elapsed_s=excluded.elapsed_s, "
+            "detail=excluded.detail",
+            ("donor_index", time.time(), len(agg["proofs"]), len(agg["proofs"]),
+             time.time(), 0.0, "donor_index refresh"))
+    except sqlite3.Error:
+        pass
     con.commit()
     return {"shingles": len(agg["shingles"]), "donor_pairs": len(agg["proofs"])}
 
