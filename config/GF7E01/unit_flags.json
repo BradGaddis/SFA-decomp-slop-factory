@@ -906,9 +906,7 @@
   "nopeephole"
  ],
  "__init_cpp_exceptions": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
+  "-O4,p"
  ],
  "__init_hardware": [
   "-O4,p"
@@ -23939,9 +23937,7 @@
   "nopeephole"
  ],
  "main:__init_cpp_exceptions": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
+  "-O4,p"
  ],
  "main:__init_hardware": [
   "-O4,p"
