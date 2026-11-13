@@ -583,7 +583,7 @@ def one_pass(a, index: int) -> dict:
     except OSError:
         tail = ""
     notify_installable(index, wave)
-    land_result = _land_step(a, wave) if getattr(a, 'land', False) else None
+    land_result = None
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
     con = _con()
@@ -679,6 +679,10 @@ def main(argv: list[str]) -> int:
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
     a = ap.parse_args(argv)
+    if a.land:
+        print(json.dumps({"error": "landing removed from the factory; call land_manifest "
+                                   "explicitly (the factory only searches and hands off)"}))
+        return 2
 
     if a.audit:
         state = {}
