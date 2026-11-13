@@ -115,7 +115,11 @@ def expand_members(cluster: str) -> tuple[list[str], list[tuple[int, int]]]:
     if len(mem) < 2:
         return mem, []
     rows = unit_rows(mem)
-    live = [u for u in mem if (rows.get(u) or {}).get("size")]
+    # A unit whose split row has a NULL/0 text_addr or no size is NOT measurable in this cluster
+    # (defect #1000: m8:fn_11_426C, m8:fn_11_500, m9:fn_12_E8CC, mb02:fn_16_4EF4). Drop it
+    # rather than letting min()/max() compare None with int.
+    live = [u for u in mem
+            if (rows.get(u) or {}).get("size") and (rows.get(u) or {}).get("addr") is not None]
     if not live:
         return mem, []
     lo = min(rows[u]["addr"] for u in live)
@@ -238,8 +242,10 @@ def main() -> int:
               f"dependency. Pick another cluster (pass --allow-gaps only to inspect one).")
         return 1
     if len(mem) > 2:
+        # stderr, not stdout: consumers screen clusters programmatically and the JSON below must
+        # be the only thing on stdout (defect #1001 - a lane could not parse >2-member clusters).
         print(f"  note: {len(mem)} members - the padding units inside the range are included "
-              f"as members, which is what makes the join contiguous")
+              f"as members, which is what makes the join contiguous", file=sys.stderr)
     rows = unit_rows(mem)
 
     includes: list[str] = []
