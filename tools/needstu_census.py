@@ -76,10 +76,27 @@ WIDE = False
 VARIANTS = ("", ".seed", ".rep", ".draft", ".goto", ".no-andor", "2", "3")
 
 
-def candidate_bodies(unit: str, module: str) -> list[Path]:
-    """Every prior body that could be this unit, newest first."""
-    names = {unit, f"{module}__{unit}", f"{module}_{unit}"}
-    found: list[Path] = []
+_INDEX: dict[str, list[tuple[float, int, Path]]] | None = None
+
+
+def _file_index() -> dict[str, list[tuple[float, int, Path]]]:
+    """base-stem -> [(mtime, size, path)] across the search roots, walked ONCE.
+
+    Two defects in one:
+
+    * The walk used to run inside `one()`, so a 384-unit census re-walked all of
+      /var/tmp 384 times for the same files.
+    * It sorted by `p.stat()` on paths collected earlier, so a file deleted between
+      the walk and the stat raised FileNotFoundError OUT OF THE PROCESS POOL and
+      aborted the whole census, losing every result (measured:
+      /var/tmp/w_phantom/nc/main__auto_fn_80052710_text.cp vanished mid-run).
+
+    A vanished scratch file is not an error - it is just one fewer body to try.
+    """
+    global _INDEX
+    if _INDEX is not None:
+        return _INDEX
+    idx: dict[str, list[tuple[float, int, Path]]] = {}
     for root in ROOTS:
         if not root.is_dir():
             continue
@@ -94,13 +111,65 @@ def candidate_bodies(unit: str, module: str) -> list[Path]:
                     if v and base.endswith(v):
                         base = base[:-len(v)]
                         break
-                if base in names:
-                    found.append(Path(dirpath) / f)
-    found.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+                p = Path(dirpath) / f
+                try:
+                    st = p.stat()
+                except OSError:
+                    continue          # vanished between listing and stat: skip, do not abort
+                idx.setdefault(base, []).append((st.st_mtime, st.st_size, p))
+    _INDEX = idx
+    return idx
+
+
+def db_bodies(unit: str, module: str, stem: str, limit: int = 4) -> list[Path]:
+    """Newest stored bodies from `w_cand_src`, materialised into OUT.
+
+    The filesystem walk below is both incomplete and expensive: `scratch/cand` is 9.0 GB /
+    874k files, and it was not even in ROOTS, so the census judged all 384 needs-tu units
+    without ever seeing the bodies the factory and the mass lift had just stored. The DB is
+    the authoritative store (231,601 bodies over 7,325 units, source text inline) and needs
+    no walk at all.
+    """
+    import sqlite3  # noqa: PLC0415
+    keys = [f"{module}:{stem}", stem] if module != "main" else [f"main:{stem}", stem]
+    out_dir = OUT / "db"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    found: list[Path] = []
+    try:
+        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=120)
+        try:
+            marks = ",".join("?" * len(keys))
+            rows = con.execute(
+                f"SELECT src, sha1, suffix FROM w_cand_src WHERE unit IN ({marks}) "
+                f"ORDER BY ts DESC LIMIT ?", (*keys, limit)).fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return found
+    for src, sha1, suffix in rows:
+        if not src or not src.strip():
+            continue
+        p = out_dir / f"{module}__{stem}.{(sha1 or 'x')[:10]}{suffix or '.c'}"
+        try:
+            p.write_text(src)
+        except OSError:
+            continue
+        found.append(p)
+    return found
+
+
+def candidate_bodies(unit: str, module: str) -> list[Path]:
+    """Every prior body that could be this unit, newest first."""
+    names = {unit, f"{module}__{unit}", f"{module}_{unit}"}
+    idx = _file_index()
+    found: list[tuple[float, int, Path]] = []
+    for n in names:
+        found.extend(idx.get(n, ()))
+    found.sort(key=lambda t: t[0], reverse=True)
     # newest distinct bodies; the same file copied into several roots is one body
     out, seen = [], set()
-    for p in found:
-        key = (p.name, p.stat().st_size)
+    for _mtime, size, p in found:
+        key = (p.name, size)
         if key in seen:
             continue
         seen.add(key)
@@ -125,7 +194,14 @@ def one(job: dict) -> dict:
     rb = M.section_bytes(retail)
     want = rb.get(".text", b"")
     row["retail_len"] = len(want)
-    bodies = candidate_bodies(stem, module)
+    # DB-stored bodies first: they are the authoritative, most recent store (the factory and
+    # the mass lift write there), then the filesystem roots as a fallback.
+    bodies = db_bodies(unit, module, stem)
+    for b in candidate_bodies(stem, module):
+        if b not in bodies:
+            bodies.append(b)
+        if len(bodies) >= 6:
+            break
     if not bodies:
         return row
     obj = OUT / f"{module}__{stem}.o"
@@ -135,6 +211,13 @@ def one(job: dict) -> dict:
     if WIDE:
         recipes = [(c, list(f)) for c in WIDE_COMPILERS for f in WIDE_FLAGSETS]
     for body in bodies:
+        # A scratch body can vanish between indexing and use; that is one fewer body to
+        # try, never a reason to lose the whole census.
+        try:
+            body.read_bytes()
+        except OSError as exc:
+            row["detail"] = f"unreadable body {body.name}: {exc.__class__.__name__}"
+            continue
         for comp, flags in recipes:
             ok, _log = M.build(body, obj, comp, flags)
             if not ok:
