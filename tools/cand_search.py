@@ -58,6 +58,7 @@ import body_sweep as BS  # noqa: E402
 import cand_store  # noqa: E402
 import db  # noqa: E402
 import match as M  # noqa: E402
+import word_fix_index as WORD_INDEX  # noqa: E402
 from paths import resolve_unit  # noqa: E402
 
 CAND = ROOT / "scratch" / "cand"
@@ -661,6 +662,86 @@ def _lever_table() -> dict:
     return table
 
 
+def _shape_levers(atlas: dict, limit_shapes: int = 8, per_shape: int = 3) -> list[dict]:
+    """Strategies that fixed THIS unit's exact residual shapes in other units.
+
+    The wall atlas records the current retail/candidate words of the unit's residual as
+    text (`diff_words_json`), and `word_fix_index` aggregates 1.75M `permute_word` rows
+    into "for this instruction form, which strategy fixed it and how often did it break
+    something else".  Joining them answers the question the class table cannot: a unit
+    may share a residual CLASS with a thousand others while its exact disagreement -
+    `stwu rN, -#(rN)` with the wrong frame size, say - was closed by one specific lever.
+
+    Returns one dict per strategy, aggregated across shapes: `hits` counts the shapes the
+    strategy has fixed and `precision` is its fixed/(fixed+broke) ratio over them.  Only
+    shapes with `fixed>0` are considered; a shape nobody has ever fixed has no route and
+    belongs in the `--uncovered` report, not in the lever list.
+    """
+    raw = atlas.get("diff_words_json") or ""
+    if not raw:
+        return []
+    try:
+        items = json.loads(raw)
+    except ValueError:
+        return []
+    shapes: list[tuple[str, str]] = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        retail = WORD_INDEX.normalize(it.get("retail"))
+        cand = WORD_INDEX.normalize(it.get("cand"))
+        if not retail and not cand:
+            continue
+        pair = (retail, cand)
+        if pair not in shapes:
+            shapes.append(pair)
+        if len(shapes) >= limit_shapes:
+            break
+    if not shapes:
+        return []
+    agg: dict[str, dict] = {}
+    try:
+        con = advisory_connect(5000)
+        try:
+            # `permute_word.strategy` also holds junk spellings written by older callers
+            # ('body', 'spell', 'combo') - the same artefact `permute_effect` has.  They
+            # are not registered strategies, cannot be run, and routing a unit to one
+            # would waste the whole walllever budget, so only registered names count.
+            registered = {r[0] for r in con.execute("SELECT name FROM permute_strategy")}
+            for retail, cand in shapes:
+                rows = con.execute(
+                    "SELECT strategy, SUM(fixed) f, SUM(broke) b FROM word_fix_index "
+                    "WHERE retail=? AND cand=? GROUP BY strategy "
+                    "HAVING SUM(fixed)>0 "
+                    "ORDER BY 1.0*SUM(fixed)/(SUM(fixed)+SUM(broke)) DESC, "
+                    "         SUM(fixed) DESC LIMIT ?",
+                    (retail, cand, per_shape * 3)).fetchall()
+                for strategy, f, b in rows:
+                    if strategy not in registered:
+                        continue
+                    f, b = int(f or 0), int(b or 0)
+                    slot = agg.setdefault(strategy, {"strategy": strategy, "hits": 0,
+                                                     "fixed": 0, "broke": 0,
+                                                     "shapes": []})
+                    if slot["hits"] >= per_shape:
+                        continue
+                    slot["hits"] += 1
+                    slot["fixed"] += f
+                    slot["broke"] += b
+                    slot["shapes"].append(f"{retail or '<missing>'} -> {cand or '<missing>'}")
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no index is simply no shape evidence
+        return []
+    out = []
+    for slot in agg.values():
+        total = slot["fixed"] + slot["broke"]
+        slot["precision"] = round(slot["fixed"] / total, 4) if total else 0.0
+        out.append(slot)
+    out.sort(key=lambda s: (-s["hits"], -s["precision"], -s["fixed"], s["strategy"]))
+    return out
+
+
 def wall_levers(unit: str, limit: int | None = None) -> dict:
     """The registered strategies that closed OTHER units of this unit's residual class.
 
@@ -689,7 +770,7 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
                 "AND klass<>'' GROUP BY klass ORDER BY n DESC", (module, name)).fetchall()
             atlas_row = con.execute(
                 "SELECT wall, blocker, words_off, size_delta, best_pct, first_diff_off, "
-                "       retail_insn, cand_insn, note FROM wall_atlas_unit "
+                "       retail_insn, cand_insn, note, diff_words_json FROM wall_atlas_unit "
                 "WHERE module=? AND unit=?", (module, name)).fetchone()
         finally:
             con.close()
@@ -702,12 +783,6 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
                           _insn_token(atlas.get("cand_insn"))) if t}
     table = _lever_table()
     precision = _lever_precision()
-    scored: list[tuple] = []
-    for klass, weight in klasses.items():
-        for strategy, n in (table.get(klass) or {}).items():
-            scored.append((klass, strategy, n, weight))
-    # Order: the strongest class first, then the lever that closed the most units of
-    # it, then a lever whose own text mentions the instruction we disagree on.
     params = {}
     try:
         con = db.connect()
@@ -719,50 +794,55 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
             con.close()
     except Exception:  # noqa: BLE001 - ordering degrades, matching does not
         params = {}
+    # Three evidence TIERS, strongest first.  They used to be flattened into one sort
+    # key, which meant the tier boundary was an accident of how the numbers compared.
+    # Now it is explicit:
+    #   0  a lever that closed units of a class THIS unit's findings name;
+    #   1  a lever that fixed the SAME residual instruction form elsewhere
+    #      (`word_fix_index`, 1.75M measured words);
+    #   2  a lever whose params merely mention the mnemonic we disagree on.
+    scored: list[dict] = []
+    for klass, weight in klasses.items():
+        for strategy, n in (table.get(klass) or {}).items():
+            scored.append({"klass": klass, "strategy": strategy, "n": n,
+                           "weight": weight, "tier": 0, "hits": 0, "shape_prec": 0.0})
+    for slot in _shape_levers(atlas):
+        scored.append({"klass": "", "strategy": slot["strategy"], "n": slot["fixed"],
+                       "weight": 0, "tier": 1, "hits": slot["hits"],
+                       "shape_prec": slot["precision"]})
+    # `edit:<sha>` rows are auto-distilled one-off patches: they close the body they came
+    # from and are refused elsewhere when their find text is not unique.  A NAMED strategy
+    # is a generalised rule, so `_key` orders it ahead of them at every tier.
+    for sname, hay in params.items():
+        low = hay.lower()
+        n_hits = sum(1 for t in tokens if re.search(rf"\b{re.escape(t)}\b", low))
+        if n_hits:
+            scored.append({"klass": "", "strategy": sname, "n": 0, "weight": 0,
+                           "tier": 2, "hits": n_hits, "shape_prec": 0.0})
+
     def _key(item):
-        klass, strategy, n, weight = item
-        hay = (params.get(strategy) or strategy).lower()
-        hits = sum(1 for t in tokens if re.search(rf"\b{re.escape(t)}\b", hay))
-        # `edit:<sha>` rows are auto-distilled one-off patches: they close the body
-        # they came from and are refused elsewhere when their find text is not
-        # unique.  A NAMED strategy is a generalised rule, so it goes first.
+        strategy = item["strategy"]
         auto = 1 if strategy.startswith("edit:") else 0
-        # Measured precision breaks ties between levers of the same class.  A lever
-        # with too few observations to judge sorts as neutral (0.5) rather than last,
-        # so new strategies still get their chance.
+        # A lever with too few observations to judge sorts as neutral (0.5) rather than
+        # last, so a newly registered strategy still gets its chance.
         prec = precision.get(strategy, 0.5)
-        return (-weight, -hits, auto, -prec, -n, strategy)
+        return (item["tier"], auto, -item["weight"], -item["hits"],
+                -item["shape_prec"], -prec, -item["n"], strategy)
+
     scored.sort(key=_key)
     seen, picked = set(), []
-    for klass, strategy, n, weight in scored:
+    for item in scored:
+        strategy = item["strategy"]
         if strategy in seen:
             continue
         seen.add(strategy)
-        picked.append({"name": strategy, "class": klass, "closed": n, "basis": "class",
-                       "precision": precision.get(strategy)})
+        basis = ("class" if item["tier"] == 0 else
+                 "shape" if item["tier"] == 1 else "mnemonic")
+        picked.append({"name": strategy, "class": item["klass"], "closed": item["n"],
+                       "basis": basis, "precision": precision.get(strategy),
+                       "shape_precision": item["shape_prec"] or None})
         if len(picked) >= limit:
             break
-    # No class evidence (a unit no lane has written up yet) is not "no lever": the
-    # first diff still names an instruction, and a strategy whose params spell that
-    # instruction is the closest thing to a targeted edit we have.  This is what
-    # finds the aligned-frame strategies for a `stwu -0x20` vs `stwu -0x40` diff.
-    if tokens and len(picked) < limit:
-        hits = []
-        for sname, hay in params.items():
-            low = hay.lower()
-            n_hits = sum(1 for t in tokens if re.search(rf"\b{re.escape(t)}\b", low))
-            if n_hits and sname not in seen:
-                hits.append((-n_hits, sname.startswith("edit:"),
-                             -precision.get(sname, 0.5), sname))
-        hits.sort()
-        for _, _, _, sname in hits:
-            if sname in seen:
-                continue
-            seen.add(sname)
-            picked.append({"name": sname, "class": "", "closed": 0, "basis": "mnemonic",
-                           "precision": precision.get(sname)})
-            if len(picked) >= limit:
-                break
     if not picked:
         return {"atlas": atlas, "tokens": sorted(tokens), "strategies": [],
                 "classes": sorted(klasses),
@@ -1296,7 +1376,81 @@ def _twin_source(unit: str, wave: str, module: str) -> dict | None:
         return None
 
 
+# How many size-equal on-disk bodies the corpus source adds beyond the four the candidate
+# window already reads.  Measured 2026-11-13: 430 open units hold 40,201 size-equal cells
+# and the acquire stage sees at most four of them.  But the tail is NOT uniform: of the
+# 7,551 bodies ranked 5th or worse, only 24 are at seq>=60 and 166 at seq>=40 - the rest
+# are far from retail and would only add chain cost.  So the corpus is gated on the same
+# near-enough band the shape stage uses (seq>=40), and the cap then rarely binds.
+# Set SFA_CORPUS_BODIES=0 to restore the 4-row window.
+CORPUS_BODIES = int(os.environ.get("SFA_CORPUS_BODIES") or 12)
+CORPUS_MIN_SEQ = float(os.environ.get("SFA_CORPUS_MIN_SEQ") or 40.0)
+
+
+def _corpus_bodies(unit: str, limit: int, seen: set[str]) -> list[dict]:
+    """Size-equal bodies already on disk that the acquire ranker never shows.
+
+    `_stored_sources` asks `candidate` for its best FOUR rows by the progress tuple and
+    stops there.  That is the right choice for picking a winner and the wrong choice for
+    the POST chains and recombine, which want body DIVERSITY: two size-equal bodies can
+    have very different residual shapes, and a fixer that cannot apply to the winner's
+    text often applies cleanly to a runner-up.  Every body returned here is already
+    measured (that is how it is known to be size-equal), so memo-first serves it for a
+    dict lookup instead of a compile.
+
+    Ordered by the same tuple terms the acquire ranker uses, minus the one that is
+    constant by construction (size_equal).  `post=''` keeps chained variants out: those
+    are the post stage's own output and re-feeding them would chain a fixer onto a fixer.
+    """
+    if limit <= 0:
+        return []
+    out: list[dict] = []
+    try:
+        con = advisory_connect()
+        try:
+            rows = con.execute(
+                "SELECT c.path, c.compiler, c.flags, c.suffix, c.sha1 "
+                "FROM body_measure b "
+                "JOIN candidate c ON c.unit=b.unit AND c.sha1=b.sha1 "
+                "WHERE b.unit=? AND b.size_equal=1 AND COALESCE(b.post,'')='' "
+                "  AND (COALESCE(b.seq_exact,0)>=? OR COALESCE(b.folded_exact,0)>=99.99) "
+                "  AND c.path IS NOT NULL AND c.path<>'' AND COALESCE(c.built,0)=1 "
+                "  AND COALESCE(c.asm_block,0)=0 "
+                "GROUP BY c.path "
+                "ORDER BY COALESCE(b.multiset_equal,0) DESC, "
+                "         COALESCE(b.seq_exact,-1) DESC, "
+                "         COALESCE(b.folded_exact,-1) DESC, c.ts DESC "
+                "LIMIT ?", (unit, CORPUS_MIN_SEQ, int(limit))).fetchall()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - an empty corpus is not a failure
+        return []
+    for row in rows:
+        p = Path(row["path"])
+        if not p.is_absolute():
+            p = ROOT / p
+        try:
+            text = p.read_text(errors="replace")
+        except OSError:
+            continue
+        if not text.strip():
+            continue
+        if _char_list_flags(row["flags"]):
+            row = dict(row)
+            row["flags"] = _registered_flags(unit)
+        digest = _sha(text)
+        if digest in seen:
+            continue
+        seen.add(digest)
+        out.append({"text": text, "suffix": row["suffix"] or p.suffix or ".c",
+                    "kind": "corpus", "compiler": row["compiler"] or None,
+                    "flags": row["flags"] or None, "score": 0.0,
+                    "sha1": digest, "path": str(p)})
+    return out
+
+
 def acquire(unit: str, wave: str) -> list[dict]:
+    """Materialise the best existing bodies, then generate one if there are none."""
     module, name = unit.split(":", 1)
     seen: set[str] = set()
     out: list[dict] = []
@@ -1316,6 +1470,11 @@ def acquire(unit: str, wave: str) -> list[dict]:
         row = dict(row)
         row.update({"text": text, "sha1": sha,
                     "path": str(_write(wave, module, name, text, row["suffix"]))})
+        out.append(row)
+    # The corpus source: size-equal bodies the four-row candidate window skipped.  They
+    # are already measured, so this costs a memo lookup each and gives the post stage and
+    # recombine the body diversity they were starved of (see _corpus_bodies).
+    for row in _corpus_bodies(unit, CORPUS_BODIES, seen):
         out.append(row)
     if out:
         return out
@@ -2181,6 +2340,13 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     lever = wall_levers(unit)
                     lever_names = lever.get("strategies") or []
                     base_sha = best.get("src_sha1") or ""
+                    # The levers carry their EVIDENCE TIER.  Recording the mix makes the
+                    # next wave able to price shape-tier routing against class-tier
+                    # routing instead of asking whether "walllever" as a whole paid.
+                    mix = {}
+                    for m in (lever.get("matched") or []):
+                        mix[m["basis"]] = mix.get(m["basis"], 0) + 1
+                    basis_note = "+".join(f"{k}{v}" for k, v in sorted(mix.items())) or "none"
                     # The key carries the lever NAMES, not just the body: the class
                     # evidence that picks them lives in the database, so a newly
                     # registered strategy changes the key and re-opens the dispatch
@@ -2204,7 +2370,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             compiles, comp, fl)
                         _mark_dispatch("walllever", "+".join(lever_names), base_sha,
                                        f"{len(results)} variant(s) from "
-                                       f"{len(lever_names)} lever(s)")
+                                       f"{len(lever_names)} lever(s) [{basis_note}]")
                         if not results:
                             # The lever was refused on this body (find text absent or
                             # ambiguous).  Record the DECISION - otherwise a class with

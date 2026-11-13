@@ -67,6 +67,11 @@ CREATE TABLE IF NOT EXISTS word_fix_index (
     PRIMARY KEY (klass, retail, cand, strategy)
 );
 CREATE INDEX IF NOT EXISTS wfi_shape ON word_fix_index(klass, retail, cand);
+-- The factory's routing lookup keys on the instruction FORM pair alone: the atlas
+-- records a residual as retail/cand words and does not know permute_word's class
+-- vocabulary, so a (retail, cand) index is what makes the per-unit lookup indexed
+-- instead of a 20k-row scan.
+CREATE INDEX IF NOT EXISTS wfi_pair ON word_fix_index(retail, cand);
 CREATE TABLE IF NOT EXISTS ledger_index (
     name       TEXT PRIMARY KEY,
     watermark  REAL NOT NULL DEFAULT 0,

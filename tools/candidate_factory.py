@@ -155,6 +155,9 @@ def priors(units: list[str]) -> dict:
                                 "measured": fixers[:4]}
     # Class-level prior: what actually closed units with the same residual class.  One
     # fix_index per distinct class, not per unit.  A class with no wall row still benefits.
+    # The FIRST entries come from `closing_playbook`: fixers measured to have closed
+    # units of this class in a `post` chain (tries/exact/precision from body_measure),
+    # which is evidence about the chain itself rather than a hand-written wall map.
     try:
         con = db.connect()
         try:
@@ -172,13 +175,33 @@ def priors(units: list[str]) -> dict:
             import sys as _sys  # noqa: PLC0415
             _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
             from handlers.prior import fix_index  # noqa: PLC0415
+            import closing_playbook as _PLAY  # noqa: PLC0415
             by_class: dict[str, list[str]] = {}
-            for k in set(class_of.values()):
-                try:
-                    by_class[k] = [f["fixer"] for f in
+            # One read-only connection for every class: `playbook()` is a single indexed
+            # query per class, and opening a fresh connection per class is the kind of
+            # setup cost a wave pays hundreds of times.
+            try:
+                pcon = _PLAY._connect(readonly=True)
+            except Exception:  # noqa: BLE001
+                pcon = None
+            try:
+                for k in set(class_of.values()):
+                    measured: list[str] = []
+                    if pcon is not None:
+                        try:
+                            measured = [r["fixer"] for r in
+                                        _PLAY.playbook(pcon, k, limit=6)]
+                        except Exception:  # noqa: BLE001 - no playbook is no prior
+                            measured = []
+                    try:
+                        generic = [f["fixer"] for f in
                                    (fix_index(k, limit=8).get("fixers") or [])]
-                except Exception:  # noqa: BLE001
-                    by_class[k] = []
+                    except Exception:  # noqa: BLE001
+                        generic = []
+                    by_class[k] = measured + [f for f in generic if f not in measured]
+            finally:
+                if pcon is not None:
+                    pcon.close()
             for u, k in class_of.items():
                 cell = out["by_unit"].setdefault(u, {"wall": None, "fixers": [],
                                                      "measured": []})
@@ -787,16 +810,50 @@ def self_test(a) -> int:
                 # hold leases right now - three lanes reserving 1,464 of the 1,474 open
                 # units made all 11 of these report "empty" with the filters working
                 # perfectly.  The claim predicate gets its own deterministic check below.
+                #
+                # The expectation is CORPUS-DRIVEN, not "always non-empty": the unit
+                # table's status vocabulary moved (it held 385 `needs-tu` rows and now
+                # holds none; 1,468 `asm` and 5,825 `matched`), so asserting a fixed
+                # status would fail a working filter forever.  What must hold is that the
+                # STATUS filter returns what its predicate names, and that the CLASS
+                # filter returns only members of that class.
                 ap = argparse.Namespace(status=status, module=None, class_=class_,
-                                        order="sample", limit=1, force=True,
+                                        order="sample", limit=25, force=True,
                                         wave="__selftest__", include_claimed=True)
                 try:
                     rows = select_units(con, ap)
                 except Exception as exc:  # noqa: BLE001
                     failures.append(f"select {class_}/{status}: {exc}")
                     continue
-                if not rows:
-                    failures.append(f"select {class_}/{status}: empty")
+                got = [f"{r['module']}:{r['name']}" for r in rows]
+                # (a) the status filter, verifiable without the class join
+                if class_ is None:
+                    want = (con.execute("SELECT COUNT(*) FROM unit WHERE status!='matched'"
+                                        ).fetchone()[0] if status == "all" else
+                            con.execute("SELECT COUNT(*) FROM unit WHERE status=?",
+                                        (status,)).fetchone()[0])
+                    if bool(got) != bool(want):
+                        failures.append(
+                            f"select {class_}/{status}: got {len(got)} row(s) but the unit "
+                            f"table holds {want} candidate row(s) for that filter")
+                # (b) the class filter: every row it returns must be a member
+                if class_ is not None and got:
+                    verdict = CLASS_QUERY[class_]
+                    try:
+                        cc = sqlite3.connect(
+                            f"file:{ROOT / 'scratch/data/unit_class.db'}?mode=ro", uri=True)
+                        try:
+                            members = {r[0] for r in cc.execute(
+                                "SELECT module || ':' || name FROM unit_class "
+                                "WHERE verdict=?", (verdict,))}
+                        finally:
+                            cc.close()
+                    except sqlite3.Error:
+                        members = set()
+                    stray = [u for u in got if u not in members]
+                    if stray:
+                        failures.append(
+                            f"select {class_}/{status}: returned non-members {stray[:3]}")
         # A LIVE claim must be skipped (a lane is mid-unit and a factory candidate row
         # could be submitted over its work); a reservation whose holder has gone silent
         # must NOT starve the sweep.  Probed on a synthetic unit name so this can never
@@ -952,8 +1009,22 @@ def stage_yield(con, wave: str) -> dict:
            GROUP BY body ORDER BY chains DESC""")]
 
     advice = _budget_advice(alltime, post_split)
+    # The repeat-avoidance levers are not stages: they are work the ladder DID NOT do,
+    # so they can never appear as a candidate_try row.  Their yield is reported from the
+    # wave counters, and all-time is a SUM over the wave table.  `compiles_saved` is the
+    # honest way to read them: a memo hit would otherwise have been a compile, and a
+    # skipped dispatch would otherwise have been a whole permute/m2c run.
+    repeat_saving = [dict(r) for r in con.execute(
+        """SELECT wave, memo_hits, skipped_repeat, compiles, ROUND(cpu_s,1) cpu_s
+           FROM candidate_wave ORDER BY started DESC LIMIT 12""")]
+    repeat_total = dict(con.execute(
+        """SELECT COALESCE(SUM(memo_hits),0) memo_hits,
+                  COALESCE(SUM(skipped_repeat),0) skipped_repeat,
+                  COALESCE(SUM(compiles),0) compiles
+           FROM candidate_wave""").fetchone())
     return {"wave": wave_rows, "alltime": alltime,
-            "post_bodies": post_split, "budget_advice": advice}
+            "post_bodies": post_split, "budget_advice": advice,
+            "repeat_saving": repeat_saving, "repeat_total": repeat_total}
 
 
 # Judging a stage needs enough trials to see a 1-in-2000 event, and enough cost for the
@@ -1329,10 +1400,11 @@ def main(argv: list[str]) -> int:
     con.execute(
         "UPDATE candidate_wave SET finished=?, units=(SELECT COUNT(DISTINCT unit) FROM "
         "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
-        "frontier=?, compiles=?, cpu_s=? WHERE wave=?",
+        "frontier=?, compiles=?, cpu_s=?, memo_hits=?, skipped_repeat=? WHERE wave=?",
         (time.time(), a.wave, counts["installable"], counts["installable"],
          counts["new_installable"], counts["done"] - counts["installable"],
-         counts.get("compiles", 0), round(counts["cost_s"], 2), a.wave))
+         counts.get("compiles", 0), round(counts["cost_s"], 2),
+         counts.get("memo_hits", 0), counts.get("skipped_repeat", 0), a.wave))
     # A unit a lane matched while this wave was running is not work: drop its frontier row
     # now, so the next reader never sees a matched unit as open.  The persist guard above
     # already skips the row at write time; this catches a unit matched after its row landed.
