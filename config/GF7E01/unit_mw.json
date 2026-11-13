@@ -5977,5 +5977,7 @@
  "vprintf": "GC/1.3",
  "wcstombs": "GC/1.3",
  "m8:fn_11_3901C": "GC/1.3",
- "fn_11_3901C": "GC/1.3"
+ "fn_11_3901C": "GC/1.3",
+ "main:auto_fn_80129420_text": "GC/1.3",
+ "auto_fn_80129420_text": "GC/1.3"
 }
