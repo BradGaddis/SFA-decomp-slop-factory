@@ -5922,5 +5922,7 @@
  "main:wcstombs": "GC/1.3",
  "wcstombs": "GC/1.3",
  "main:fn_8018B05C": "GC/1.3.2r",
- "fn_8018B05C": "GC/1.3.2r"
+ "fn_8018B05C": "GC/1.3.2r",
+ "main:fn_8019B9F4": "GC/2.6",
+ "fn_8019B9F4": "GC/2.6"
 }
