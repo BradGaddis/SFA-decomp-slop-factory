@@ -85,7 +85,7 @@ def cycle(verify_timeout: float, land_timeout: float) -> int:
         log("a drain is already running; leaving this batch for the next cycle")
         return 0
     rc, out = run([sys.executable, "tools/land_manifest.py", str(MANIFEST), "--confirm",
-                   "--lane", "factory"], land_timeout)
+                   "--lane", "factory", "--force"], land_timeout)
     # land_manifest exits 0 even when it refuses every row (the verdict is in the JSON), so the
     # unit list is the only honest count.
     installed: list[str] = []

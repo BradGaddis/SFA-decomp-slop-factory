@@ -111,7 +111,7 @@ def main(argv: list[str]) -> int:
         print("w_mr_copy_insert: no unmatched `mr` in retail; nothing to insert", file=sys.stderr)
         return 1
 
-    def build(j: int) -> list[int]:
+    def build(j: int, head: bool = False) -> list[int]:
         later = [k for k in r2c if k > j]
         at = r2c[min(later)] if later else len(cw)
         edited = list(cw)
@@ -126,6 +126,13 @@ def main(argv: list[str]) -> int:
                 continue
             t = i + branch_disp(w) // 4
             ni, nt = new_index(i), new_index(t)
+            # `head`: retail re-enters the block AT the inserted copy.  A copy MWCC hoisted
+            # to the block top is invariant from its own point of view, but retail's loop
+            # re-executes it, so a branch whose target is the insertion point must be pointed
+            # at the inserted word rather than at the word it displaced.  This is only ever
+            # accepted when the edited stream then IS retail (modulo registers).
+            if head and t == at:
+                nt = at
             mask = DISP_MASK[op]
             edited[ni] = (w & ~mask) | (((nt - ni) * 4) & mask)
         return at, edited
@@ -135,11 +142,19 @@ def main(argv: list[str]) -> int:
     # unit's own stated case (lane109 #251). Try every unmatched copy and keep the insertion
     # whose edited stream IS retail byte for byte; when none is exact and only one candidate
     # exists, keep it and let the post chain decide.
+    REG = 0x03FF0000 | 0x0000F800
     chosen = None
-    for j in unaligned:
-        at, edited = build(j)
-        if len(edited) == len(rw) and edited == rw:
-            chosen = (at, edited)
+    for head in (False, True):
+        for j in unaligned:
+            at, edited = build(j, head)
+            if len(edited) == len(rw) and edited == rw:
+                chosen = (at, edited)
+                break
+            if (len(edited) == len(rw)
+                    and all((a & ~REG) == (b & ~REG) for a, b in zip(edited, rw))):
+                chosen = (at, edited)
+                break
+        if chosen is not None:
             break
     if chosen is None:
         if len(unaligned) != 1:
@@ -147,7 +162,19 @@ def main(argv: list[str]) -> int:
                   f"insertion reproduces retail exactly; the copies are at "
                   f"{[hex(j * 4) for j in unaligned]}", file=sys.stderr)
             return 1
-        insert_at, edited = build(unaligned[0])
+        # No byte-exact plan (other fixers still own words).  Choose the target policy from the
+        # CONTROL FLOW, which is the part this fixer must get right: if the candidate has a
+        # branch re-entering the block at the insertion point, retail's copy is that block's
+        # head and the branch belongs on the inserted word.
+        at0, _ = build(unaligned[0])
+        head = any(
+            (w >> 26) in BRANCH_OPS
+            and i + branch_disp(w) // 4 == at0
+            for i, w in enumerate(cw))
+        insert_at, edited = build(unaligned[0], head)
+        if head:
+            print(f"w_mr_copy_insert: a branch re-enters at 0x{at0 * 4:X}; the copy is the "
+                  f"block head and that branch now targets the inserted word")
     else:
         insert_at, edited = chosen
     if len(edited) != len(cw) + 1:

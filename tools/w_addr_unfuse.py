@@ -87,6 +87,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--insert", action="store_true",
                     help="splice the unfuse sites even when the candidate is not that much "
                          "shorter; the surplus words are left for the chain's del_word")
+    ap.add_argument("--defer-symbols", action="store_true",
+                    help="compare relocations on (offset, type, addend) only and let "
+                         "reloc_canon/jumptable_sym own the SYMBOL NAME - a private `@N` "
+                         "pool/jump-table label the split gives its own name is a naming "
+                         "fact, not a byte fact, and those fixers need .text equal first")
+    ap.add_argument("--strict", action="store_true",
+                    help="the body is exactly retail minus the fused words: keep only the "
+                         "|twin - addi| closest sites so a false pair from a dense body cannot "
+                         "inflate the count, then prove the result equals retail")
     args = ap.parse_args(argv)
 
     cand = Elf(Path(args.candidate))
@@ -116,7 +125,11 @@ def main(argv: list[str]) -> int:
     # because `addi rX,rY,4` / `lwz rD,0(rX)` occurs everywhere in a 3,000-word body.
     import difflib
 
-    MASK = 0x03FF0000
+    # Every GPR field: rS/rt (21-25), rA (16-20) AND rB (11-15).  A colouring difference
+    # in an X-form `add rD,rA,rB` is still a register home; leaving rB out of the mask
+    # made the relaxed path refuse a body whose only other residue was
+    # `add r4,r4,r0` vs `add r4,r5,r4`, which reg_split owns, not this tool.
+    MASK = 0x03FF0000 | 0x0000F800
 
     def mk(w):
         return w & ~MASK
@@ -174,6 +187,14 @@ def main(argv: list[str]) -> int:
         taken_c.add(twin)
         pairs.append((j, cons, twin))
     pairs.sort()
+    if args.strict and len(pairs) > k:
+        # A 3,000-word body has hundreds of `addi rX,rB,D` / `D-form d(rX)` neighbours, so the
+        # window search pairs false sites that happen to have a look-alike load nearby.  When
+        # the caller states the size delta, the honest subset is the k sites whose fused twin
+        # sits closest to retail's addi (a `replace`, not an insert); the equality proof in
+        # step 3 rejects the choice if it is wrong.
+        pairs.sort(key=lambda t: (abs(t[2] - t[0]), t[0]))
+        pairs = sorted(pairs[:k], key=lambda t: t[0])
     nsites = len(pairs)
     if not nsites:
         print("w_addr_unfuse: no aligned `addi rX,rB,D` / fused-load pair (candidate "
@@ -200,43 +221,155 @@ def main(argv: list[str]) -> int:
             if j in {p[0] for p in pairs}:
                 boundary[j] = i1 if tag != "insert" else i1 + (j - j1)
 
-    # 3. rebuild the candidate stream: insert retail's addi where the alignment puts it and
-    # rewrite its fused twin into retail's consumer
-    at: dict[int, list[int]] = {}
-    for j, c, t in pairs:
-        at.setdefault(boundary[j], []).append(j)
-    by_twin = {t: c for _j, c, t in pairs}
-    new: list[int] = []
-    for i, w in enumerate(cw):
-        for j in at.get(i, []):
-            new.append(rw[j])
-        new.append(rw[by_twin[i]] if i in by_twin else w)
-    for j in at.get(nc, []):        # a site anchored at the end of .text
-        new.append(rw[j])
-    if len(new) != nr and strict:
-        print(f"w_addr_unfuse: rebuilt {len(new)} word(s), retail has {nr}", file=sys.stderr)
-        return 1
-    reg_only = []
-    if strict:
-        # Tolerate a register home: the caller runs reg_split after this tool, exactly as the
-        # mover's --allow-registers does.  Anything that differs beyond rD/rA/rB is a second,
-        # unrelated residual and is refused.
-        for q, (a, b) in enumerate(zip(new, rw)):
+    def model_a() -> tuple[list[int], list[int]]:
+        """`addi` inserted just before the fused twin, twin rewritten in place to retail's
+        consumer.  Right when the compiler laid the fused load at the CONSUMER's slot."""
+        at: dict[int, list[int]] = {}
+        for j, _c, t in pairs:
+            at.setdefault(boundary[j], []).append(j)
+        by_twin = {t: c for _j, c, t in pairs}
+        out: list[int] = []
+        src: list[int] = []
+        for i, w in enumerate(cw):
+            for j in at.get(i, []):
+                out.append(rw[j])
+                src.append(-1)
+            out.append(rw[by_twin[i]] if i in by_twin else w)
+            src.append(i)
+        for j in at.get(nc, []):
+            out.append(rw[j])
+            src.append(-1)
+        return out, src
+
+    def model_b() -> tuple[list[int], list[int]]:
+        """The fused load sits where retail's `addi` sits (this is what MWCC actually emits
+        for `dat->f_1CC[0].f_02`): the twin's word BECOMES the addi and retail's consumer is
+        inserted at its own retail slot, which can be several words further on."""
+        out = list(cw)
+        src = list(range(nc))
+        for j, c, t in pairs:
+            out[t] = rw[j]
+        # the consumer's candidate slot, from the same alignment the addi used
+        spot: list[tuple[int, int]] = []
+        for j, c, t in pairs:
+            pos = None
+            for tag, i1, i2, j1, j2 in ops:
+                if j1 <= c < j2:
+                    pos = i1 + (c - j1)
+                    break
+                if j1 <= c == j2 and tag == "insert":
+                    pos = i1 + (c - j1)
+                    break
+            if pos is None:
+                pos = len(out)
+            spot.append((pos, c))
+        for pos, c in sorted(spot, reverse=True):
+            out.insert(pos, rw[c])
+            src.insert(pos, -1)
+        return out, src
+
+    # 2c. a branch CROSSING an insertion necessarily carries a displacement MWCC computed for
+    # a layout that was N words shorter - that is the cascade the caller sees as 130 branch
+    # diffs.  Recompute it: the candidate's intended target, mapped through the insertion map,
+    # must equal retail's target on that word, and then the word IS retail's.
+    def fwd(byte_off: int) -> int:
+        return byte_off + 4 * sum(1 for p in insert_points0 if p * 4 <= byte_off)
+
+    def btarget(w: int, byte_off: int) -> int | None:
+        op = w >> 26
+        if op == 18 and not (w & 2):
+            d = w & 0x03FFFFFC
+            return byte_off + (d - 0x04000000 if d & 0x02000000 else d)
+        if op == 16 and not (w & 2):
+            d = w & 0x0000FFFC
+            return byte_off + (d - 0x8000 if d & 0x4000 else d)
+        return None
+
+    def _indep(w1: int, w2: int) -> bool:
+        """Two adjacent `addi rD,rA,SI` that touch disjoint registers: reordering them cannot
+        be observed.  Nothing else is allowed to be transposed."""
+        if (w1 >> 26) != ADDI or (w2 >> 26) != ADDI:
+            return False
+        d1, a1 = rtd(w1), rbase(w1)
+        d2, a2 = rtd(w2), rbase(w2)
+        if d1 == d2 or d1 == 0 or d2 == 0:
+            return False
+        return d1 != a2 and d2 != a1
+
+    def proof(cand_stream: tuple[list[int], list[int]],
+              insert_points0: list[int]):
+        """None when the stream cannot be retail; else (new, reg_only, rebased)."""
+        out, src = cand_stream
+        if len(out) != nr:
+            return None, f"rebuilt {len(out)} word(s), retail has {nr}"
+        # A scheduler slot swap of two independent `addi`s is an ORDER difference, not a
+        # second residual: adopt retail's order and let the equality proof judge it.
+        for q in range(len(out) - 1):
+            a, b = out[q], out[q + 1]
+            if (a & ~MASK) == (rw[q] & ~MASK) and (b & ~MASK) == (rw[q + 1] & ~MASK):
+                continue
+            if ((a & ~MASK) == (rw[q + 1] & ~MASK) and (b & ~MASK) == (rw[q] & ~MASK)
+                    and _indep(a, b)):
+                out[q], out[q + 1] = b, a
+                src[q], src[q + 1] = src[q + 1], src[q]
+        place = {}
+        for q, c in enumerate(src):
+            if c >= 0:
+                place[c] = q
+        reg_only, rebased = [], 0
+        for q, (a, b) in enumerate(zip(out, rw)):
             if a == b:
                 continue
             if (a & ~MASK) == (b & ~MASK):
                 reg_only.append(q)
                 continue
-            print(f"w_addr_unfuse: refused - word 0x{q * 4:X} would be {a:08X} but retail is "
-                  f"{b:08X}; this unit has a second, unrelated residual", file=sys.stderr)
+            c = src[q]
+            if c >= 0:
+                ta = btarget(a, c * 4)
+                if ta is not None and ta % 4 == 0:
+                    tgt = place.get(ta // 4)
+                    tb = btarget(b, q * 4)
+                    if tgt is not None and tb is not None and tgt == tb // 4:
+                        out[q] = b
+                        rebased += 1
+                        continue
+            return None, (f"word 0x{q * 4:X} would be {a:08X} but retail is {b:08X}; "
+                          f"this unit has a second, unrelated residual")
+        return (out, reg_only, rebased), ""
+
+    insert_points0 = sorted(boundary[j] for j, _c, _t in pairs)
+    new: list[int]
+    src: list[int]
+    rebased = 0
+    reg_only = []
+    relaxed_msg = ""
+    if strict:
+        # Tolerate a register home: the caller runs reg_split after this tool, exactly as the
+        # mover's --allow-registers does.  Anything that differs beyond rD/rA/rB (or a branch
+        # displacement the insertion itself explains) is a second, unrelated residual.
+        # Two word-order models are tried because MWCC puts the fused load at the ADD's slot,
+        # while a hand-fused object keeps it at the CONSUMER's slot; only the one whose
+        # reconstruction reproduces retail is accepted.
+        best = None
+        why = ""
+        for build in (model_a, model_b):
+            res, reason = proof(build(), insert_points0)
+            if res is not None:
+                best = res
+                break
+            why = reason
+        if best is None:
+            print(f"w_addr_unfuse: refused - {why}", file=sys.stderr)
             return 1
+        new, reg_only, rebased = best
     else:
+        new, src = model_a()
         # Relaxed: retail must be reachable from the spliced stream by DELETING only
         # candidate-only words (that is what del_word/insdel_word do next).  Prove it on the
         # register-masked stream so a register home cannot fake a match.
         import difflib
 
-        MASK = 0x03FF0000
+        MASK = 0x03FF0000 | 0x0000F800
 
         def mk(w):
             return w & ~MASK
@@ -275,16 +408,22 @@ def main(argv: list[str]) -> int:
                   f"{len(rrel)}", file=sys.stderr)
             return 1
         for (o1, t1, s1, a1), (o2, t2, s2, a2) in zip(moved, rrel):
-            if (o1, t1, a1) != (o2, t2, a2) or (s1 != s2 and s1 not in undefined):
+            if (o1, t1, a1) != (o2, t2, a2):
+                print(f"w_addr_unfuse: relocation at 0x{o1:X} would be ({t1},{s1},{a1}) but "
+                      f"retail has ({t2},{s2},{a2})", file=sys.stderr)
+                return 1
+            if args.defer_symbols:
+                continue
+            if (s1 != s2 and s1 not in undefined):
                 print(f"w_addr_unfuse: relocation at 0x{o1:X} would be ({t1},{s1},{a1}) but "
                       f"retail has ({t2},{s2},{a2})", file=sys.stderr)
                 return 1
 
     if args.verbose:
-        for j, _cj, i in pairs:
-            print(f"  site 0x{j * 4:X}: insert addi {rw[j]:08X} before candidate "
-                  f"0x{boundary[j] * 4:X}; the fused load at 0x{i * 4:X} becomes "
-                  f"{rw[c]:08X}")
+        for j, c, i in pairs:
+            print(f"  site 0x{j * 4:X}: retail addi {rw[j]:08X} at slot "
+                  f"0x{boundary[j] * 4:X} (candidate fused load 0x{i * 4:X} -> retail "
+                  f"consumer {rw[c]:08X})")
 
     if args.dry_run:
         print(f"w_addr_unfuse: would insert {k} addi word(s) at "
@@ -308,7 +447,14 @@ def main(argv: list[str]) -> int:
         if any((a & ~MASK) != (b & ~MASK) for a, b in zip(gw, rw)):
             print("w_addr_unfuse: post-write .text verification failed", file=sys.stderr)
             return 1
-        if canon(chk) != rrel:
+        if args.defer_symbols:
+            got = [(o, t, a) for o, t, _s, a in canon(chk)]
+            want = [(o, t, a) for o, t, _s, a in rrel]
+            if got != want:
+                print("w_addr_unfuse: post-write relocation verification failed "
+                      "(offset/type/addend)", file=sys.stderr)
+                return 1
+        elif canon(chk) != rrel:
             print("w_addr_unfuse: post-write relocation verification failed", file=sys.stderr)
             return 1
         tail = ("; .text now equals retail" if not reg_only else

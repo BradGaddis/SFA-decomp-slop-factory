@@ -458,11 +458,21 @@ def lane_finish(lane: str, findings: list[dict] | None = None, release: bool = T
                     src = paths.ROOT / src
                 if not src.is_file():
                     continue
-                cand_store.save(row["unit"], src, row.get("compiler") or "",
+                # A TU-join row names its TU with `cluster` (or `units`+`name`) and has no
+                # `unit` key: `row["unit"]` raised KeyError, and the handler's own except
+                # referenced an unimported `sys`, so the whole finish call died with
+                # `NameError: sys` and silently discarded that lane's findings and release
+                # (defects #979/#986/#989 - three join lanes lost a finish call each).
+                unit = (row.get("unit") or row.get("cluster")
+                        or (row.get("units") or [None])[0])
+                if not unit:
+                    continue
+                cand_store.save(unit, src, row.get("compiler") or "",
                                 row.get("flags"), float(row.get("pct") or 0.0),
                                 module=(row.get("module") or None))
     except Exception as exc:  # noqa: BLE001 - persistence must not block the finish
-        print(f"lane_finish: manifest bodies not stored ({exc})", file=sys.stderr)
+        import sys as _sys  # noqa: PLC0415 - local: kit.py has no module-level sys
+        print(f"lane_finish: manifest bodies not stored ({exc})", file=_sys.stderr)
     recorded = 0
     for f in findings:
         claim = (f.get("claim") or "").strip()

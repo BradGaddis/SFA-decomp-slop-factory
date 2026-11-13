@@ -96,10 +96,16 @@ def words(elf: Elf, sect) -> list[int]:
 
 
 def const_load(word: int) -> tuple[int, int] | None:
-    """`li rD,K` or `lis rD,K` -> (rD, K) with K sign-extended, else None."""
+    """`li rD,K` or `lis rD,K` -> (rD, K) with K sign-extended, else None.
+
+    `li r0,K` (rD == 0) is a constant load like any other: MWCC rematerialises a dead
+    constant into r0 constantly, and excluding r0 made the trade refuse a body whose only
+    surplus word was `li r0,0` (the first measured trade case). Only a non-zero rA makes
+    the D-form something other than a constant.
+    """
     op = word >> 26
     rd, ra = (word >> 21) & 31, (word >> 16) & 31
-    if ra != 0 or rd == 0:
+    if ra != 0:
         return None
     if op == 14:
         return rd, s16(word & 0xFFFF)

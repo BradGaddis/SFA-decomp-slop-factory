@@ -131,7 +131,15 @@ def classify(module: str, unit: str, size: int, funcs: int, compiler: str) -> di
     jump = 1 if any(r.startswith("jumptable_") for r in refs) else 0
     owned = [s for s in (".data", ".rodata", ".bss", ".sdata", ".sdata2", ".sbss", ".sbss2")
              if secs.get(s)]
-    pool = 1 if any(re.search(r"(rodata|sdata2)_", r) for r in refs) else 0
+    # `pool` must mean "the candidate will emit a private pool entry that has to be
+    # retargeted", which is a COMPILER-PRIVATE symbol (`@27`, `.rodata.0`). A reference to a
+    # NAMED module symbol (`lbl_18_rodata_110`) is not a pool wall at all: the source declares
+    # it extern and no private section is emitted. The old test matched the named form, so 341
+    # units were labelled pool for nothing - three lanes measured the label wrong and 12 of 15
+    # m8 rows reported "no private pool entries" (defects #940/#951). Measured over the whole
+    # remaining pool slice: 341 rows, 341 named-only, 0 with a private entry.
+    pool = 1 if any(r.startswith("@") or ".rodata." in r or ".sdata2." in r for r in refs) else 0
+    named_rodata = 1 if any(re.search(r"(rodata|sdata2)_", r) for r in refs) else 0
     sym_end = max((a + s for _n, a, s in syms), default=0)
     pad = max(0, secs.get(".text", 0) - sym_end)
     if extab:
@@ -141,7 +149,11 @@ def classify(module: str, unit: str, size: int, funcs: int, compiler: str) -> di
     elif owned:
         blocker, detail = "data-own", "owns " + ",".join(owned)
     elif pool:
-        blocker, detail = "pool", "references .sdata2/.rodata from a conversion"
+        blocker, detail = "pool", "references a compiler-private pool entry (@N / .rodata.0)"
+    elif named_rodata:
+        blocker, detail = ("text",
+                           "references named module rodata (declare it extern; this is NOT a "
+                           "pool wall)")
     elif pad:
         blocker, detail = "padding", f"{pad} trailing bytes"
     else:

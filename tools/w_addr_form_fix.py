@@ -792,6 +792,9 @@ def main(argv: list[str]) -> int:
     if need_collapse:
         pairs = []
         for i, w in enumerate(cw):
+            if i in used:
+                continue          # already owned by another plan: a collapse here would
+                                  # produce two edits on one word and Refuse below
             if i in {p.addi for p in plans if p.kind in ("fold", "addend_fold")}:
                 continue
             pc = copy_fields(w)
@@ -832,14 +835,27 @@ def main(argv: list[str]) -> int:
         # Prefer a producer that carries an address relocation (the measured case).
         pairs.sort(key=lambda p: (not any(r["offset"] // 4 == p.producer for r in crel),
                                   p.producer))
-        collapses = pairs[:need_collapse]
+        # Greedy, disjoint selection: a candidate that shares a word with one already chosen
+        # (or with an earlier plan) is skipped rather than raising, so a dense body with
+        # overlapping copy candidates still yields a plan for the pairs that ARE free.
+        collapses = []
+        taken: set[int] = set()
+        for p in pairs:
+            if p.producer in taken or p.consumer in taken:
+                continue
+            if p.producer in used or p.consumer in used:
+                continue
+            collapses.append(p)
+            taken.update((p.producer, p.consumer))
+            if len(collapses) == need_collapse:
+                break
+        if len(collapses) != need_collapse:
+            raise Refuse(f"need {need_collapse} disjoint copy collapse(s) but only "
+                         f"{len(collapses)} are free (of {len(pairs)} candidate(s))")
         plans.extend(collapses)
         for p in collapses:
-            for k in (p.producer, p.consumer):
-                if k in used:
-                    raise Refuse(f"copy collapse word 0x{k * 4:X} already claimed by "
-                                 f"{used[k]}")
-                used[k] = "collapse"
+            used[p.producer] = "collapse"
+            used[p.consumer] = "collapse"
 
     # ---- 4. apply the edits in old index space ----------------------------
     deletes: set[int] = set()

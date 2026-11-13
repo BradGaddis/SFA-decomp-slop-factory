@@ -39,6 +39,25 @@ WHAT IT DOES, AND WHY IT IS NOT "COPY RETAIL"
     * it refuses unless the rest of the chain (`reg_split` by default, plus any
       `--then` fixers) reproduces retail's `.text` AND canonical `.rela.text`.
 
+TRADE MODE (size-equal / surplus)
+--------------------------------
+A folded conditional return can cancel word-for-word against a candidate-only
+surplus word: retail's `b<inv> skip; blr` pair (2 words) replaces the candidate's
+`b<cc>lr` (1 word), so when the candidate is NOT shorter by one word per site
+there are `k - delta` surplus words that must be deleted. MWCC's allocator
+rematerialises a dead `li`/`lis` that retail never wrote, which is exactly the
+kind of word it is. `w_dup_const_split_fix.py` already performs this trade for
+the branch form (`...; b`) but its site detector only accepts an unconditional
+`b` as the second word, so a conditional RETURN fell between it and this fixer:
+this one refused on the size gate and that one saw no split pair at all.
+
+In trade mode each retail-only split word must be paid for by exactly one
+candidate-only bare constant load (`li`/`lis`, no relocation, not a branch
+target). The rest of the plan, the relocation/symbol remap and the gate are
+`w_dup_const_split_fix`'s proven ones: the edited stream must be positionally
+retail's, every other difference must be a register field, and `reg_split` must
+reproduce retail exactly.
+
 Idempotent: on an object already carrying retail's two-word form every retail
 site is present, so there is nothing to insert.
 
@@ -58,10 +77,146 @@ from w_branch_split_fix import (  # noqa: E402
     BRANCH_OPS, INVERT, THEN_SCRIPTS, align, bc, disp, encode_bc, norm,
     run_chain, words,
 )
-from w_jt5_reg_alias import Elf  # noqa: E402
+from w_jt5_reg_alias import Elf, mask  # noqa: E402
 from w_ins_word_fix import canon_relocs, shift_word_offsets, splice  # noqa: E402
+from w_dup_const_split_fix import (  # noqa: E402
+    branch_targets, const_load, rewrite_equal,
+)
 
 BLR = 0x4E800020
+
+
+def _trade(cand, retail, ct, rt, cw, rw, r2c, pending, delta, then, dry,
+           cand_path: Path, retail_path: Path, no_chain: bool) -> int:
+    """Size-equal / surplus trade: pay for each inserted split word with a deletion.
+
+    `delta` is retail_words - candidate_words and may be 0 or negative; the number of
+    deletions the trade must make is `len(pending) - delta`.
+    """
+    d = len(pending) - delta
+    if d <= 0:
+        print(f"w_cond_return_split: {len(pending)} split site(s) but the word budget is "
+              f"{delta}", file=sys.stderr)
+        return 1
+    unmatched_r = [j for j in range(len(rw)) if j not in r2c]
+    expected_r = sorted(j + 1 for j in pending)
+    if sorted(unmatched_r) != expected_r:
+        print(f"w_cond_return_split: retail-only words "
+              f"{[hex(j * 4) for j in unmatched_r]} are not exactly the split pair(s) "
+              f"{[hex(j * 4) for j in expected_r]}", file=sys.stderr)
+        return 1
+    matched_c = set(r2c.values())
+    unmatched_c = [i for i in range(len(cw)) if i not in matched_c]
+    if len(unmatched_c) != d:
+        print(f"w_cond_return_split: {len(unmatched_c)} candidate-only word(s) for "
+              f"{len(pending)} split site(s) at delta {delta:+d}; the trade needs exactly "
+              f"{d}", file=sys.stderr)
+        return 1
+    crel_words = {r["offset"] // 4 for r in cand.relocs()}
+    rrel_words = {r["offset"] // 4 for r in retail.relocs()}
+    targets = branch_targets(cw)
+    deleted: set[int] = set()
+    for i in unmatched_c:
+        if const_load(cw[i]) is None:
+            print(f"w_cond_return_split: candidate-only word 0x{i * 4:X} "
+                  f"({cw[i]:08X}) is not a bare constant load; cannot trade it",
+                  file=sys.stderr)
+            return 1
+        if i in crel_words:
+            print(f"w_cond_return_split: deleted word 0x{i * 4:X} carries a relocation",
+                  file=sys.stderr)
+            return 1
+        if i * 4 in targets:
+            print(f"w_cond_return_split: deleted word 0x{i * 4:X} is a branch target",
+                  file=sys.stderr)
+            return 1
+        deleted.add(i)
+    site_map: dict[int, int] = {}
+    for j in pending:
+        i = r2c.get(j)
+        if i is None:
+            print(f"w_cond_return_split: retail split site 0x{j * 4:X} has no candidate "
+                  "counterpart", file=sys.stderr)
+            return 1
+        hit, r0 = bclr(cw[i]), bc(rw[j])
+        if hit is None or r0 is None:
+            print(f"w_cond_return_split: site 0x{j * 4:X} (candidate 0x{i * 4:X}) is not a "
+                  "conditional-return pair", file=sys.stderr)
+            return 1
+        if hit[0] not in INVERT or r0[0] != INVERT[hit[0]] or r0[1] != hit[1]:
+            print(f"w_cond_return_split: site 0x{j * 4:X}: retail branch is not the inverse "
+                  f"of candidate 0x{i * 4:X}", file=sys.stderr)
+            return 1
+        if r0[2] != 2:
+            print(f"w_cond_return_split: site 0x{j * 4:X}: retail conditional does not skip "
+                  "to the fall-through", file=sys.stderr)
+            return 1
+        if j + 1 in rrel_words:
+            print(f"w_cond_return_split: inserted word 0x{(j + 1) * 4:X} carries a "
+                  "relocation", file=sys.stderr)
+            return 1
+        site_map[i] = j
+    if len(set(site_map)) != len(pending):
+        print("w_cond_return_split: two sites share one candidate branch", file=sys.stderr)
+        return 1
+    out: list[int] = []
+    idxmap: dict[int, int] = {}
+    for k, w in enumerate(cw):
+        if k in deleted:
+            continue
+        idxmap[k] = len(out)
+        if k in site_map:
+            j = site_map[k]
+            out.append(rw[j])                     # retail's inverted conditional
+            out.append(rw[j + 1])                 # the inserted blr
+        else:
+            out.append(w)
+    if len(out) != len(rw):
+        print(f"w_cond_return_split: edited .text is {len(out)} words, retail has {len(rw)}",
+              file=sys.stderr)
+        return 1
+    # The edited stream is positionally retail's: adopt every branch displacement.
+    for k in range(len(out)):
+        a, b = out[k], rw[k]
+        if a == b:
+            continue
+        op = a >> 26
+        if op == (b >> 26) and op in BRANCH_OPS:
+            keep = ~(0x03FFFFFC if op == 18 else 0xFFFF)
+            if (a & keep) == (b & keep):
+                out[k] = b
+    # Everything else must be a register-field difference for reg_split.
+    for k in range(len(out)):
+        if out[k] == rw[k]:
+            continue
+        if mask(out[k])[0] != mask(rw[k])[0]:
+            print(f"w_cond_return_split: word 0x{k * 4:X} differs beyond registers "
+                  f"({out[k]:08X} vs retail {rw[k]:08X}); the trade does not explain it",
+                  file=sys.stderr)
+            return 1
+    try:
+        obj_bytes = rewrite_equal(cand, ct, out, idxmap, deleted, cand_path)
+    except ValueError as exc:
+        print(f"w_cond_return_split: {exc}", file=sys.stderr)
+        return 1
+    plan = (f"delete {', '.join(f'0x{i * 4:X}' for i in sorted(deleted))}; "
+            f"split {', '.join(f'0x{j * 4:X}' for j in pending)}")
+    # PROVE on a temporary copy BEFORE touching the candidate: a refused trade must leave
+    # the object byte-identical (a refused surplus reshape used to be written and then
+    # failed its own gate, which is exactly the partial edit the chain treats as fatal).
+    if not no_chain:
+        ok, why = run_chain(obj_bytes, retail_path, cand_path, then)
+        if not ok:
+            print(f"w_cond_return_split: the chain does not reproduce retail: {why}",
+                  file=sys.stderr)
+            return 1
+    if dry:
+        print(f"w_cond_return_split: would {plan}; .text {ct['size']} -> {rt['size']}")
+        return 0
+    cand_path.write_bytes(obj_bytes)
+    print(f"w_cond_return_split: {plan}; .text {ct['size']} -> {rt['size']} "
+          "(reg_split pending)")
+    return 0
 
 
 def bclr(word: int) -> tuple[int, int] | None:
@@ -153,6 +308,13 @@ def main(argv: list[str]) -> int:
     rm = [norm2(w, i) for i, w in enumerate(rw)]
     r2c = align(cm, rm)
     pending = [j for j in sites if j + 1 not in r2c]
+    # TRADE MODE: the split sites and the size budget disagree, and the difference is paid
+    # for by deleting candidate-only surplus words (size-equal, or a candidate that is
+    # longer than retail). This is the conditional-RETURN twin of dup_const_split.
+    if sites and pending and (delta <= 0 or len(pending) > delta):
+        if 0 < len(pending) - delta:
+            return _trade(cand, retail, ct, rt, cw, rw, r2c, pending, delta, then, dry,
+                          cand_path, retail_path, no_chain)
     if delta == 0:
         if sites and not pending:
             print("w_cond_return_split: every retail split pair is already present; "
