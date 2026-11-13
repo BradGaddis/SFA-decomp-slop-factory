@@ -33395,5 +33395,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_801D8404": [
+  "-O4,p",
+  "-opt",
+  "noschedule"
+ ],
+ "fn_801D8404": [
+  "-O4,p",
+  "-opt",
+  "noschedule"
  ]
 }
