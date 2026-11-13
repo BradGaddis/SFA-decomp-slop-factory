@@ -157,6 +157,9 @@ def one(job) -> dict:
             # the memo row: a caller that serves this measurement instead of recompiling
             # must rank the body the same way this one did.
             m["residual_blocks"] = blocks
+            # C3: how many install-predicate sections still fail.  Travels with the
+            # memo so a served row ranks identically to a freshly measured one.
+            m["section_gap"] = 0 if ok else len(reasons or [])
             MEMO.record(f"{res['module']}:{res['unit']}",
                         hashlib.sha1(text.encode()).hexdigest(),
                         out.get("compiler"), out.get("flags"), post or "", m)
@@ -216,6 +219,7 @@ def one(job) -> dict:
             "flags": flags,
             "effective_compiler": out.get("compiler"), "effective_flags": out.get("flags"),
             "residual_blocks": blocks, "residual_blocks_masked": blocks_masked,
+            "section_gap": (0 if ok else len(reasons or [])),
             "built": True,
             "size_equal": m["size_equal"], "seq_exact": m["seq_exact"],
             "folded_exact": m["folded_exact"], "multiset_equal": m["multiset_equal"],

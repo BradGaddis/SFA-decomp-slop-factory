@@ -68,7 +68,7 @@ CAND = ROOT / "scratch" / "cand"
 # The fifth term, `residual_blocks`, is the only one NEGATED in the tuple (fewer blocks
 # is better) and is the tiebreak for bodies that score identically on the first four.
 OBJECTIVE_FIELDS = ("size_equal", "multiset_equal", "seq_exact", "folded_exact",
-                    "-residual_blocks")
+                    "-residual_blocks", "-section_gap")
 
 RESIDUAL_LEVER = {
     "register": "decl_order / reg_split",
@@ -375,12 +375,14 @@ def objective(row: dict) -> tuple:
     rather than winning by omission - the same `10**6` sentinel body_sweep uses.
     """
     blocks = row.get("residual_blocks")
+    section_gap = row.get("section_gap")
     return (
         1 if row.get("size_equal") else 0,
         1 if row.get("multiset_equal") else 0,
         round(_float(row.get("seq_exact"), -1.0), 4),
         round(_float(row.get("folded_exact"), -1.0), 4),
         -(blocks if blocks is not None else 10 ** 6),
+        -(section_gap if section_gap is not None else 0),
     )
 
 
@@ -805,11 +807,36 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
     for klass, weight in klasses.items():
         for strategy, n in (table.get(klass) or {}).items():
             scored.append({"klass": klass, "strategy": strategy, "n": n,
-                           "weight": weight, "tier": 0, "hits": 0, "shape_prec": 0.0})
+                           "weight": weight, "tier": 0, "hits": 0, "shape_prec": 0.0,
+                           "pair": False})
     for slot in _shape_levers(atlas):
         scored.append({"klass": "", "strategy": slot["strategy"], "n": slot["fixed"],
                        "weight": 0, "tier": 1, "hits": slot["hits"],
-                       "shape_prec": slot["precision"]})
+                       "shape_prec": slot["precision"], "pair": False})
+    # Pair tier: two residual words that moved together.  Single-word levers cannot
+    # fire on a reorder, so this is the only route for that class.  Same tier as
+    # shape (cross-unit evidence), ordered by measured n.
+    if os.environ.get("SFA_PAIR_FIX", "1") != "0":
+        try:
+            import json as _json  # noqa: PLC0415
+            import pair_fix_index as _PFI  # noqa: PLC0415
+            words = _json.loads(atlas.get("diff_words_json") or "[]")
+            _con = db.connect()
+            try:
+                for i in range(max(0, len(words) - 1)):
+                    a = words[i] or {}
+                    b = words[i + 1] or {}
+                    for row in _PFI.pairs_for(
+                            _con, a.get("retail", ""), b.get("retail", ""),
+                            None, limit=2, min_n=1):
+                        scored.append({"klass": "", "strategy": row["strategy"],
+                                       "n": int(row.get("n") or 0), "weight": 0,
+                                       "tier": 1, "hits": 0, "shape_prec": 0.0,
+                                       "pair": True})
+            finally:
+                _con.close()
+        except Exception:  # noqa: BLE001 - routing is advisory
+            pass
     # `edit:<sha>` rows are auto-distilled one-off patches: they close the body they came
     # from and are refused elsewhere when their find text is not unique.  A NAMED strategy
     # is a generalised rule, so `_key` orders it ahead of them at every tier.
@@ -818,7 +845,8 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
         n_hits = sum(1 for t in tokens if re.search(rf"\b{re.escape(t)}\b", low))
         if n_hits:
             scored.append({"klass": "", "strategy": sname, "n": 0, "weight": 0,
-                           "tier": 2, "hits": n_hits, "shape_prec": 0.0})
+                           "tier": 2, "hits": n_hits, "shape_prec": 0.0,
+                           "pair": False})
 
     def _key(item):
         strategy = item["strategy"]
@@ -830,13 +858,22 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
                 -item["shape_prec"], -prec, -item["n"], strategy)
 
     scored.sort(key=_key)
+    # Auto-retired levers (lever_stat) are skipped unless the operator opts back in.
+    _retired = set()
+    if os.environ.get("SFA_RETIRED", "0") != "1":
+        try:
+            import lever_stat as _LS  # noqa: PLC0415
+            _retired = _LS.retired_set(advisory_connect())
+        except Exception:  # noqa: BLE001
+            _retired = set()
     seen, picked = set(), []
     for item in scored:
         strategy = item["strategy"]
-        if strategy in seen:
+        if strategy in seen or strategy in _retired:
             continue
         seen.add(strategy)
         basis = ("class" if item["tier"] == 0 else
+                 "pair" if item.get("pair") else
                  "shape" if item["tier"] == 1 else "mnemonic")
         picked.append({"name": strategy, "class": item["klass"], "closed": item["n"],
                        "basis": basis, "precision": precision.get(strategy),
@@ -852,6 +889,14 @@ def wall_levers(unit: str, limit: int | None = None) -> dict:
             "strategies": [p["name"] for p in picked], "matched": picked,
             "why": (f"classes {sorted(klasses)} -> {len(picked)} lever(s): "
                     + ", ".join(f"{p['name']}({p['basis']})" for p in picked))}
+
+
+def _safe_error_class(unit: str) -> str | None:
+    try:
+        import error_rules as _ER  # noqa: PLC0415
+        return _ER.error_class_for(advisory_connect(), unit)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _is_exact(row: dict) -> bool:
@@ -1074,6 +1119,7 @@ def _memo_row(unit: str, src, hit, compiler, flags, post: str, sha1: str,
            "folded_exact": hit.get("folded_exact"),
            "positional_pct": hit.get("positional_pct"),
            "residual_blocks": hit.get("residual_blocks"),
+           "section_gap": hit.get("section_gap"),
            "size": size,
            "installable": False,
            "not_installable": (
@@ -1471,6 +1517,33 @@ def acquire(unit: str, wave: str) -> list[dict]:
         row.update({"text": text, "sha1": sha,
                     "path": str(_write(wave, module, name, text, row["suffix"]))})
         out.append(row)
+    # Twin proof: an open unit that shares a sib_body cluster with an installed unit
+    # can try that unit's body first.  The bytes are identical, so the proof travels
+    # with the cluster - but the twin still has to pass unit_sections on its own object.
+    if os.environ.get("SFA_TWIN_PROOF", "1") != "0":
+        try:
+            import twin_proof as _TP  # noqa: PLC0415
+            _con = advisory_connect()
+            try:
+                for donor in _TP.donors_for(_con, unit):
+                    _, dname = donor.split(":", 1) if ":" in donor else ("", donor)
+                    sp = ROOT / "src" / "GF7E01" / f"{dname}.c"
+                    if not sp.is_file():
+                        continue
+                    text = sp.read_text(errors="replace").rstrip() + "\\n"
+                    sha = _sha(text)
+                    if sha in seen:
+                        continue
+                    seen.add(sha)
+                    out.append({"text": text, "suffix": ".c", "kind": "twin",
+                                "compiler": None, "flags": None, "score": 0.0,
+                                "sha1": sha,
+                                "path": str(_write(wave, module, name, text,
+                                                   ".c"))})
+            finally:
+                _con.close()
+        except Exception:  # noqa: BLE001 - twin proof is advisory
+            pass
     # The corpus source: size-equal bodies the four-row candidate window skipped.  They
     # are already measured, so this costs a memo lookup each and gives the post stage and
     # recombine the body diversity they were starved of (see _corpus_bodies).
@@ -1962,6 +2035,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     prior = prior_cells(unit, epoch)
     skipped = [0]
     memo_hits = [0]
+    cache_hits = [0]
 
     def _repeat(stage: str, key: str, sha: str) -> bool:
         """True when this exact dispatch already completed under this epoch."""
@@ -1994,6 +2068,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             memo_hits[0] += 1
         else:
             compiles[0] += 1
+            if row.get("cached"):
+                cache_hits[0] += 1
         return row
 
     last_note = [started]
@@ -2263,6 +2339,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # only one of those that is evidence about the original build (defect #880).
         recipe_candidates = list(dict.fromkeys(
             (compiled or []) + peers + stamp_compilers(unit) + list(ladder)))
+        # B5: per-unit recipe prior from wide_score/attempt.  Advisory only - a wrong
+        # recipe costs one compile, and the ladder re-measures every cell it tries.
+        if os.environ.get("SFA_RECIPE_PRIOR", "1") != "0":
+            try:
+                import recipe_prior as _RP  # noqa: PLC0415
+                _pr = _RP.prior_for(advisory_connect(), unit)
+                if _pr and _pr.get("compiler"):
+                    recipe_candidates = [_pr["compiler"]] + [
+                        c for c in recipe_candidates if c != _pr["compiler"]]
+            except Exception:  # noqa: BLE001 - a prior is a hint, never a blocker
+                pass
     for comp in recipe_candidates:
         if time.time() >= deadline:
             break
@@ -2585,6 +2672,74 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "src_sha1": body_sha1})
             break  # the fixers themselves are broken; another body will fail the same way
 
+    # 3.5 Annealed local search (C5).  Gated: permute_run compiles every variant,
+    # so this only runs when SFA_ANNEAL=1 and there is budget left.  It applies one
+    # lever at a time, accepts on objective improvement, and records a stage row.
+    if (os.environ.get("SFA_ANNEAL", "0") == "1" and best and not _is_exact(best)
+            and time.time() < deadline):
+        try:
+            import random as _rnd  # noqa: PLC0415
+            wl = wall_levers(unit).get("strategies") or []
+            # top permute_effect strategies as fallback pool
+            try:
+                _con = advisory_connect()
+                try:
+                    pool = [r[0] for r in _con.execute(
+                        "SELECT strategy FROM permute_effect ORDER BY "
+                        "1.0*fixed/(fixed+broke) DESC, fixed DESC LIMIT 12").fetchall()]
+                finally:
+                    _con.close()
+                pool = [s for s in pool if s not in wl]
+            except Exception:  # noqa: BLE001
+                pool = []
+            pool = (wl + pool)[:8]
+            _rnd.seed(42)
+            t0 = time.time()
+            abudget = min(20.0, deadline - time.time())
+            aend = time.time() + max(5.0, abudget)
+            tries = 0
+            while time.time() < aend and pool and not _is_exact(best):
+                strat = _rnd.choice(pool)
+                try:
+                    wl_res = permute_run(
+                        unit, best["src"], strategies=[strat],
+                        budget=4, jobs=jobs,
+                        compilers=[best.get("effective_compiler") or best.get("compiler")]
+                        if (best.get("effective_compiler") or best.get("compiler")) else None,
+                        flags_sets=[_flags(best.get("effective_flags") or best.get("flags"))])
+                    res = wl_res.get("results") or []
+                except Exception:  # noqa: BLE001
+                    res = []
+                tries += 1
+                improved_any = False
+                for r in res:
+                    if r.get("built"):
+                        compiles[0] += 1
+                        cand_path = _variant_paths({"results": [r]}, 1)
+                        if cand_path:
+                            row = _timed_measure(cand_path[0],
+                                                 best.get("effective_compiler") or best.get("compiler"),
+                                                 _flags(best.get("effective_flags") or best.get("flags")))
+                            if _better(row, best):
+                                best = row
+                                improved_any = True
+                ledger.append({"stage": "anneal", "strategy": strat,
+                               "built": bool(res), "objective": list(objective(best)) if best else [],
+                               "improved": improved_any, "installable": _is_exact(best),
+                               "cost_s": round(time.time() - t0, 2) / max(1, tries),
+                               "src_sha1": best.get("src_sha1") if best else "",
+                               "verdict": f"{len(res)} variant(s)"})
+            ledger.append({"stage": "anneal", "strategy": "done", "built": False,
+                           "objective": list(objective(best)) if best else [],
+                           "improved": False, "installable": _is_exact(best),
+                           "cost_s": round(time.time() - t0, 2), "src_sha1": "",
+                           "verdict": f"anneal finished: {tries} trials"})
+        except Exception as exc:  # noqa: BLE001
+            ledger.append({"stage": "anneal", "strategy": "error", "built": False,
+                           "objective": [], "improved": False, "installable": False,
+                           "cost_s": 0.0, "src_sha1": "",
+                           "verdict": f"{type(exc).__name__}: {exc}"[:200]})
+
     # 4. Classify the remaining residual so the hand-off names the next lever.
     holder = guard.check()
     if holder:
@@ -2652,10 +2807,13 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # by an older version of the tools".  `skipped_repeat` counts the dispatches
         # this pass declined to re-run, which is the guard's own yield.
         "epoch": epoch, "skipped_repeat": skipped[0], "memo_hits": memo_hits[0],
+        "cache_hits": cache_hits[0],
         "source_kind": source_kind, "residual": residual,
         "residual_class": residual_class, "blocker": blocker,
         "next_lever": next_lever, "tu_cluster": cluster, "tu_ready": ready,
         "needs_new_fixer": bool(needs_new),
+        "error_class": None if os.environ.get("SFA_ERROR_RULES", "1") == "0" else
+                      _safe_error_class(unit),
     }
 
 

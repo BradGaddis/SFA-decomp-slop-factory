@@ -667,6 +667,20 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
              # a true statement rather than a guess (see cand_search.inputs_epoch).
              row.get("epoch") or out.get("epoch") or ""))
     if installable:
+        # Hand-off queue for the gated lander (D2).  Writing it here keeps the factory
+        # and the installer decoupled: the factory only ever produces installable rows,
+        # and the supervisor is the only thing that calls install_units.py.
+        try:
+            con.execute(
+                "INSERT OR REPLACE INTO installable_handoff(unit, ts, reason, detail, src, "
+                "compiler, flags, folded) VALUES (?,?,?,?,?,?,?,?)",
+                (unit, now, "installable", out.get("next_lever") or "",
+                 _rel(best.get("src")),
+                 best.get("compiler") or best.get("effective_compiler") or "",
+                 " ".join(best.get("flags") or best.get("effective_flags") or []),
+                 best.get("folded_exact")))
+        except sqlite3.Error:
+            pass
         # A unit that becomes installable on a re-run must LEAVE the frontier.  The old
         # row was never deleted, so a wave could list a 100% body as open work (and
         # `spend` ranked it by the candidate's empty blocker).
@@ -958,7 +972,7 @@ def new_counts() -> dict:
             "failed": 0, "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0,
             # What the two Wave-A levers saved, so the wave summary can price them
             # instead of leaving the saving invisible inside a lower cost_s.
-            "skipped_repeat": 0, "memo_hits": 0}
+            "skipped_repeat": 0, "memo_hits": 0, "cache_hits": 0}
 
 
 def stage_yield(con, wave: str) -> dict:
@@ -1020,6 +1034,7 @@ def stage_yield(con, wave: str) -> dict:
     repeat_total = dict(con.execute(
         """SELECT COALESCE(SUM(memo_hits),0) memo_hits,
                   COALESCE(SUM(skipped_repeat),0) skipped_repeat,
+                  COALESCE(SUM(cache_hits),0) cache_hits,
                   COALESCE(SUM(compiles),0) compiles
            FROM candidate_wave""").fetchone())
     return {"wave": wave_rows, "alltime": alltime,
@@ -1372,6 +1387,7 @@ def main(argv: list[str]) -> int:
             counts["compiles"] += out.get("compiles") or 0
             counts["skipped_repeat"] += out.get("skipped_repeat") or 0
             counts["memo_hits"] += out.get("memo_hits") or 0
+            counts["cache_hits"] = counts.get("cache_hits", 0) + (out.get("cache_hits") or 0)
             try:
                 persist(con, a.wave, out)
                 con.commit()
@@ -1400,11 +1416,12 @@ def main(argv: list[str]) -> int:
     con.execute(
         "UPDATE candidate_wave SET finished=?, units=(SELECT COUNT(DISTINCT unit) FROM "
         "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
-        "frontier=?, compiles=?, cpu_s=?, memo_hits=?, skipped_repeat=? WHERE wave=?",
+        "frontier=?, compiles=?, cpu_s=?, memo_hits=?, skipped_repeat=?, cache_hits=? WHERE wave=?",
         (time.time(), a.wave, counts["installable"], counts["installable"],
          counts["new_installable"], counts["done"] - counts["installable"],
          counts.get("compiles", 0), round(counts["cost_s"], 2),
-         counts.get("memo_hits", 0), counts.get("skipped_repeat", 0), a.wave))
+         counts.get("memo_hits", 0), counts.get("skipped_repeat", 0),
+         counts.get("cache_hits", 0), a.wave))
     # A unit a lane matched while this wave was running is not work: drop its frontier row
     # now, so the next reader never sees a matched unit as open.  The persist guard above
     # already skips the row at write time; this catches a unit matched after its row landed.

@@ -295,6 +295,7 @@ CREATE TABLE IF NOT EXISTS candidate_wave (
     -- re-run because this epoch already settled them.
     memo_hits  INTEGER NOT NULL DEFAULT 0,
     skipped_repeat INTEGER NOT NULL DEFAULT 0,
+    cache_hits INTEGER NOT NULL DEFAULT 0,
     params_json TEXT NOT NULL DEFAULT '{}'
 );
 -- Lanes report broken tools; the orchestrator fixes them in a batch.  The table
@@ -739,7 +740,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         "candidate_try": {"epoch": "TEXT NOT NULL DEFAULT ''"},
         "candidate_wave": {"new_installable": "INTEGER NOT NULL DEFAULT 0",
                            "memo_hits": "INTEGER NOT NULL DEFAULT 0",
-                           "skipped_repeat": "INTEGER NOT NULL DEFAULT 0"},
+                           "skipped_repeat": "INTEGER NOT NULL DEFAULT 0",
+                           "cache_hits": "INTEGER NOT NULL DEFAULT 0"},
         # Which pool a tool runs on. Declared in the manifest, recorded here so the
         # inventory explains why a call queued (a db-lane tool must never wait on a
         # compile) instead of leaving it to be inferred from a side effect.

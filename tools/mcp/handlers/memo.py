@@ -35,7 +35,7 @@ _SCHEMA = (
     "unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, post TEXT, "
     "pct REAL, size_cand INTEGER, size_retail INTEGER, size_equal INTEGER, "
     "seq_exact REAL, folded_exact REAL, multiset_equal INTEGER, "
-    "classes TEXT, ts REAL, tool TEXT, blocks INTEGER, "
+    "classes TEXT, ts REAL, tool TEXT, blocks INTEGER, section_gap INTEGER, "
     "PRIMARY KEY (unit, sha1, compiler, flags, post))")
 
 
@@ -72,6 +72,8 @@ def _connect() -> sqlite3.Connection:
         # ties against a freshly measured body and loses by omission.
         if "blocks" not in present:
             con.execute("ALTER TABLE body_measure ADD COLUMN blocks INTEGER")
+        if "section_gap" not in present:
+            con.execute("ALTER TABLE body_measure ADD COLUMN section_gap INTEGER")
         _READY = True
     return con
 
@@ -105,8 +107,8 @@ def flush() -> None:
             con.executemany(
                 "INSERT OR REPLACE INTO body_measure"
                 "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
-                " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks, section_gap) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             con.commit()
         finally:
             con.close()
@@ -154,7 +156,10 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
          json.dumps(measure.get("opcode_bag") or {}), time.time(), tool or "",
          # The ranking tuple's fifth term.  A caller that serves this row instead of
          # recompiling must rank it identically, so the count travels with the tuple.
-         measure.get("residual_blocks")))
+         measure.get("residual_blocks"),
+         # C3: how many install-predicate sections still fail.  A body that matches
+         # .text but has the wrong extab/symtab/relocs ranks below an installable one.
+         measure.get("section_gap")))
     if len(_PENDING) >= _FLUSH_AT or (time.time() - _FLUSH_TS) >= _FLUSH_EVERY_S:
         flush()
 
@@ -168,7 +173,7 @@ def lookup(unit: str, sha1: str, compiler: str | None = None, flags=None,
         try:
             row = con.execute(
                 "SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-                " multiset_equal, classes, ts, compiler, flags, post, blocks FROM body_measure "
+                " multiset_equal, classes, ts, compiler, flags, post, blocks, section_gap FROM body_measure "
                 "WHERE unit=? AND sha1=? AND compiler=? AND flags=? AND post=?",
                 (unit, sha1, compiler or "", _flags_key(flags), post or "")).fetchone()
         finally:
@@ -190,7 +195,7 @@ def best_for(unit: str, sha1: str, compiler: str | None = None,
     """
     flush()
     sql = ("SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-           " multiset_equal, classes, ts, compiler, flags, post, blocks FROM body_measure "
+           " multiset_equal, classes, ts, compiler, flags, post, blocks, section_gap FROM body_measure "
            "WHERE unit=? AND sha1=?")
     args: list = [unit, sha1]
     if compiler:
@@ -221,6 +226,7 @@ def _row_full(row) -> dict | None:
     # Appended last so the positional slice above keeps its meaning; rows written
     # before the column existed carry None and rank by the tuple's sentinel.
     d["residual_blocks"] = row[12] if len(row) > 12 else None
+    d["section_gap"] = row[13] if len(row) > 13 else None
     return d
 
 
@@ -236,7 +242,7 @@ def cells(unit: str, sha1: str, post: str | None = None) -> list[dict]:
     """
     flush()
     sql = ("SELECT pct, size_cand, size_retail, size_equal, seq_exact, folded_exact,"
-           " multiset_equal, classes, ts, compiler, flags, post, blocks FROM body_measure "
+           " multiset_equal, classes, ts, compiler, flags, post, blocks, section_gap FROM body_measure "
            "WHERE unit=? AND sha1=?")
     args: list = [unit, sha1]
     if post is not None:

@@ -393,6 +393,53 @@ def _unlock() -> None:
         pass
 
 
+def _land_step(a, wave: str) -> dict:
+    """Gated lander (D2): the supervisor, not the workers, calls install_units.
+
+    Default is --check only.  --land-apply is required to actually write the tree,
+    and even then one landing at a time (the install gate is not re-entrant).
+    """
+    if not getattr(a, "land", False):
+        return {"skipped": "land disabled"}
+    try:
+        con = _con()
+        try:
+            rows = con.execute(
+                "SELECT unit, src, compiler, flags, folded FROM installable_handoff").fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        return {"error": str(exc)}
+    if not rows:
+        return {"landed": 0, "reason": "no hand-off rows"}
+    entries = []
+    for r in rows:
+        src = r["src"] or ""
+        if src and not Path(src).is_absolute():
+            src = str(ROOT / src)
+        flags = (r["flags"] or "").split()
+        entries.append({"unit": r["unit"], "src": src,
+                        "compiler": r["compiler"] or "",
+                        "flags": flags})
+    manifest = ROOT / "scratch" / "manifests" / f"land_{wave}.json"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(entries, indent=2))
+    cmd = [sys.executable, str(ROOT / "tools" / "install_units.py"),
+           "--manifest", str(manifest)]
+    if getattr(a, "land_apply", False):
+        cmd.append("--apply")
+    else:
+        cmd.append("--check")
+    try:
+        proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
+                              timeout=1800)
+        return {"manifest": str(manifest), "rc": proc.returncode,
+                "units": len(entries),
+                "tail": (proc.stdout + proc.stderr)[-1200:]}
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
 def _claimed_units(limit: int = 8) -> list[str]:
     """Units live lanes currently hold. Their bodies are the ones a lane will open next."""
     try:
@@ -536,6 +583,7 @@ def one_pass(a, index: int) -> dict:
     except OSError:
         tail = ""
     notify_installable(index, wave)
+    land_result = _land_step(a, wave) if getattr(a, 'land', False) else None
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
     con = _con()
@@ -565,7 +613,7 @@ def one_pass(a, index: int) -> dict:
     row = {"pass": index, "wave": wave, "rc": proc.returncode, "started": started,
            "seconds": round(time.time() - started, 1), "units": int(n or 0),
            "installable": int(exact or 0), "improved": improved,
-           "changed": changed, "log_tail": tail}
+           "changed": changed, "log_tail": tail, "land": land_result}
     try:
         STATE.write_text(json.dumps({"last": row, "watermark": after}, indent=1) + "\n")
     except OSError:
@@ -620,6 +668,10 @@ def main(argv: list[str]) -> int:
                     help="report coverage, heartbeat, and whether the running pass is stale")
     ap.add_argument("--forever", action="store_true",
                     help="ignore the matched-bytes stopping condition")
+    ap.add_argument("--land", action="store_true",
+                    help="run the gated lander (install_units --check) after each pass")
+    ap.add_argument("--land-apply", action="store_true",
+                    help="with --land, actually apply (default is --check only)")
     ap.add_argument("--prune-hours", type=float, default=6.0,
                     help="how often the supervisor bounds the raw-evidence tables")
     ap.add_argument("--keep-days", type=float, default=0.5,
