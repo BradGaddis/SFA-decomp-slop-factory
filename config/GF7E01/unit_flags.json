@@ -29872,7 +29872,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb01a:fn_14_2EA8": [
   "-O4,p",
