@@ -1722,17 +1722,19 @@ _SOURCE_SUFFIXES = (".cpp", ".cp", ".cxx", ".cc", ".c", ".s")
 
 
 def _stem_key(name: str) -> str:
-    """A unit stem without a source suffix.
+    """A unit stem without its module prefix or source suffix.
 
     The split names one main unit `__init_cpp_exceptions.cpp` (the retail TU was a .cpp) while
     its retail object is `__init_cpp_exceptions.o`. Symbol-ownership comparisons must treat
     those as the same unit, or the preflight reports "defines __destroy_global_chain_reference,
     which __init_cpp_exceptions owns" against the unit itself and the body can never install.
+    Both `m4:fn_8_X` and `fn_8_X` reduce to `fn_8_X`, so a caller can pass either spelling.
     """
+    tail = name.rpartition(":")[2] or name
     for ext in _SOURCE_SUFFIXES:
-        if name.endswith(ext):
-            return name[:-len(ext)]
-    return name
+        if tail.endswith(ext):
+            return tail[:-len(ext)]
+    return tail
 
 
 def _owner_in_subject_link(owner: str, subject_module: str, sym: str,
