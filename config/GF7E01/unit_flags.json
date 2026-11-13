@@ -5483,6 +5483,7 @@
   "on"
  ],
  "auto_fn_800983A8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -33489,6 +33490,11 @@
   "-O4,p"
  ],
  "main:auto_fn_800976D0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800983A8_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"

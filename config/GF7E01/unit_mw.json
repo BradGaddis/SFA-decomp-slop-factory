@@ -5954,5 +5954,7 @@
  "vprintf": "GC/1.3",
  "wcstombs": "GC/1.3",
  "main:auto_fn_800976D0_text": "GC/2.6",
- "auto_fn_800976D0_text": "GC/2.6"
+ "auto_fn_800976D0_text": "GC/2.6",
+ "main:auto_fn_800983A8_text": "GC/2.6",
+ "auto_fn_800983A8_text": "GC/2.6"
 }
