@@ -633,7 +633,15 @@ def _transplant_options(con: sqlite3.Connection, key: str) -> dict:
                       f"twin(s) share it ({', '.join(open_twins[:4])}): one reconstruction "
                       f"installs for all of them, so transplant needs a solved member first")
         else:
-            reason = "no unit has byte-identical .text"
+            # Byte-identical is the strictest tier and the rarest. The tier that actually
+            # closed 5/5 of the m4 pool slice is a near clone: registers and branch targets
+            # masked, >=99% instruction equality, ONE flipped predicate (m4:fn_8_1EE28 vs the
+            # installed fn_8_1E710). Point the caller at it instead of reporting a dead end
+            # (defect #941).
+            reason = ("no unit has byte-identical .text; try the normalised near-clone tier: "
+                      "python3 tools/twin_donor.py --units <module:unit> --max 6 and "
+                      "python3 tools/twin_harvest.py --check (masks registers and branch "
+                      "targets, so a one-predicate clone is found)")
     return {"available": bool(candidates), "candidates": candidates[:6],
             "open_twins": open_twins[:8], "reason": reason}
 

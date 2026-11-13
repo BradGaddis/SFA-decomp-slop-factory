@@ -375,9 +375,26 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
         # "main:main:..." which every preflight then rejected.
         unit = entry["unit"] if ":" in entry["unit"] else \
             f"{entry.get('module', 'main')}:{entry['unit']}"
+        # A joined-TU entry names its TU with `cluster`/`units` and, after the join, the unit
+        # takes the FIRST MEMBER's name - normally a member that is already installed. The
+        # "already matched" shortcuts below then dropped the whole join in preflight, so a
+        # proven joined TU never reached the installer (measured: tuBatch1 reported installed
+        # while the split was untouched). A join is still needed while ANY member is open.
+        is_join = bool(entry.get("cluster") or entry.get("units"))
+        join_open = False
+        if is_join:
+            mem = list(entry.get("units") or [])
+            if not mem and entry.get("cluster"):
+                try:
+                    import tu_join as _tj  # noqa: PLC0415
+                    mem = _tj.cluster_members(entry["cluster"])
+                except Exception:  # noqa: BLE001
+                    mem = []
+            join_open = any((m if ":" in m else f"{entry.get('module', 'main')}:{m}")
+                            not in _installed for m in mem)
         if unit in deny or unit.rpartition(":")[2] in deny:
             return entry, False, f"denied: {deny.get(unit) or deny.get(unit.rpartition(':')[2])}"
-        if unit in _installed:
+        if unit in _installed and not join_open:
             # A matched unit is installed work. Re-staging it can only be a no-op or a
             # regression, and the queue accumulates these: 415 of 1,935 entries after one drain
             # were re-submissions of matched units, each costing a compile, a link and a gate to
@@ -393,6 +410,8 @@ def preflight(entries: list[dict], jobs: int = 4) -> tuple[list[dict], list[dict
         # full and the scoreboard flat. Only the cheap disqualifiers stay here.
         if not Path(entry["src"]).is_file():
             return entry, False, "source missing"
+        if join_open:
+            return entry, True, "queued for install verification (joined TU)"
         try:
             import sqlite3 as _sq2  # noqa: PLC0415
             _c2 = _sq2.connect(f"file:{ROOT / 'scratch/data/project.db'}?mode=ro", uri=True)
@@ -553,6 +572,27 @@ def prune_pending() -> dict:
             continue
         keep = []
         for e in entries:
+            # A joined-TU entry names its TU with `cluster` (or `units`), and after the join
+            # the unit takes the FIRST MEMBER's name - which is normally a member that is
+            # already installed. Pruning on that key retired the whole entry as "already
+            # matched" before the installer ever saw it, so `install_units --prove` said OK
+            # and the drain silently did nothing (measured on main:auto_fn_800B1088_text).
+            # A join is still needed while ANY member is open.
+            if e.get("cluster") or e.get("units"):
+                mem = list(e.get("units") or [])
+                if not mem and e.get("cluster"):
+                    try:
+                        import tu_join as _tj  # noqa: PLC0415
+                        mem = _tj.cluster_members(e["cluster"])
+                    except Exception:  # noqa: BLE001 - unknown cluster: fall through
+                        mem = []
+                mem = [m if ":" in m else canonical_unit_key(m, e.get("module")) for m in mem]
+                if mem and any(m not in matched for m in mem) and \
+                        (not known or all(m in known for m in mem)):
+                    keep.append(e)
+                else:
+                    removed += 1
+                continue
             key = canonical_unit_key(e.get("unit", ""), e.get("module"))
             if key in matched:
                 removed += 1

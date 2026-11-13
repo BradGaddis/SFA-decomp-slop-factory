@@ -194,6 +194,12 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     except sqlite3.Error:
         pass
     out["frontier_pruned"] = pruned_frontier
+    # The wall atlas says what is BLOCKING each open unit, and lanes plan from it. Installing a
+    # unit leaves its wall row claiming a wall that no longer exists (`d36-a-wall-atlas-row-is-
+    # never-already-closed` measured 42 stale rows after one wave: every one of them a unit we
+    # had just landed). Reconcile here, at the only moment the fact is known for certain.
+    atlas = _run([sys.executable, "tools/wall_atlas_reconcile.py", "--apply"], timeout=300)
+    out["wall_atlas"] = {"rc": atlas["rc"], "out": atlas["out"][-400:]}
     out["ok"] = drained["rc"] == 0 and not missing
     return out
 

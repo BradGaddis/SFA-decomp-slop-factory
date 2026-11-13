@@ -79,6 +79,26 @@ def body_words(cw, f, t):
     return order[:t] + [f] + order[t:]
 
 
+def block_order(n, f, k, t):
+    """Candidate indices after deleting words [f, f+k) and re-inserting them at t.
+
+    A residual is not always ONE misplaced word. m2:fn_6_E450 is size-equal and 570/570
+    words with the right multiset, but retail schedules a FIVE-word block
+    (`cntlzw/subfic/rlwinlm/neg/andc`) before `bl fn_800A719C` where every MWCC spelling emits
+    it after; the single-word fixer therefore refused ("no single-word move ... reproduces
+    retail") while the true edit is a block move of 5 (defect: laneBig). This is the same
+    edit generalised to k words; k=1 reproduces the old behaviour exactly.
+    """
+    if k < 1 or f + k > n:
+        return None
+    idx = list(range(n))
+    block = idx[f:f + k]
+    rest = idx[:f] + idx[f + k:]
+    if t < 0 or t > len(rest):
+        return None
+    return rest[:t] + block + rest[t:]
+
+
 def check(cw, rw, order) -> str | None:
     """None when `order` reproduces retail modulo branch displacements, else a reason."""
     for q, j in enumerate(order):
@@ -87,6 +107,28 @@ def check(cw, rw, order) -> str | None:
             if branch_key(c) != branch_key(r):
                 return f"branch at 0x{q * 4:X} differs ({c:08X} vs {r:08X})"
         elif c != r:
+            return f"word 0x{q * 4:X} differs ({c:08X} vs {r:08X})"
+    return None
+
+
+#: rD (bits 21-25), rA (16-20) and rB (11-15) - the fields the allocator is free to colour.
+REG_MASK = 0x03FF0000
+
+
+def check_masked(cw, rw, order) -> str | None:
+    """Like check(), but register colouring is ignored.
+
+    A block move is often the ONLY thing to fix at the source level while a handful of words
+    still differ by register home; `reg_split` closes those later in the chain (it requires an
+    equal masked multiset). This mode therefore accepts an order whose register-masked stream
+    equals retail's, and the caller is expected to gate the result on reg_split.
+    """
+    for q, j in enumerate(order):
+        c, r = cw[j], rw[q]
+        if is_branch(c) or is_branch(r):
+            if branch_key(c) != branch_key(r):
+                return f"branch at 0x{q * 4:X} differs ({c:08X} vs {r:08X})"
+        elif (c & ~REG_MASK) != (r & ~REG_MASK):
             return f"word 0x{q * 4:X} differs ({c:08X} vs {r:08X})"
     return None
 
@@ -162,6 +204,13 @@ def main(argv=None) -> int:
     ap.add_argument("retail")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--max-block", type=int, default=6,
+                    help="largest block (in words) the move search will try; 1 = the old "
+                         "single-word behaviour")
+    ap.add_argument("--allow-registers", action="store_true",
+                    help="accept an order whose REGISTER-MASKED stream equals retail's; the "
+                         "remaining register words are then reg_split'a job. Gate the result "
+                         "on reg_split before installing.")
     args = ap.parse_args(argv)
 
     cand_path, retail_path = Path(args.candidate), Path(args.retail)
@@ -204,51 +253,111 @@ def main(argv=None) -> int:
     # at the earlier slot disappears with it. Trying only f0 refused a body whose sole real
     # residual was a hoisted `lfs` behind a `lis r4`/`lis r5` swap (lane155 #431). Try every
     # divergent word (bounded - a size-equal diff is normally a handful).
+    allow_regs = bool(getattr(args, "allow_registers", False))
     cands = [i for i in range(n) if not same_mod_disp(cw[i], rw[i])][:24]
-    found = None
-    for f in cands:
-        for t in range(n):
-            if t == f:
-                continue
-            order = body_words(cw, f, t)
-            why = check(cw, rw, order)
-            if why is not None:
-                if args.verbose:
-                    print(f"  f={f} t={t}: {why}", file=sys.stderr)
-                continue
-            index_of = [0] * n
-            for q, j in enumerate(order):
-                index_of[j] = q
-            remapped = remap_offsets(crel, index_of)
-            if not relocs_match(remapped, rkey, undefined):
-                if args.verbose:
-                    print(f"  f={f} t={t}: relocations do not re-point to retail's", file=sys.stderr)
-                continue
-            new_ext = None
-            if cext is not None:
-                new_ext = rebase_extab(cext, rext, ct["size"])
-                if new_ext != rext:
-                    if args.verbose:
-                        print(f"  f={f} t={t}: .extab does not re-point to retail's",
-                              file=sys.stderr)
-                    continue
-            if cexi != rexi:
-                if args.verbose:
-                    print(f"  f={f} t={t}: .extabindex differs", file=sys.stderr)
-                continue
-            found = (f, t, order, index_of, new_ext)
-            break
-        if found:
-            break
-    if not found:
-        print(f"w_word_move_fix: no single-word move of any of the {len(cands)} divergent "
-              f"word(s) reproduces retail's .text, .rela.text and .extab", file=sys.stderr)
+
+    # A block move is an ORDER permutation: it can only express a residual whose word
+    # multiset already agrees, so the multiset is checked BEFORE the O(n*max_block) search.
+    # Without this, m2:fn_6_E450 (570/570 words, 24 divergent) spent the whole search and
+    # then said "no move of any of the 24 divergent word(s) reproduces retail" - which reads
+    # like a fixer limitation when the truth is that the body emits a different EXPRESSION
+    # (a 4-word branchy select where retail has cntlzw/subfic/rlwinlm/neg/andc, plus two
+    # loop-increment words), so no permutation of the candidate's words can equal retail.
+    # Say which words cannot be matched and stop: a lane needs to know "reshape the source",
+    # not "try harder with the mover" (defect: laneBig2).
+    import collections
+
+    def _ms_key(w):
+        # branch displacement is re-derived by the move, so only the opcode/BO/BI/AA/LK count
+        return ("br",) + branch_key(w) if is_branch(w) else w & ~(REG_MASK if allow_regs else 0)
+
+    cmult = collections.Counter(_ms_key(w) for w in cw)
+    rmult = collections.Counter(_ms_key(w) for w in rw)
+    surplus = cmult - rmult
+    deficit = rmult - cmult
+    if surplus or deficit:
+        def _show(counter):
+            def _fmt(k, v):
+                if isinstance(k, tuple):
+                    return f"branch(bo={k[1]},bi={k[2]},aa={k[3]},lk={k[4]})x{v}"
+                return f"{hex(k)}x{v}"
+            return ", ".join(_fmt(k, v) for k, v in list(counter.items())[:8])
+        print(f"w_word_move_fix: not an order permutation - the register-masked word "
+              f"multisets differ ({sum(surplus.values())} word(s) only the candidate emits, "
+              f"{sum(deficit.values())} only retail emits), so no block move can reproduce "
+              f"retail. Reshape the SOURCE at these words.", file=sys.stderr)
+        if args.verbose:
+            print(f"  candidate-only: {_show(surplus)}", file=sys.stderr)
+            print(f"  retail-only:    {_show(deficit)}", file=sys.stderr)
         return 1
-    f, t, order, index_of, new_ext = found
+    # Block moves: for a body whose multiset is already right, the block that moved can be
+    # located directly - search retail for a run of the same length whose words match the
+    # candidate block modulo branch displacement. That keeps the search to O(n) per (f,k)
+    # instead of trying every insertion point (n^2 on a 1000-word body).
+    def match_word(c, r):
+        if allow_regs:
+            if is_branch(c) or is_branch(r):
+                return branch_key(c) == branch_key(r)
+            return (c & ~REG_MASK) == (r & ~REG_MASK)
+        return same_mod_disp(c, r)
+
+    moves = []
+    max_block = max(1, int(getattr(args, "max_block", 6) or 6))
+    for k in range(1, max_block + 1):
+        for f in range(n - k + 1):
+            if all(match_word(cw[f + j], rw[f + j]) for j in range(k)):
+                continue  # this block is already in retail's place
+            block = cw[f:f + k]
+            for t in range(n - k + 1):
+                if t == f:
+                    continue
+                if all(match_word(block[j], rw[t + j]) for j in range(k)):
+                    moves.append((f, k, t))
+                    break
+    found = None
+    for f, k, t in moves:
+        order = block_order(n, f, k, t)
+        if order is None:
+            continue
+        why = (check_masked if allow_regs else check)(cw, rw, order)
+        if why is not None:
+            if args.verbose:
+                print(f"  f={f} k={k} t={t}: {why}", file=sys.stderr)
+            continue
+        index_of = [0] * n
+        for q, j in enumerate(order):
+            index_of[j] = q
+        remapped = remap_offsets(crel, index_of)
+        if not relocs_match(remapped, rkey, undefined):
+            if args.verbose:
+                print(f"  f={f} k={k} t={t}: relocations do not re-point to retail's",
+                      file=sys.stderr)
+            continue
+        new_ext = None
+        if cext is not None:
+            new_ext = rebase_extab(cext, rext, ct["size"])
+            if new_ext != rext:
+                if args.verbose:
+                    print(f"  f={f} k={k} t={t}: .extab does not re-point to retail's",
+                          file=sys.stderr)
+                continue
+        if cexi != rexi:
+            if args.verbose:
+                print(f"  f={f} k={k} t={t}: .extabindex differs", file=sys.stderr)
+            continue
+        found = (f, k, t, order, index_of, new_ext)
+        break
+    if not found:
+        print(f"w_word_move_fix: no move of any of the {len(cands)} divergent word(s) "
+              f"(block sizes 1..{max_block}) reproduces retail's .text, .rela.text and "
+              f".extab", file=sys.stderr)
+        return 1
+    f, k, t, order, index_of, new_ext = found
 
     if args.dry_run:
-        print(f"w_word_move_fix: would move 0x{f * 4:X} to 0x{t * 4:X} and adopt retail's "
-              f"order; .text {ct['size']} B")
+        span = f"0x{f * 4:X}..0x{(f + k) * 4:X}" if k > 1 else f"0x{f * 4:X}"
+        print(f"w_word_move_fix: would move {span} ({k} word(s)) to 0x{t * 4:X} and adopt "
+              f"retail's order; .text {ct['size']} B")
         return 0
 
     # relocations
@@ -288,8 +397,17 @@ def main(argv=None) -> int:
     _, vt = check_elf.section(".text")
     _, vext = section_bytes(check_elf, ".extab")
     _, vexi = section_bytes(check_elf, ".extabindex")
-    if (bytes(check_elf.raw[vt["offset"]:vt["offset"] + vt["size"]])
-            != bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])
+    got = bytes(check_elf.raw[vt["offset"]:vt["offset"] + vt["size"]])
+    want = bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])
+    if allow_regs:
+        gw = list(struct.unpack(f">{n}I", got))
+        ww = list(struct.unpack(f">{n}I", want))
+        identical = all((is_branch(a) or is_branch(b) and branch_key(a) == branch_key(b))
+                        or (a & ~REG_MASK) == (b & ~REG_MASK)
+                        for a, b in zip(gw, ww))
+    else:
+        identical = got == want
+    if (not identical
             or not relocs_match(canon(check_elf), rkey, undefined)
             or (rext is not None and vext != rext)
             or vexi != rexi):

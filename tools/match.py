@@ -503,24 +503,32 @@ def sanitize_source(text: str, module: str = "main") -> str:
     # relocation (109)"). `__declspec(section ...)` pins the addressing without
     # changing the C type.
     table = symbol_table(module)
-    for m in list(re.finditer(r"extern\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;", text)):
-        typ, name = m.group(1), m.group(2)
+    # A C++ body spells the same declaration `extern "C" f32 lbl_x;`, which the
+    # plain `extern <type> <name>;` pattern did not see: every `.cp` candidate kept
+    # its .sdata2 floats non-const, so the scheduler could not hoist the load over
+    # the intervening stores and the unit stayed one displaced `lfs` short of exact
+    # (main:auto_fn_800921F4_text closed on exactly that). The linkage prefix is
+    # carried through the rewrite so the symbol still has C linkage.
+    EXTERN_DECL = re.compile(
+        r'extern\s+((?:"C"|"C\+\+")\s+)?([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;')
+    for m in list(EXTERN_DECL.finditer(text)):
+        linkage, typ, name = m.group(1) or "", m.group(2), m.group(3)
         info = table.get(name)
         if info is None:
             continue
         section, size, kind = info
         if kind == "function" or name.startswith("fn_"):
-            text = text.replace(m.group(0), f"extern void {name}();")
+            text = text.replace(m.group(0), f'extern {linkage}void {name}();')
             continue
         if section in SMALL_DATA:
             if section == "sdata2" and "const" not in text[max(0, m.start()-24):m.start()]:
                 # .sdata2 is read-only constant data; marking it const lets the
                 # scheduler hoist the load the way the retail code does.
-                text = text.replace(m.group(0), f"extern const {typ} {name};")
+                text = text.replace(m.group(0), f'extern {linkage}const {typ} {name};')
             continue
         text = text.replace(
             m.group(0),
-            f'__declspec(section ".data") extern {typ} {name};',
+            f'__declspec(section ".data") extern {linkage}{typ} {name};',
         )
     return text
 

@@ -102,6 +102,11 @@ CANONICAL_FLAGSETS = [
     # recipe, so the ladder may choose it.
     "-O4,p -Cpp_exceptions off",
     "-O4,p -Cpp_exceptions on",
+    # `-opt noschedule` removes MWCC's double return-value staging at a call
+    # (`bl; mr r0,r3; ...; mr rD,r0` -> `bl; mr rD,r3`), a 1-2 word surplus that no fixer
+    # owns and that leaves a body multiset-unequal so reg_split cannot run. Measured:
+    # main:fn_801D8404 closed 152/152 with it after every source spelling failed.
+    "-O4,p -opt noschedule",
 ]
 
 _COMPILER_RATES: dict[str, tuple[int, int]] | None = None
@@ -284,8 +289,35 @@ def _registered_flag_lines(con, default: str = "") -> list[str]:
     return out
 
 
+def _owns_extab(con: sqlite3.Connection | None, unit: str | None) -> bool:
+    """Does this unit's retail split object own `.extab`/`.extabindex`?
+
+    Evidence, not a guess: `tools/extab_scan.py` already decided it per unit and stored the
+    answer in `cpp_unit`. A candidate compiled without `-Cpp_exceptions on` cannot emit those
+    two sections, so such a unit can never be ok however good the body is - and 374 already
+    installed units prove the class closes with the flag on (they were ALL installed with it
+    in `unit_flags`). Missing evidence returns False so the ladder is unchanged.
+    """
+    if not unit or ":" not in unit:
+        return False
+    module, name = unit.split(":", 1)
+    own = con is None
+    try:
+        if own:
+            con = db.connect()
+        row = con.execute("SELECT extab FROM cpp_unit WHERE module=? AND unit=?",
+                          (module, name)).fetchone()
+        return bool(row and row[0])
+    except Exception:  # noqa: BLE001 - a missing census must not break the ladder
+        return False
+    finally:
+        if own and con is not None:
+            con.close()
+
+
 def flag_ladder(default: str = "", limit: int = 5,
-                con: sqlite3.Connection | None = None) -> list[str]:
+                con: sqlite3.Connection | None = None,
+                unit: str | None = None) -> list[str]:
     """The canonical flag ladder plus agent-registered sets, ordered by measured exact rate.
 
     The recipe stage varied only the compiler and always kept the module's default flags,
@@ -330,10 +362,24 @@ def flag_ladder(default: str = "", limit: int = 5,
     boost = [f for f in extra
              if rates.get(f, (0, 0))[0] == 0 and f not in _FLAG_TRIED][:2]
 
+    # An extab unit is not a rate question: without `-Cpp_exceptions on` its object is
+    # missing two whole sections, so every lower rung is a guaranteed miss. The ladder is
+    # ordered by cross-unit exact rate, which buries this rung (few units need it), so the
+    # flag budget could expire before the only rung that can work was ever tried. Promote
+    # every exception-enabled set to the front for these units; ordering only, nothing is
+    # invented.
+    extab_first: set[str] = set()
+    if _owns_extab(None, unit):
+        extab_first = {f for f in canonical + extra if "Cpp_exceptions on" in f}
+
     def _key(flags: str) -> tuple:
         tries, exact = rates.get(flags, (0, 0))
         rate = 1.0 if flags in boost else (exact + 1) / (tries + 40)
-        return (-rate, order.get(flags, len(order) + extra_pos.get(flags, 0)))
+        if flags in extab_first:
+            # Preserve the measured order WITHIN the exception-enabled sets.
+            return (0, -rate, order.get(flags, len(order) + extra_pos.get(flags, 0)))
+        return (1 if extab_first else 0, -rate,
+                order.get(flags, len(order) + extra_pos.get(flags, 0)))
 
     return sorted(canonical + extra, key=_key)[:max(0, int(limit))]
 
@@ -2457,7 +2503,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     the winning compiler before spending anything on shape.
     if deep and best and not _is_exact(best) and _structurally_near(best):
         default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")))
-        for flagline in flag_ladder(default_flags, limit=flag_budget):
+        for flagline in flag_ladder(default_flags, limit=flag_budget, unit=unit):
             if time.time() >= deadline or _is_exact(best):
                 break
             flags_list = flagline.split()

@@ -275,6 +275,23 @@ def _cache_path(unit: str) -> Path:
     return d / f"{module}__{name}.json"
 
 
+def _flags_list(value):
+    """One flag list, whatever shape the stored row had.
+
+    A candidate row stores `flags` as the STRING "-O4,p -Cpp_exceptions on". The brief used to
+    pass that string straight through as `start_from.flags`, and a lane copying it into
+    manifest.json produced a row `manifest_lint` rejects (and a build that compiles the whole
+    string as one flag) - defect #956. Emit the LIST every consumer wants, and keep the
+    original spelling beside it for display.
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        import shlex as _shlex  # noqa: PLC0415
+        return _shlex.split(value)
+    return [str(v) for v in value]
+
+
 #: How many units in ONE batch may pay for a live re-measurement of their start_from body.
 #: A cold brief compiles the body it hands over (~20-40 s); fifteen of those in one call closed
 #: the MCP transport twice (lane255 #765). Past this count the remaining rows keep the factory's
@@ -689,7 +706,9 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                                  "pct_kind": "positional (not seq_exact)",
                                  "pct_means": "stored positional score of THIS body, not a "
                                               "sequence-aligned measure",
-                                 "compiler": row.get("compiler"), "flags": row.get("flags"),
+                                 "compiler": row.get("compiler"),
+                                 "flags": _flags_list(row.get("flags")),
+                                 "flags_text": row.get("flags"),
                                  # The stored score cannot see a WRONG IMMEDIATE: a body whose
                                  # `s16 *` step is `+= 2` instead of `+= 1` scores 97 folded and
                                  # led a lane to "fix" a body that was already wrong (lane136
@@ -984,9 +1003,13 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             "compiler": ((_reverified or {}).get("compiler")
                          or materialised[0].get("tuple_compiler")
                          or materialised[0].get("compiler")),
-            "flags": ((_reverified or {}).get("flags")
-                      or materialised[0].get("tuple_flags")
-                      or materialised[0].get("flags")),
+            "flags": _flags_list(
+                ((_reverified or {}).get("flags")
+                 or materialised[0].get("tuple_flags")
+                 or materialised[0].get("flags"))),
+            "flags_text": ((_reverified or {}).get("flags")
+                           or materialised[0].get("tuple_flags")
+                           or materialised[0].get("flags")),
             "post": materialised[0].get("post"),
             "flags_has_opt_level": any(
                 str(f).startswith("-O") for f in

@@ -198,6 +198,13 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
     # compiler/flags/post and tools/land_manifest.py registers them at land time. A lane that
     # called this script directly left uncommitted config entries the drain reverts
     # (wave_doctor calls it config-drift, and mid16 re-created them after the MCP guard landed).
+    #
+    # But "refusing" was not enough: two waves measured a winning recipe for an open unit and
+    # it was thrown away, so the next lane re-derived it from the module default (defect #944:
+    # main:fn_80130638 closes only at GC/1.2.5n; main:fn_80130638's successor wave started at
+    # GC/2.6). The measured recipe is knowledge, not configuration, so an OPEN unit records it
+    # as an advisory `hint` row - the same table recipe_get/lane_brief already read - and the
+    # committed config is still written only by the orchestrator at land time.
     if os.environ.get("SFA_LAND") != "1":
         try:
             import sqlite3
@@ -207,11 +214,23 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
                               (module, name)).fetchone()
             con.close()
             if row and row[0] != "matched":
+                if compiler or flags:
+                    try:
+                        import knowledge as _K  # noqa: PLC0415
+                        _K.hint_put(name, compiler or "",
+                                    [str(f) for f in (flags or [])], 100.0,
+                                    "lane-pending")
+                        kept = f"compiler/flags recorded as an advisory hint for {name}"
+                    except Exception as exc:  # noqa: BLE001 - a hint must not fail a call
+                        kept = f"hint not recorded ({exc})"
+                else:
+                    kept = "nothing to record"
                 return {"unit": unit, "changed": [],
-                        "note": ("refusing to register a recipe for an OPEN unit; put "
-                                 "compiler/flags/post in the lane manifest and land_manifest "
-                                 "registers them (SFA_LAND=1 bypasses this as the "
-                                 "orchestrator)")}
+                        "pending": True,
+                        "note": ("recipe for an OPEN unit: " + kept + "; the manifest row "
+                                 "still carries compiler/flags/post and land_manifest "
+                                 "registers them at land time (SFA_LAND=1 bypasses this as "
+                                 "the orchestrator)")}
         except Exception:  # noqa: BLE001 - a missing DB must not block the orchestrator
             pass
     changed = []

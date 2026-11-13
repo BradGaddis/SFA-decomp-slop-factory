@@ -26,6 +26,7 @@ manifest in the shape tools/install_units.py takes.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -112,11 +113,39 @@ def classify(r: dict, obj: Path, retail: Path) -> tuple[str, str]:
     return "R", "table lives in a sibling unit"
 
 
+def _lift_fingerprint(module: str, unit: str) -> str:
+    """A key for the cached lift: the toolchain that produced it, plus the retail object.
+
+    The cache was `OUT/<module>__<unit>.c` with no invalidation, so after lift_frame /
+    lift_scaffold / m2c_clean changed, a lane re-scored a 2025-era body (11.89% on
+    m8:fn_11_3C64C while a fresh lift reached size equality) and concluded the unit was a
+    wall (defect #945). The key is content-derived, so a cached body is reused only when
+    the code that would produce it and the object it is lifted from are unchanged.
+    """
+    h = hashlib.sha1()
+    for name in ("match.py", "lift_frame.py", "lift_scaffold.py", "m2c_clean.py",
+                 "m2c_repair.py", "m2c_typefix.py"):
+        p = ROOT / "tools" / name
+        try:
+            st = p.stat()
+            h.update(f"{name}:{int(st.st_mtime)}:{st.st_size}".encode())
+        except OSError:
+            h.update(f"{name}:missing".encode())
+    try:
+        retail = M.unit_paths(module, unit)["retail"]
+        st = retail.stat()
+        h.update(f"{retail.name}:{int(st.st_mtime)}:{st.st_size}".encode())
+    except Exception:  # noqa: BLE001 - a missing retail object fails later, loudly
+        h.update(b"no-retail")
+    return h.hexdigest()[:10]
+
+
 def one(job: dict) -> dict:
     module, unit = job["module"], job["unit"]
     OUT.mkdir(parents=True, exist_ok=True)
     stem = f"{module}__{unit}"
-    src = OUT / f"{stem}.c"
+    fp = _lift_fingerprint(module, unit)
+    src = OUT / f"{stem}.{fp}.c"
     if not src.is_file():
         try:
             M.lift(module, unit, src)
