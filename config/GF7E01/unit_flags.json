@@ -17622,9 +17622,7 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
+  "0"
  ],
  "m4:fn_8_2E35C": [
   "-O4,p",
