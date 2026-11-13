@@ -6126,7 +6126,6 @@
   "on"
  ],
  "auto_fn_800B1088_text": [
-  "-O4,p",
   "-opt",
   "nocse",
   "-Cpp_exceptions",
