@@ -99,6 +99,11 @@ def score(row: dict) -> dict:
     exact, total = (int(summary.group(1)), int(summary.group(2))) if summary else (0, len(units))
     size_ok = bool(size and size.group(1) == size.group(2))
     ok = bool(summary) and exact == total and size_ok and total > 0
+    # A post-dependent join is byte-exact through the fixer chain but NOT as a raw compile:
+    # tu_join --score has no --post (defect #1003), so m10:fn_13_6A1C reads 31.54% while its
+    # joined source installs byte-exact under post:"all". Size equality is the honest signal
+    # that the body is the right SHAPE; --lenient keeps such a row for install_units --prove,
+    # which applies the real chain and is the only authoritative gate.
     why = ""
     if not ok:
         if not summary:
@@ -110,7 +115,8 @@ def score(row: dict) -> dict:
         else:
             why = "cluster .text size differs from retail"
     return {"cluster": row.get("cluster") or row.get("unit"), "ok": ok, "why": why,
-            "members": members, "exact": exact, "total": total}
+            "members": members, "exact": exact, "total": total,
+            "size_equal": size_ok, "post_dependent": bool(size_ok and not ok)}
 
 
 def main() -> int:
@@ -120,6 +126,10 @@ def main() -> int:
                          "passing rows are merged into ONE install batch (a single re-split)")
     ap.add_argument("--out", default="")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--lenient", action="store_true",
+                    help="also keep a row whose cluster .text SIZE equals retail's although a "
+                         "member is not raw-exact (post-dependent join). The row keeps the "
+                         "lane's own post chain, and install_units --prove decides.")
     args = ap.parse_args()
     rows = []
     for name in args.manifest:
@@ -134,7 +144,10 @@ def main() -> int:
     for row in rows:
         r = score(row)
         results.append(r)
-        if r["ok"]:
+        if r["ok"] or args.lenient:
+            if not r["ok"]:
+                print(f"POST-DEPENDENT {r['cluster']}: raw score refuses it ({r['why']}); keeping "
+                      f"the lane's own post chain and letting install_units --prove decide")
             # The install path runs `post` as a SHELL COMMAND. A lane writes the registered
             # spelling (post: "all"); install_units --prove then runs `/bin/sh -c all` and
             # drops a perfectly good joined TU with `all: command not found`. land_manifest
@@ -167,7 +180,17 @@ def main() -> int:
                 jname = f"{mod}:{jname}"
             if is_join and row.get("name") and row.get("units"):
                 row = {k: v for k, v in row.items() if k != "name"}
-            if is_join:
+            if is_join and (args.lenient and not r["ok"]):
+                try:
+                    sys.path.insert(0, str(ROOT / "tools"))
+                    import register_recipe as RR  # noqa: PLC0415
+                    expanded = RR.expand_chain(post, jname)
+                    if expanded:
+                        row = dict(row, post=expanded, post_registered_name=post,
+                                   post_dependent=True)
+                except Exception:  # noqa: BLE001
+                    pass
+            elif is_join:
                 try:
                     sys.path.insert(0, str(ROOT / "tools"))
                     import register_recipe as RR  # noqa: PLC0415

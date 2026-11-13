@@ -177,11 +177,17 @@ def unit_rows(units: list[str]) -> dict[str, dict]:
         for unit in units:
             module, _, name = unit.rpartition(":")
             module = module or "main"
+            # `unit.text_addr` is NULL for 88 open units (the asm drain does not fill it), and
+            # sorting by it put those members at address 0 - every cluster in laneJoinD/JoinC's
+            # slice was unopenable for that reason (defect #999). tu_index.text_start is the
+            # same fact from the split index, so fall back to it.
             row = con.execute(
-                "SELECT text_addr, text_size, status, c_path FROM unit "
-                "WHERE module=? AND name=?", (module, name)).fetchone()
+                "SELECT u.text_addr, u.text_size, u.status, u.c_path, t.text_start "
+                "FROM unit u LEFT JOIN tu_index t ON t.module = u.module AND t.unit = u.name "
+                "WHERE u.module=? AND u.name=?", (module, name)).fetchone()
             if row:
-                out[unit] = {"addr": row[0], "size": row[1],
+                addr = row[0] if row[0] is not None else row[4]
+                out[unit] = {"addr": addr, "size": row[1],
                              "status": row[2], "c_path": row[3]}
     finally:
         con.close()
