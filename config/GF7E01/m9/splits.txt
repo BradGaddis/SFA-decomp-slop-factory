@@ -493,19 +493,7 @@ fn_12_19368:
 	.text       start:0x00019368 end:0x000193FC
 
 fn_12_193FC:
-	.text       start:0x000193FC end:0x000196C4
-
-fn_12_196C4:
-	.text       start:0x000196C4 end:0x000196C8
-
-fn_12_196C8:
-	.text       start:0x000196C8 end:0x0001979C
-
-fn_12_1979C:
-	.text       start:0x0001979C end:0x000197A0
-
-fn_12_197A0:
-	.text       start:0x000197A0 end:0x00019B18
+	.text       start:0x000193FC end:0x00019B18
 
 fn_12_19B18:
 	.text       start:0x00019B18 end:0x00019CB4
