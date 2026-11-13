@@ -32966,5 +32966,15 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:fn_80130638": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80130638": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
