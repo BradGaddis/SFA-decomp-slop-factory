@@ -5872,5 +5872,7 @@
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
  "main:long2str": "GC/1.3",
- "long2str": "GC/1.3"
+ "long2str": "GC/1.3",
+ "main:fn_801EAB08": "GC/1.3",
+ "fn_801EAB08": "GC/1.3"
 }
