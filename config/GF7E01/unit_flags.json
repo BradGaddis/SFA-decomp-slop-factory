@@ -33381,5 +33381,19 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:fn_801EA8CC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_801EA8CC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
