@@ -5971,5 +5971,7 @@
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
- "wcstombs": "GC/1.3"
+ "wcstombs": "GC/1.3",
+ "mb05:fn_17_2F94": "GC/1.3",
+ "fn_17_2F94": "GC/1.3"
 }
