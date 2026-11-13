@@ -218,6 +218,18 @@ def _gate(obj_bytes: bytes, retail_path: Path, cand_path: Path,
         return True, bytes(tmp.read_bytes())
 
 
+def _worsens(cw: list[int], rw: list[int], words: list[int]) -> tuple[int, int]:
+    """(before, after) count of words equal to retail; the rewrite must not lower it.
+
+    A post-chain fixer may be NEUTRAL (it can enable a later step) but it must never be
+    strictly worse: defect #923, main:auto_fn_800921F4_text, prologue_schedule rewrote a body
+    that was 53.93 seq / 92.13 folded into 50.56 / 91.01 (39.33 % -> 38.20 %) and the chain
+    kept the result because the in-chain path wrote unconditionally.
+    """
+    return (sum(1 for a, b in zip(cw, rw) if a == b),
+            sum(1 for a, b in zip(words, rw) if a == b))
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     dry = "--dry-run" in argv
@@ -247,6 +259,12 @@ def main(argv: list[str]) -> int:
               f"re-derivation matches retail", file=sys.stderr)
         return 1
     changed = [i for i in range(n) if words[i] != cw[i]]
+    before_eq, after_eq = _worsens(cw, rw, words)
+    if after_eq < before_eq:
+        print(f"{TOOL}: refused: the rewrite would leave {after_eq}/{n} words equal to retail, "
+              f"down from {before_eq}/{n} - a post-chain fixer may be neutral, never worse "
+              f"(defect #923)", file=sys.stderr)
+        return 1
     if dry:
         print(f"{TOOL}: would rewrite {len(changed)} word(s) at "
               + ", ".join(f"0x{i * 4:X}" for i in changed))

@@ -908,6 +908,21 @@ def _callsites(rows: list[tuple[int, str]]) -> list[dict]:
     return out
 
 
+def _candidate_write_path(target, index: int, row: dict):
+    """Where candidate `index` is written when `save_to` names a FILE.
+
+    The top-ranked body owns the requested path. Every other body goes beside it with its
+    sha1 suffix, because writing them all to one path left the file holding the WORST ranked
+    body (defect #920: a lane asked for main:auto_fn_800D3E08_text.c and got body e80c4e01 at
+    48.78 % while the tool's own candidates[0] was 24cc5c9e at 100 %).
+    """
+    from pathlib import Path  # noqa: PLC0415
+    target = Path(target)
+    if index == 0:
+        return target
+    return target.with_name(f"{target.stem}_{(row.get('sha1') or '')[:8]}{target.suffix}")
+
+
 def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
                    save_to: str = "", include_source: bool = True) -> dict:
     """The best stored candidate BODY(S) for a unit - finish a near miss instead of re-lifting.
@@ -977,7 +992,8 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
     ranked = ranked[:max(1, limit)]
     out = []
     written = []
-    for r, best, exact in ranked:
+    written_sha1 = []
+    for i, (r, best, exact) in enumerate(ranked):
         # Prefer the measurement made at the row's OWN recipe (post-free), which is the one a
         # caller reproduces by compiling the body with the recipe shown beside it.
         measure = exact or best
@@ -1008,8 +1024,13 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
                 target = paths.ROOT / target
             if target.suffix.lower() in (".c", ".cp", ".cpp", ".cc"):
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(r["src"])
-                written.append(str(target))
+                out_path = _candidate_write_path(target, i, r)
+                out_path.write_text(r["src"])
+                written.append(str(out_path))
+                written_sha1.append({"path": str(out_path),
+                                     "sha1": r.get("sha1"),
+                                     "pct": r.get("pct"),
+                                     "rank": i})
             else:
                 target.mkdir(parents=True, exist_ok=True)
                 # Include the sha1: with `limit` bodies the unit-only name overwrote the
@@ -1025,6 +1046,10 @@ def candidate_body(unit: str, min_pct: float = 0.0, limit: int = 3,
             f"wrappers) and were excluded")
     if written:
         result["written"] = written
+        # The file at `save_to` is the TOP-RANKED body; say so, with its sha1, so a caller
+        # can `sha1sum` it instead of trusting the rank order blind (defect #920).
+        result["written_sha1"] = written_sha1
+        result["best_saved"] = written_sha1[0] if written_sha1 else None
     if not out:
         # Say where the number came from when no body was stored: an old `attempt` row is
         # still evidence of how close the unit got, even though it cannot give the text back.

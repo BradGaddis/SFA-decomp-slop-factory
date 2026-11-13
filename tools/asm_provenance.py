@@ -309,6 +309,57 @@ def reloc_signature(obj: Path) -> list[str]:
         r"\b(" + "|".join(ASM_ONLY_RELOCS) + r")\b", text)})
 
 
+#: A dead-write signature no optimising compiler emits. `-O4,p` deletes every instruction whose
+#: result is never read, so a retail body that both (a) executes a standalone `addc` whose carry
+#: no later instruction consumes and (b) writes a GPR that nothing in the function reads cannot be
+#: compiler output from any C source - the compiler would have removed both. The original authors
+#: therefore wrote that body in assembly (or transcribed it from a vendor manual).
+#: Measured across all 7,615 retail objects in build/GF7E01 (regress d145): exactly one object,
+#: fn_801CC744 (two dead `li r6,0`, a dead `srawi r0,r3,31`, and an `addc` with no carry consumer).
+_CARRY_CONSUMER = re.compile(r"\b(adde|subfe|addme|subfme|addze|subfze|mfxer|mcrxr)\b")
+_INSN = re.compile(r"^\s*[0-9a-f]+:\s+([a-z][a-z0-9._]*)\s*(.*)$")
+_REG = re.compile(r"\br(\d+)\b")
+_READ_ONLY_OPS = {"cmpw", "cmplw", "cmpi", "cmpli", "cmp", "fcmpu", "fcmpo",
+                  "b", "bl", "blr", "bc", "bcl", "bclr", "bcctr"}
+
+
+def _dead_gpr_writes(text: str) -> list[int]:
+    """GPRs written but never read anywhere in the function (r1/r3 excluded: stack, return)."""
+    written: set[int] = set()
+    read: set[int] = set()
+    for line in text.splitlines():
+        m = _INSN.match(line)
+        if not m:
+            continue
+        op, args = m.group(1), m.group(2)
+        regs = [int(x) for x in _REG.findall(args)]
+        if not regs:
+            continue
+        if op in _READ_ONLY_OPS:
+            read.update(regs)
+            continue
+        written.add(regs[0])
+        read.update(regs[1:])
+        if "(" in args:
+            read.add(regs[-1])          # memory operand base register
+    return sorted(r for r in written - read if r not in (1, 3))
+
+
+def dead_ops(unit: str) -> list[str]:
+    """Dead-write signature: a standalone `addc` plus at least one never-read GPR write."""
+    obj = _obj_for(unit)
+    if obj is None:
+        return []
+    text = _disasm(obj)
+    if "addc" not in text or _CARRY_CONSUMER.search(text):
+        return []
+    dead = _dead_gpr_writes(text)
+    if not dead:
+        return []
+    return [f"standalone addc with no carry consumer and dead write(s) to "
+            + ", ".join(f"r{r}" for r in dead)]
+
+
 def provenance(unit: str) -> dict:
     obj = _obj_for(unit)
     if obj is None:
@@ -340,10 +391,14 @@ def provenance(unit: str) -> dict:
         why.append("assembler-only relocation types " + ", ".join(relocs)
                    + " (mwcceppc emits ADDR16_HA and resolves intra-function branches, "
                      "never these)")
+    dead = dead_ops(unit)
+    if dead:
+        why.append("; ".join(dead) + " - an optimising compiler deletes dead code, so the "
+                   "original authors wrote this body as assembly")
     return {"unit": unit, "proven": bool(why), "compiler_stamped": stamp,
             "privileged": hits, "sdk_source": sdk, "asm_only_ops": ops,
             "msl_source": msl, "sdk_asm_suffix": sdk_tail,
-            "reloc_signature": relocs, "why": "; ".join(why) or
+            "reloc_signature": relocs, "dead_ops": dead, "why": "; ".join(why) or
             "compiler-stamped and only ordinary compiled instructions"}
 
 

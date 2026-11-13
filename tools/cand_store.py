@@ -150,6 +150,26 @@ def ensure_ghidra_builtins(text: str) -> str:
     return _GHIDRA_PREAMBLE + text
 
 
+#: A lift that lost the stack frame declares the frame slot as a FILE-SCOPE extern and then
+#: assigns it like a global (`extern M2C_UNK arg_spF0; ... arg_spF0 = ...;`). Such a body cannot
+#: be repaired by any fixer - the frame is gone, not mis-scheduled - yet it used to be stored and
+#: ranked, so the factory kept building on top of it (defect #888: m8:fn_11_7C40 measured 0.61 %
+#: positional and the same unit re-authored from build/GF7E01/m8/asm/fn_11_7C40.s reached 92.86
+#: folded in one pass). m2c names frame slots `arg_sp<hex>`/`var_sp<hex>`.
+_FRAME_AS_GLOBAL = re.compile(
+    r"^\s*extern\s+[A-Za-z_][\w \t*]*?\b(?:arg|var)_sp[0-9A-Fa-f]+\s*(?:\[[^\]]*\])?\s*;",
+    re.MULTILINE)
+
+
+def frame_destroyed(text: str) -> str | None:
+    """Why this body is a frame-destroyed lift (or None). Cheap: one regex, no compile."""
+    m = _FRAME_AS_GLOBAL.search(text or "")
+    if m:
+        return (f"frame destroyed: the lift declares a stack slot as a file-scope extern "
+                f"({m.group(0).strip()}) - re-author from the split assembly instead")
+    return None
+
+
 def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
          module: str | None = None, ts: float | None = None,
          conn: sqlite3.Connection | None = None, enabled: bool | None = None,
@@ -179,6 +199,14 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
         print(f"cand_store: {unit}: refused a body containing a selftest probe function",
               file=sys.stderr)
         return None
+    # A frame-destroyed lift is not a candidate: it is a body that is missing the stack frame,
+    # so no fixer or permute can close it, and ranking it above an authored body poisons the
+    # factory's materialiser selection (defect #888).
+    if not os.environ.get("SFA_ALLOW_BROKEN_FRAME"):
+        bad_frame = frame_destroyed(text)
+        if bad_frame:
+            print(f"cand_store: {unit}: refused - {bad_frame}", file=sys.stderr)
+            return None
     # An `asm void` transcription is not a reconstruction: it reproduces retail's bytes by
     # construction and makes every funnel read the unit as solved (ten of them, 59,720 B, did
     # exactly that). One gate, in the same voice the installer uses.

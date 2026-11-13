@@ -28,7 +28,13 @@ COMPILERS = ROOT / "build" / "tools" / "compilers" / "GC"
 #: stamp bytes (hex of the 5 bytes that follow "CodeWarrior") -> compiler family.
 #: Built by compiling an empty TU with every compiler in build/tools/compilers/GC.
 FAMILIES = {
-    "0802030001": ("gc-1.x", ["GC/1.0", "GC/1.1", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n"]),
+    # 0802030001 is shared by the whole 1.x line AND by GC/1.3.2: the .init MSL boot objects
+    # (memcpy/memset/__fill_mem/__start/fn_80003458/fn_80003488/...) carry it and were built
+    # with GC/1.3.2 (defect #916). The family label stays "gc-1.x" so existing compiler_stamp
+    # rows keep matching, but the candidate list must include 1.3.2 - otherwise a lane reads
+    # "gc-1.x" as "NOT 1.3.2" and never tries the compiler that actually built the object.
+    "0802030001": ("gc-1.x", ["GC/1.0", "GC/1.1", "GC/1.1p1", "GC/1.2.5", "GC/1.2.5n",
+                              "GC/1.3.2", "GC/1.3.2r"]),
     "0a02040201": ("gc-1.3.x", ["GC/1.3", "GC/1.3.2", "GC/1.3.2r"]),
     "0a02040701": ("gc-2.x", ["GC/2.0", "GC/2.0p1", "GC/2.5", "GC/2.6"]),
     "0b02040701": ("gc-2.7", ["GC/2.7"]),

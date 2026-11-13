@@ -189,8 +189,12 @@ def artifact(unit: str, kind: str = "asm", limit: int = 400) -> dict:
     if kind == "disasm":
         if not retail.is_file():
             raise ValueError(f"no retail object: {paths.relative(retail)}")
-        text = M.run([str(M.BIN / "powerpc-eabi-objdump"), "-d", "--no-show-raw-insn",
-                      str(retail)]).stdout
+        # dtk, not objdump: objdump decodes Gekko paired-single (psq_l/psq_st) as Altivec/VSX,
+        # so a psq prologue read back through it is not the retail instruction stream at all
+        # (defect #889). _disasm_object already shells to dtk for candidate objects.
+        text = _disasm_object(retail)
+        if not text:
+            raise ValueError(f"dtk produced no disassembly for {paths.relative(retail)}")
         clip = _clip(text, limit, name)
         clip.update({"module": module, "kind": kind, "path": paths.relative(retail)})
         return clip

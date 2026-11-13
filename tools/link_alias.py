@@ -17,15 +17,33 @@ linker what the shipped build called.
 from __future__ import annotations
 
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mwcomment  # noqa: E402
+from w_jt5_reg_alias import Elf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "build" / "tools" / "binutils"
+
+
+_SUFFIX_ALIAS = re.compile(r"^(.*)_([0-9]+)$")
+
+
+def suffix_delta(old: str, new: str) -> int:
+    """The addend a `base_N -> base` rename must carry (0 for a plain alias).
+
+    Retail names an interior address as `lbl_X + 8`; MWCC mangles the same address as
+    `lbl_X_8`. Renaming without moving 8 into the addend links `lbl_X + 0` and is silently
+    8 bytes wrong (defect #921).
+    """
+    m = _SUFFIX_ALIAS.match(old)
+    if m and m.group(1) == new:
+        return int(m.group(2))
+    return 0
 
 
 def relocations(obj: Path) -> list[tuple[str, str, bool]]:
@@ -84,6 +102,12 @@ def main(argv: list[str]) -> int:
         # Different shapes mean the object is not a match yet; leave it alone.
         return 0
     pairs: dict[str, str] = {}
+    # Retail names an interior address two ways: a distinct symbol (`lbl_X`) or one symbol
+    # plus an ADDEND (`lbl_X + 8`). MWCC mangles the same address as `lbl_X_8`, so the rename
+    # has to carry the suffix into the relocation addend - otherwise the object links
+    # `lbl_X + 0` and is silently 8 bytes wrong (defect #921, main:fn_8014AB3C family).
+    addend_delta: dict[str, int] = {}
+    seen_targets: set[tuple[str, int]] = set()
     for (off_a, sym_a, _), (off_b, sym_b, _) in zip(a, b):
         # MWCC <1.3 records R_PPC_EMB_SDA21 at instruction+2 while GNU as and MWCC >=1.3
         # record it at the instruction address; mask so the same field still lines up.
@@ -107,11 +131,16 @@ def main(argv: list[str]) -> int:
             continue
         if not re.match(r"^(?:__)?[A-Za-z_]\w*$", sym_b):
             continue
+        # `lbl_80385120_8` -> `lbl_80385120` with addend +8.
+        delta = suffix_delta(sym_a, sym_b)
         # Two different unresolved names must not collapse onto one target: objcopy refuses
         # a symbol that is the target of two redefinitions, and one of the two aliases is wrong.
-        if sym_b in pairs.values():
+        if (sym_b, delta) in seen_targets:
             continue
+        seen_targets.add((sym_b, delta))
         pairs[sym_a] = sym_b
+        if delta:
+            addend_delta[sym_a] = delta
     if not pairs:
         return 0
     args = [str(BIN / "powerpc-eabi-objcopy")]
@@ -122,10 +151,36 @@ def main(argv: list[str]) -> int:
     # mwldeppc reads it, so it has to be re-derived after the rename or the link can write
     # a different extabindex than retail for a unit that scores 100%.
     snap = mwcomment.snapshot(cand)
+    before = cand.read_bytes()
     proc = subprocess.run(args, capture_output=True, text=True)
     if proc.returncode:
         print(f"link_alias: {cand.name}: {proc.stderr.strip()}", file=sys.stderr)
         return 1
+    if addend_delta:
+        # objcopy renames a symbol but cannot carry a `_N` suffix into the addend, so the
+        # relocation would read `sym+0` instead of `sym+N`. Patch .rela.text directly and
+        # prove the patch landed; a silent 8-byte error must never reach the link.
+        renamed = {new: addend_delta[old] for old, new in pairs.items()
+                   if old in addend_delta}
+        elf = Elf(cand)
+        syms = elf.symbols()
+        name_of = {i: (s.get("name") if isinstance(s, dict) else getattr(s, "name", ""))
+                   for i, s in enumerate(syms)}
+        patched = 0
+        for r in elf.relocs():
+            d = renamed.get(name_of.get(r["sym"], ""))
+            if d:
+                elf.set_addend(r, r["addend"] + d)
+                patched += 1
+        if not patched:
+            cand.write_bytes(before)
+            print(f"link_alias: {cand.name}: refused: needed to add "
+                  f"{renamed} to relocation addends but no relocation referenced the renamed "
+                  f"symbol; restored the object (defect #921)", file=sys.stderr)
+            return 1
+        cand.write_bytes(bytes(elf.raw))
+        print(f"link_alias: {cand.name}: {patched} relocation addend(s) adjusted for "
+              f"suffixed aliases", file=sys.stderr)
     mwcomment.resync(snap, cand)
     print(f"link_alias: {cand.name}: {len(pairs)} reference(s) retargeted "
           f"({', '.join(f'{o}->{n}' for o, n in list(pairs.items())[:3])})", file=sys.stderr)

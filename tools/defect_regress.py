@@ -4616,6 +4616,114 @@ def d144() -> str:
     return "a dereferenced function-pointer call is grouped before it is called"
 
 
+@check("d145-a-dead-write-signature-proves-hand-written-asm")
+def d145() -> str:
+    """No optimising compiler emits dead code, so a dead-write signature proves asm authorship.
+
+    The allow-list is a claim; this is the fact behind it. `-O4,p` deletes every instruction whose
+    result is never read. A retail body that (a) executes a standalone `addc` whose carry no later
+    instruction consumes (`adde`/`subfe`/`addme`/`subfme`/`addze`/`subfze`/`mfxer`/`mcrxr`) and
+    (b) writes a GPR that nothing in the function reads cannot be compiler output from any C
+    source - the compiler would have removed both. It must therefore be assembly. The rule is
+    deliberately narrow: measured across all 7,615 retail objects it admits exactly one unit
+    (fn_801CC744: dead `li r6,0` twice, a dead `srawi r0,r3,31`, an `addc` never carried), so it
+    cannot be a blanket excuse for a transcription.
+    """
+    import asm_provenance as A  # noqa: PLC0415
+    got = A.dead_ops("fn_801CC744")
+    assert got, "fn_801CC744 has the dead-write signature but dead_ops() did not report it"
+    p = A.provenance("fn_801CC744")
+    assert p["proven"] and p["dead_ops"], p
+    # the narrowness is the point: a normal compiled body and a real carry chain are not admitted
+    assert not A.dead_ops("do_src1"), (
+        "do_src1 carries an addc but consumes its carry through mcrxr; the detector must not "
+        "treat it as a dead addc")
+    assert not A.dead_ops("main:fn_8016F89C") and not A.dead_ops("fn_801D08F0"), (
+        "an ordinary compiled body must not show a dead-write signature")
+    return "fn_801CC744 is proven by a standalone addc plus never-read GPR writes; ordinary bodies are not"
+
+
+@check("d146-a-file-save-to-keeps-the-top-ranked-body")
+def d146() -> str:
+    """`candidate_body(save_to=<file>)` must write the TOP-ranked body to that path.
+
+    Defect #920: every ranked body was written to the same path, so the file ended up holding
+    the LAST (worst) candidate - a lane asked for main:auto_fn_800D3E08_text.c and got body
+    e80c4e01 at 48.78 % while the tool's own candidates[0] was 24cc5c9e at 100 %. The top
+    body owns the requested path; the rest go beside it with their sha1 suffix.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.prototyping import _candidate_write_path  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+    target = _P("/tmp/opencode/u.c")
+    a = _candidate_write_path(target, 0, {"sha1": "24cc5c9e" + "0" * 32})
+    b = _candidate_write_path(target, 1, {"sha1": "e80c4e01" + "0" * 32})
+    c = _candidate_write_path(target, 2, {"sha1": "deadbeef" + "0" * 32})
+    assert a == target, a
+    assert b.name == "u_e80c4e01.c", b
+    assert c.name == "u_deadbeef.c", c
+    assert len({a, b, c}) == 3, "two candidates still share a path"
+    return "the requested file holds rank 0; other ranks get their sha1 suffix"
+
+
+@check("d147-a-post-fixer-may-be-neutral-never-worse")
+def d147() -> str:
+    """A post-chain fixer may be neutral (to enable a later step) but must never lower the score.
+
+    Defect #923: prologue_schedule rewrote main:auto_fn_800921F4_text from 53.93 seq / 92.13
+    folded to 50.56 / 91.01 (39.33 % -> 38.20 %) because the in-chain path wrote
+    unconditionally; the fixer now refuses a rewrite that leaves FEWER words equal to retail.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import w_prologue_schedule_fix as P  # noqa: PLC0415
+    cw, rw = [1, 2, 3, 4], [1, 2, 9, 9]
+    assert P._worsens(cw, rw, [1, 2, 9, 9]) == (2, 4), "an improving rewrite must score up"
+    assert P._worsens(cw, rw, cw) == (2, 2), "a neutral rewrite must score equal"
+    before, after = P._worsens(cw, rw, [1, 8, 3, 8])
+    assert after < before, (before, after)
+    assert after < before, "a worsening rewrite must be detectable so the fixer refuses it"
+    return "an improving or neutral rewrite passes; a worsening one is refused"
+
+
+@check("d148-a-frame-destroyed-lift-is-not-stored")
+def d148() -> str:
+    """A lift that lost the frame (frame slot as a file-scope extern) must not enter the store.
+
+    Defect #888: m8/m4 low-score bodies were m2c lifts declaring `extern M2C_UNK arg_spF0;` and
+    assigning it like a global. No fixer can repair a missing frame, yet the bodies were stored
+    and ranked, so the factory kept building on them. The same unit re-authored from the split
+    assembly reached 92.86 folded in one pass.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import cand_store as C  # noqa: PLC0415
+    assert C.frame_destroyed("extern M2C_UNK arg_spF0;\nvoid f(void){ arg_spF0 = 1; }")
+    assert C.frame_destroyed("extern u8 var_sp1C[8];\nvoid f(void){ var_sp1C[0] = 0; }")
+    assert C.frame_destroyed("void f(void){ int x; }") is None
+    assert C.frame_destroyed("extern u32 lbl_80385AA8;\nvoid f(void){ lbl_80385AA8 = 1; }") is None
+    return "a frame-as-global lift is refused; a genuine global extern is not"
+
+
+@check("d149-a-suffixed-alias-carries-its-addend")
+def d149() -> str:
+    """`lbl_X_8 -> lbl_X` must carry +8 into the relocation addend (defect #921).
+
+    link_alias renamed the undefined `lbl_80385120_8` to the defined `lbl_80385120` and left the
+    addend at 0, so the object linked 8 bytes off retail while every instruction matched.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import link_alias as L  # noqa: PLC0415
+    assert L.suffix_delta("lbl_80385120_8", "lbl_80385120") == 8
+    assert L.suffix_delta("lbl_80385120_10", "lbl_80385120") == 10
+    assert L.suffix_delta("lbl_80385120", "lbl_80385120") == 0
+    assert L.suffix_delta("lbl_80385120_8", "lbl_8038512") == 0, "prefix must match exactly"
+    assert L.suffix_delta("fn_8012345C", "lbl_802A2B50") == 0
+    return "a suffixed alias yields its numeric addend; unrelated renames yield 0"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
