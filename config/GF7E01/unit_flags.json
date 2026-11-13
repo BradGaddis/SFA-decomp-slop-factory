@@ -32766,5 +32766,11 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
+ ],
+ "main:__init_cpp_exceptions.cpp": [
+  "-O4,p"
+ ],
+ "__init_cpp_exceptions.cpp": [
+  "-O4,p"
  ]
 }
