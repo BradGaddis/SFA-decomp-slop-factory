@@ -4655,6 +4655,7 @@
   "on"
  ],
  "auto_fn_8007871C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
