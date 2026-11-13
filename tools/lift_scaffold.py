@@ -1920,6 +1920,88 @@ def rule_star_assign_self(lines: list[str], ctx: Ctx) -> bool:
     return changed
 
 
+def _field_spans(line: str) -> list[tuple[int, int]]:
+    """(start, end) of every `M2C_FIELD(...)` call, parens balanced."""
+    out = []
+    for m in _M2C_FIELD_RE.finditer(line):
+        k = line.find("(", m.start())
+        close = matching_paren(line, k)
+        if close < 0:
+            continue
+        out.append((m.start(), close + 1))
+    return out
+
+
+def _wrap_u32(line: str, spans: list[tuple[int, int]]) -> str:
+    for s, e in reversed(spans):
+        line = line[:s] + "(u32) " + line[s:e] + line[e:]
+    return line
+
+
+def _field_type(line: str, start: int, end: int) -> str | None:
+    """The spelled type argument of the M2C_FIELD call occupying [start, end)."""
+    k = line.find("(", start)
+    if k < 0 or k >= end:
+        return None
+    close = end - 1
+    span = _field_type_span(line, k, close)
+    if span is None:
+        return None
+    return " ".join(line[span[0]:span[1]].split())
+
+
+def rule_field_diff(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
+    """`M2C_FIELD(a, T1 *, k) - M2C_FIELD(b, T2 *, k)` -- a pointer difference.
+
+    m2c types each side of a "distance between two addresses" from its own later
+    use, so the two operands come out as different pointer depths (`u32 *` and
+    `s32 **`); MWCC refuses the subtraction with `illegal operand`.  The machine
+    code subtracts two 32-bit values and shifts, so widening both sides to `u32`
+    is exact.  This is the field-spelling sibling of `rule_pointer_sub_rhs`,
+    which only fires on `type mismatch` and only for identifier operands -- the
+    whole m4 cluster is built from M2C_FIELD terms, so nothing answered it.
+    """
+    changed = False
+    for e in errors:
+        if classify(e["msg"]) != "illegal-operand":
+            continue
+        idx = (e["line"] or 0) - 1
+        if not (0 <= idx < len(lines)):
+            continue
+        line = lines[idx]
+        if "M2C_FIELD" not in line:
+            continue
+        spans = _field_spans(line)
+        if len(spans) < 2:
+            continue
+        if not ctx.fresh("field-diff", (idx, line)):
+            continue
+        # adjacent field terms separated by a binary + or -
+        pairs = []
+        for (s0, e0), (s1, e1) in zip(spans, spans[1:]):
+            between = line[e0:s1].strip()
+            if between not in ("-", "+"):
+                continue
+            t0 = _field_type(line, s0, e0)
+            t1 = _field_type(line, s1, e1)
+            # Only a genuine type clash: same-type pointer terms are a real,
+            # scaled pointer difference (m2c's `/ 4` then divides it), while two
+            # different pointer types cannot be subtracted at all.  Widening is
+            # then exact and cannot change a scaled difference into a byte one.
+            if not t0 or not t1 or t0 == t1:
+                continue
+            pairs += [(s0, e0), (s1, e1)]
+        if not pairs:
+            continue
+        new = _wrap_u32(line, sorted(set(pairs)))
+        if new == line or new.count("(") != new.count(")"):
+            continue
+        lines[idx] = new
+        ctx.hit("field-diff", f"(u32) on a field difference @{e['line']}")
+        changed = True
+    return changed
+
+
 PROLOGUE = [
     ("hoist-include", lambda L, E, C: rule_hoist_include(L, C)),
     ("decl-star-swap", lambda L, E, C: rule_decl_star_swap(L, C)),
@@ -2163,6 +2245,7 @@ RULES = PROLOGUE + [
     ("illegal-operand", rule_illegal_operand),
     ("not-lvalue", rule_not_lvalue),
     ("ptr-sub-rhs", rule_pointer_sub_rhs),
+    ("field-diff", rule_field_diff),
     ("ptr-base", rule_ptr_base),
     ("void-arith", rule_void_arith),
     ("nonfunction", rule_nonfunction),
