@@ -5010,6 +5010,37 @@ def d153() -> str:
     return f"all {len(live)} units' sources name a live split unit; 0 orphaned"
 
 
+@check("d158-a-joined-unit-is-screened-as-the-authored-unit")
+def d154() -> str:
+    """A joined manifest row must be expanded to the AUTHORED name and screened after a join.
+
+    Two defects, one mechanism, both silent:
+      * link_screen never wrote the join, so a 4-member TU source was compiled into the first
+        member's 552 B slot and the link died with
+        `multiply-defined: 'fn_8005E318' in auto_03_8005E318_text.o` (main:auto_fn_8005E0F0_text).
+      * expand_clusters named the joined unit after `members[0]`, which `tu_cluster` lists in
+        address order and is therefore often an installed unit - main:fn_8015F1BC's cluster
+        starts at the matched fn_8015F100, so the screen short-circuited it as "already
+        installed" and the joined source was never measured at all.
+    """
+    import inspect as _inspect  # noqa: PLC0415
+    import install_units as IU  # noqa: PLC0415
+    import link_screen as LS  # noqa: PLC0415
+    entry = {"unit": "main:fn_8015F1BC", "src": "x.c",
+             "units": ["main:fn_8015F100", "main:fn_8015F1BC", "main:fn_8015F2F0"]}
+    out = IU.expand_clusters([entry])
+    assert len(out) == 1 and out[0]["unit"] == "fn_8015F1BC", (
+        f"a joined row must keep its authored unit name, got {out[0]['unit']!r}")
+    assert out[0]["join"] == entry["units"], out[0]["join"]
+    # a row with no cluster is not a join and passes through untouched
+    plain = {"unit": "main:fn_80012345"}
+    assert IU.expand_clusters([plain]) == [plain], "an ordinary row must not become a join"
+    body = _inspect.getsource(LS._screen_entries)
+    assert "apply_joins" in body, "link_screen must write the join before it builds the unit"
+    assert "_restore_split" in body, "link_screen must put splits.txt back after the join"
+    return "joined rows keep their authored name; a screen applies and restores the join"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

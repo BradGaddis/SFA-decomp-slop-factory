@@ -778,7 +778,14 @@ def expand_clusters(units: list[dict]) -> list[dict]:
             out.append(u)
             continue
         module = (members[0].rpartition(":")[0] or "main")
-        name = (u.get("name") or u.get("cluster") or members[0]).rpartition(":")[2]
+        # The joined unit is the one the manifest AUTHORED, not the cluster's first member.
+        # `tu_cluster` lists members in address order, so members[0] is often a unit that
+        # already exists and is installed (main:fn_8015F1BC's cluster starts at the matched
+        # fn_8015F100). Naming the join after that member made the joined entry collide with
+        # an installed unit: the screen short-circuits it as "already installed" and the
+        # joined source is never measured or installed at all - a silent no-op install.
+        name = (u.get("name") or u.get("unit") or u.get("cluster")
+                or members[0]).rpartition(":")[2]
         entry = dict(u)
         entry["unit"] = name if module == "main" else f"{module}:{name}"
         entry["join"] = [m if ":" in m else f"{module}:{m}" for m in members]

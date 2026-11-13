@@ -188,6 +188,16 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     expected = _expected()
     backups = ROOT / "build" / "scratch" / "link_screen"
     backups.mkdir(parents=True, exist_ok=True)
+
+    # A joined manifest row names a whole translation unit and lists the member units it
+    # replaces. Expand it before anything reads a unit name: the row that gets screened is the
+    # JOINED unit, whose retail object does not exist until the join is written below.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import install_units as _IU  # noqa: PLC0415 - link_screen also runs inside a drain
+    try:
+        rows = _IU.expand_clusters(rows)
+    except Exception as exc:  # noqa: BLE001 - a broken expansion must not look like a red unit
+        raise ScreenError(f"cannot expand joined rows: {type(exc).__name__}: {exc}") from exc
     env = dict(os.environ, TMPDIR=str(ROOT / "build" / "scratch" / "tmp_link_screen"))
 
     def in_tree(module: str, name: str, suffix: str = ".c") -> Path:
@@ -276,6 +286,27 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     # through a drain. atexit runs on SystemExit/SIGTERM-as-SystemExit as well as normal exit.
     import atexit
     _state = {"cleaned": False}
+    # splits.txt as it stood before any join this screen writes. Filled in below, restored both
+    # by the normal epilogue and by the atexit hook, so a killed screen cannot leave the tree
+    # describing a joined TU whose source was never installed.
+    split_snap: dict[Path, str] = {}
+
+    def _restore_split() -> bool:
+        """Put the split back to its pre-join text and re-split. True when it changed anything."""
+        changed = False
+        for path, text in split_snap.items():
+            try:
+                if path.is_file() and path.read_text() == text:
+                    continue
+                path.write_text(text)
+                changed = True
+            except OSError:
+                pass
+        if changed:
+            subprocess.run([str(ROOT / "build" / "tools" / "bin" / "dtk"), "dol", "split",
+                            f"config/{VERSION}/config.yml", f"build/{VERSION}"],
+                           cwd=ROOT, capture_output=True)
+        return changed
 
     def _emergency_cleanup() -> None:
         if _state["cleaned"]:
@@ -296,6 +327,7 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
                     shutil.copy2(bak, conf / name)
                 except OSError:
                     pass
+        _restore_split()
 
     atexit.register(_emergency_cleanup)
 
@@ -379,6 +411,29 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         raise ScreenError(
             f"baseline image is red ({got[:12]} != {want[:12]}); "
             f"rebuild the tree before screening")
+
+    # A joined TU has no retail object until its members' blocks are merged: dtk emits one
+    # object per split block, so a joined source screened against the unjoined split is
+    # compiled into a member's own slot and the link dies with
+    #   multiply-defined: 'fn_8005E318' in auto_03_8005E318_text.o
+    # (measured: main:auto_fn_8005E0F0_text, 4 members, merged .text 0x8005E0F0..0x8005E478 =
+    # 904 B vs the 552 B single-unit dispatch). Write the same join the installer will, and put
+    # splits.txt back in the epilogue below, so the screen measures the joined TU and the tree
+    # is left exactly as found.
+    joined = [e for e in rows if e.get("join") and f"{_unit_from(e)[0]}:{_unit_from(e)[1]}"
+              not in matched]
+    if joined:
+        for path in [conf / "splits.txt", *sorted(conf.glob("*/splits.txt"))]:
+            if path.is_file():
+                split_snap[path] = path.read_text()
+        problems = _IU.apply_joins(joined)
+        if problems:
+            for p in problems:
+                print("  " + p, flush=True)
+            _restore_split()
+            _state["cleaned"] = True
+            raise ScreenError("the join could not be written: " + problems[0])
+        print(f"link_screen: joined {', '.join(e['unit'] for e in joined)}", flush=True)
 
     results = []
     safe = []
@@ -468,7 +523,12 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
     # was staged there is nothing to undo, and a rebuild here was a third full ninja run
     # per proof for no change.
     baseline_after: dict[str, str] = {}
-    if staged_any:
+    if staged_any or split_snap:
+        # Restore the split BEFORE the baseline rebuild: the image has to be proven again from
+        # the tree a drain would actually leave behind (the members' own units), not from a
+        # join this screen wrote for its own measurement.
+        if _restore_split():
+            staged_any = True
         for e in rows:
             module, name = _unit_from(e)
             if f"{module}:{name}" in matched:
