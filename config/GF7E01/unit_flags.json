@@ -8330,6 +8330,7 @@
   "on"
  ],
  "auto_fn_80118864_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32768,5 +32769,10 @@
  ],
  "__init_cpp_exceptions.cpp": [
   "-O4,p"
+ ],
+ "main:auto_fn_80118864_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
