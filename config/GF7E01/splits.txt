@@ -3873,14 +3873,9 @@ auto_fn_80078594_text:
 	.text       start:0x80078594 end:0x8007871C
 
 auto_fn_8007871C_text:
-	extab       start:0x80006C40 end:0x80006C48
-	extabindex  start:0x8000ADE0 end:0x8000ADEC
-	.text       start:0x8007871C end:0x80078A00
-
-auto_fn_80078A00_text:
-	extab       start:0x80006C48 end:0x80006C50
-	extabindex  start:0x8000ADEC end:0x8000ADF8
-	.text       start:0x80078A00 end:0x80078A6C
+	extab       start:0x80006C40 end:0x80006C50
+	extabindex  start:0x8000ADE0 end:0x8000ADF8
+	.text       start:0x8007871C end:0x80078A6C
 
 auto_fn_80078A6C_text:
 	extab       start:0x80006C50 end:0x80006C58
