@@ -33522,5 +33522,27 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "m2:fn_6_6918": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_6_6918": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
