@@ -192,13 +192,15 @@ def main() -> int:
                         # post-dependent joins). The rest of the chain is safe and is exactly
                         # what closes the colouring.
                         segs = [x.strip() for x in expanded.split("&&") if x.strip()]
-                        keep = [x for x in segs
+                        # NOT `keep`: that name is the row accumulator in this function, and
+                        # shadowing it made the batch write the post chain instead of the rows.
+                        kept = [x for x in segs
                                 if "--name extab_len" not in x
                                 and "--name drop_extab" not in x
                                 and "--name local_sym_alias" not in x]
-                        row = dict(row, post=" && ".join(keep), post_registered_name=post,
+                        row = dict(row, post=" && ".join(kept), post_registered_name=post,
                                    post_dependent=True,
-                                   post_stripped=len(segs) - len(keep))
+                                   post_stripped=len(segs) - len(kept))
                 except Exception:  # noqa: BLE001
                     pass
             elif is_join:
