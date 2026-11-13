@@ -1219,8 +1219,8 @@ def verify(units: list[dict]) -> list[dict]:
             obj_path = f"build/{VERSION}/src/{stem}.o" if module == "main" \
                 else f"build/{VERSION}/{module}/src/{stem}.o"
             cmd = cmd.replace(obj_path, str(obj))
-            retail_path = f"build/{VERSION}/obj/{stem}.o" if module == "main" \
-                else f"build/{VERSION}/{module}/obj/{stem}.o"
+            retail_path = f"build/{VERSION}/obj/{_stem_key(stem)}.o" if module == "main" \
+                else f"build/{VERSION}/{module}/obj/{_stem_key(stem)}.o"
             cmd = _retail_post_args(cmd, M.unit_paths(module, stem)["retail"])
             subprocess.run(cmd, shell=True, capture_output=True, check=False, cwd=ROOT)
         # configure.py appends link_alias + reloc_offset_alias + autopost to every unit's
@@ -1716,6 +1716,23 @@ def linked_object_index() -> dict[str, list[tuple[str, str]]]:
                 index.setdefault(parts[2], []).append((module, path.stem))
     _LINKED_INDEX = index
     return index
+
+
+_SOURCE_SUFFIXES = (".cpp", ".cp", ".cxx", ".cc", ".c", ".s")
+
+
+def _stem_key(name: str) -> str:
+    """A unit stem without a source suffix.
+
+    The split names one main unit `__init_cpp_exceptions.cpp` (the retail TU was a .cpp) while
+    its retail object is `__init_cpp_exceptions.o`. Symbol-ownership comparisons must treat
+    those as the same unit, or the preflight reports "defines __destroy_global_chain_reference,
+    which __init_cpp_exceptions owns" against the unit itself and the body can never install.
+    """
+    for ext in _SOURCE_SUFFIXES:
+        if name.endswith(ext):
+            return name[:-len(ext)]
+    return name
 
 
 def _owner_in_subject_link(owner: str, subject_module: str, sym: str,
@@ -2442,14 +2459,14 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
     _batch_stems = set()
     for _u in verified:
         _m, _, _s = _u["unit"].rpartition(":")
-        _batch_stems.add(_s or _u["unit"])
+        _batch_stems.add(_stem_key(_s or _u["unit"]))
     owners = linked_object_symbols(_batch_stems | {"__none__"})
     # `owners` is read as "who defines this in the tree"; the batch's own stems are excluded so a
     # replaced unit's retail object cannot count as a provider, which also makes it the right
     # answer for "is this symbol already claimed by an installed object".
     owners_external = dict(owners)
     for prev_unit, syms in staged_symbols().items():
-        if (prev_unit.rpartition(":")[2] or prev_unit) in _batch_stems:
+        if _stem_key(prev_unit.rpartition(":")[2] or prev_unit) in _batch_stems:
             continue
         for sym in syms:
             owners_external.setdefault(sym, prev_unit)
@@ -2482,7 +2499,7 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         mine = module if module else "main"
         for sym in all_defined_symbols(obj) - own:
             other = owners.get(sym)
-            if not other or other in (u["unit"], stem):
+            if not other or _stem_key(other) in (_stem_key(u["unit"]), _stem_key(stem)):
                 continue
             if (other.rpartition(":")[0] or "main") != mine:
                 continue
@@ -2648,13 +2665,14 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
         # A unit never collides with its own symbol. This dropped mbg1:fn_20_3478 with the
         # message "defines fn_20_3478, which mbg1:fn_20_3478 owns", because the REL retail object
         # names the function differently and the ledger had the unit recorded under that name.
-        own_names = {stem} | (unit_syms.get(u["unit"]) or set())
+        own_names = {stem, _stem_key(stem)} | (unit_syms.get(u["unit"]) or set())
         by_split = split_owners(module or "main")
         for sym in sorted(extra):
             if sym in own_names:
                 continue
             owner = owners_external.get(sym)
-            if owner and (owner == u["unit"] or (owner.rpartition(":")[2] or owner) == stem):
+            if owner and (owner == u["unit"] or
+                          _stem_key(owner.rpartition(":")[2] or owner) == _stem_key(stem)):
                 continue
             # A symbol can be defined by more than one retail object: dtk duplicates a data
             # symbol into every per-function object whose range touches it (738 symbols across
@@ -2664,9 +2682,11 @@ def install_batch(units: list[dict]) -> tuple[list[dict], bool]:
             # split is consulted only when the twin is actually installed.
             if not owner:
                 twin = by_split.get(sym)
-                if twin and twin != stem and ((module or "main"), twin) in installed_units():
+                if twin and _stem_key(twin) != _stem_key(stem) and \
+                        ((module or "main"), twin) in installed_units():
                     owner = twin
-            if owner and owner != stem and _owner_in_subject_link(
+            if owner and _stem_key(owner.rpartition(":")[2] or owner) != _stem_key(stem) \
+                    and _owner_in_subject_link(
                     owner, module, sym, _owner_module):
                 extraneous.setdefault(u["unit"], (u, sym, owner))
                 break

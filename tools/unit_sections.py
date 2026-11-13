@@ -146,10 +146,12 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
     elif not module:
         module = "main"
     ctx = _cross_ctx(module)
+    from install_units import _stem_key  # noqa: PLC0415 - one definition of "same unit"
+    key = _stem_key(stem)
     # `unit_paths` returns a Path in the tree, but tests and a few callers hand a string;
     # `defined_symbols` stamps the object by stat, so coerce here instead of failing deep.
     retail = Path(M.unit_paths(module, stem)["retail"])
-    own = {stem} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
+    own = {stem, key} | set(ctx["unit_syms"].get(unit) or ctx["unit_syms"].get(stem) or set())
     defined = M.defined_symbols(obj)
     out: list[str] = []
 
@@ -158,19 +160,19 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
     owners_external: dict[str, str] = {}
     for sym, pairs in ctx["index"].items():
         for o_mod, o_stem in pairs:
-            if o_stem == stem or o_mod != module:
+            if _stem_key(o_stem) == key or o_mod != module:
                 continue
             owners_external[sym] = o_stem
             break
     for prev_unit, syms in (ctx["staged"] or {}).items():
         prev_stem = prev_unit.rpartition(":")[2] or prev_unit
-        if prev_stem == stem:
+        if _stem_key(prev_stem) == key:
             continue
         for sym in syms:
             owners_external.setdefault(sym, prev_stem)
     for sym in sorted(defined - own):
         owner = owners_external.get(sym)
-        if owner and owner != stem:
+        if owner and _stem_key(owner) != key:
             out.append(f"defines {sym}, which {owner} owns")
             break
 
@@ -181,7 +183,7 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
             if name in own:
                 continue
             twin = ctx["split"].get(name)
-            if twin and twin != stem and (module, twin) in ctx["installed"]:
+            if twin and _stem_key(twin) != key and (module, twin) in ctx["installed"]:
                 out.append(f"defines {name}, which {twin} owns")
                 break
 

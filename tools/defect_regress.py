@@ -4724,6 +4724,201 @@ def d149() -> str:
     return "a suffixed alias yields its numeric addend; unrelated renames yield 0"
 
 
+def _lift_asm(src: str, ctx: str | None = None) -> str:
+    """Run the project's m2c over a synthetic assembly file, return its stdout."""
+    import os as _os  # noqa: PLC0415
+    import subprocess as _sp  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    with _tf.TemporaryDirectory(prefix="d15x-") as td:
+        a = Path(td) / "t.s"
+        a.write_text(src)
+        cmd = [sys.executable, "-m", "m2c", "-t", "ppc-mwcc", str(a)]
+        if ctx is not None:
+            c = Path(td) / "ctx.c"
+            c.write_text(ctx)
+            cmd[3:3] = ["--context", str(c), "--no-cache"]
+        r = _sp.run(cmd, capture_output=True, text=True, cwd=ROOT,
+                    env={**_os.environ, "PYTHONPATH": str(ROOT / "tools")})
+        return r.stdout + r.stderr
+
+
+@check("d157-cror-field-name-spelling-lifts-as-less-equal-or-greater-equal")
+def d157() -> str:
+    """`cror eq, gt, eq` is the same OR idiom as `cror 2, 1, 2` and must lift as `>=`.
+
+    dtk prints the condition-register operands by NAME, so m2c's numeric
+    `FcmpoCrorPattern` never matched a real object: all 1,608 `cror` instructions in the
+    tree are `cror eq, gt, eq` (860) / `cror eq, lt, eq` (748), 1,526 of them directly
+    after their `fcmpo`.  Every one lifted to
+    `M2C_ERROR(/* unknown instruction: cror ... */)`, which lost the OR, read the
+    following `bne` against the raw `fcmpo` (opposite sense) and left a statement the
+    compiler could not emit.
+    """
+    asm = """
+.text
+.global fn_t
+fn_t:
+    lfs f1, 0(r3)
+    lfs f0, 0(r4)
+    fcmpo cr0, f1, f0
+    cror eq, gt, eq
+    bne .L_skip
+    li r3, 1
+    blr
+.L_skip:
+    li r3, 0
+    blr
+"""
+    out = _lift_asm(asm)
+    assert "unknown instruction" not in out, out
+    assert "cror" not in out, out
+    # `cror eq, gt, eq` makes cr0.eq mean "greater or equal"; `bne` then takes the
+    # branch when f1 < f0.
+    assert "var_r3 = 1" in out or "return 1" in out, out
+
+    lt = asm.replace("cror eq, gt, eq", "cror eq, lt, eq")
+    out_lt = _lift_asm(lt)
+    assert "unknown instruction" not in out_lt and "cror" not in out_lt, out_lt
+    assert out_lt.replace("f1", "fA").replace("f0", "fB") != out.replace(
+        "f1", "fA").replace("f0", "fB"), "the lt/gt spellings must lift differently"
+    return "both field-name spellings of the cr0 OR idiom lift without an unknown-instruction error"
+
+
+@check("d154-a-declared-parameter-with-no-value-is-not-an-argument")
+def d154() -> str:
+    """A declared parameter register that holds nothing is dropped, per register class.
+
+    m2c's `params_known` path emits EVERY declared slot, so an over-declared context
+    prototype (`extern u32 fn(u32 x5, f32 x7)`) silently became
+    `fn(a, b, M2C_ERROR(/* Read from unset register $f2 */), ...)`; the repair pass then
+    turned each placeholder into a fabricated `((s32)0)` argument.  Because integer
+    parameters take GPRs and float parameters take FPRs from separate pools, the drop
+    must be a suffix *within a class*: a hole is not expressible in C.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from m2c.arch_ppc import PpcArch  # noqa: PLC0415
+    from m2c.types import AbiArgSlot, ArgLoc, Register  # noqa: PLC0415
+    from m2c.translate import _dead_arg_slots  # noqa: PLC0415
+
+    def slot(reg: str, i: int) -> AbiArgSlot:
+        return AbiArgSlot(ArgLoc(None, i, Register(reg)), PpcArch.arg_slots_dummy
+                          if False else None)
+
+    slots = [slot("r3", 0), slot("r4", 1), slot("r5", 2), slot("r6", 3),
+             slot("f1", 4), slot("f2", 5), slot("f3", 6)]
+    R = Register
+    likely = {R("r3"): True, R("r4"): True, R("r5"): True, R("r6"): False,
+              R("f1"): True, R("f2"): False, R("f3"): False}
+    # (1) the register holds no value at all (it is not in the translation state)
+    have = {R("r3"): None, R("r4"): None, R("r5"): None, R("f1"): None}
+    names = [s.loc.reg.register_name
+             for s in _dead_arg_slots(slots, likely, have, set())]
+    assert names == ["r6", "f2", "f3"], names
+    # (2) the register holds an incoming value the context header does not name
+    names = [s.loc.reg.register_name for s in _dead_arg_slots(
+        slots, likely, {r: None for r in likely}, {R("r6"), R("f2"), R("f3")})]
+    assert names == ["r6", "f2", "f3"], names
+    # (3) every register is a likely argument: nothing is dropped
+    likely2 = {R(k): True for k in ("r3", "r4", "r5", "r6", "f1", "f2", "f3")}
+    assert _dead_arg_slots(slots, likely2, {r: None for r in likely2}, set()) == []
+    return "a declared argument register without a value is dropped with its class suffix"
+
+
+@check("d155-a-register-the-signature-does-not-name-is-still-an-argument")
+def d155() -> str:
+    """Reading r3/r4/r5 through a context header that only declares floats must not error.
+
+    `build/GF7E01/ctx.h` is inferred from call sites and gets the KIND wrong:
+    main:fn_80014538 is declared `(f32 x7)` but the body loads through r3/r4/r5
+    (`lfs f4, 0xc(r4)`), so every such read lifted to
+    `M2C_ERROR(/* Read from unset register $r4 */)` and the repair pass fabricated
+    `M2C_FIELD(((u8 *)0), f32 *, 0xC)` -- 36 wrong words in a 548-byte function.
+    A register the declared signature does not cover is still an incoming value.
+    """
+    asm = """
+.text
+.global fn_test
+fn_test:
+    stwu r1, -0x20(r1)
+    lfs f1, 0xc(r4)
+    stfs f1, 0(r3)
+    lwz r0, 0x24(r1)
+    addi r1, r1, 0x20
+    blr
+"""
+    ctx = "extern u32 fn_test(f32, f32, f32, f32, f32, f32, f32);\n"
+    out = _lift_asm(asm, ctx)
+    assert "unset register" not in out, out
+    assert "M2C_ERROR" not in out, out
+    return "an argument register the context header omits still lifts as an incoming argument"
+
+
+@check("d156-a-call-statement-is-not-a-declaration-and-a-cast-is-not-addressable")
+def d156() -> str:
+    """Two repair-side shapes that made a lifted body uncompilable.
+
+    (a) `materialize_bitwise` stopped its declaration scan at the first line matching
+    `<ident> ... ;`, which also matched a CALL STATEMENT (`fn_80106DBC(&sp8, &x);`), so
+    the materialised `__m2c_bw` temporaries were declared after that statement and MWCC
+    rejected the body as a C89 declaration-after-statement (`f32 __m2c_bw1;`,
+    main:auto_fn_8009D8EC_text).
+    (b) m2c prints the address of a typed stack slot with the cast on the operands
+    (`&(u32) sp40`), which is not addressable (`illegal operand`,
+    m4:fn_8_C880 / main:auto_fn_80066988_text).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import lift_frame as _F  # noqa: PLC0415
+    import lift_scaffold as _LS  # noqa: PLC0415
+
+    body = (
+        "u32 fn_x(void) {\n"
+        "    u32 temp;\n"
+        "    fn_80106DBC(&sp8, &lbl_802B2CD0);\n"
+        "    temp = (*( u32 *)(void *)&__m2c_bw1);\n"
+        "}\n"
+    ).replace("__m2c_bw1)", "__m2c_bw1)")
+    src = ("u32 fn_x(void) {\n"
+           "    u32 temp;\n"
+           "    fn_80106DBC(&sp8, &lbl_802B2CD0);\n"
+           "    temp = M2C_BITWISE(u32, fn_y() + 1);\n"
+           "    return temp + (*( u32 *)(void *)&__m2c_bw1);\n"
+           "}\n")
+    out = _F.materialize_bitwise(src)
+    lines = out.split("\n")
+    decl_at = next(i for i, l in enumerate(lines) if "__m2c_bw1;" in l)
+    call_at = next(i for i, l in enumerate(lines) if "fn_80106DBC" in l)
+    assert decl_at < call_at, out
+
+    lines2 = ["        fn_x((u32) &(u32) sp40);",
+              "        g((u8 *) &(void *) lbl_802B2CD0 + 4);"]
+    ctx = _LS.Ctx()
+    assert _LS.rule_addr_of_cast(lines2, ctx)
+    assert lines2[0] == "        fn_x((u32) &sp40);", lines2
+    assert lines2[1] == "        g((u8 *) &lbl_802B2CD0 + 4);", lines2
+    return "a call statement no longer ends the declaration scan, and `&(T) name` becomes `&name`"
+
+
+@check("d150-a-unit-named-with-a-source-suffix-owns-its-own-symbols")
+def d150() -> str:
+    """`__init_cpp_exceptions.cpp` and its retail object `__init_cpp_exceptions` are one unit.
+
+    The split names the main TU `__init_cpp_exceptions.cpp` while the retail object is
+    `__init_cpp_exceptions.o`, so the clash preflight saw the unit as defining
+    `__destroy_global_chain_reference` "which __init_cpp_exceptions owns" - i.e. itself - and
+    refused an otherwise 100 % body. Ownership comparisons now use a suffix-stripped stem.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import install_units as I  # noqa: PLC0415
+    assert I._stem_key("__init_cpp_exceptions.cpp") == "__init_cpp_exceptions"
+    assert I._stem_key("main:__init_cpp_exceptions") == "__init_cpp_exceptions"
+    assert I._stem_key("fn_8019DCD4") == "fn_8019DCD4"
+    assert I._stem_key("auto_x.cp") == "auto_x"
+    return "a source-suffixed unit compares equal to its retail object stem"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
