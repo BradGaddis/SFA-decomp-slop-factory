@@ -30449,7 +30449,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb10a:fn_18_49B4": [
   "-O4,p",
@@ -33084,6 +33086,15 @@
   "src/sdk/os"
  ],
  "fn_18_3C94": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_18_47F0": [
   "-O4,p",
   "-sdata",
   "0",
