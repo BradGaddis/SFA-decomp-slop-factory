@@ -16294,7 +16294,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m10:fn_13_6C70": [
   "-O4,p",
@@ -33542,6 +33544,15 @@
   "0",
   "-opt",
   "nopropagation",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_13_6A1C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ]
