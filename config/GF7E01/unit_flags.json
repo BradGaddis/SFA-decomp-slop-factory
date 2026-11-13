@@ -14828,6 +14828,13 @@
  "fn_801EA08C": [
   "-O4,p"
  ],
+ "fn_801EAB08": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "fn_801EAE0C": [
   "-O4,p"
  ],
@@ -15541,6 +15548,13 @@
  ],
  "lbl_8_rodata_0": [
   "-O4,p"
+ ],
+ "long2str": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "longlong2str": [
   "-O4,p"
@@ -28962,6 +28976,13 @@
  "main:fn_801EA08C": [
   "-O4,p"
  ],
+ "main:fn_801EAB08": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "main:fn_801EAE0C": [
   "-O4,p"
  ],
@@ -29182,6 +29203,13 @@
  ],
  "main:gdev_cc_write": [
   "-O4,p"
+ ],
+ "main:long2str": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "main:longlong2str": [
   "-O4,p"
@@ -33016,33 +33044,5 @@
   "src/sdk/si",
   "-i",
   "src/sdk/os"
- ],
- "main:long2str": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "long2str": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "main:fn_801EAB08": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
- ],
- "fn_801EAB08": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0"
  ]
 }
