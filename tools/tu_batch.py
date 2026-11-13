@@ -186,8 +186,19 @@ def main() -> int:
                     import register_recipe as RR  # noqa: PLC0415
                     expanded = RR.expand_chain(post, jname)
                     if expanded:
-                        row = dict(row, post=expanded, post_registered_name=post,
-                                   post_dependent=True)
+                        # A joined object owns the TU's whole MULTI-FUNCTION .extab, so the
+                        # single-function-only steps must be stripped or the chain stops at
+                        # `extab_len FAILED after changing the object` (measured twice on
+                        # post-dependent joins). The rest of the chain is safe and is exactly
+                        # what closes the colouring.
+                        segs = [x.strip() for x in expanded.split("&&") if x.strip()]
+                        keep = [x for x in segs
+                                if "--name extab_len" not in x
+                                and "--name drop_extab" not in x
+                                and "--name local_sym_alias" not in x]
+                        row = dict(row, post=" && ".join(keep), post_registered_name=post,
+                                   post_dependent=True,
+                                   post_stripped=len(segs) - len(keep))
                 except Exception:  # noqa: BLE001
                     pass
             elif is_join:
