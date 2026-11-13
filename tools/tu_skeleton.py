@@ -188,6 +188,26 @@ def unit_rows(units: list[str]) -> dict[str, dict]:
     return out
 
 
+def _stored_hint(unit: str) -> str:
+    """A one-line pointer at the best stored candidate body for an OPEN member."""
+    module, _, name = unit.rpartition(":")
+    module = module or "main"
+    con = sqlite3.connect(DB, timeout=60)
+    try:
+        row = con.execute(
+            "SELECT path, folded_exact, seq_exact, compiler FROM candidate "
+            "WHERE unit=? ORDER BY COALESCE(folded_exact,0) DESC LIMIT 1",
+            (f"{module}:{name}",)).fetchone()
+    except Exception:  # noqa: BLE001 - a hint must never stop a skeleton
+        row = None
+    finally:
+        con.close()
+    if not row or not row[0]:
+        return ""
+    return (f"/* best stored body: {row[0]}  folded {row[1]}  seq {row[2]}  {row[3] or ''}\n"
+            f"   - NOT installed; open it before authoring if the tuple is close. */\n")
+
+
 def strip_includes(text: str) -> tuple[list[str], str]:
     inc = _INCLUDE.findall(text)
     return inc, _INCLUDE.sub("", text)
@@ -276,7 +296,11 @@ def main() -> int:
                 f"/* ---- {unit}  addr 0x{int(info.get('addr') or 0):X}  "
                 f"{info.get('size')} B  OPEN ---- */\n"
                 f"/* TODO: author this member from build/GF7E01/asm/<unit>.s "
-                f"(main) or the retail object disassembly (REL). */\n")
+                f"(main) or the retail object disassembly (REL). */\n"
+                # A stored candidate body is worth naming: a lane that does not know one
+                # exists authors from scratch. It is not copied in (it is not installed and
+                # may be short), but the tuple says whether it is worth opening first.
+                + _stored_hint(unit))
 
     collisions = {k: v for k, v in owner.items() if len(v) > 1}
     compiler, flags, notes = recipe(mem)
