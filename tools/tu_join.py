@@ -48,7 +48,22 @@ DB = ROOT / "scratch" / "data" / "project.db"
 CONF = ROOT / "config" / "GF7E01"
 BUILD = ROOT / "build" / "GF7E01"
 BIN = ROOT / "build" / "tools" / "binutils"
+SRC = ROOT / "src" / "GF7E01"
 VERSION = "GF7E01"
+SOURCE_EXTS = (".c", ".cp", ".cpp", ".cc", ".cxx", ".c++", ".s")
+
+
+def has_source(module: str, stem: str) -> bool:
+    """True when this unit is built from a source in the tree (i.e. it is installed).
+
+    `take_foreign` must never claim pool literals from such a unit: its committed source
+    still emits those `lbl_*` symbols, so the joined block and the installed data unit both
+    define them and the link dies with `multiply-defined: 'lbl_8038AC60' in
+    auto_tu_801626CC.o`. Leaving the pool with its installed owner is also the correct
+    arrangement - the TU source references those symbols as externs.
+    """
+    d = SRC if module == "main" else SRC / module
+    return any((d / f"{stem}{ext}").is_file() for ext in SOURCE_EXTS)
 
 # Sections that hold a translation unit's own literals. A global that many TUs
 # legitimately reference (a header-declared table) lives in .data/.sdata/.bss and
@@ -715,6 +730,12 @@ def join(units: list[str], name: str, write: bool, take_foreign: bool) -> int:
             for sym in info["refs"]:
                 other = owner.get((module, sym))
                 if other is None:
+                    continue
+                # An installed unit's source still defines its pool symbols; taking them
+                # here would put a second definition in the link (defect: multiply-defined
+                # lbl_8038AC60 in auto_tu_801626CC.o). The pool stays with its owner and the
+                # joined TU source references it as an extern.
+                if has_source(module, other):
                     continue
                 _t, sec, val, size = index[(module, other)]["defined"][sym]
                 if sec in POOL_SECTIONS and POOL_NAME.match(sym) and size:

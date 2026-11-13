@@ -4919,6 +4919,97 @@ def d150() -> str:
     return "a source-suffixed unit compares equal to its retail object stem"
 
 
+@check("d151-an-already-joined-tu-is-never-re-joined")
+def d151() -> str:
+    """tu_build must not emit a hull that swallows an already-reconstructed TU.
+
+    A generated `auto_tu_*` entry carries only .text and .sdata2, so a hull that covers an
+    existing TU drops that TU's extab/extabindex ranges and dtk refuses the WHOLE split:
+    "Mismatched splits for extabindex 2:0x80008CE0 (tu_c16) and function 3:0x8000ECC8
+    (auto_tu_8000ECC8)". One overlapping group rolled back all 16 joins. The guard recognises
+    a joined TU by its per-TU sections or its tu_/auto_tu_ name.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import tu_build as TB  # noqa: PLC0415
+    joined = TB.joined_tu_units()
+    splits = TB.SPLITS.read_text(errors="replace")
+    # every name it reports must really be a TU in the split (has extab/extabindex or the name)
+    assert joined, "no joined TU found - the guard would never fire"
+    for name in list(joined)[:40]:
+        assert re.search(rf"^{re.escape(name)}:\s*$", splits, re.M), name
+        block = splits.split(f"\n{name}:", 1)[1].split("\n\n", 1)[0]
+        assert ("extab" in block) or name.startswith(("tu_", "auto_tu_")), (name, block[:80])
+    # an ordinary per-function unit must NOT be treated as joined
+    ordinary = [n for n in re.findall(r"^(\S+):\s*$", splits, re.M)
+                if not n.startswith(("tu_", "auto_tu_")) and n != "Sections"]
+    sample = [n for n in ordinary if re.search(rf"^{re.escape(n)}:\n\t\.text", splits, re.M)][:5]
+    assert sample, "no ordinary single-section unit found to test against"
+    for n in sample:
+        block = splits.split(f"\n{n}:", 1)[1].split("\n\n", 1)[0]
+        if "extab" not in block:
+            assert n not in joined, f"{n} is an ordinary unit but was marked joined"
+    return f"{len(joined)} already-joined TU(s) are protected from re-joining"
+
+
+@check("d152-a-join-never-takes-pool-from-an-installed-unit")
+def d152() -> str:
+    """take_foreign must skip pool literals owned by a unit that has a source in the tree.
+
+    Joining auto_tu_801626CC took 29 .sdata2 literals from auto_11_8038A978_sdata2, which is
+    MATCHED: its committed source still emits lbl_8038AC60.., so the link died with
+    `multiply-defined: 'lbl_8038AC60' in auto_tu_801626CC.o` and the whole 5-TU write rolled
+    back. The pool stays with its installed owner and the TU source references it as an extern.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import tu_join as TJ  # noqa: PLC0415
+    # an installed data unit is source-backed; an open code unit is not
+    assert TJ.has_source("main", "auto_11_8038A978_sdata2"), "matched sdata2 unit must read as source-backed"
+    assert TJ.has_source("main", "__init_cpp") is True
+    import sqlite3 as _sq  # noqa: PLC0415
+    con = _sq.connect(f"file:{ROOT/'scratch/data/project.db'}?mode=ro", uri=True)
+    try:
+        open_unit = con.execute(
+            "select name from unit where module='main' and status!='matched' and kind='code' "
+            "and text_size>0 limit 1").fetchone()
+    finally:
+        con.close()
+    assert open_unit and not TJ.has_source("main", open_unit[0]), (
+        f"an open unit ({open_unit}) must NOT read as source-backed or every join would be refused")
+    return "installed pool owners are skipped by take_foreign; open units are not"
+
+
+@check("d153-no-source-is-orphaned-by-a-split-edit")
+def d153() -> str:
+    """Every source in src/GF7E01 must name a unit that still exists in the split.
+
+    A TU join swallows every unit inside its hull, so a hull spanning an installed unit
+    orphans that unit's source: the file stays in src/, the unit is gone from splits, the
+    board silently drops and configure emits no edge for it. Five matched units
+    (fn_8016779C/fn_801728B4/fn_80172958/fn_8018BCEC/fn_8018BDE8, 800 B) were orphaned
+    exactly this way before tu_build grew the guard. This check is the cheap downstream
+    net: it compares the source tree against the synced unit table.
+    """
+    import sqlite3 as _sq  # noqa: PLC0415
+    src_root = ROOT / "src" / "GF7E01"
+    con = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+    try:
+        live = {(m, n) for m, n in con.execute("SELECT module, name FROM unit")}
+    finally:
+        con.close()
+    orphans = []
+    for p in sorted(src_root.rglob("*")):
+        if p.suffix not in (".c", ".cp", ".cpp", ".cc", ".cxx", ".s") or not p.is_file():
+            continue
+        module = "main" if p.parent == src_root else p.parent.name
+        if (module, p.stem) not in live:
+            orphans.append(f"{module}/{p.name}")
+    assert not orphans, (f"{len(orphans)} orphaned source(s) - a split edit removed their unit: "
+                         f"{orphans[:6]}")
+    return f"all {len(live)} units' sources name a live split unit; 0 orphaned"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
