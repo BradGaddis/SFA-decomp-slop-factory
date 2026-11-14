@@ -710,6 +710,7 @@
  "auto_fn_8009730C_text": "GC/2.6",
  "auto_fn_800976D0_text": "GC/2.6",
  "auto_fn_8009789C_text": "GC/2.6",
+ "auto_fn_800979F8_text": "GC/2.6",
  "auto_fn_80097E14_text": "GC/2.7",
  "auto_fn_80097F84_text": "GC/3.0a3",
  "auto_fn_800983A8_text": "GC/2.6",
@@ -4531,6 +4532,7 @@
  "main:auto_fn_8009730C_text": "GC/2.6",
  "main:auto_fn_800976D0_text": "GC/2.6",
  "main:auto_fn_8009789C_text": "GC/2.6",
+ "main:auto_fn_800979F8_text": "GC/2.6",
  "main:auto_fn_80097E14_text": "GC/2.7",
  "main:auto_fn_80097F84_text": "GC/3.0a3",
  "main:auto_fn_800983A8_text": "GC/2.6",
@@ -6124,7 +6126,5 @@
  "tu_sibios": "GC/1.2.5n",
  "tu_vi": "GC/1.2.5n",
  "vprintf": "GC/1.3",
- "wcstombs": "GC/1.3",
- "main:auto_fn_800979F8_text": "GC/2.6",
- "auto_fn_800979F8_text": "GC/2.6"
+ "wcstombs": "GC/1.3"
 }

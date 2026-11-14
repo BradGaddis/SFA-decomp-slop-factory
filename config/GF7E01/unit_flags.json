@@ -26411,6 +26411,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800979F8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "noloopinvariants"
+ ],
  "main:auto_fn_80097E14_text": [
   "-O4,p",
   "-opt",
@@ -34363,12 +34370,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:auto_fn_800979F8_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on",
-  "-opt",
-  "noloopinvariants"
  ]
 }
