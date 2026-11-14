@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from pathlib import Path
 import os
 import subprocess
 import sys
@@ -84,6 +85,33 @@ def _sha(path: str) -> str | None:
         return None
 
 
+_STWU_OPCODE = 37  # stwu rD, d(rA)
+
+
+def _text_words(path: Path) -> list[int]:
+    """The .text words of an ELF object (empty when it cannot be read)."""
+    import struct  # noqa: PLC0415
+    try:
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        elf = Elf(path)
+        _, sec = elf.section(".text")
+        if sec is None:
+            return []
+        n = sec["size"] // 4
+        return list(struct.unpack(f">{n}I",
+                                  bytes(elf.raw[sec["offset"]:sec["offset"] + sec["size"]])))
+    except Exception:  # noqa: BLE001 - the invariant is advisory, never a build blocker
+        return []
+
+
+def _frame_setups(path: Path) -> int | None:
+    """How many `stwu` (frame-setup) instructions the object's .text contains."""
+    words = _text_words(path)
+    if not words:
+        return None
+    return sum(1 for w in words if (w >> 26) == _STWU_OPCODE)
+
+
 def main(argv: list[str]) -> int:
     if "--" not in argv:
         print("post_step: usage: post_step.py --object OBJ --name NAME -- CMD...",
@@ -99,6 +127,15 @@ def main(argv: list[str]) -> int:
         print(f"post_step: {ours.name}: no command after --", file=sys.stderr)
         return 2
     before = _sha(ours.object)
+    before_bytes = None
+    try:
+        before_bytes = Path(ours.object).read_bytes()
+    except OSError:
+        before_bytes = None
+    # The retail object is the chain's other positional argument; it is what the frame
+    # invariant is measured against.
+    _retail = next((arg for arg in command[1:]
+                    if arg.endswith(".o") and arg != str(ours.object)), None)
     try:
         # Tell a fixer it is ONE STEP of a registered chain. A fixer that cannot prove its own
         # intermediate state (a later step rewrites blocks) must still run here, because the
@@ -116,6 +153,24 @@ def main(argv: list[str]) -> int:
     if out.strip():
         sys.stderr.write(out if not out.endswith("\n") else out)
     if proc.returncode == 0:
+        # A fixer may not give this body a frame setup retail does not have. One did:
+        # main:auto_fn_800FD76C_text came out of the canonical chain with TWO prologues
+        # (`stwu r1,-0x90` then `stwu r1,-0xa0`), which every later metric reads as a
+        # 744-word body - size_equal and folded cannot see a spliced prologue. The check is
+        # structural, cheap and one-directional: fewer stwu than retail is a legitimate
+        # shape change (stwu -> stwux), more is corruption.
+        if before != after and _retail and before_bytes is not None:
+            want = _frame_setups(Path(_retail))
+            got = _frame_setups(Path(ours.object))
+            if want is not None and got is not None and got > want:
+                try:
+                    Path(ours.object).write_bytes(before_bytes)
+                except OSError:
+                    pass
+                print(f"post_step: {ours.name} REVERTED - it gave the body {got} frame "
+                      f"setup(s) where retail has {want} (a spliced prologue); the object is "
+                      f"restored to the state before this step", file=sys.stderr)
+                return 0
         if before == after:
             reason = next((line.strip() for line in reversed(out.splitlines())
                            if line.strip() and not line.startswith("post_step:")), "")
