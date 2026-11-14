@@ -1343,6 +1343,29 @@ def _t_plain_f32_cast(text: str, budget: int):
     return out[:budget]
 
 
+def _t_m2c_bitwise_f32_identity(text: str, budget: int):
+    """`M2C_BITWISE(f32, X)` when the value IS already float: it is a no-op, not a reinterpret.
+
+    m2c emits M2C_BITWISE(f32, call(...)) when its own model says the call returns u32; the
+    macro is `(*(f32 *)&X)`, so a float result is re-read through a u32 lvalue and MWCC then
+    materialises a u32->f64 block (store, load, convert) that retail never executes. Measured
+    on m4:fn_8_F240: nine dead `var_f1 = M2C_BITWISE(f32, fn_801F75F0(...))` sites, each
+    costing a conversion block where retail is `bl` then `b`. Only the f32 form is generated:
+    a u32/s32 reinterpret is a real conversion and must not be touched.
+    """
+    out = []
+    rx = re.compile(r"M2C_BITWISE\(\s*f32\s*,\s*(?P<e>[^;]+?)\s*\)")
+    for m in rx.finditer(text):
+        expr = m.group("e").strip()
+        if not expr or "M2C_ERROR" in expr:
+            continue
+        out.append((f"bitwise_f32:{expr[:24]}",
+                    text[:m.start()] + f"({expr})" + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1377,6 +1400,7 @@ TRANSFORMS = {
     "strip_m2c_error_args": _t_strip_m2c_error_args,
     "split_base_pointer": _t_split_base_pointer,
     "plain_f32_cast": _t_plain_f32_cast,
+    "m2c_bitwise_f32_identity": _t_m2c_bitwise_f32_identity,
 }
 
 

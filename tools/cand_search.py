@@ -220,7 +220,7 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
                 "transform:split_base_pointer"],
     "save-set": ["transform:split_base_pointer", "transform:restrict_alias"],
     "fold": ["transform:fp_assoc", "transform:index_scale", "transform:negated_sum",
-             "transform:plain_f32_cast"],
+             "transform:plain_f32_cast", "transform:m2c_bitwise_f32_identity"],
     "missing-word": ["transform:assign_in_null_test", "transform:early_return_guard_ordered_float"],
     "extra-word": ["transform:call_arity", "transform:global_direct"],
 }

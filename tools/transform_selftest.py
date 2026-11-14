@@ -39,6 +39,12 @@ DB = ROOT / "scratch" / "data" / "project.db"
 #: One body per generator, written to trigger exactly that lever. The bodies are m2c-shaped
 #: on purpose: that is what the factory lifts.
 SAMPLES: dict[str, str] = {
+    "m2c_bitwise_f32_identity": """void f(f32 *o, u8 *p) {
+    f32 v;
+    v = M2C_BITWISE(f32, fn_801F75F0(p));
+    o[0] = v;
+}
+""",
     "plain_f32_cast": """void f(u32 n, f32 *o) {
     union { u64 u; f64 d; } cvt;
     f32 v;
