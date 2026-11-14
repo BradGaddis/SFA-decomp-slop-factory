@@ -51,6 +51,15 @@ SAMPLES: dict[str, str] = {
     p[0] = q[0] + r[0] + n;
 }
 """,
+    "m2c_placeholder_unwrap": """void f(u32 *o) {
+    if (((u32) ((s32)0) >> 0x1FU) != 0) {
+        goto out;
+    }
+    o[0] = 1;
+out:
+    o[1] = 2;
+}
+""",
     "negated_le_compare": """void f(s32 a, s32 b, u32 *o) {
     if (a > b) {
         o[0] = 1;

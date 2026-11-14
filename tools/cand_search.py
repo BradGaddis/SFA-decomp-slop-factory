@@ -210,7 +210,8 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # historic one. These are the shape-agnostic rewrites - each is a no-op when it does not
     # apply, and each closed a unit in the last three waves.
     "text": ["transform:extern_c_proto", "transform:bitor_swap",
-             "transform:negated_le_compare", "transform:decl_permute",
+             "transform:negated_le_compare", "transform:m2c_placeholder_unwrap",
+             "transform:decl_permute",
              "transform:plain_f32_cast",
              "transform:m2c_bitwise_f32_identity", "transform:negated_sum",
              "transform:split_base_pointer", "transform:aligned16_local",

@@ -1559,6 +1559,31 @@ def _t_extern_c_proto(text: str, budget: int):
     return out[:budget]
 
 
+_PLACEHOLDER_GUARD = re.compile(
+    r"[ \t]*if\s*\(\s*\(\(\s*u32\s*\)\s*\(\(\s*s32\s*\)\s*0\s*\)[^)]*\)\s*!=\s*0\s*\)\s*\{\s*\n"
+    r"[ \t]*goto\s+(?P<label>\w+);\s*\n[ \t]*\}\s*\n")
+
+
+def _t_m2c_placeholder_unwrap(text: str, budget: int):
+    """Remove m2c's constant-false placeholder guard so the statements it hides are emitted.
+
+    m2c writes `if (((u32)((s32)0) >> 0x1FU) != 0) { goto L; }` where it could not model a
+    condition. The guard is always false, so the statements after it are emitted but the branch
+    structure is wrong - and on m8:fn_11_27304 the placeholder hid a whole 21-word
+    rng -> float -> fdivs -> fcmpo -> mfcr -> rlwinm. -> bne block that retail HAS, which read
+    as a mysterious -5-word coincidence until it was decoded. Removing the guard is not the fix
+    (the real condition must be authored) but it is a measurable variant and it makes the
+    dropped region obvious in the diff instead of invisible under a dead branch.
+    """
+    out = []
+    for m in _PLACEHOLDER_GUARD.finditer(text):
+        out.append((f"placeholder_unwrap:{m.group('label')}",
+                    text[:m.start()] + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1597,6 +1622,7 @@ TRANSFORMS = {
     "negated_le_compare": _t_negated_le_compare,
     "bitor_swap": _t_bitor_swap,
     "extern_c_proto": _t_extern_c_proto,
+    "m2c_placeholder_unwrap": _t_m2c_placeholder_unwrap,
     "decl_permute": _t_decl_permute,
 }
 
