@@ -8585,8 +8585,15 @@
   "on"
  ],
  "auto_fn_8011F1D0_text": [
+  "-O4,p",
+  "-opt",
+  "noloop",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-fp_contract",
+  "off"
  ],
  "auto_fn_8011F488_text": [
   "-O3,p",
@@ -34182,5 +34189,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:auto_fn_8011F1D0_text": [
+  "-O4,p",
+  "-opt",
+  "noloop",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on",
+  "-fp_contract",
+  "off"
  ]
 }
