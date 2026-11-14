@@ -200,7 +200,8 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # over a dead store, a u8* base costs a callee-saved GPR, and retail keeps fmuls+fmadds
     # where the body fuses one fmsubs.
     "extab": ["transform:aligned16_local", "transform:dead_store_guard",
-              "transform:global_direct", "transform:fp_assoc"],
+              "transform:global_direct", "transform:fp_assoc",
+              "transform:negated_sum"],
     # jumptable wave 5/6: the table base in the prologue, the indexed (X-form) store, the
     # unscaled byte add, a padded element struct (the stride), and a flat counted loop.
     "jumptable": ["transform:global_base_first", "transform:index_loop",
@@ -213,7 +214,7 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     "branch": ["transform:assign_in_null_test",
                "transform:early_return_guard_ordered_float"],
     "operand": ["transform:index_scale", "transform:global_direct"],
-    "fold": ["transform:fp_assoc", "transform:index_scale"],
+    "fold": ["transform:fp_assoc", "transform:index_scale", "transform:negated_sum"],
     "missing-word": ["transform:assign_in_null_test", "transform:early_return_guard_ordered_float"],
     "extra-word": ["transform:call_arity", "transform:global_direct"],
 }

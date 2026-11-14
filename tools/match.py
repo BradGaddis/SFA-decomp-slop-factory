@@ -814,12 +814,53 @@ def lift(module: str, unit: str, out: Path | str | None = None,
         out.write_text(_lift_stub(unit, asm_text, reason))
         return out
     text = sanitize_source(text, module)
+    text = strip_m2c_error_args(text)
     if frame and not os.environ.get("LIFT_NO_FRAME"):
         text = apply_lift_frame(module, unit, text, asm_text, out)
     if "#include" not in text:
         text = '#include "types.h"\n\n' + text
     out.write_text(text)
     return out
+
+
+def strip_m2c_error_args(text: str) -> str:
+    """Remove m2c's invented call arguments (`M2C_ERROR(/* Read from unset register $rN */)`).
+
+    The macro is `(0)`, so an invented argument is not inert: it materialises a `li rN,0` that
+    retail never executes, and it also inflates the call's arity so a later `li` for a real
+    argument lands in the wrong register. 3,567 such sites are censused in `phantom_arg`;
+    until now the only repair was `tools/phantom_args.py --fix` run by hand, and one of these
+    was the whole one-word deficit on auto_fn_80026CA0_text (the dropped argument was the
+    callee's 5th, an f32). This is the same rule applied at LIFT time, so the body never
+    carries one.
+    """
+    import re as _re  # noqa: PLC0415
+    if "M2C_ERROR" not in text:
+        return text
+
+    def _fix(match) -> str:
+        head, args, tail = match.group(1), match.group(2), match.group(3)
+        depth, cur, parts = 0, [], []
+        for ch in args:
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            elif ch == "," and depth == 0:
+                parts.append("".join(cur))
+                cur = []
+                continue
+            cur.append(ch)
+        parts.append("".join(cur))
+        kept = [p for p in parts if "M2C_ERROR" not in p]
+        if len(kept) == len(parts):
+            return match.group(0)
+        if not kept:
+            return match.group(0)
+        return head + ",".join(kept) + tail
+
+    return _re.sub(r"([A-Za-z_]\w*\s*\()([^()]*(?:\([^()]*\)[^()]*)*)(\))",
+                   _fix, text)
 
 
 def apply_lift_frame(module: str, unit: str, text: str, asm_text: str,
