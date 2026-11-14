@@ -2992,11 +2992,26 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     blocker = _blocker(best or {}, unit_status) if best else "lift"
     if _is_exact(best):
         blocker = ""
+    # A body that only reaches a high score under a compiler OUTSIDE retail's own
+    # `.comment` family is an artefact of that recipe, not progress: the object it scores
+    # can never be built in the module and it will not install. Two lanes burned sweeps on
+    # such bodies before noticing (mb05:fn_17_85E8 scored 85.89 only under
+    # -opt nocommonsubs; main:fn_801D027C only at GC/3.0a5 against a gc-1.x stamp), so the
+    # score is now labelled where the lane reads it.
+    family = stamp_compilers(unit)
+    comp = (best or {}).get("compiler") or ""
+    artefact = bool(family and comp and comp not in family and not _is_exact(best))
+    if artefact:
+        next_lever = (f"ARTEFACT SCORE: this body compiles only under {comp}, outside retail's "
+                      f".comment family ({', '.join(family[:2])}); it cannot install - re-"
+                      f"measure it at the family compiler before spending shape work. "
+                      + next_lever)
 
     return {
         "unit": unit, "module": module, "name": name, "unit_status": unit_status,
         "built": bool(best and best.get("built")),
         "best": best, "ledger": ledger,
+        "artefact_compiler": comp if artefact else "",
         "cost_s": round(time.time() - started, 2), "compiles": compiles[0],
         # `epoch` is what makes a repeat a repeat: the writer stores it on every
         # candidate_try row so the next wave can tell "already settled" from "settled
