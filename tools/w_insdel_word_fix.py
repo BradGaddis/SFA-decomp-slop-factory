@@ -898,6 +898,11 @@ def main(argv: list[str]) -> int:
             if dry:
                 print("w_insdel_word_fix: would " + " and ".join(action))
                 return 0
+            # Snapshot before writing: a failure path below returns non-zero, and leaving a
+            # MUTATED object behind made the same stored body measure 570 words in one report
+            # and 572 in another (defect #1076) - every later tool then scored an object no
+            # measurement had approved.
+            _orig_bytes = cand_path.read_bytes()
             cand_path.write_bytes(obj)
             # The intermediate object still needs the rest of the chain (reg_split); the
             # written bytes themselves are what the chain proof above used, so re-prove them.
@@ -917,8 +922,15 @@ def main(argv: list[str]) -> int:
                           "register-folded multiset and branch targets) and the chain still "
                           f"owes the rest: {why.splitlines()[-1][:160]}", file=sys.stderr)
                 else:
-                    print(f"w_insdel_word_fix: post-write verification failed: {why}",
-                          file=sys.stderr)
+                    # Restore: this run does not stand, so the object must be the one the
+                    # caller handed us (defect #1076).
+                    try:
+                        cand_path.write_bytes(_orig_bytes)
+                        restored = " (the object was restored to its pre-write bytes)"
+                    except OSError:
+                        restored = " (RESTORE FAILED - the object is mutated)"
+                    print(f"w_insdel_word_fix: post-write verification failed: {why}"
+                          f"{restored}", file=sys.stderr)
                     return 1
             # Say what was proved: this fixer proves the WORD COUNT (and often the text), but
             # the chain that runs after it may still find word ORDER or colouring wrong, so a
