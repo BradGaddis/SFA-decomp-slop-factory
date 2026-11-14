@@ -892,11 +892,46 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     except Exception as exc:  # noqa: BLE001 - a repair pass must never lose the body
         print(f"{module}:{unit}: autofix_compile failed ({type(exc).__name__}: {exc}); "
               f"the body may not compile", file=sys.stderr)
+    # SECOND ATTEMPT, only for a body that does not compile: retry m2c with the DATA-typed
+    # context (tools/ctx_data.py --merge). The plain context declares no data symbol at all, so
+    # m2c types every unknown address as `int *`; the merged one types each symbol by its size in
+    # the split. Measured: this is a multi-round repair, so the retry alone does not guarantee a
+    # compiling body - but it moves the failure class forward, and it costs nothing for the ~1,300
+    # units whose plain lift already compiles (checked before the retry, not after).
     out.write_text(text)
+    _merged_ctx = ROOT / "build" / "GF7E01" / "ctx_merged.h"
+    if ((unit, module) not in _MERGED_RETRY and _merged_ctx.is_file()
+            and os.environ.get("SFA_CTX_MERGED") != "1"):
+        try:
+            ok_now, _log = build(out, Path(str(out) + ".probe.o"), "GC/2.6", ["-O4,p"])
+        except Exception:  # noqa: BLE001 - a probe build must never lose the body
+            ok_now = True
+        if not ok_now:
+            _MERGED_RETRY.add((unit, module))
+            _prev = os.environ.get("SFA_CTX_MERGED")
+            os.environ["SFA_CTX_MERGED"] = "1"
+            try:
+                # Write the retry BESIDE the first body: if it does not compile, the caller must
+                # keep the body it already had, not the second attempt.
+                _alt_path = Path(str(out) + ".ctxdata" + (out.suffix or ".c"))
+                alt = lift(module, unit, _alt_path, switches, frame, m2c_args)
+                if alt.is_file():
+                    _alt_ok, _ = build(alt, Path(str(alt) + ".probe.o"), "GC/2.6", ["-O4,p"])
+                    if _alt_ok:
+                        out.write_text(alt.read_text(errors="replace"))
+                        return out
+            except Exception:  # noqa: BLE001 - the first body stands
+                pass
+            finally:
+                if _prev is None:
+                    os.environ.pop("SFA_CTX_MERGED", None)
+                else:
+                    os.environ["SFA_CTX_MERGED"] = _prev
     return out
 
 
 _DATA_DECL_CACHE: dict[str, str] = {}
+_MERGED_RETRY: set[tuple[str, str]] = set()
 
 
 def _split_data_types() -> dict[str, str]:
