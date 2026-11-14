@@ -6058,5 +6058,7 @@
  "mbg0:fn_19_1D14": "as",
  "fn_19_1D14": "as",
  "mbg1:fn_20_1D14": "as",
- "fn_20_1D14": "as"
+ "fn_20_1D14": "as",
+ "main:__init_registers": "as",
+ "__init_registers": "as"
 }

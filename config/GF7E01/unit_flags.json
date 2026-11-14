@@ -33928,5 +33928,7 @@
  "mbg0:fn_19_1D14": [],
  "fn_19_1D14": [],
  "mbg1:fn_20_1D14": [],
- "fn_20_1D14": []
+ "fn_20_1D14": [],
+ "main:__init_registers": [],
+ "__init_registers": []
 }
