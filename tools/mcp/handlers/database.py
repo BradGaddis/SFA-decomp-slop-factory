@@ -121,12 +121,51 @@ def db_query(sql: str, limit: int = 200) -> dict:
     columns = [d[0] for d in cur.description]
     rows = [dict(zip(columns, row)) for row in cur.fetchmany(limit + 1)]
     truncated = len(rows) > limit
-    return {
+    out = {
         "columns": columns,
         "rows": rows[:limit],
         "row_count": min(len(rows), limit),
         "truncated": truncated,
     }
+    if not rows:
+        # DEFECT #1084: `join body_measure m on m.unit = q.unit` is valid SQL and returns ZERO
+        # rows forever, because body_measure/finding_unit/candidate key on 'module:unit' while
+        # queue/unit store module and name separately. An empty answer reads as "no such
+        # unit" and the lane goes away believing it. The qualified-column path already
+        # explains the key shape; say the same thing here.
+        hint = _empty_join_hint(statement)
+        if hint:
+            out["hint"] = hint
+    return out
+
+
+_COLON_KEYED = ("body_measure", "finding_unit", "candidate", "unit", "unit_class",
+                "wall_atlas_unit", "permute_try", "attempt")
+
+
+def _empty_join_hint(statement: str) -> str:
+    """Explain the zero-row case that is a KEY-SHAPE mismatch, not an empty table."""
+    scanned = _without_literals(statement).lower()
+    pair = re.search(r"(\w+)\.unit\s*=\s*(\w+)\.unit", scanned)
+    if not pair or "join" not in scanned:
+        return ""
+    aliases = dict(re.findall(r"(?:from|join)\s+([a-z_][\w]*)(?:\s+(?:as\s+)?([a-z_]\w*))?",
+                              scanned))
+    tables = {}
+    for table, alias in aliases.items():
+        tables[alias or table] = table
+    left, right = tables.get(pair.group(1), pair.group(1)), tables.get(pair.group(2),
+                                                                      pair.group(2))
+    colon = {"body_measure", "finding_unit", "candidate", "wall_atlas_unit", "permute_try"}
+    split = {"queue"}
+    sides = {left, right}
+    if not (sides & colon and sides & split):
+        return ""
+    return ("0 rows is a KEY-SHAPE mismatch, not an empty table: body_measure/finding_unit/"
+            "candidate/wall_atlas_unit store 'module:unit' in one `unit` column, while queue "
+            "stores module and unit separately. Join on q.module||':'||q.unit = m.unit (the "
+            "queue_measured view already does), or select the unmatched rows first to confirm "
+            "the table is not empty.")
 
 
 def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence: str = "medium",
