@@ -107,6 +107,13 @@ CANONICAL_FLAGSETS = [
     # owns and that leaves a body multiset-unequal so reg_split cannot run. Measured:
     # main:fn_801D8404 closed 152/152 with it after every source spelling failed.
     "-O4,p -opt noschedule",
+    # `-opt nopropagation` on its own (not bundled with nocse) restores retail's
+    # MATERIALISED `lis rX,sym@ha; addi rY,rX,sym@l` where MWCC folds the ADDR16_LO into the
+    # load. It is exactly one word per site, so a body short by the number of rodata-address
+    # sites closes with no source edit: 104 of 105 units in one slice carried the shape, and
+    # it removed the extra callee-saved register on m2:fn_6_6918 (12,348 B).
+    "-O4,p -opt nopropagation",
+    "-O4,p -sdata 0 -sdata2 0 -opt nopropagation",
 ]
 
 _COMPILER_RATES: dict[str, tuple[int, int]] | None = None

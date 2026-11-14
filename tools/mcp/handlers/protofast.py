@@ -1094,6 +1094,7 @@ _CLASS_FIXERS = {
                  "sched_move", "mul2", "frame_adopt"],
     "missing-word": ["ins_word", "insdel_word", "block_insert", "fpr_save_pair",
                      "dup_const_split", "addr_unfold", "addr_unfuse", "dead_imm_adopt",
+                     "bclr_fold",
                      "stack_subobj", "base_mat", "addr_form_pre"],
     "extra-word": ["del_dup_const", "del_dup_const_pre", "insdel_word", "dup_const_split",
                    "addr_fold_pre", "addr_fold_adopt", "addr_form_pre", "reg_split"],
@@ -1299,6 +1300,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     # whole `case 1:/case 3:` family. Proved dead independently in both streams, then adopted
     # word-for-word. It is the last non-register word on that unit.
     "dead_imm_adopt": ("w_dead_imm_adopt.py", "cr"),
+    # Retail returns through the conditional form of the return (`bgelr`) where MWCC branches
+    # to a shared `blr`. Both are ONE word, so no size-gated fixer touches it and reg_split
+    # refuses it; the fold is provable because it keeps the word only when the whole .text
+    # then equals retail's. Measured on mb05:fn_17_2F94 (190/190 words, one opcode word left)
+    # and mb01a:fn_14_2B1C.
+    "bclr_fold": ("w_bclr_fold.py", "cr"),
     "stack_subobj": ("w_stack_subobj_fix.py", "cr", ["--then", "addr_form_pre"]),
     # The register-relative twin of stack_subobj: it materialises an interior base retail
     # builds as `addi rD,rA,K` (+ an addi chain) and adopts retail's callee-save range when
