@@ -282,14 +282,20 @@ def reads(ins: Insn) -> set[str]:
     op = ins.op
     if op in CALL:
         return set()
-    regs: set[str] = set()
+    # DEFECT #1093: the destination was discarded unconditionally, so an instruction whose
+    # destination is ALSO a source lost that source - `fsubs f31, f0, f31` read back as {f0} only,
+    # and `mr r3, r3` as reading nothing. Count OCCURRENCES: the write consumes exactly one, so a
+    # register named twice is still read.
+    import collections as _c  # noqa: PLC0415
+    seen: _c.Counter = _c.Counter()
     for o in ins.ops:
-        regs.update(regs_in(o))
+        for r in regs_in(o):
+            seen[r] += 1
     if op in WRITE_FIRST or op in WRITE_LAST or op in FWRITE_FIRST:
         d = _first_reg(ins)
-        if d:
-            regs.discard(d)
-    return regs
+        if d and seen.get(d):
+            seen[d] -= 1
+    return {r for r, n in seen.items() if n > 0}
 
 
 # ---------------------------------------------------------------- CFG
