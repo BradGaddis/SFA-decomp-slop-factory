@@ -174,6 +174,24 @@ def stamp_compilers(unit: str) -> list[str]:
     return []
 
 
+def dictated_compilers(unit: str) -> list[str]:
+    """Compilers a residual CLASS is measured to close with, ahead of the stamp family.
+
+    The stamp census says gc-1.x for ~every retail object, so `stamp_compilers()` leads the
+    ladder with 1.x on every unit. That is right for the codegen *family* but wrong as a
+    per-class prior: an extab body closes at GC/3.0a3 as often as anywhere else, and three of
+    six closes in one extab wave were 3.0a3-ONLY (dynamic `stwux` frames, small sub-table
+    index code where 2.6 stalls near 80 % seq). Without this the factory never tries the
+    compiler that lands the class, however long it runs.
+    """
+    try:
+        if _owns_extab(None, unit):
+            return ["GC/2.6", "GC/3.0a3"]
+    except Exception:  # noqa: BLE001 - a dictation is a hint, never a blocker
+        return []
+    return []
+
+
 def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
     """Compilers to sweep, ordered by MEASURED exact rate, default excluded.
 
@@ -2476,7 +2494,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # RETAIL OBJECT's own .comment stamp names; then the measured ladder. The stamp is the
         # only one of those that is evidence about the original build (defect #880).
         recipe_candidates = list(dict.fromkeys(
-            (compiled or []) + peers + stamp_compilers(unit) + list(ladder)))
+            (compiled or []) + peers + dictated_compilers(unit) + stamp_compilers(unit)
+            + list(ladder)))
         # B5: per-unit recipe prior from wide_score/attempt.  Advisory only - a wrong
         # recipe costs one compile, and the ladder re-measures every cell it tries.
         if os.environ.get("SFA_RECIPE_PRIOR", "1") != "0":
@@ -2562,6 +2581,36 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 comp = best.get("compiler") or best.get("effective_compiler")
                 fl = _flags(best.get("flags") or best.get("effective_flags"))
                 if round_no == 1:
+                    # 2a0. CLASS-DICTATED transforms. Two extab waves closed 9 units with a
+                    # handful of source rewrites that are structural (not find/replace on one
+                    # body), so they transfer: a 16-byte-aligned local for the
+                    # clrlwi/subfic/stwux frame (252 units carry the shape), the typed global
+                    # substituted back for a `u8 *p = (u8 *)lbl;` indirection, and retail's
+                    # `b +8` over a dead store from `X->a = 0; if (X->a) X->b = 0;`. They are
+                    # deterministic and cheap, and a measured lever that has never been
+                    # PRICED (no permute_effect rows yet) would otherwise sort behind every
+                    # historic one in the generic sweep.
+                    if _owns_extab(None, unit):
+                        class_levers = ["transform:aligned16_local",
+                                        "transform:dead_store_guard",
+                                        "transform:global_direct"]
+                        base_sha = best.get("src_sha1") or ""
+                        if not _repeat("extablever", "+".join(class_levers), base_sha):
+                            cl = permute_run(
+                                unit, best["src"], strategies=class_levers,
+                                budget=max(4, 4 * len(class_levers)), jobs=jobs,
+                                compilers=[best.get("compiler") or
+                                           best.get("effective_compiler") or None],
+                                flags_sets=[fl] if fl else None)
+                            results = cl.get("results") or []
+                            compiles[0] += len(results)
+                            best = _search_stage(
+                                unit, _variant_paths(cl, 4 * len(class_levers)),
+                                best, ledger, "extablever", started, deadline, tried,
+                                compiles, best.get("compiler") or best.get("effective_compiler"),
+                                fl)
+                            _mark_dispatch("extablever", "+".join(class_levers), base_sha,
+                                           f"{len(results)} variant(s) from the extab class")
                     lever = wall_levers(unit)
                     lever_names = lever.get("strategies") or []
                     base_sha = best.get("src_sha1") or ""

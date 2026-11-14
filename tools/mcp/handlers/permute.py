@@ -564,6 +564,128 @@ def _t_restrict_alias(text: str, budget: int):
     return out[:budget]
 
 
+#: A local declaration m2c/lift emits, without the aligned(16) the retail frame may need.
+_DECL = re.compile(
+    r"^(?P<ind>[ \t]+)(?P<ty>(?:const[ \t]+)?[A-Za-z_]\w*(?:[ \t]+[A-Za-z_]\w*)*)"
+    r"(?P<ptr>[ \t]*\*+)?"                                # pointers are not stack objects
+    r"(?P<sp>[ \t]+)(?P<name>[A-Za-z_]\w*)(?P<arr>\s*\[[^\]]*\])?[ \t]*;[ \t]*$",
+    re.MULTILINE)
+
+
+def _t_aligned16_local(text: str, budget: int):
+    """Declare stack locals __attribute__((aligned(16))) - the clrlwi/subfic/stwux frame.
+
+    Measured across two extab waves: retail's `clrlwi rX,r1,0 / mr r12,r1 / subfic /
+    stwux r1,r1,rX` prologue is a 16-byte-aligned LOCAL, not a big frame, and a body
+    without it sits exactly 4 words short with every stack displacement 0x10 low. 252
+    units in the tree carry the shape. One variant per declaration plus one that aligns
+    them all, because which local needs the alignment is the unknown.
+    """
+    out = []
+    sites = [m for m in _DECL.finditer(text) if not m.group("ptr")
+             and "aligned" not in m.group(0)]
+    for m in sites:
+        rep = (f"{m.group('ind')}{m.group('ty')} __attribute__((aligned(16)))"
+               f"{m.group('sp')}{m.group('name')}{m.group('arr') or ''};")
+        out.append((f"aligned16:{m.group('name')}",
+                    text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            return out
+    if len(sites) > 1 and len(out) < budget:
+        # All of them at once: an 8-byte temp quartet is declared reverse-order and the
+        # frame only reproduces when every member of the block is aligned.
+        new = text
+        for m in reversed(sites):
+            rep = (f"{m.group('ind')}{m.group('ty')} __attribute__((aligned(16)))"
+                   f"{m.group('sp')}{m.group('name')}{m.group('arr') or ''};")
+            new = new[:m.start()] + rep + new[m.end():]
+        out.append(("aligned16:all", new))
+    return out[:budget]
+
+
+_GLOBAL_PTR_LOCAL = re.compile(
+    r"^[ \t]+u8[ \t]*\*(?P<v>[A-Za-z_]\w*)[ \t]*=[ \t]*\([ \t]*u8[ \t]*\*[ \t]*\)"
+    r"[ \t]*(?P<g>lbl_\w+)[ \t]*;[ \t]*\n", re.MULTILINE)
+
+
+def _t_global_direct(text: str, budget: int):
+    """Drop a `u8 *p = (u8 *)lbl_X;` indirection so the TYPED GLOBAL is the base.
+
+    Retail re-materialises `lis+addi` per use and keeps 4 GPRs; a byte-pointer local
+    makes MWCC hold the base live instead, which costs a callee-saved register (one unit
+    lost its whole `stmw` this way). Substituting the global back into every use is the
+    transferable half of that lever - the other half is the struct type, which the body
+    already carries through M2C_FIELD.
+    """
+    out = []
+    for m in _GLOBAL_PTR_LOCAL.finditer(text):
+        v, g = m.group("v"), m.group("g")
+        rest = text[m.end():]
+        if not re.search(r"\b" + re.escape(v) + r"\b", rest):
+            continue
+        # Only the base position: `M2C_FIELD(p, T *, ...)`, `*(T *)(p + k)`.
+        new = re.sub(r"(M2C_FIELD\(\s*)" + re.escape(v) + r"(\s*,)", r"\1" + g + r"\2", rest)
+        new = re.sub(r"(\(\s*(?:s8|u8|s16|u16|s32|u32|f32|f64|void)\s*\*\s*\)\s*\(\s*)"
+                     + re.escape(v) + r"\b", r"\1" + g, new)
+        if v in new:
+            continue  # still used as a value, not just a base: not this transform
+        out.append((f"global_direct:{v}", text[:m.start()] + new))
+        if len(out) >= budget:
+            break
+    return out
+
+
+_STORE = re.compile(r"^(?P<ind>[ \t]+)(?P<lhs>[^;\n]+?)[ \t]*=[ \t]*(?P<val>[^;\n]+);[ \t]*$",
+                    re.MULTILINE)
+
+
+def _store_base(lhs: str) -> str:
+    lhs = lhs.strip()
+    if lhs.startswith("M2C_FIELD("):
+        inner = lhs[len("M2C_FIELD("):]
+        depth, cut = 0, len(inner)
+        for i, ch in enumerate(inner):
+            if ch in "([":
+                depth += 1
+            elif ch in ")]":
+                depth -= 1
+            elif ch == "," and depth == 0:
+                cut = i
+                break
+        return inner[:cut].strip()
+    for sep in ("->", "."):
+        if sep in lhs:
+            return lhs.split(sep, 1)[0].strip()
+    return ""
+
+
+def _t_dead_store_guard(text: str, budget: int):
+    """`X->a = 0;` followed by `X->b = 0;` on the same base -> guard the second store.
+
+    Retail keeps a `b +8` over a dead store (a store whose guard is the zero it just
+    wrote, which MWCC does not constant-fold through the load). The source that produces
+    it is `X->a = 0; if (X->a) X->b = 0;`. The `do { store; break; } while (0)` +
+    `dead_branch_insert` route produces the store without the branch and then refuses
+    the body, so this shape had to be hand-authored (laneExtabH). Generating it from the
+    body the factory already lifted is the mechanical form.
+    """
+    out = []
+    rows = list(_STORE.finditer(text))
+    for a, b in zip(rows, rows[1:]):
+        if text[a.end():b.start()].strip():
+            continue  # not consecutive statements
+        base = _store_base(a.group("lhs"))
+        if not base or base != _store_base(b.group("lhs")):
+            continue
+        rep = (f"{b.group('ind')}if ({a.group('lhs')}) "
+               f"{b.group('lhs')} = {b.group('val')};")
+        out.append(("dead_store_guard",
+                    text[:b.start()] + rep + text[b.end():]))
+        if len(out) >= budget:
+            break
+    return out
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -571,6 +693,12 @@ TRANSFORMS = {
     "branch_polarity": _t_branch_polarity,
     "volatile_index": _t_volatile_index,
     "restrict_alias": _t_restrict_alias,
+    # extab wave levers, added so the factory generates them instead of a lane
+    # hand-authoring them: the dynamic-frame prologue, the typed-global base, and
+    # retail's dead store behind a branch.
+    "aligned16_local": _t_aligned16_local,
+    "global_direct": _t_global_direct,
+    "dead_store_guard": _t_dead_store_guard,
 }
 
 
