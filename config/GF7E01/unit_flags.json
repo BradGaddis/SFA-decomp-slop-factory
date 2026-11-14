@@ -921,6 +921,7 @@
  "__init_hardware": [
   "-O4,p"
  ],
+ "__init_registers": [],
  "__init_user": [
   "-O4,p"
  ],
@@ -1406,6 +1407,7 @@
  "auto_03_801EF7D0_text": [
   "-O4,p"
  ],
+ "auto_03_801EFB10_text": [],
  "auto_05_00000000_bss": [
   "-O4,p",
   "-sdata",
@@ -10402,6 +10404,7 @@
   "-sdata2",
   "0"
  ],
+ "fn_19_1D14": [],
  "fn_19_1DEC": [],
  "fn_19_4148": [
   "-O4,p",
@@ -10528,6 +10531,7 @@
   "-sdata2",
   "0"
  ],
+ "fn_20_1D14": [],
  "fn_20_1DEC": [],
  "fn_20_7900": [
   "-O4,p",
@@ -10636,6 +10640,7 @@
   "-sdata2",
   "0"
  ],
+ "fn_21_1D2C": [],
  "fn_21_1E04": [],
  "fn_21_7920": [
   "-O4,p",
@@ -24694,6 +24699,7 @@
  "main:__init_hardware": [
   "-O4,p"
  ],
+ "main:__init_registers": [],
  "main:__init_user": [
   "-O4,p"
  ],
@@ -24853,6 +24859,7 @@
  "main:auto_03_801EF7D0_text": [
   "-O4,p"
  ],
+ "main:auto_03_801EFB10_text": [],
  "main:auto_12_8038B680_sbss2": [
   "-O4,p"
  ],
@@ -31433,6 +31440,7 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg0:fn_19_1D14": [],
  "mbg0:fn_19_1DEC": [],
  "mbg0:fn_19_3478": [
   "-O4,s",
@@ -32172,6 +32180,7 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "mbg1:fn_20_1D14": [],
  "mbg1:fn_20_1DEC": [],
  "mbg1:fn_20_3478": [
   "-O4,p"
@@ -32903,6 +32912,7 @@
   "-func_align",
   "8"
  ],
+ "mbg2:fn_21_1D2C": [],
  "mbg2:fn_21_1E04": [],
  "mbg2:fn_21_3490": [
   "-O4,p"
@@ -33922,15 +33932,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:auto_03_801EFB10_text": [],
- "auto_03_801EFB10_text": [],
- "mbg0:fn_19_1D14": [],
- "fn_19_1D14": [],
- "mbg1:fn_20_1D14": [],
- "fn_20_1D14": [],
- "main:__init_registers": [],
- "__init_registers": [],
- "mbg2:fn_21_1D2C": [],
- "fn_21_1D2C": []
+ ]
 }
