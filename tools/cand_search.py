@@ -93,6 +93,12 @@ CANONICAL_FLAGSETS = [
     "-O4,p -sdata 0 -sdata2 0 -func_align 8",
     "-O4,s -sdata 0 -sdata2 0 -func_align 8",
     "-O4,s -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8",
+    # `-use_lmw_stmw off` WITHOUT `-func_align 8`: this is the recipe that closed
+    # mbg0:fn_19_4148 (a retail prologue that calls `bl _savegpr_23` instead of `stmw`) and the
+    # two open _savegpr triples (26,268 B) have NO other candidate. Both alignments are
+    # canonical sets; the unaligned pair was missing for the whole project.
+    "-O4,p -sdata 0 -sdata2 0 -use_lmw_stmw off",
+    "-O4,s -sdata 0 -sdata2 0 -use_lmw_stmw off",
     "-O4,p -sdata 0 -sdata2 0 -use_lmw_stmw off -func_align 8",
     "-O4,p -sdata 0 -sdata2 0 -opt nocse",
     "-O4,p -sdata 0 -sdata2 0 -opt nocse,nopropagation",
@@ -199,6 +205,14 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # extab wave G/H: the clrlwi/subfic/stwux frame is a 16-byte local, retail's `b +8` sits
     # over a dead store, a u8* base costs a callee-saved GPR, and retail keeps fmuls+fmadds
     # where the body fuses one fmsubs.
+    # `text` is the LARGEST class (708 units / 861 KB) and it had no entry, so a text unit got
+    # zero class levers: only the generic sweep, which sorts a never-priced lever behind every
+    # historic one. These are the shape-agnostic rewrites - each is a no-op when it does not
+    # apply, and each closed a unit in the last three waves.
+    "text": ["transform:decl_permute", "transform:plain_f32_cast",
+             "transform:m2c_bitwise_f32_identity", "transform:negated_sum",
+             "transform:split_base_pointer", "transform:aligned16_local",
+             "transform:fp_assoc", "transform:global_direct"],
     "extab": ["transform:aligned16_local", "transform:dead_store_guard",
               "transform:global_direct", "transform:fp_assoc",
               "transform:negated_sum", "transform:plain_f32_cast",
@@ -230,6 +244,9 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
 }
 
 
+_CLASS_KEYS_ERROR: str = ""
+
+
 def class_transforms(unit: str) -> list[str]:
     """Transforms the unit's own residual CLASS has been measured to close with.
 
@@ -244,8 +261,13 @@ def class_transforms(unit: str) -> list[str]:
     try:
         con = db.connect()
         try:
-            row = con.execute("SELECT blocker FROM queue WHERE module=? AND unit=? "
-                              "AND status<>'matched' ORDER BY ts DESC LIMIT 1",
+            # `queue` has no `status` and no `ts` column: the old query was
+            # "SELECT blocker FROM queue ... AND status<>'matched' ORDER BY ts DESC", which
+            # raised OperationalError EVERY time, and the blanket except below swallowed it -
+            # so `class_transforms` never returned a single queue-derived key and only the
+            # extab ownership test ever contributed. Every text/jumptable/pool unit has been
+            # searched with ZERO class levers since this function was written.
+            row = con.execute("SELECT blocker FROM queue WHERE module=? AND unit=? LIMIT 1",
                               (module, name)).fetchone()
             if row and row[0]:
                 keys.append(str(row[0]).strip().lower())
@@ -255,8 +277,9 @@ def class_transforms(unit: str) -> list[str]:
                 keys.append(str(kls).strip().lower())
         finally:
             con.close()
-    except Exception:  # noqa: BLE001 - no evidence is not a failure
-        pass
+    except Exception as exc:  # noqa: BLE001 - no evidence is not a failure, but say so
+        global _CLASS_KEYS_ERROR
+        _CLASS_KEYS_ERROR = f"{type(exc).__name__}: {exc}"
     if _owns_extab(None, unit):
         keys.append("extab")
     for key in keys:
@@ -414,6 +437,38 @@ def _owns_extab(con: sqlite3.Connection | None, unit: str | None) -> bool:
             con.close()
 
 
+_SAVEGPR_CACHE: dict[str, bool] = {}
+
+
+def _uses_savegpr(unit: str | None) -> bool:
+    """True when the unit's retail object calls `bl _savegpr_N` (a helper-saved prologue).
+
+    Read from the retail object's relocations rather than guessed: the six open units that
+    match are exactly the ones whose ladder needs `-use_lmw_stmw off`, and the flag set that
+    closes them is not the highest-rate one on any other unit.
+    """
+    if not unit or ":" not in unit:
+        return False
+    if unit in _SAVEGPR_CACHE:
+        return _SAVEGPR_CACHE[unit]
+    answer = False
+    try:
+        import subprocess  # noqa: PLC0415
+        import match as _M  # noqa: PLC0415
+        module, _, name = unit.partition(":")
+        obj = _M.unit_paths(module, name)["retail"]
+        if obj.is_file():
+            out = subprocess.run([str(Path(__file__).resolve().parents[1] /
+                                      "build/tools/binutils/powerpc-eabi-objdump"),
+                                  "-r", str(obj)], capture_output=True, text=True,
+                                 timeout=30).stdout
+            answer = "_savegpr" in out
+    except Exception:  # noqa: BLE001 - a missing object is not a savegpr unit
+        answer = False
+    _SAVEGPR_CACHE[unit] = answer
+    return answer
+
+
 def flag_ladder(default: str = "", limit: int = 5,
                 con: sqlite3.Connection | None = None,
                 unit: str | None = None) -> list[str]:
@@ -467,6 +522,13 @@ def flag_ladder(default: str = "", limit: int = 5,
     # flag budget could expire before the only rung that can work was ever tried. Promote
     # every exception-enabled set to the front for these units; ordering only, nothing is
     # invented.
+    # A retail prologue that calls `bl _savegpr_N` is a FLAG question, not a rate question:
+    # `-use_lmw_stmw off` is what makes MWCC emit the helper calls. The ladder is ordered by
+    # cross-unit exact rate, where those sets sit mid-pack, so for these units they are
+    # promoted exactly like the exception sets below - ordering only, nothing invented.
+    savegpr_first: set[str] = set()
+    if _uses_savegpr(unit):
+        savegpr_first = {f for f in canonical + extra if "use_lmw_stmw off" in f}
     extab_first: set[str] = set()
     if _owns_extab(None, unit):
         extab_first = {f for f in canonical + extra if "Cpp_exceptions on" in f}
@@ -474,6 +536,10 @@ def flag_ladder(default: str = "", limit: int = 5,
     def _key(flags: str) -> tuple:
         tries, exact = rates.get(flags, (0, 0))
         rate = 1.0 if flags in boost else (exact + 1) / (tries + 40)
+        if flags in savegpr_first:
+            # rank above everything except an extab-first set on an extab unit
+            return (2 if extab_first else 0, -1.0 - rate,
+                    order.get(flags, len(order) + extra_pos.get(flags, 0)))
         if flags in extab_first:
             # Preserve the measured order WITHIN the exception-enabled sets.
             return (0, -rate, order.get(flags, len(order) + extra_pos.get(flags, 0)))
