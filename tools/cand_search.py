@@ -2951,14 +2951,28 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # on every chain rather than hoping the plan guesses.
             if "pool_externalize" not in fixers:
                 fixers.append("pool_externalize")
-            if fixers:
-                chain = post_chain(unit, body["src"], fixes=fixers,
-                                   compiler=body.get("compiler"),
-                                   flags=_flags(body.get("flags")))
+            # CHAIN-FIRST FALLBACK (institutionalised from laneChainFirst, which closed 10
+            # units / 4,840 B with ZERO source edits): the plan's subset can fail while the
+            # CANONICAL chain closes the same body, and a plan-A subset is chosen from priors,
+            # not from what this body needs. When the plan's chain does not reach the install
+            # verdict, give the body one canonical-chain attempt before it is parked - that is
+            # the difference between "needs authoring" and "needs a registered post".
+            chain = post_chain(unit, body["src"], fixes=fixers or None,
+                               compiler=body.get("compiler"),
+                               flags=_flags(body.get("flags")))
+            if not chain.get("after_ok") and fixers:
+                _all = post_chain(unit, body["src"], fixes=None,
+                                  compiler=body.get("compiler"),
+                                  flags=_flags(body.get("flags")))
+                if _all.get("after_ok"):
+                    chain = _all
+                    fixers = ["all"]
+            if True:
                 # An alternate's strategy is tagged `altN+...` so the ledger can answer
                 # "did chaining a second body ever pay?" with one LIKE, instead of the
                 # question being unanswerable because both rows look identical.
-                tag = "+".join(fixers) if not rank else f"alt{rank}+" + "+".join(fixers)
+                tag = ("+".join(fixers) if not rank
+                       else f"alt{rank}+" + "+".join(fixers))
                 if chain.get("after_ok"):
                     body_post = chain.get("command") or ""
                     # Re-measure the PACKAGED object: the chain's verdict is the
