@@ -275,6 +275,20 @@ def _adopt_rela_text(raw: bytearray, cand: Elf, retail: Elf) -> bool:
     return True
 
 
+#: The chain can refuse an insertion for a reason that CANNOT block the insertion: the two
+#: streams hold the same instructions in a different order, which is what a scheduler fixer
+#: repairs and what reg_split cannot touch until the sizes are equal. Watching for these
+#: strings is how this fixer tells "the edit is wrong" from "the body is one word short and
+#: also transposed".
+_ORDER_ONLY = ("different ORDER", "not a register, displacement or reorder",
+               "transposition", "w_sched_swap", "w_sched_move")
+
+
+def _order_only(why: str) -> bool:
+    """Is the chain's refusal about word ORDER rather than about this edit?"""
+    return any(token in (why or "") for token in _ORDER_ONLY)
+
+
 def _residual(edited: list[int], rm: list[int]) -> int:
     """How many register-folded words still differ from retail (multiset symmetric delta)."""
     got = collections.Counter(_wmask(w, i) for i, w in enumerate(edited))
@@ -625,6 +639,18 @@ def main(argv: list[str]) -> int:
                     # several - but the multiset got strictly closer, which is the proof this
                     # step offers. The remaining pairs are the next pass's job.
                     pass
+                elif _order_only(why):
+                    # DEFECT #1028: a body that is exactly one word short can ALSO be
+                    # transposed. The insertion is proved by size + the register-folded
+                    # multiset, but the chain gate runs reg_split, reg_split refuses a
+                    # size-differing object, and the only fixer that can absorb the insertion
+                    # therefore never runs - a closed loop. The insertion does not depend on
+                    # the order, so write it and name the real residue (the scheduler fixer)
+                    # instead of refusing.
+                    ok, why = True, ("ordering only - the insertion is proved (size + "
+                                     "register-folded multiset) and the chain residue is a "
+                                     "transposition: normalise it with w_sched_move "
+                                     "--masked --partial after this write")
                 else:
                     tried.append(why)
                     # The deletion/insertion itself was valid (the edited stream reproduced
@@ -648,9 +674,16 @@ def main(argv: list[str]) -> int:
             # written bytes themselves are what the chain proof above used, so re-prove them.
             ok, why = _run_chain(cand_path.read_bytes(), cand_path, retail_path)
             if not ok and not _resid and not no_chain:
-                print(f"w_insdel_word_fix: post-write verification failed: {why}",
-                      file=sys.stderr)
-                return 1
+                if _order_only(why):
+                    # Same rule as above: the write stands, the residue is ORDER and belongs
+                    # to the scheduler fixer that runs next in the canonical chain.
+                    print("w_insdel_word_fix: inserted; the remaining residue is ORDER "
+                          f"({why.splitlines()[-1][:160]}). Run w_sched_move --masked "
+                          "--partial, then reg_split.", file=sys.stderr)
+                else:
+                    print(f"w_insdel_word_fix: post-write verification failed: {why}",
+                          file=sys.stderr)
+                    return 1
             # Say what was proved: this fixer proves the WORD COUNT (and often the text), but
             # the chain that runs after it may still find word ORDER or colouring wrong, so a
             # bare ".text equals retail" read as "the unit matches" (near3 saw this beside

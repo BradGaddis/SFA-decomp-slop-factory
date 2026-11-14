@@ -1776,7 +1776,25 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                     raw_ok, raw_log, raw_flags = _ok2, _log2, _f2
         except Exception:  # noqa: BLE001 - the retry must not mask the real failure
             pass
-    before_pct = M.score(module, name, raw_obj, retail).get("pct") if raw_ok else None
+    _raw_score = M.score(module, name, raw_obj, retail) if raw_ok else {}
+    before_pct = _raw_score.get("pct") if raw_ok else None
+    if raw_ok and _raw_score.get("ok"):
+        # DEFECT #1026: the chain is not idempotent on an already-exact body - it REVERSED
+        # one (ok:true, 188/188 + extab 8/8 + relocs equal with no post; ok:false / 53.19 pct
+        # / '.text contents-differ' with post='all'), so a manifest row carrying `post: all`
+        # lost a byte-exact unit at the gate. A body that already verifies needs an EMPTY
+        # chain; that is the answer, not a 40-step run that can only move it away from retail.
+        return {"unit": unit, "fixes": ordered, "reordered": moved,
+                "unknown_fixers": unknown, "renames": renames or {},
+                "command": "", "before_pct": before_pct, "before_built": True,
+                "before_error": "", "after_pct": before_pct, "before_ok": True,
+                "after_ok": True, "post_ok": True, "post_log": "", "post_log_tail": "",
+                "after_symtab_equal": _raw_score.get("symtab_equal"), "obj": str(raw_obj),
+                "retail_obj": str(retail), "steps": [], "steps_summary":
+                    {"total": 0, "changed": 0, "skipped": 0},
+                "already_exact": True,
+                "note": ("the body already verifies against retail; the correct post chain "
+                         "is empty - a fixer can only move it away from retail (defect #1026)")}
     if not raw_ok:
         # A source that does not compile cannot be measured, and running the chain anyway
         # reported `post_ok: true` with `steps:[{step:0,fixer:null}]` (lane95 gave a .c that

@@ -904,10 +904,34 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         # `-Cpp_exceptions on` emits the same extab/extabindex as a .cp one (verified on
         # auto_fn_80044E8C_text). Keep the rule for every suffix - it used to apply only to
         # `.cp`, which made a C body's exception tables depend on the file extension.
+        _have = M.section_bytes(retail) if retail.is_file() else {}
+        _owns = "extab" in _have or "extabindex" in _have
         if not any("Cpp_exceptions" in str(f) for f in (opts or [])):
-            _have = M.section_bytes(retail) if retail.is_file() else {}
-            opts = [*(opts or []), "-Cpp_exceptions",
-                    "on" if ("extab" in _have or "extabindex" in _have) else "off"]
+            opts = [*(opts or []), "-Cpp_exceptions", "on" if _owns else "off"]
+        elif _owns and any(str(f).strip() == "off" for f in opts):
+            # DEFECT #1029 (same class as #1023 at the installer): a caller who passes an
+            # explicit `off` - which is what a lane copies from a sibling row - compiles the
+            # object WITHOUT the 8 B .extab + 12 B .extabindex retail owns, and every
+            # measurement then reports "extab not in candidate" and blames the body's
+            # spelling. The recipe may not delete sections retail has, so the flag is
+            # corrected here, at the one path every measurement shares.
+            # Drop the flag WITH its argument: leaving "-Cpp_exceptions" behind while
+            # removing its "off" made mwcc die with "#   Argument(s) expected / while parsing
+            # option '-Cpp_exceptions'", which reads like a body defect. Positional removal
+            # only - a blanket strip of "on"/"off" would also break `-fp_contract off`.
+            _clean: list[str] = []
+            _skip = 0
+            for _i, _f in enumerate(opts):
+                if _skip:
+                    _skip -= 1
+                    continue
+                if str(_f).strip() == "-Cpp_exceptions":
+                    if (_i + 1 < len(opts)
+                            and str(opts[_i + 1]).strip() in ("on", "off")):
+                        _skip = 1
+                    continue
+                _clean.append(_f)
+            opts = [*_clean, "-Cpp_exceptions", "on"]
     except Exception:  # noqa: BLE001 - inference must never block a measurement
         pass
     # A manifest row may name ONE fixer ("addr_form_pre") instead of a full command.
