@@ -91,7 +91,17 @@ def _collapse(cand, retail, ct, rt, dry: bool, cand_path: Path) -> int:
         if i + 1 >= len(rw):
             continue
         r0 = rw[i]
-        if (r0 >> 26) != 14 or ((r0 >> 16) & 31) != ca                 or (r0 & 0xFFFF) != si or ((r0 >> 21) & 31) != m[0]:
+        # DEFECT #1088: the shape MWCC emits for a SYMBOL address is
+        # `addi r0,rX,sym@l; mr rD,r0`, where the addi carries an R_PPC_ADDR16_LO relocation and
+        # its immediate is 0 - the literal-only comparison refused exactly the staged-address
+        # prologue this fixer exists for. A relocated addi is accepted when RETAIL's word at the
+        # same index carries a relocation too; the final canon_relocs comparison is what proves
+        # the two tables still agree.
+        _reloc_ok = i * 4 in {r["offset"] for r in cand.relocs()}
+        if ((r0 >> 26) != 14 or ((r0 >> 16) & 31) != ca
+                or ((r0 >> 21) & 31) != m[0]):
+            continue
+        if not _reloc_ok and (r0 & 0xFFFF) != si:
             continue
         if (i + 1) * 4 in rel_c:      # the deleted word must not carry a relocation
             continue
