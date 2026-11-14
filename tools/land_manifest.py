@@ -181,25 +181,31 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # which is what names the culprit.
     print(f"[land] image proof: {len(clean)} row(s), batch build", file=sys.stderr, flush=True)
     import link_screen as LS  # noqa: PLC0415
-    batch = []
-    try:
-        batch = LS.screen_batch(clean)
-    except Exception as exc:  # noqa: BLE001 - a failed batch proof must not block the land
-        out["batch_proof_error"] = f"{type(exc).__name__}: {exc}"
-    if batch and len(batch) == len(clean):
-        out["proof"] = {"total": len(clean),
-                        "safe": [r["unit"] for r in clean],
-                        "bad": [], "batch": True}
-        # Mark the rows as image-proved so the drain does not pay for the same proof again.
-        # The drain's screen and this proof ask the same question of the same batch; running
-        # both cost a full configure+ninja cycle per land for a verdict already known.
-        for row in clean:
-            row["image_proved"] = True
-        clean_path.write_text(json.dumps(clean, indent=1))
+    if clean and all(r.get("image_proved") for r in clean):
+        # A RETRY (a submit refused for a live lease, a drain that lost its lock) re-verifies
+        # the rows but need not re-prove them: they carry the flag the batch proof wrote, and
+        # the image cannot have moved since - a land holds the build lock for its whole run.
+        out["proof"] = {"total": len(clean), "safe": [r["unit"] for r in clean],
+                        "bad": [], "batch": True, "reused": True}
     else:
-        out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True,
-                                      owner="orchestrator")
-        out["proof"]["batch"] = False
+        batch: list = []
+        try:
+            batch = LS.screen_batch(clean)
+        except Exception as exc:  # noqa: BLE001 - a failed batch proof must not block the land
+            out["batch_proof_error"] = f"{type(exc).__name__}: {exc}"
+        if batch and len(batch) == len(clean):
+            out["proof"] = {"total": len(clean), "safe": [r["unit"] for r in clean],
+                            "bad": [], "batch": True}
+            # Mark the rows image-proved so the drain does not pay for the same proof again:
+            # the drain's screen and this proof ask the same question of the same batch, and
+            # paying a full configure+ninja cycle twice is pure latency.
+            for row in clean:
+                row["image_proved"] = True
+            clean_path.write_text(json.dumps(clean, indent=1))
+        else:
+            out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)),
+                                          apply_clean=True, owner="orchestrator")
+            out["proof"]["batch"] = False
     safe = set(out["proof"].get("safe") or [])
     if not safe:
         out["note"] = "image_proof rejected every row; nothing submitted"
