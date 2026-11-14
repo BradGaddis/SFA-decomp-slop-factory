@@ -25791,6 +25791,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80081B04_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80081DF4_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -33879,10 +33884,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:auto_fn_80081B04_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
