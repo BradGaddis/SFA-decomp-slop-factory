@@ -203,10 +203,17 @@ def _word_map(rows) -> dict[int, tuple[str, str, str]]:
     return out
 
 
-def _measure(unit: str, src: str, compiler: str | None, flags: list[str] | None):
+def _measure(unit: str, src: str, compiler: str | None, flags: list[str] | None,
+             post: str = ""):
+    """Score one body. `post` is the fixer chain the ranking should use.
+
+    DEFECT #1059: every trial was measured with post="" - the RAW body - so a unit whose
+    exactness lives in its chain (E450: seq 76.84 raw vs 86.16 with the chain) was ranked on a
+    number that could never close it. Callers that know the unit's chain now pass it.
+    """
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     import insn_diff as ID  # noqa: PLC0415
-    out = prepare_candidate(unit, src, compiler, flags, "")
+    out = prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
         return {"built": False, "error": (out.get("error") or "")[-800:],
                 "cpp_mode": out.get("cpp_mode") or {}}
@@ -2263,7 +2270,8 @@ def _auto_promote(con, unit: str, module: str, label: str, base: str, winner: st
 
 
 def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compilers,
-                flags_sets, jobs, con, author, suffix, budget, default_strategy=""):
+                flags_sets, jobs, con, author, suffix, budget, default_strategy="",
+                post=""):
     from handlers.prototyping import _asm_report  # noqa: PLC0415
     trials = []
     combos = [(c, f) for c in (compilers or [None]) for f in (flags_sets or [None])]
@@ -2303,7 +2311,7 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
                     "folded_exact": _num(hit["folded_exact"]),
                     "fixed": json.loads(hit["fixed_json"] or "[]"),
                     "broke": json.loads(hit["broke_json"] or "[]")}
-        res = _measure(unit, src, comp, flags)
+        res = _measure(unit, src, comp, flags, post)
         if not res.get("built"):
             return {"label": label, "src": src, "compiler": comp, "flags": flags,
                     "built": False, "error": res.get("error", "")}
@@ -2466,8 +2474,13 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
                 compilers: list[str] | None = None,
                 flags_sets: list[list[str]] | None = None, jobs: int = 8,
                 budget: int = 64, compiler: str | None = None,
-                flags: list[str] | None = None) -> dict:
-    """Run named strategies (and their pairwise combinations) against one base body."""
+                flags: list[str] | None = None, post: str = "") -> dict:
+    """Run named strategies (and their pairwise combinations) against one base body.
+
+    `post` is the fixer chain the trials are scored with. Omitting it ranks the RAW body,
+    which understates a unit whose exactness lives in its chain (defect #1059); pass the
+    unit's chain (`"all"` or a named list) to rank what an install would measure.
+    """
     compilers, flags_sets = _fold_recipe(compilers, flags_sets, compiler, flags)
     flags_sets = _normalise_flags_sets(flags_sets)
     resolved = paths.resolve_unit(unit)
@@ -2549,7 +2562,7 @@ def permute_run(unit: str, src: str, strategies: list[str] | None = None,
         rows = _trial_grid(unit, module, text, _hash(unit, text), base_res["words"],
                            variants, compilers, flags_sets, jobs, con,
                            "mcp:permute_run", paths.input_path(src).suffix.lstrip(".") or "c",
-                           budget)
+                           budget, post=post)
         priors = _priors(con, unit, sorted(base_res["words"]))
     finally:
         con.close()
@@ -2664,8 +2677,16 @@ def permute_plan(unit: str, src: str, strategies: list[str] | None = None,
             "WHERE shape_hash=? ORDER BY confidence DESC LIMIT 6", (shape_h,))]
         must_try_shapes = [{"transform": m["transform"], "evidence": m["evidence_unit"],
                             "confidence": m["confidence"]} for m in mts]
+        _runnable = sorted({s for s, _l in variants})
+        _recall = [n for n in names if n not in _runnable and n not in skipped]
         return {"unit": unit, "variants": len(variants), "budget": budget,
-                "strategies": names, "prior_order": priors,
+                "strategies": names, "runnable": _runnable,
+                "recall_only": _recall,
+                "recall_means": ("registered rows that name no generator (prose/recall or a "
+                                 "recipe): permute_run will skip them - read them as levers, "
+                                 "not as runs"),
+                "scored_with_post": "raw body unless permute_run(post=...) names a chain",
+                "prior_order": priors,
                 "shape_hash": shape_h, "must_try_shapes": must_try_shapes,
                 "must_try": [{"strategy": m["strategy"], "scope": m["scope"],
                               "fixed_elsewhere": m["fixed"], "broke_elsewhere": m["broke"],
