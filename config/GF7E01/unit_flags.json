@@ -6216,6 +6216,7 @@
   "on"
  ],
  "auto_fn_800B44B4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -33824,5 +33825,10 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:auto_fn_800B44B4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
