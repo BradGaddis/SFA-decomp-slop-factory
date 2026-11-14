@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -49,6 +50,42 @@ def _load(path: Path) -> list[dict]:
     return rows
 
 
+#: The build's compile descriptions. Anything with one of these prefixes would RECOMPILE a
+#: source, which is the only way a land can cost more than a relink.
+_COMPILE_DESC = ("MWCC ", "AS ")
+
+
+def _build_scope(timeout: int = 180) -> dict:
+    """What ninja would do right now, split into compiles and links.
+
+    A land must never trigger a full rebuild. Two mechanisms can: a build.ninja/config churn
+    that changes every edge's command, and a `.ninja_deps` truncated by killing a ninja
+    mid-edge. Both show up before the land as COMPILE edges that have nothing to do with the
+    manifest, so this is the preflight that refuses them instead of paying for them.
+
+    Measured on a healthy tree: 25 edges, all LINK/REL/DOL/CHECK/PROGRESS, 12 s. A compile
+    edge here means the tree is carrying someone else's staged work (a lane's leftover, a
+    factory pass), and a land that sweeps it can install a unit no manifest asked for.
+    """
+    try:
+        proc = subprocess.run(["ninja", "-n"], cwd=str(ROOT), capture_output=True,
+                              text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "why": f"cannot read the build plan: {exc}", "compiles": []}
+    compiles, total = [], 0
+    for line in (proc.stdout or "").splitlines():
+        m = re.match(r"\[\d+/(\d+)\] (.+)", line.strip())
+        if not m:
+            continue
+        total = max(total, int(m.group(1)))
+        desc = m.group(2).strip()
+        if desc.startswith(_COMPILE_DESC):
+            compiles.append(desc)
+    return {"ok": proc.returncode == 0, "total_edges": total, "compiles": compiles,
+            "deps_bytes": (ROOT / ".ninja_deps").stat().st_size
+                          if (ROOT / ".ninja_deps").is_file() else 0}
+
+
 def _run(command: list[str], timeout: int = 2400) -> dict:
     proc = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True,
                           timeout=timeout)
@@ -69,6 +106,32 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         return {"manifest": str(path), "rows": 0, "landed": [], "refused": [],
                 "note": "nothing to land"}
     wave = wave or f"land_{path.parent.name}"
+    import time as _time  # noqa: PLC0415
+    timings: dict[str, float] = {}
+    _t0 = _time.perf_counter()
+
+    def _lap(name: str) -> None:
+        nonlocal _t0
+        now = _time.perf_counter()
+        timings[name] = round(now - _t0, 2)
+        _t0 = now
+
+    # Preflight: a land may not pay for a rebuild. Every COMPILE edge that is not this
+    # manifest's own work means the tree is carrying someone else's staged source, and
+    # sweeping it can install a unit no manifest asked for (or, on a churned build.ninja,
+    # recompile all 4,209 objects). Refuse by name instead.
+    scope = _build_scope()
+    _lap("preflight")
+    _stems = {r["unit"].partition(":")[2] for r in rows}
+    _foreign = [c for c in scope.get("compiles") or []
+                if not any(stem and stem in c for stem in _stems)]
+    if _foreign:
+        return {"manifest": str(path), "rows": len(rows), "landed": [], "refused": [],
+                "build_scope": scope, "timings": timings,
+                "note": (f"refused before any build: ninja wants to COMPILE {len(_foreign)} "
+                         f"source(s) this manifest does not name - the tree is carrying "
+                         f"staged work, and a land that sweeps it is not a land: "
+                         f"{_foreign[:3]}")}
     import body_sweep as BS  # noqa: PLC0415
     import handlers.protofast as PF  # noqa: PLC0415
 
@@ -93,9 +156,10 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
             if summary["ok"]:
                 break
         (verified if summary["ok"] else refused).append(summary)
+    _lap("verify")
     out = {"manifest": str(path.relative_to(ROOT)) if ROOT in path.parents else str(path),
            "wave": wave, "rows": len(rows), "verified": verified, "refused": refused,
-           "confirm": bool(confirm)}
+           "confirm": bool(confirm), "build_scope": scope, "timings": timings}
     if not verified:
         out["note"] = "no row passed the install predicate; nothing submitted"
         return out
@@ -113,6 +177,7 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         return out
     clean = [row for row in clean if row["unit"] in safe]
     clean_path.write_text(json.dumps(clean, indent=1))
+    _lap("image_proof")
     out["safe"] = sorted(safe)
     if not confirm:
         out["note"] = ("dry run: passed verification and image proof; re-run with "
@@ -132,7 +197,9 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
                   "--wave", wave, "--lane", lane]
     if force:
         submit_cmd.append("--force")
+    _lap("register")
     submit = _run(submit_cmd, timeout=600)
+    _lap("submit")
     out["submit"] = {"rc": submit["rc"], "out": submit["out"][-1500:]}
     if submit["rc"] != 0:
         out["note"] = "submit failed; nothing drained"
@@ -148,6 +215,7 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         if drained["rc"] == 0 or "a drain is already running" not in (drained["out"] or ""):
             break
         _t.sleep(10)
+    _lap("drain")
     out["drain"] = {"rc": drained["rc"], "out": drained["out"][-2500:],
                     "waited_for_other_drain": _attempt > 0}
     # `landed` must be what the tree now holds, not what passed verification: a refused row
@@ -199,8 +267,21 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # never-already-closed` measured 42 stale rows after one wave: every one of them a unit we
     # had just landed). Reconcile here, at the only moment the fact is known for certain.
     atlas = _run([sys.executable, "tools/wall_atlas_reconcile.py", "--apply"], timeout=300)
+    _lap("wall_atlas")
     out["wall_atlas"] = {"rc": atlas["rc"], "out": atlas["out"][-400:]}
+    # The land's own accounting: what it actually cost, and whether the tree it left behind
+    # still has nothing to compile. A shrinking `.ninja_deps` is the full-rebuild signal (a
+    # killed ninja truncates it and every edge then needs its dependencies recomputed).
+    after = _build_scope()
+    out["build_scope_after"] = {k: after.get(k) for k in ("ok", "total_edges", "deps_bytes")}
+    out["timings"] = timings
     out["ok"] = drained["rc"] == 0 and not missing
+    if after.get("deps_bytes") and scope.get("deps_bytes"):
+        if after["deps_bytes"] * 2 < scope["deps_bytes"]:
+            out["ok"] = False
+            out["note"] = (f"the drain shrank .ninja_deps from {scope['deps_bytes']} to "
+                           f"{after['deps_bytes']} bytes - that is a truncated dependency "
+                           f"log, and the next build would recompile the whole tree")
     return out
 
 
