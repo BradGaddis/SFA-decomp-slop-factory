@@ -1565,11 +1565,17 @@ def lift(unit: str, rec: dict | None = None, gotos: bool = False) -> dict:
     # whose purpose is "lift with the inputs m2c is missing" was emitting a body the pipeline
     # could not score. Apply the frame pass, then the compile-repair pass, exactly as
     # match.lift does; a body handed to a caller must compile.
+    # DEFECT #1092: the frame pass is for a body that still uses m2c's fake `sp` argument. A
+    # body that ALREADY carries an `sp_frame` declaration (because match.lift ran it) got a
+    # SECOND declaration, and the result did not compile. Apply it only when it is needed.
+    _needs_frame = ("sp_frame" not in text) and ("(sp)" in text or " sp," in text
+                                                or "(s8 *)(sp)" in text or "(sp +" in text)
     try:
         _asm_text = M.unit_paths(rec["module"], rec["stem"])["asm"].read_text(errors="replace")
         _tmp = WORK / "frames" / f"{rec['module']}__{rec['stem']}.c"
         _tmp.parent.mkdir(parents=True, exist_ok=True)
-        text = M.apply_lift_frame(rec["module"], rec["stem"], text, _asm_text, _tmp)
+        if _needs_frame:
+            text = M.apply_lift_frame(rec["module"], rec["stem"], text, _asm_text, _tmp)
     except Exception as exc:  # noqa: BLE001 - the frame pass is best effort, but say so
         counts["frame_pass_error"] = f"{type(exc).__name__}: {exc}"[:200]
     try:
