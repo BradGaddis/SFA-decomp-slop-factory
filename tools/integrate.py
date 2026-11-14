@@ -112,8 +112,13 @@ def submit(path: Path, wave: str, lane: str | None = None,
     # does not own - four separate stops in one drain, each looking like a bad body. The
     # recipe is part of the evidence, so a submission without one is refused here rather
     # than silently recompiled with the default.
+    # An ASSEMBLY row's recipe IS the assembler: `compiler: "as"` with an empty flag list is a
+    # complete recipe, and `not e.get("flags")` on [] refused the fn_*_1DEC triple (17,316 B)
+    # with "carries no compiler/flags" after it had been proven object-exact. Only a row with
+    # neither a compiler nor an explicit asm marker is a missing recipe.
     missing = [e.get("unit") or e.get("src", "?") for e in entries
-               if not e.get("flags") or not e.get("compiler")]
+               if not e.get("compiler")
+               or (str(e.get("compiler")) != "as" and not e.get("flags"))]
     if missing:
         raise SystemExit(
             "submit: refusing a manifest whose entries carry no compiler/flags - the "
