@@ -108,7 +108,7 @@ def flush() -> None:
                 "INSERT OR REPLACE INTO body_measure"
                 "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
                 " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks, section_gap) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             con.commit()
         finally:
             con.close()

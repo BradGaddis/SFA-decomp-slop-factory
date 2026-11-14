@@ -1519,6 +1519,13 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # shape_recon's streaming alignment stops at the reordered branch target.
                    "block_place",
                    "shape_recon",
+                   # Scheduler FIXPOINT: the chain runs sched_move/sched_swap once early, and
+                   # each gate admits only a swap that still reproduces retail - so a body
+                   # needing two INDEPENDENT swaps stops after the first. Re-running them after
+                   # every inserting/deleting step has settled the word order is worth +0.33
+                   # folded on m8:fn_11_13240, and can only help: a step that does not reproduce
+                   # retail refuses. It sits BEFORE reg_split, which recolours afterwards.
+                   "sched_swap", "sched_move", "del_word_reorder",
                    "branch_flip", "reg_split", "section_align", "sym_size_fix", "extab_len",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
