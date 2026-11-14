@@ -196,6 +196,12 @@ def _screen_batch(rows: list[dict]) -> list[dict]:
                 return []
             base = ROOT / "src" / VERSION / ("" if module == "main" else module)
             dest = base / f"{name}{IU.unit_ext(src)}"
+            # NEVER touch a source the tree already owns: that file IS the installed unit, and
+            # this function's cleanup unlinks what it staged. A row whose destination already
+            # exists is either already installed or a conflicting body, and both belong to the
+            # per-row screen (which knows `matched` and which reports the conflict).
+            if dest.exists():
+                return []
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
             staged.append(dest)
