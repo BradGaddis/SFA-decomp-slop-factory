@@ -3535,7 +3535,7 @@ def d106() -> str:
 
 @check("d107-pointer-word-compare-casts-the-parenthesized-pointer")
 def d107() -> str:
-    """`(sp1C < (u32) x)` must cast `sp1C`, which is a word comparison, not leave it.
+    r"""`(sp1C < (u32) x)` must cast `sp1C`, which is a word comparison, not leave it.
 
     The old lookbehind `(?<![\w*(])` blocked the grouping paren before `sp1C`, so the
     pointer side of a relational comparison was never cast and the body stayed broken.
@@ -5065,6 +5065,86 @@ def _resid_zero(seq, rm) -> bool:
     import collections as _c  # noqa: PLC0415
     return sum((_c.Counter(seq) - _c.Counter(rm)).values()) == 0 and \
         sum((_c.Counter(rm) - _c.Counter(seq)).values()) == 0
+
+
+@check("d160-a-size-different-body-still-adopts-its-registers")
+def d160() -> str:
+    """reg_copy must not deadlock a body whose WORD COUNT is off by a few (defect #1110).
+
+    The old gate refused outright - "size differs; this fixer is register-only" - while every
+    tool that could fix the size gated on `reg_split reproducing retail`, which itself needs
+    reg_copy. Adopting REGISTER FIELDS cannot change the word count, so a size difference makes
+    POSITIONAL adoption meaningless, not register adoption impossible. Fixture: retail's own
+    words with the last word dropped (size differs) and one register field perturbed; the fixer
+    must adopt that word, leave the count alone, and still refuse when nothing is register-only.
+    """
+    import struct  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_jt5_reg_alias import Elf, mask as reg_mask  # noqa: PLC0415
+
+    retail_p = ROOT / "build" / "GF7E01" / "obj" / "CARDCreateAsync.o"
+    if not retail_p.is_file():
+        return "skipped: retail object absent"
+    e = Elf(retail_p)
+    _, t = e.section(".text")
+    w = list(struct.unpack(f">{t['size'] // 4}I",
+                           bytes(e.raw[t["offset"]:t["offset"] + t["size"]])))
+    rel = {r["offset"] & ~3 for r in e.relocs()}
+    # a word whose register field can move without touching control flow or a relocation
+    k = next(i for i, x in enumerate(w)
+             if i * 4 not in rel and (x >> 26) in (32, 34, 36, 40, 42, 44, 46, 48)
+             and ((x >> 21) & 31) and x != 0)
+    body = w[:-1]                                   # size differs by one word on purpose
+    body[k] = (body[k] & ~(31 << 21)) | ((((w[k] >> 21) & 31) + 1 & 31) << 21)
+    (name_idx, tsec) = e.section(".text")
+
+    def fixture(words):
+        # write IN PLACE (a slice of a different length would shift every later section and
+        # corrupt the object), zero the rest of the old section, then shrink its header size
+        raw = bytearray(e.raw)
+        raw[tsec["offset"]:tsec["offset"] + len(words) * 4] = struct.pack(
+            f">{len(words)}I", *words)
+        raw[tsec["offset"] + len(words) * 4:tsec["offset"] + tsec["size"]] = b"\0" * (
+            tsec["size"] - len(words) * 4)
+        base = e.e_shoff + name_idx * e.e_shentsize
+        struct.pack_into(">I", raw, base + 20, len(words) * 4)
+        return bytes(raw)
+
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "short.o"
+        cand.write_bytes(fixture(body))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_reg_copy.py"),
+                            str(cand), str(retail_p)], capture_output=True, text=True)
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-400:]
+        a = Elf(cand)
+        _, at = a.section(".text")
+        got = list(struct.unpack(f">{at['size'] // 4}I",
+                                 bytes(a.raw[at["offset"]:at["offset"] + at["size"]])))
+        assert len(got) == len(body), f"the adoption changed the word count: {len(got)}"
+        assert got[k] == w[k], f"the register-only word was not adopted: {got[k]:08X}"
+        assert all(got[i] == body[i] for i in range(len(body)) if i != k), \
+            "the size-neutral pass rewrote a word that was not register-only"
+
+        # a body with NOTHING register-only is still refused (no blind rewriting)
+        plain = Path(td) / "plain.o"
+        plain.write_bytes(fixture(w[:-1]))
+        r2 = subprocess.run([sys.executable, str(ROOT / "tools" / "w_reg_copy.py"),
+                             str(plain), str(retail_p)], capture_output=True, text=True)
+        assert r2.returncode != 0, "a size-different body with no register difference was accepted"
+
+        # a STRUCTURAL difference is not adopted either
+        struct_body = list(w[:-1])
+        j = next(i for i, x in enumerate(struct_body) if (x >> 26) == 14 and x & 0xFFFF)
+        struct_body[j] = (struct_body[j] & ~0xFFFF) | ((struct_body[j] + 4) & 0xFFFF)
+        wrong = Path(td) / "struct.o"
+        wrong.write_bytes(fixture(struct_body))
+        r3 = subprocess.run([sys.executable, str(ROOT / "tools" / "w_reg_copy.py"),
+                             str(wrong), str(retail_p)], capture_output=True, text=True)
+        assert r3.returncode != 0, "a structural difference was reported as a register adoption"
+    return "a size-different body adopts its register-only words; structural words are refused"
 
 
 @check("d159-a-one-word-short-body-is-written-from-its-own-proof")

@@ -1160,12 +1160,17 @@ def main(argv: list[str]) -> int:
                 rel_r = (s["r"] / max(1, len(rw)))
                 cands.append((abs(c / max(1, len(cw)) - rel_r), c, rb, idx))
         if not cands:
+            _sz = ("" if len(cw) == len(rw) else
+                   f" NOTE: this body is {len(rw) - len(cw):+d} word(s) against retail, so the "
+                   f"'reg_split owns it' advice cannot be acted on yet - reg_split and "
+                   f"reg_copy are size-gated. Run w_reg_copy first (it adopts retail's register "
+                   f"fields size-neutrally, defect #1110), then reg_split can pair this site.")
             print(f"w_base_materialise_fix: retail site 0x{s['r'] * 4:X} "
                   f"(addi r{s['rd']},r{s['rb']},{s['K']}) has no candidate folded cluster: no "
                   f"candidate word has opcode {op0} with displacement {Ktot + d0} at this site. "
                   f"If the only difference at that word is the REGISTER field (e.g. r24 vs "
                   f"r22), nothing is missing to materialise and the difference belongs to "
-                  f"reg_split, not to this fixer.", file=sys.stderr)
+                  f"reg_split, not to this fixer.{_sz}", file=sys.stderr)
             return 1
         cands.sort(key=lambda x: (x[0], x[1]))
         _, c, rb, idx = cands[0]

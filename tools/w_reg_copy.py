@@ -30,6 +30,68 @@ from w_reg_split_alias import _wmask  # noqa: E402
 import w_ins_word_fix as INS  # noqa: E402
 
 
+def _size_neutral(path: Path, cand: Elf, ct: dict, cw: list[int], rw: list[int],
+                  dry: bool) -> int:
+    """Adopt retail's registers on a body whose WORD COUNT differs (defect #1110).
+
+    The old gate refused the whole body with "this fixer is register-only", which deadlocked
+    m2:fn_6_4084: reg_copy/reg_split want equal size, while base_mat/base_split/insdel_word all
+    gate on "reg_split reproducing retail". Adopting REGISTER FIELDS cannot change the word
+    count, so the deadlock was never a real constraint - only a proof the fixer never stated.
+
+    The proof, stated here:
+      * pairing follows difflib over the REGISTER-FREE stream, so a shifted position is never
+        paired with the wrong instruction;
+      * a word is rewritten only when its register-free bits ALREADY equal retail's - the edit
+        is register-only by construction;
+      * the emitted stream is re-checked word by word against the input for exactly that, and
+        the word count is re-checked, before anything is written;
+      * what remains is reported, because the body is NOT text-exact: the structural words
+        belong to the reorder / split / insdel fixers, which this pass deliberately does not
+        attempt.
+    """
+    import collections as _col  # noqa: PLC0415
+    import difflib as _dl  # noqa: PLC0415
+    keys_c = [reg_mask(w)[0] for w in cw]
+    keys_r = [reg_mask(w)[0] for w in rw]
+    counts = "same" if _col.Counter(keys_c) == _col.Counter(keys_r) else "differ"
+    sm = _dl.SequenceMatcher(None, keys_c, keys_r, autojunk=False)
+    edits: dict[int, int] = {}
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal" or (tag == "replace" and (i2 - i1) == (j2 - j1)):
+            for k in range(i2 - i1):
+                if keys_c[i1 + k] == keys_r[j1 + k] and cw[i1 + k] != rw[j1 + k]:
+                    edits[i1 + k] = rw[j1 + k]
+    if not edits:
+        print("w_reg_copy: size-neutral mode: no word pairs register-only with retail; nothing "
+              "to adopt", file=sys.stderr)
+        return 1
+    edited = list(cw)
+    for i, w in edits.items():
+        edited[i] = w
+    if len(edited) != len(cw):
+        print("w_reg_copy: refused, the adoption changed the word count", file=sys.stderr)
+        return 1
+    for i in edits:
+        if reg_mask(edited[i])[0] != reg_mask(cw[i])[0]:
+            print(f"w_reg_copy: refused, the edit at 0x{i * 4:X} is not register-only "
+                  f"({INS.describe(cw[i])} -> {INS.describe(edited[i])})", file=sys.stderr)
+            return 1
+    plan = ", ".join(f"0x{i * 4:X}" for i in sorted(edits)[:10])
+    _tail = (f"; {len(cw) - len(rw):+d} word(s) vs retail, register-free multiset {counts} - "
+             f"the remaining structural words belong to the reorder/split/insdel fixers")
+    if dry:
+        print(f"w_reg_copy: would adopt retail's registers at {len(edits)} word(s) "
+              f"size-neutrally: {plan}" + _tail)
+        return 0
+    raw = bytearray(cand.raw)
+    raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(edited)}I", *edited)
+    path.write_bytes(bytes(raw))
+    print(f"w_reg_copy: adopted retail's registers at {len(edits)} word(s) size-neutrally: "
+          f"{plan}" + _tail)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     dry = "--dry-run" in argv
@@ -43,9 +105,12 @@ def main(argv: list[str]) -> int:
         print("w_reg_copy: missing .text", file=sys.stderr)
         return 1
     if ct["size"] != rt["size"]:
-        print(f"w_reg_copy: size differs ({ct['size']} vs {rt['size']}); this fixer is "
-              f"register-only", file=sys.stderr)
-        return 1
+        # No flag needed and none can be passed by the canonical chain: a size difference makes
+        # POSITIONAL adoption meaningless, not register adoption impossible (#1110).
+        print(f"w_reg_copy: size differs ({ct['size']} vs {rt['size']}); adopting registers "
+              f"size-neutrally", file=sys.stderr)
+        return _size_neutral(cand_path, cand, ct,
+                             INS.words(cand, ct), INS.words(retail, rt), dry)
     cw, rw = INS.words(cand, ct), INS.words(retail, rt)
     aligned = "--aligned" in argv
     rewrites, refusals = [], []
