@@ -113,6 +113,12 @@ CANONICAL_FLAGSETS = [
     # owns and that leaves a body multiset-unequal so reg_split cannot run. Measured:
     # main:fn_801D8404 closed 152/152 with it after every source spelling failed.
     "-O4,p -opt noschedule",
+    # `-opt noloopinvariants` stops MWCC hoisting a global's ADDRESS out of a loop, which is
+    # what retail does when it re-materialises `lis/addi` per iteration. Measured on
+    # main:auto_fn_800EA548: with it, neither &lbl_8025AFE0 nor &lbl_80215100 is hoisted and the
+    # unit moved 60.92/82.76 -> 67.44/89.53 folded with the multiset equal at 86/86.
+    "-O4,p -opt noloopinvariants",
+    "-O4,p -sdata 0 -sdata2 0 -opt noloopinvariants",
     # `-opt nopropagation` on its own (not bundled with nocse) restores retail's
     # MATERIALISED `lis rX,sym@ha; addi rY,rX,sym@l` where MWCC folds the ADDR16_LO into the
     # load. It is exactly one word per site, so a body short by the number of rodata-address
