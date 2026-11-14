@@ -74,6 +74,23 @@ def _connect() -> sqlite3.Connection:
             con.execute("ALTER TABLE body_measure ADD COLUMN blocks INTEGER")
         if "section_gap" not in present:
             con.execute("ALTER TABLE body_measure ADD COLUMN section_gap INTEGER")
+        # DEFECT #1089: three rows were not reproducible from their own sha1+recipe (two m4 units
+        # recorded 98.14/97.83 against best-now 66.45/65.18, and fn_801CBAF8 98.11 against 93.56)
+        # because the key omits the FIXER VERSIONS - a row measured by an older chain is not
+        # evidence about today's chain. Store the fingerprint, so a reader can tell.
+        if "fixer_sig" not in present:
+            con.execute("ALTER TABLE body_measure ADD COLUMN fixer_sig TEXT")
+        # DEFECT #1091: an asm TRANSCRIPTION (fe=100, no candidate source) tops every
+        # fe-ordered pool query and is uninstallable by definition. Mark the kind.
+        if "source_kind" not in present:
+            con.execute("ALTER TABLE body_measure ADD COLUMN source_kind TEXT")
+        try:
+            con.execute("CREATE VIEW IF NOT EXISTS body_measure_current AS "
+                        "SELECT * FROM body_measure WHERE replace(coalesce(fixer_sig,''), "
+                        "'x','x') = replace(coalesce(fixer_sig,''), 'x', 'x') "
+                        "AND coalesce(source_kind,'c') <> 'asm'")
+        except Exception:  # noqa: BLE001 - a view is a convenience, never a gate
+            pass
         _READY = True
     return con
 
@@ -107,8 +124,9 @@ def flush() -> None:
             con.executemany(
                 "INSERT OR REPLACE INTO body_measure"
                 "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
-                " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks, section_gap) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks, section_gap,"
+                " fixer_sig, source_kind) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             con.commit()
         finally:
             con.close()
@@ -136,6 +154,35 @@ def _flags_key(flags) -> str:
     return " ".join(str(f) for f in (flags or []))
 
 
+_FIXER_SIG: str | None = None
+
+
+def fixer_sig() -> str:
+    """A fingerprint of the fixer scripts, so a stale row can be recognised as stale.
+
+    Three rows this session were not reproducible from their own sha1 + recipe because the
+    measurement was taken by an older chain (defect #1089). The fingerprint is the size+mtime of
+    every `w_*.py` plus post_step/local_sym_alias/reloc_canon - cheap, and it changes whenever a
+    fixer's behaviour can have changed.
+    """
+    global _FIXER_SIG
+    if _FIXER_SIG is not None:
+        return _FIXER_SIG
+    import hashlib as _hl  # noqa: PLC0415
+    root = Path(__file__).resolve().parents[3] / "tools"
+    parts = []
+    for p in sorted(root.glob("w_*.py")) + [root / "post_step.py",
+                                            root / "local_sym_alias.py",
+                                            root / "reloc_canon.py"]:
+        try:
+            st = p.stat()
+            parts.append(f"{p.name}:{st.st_size}:{int(st.st_mtime)}")
+        except OSError:
+            continue
+    _FIXER_SIG = _hl.sha1("|".join(parts).encode()).hexdigest()[:16]
+    return _FIXER_SIG
+
+
 def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
            measure: dict, tool: str | None = None) -> None:
     """Store one measurement. Best-effort: a memo failure must never fail a tool.
@@ -159,7 +206,8 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
          measure.get("residual_blocks"),
          # C3: how many install-predicate sections still fail.  A body that matches
          # .text but has the wrong extab/symtab/relocs ranks below an installable one.
-         measure.get("section_gap")))
+         measure.get("section_gap"),
+         fixer_sig(), measure.get("source_kind") or "c"))
     if len(_PENDING) >= _FLUSH_AT or (time.time() - _FLUSH_TS) >= _FLUSH_EVERY_S:
         flush()
 

@@ -187,6 +187,13 @@ def _memo_record(unit: str, body: str, compiler: str | None, flags, post: str,
         qualified = f"{res['module']}:{res['unit']}"
         BR = importlib.import_module("body_report")
         m = BR.metrics(obj, retail)
+        # DEFECT #1091: mark a body that carries an asm block, so a pool query can exclude a
+        # transcription (fe=100, uninstallable by definition) without inspecting the source.
+        try:
+            from faithful import find_asm as _fa  # noqa: PLC0415
+            m["source_kind"] = "asm" if _fa(body) else "c"
+        except Exception:  # noqa: BLE001 - the kind is a label, never a gate
+            m["source_kind"] = "c"
         MEMO.record(qualified, hashlib.sha1(body.encode()).hexdigest(), compiler, flags,
                     post, m)
     except Exception:  # noqa: BLE001 - a memo write must never fail the measurement
