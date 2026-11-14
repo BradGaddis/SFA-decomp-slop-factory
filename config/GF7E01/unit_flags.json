@@ -34200,5 +34200,15 @@
   "on",
   "-fp_contract",
   "off"
+ ],
+ "main:fn_80160B24": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80160B24": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
