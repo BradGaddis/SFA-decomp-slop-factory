@@ -1249,6 +1249,72 @@ def _t_strip_m2c_error_args(text: str, budget: int):
     return out[:budget]
 
 
+
+def _t_split_base_pointer(text: str, budget: int):
+    """Re-declare a function-scope base pointer inside the block that re-uses it.
+
+    Measured in the extab class: retail keeps TWO address trees for one array - a walking
+    pointer for the test and a block-scoped `Ent *e2 = (Ent *)(base + 0x260)` for the stores -
+    while binding both to one function-scope pointer costs a callee-saved GPR. The same value
+    is declared per block, so the rewrite is semantically identical; MWCC then re-materialises
+    the address per block instead of keeping it live across the whole function.
+    """
+    sig = re.search(r"^(?P<head>[A-Za-z_][\w \t\*]*\([^)]*\)\s*\{[ \t]*\n)", text, re.MULTILINE)
+    if not sig:
+        return []
+    start = sig.end()
+    body = text[start:]
+    # Function-scope pointer with an initialiser.
+    decl = re.compile(r"^(?P<ind>[ \t]+)(?P<ty>[A-Za-z_]\w*(?:[ \t]+[A-Za-z_]\w*)*\s*\*\s*)"
+                      r"(?P<v>[A-Za-z_]\w*)[ \t]*=[ \t]*(?P<e>[^;\n]+);", re.MULTILINE)
+    out = []
+    for m in decl.finditer(body):
+        depth = body.count("{", 0, m.start()) - body.count("}", 0, m.start())
+        if depth != 0:
+            continue
+        v, ty, init = m.group("v"), m.group("ty").strip(), m.group("e").strip()
+        # Blocks at depth 1 that use the pointer after its declaration.
+        blocks = []       # (open_brace_idx, close_brace_idx)
+        depth = 0
+        stack = []
+        for i, ch in enumerate(body):
+            if ch == "{":
+                depth += 1
+                if depth == 1:
+                    stack.append(i)
+            elif ch == "}":
+                if depth == 1 and stack:
+                    blocks.append((stack.pop(), i))
+                depth -= 1
+        uses_by_block = []
+        for (lo, hi) in blocks:
+            if hi <= m.end():
+                continue
+            seg = body[lo:hi]
+            n = len(re.findall(r"\b" + re.escape(v) + r"\b", seg))
+            if n:
+                uses_by_block.append((lo, hi, n))
+        if len(uses_by_block) < 2:
+            continue
+        # Re-declare in the SECOND and later blocks: the first keeps the original spelling so
+        # the variant differs in exactly one place.
+        new_body = body
+        for lo, hi, _n in reversed(uses_by_block[1:]):
+            name = v + "_b"
+            while re.search(r"\b" + re.escape(name) + r"\b", new_body):
+                name += "_"
+            seg = new_body[lo + 1:hi]
+            seg = re.sub(r"\b" + re.escape(v) + r"\b", name, seg)
+            line_start = new_body.rfind("\n", 0, lo) + 1
+            indent = re.match(r"[ \t]*", new_body[line_start:lo + 1]).group(0) + "    "
+            ins = f"\n{indent}{ty} {name} = {init};"
+            new_body = (new_body[:lo + 1] + ins + seg + new_body[hi:])
+        out.append((f"split_base:{v}", sig.group("head") + new_body))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1281,6 +1347,7 @@ TRANSFORMS = {
     "extern_array_form": _t_extern_array_form,
     "negated_sum": _t_negated_sum,
     "strip_m2c_error_args": _t_strip_m2c_error_args,
+    "split_base_pointer": _t_split_base_pointer,
 }
 
 

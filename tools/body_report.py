@@ -91,6 +91,38 @@ def _exact(a: list[str], b: list[str]) -> float:
     return same / max(len(a), len(b))
 
 
+def _save_set(words: list[int]) -> tuple[list[int], list[int]]:
+    """(callee-saved GPRs, callee-saved FPRs) the prologue actually saves.
+
+    This is the measure two lanes found MISSING: a body at 744/744 words and 100 % folded can
+    still be wrong because its prologue saves r22-r31 where retail saves r25-r31, and every
+    downstream metric (size_equal, folded_exact, multiset) is blind to it - the live ranges
+    are simply over-extended. Decoded from the prologue's own save instructions: `stmw rN`
+    saves N..31, and the `stwux` form saves one register per `stw rN,-0x..(r12)`; `stfd` /
+    `psq_st` name the saved FPRs. r0 (the LR slot) is not a callee-saved register.
+    """
+    gprs: set[int] = set()
+    fprs: set[int] = set()
+    for w in words[:24]:
+        mn, op = _dis(w)
+        if mn == "stmw":
+            m = re.match(r"r(\d+)", op)
+            if m:
+                gprs.update(range(int(m.group(1)), 32))
+        elif mn in ("stw", "stfd", "psq_st", "stfdu"):
+            reg = op.split(",")[0].strip()
+            if reg.startswith("r"):
+                n = int(reg[1:] or 0)
+                if n:
+                    gprs.add(n)
+            elif reg.startswith("f"):
+                try:
+                    fprs.add(int(reg[1:]))
+                except ValueError:
+                    pass
+    return sorted(gprs), sorted(fprs)
+
+
 def metrics(obj, retail) -> dict:
     """The progress tuple for two objects, without compiling anything.
 
@@ -135,6 +167,14 @@ def metrics(obj, retail) -> dict:
     def _fmt(bag: collections.Counter) -> dict:
         return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
 
+    def _save_report(cw_: list[int], rw_: list[int]) -> dict:
+        cg, cf = _save_set(cw_)
+        rg, rf = _save_set(rw_)
+        return {"cand_gprs": cg, "retail_gprs": rg, "cand_fprs": cf, "retail_fprs": rf,
+                "saved_cand": len(cg) + len(cf), "saved_retail": len(rg) + len(rf),
+                "delta": (len(cg) + len(cf)) - (len(rg) + len(rf)),
+                "equal": cg == rg and cf == rf}
+
     def _fmt_signed(bag: collections.Counter) -> dict:
         """Signed per-mnemonic delta: positive = retail carries more, negative = candidate."""
         return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
@@ -144,6 +184,8 @@ def metrics(obj, retail) -> dict:
         "size_equal": len(cw) == len(rw),
         "seq_exact": round(seq_exact * 100, 2),
         "folded_exact": round(folded_exact * 100, 2),
+        # The saved-register set is the one property size_equal/folded cannot see.
+        "save_set": _save_report(cw, rw),
         "opcode_bag": _fmt(opcode_bag),
         "opcode_bag_retail_only": _fmt(opcode_bag_r),
         # DEFECT #1031: the two bags above only ever say what RETAIL has more of (or what the
