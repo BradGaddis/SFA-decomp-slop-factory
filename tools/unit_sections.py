@@ -308,8 +308,18 @@ def parse_flags(raw: str) -> list[str] | None:
     # Split at a ",-" boundary so a flag that legally contains a comma keeps it.
     for chunk in _re.split(r",(?=-)", raw):
         for token in chunk.split():
-            if "," in token and not _re.fullmatch(r"-O\d+,[a-z]", token):
-                out.extend(part for part in token.split(",") if part)
+            if "," not in token:
+                out.append(token)
+                continue
+            # DEFECT: a comma-joined option VALUE was split. `-opt nocse,nocommonsubs` became
+            # `-opt nocse nocommonsubs`, so mwcc read `nocommonsubs` as an input FILE and died
+            # with "Errors caused tool to abort" - three units were reported as failing to
+            # compile, and the same strings measured fine through the API path. The rule is
+            # structural, not a whitelist: split ONLY when every part begins with `-` (a list of
+            # flags); an option's argument list (`-O4,p`, `nocse,nocommonsubs`) stays whole.
+            parts = [part for part in token.split(",") if part]
+            if len(parts) > 1 and all(part.startswith("-") for part in parts):
+                out.extend(parts)
             else:
                 out.append(token)
     return out or None
