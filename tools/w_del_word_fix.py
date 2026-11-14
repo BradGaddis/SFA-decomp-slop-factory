@@ -39,7 +39,9 @@ Exit codes: 0 = object's .text now equals retail, 1 = refused.
 from __future__ import annotations
 
 import struct
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,10 +140,101 @@ def _branch_disp(w: int) -> int:
     return d
 
 
+def apply_delete(raw: bytearray, elf: Elf, ct, target: int, new_words: list[int],
+                 retail_size: int) -> bytearray:
+    """Delete word `target`, splicing in `new_words`: fix the relocation offsets, the .text
+    section size, and every .text symbol's st_value/st_size."""
+    out = bytearray(raw)
+    sect = rela_section(elf)
+    if sect is not None:
+        for off in range(0, sect["size"], 12):
+            here = sect["offset"] + off
+            r_off = struct.unpack(">I", out[here:here + 4])[0]
+            if r_off >= (target + 1) * 4:
+                struct.pack_into(">I", out, here, r_off - 4)
+    out[ct["offset"]:ct["offset"] + retail_size] = struct.pack(">%dI" % len(new_words),
+                                                              *new_words)
+    base = elf.e_shoff + elf.sections.index(ct) * elf.e_shentsize
+    struct.pack_into(">I", out, base + 20, retail_size)
+    # Keep the symbol table consistent with the one-word shrink: any symbol that starts
+    # at/after the deleted word moves back one word, and any symbol whose span covered
+    # the deletion loses one word of size. Without this the function symbol still says
+    # 156 bytes and unit_sections reports it as changed even though .text is retail's.
+    text_idx = elf.sections.index(ct)
+    _, stab = elf.section(".symtab")
+    if stab is not None:
+        for off in range(0, stab["size"], 16):
+            here = stab["offset"] + off
+            val, size = struct.unpack(">II", out[here + 4:here + 12])
+            shndx = struct.unpack(">H", out[here + 14:here + 16])[0]
+            if shndx != text_idx or size == 0:
+                continue
+            if val >= (target + 1) * 4:
+                struct.pack_into(">I", out, here + 4, val - 4)
+                continue
+            if val <= target * 4 < val + size:
+                struct.pack_into(">I", out, here + 8, size - 4)
+    return out
+
+
+def try_then_chain(cand_path: Path, retail_path: Path, raw: bytearray, elf: Elf, ct,
+                   cw: list[int], retail, rt, chain: list[str]) -> int:
+    """Delete one `li`/`lis` and let the named fixers finish the body.
+
+    `try_renamed_delete` above requires the deletion alone to yield retail, so it cannot
+    express the measured family where the deleted word is paired with a li->mr rewrite at
+    another index (main:TRKInitializeNub: delete `li r0,0`, then zero_copy turns `li r31,1`
+    into retail's `mr r31,r6`, then reg_split colours the rest). `--then` accepts a deletion
+    ONLY when the named fixers, run in order on the spliced object, reproduce retail's .text
+    and canonical .rela.text exactly - the same bar the strict path uses, so it cannot hide a
+    body defect. Only constant materialisations are tried (the class this tool owns).
+    """
+    for i, w in enumerate(cw):
+        if (w >> 26) not in (14, 15) or ((w >> 16) & 31) != 0:
+            continue
+        body = cw[:i] + cw[i + 1:]
+        trial = apply_delete(raw, elf, ct, i, body, rt["size"])
+        with tempfile.TemporaryDirectory(prefix="delword-") as td:
+            tmp = Path(td) / cand_path.name
+            tmp.write_bytes(trial)
+            ok = True
+            for name in chain:
+                proc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / name),
+                                       str(tmp), str(retail_path)],
+                                      capture_output=True, text=True, check=False)
+                if proc.returncode != 0:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            chk = Elf(tmp)
+            _, vt = chk.section(".text")
+            if (vt["size"] != rt["size"]
+                    or bytes(chk.raw[vt["offset"]:vt["offset"] + vt["size"]])
+                    != bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]])
+                    or canon(chk) != canon(retail)):
+                continue
+            cand_path.write_bytes(tmp.read_bytes())
+            print(f"w_del_word_fix: deleted 0x{i * 4:X} (--then {' '.join(chain)}); "
+                  f".text and .rela.text now equal retail")
+            return 0
+    print("w_del_word_fix: no li/lis deletion survives the --then chain", file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         sys.exit("usage: w_del_word_fix.py <candidate.o> <retail.o> [--dry-run]")
     dry = "--dry-run" in argv
+    then_chain: list[str] = []
+    for k, a in enumerate(argv):
+        # The list may be comma- or colon-separated: a comma inside a manifest `post` string is
+        # split by register_recipe.expand_chain into separate fixers before this tool sees it.
+        if a == "--then" and k + 1 < len(argv):
+            then_chain = [x.strip() for x in argv[k + 1].replace(":", ",").split(",") if x.strip()]
+        elif a.startswith("--then="):
+            then_chain = [x.strip() for x in a.partition("=")[2].replace(":", ",").split(",")
+                          if x.strip()]
     cand_path, retail_path = Path(argv[0]), Path(argv[1])
     cand, retail = Elf(cand_path), Elf(retail_path)
     _, ct = cand.section(".text")
@@ -176,6 +269,9 @@ def main(argv: list[str]) -> int:
         target, new_words = i, words
         break
     if target is None:
+        if then_chain and not dry:
+            return try_then_chain(cand_path, retail_path, cand.raw, cand, ct, cw,
+                                 retail, rt, then_chain)
         # Classify a relocation residual that differs ONLY by a symbol name. Every fixer that
         # could rename a compiler-private pool/jumptable symbol refuses until .text matches, so
         # the caller had to guess that w_pool_sym_rename.py is the prerequisite (lane143 #378).
@@ -200,34 +296,7 @@ def main(argv: list[str]) -> int:
               f"{ct['size']} -> {rt['size']}")
         return 0
     sect = rela_section(cand)
-    if sect is not None:
-        for off in range(0, sect["size"], 12):
-            here = sect["offset"] + off
-            r_off = struct.unpack(">I", cand.raw[here:here + 4])[0]
-            if r_off >= (target + 1) * 4:
-                struct.pack_into(">I", cand.raw, here, r_off - 4)
-    cand.raw[ct["offset"]:ct["offset"] + rt["size"]] = struct.pack(">%dI" % len(new_words),
-                                                                   *new_words)
-    base = cand.e_shoff + cand.sections.index(ct) * cand.e_shentsize
-    struct.pack_into(">I", cand.raw, base + 20, rt["size"])
-    # Keep the symbol table consistent with the one-word shrink: any symbol that starts
-    # at/after the deleted word moves back one word, and any symbol whose span covered
-    # the deletion loses one word of size. Without this the function symbol still says
-    # 156 bytes and unit_sections reports it as changed even though .text is retail's.
-    text_idx = cand.sections.index(ct)
-    _, stab = cand.section(".symtab")
-    if stab is not None:
-        for off in range(0, stab["size"], 16):
-            here = stab["offset"] + off
-            val, size = struct.unpack(">II", cand.raw[here + 4:here + 12])
-            shndx = struct.unpack(">H", cand.raw[here + 14:here + 16])[0]
-            if shndx != text_idx or size == 0:
-                continue
-            if val >= (target + 1) * 4:
-                struct.pack_into(">I", cand.raw, here + 4, val - 4)
-                continue
-            if val <= target * 4 < val + size:
-                struct.pack_into(">I", cand.raw, here + 8, size - 4)
+    cand.raw[:] = apply_delete(cand.raw, cand, ct, target, new_words, rt["size"])
     cand_path.write_bytes(cand.raw)
     check = Elf(cand_path)
     _, vt = check.section(".text")

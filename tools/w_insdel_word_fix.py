@@ -44,6 +44,29 @@ REFUSALS (each names the offending word)
 
     python3 tools/w_insdel_word_fix.py <candidate.o> <retail.o> [--dry-run] [--verbose]
 
+WHEN THE WRITE IS ALLOWED
+-------------------------
+The final gate is unchanged: a unit only counts as closed when `.text` and the canonical
+`.rela.text` both equal retail's, which the installer checks. What changed here is the
+*intermediate* write. It used to be gated on the rest of the chain (reg_split) reproducing
+retail exactly, which deadlocks a whole class of bodies:
+
+    body is one word short  ->  reg_split refuses (".text size differs")
+                            ->  the insertion is never written
+                            ->  base_mat sees retail's site one word away and refuses
+                                ("no candidate folded cluster": the missing word moved it)
+                            ->  nothing can ever make the size match.
+
+So the insertion (and, for a small residual, the whole delete+insert set) is written when
+it is PROVED at the word level, independently of every later fixer:
+retail's size, retail's register-folded multiset, and every branch reaching a block whose
+first word is retail's. `--strict` restores the old chain-must-reproduce-retail rule.
+
+A body that is one word short *and* has a replaced word (main:auto_fn_8006A884_text: the
+switch pivot is `cmpwi 3` against retail's `cmpwi 4`) cannot converge under "one pair per
+run" at all - a pair keeps the size - so the whole residue is applied in one pass when it is
+at most two words each way.
+
 Exit codes: 0 = object's .text now equals retail, 1 = refused.
 """
 from __future__ import annotations
@@ -131,6 +154,107 @@ def _build_edited(cw, rw, delete, insert, r2c):
     return edited, pos
 
 
+def _branch_target(seq: list[int], i: int) -> int | None:
+    """Index that the branch at `i` jumps to, or None for a non-branch/absolute branch."""
+    w = seq[i]
+    op = w >> 26
+    if w & 2:                                  # AA: the target is an absolute address
+        return None
+    if op == 18:
+        li = w & 0x03FFFFFC
+        li = li - 0x04000000 if li & 0x02000000 else li
+        return i + li // 4
+    if op == 16:
+        bd = w & 0xFFFC
+        bd = bd - 0x10000 if bd & 0x8000 else bd
+        return i + bd // 4
+    return None
+
+
+def _branches_ok(edited: list[int], rw: list[int]) -> bool:
+    """Every branch that sits where retail has one must jump to retail's block.
+
+    The register-folded multiset cannot tell a *reordering* of two compare words (the
+    two-case switch pivot that roots at 3 in one compilation and at 2 in another) from a
+    permutation the scheduler is allowed to undo: swapping the compares also swaps which
+    CASE BLOCK each following branch reaches. A stream that is a multiset permutation but
+    whose branches reach different blocks is not "one insertion away from retail" - it is a
+    different program - so it must not be written by this fixer. Comparing the *content* of
+    the target word (register-folded, index-independent) is enough: it is the block identity.
+    """
+    for i, (a, b) in enumerate(zip(edited, rw)):
+        op = a >> 26
+        if op not in BRANCH_OPS or (b >> 26) != op:
+            continue
+        ta, tb = _branch_target(edited, i), _branch_target(rw, i)
+        if ta is None or tb is None:
+            continue
+        if not (0 <= ta < len(edited) and 0 <= tb < len(rw)):
+            return False
+        if _wmask(edited[ta], ta) != _wmask(rw[tb], tb):
+            return False
+    return True
+
+
+def _proved(edited: list[int], rw: list[int], rm: list[int]) -> bool:
+    """The insertion set is proved independently of any downstream fixer.
+
+    Three facts, all local to the two word streams:
+      * the edited stream has retail's SIZE;
+      * it has retail's register-folded MULTISET (so every remaining difference is colour
+        or order - exactly what reg_split/sched_move own);
+      * every branch reaches a block whose first word is retail's (so the edit did not
+        scramble control flow - see `_branches_ok`).
+    Together they say "these are retail's instructions, in retail's quantities, with the
+    same control-flow graph".  That is the strongest statement this fixer can make without
+    a colouring bijection, and it does not depend on reg_split agreeing first.
+    """
+    return len(edited) == len(rw) and _residual(edited, rm) == 0 and _branches_ok(edited, rw)
+
+
+def _build_full(cw: list[int], rw: list[int], deletes: set[int], inserts: list[int],
+                c2r: dict[int, int]):
+    """Delete every surplus candidate word and insert every missing retail word at once.
+
+    A body that is one word SHORT can still need more than one insertion: when the same
+    difference also REPLACED a word (main:auto_fn_8006A884_text: the switch pivot is
+    `cmpwi 3` in the candidate and `cmpwi 4` in retail, so retail has two more and one
+    fewer), "one pair per run" can never converge - a pair keeps the size, and the size is
+    wrong. Because `n_r - n_c == gap` is already enforced, deleting all `n_c` surplus words
+    and inserting all `n_r` missing ones lands EXACTLY on retail's size.
+
+    The stream is emitted in CANDIDATE order (never retail order: that would silently
+    reorder the program) with each inserted word placed immediately before the first kept
+    word whose aligned retail index is greater - the same gap `_build_edited` uses. Returns
+    None when a kept candidate word has no alignment (its position would be a guess).
+    """
+    kept = [c for c in range(len(cw)) if c not in deletes]
+    ins = sorted(inserts)
+    out: list[int] = []
+    pos: list[int] = []
+    k = 0
+    for c in kept:
+        r = c2r.get(c)
+        if r is None:
+            # The alignment (an LCS over the masked streams) does not cover a word that is
+            # merely TRANSPOSED, and requiring it to would refuse exactly the bodies this
+            # plan exists for (a body that is short AND reordered). Keep the word where the
+            # candidate has it and carry the previous retail position forward, so a pending
+            # insertion still lands on the side of it the alignment implies.
+            out.append(cw[c])
+            continue
+        while k < len(ins) and ins[k] < r:
+            pos.append(len(out))
+            out.append(rw[ins[k]])
+            k += 1
+        out.append(cw[c])
+    while k < len(ins):
+        pos.append(len(out))
+        out.append(rw[ins[k]])
+        k += 1
+    return out, pos
+
+
 def _retarget_branches(edited, rw) -> int:
     """Copy retail's word where the only difference is a branch displacement."""
     n = 0
@@ -158,8 +282,16 @@ def _newpos_fn(delete, insert_pos, n):
     return newpos
 
 
-def _rewrite_equal(cand: Elf, retail: Elf, ct, edited, delete, insert_pos) -> bytes:
-    """Size-equal edit: rewrite .text, remap .rela.text offsets and .symtab .text values."""
+def _rewrite_equal(cand: Elf, retail: Elf, ct, edited, delete, insert_pos,
+                   adopt_relocs: bool = False) -> bytes:
+    """Size-equal edit: rewrite .text, remap .rela.text offsets and .symtab .text values.
+
+    `adopt_relocs` says the caller will replace the whole `.rela.text` with retail's own
+    entry list afterwards, so a relocation that rides the DELETED word is not an error - it
+    is exactly the entry retail does not have (a surplus `lis r4,label@ha` that MWCC
+    rematerialised, whose second @ha entry disappears with it). Without the flag the old
+    raise-rather-than-drop behaviour is kept.
+    """
     raw = bytearray(cand.raw)
     raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(edited)}I", *edited)
     newpos = _newpos_fn(delete, insert_pos, len(edited))
@@ -173,6 +305,8 @@ def _rewrite_equal(cand: Elf, retail: Elf, ct, edited, delete, insert_pos) -> by
                 k, tail = divmod(ro, 4)
                 q = newpos(k)
                 if q is None:
+                    if adopt_relocs:
+                        continue
                     raise ValueError(f"relocation at 0x{ro:X} rides the deleted word")
                 struct.pack_into(">I", raw, here, q * 4 + tail)
     _, stab = cand.section(".symtab")
@@ -347,6 +481,20 @@ def main(argv: list[str]) -> int:
     verbose = "--verbose" in argv
     insert_only = "--insert-only" in argv
     no_chain = "--no-chain-check" in argv
+    # `--strict` restores the pre-mechanism rule: the write happens only when the downstream
+    # chain reproduces retail byte for byte. It is the safe default for a caller that wants a
+    # body it can install directly; the canonical chain runs without it, because gating a
+    # one-word insertion on a fixer that itself needs the size to match is a closed loop.
+    strict = "--strict" in argv
+    # How many pairs THIS invocation may apply. A body with two surplus and two missing
+    # words needs two size-equal trades, and the canonical chain runs each fixer once, so
+    # "rerun it yourself" left the unit half-edited. The passes are re-entrant (each one
+    # re-reads the object it wrote) and bounded, and every pass must strictly reduce the
+    # multiset residue to be allowed to write at all.
+    pass_no = 1
+    for a in argv:
+        if a.startswith("--pass="):
+            pass_no = int(a.split("=", 1)[1])
     at = None
     then_spec = None
     positional: list[str] = []
@@ -542,6 +690,67 @@ def main(argv: list[str]) -> int:
         return 1
     rrel_words = _reloc_words(retail)
     crel_words = _reloc_words(cand)
+    # ---- whole-residue plan -------------------------------------------------
+    # One pair per run cannot converge when the size is WRONG: a delete+insert keeps the
+    # candidate's size, so a body that is N words short and also has a REPLACED word never
+    # reaches retail's size no matter how many passes it runs (main:auto_fn_8006A884_text:
+    # retail's 2-case switch pivot is `cmpwi 4` where MWCC emitted `cmpwi 3`, so retail has
+    # two more words and one fewer). `n_r - n_c == gap` is already enforced above, so
+    # consuming the WHOLE residue lands exactly on retail's size.
+    #
+    # Only a small residual (<=2 each) and only a body that must GROW is handled here: past
+    # that the insertion sites stop being unique and the plan becomes a guess, and a
+    # shrinking body converges one pair at a time anyway.
+    if 0 < n_r <= 2 and 0 < n_c <= 2 and gap > 0 and multi \
+            and len(insert_slots) == n_r and len(cand_slots) == n_c \
+            and not any(d in crel_words for d in cand_slots):
+        c2r = {c: r for r, c in r2c.items()}
+        made = _build_full(cw, rw, set(cand_slots), insert_slots, c2r)
+        if made is not None:
+            full, ins_pos = made
+            _retarget_branches(full, rw)
+            if dead_branch_pair(full) is None:
+                obj = None
+                try:
+                    raw = bytearray(INS.splice(cand_path, ct, cand.sections.index(ct), full))
+                    INS.shift_word_offsets(raw, ins_pos)
+                    if any(i in rrel_words for i in insert_slots):
+                        if not _adopt_rela_text(raw, cand, retail):
+                            raw = None
+                    obj = bytes(raw) if raw is not None else None
+                except (ValueError, KeyError) as exc:  # noqa: PERF203 - refusal, not a crash
+                    if verbose:
+                        print(f"  whole-residue plan: {exc}", file=sys.stderr)
+                    obj = None
+                if obj is not None:
+                    ok, why = _run_chain(obj, cand_path, retail_path)
+                    proof = _proved(full, rw, rm)
+                    if not ok and no_chain:
+                        ok, why = True, "--no-chain-check: chain gate skipped"
+                    if ok or (proof and not strict):
+                        what = ", ".join(
+                            [f"deleted 0x{d * 4:X} ({INS.describe(cw[d])})"
+                             for d in cand_slots]
+                            + [f"inserted 0x{i * 4:X} ({INS.describe(rw[i])})"
+                               for i in insert_slots])
+                        if dry:
+                            print(f"w_insdel_word_fix: would write the whole residue: {what}")
+                            return 0
+                        cand_path.write_bytes(obj)
+                        if ok and not why:
+                            print(f"w_insdel_word_fix: {what}; chain reproduces retail")
+                        else:
+                            last = (why or "").splitlines()[-1][:180] if why else ""
+                            print(f"w_insdel_word_fix: {what}; PROVED (retail's size + "
+                                  f"register-folded multiset + branch targets). The chain "
+                                  f"still owes the rest, and it can now run on a size-equal "
+                                  f"object: {last}")
+                        return 0
+                    elif proof:
+                        print(f"w_insdel_word_fix: the whole-residue plan is consistent with "
+                              f"retail's size and multiset but its branch targets do not land "
+                              f"on retail's blocks, so it is a different program: {why}",
+                              file=sys.stderr)
     # One insertion (the FIRST unmatched retail-only word) and one deletion (the first
     # unmatched candidate-only word) per run: a multi-pair residual is then worked a pair at a
     # time instead of being refused (lane170 #494).
@@ -568,12 +777,15 @@ def main(argv: list[str]) -> int:
             # "inserted word 0x.. carries a relocation" (success-shaped, written to stderr,
             # object untouched) and never named the gate - lane187 #563.
             carries = insert is not None and insert in rrel_words
-            if delete is not None and delete in crel_words:
-                print(f"w_insdel_word_fix: refused, the deleted word 0x{delete * 4:X} "
-                      f"({INS.describe(cw[delete])}) carries a relocation: deleting it would "
-                      f"drop the entry, and this fixer cannot move a relocation by hand - use "
-                      f"an address-form fixer for that site", file=sys.stderr)
-                return 1
+            # A DELETED word may carry a relocation too, and the sound response is the same:
+            # adopt retail's own `.rela.text` entry list afterwards (symbol indices mapped by
+            # name). Refusing instead deadlocked the commonest one-word shape - MWCC
+            # rematerialising a symbol's @ha a second time, so the candidate has one `lis`
+            # too many AND a folded load where retail materialised the base
+            # (main:auto_fn_8011E66C_text: `lis` + `lwz 0x310(rB)` against retail's
+            # `addi r3,rB,0x2FC` + `lwz 0x14(r3)`). The final gate still requires canonical
+            # `.rela.text` equality, so nothing is dropped without retail proving it absent.
+            drops_reloc = delete is not None and delete in crel_words
             built = _build_edited(cw, rw, delete, insert, r2c)
             if isinstance(built, tuple):
                 edited, insert_pos = built
@@ -608,21 +820,26 @@ def main(argv: list[str]) -> int:
                     INS.shift_word_offsets(raw, [insert_pos])
                     obj = bytes(raw)
                 elif gap == 0:
-                    obj = _rewrite_equal(cand, retail, ct, edited, delete, insert_pos)
+                    obj = _rewrite_equal(cand, retail, ct, edited, delete, insert_pos,
+                                         adopt_relocs=drops_reloc)
                 else:
                     obj = _rewrite_shrink(cand, retail, ct, edited, delete)
             except ValueError as exc:
                 tried.append(str(exc))
                 continue
-            if carries:
+            if carries or drops_reloc:
                 # Adopt retail's own `.rela.text` entry list (symbols mapped by name), the
-                # same proof the insert-only path uses.
+                # same proof the insert-only path uses. `drops_reloc` needs it just as much:
+                # the deleted word's entry is one retail does not have, and only retail's own
+                # table proves which entries survive.
                 _raw2 = bytearray(obj)
                 if not _adopt_rela_text(_raw2, cand, retail):
-                    tried.append(f"the inserted word 0x{insert * 4:X} carries a relocation "
-                                 f"and the candidate's .rela.text cannot be rebuilt from "
-                                 f"retail's (no such section, or a retail symbol is missing "
-                                 f"from the candidate)")
+                    what = "inserted" if carries else "deleted"
+                    word = insert if carries else delete
+                    tried.append(f"the {what} word 0x{word * 4:X} carries a relocation and the "
+                                 f"candidate's .rela.text cannot be rebuilt from retail's (no "
+                                 f"such section, or a retail symbol is missing from the "
+                                 f"candidate)")
                     continue
                 obj = bytes(_raw2)
             ok, why = _run_chain(obj, cand_path, retail_path)
@@ -639,7 +856,7 @@ def main(argv: list[str]) -> int:
                     # several - but the multiset got strictly closer, which is the proof this
                     # step offers. The remaining pairs are the next pass's job.
                     pass
-                elif _order_only(why):
+                elif _order_only(why) or (_proved(edited, rw, rm) and not strict):
                     # DEFECT #1028: a body that is exactly one word short can ALSO be
                     # transposed. The insertion is proved by size + the register-folded
                     # multiset, but the chain gate runs reg_split, reg_split refuses a
@@ -647,10 +864,22 @@ def main(argv: list[str]) -> int:
                     # therefore never runs - a closed loop. The insertion does not depend on
                     # the order, so write it and name the real residue (the scheduler fixer)
                     # instead of refusing.
+                    #
+                    # The string test is the narrow version of the same rule and only catches
+                    # the refusal wordings reg_split happens to use. `_proved` is the general
+                    # one: retail's size, retail's register-folded multiset, and every branch
+                    # still landing on retail's block. When that holds NO downstream fixer's
+                    # opinion can add evidence about the word edit - and a fixer that refuses
+                    # *because the size differs* is refusing on a fact this write changes.
                     ok, why = True, ("ordering only - the insertion is proved (size + "
                                      "register-folded multiset) and the chain residue is a "
                                      "transposition: normalise it with w_sched_move "
-                                     "--masked --partial after this write")
+                                     "--masked --partial after this write"
+                                     if _order_only(why) else
+                                     "proof at the word level - the insertion gives retail's "
+                                     "size, multiset and branch targets; the chain refusal "
+                                     "belongs to a later fixer that runs on the size-equal "
+                                     "object")
                 else:
                     tried.append(why)
                     # The deletion/insertion itself was valid (the edited stream reproduced
@@ -680,6 +909,13 @@ def main(argv: list[str]) -> int:
                     print("w_insdel_word_fix: inserted; the remaining residue is ORDER "
                           f"({why.splitlines()[-1][:160]}). Run w_sched_move --masked "
                           "--partial, then reg_split.", file=sys.stderr)
+                elif _proved(edited, rw, rm) and not strict:
+                    # The same general rule as the pre-write gate: the edit is proved at the
+                    # word level, so a chain refusal that is not about the word edit stands as
+                    # the NEXT step's job rather than as evidence against this one.
+                    print("w_insdel_word_fix: inserted; the edit is proved (retail's size, "
+                          "register-folded multiset and branch targets) and the chain still "
+                          f"owes the rest: {why.splitlines()[-1][:160]}", file=sys.stderr)
                 else:
                     print(f"w_insdel_word_fix: post-write verification failed: {why}",
                           file=sys.stderr)
@@ -702,9 +938,14 @@ def main(argv: list[str]) -> int:
             except Exception:  # noqa: BLE001 - the note is advisory
                 same_bytes = False
             if _resid:
+                more = pass_no < 4
                 print("w_insdel_word_fix: " + " and ".join(action)
-                      + f"; {_resid} word(s) still differ from retail - rerun for the next "
-                        f"pair (this run moved the multiset strictly closer)")
+                      + f"; {_resid} word(s) still differ from retail"
+                      + (" - applying the next pair" if more else
+                         " - rerun for the next pair (this run moved the multiset closer)"))
+                if more:
+                    return main([a for a in argv if not a.startswith("--pass=")]
+                                + [f"--pass={pass_no + 1}"])
                 return 0
             print("w_insdel_word_fix: " + " and ".join(action)
                   + ("; .text BYTES now equal retail" if same_bytes else

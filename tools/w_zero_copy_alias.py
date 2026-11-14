@@ -80,6 +80,8 @@ def writes_gpr(w: int) -> set[int] | None:
     op = w >> 26
     if op in (16, 17, 18, 19):          # branches / sc
         return None
+    if op in (10, 11):                  # cmpli/cmpi write CR only, not a GPR -> no barrier
+        return set()
     if op in (14, 15, 12, 13, 7):       # addi/addis/addic/addic./mulli
         rd = (w >> 21) & 31
         return {rd} if rd else set()
@@ -89,12 +91,19 @@ def writes_gpr(w: int) -> set[int] | None:
     if op in (20, 21, 22, 23):          # rlwimi/rlwinm/rlmi/rlwnm
         ra = (w >> 16) & 31
         return {ra} if ra else set()
-    if 32 <= op <= 43:                  # integer loads (lwz/lbz/lhz/lha/...)
+    # 32..47 mixes loads and stores: a store's bits 21..25 are the SOURCE register, which it
+    # does not write, and lmw writes the whole rD..r31 range. Modelling 36..41 as loads made
+    # the entry-run proof unusable on any body that stores the proven register (main:
+    # TRKInitializeNub: `stwu r6,0(r5)` kept `r6` "written" so retail's `mr r31,r6` was never
+    # provable); modelling lmw as writing nothing was unsound.
+    if op in (32, 33, 34, 35, 42, 43):  # lwz/lwzu/lbz/lbzu/lha/lhau
         rd = (w >> 21) & 31
         return {rd} if rd else set()
-    if 44 <= op <= 47:                  # stw/stb/sth/stmw/lmw handled below
-        if op == 46:                    # lmw writes a range -> barrier
-            return None
+    if op in (36, 37, 38, 39, 40, 41, 44, 45):   # stw/stwu/stb/stbu/sth/sthu/stfs*: no GPR
+        return set()
+    if op == 47:                        # lmw writes rD..r31 -> barrier
+        return None
+    if op == 46:                        # stmw writes no GPR
         return set()
     if op == 31:
         xo = (w >> 1) & 0x3FF
@@ -136,7 +145,11 @@ def _unique_entry_const(words: list[int], idx: int, rs: int, value: int) -> bool
         writes.append(wr)
     first_branch = next((k for k, w in enumerate(words) if (w >> 26) in (16, 17, 18, 19)),
                         len(words))
-    defs = [k for k, wr in enumerate(writes) if rs in wr]
+    # Only definitions BEFORE the copy can reach it. Counting the whole function rejected a
+    # body whose proven register is reused later for something else (main:TRKInitializeNub:
+    # r6=1 at 0x1c feeds `mr r31,r6` at 0x70 and is redefined as the MWTRACE string base at
+    # 0xf8) even though the entry-run definition alone dominates the copy.
+    defs = [k for k, wr in enumerate(writes[:idx]) if rs in wr]
     if len(defs) != 1:
         return False
     k = defs[0]

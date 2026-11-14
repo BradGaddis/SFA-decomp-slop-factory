@@ -5041,6 +5041,74 @@ def d154() -> str:
     return "joined rows keep their authored name; a screen applies and restores the join"
 
 
+def _resid_zero(seq, rm) -> bool:
+    """True when `seq` has exactly retail's register-folded multiset."""
+    import collections as _c  # noqa: PLC0415
+    return sum((_c.Counter(seq) - _c.Counter(rm)).values()) == 0 and \
+        sum((_c.Counter(rm) - _c.Counter(seq)).values()) == 0
+
+
+@check("d159-a-one-word-short-body-is-written-from-its-own-proof")
+def d159() -> str:
+    """The insertion must be proved without a fixer that itself needs the size to match.
+
+    Three lanes reported the same deadlock: a body one word short, `w_insdel_word_fix`
+    refusing because the rest of the chain (reg_split) cannot run until the size matches,
+    and `w_base_materialise_fix` refusing because the missing word moves its site. The
+    insertion is now proved from the two word streams alone - retail's size, retail's
+    register-folded multiset, and every branch reaching retail's block - and a body that is
+    short AND has a replaced word receives the whole residue in one pass (a delete+insert
+    pair keeps the size, so "one pair per run" could never converge).
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from w_insdel_word_fix import _alignment, _build_full, _proved, _wmask  # noqa: PLC0415
+
+    def mask(seq):
+        return [_wmask(w, i) for i, w in enumerate(seq)]
+
+    li5 = 0x38A00000                       # li r5,0
+    blr = 0x4E800020
+    cmpwi2, cmpwi3 = 0x2C030002, 0x2C030003
+    liA, liB, liC = 0x386000A0, 0x388000B0, 0x38A000C0
+    beq2 = (16 << 26) | (12 << 21) | (2 << 16) | 8     # beq -> i+2
+    beq3 = (16 << 26) | (12 << 21) | (2 << 16) | 12    # beq -> i+3
+    b2 = (18 << 26) | 8                                # b   -> i+2
+    b3 = (18 << 26) | 12                               # b   -> i+3
+
+    # (1) exactly one word missing: the insertion is proved on its own.
+    rw = [li5, cmpwi2, beq3, b2, li5, blr]
+    cw = [li5, cmpwi2, beq3, b2, blr]
+    r2c = _alignment(mask(cw), mask(rw))
+    assert 4 not in r2c, f"the missing word must be unmatched, got {r2c}"
+    c2r = {c: r for r, c in r2c.items()}
+    made = _build_full(cw, rw, set(), [4], c2r)
+    assert made is not None, "a one-word insertion was refused"
+    edited, pos = made
+    assert len(edited) == len(rw) == 6, f"size did not land on retail's: {len(edited)}"
+    assert edited == rw, f"the insertion did not reproduce retail: {edited}"
+    assert _proved(edited, rw, mask(rw)), "the proved insertion was not accepted"
+
+    # (2) a multiset PERMUTATION whose branches reach different blocks is NOT proved: a
+    # swapped compare word (the 2-case switch pivot) leaves the following branch jumping at
+    # the other case block, which is a different program, not a reordering.
+    rw2 = [cmpwi2, beq2, b3, liA, liB, liC]
+    cw2 = [cmpwi3, beq3, b3, liA, liB, liC]
+    swapped = [rw2[0]] + cw2[1:]
+    assert _resid_zero(mask(swapped), mask(rw2)), "the fixture must have retail's multiset"
+    assert not _proved(swapped, rw2, mask(rw2)), \
+        "a multiset permutation whose branches land on other blocks was accepted"
+
+    # (3) the whole-residue plan keeps the CANDIDATE's order (never retail's): a body that
+    # is short and also transposed must not be silently reordered into retail.
+    rw3 = [liA, liB, liC, blr]
+    cw3 = [liB, liA, liC]
+    made3 = _build_full(cw3, rw3, set(), [3], {0: 1, 1: 0, 2: 2})
+    assert made3 is not None
+    assert made3[0][:3] == [liB, liA, liC], f"candidate order was rewritten: {made3[0]}"
+    return "an insertion is proved from the word streams; a pivot swap is refused"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:
