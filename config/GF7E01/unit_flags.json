@@ -608,6 +608,11 @@
  "TRKInitializeMessageBuffers": [
   "-O4,p"
  ],
+ "TRKInitializeNub": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "TRKInitializeSerialHandler": [
   "-O4,p",
   "-opt",
@@ -13679,6 +13684,9 @@
  "fn_801941C8": [
   "-O4,p"
  ],
+ "fn_80194294": [
+  "-O4,p"
+ ],
  "fn_8019436C": [
   "-O4,p",
   "-opt",
@@ -24558,6 +24566,11 @@
  "main:TRKGetNextEvent": [
   "-O4,p"
  ],
+ "main:TRKInitializeNub": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
  "main:TRKInitializeSerialHandler": [
   "-O4,p",
   "-opt",
@@ -28576,6 +28589,9 @@
   "off"
  ],
  "main:fn_801941C8": [
+  "-O4,p"
+ ],
+ "main:fn_80194294": [
   "-O4,p"
  ],
  "main:fn_8019436C": [
@@ -33883,22 +33899,6 @@
   "src/sdk/os"
  ],
  "wcstombs": [
-  "-O4,p"
- ],
- "main:TRKInitializeNub": [
-  "-O4,p",
-  "-sdata",
-  "0"
- ],
- "TRKInitializeNub": [
-  "-O4,p",
-  "-sdata",
-  "0"
- ],
- "main:fn_80194294": [
-  "-O4,p"
- ],
- "fn_80194294": [
   "-O4,p"
  ]
 }
