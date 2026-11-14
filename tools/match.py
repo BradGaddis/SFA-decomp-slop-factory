@@ -2098,6 +2098,20 @@ def main(argv: list[str]) -> int:
         forced = True if args.switches else (False if args.force_no_switches else None)
         p = lift(args.module, args.unit, out=args.out,
                  switches=forced, frame=not args.no_frame)
+        # DEFECT #1078: relift_unit() runs autofix_compile on the body it lifts and this CLI
+        # path did not, so `match.py lift` wrote sources MWCC rejects ("pointer/array
+        # required" / "illegal implicit conversion") for 4 of 6 sampled units. A lane that
+        # measured such a body got built:false and blamed the unit instead of the body.
+        try:
+            text = Path(p).read_text()
+            fixed = autofix_compile(text, args.compiler,
+                                    work=Path(p).with_suffix(".autofix" + Path(p).suffix))
+            if fixed != text:
+                Path(p).write_text(fixed)
+                print(f"autofix: repaired the compiler-reported conversions in {p}",
+                      file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001 - a repair attempt must not lose the lift
+            print(f"autofix skipped: {type(exc).__name__}: {exc}", file=sys.stderr)
         print(p)
         return 0
     if args.command == "build":
