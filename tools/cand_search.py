@@ -201,7 +201,7 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # where the body fuses one fmsubs.
     "extab": ["transform:aligned16_local", "transform:dead_store_guard",
               "transform:global_direct", "transform:fp_assoc",
-              "transform:negated_sum"],
+              "transform:negated_sum", "transform:plain_f32_cast"],
     # jumptable wave 5/6: the table base in the prologue, the indexed (X-form) store, the
     # unscaled byte add, a padded element struct (the stride), and a flat counted loop.
     "jumptable": ["transform:global_base_first", "transform:index_loop",
@@ -219,7 +219,8 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     "operand": ["transform:index_scale", "transform:global_direct",
                 "transform:split_base_pointer"],
     "save-set": ["transform:split_base_pointer", "transform:restrict_alias"],
-    "fold": ["transform:fp_assoc", "transform:index_scale", "transform:negated_sum"],
+    "fold": ["transform:fp_assoc", "transform:index_scale", "transform:negated_sum",
+             "transform:plain_f32_cast"],
     "missing-word": ["transform:assign_in_null_test", "transform:early_return_guard_ordered_float"],
     "extra-word": ["transform:call_arity", "transform:global_direct"],
 }
