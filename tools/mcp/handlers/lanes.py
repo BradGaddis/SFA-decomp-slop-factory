@@ -1036,7 +1036,46 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         except Exception:  # noqa: BLE001 - fall through to a real compile
             pass
     effective, cpp = _cpp_mode(src, retail, obj, name)
-    ok, log, used = M.build_like_install(effective, obj, comp, opts, retail)
+    # DEFECT #1045: a PROVEN-ASSEMBLY unit has a `.s` source, and every measurement path handed
+    # it to mwcceppc, which refuses it ("not a compilable source") - so an asm unit that the
+    # gate permits had no verification path at all, and the biggest land of the session
+    # (the fn_*_1DEC triple, 17,316 B) could not be measured. The build already assembles `.s`
+    # with `powerpc-eabi-as ... && dtk elf fixup` (build.ninja rule `as`); mirror it here, and
+    # gate on provenance FIRST so no unproven transcription can ever be measured into a pass.
+    _asm = Path(effective).suffix.lower() in (".s", ".asm")
+    if _asm:
+        import json as _json  # noqa: PLC0415
+        import subprocess as _sp  # noqa: PLC0415
+        _allow = paths.ROOT / "config" / "GF7E01" / "asm_allowed.json"
+        _listed = False
+        try:
+            _blob = _allow.read_text(errors="replace")
+            _listed = f"{module}:{name}" in _blob or f'"{name}"' in _blob
+        except OSError:
+            _listed = False
+        if not _listed:
+            return {"built": False, "unit": name, "module": module, "compiler": "as",
+                    "error": ("an assembly source is only measurable when the unit is on "
+                              f"config/GF7E01/asm_allowed.json (provenance); {module}:{name} "
+                              "is not listed"),
+                    "asm_provenance": False}
+        _as = paths.ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-as"
+        _fix = paths.ROOT / "build" / "tools" / "bin" / "dtk"
+        # Mirror build.ninja's `$asflags`: `-mgekko` is required (its absence is what makes
+        # the assembler report "unsupported relocation against rN" on ordinary Gekko
+        # instructions) and the include paths are what retail's .s files expect.
+        _asflags = ["-mgekko", "--strip-local-absolute", "-I", "include", "-I", "src"]
+        _proc = _sp.run([str(_as), *_asflags, "-o", str(obj), str(effective)],
+                        capture_output=True, text=True, cwd=str(paths.ROOT))
+        if _proc.returncode == 0:
+            _sp.run([str(_fix), "elf", "fixup", str(obj), str(obj)], capture_output=True,
+                    text=True)
+        ok = _proc.returncode == 0 and Path(obj).is_file()
+        log = (_proc.stdout or "") + (_proc.stderr or "")
+        used = ["as"]
+        cpp = {**cpp, "language": "asm", "asm_provenance": True}
+    else:
+        ok, log, used = M.build_like_install(effective, obj, comp, opts, retail)
     if not ok and Path(effective).suffix.lower() in _CPP_SUFFIXES:
         # A `.cp` path holding C-shaped text fails only because C++ rejects an implicit
         # declaration ("undefined identifier 'fn_X'") while C accepts it; the same body builds
