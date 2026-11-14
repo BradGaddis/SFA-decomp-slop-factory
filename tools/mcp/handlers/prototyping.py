@@ -798,6 +798,22 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(jobs, 16))) as pool:
         for res in pool.map(run, grid):
             flat.extend(res if isinstance(res, list) else [res])
+    # DEFECT #1053: a FAILED variant reached `flat` twice - once as a bare
+    # {label, built:false, res:[], _ok:false} row and once as the full {label, compiler,
+    # built:false, verdict:'compile failed'} row - so `results` showed the same variant twice and
+    # `trials` overstated the work (a 1-variant x 3-compiler run reported 4+). One row per
+    # (label, compiler, flags), preferring a built row and otherwise the more informative one.
+    _seen: dict[tuple, dict] = {}
+    for _row in flat:
+        _k = (str(_row.get("label")), str(_row.get("compiler")), str(_row.get("flags")))
+        _prev = _seen.get(_k)
+        if (_prev is None
+                or (_row.get("built") and not _prev.get("built"))
+                or (bool(_row.get("built")) == bool(_prev.get("built"))
+                    and len(json.dumps(_row, default=str))
+                    > len(json.dumps(_prev, default=str)))):
+            _seen[_k] = _row
+    flat = list(_seen.values())
 
     if diagnose == 0:
         for row in flat:

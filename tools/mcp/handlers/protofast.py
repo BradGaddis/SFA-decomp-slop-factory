@@ -340,6 +340,11 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     score = out.get("score") or {}
     cw = (M.section_bytes(obj) or {}).get(".text", b"")
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
+    if _hashes:
+        res = {**res, **_hashes,
+               "hash_means": ("src_sha1 identifies the body you passed and object_sha1 the "
+                              "object that was scored: identical residues beside different "
+                              "src_sha1 values mean the edit changed nothing the compiler sees")}
     try:
         import body_report as _BR  # noqa: PLC0415
         _m = _BR.metrics(obj, retail)
@@ -2601,6 +2606,18 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         installable, why = US.verdict(unit, src, out, post or "")
     except Exception as exc:  # noqa: BLE001
         installable, why = False, [f"verdict unavailable: {type(exc).__name__}: {exc}"]
+    # DEFECT #1052: two different bodies of one unit came back with byte-identical residues,
+    # and nothing in the answer could say whether that was because the objects were identical
+    # or because a stale result was reused. Name both hashes: a lane can then tell "my edit
+    # changed nothing" from "the tool reported the previous body".
+    _hashes = {}
+    try:
+        import hashlib as _hl  # noqa: PLC0415
+        _src_text = Path(paths.input_path(src)).read_text(errors="replace")
+        _hashes = {"src_sha1": _hl.sha1(_src_text.encode()).hexdigest()[:16],
+                   "object_sha1": _hl.sha1(Path(obj).read_bytes()).hexdigest()[:16]}
+    except Exception:  # noqa: BLE001 - hashes are diagnostics, never a gate
+        _hashes = {}
     import handlers.prototyping as PT  # noqa: PLC0415
     res = PT._resid(obj, retail, max(8, limit), module=module, unit=name,
                     diagnose=diagnose)
