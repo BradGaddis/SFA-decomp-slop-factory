@@ -146,6 +146,30 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # fill the fields the submit gate requires so a proven-asm unit is not refused for
     # "carries no compiler/flags - the measurement cannot be reproduced" (the fn_*_1DEC triple,
     # 17,316 B, was proven and then refused by that gate).
+    # A row that names neither a compiler nor flags is not unmeasurable: the unit's own best
+    # measurement already records the recipe that produced the body (body_measure), and the
+    # registered recipe is the fallback. Refusing such a row threw away main:fn_801FBCBC after
+    # it verified ok:true - its body was word-exact and only the chain was missing.
+    try:
+        import sqlite3 as _sq  # noqa: PLC0415
+        _con = _sq.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
+        for row in rows:
+            if row.get("compiler") and row.get("flags"):
+                continue
+            _r = _con.execute(
+                "SELECT compiler, flags, post FROM body_measure WHERE unit=? "
+                "ORDER BY size_equal DESC, folded_exact DESC LIMIT 1", (row["unit"],)).fetchone()
+            if _r:
+                row.setdefault("compiler", _r[0])
+                if not row.get("flags"):
+                    import shlex as _shlex  # noqa: PLC0415
+                    row["flags"] = (_shlex.split(_r[1]) if isinstance(_r[1], str) else
+                                    list(_r[1] or []))
+                if not row.get("post"):
+                    row["post"] = _r[2] or row.get("post") or ""
+        _con.close()
+    except Exception:  # noqa: BLE001 - a missing ledger leaves the row as it was
+        pass
     for row in rows:
         if str(row.get("src") or "").lower().endswith((".s", ".asm")):
             # setdefault is not enough: a lane writes `"compiler": null` explicitly, and
