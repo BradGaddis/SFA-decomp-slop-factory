@@ -3724,7 +3724,10 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     post_source = "plan" if plan.get("command") else ("stored" if stored_post else "none")
     chain_steps = None
     if post:
-        chain = post_chain(unit, body_src, plan["planned_fixers"], compiler, flags,
+        # DEFECT #1068: post_plan can return a plan without the key (a no-op plan), and
+        # `plan["planned_fixers"]` then raised KeyError inside a regression check - which the
+        # suite reports as neither PASS nor FAIL, so the check's coverage was silently lost.
+        chain = post_chain(unit, body_src, plan.get("planned_fixers") or [], compiler, flags,
                            diagnose=diagnose, renames=renames)
         post = chain.get("command") or post
         chain_steps = chain.get("steps")
