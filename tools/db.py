@@ -326,6 +326,15 @@ CREATE TABLE IF NOT EXISTS finding_unit (
     evidence TEXT, confidence TEXT, recipe TEXT, source TEXT, wave TEXT, author TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_finding_unit_unit ON finding_unit(module, unit);
+-- DEFECT #1098: `candidate.installable=1` is a property of a BODY, not of a unit: 166 of 317
+-- installable rows over one 30-day window re-recorded a body the unit already had, so any
+-- analysis that counted them as installs was inflated ~3x. One row per (unit, sha1) - the
+-- earliest - is the distinct installable-body set; the extra rows are re-measurements.
+CREATE VIEW IF NOT EXISTS candidate_installable_distinct AS
+SELECT c.* FROM candidate c
+WHERE c.installable = 1
+  AND c.ts = (SELECT MIN(x.ts) FROM candidate x
+              WHERE x.unit = c.unit AND x.sha1 = c.sha1 AND x.installable = 1);
 -- Lane leases are normally created lazily by the MCP claim handler; a disposable
 -- schema (monkey self-test, fresh init) needs them so selection can prove it skips
 -- claimed and matched work.
