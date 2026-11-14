@@ -61,8 +61,13 @@ def _conn() -> sqlite3.Connection:
 
 
 def _valid(entries) -> list[dict]:
+    # land_manifest accepts {"rows": [...]} (and several lanes write it), but submit only
+    # accepted a bare list, so a lane manifest with a header object could not be submitted at
+    # all - it died with "a manifest must be a JSON list" (laneNear2).
+    if isinstance(entries, dict):
+        entries = entries.get("rows") or entries.get("units") or entries.get("closed") or []
     if not isinstance(entries, list):
-        raise ValueError("a manifest must be a JSON list")
+        raise ValueError("a manifest must be a JSON list or an object with rows/units")
     out = []
     for e in entries:
         if not isinstance(e, dict) or not e.get("unit") or not e.get("src"):
