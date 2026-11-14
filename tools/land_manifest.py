@@ -148,8 +148,13 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # 17,316 B, was proven and then refused by that gate).
     for row in rows:
         if str(row.get("src") or "").lower().endswith((".s", ".asm")):
-            row.setdefault("compiler", "as")
-            row.setdefault("flags", [])
+            # setdefault is not enough: a lane writes `"compiler": null` explicitly, and
+            # setdefault only fills a MISSING key - the row then reached submit as
+            # compiler=None with flags=[] and was refused as having no recipe.
+            if not row.get("compiler"):
+                row["compiler"] = "as"
+            if not row.get("flags"):
+                row["flags"] = []
     verified, refused = [], []
     for row in rows:
         print(f"[land] verify {len(verified) + len(refused) + 1}/{len(rows)} {row['unit']}",
