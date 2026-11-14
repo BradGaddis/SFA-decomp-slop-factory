@@ -736,9 +736,20 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     if fields:
         want = [f.strip() for f in fields.split(",") if f.strip()]
         keep = {"unit", "built", "obj", "retail_obj", "installable", "not_installable"}
+        # DEFECT #1035: a caller who asks for a narrow field set to avoid a 40 KB payload also
+        # loses the DELTA bags that make the field readable - `opcode_bag` without
+        # `opcode_bag_candidate_only` says only what retail has more of, so the reader is sent
+        # the wrong way. Deltas are small; always keep the ones whose base bag was asked for.
+        for base in list(want):
+            for suffix in ("_retail_only", "_candidate_only"):
+                if base + suffix in out:
+                    want.append(base + suffix)
+        if "opcode_delta" in out and any("bag" in f for f in want):
+            want.append("opcode_delta")
         out = {k: v for k, v in out.items() if k in keep or k in want}
-        out["fields_means"] = ("only the requested fields (plus identity/verdict keys) were "
-                               "returned")
+        out["fields_means"] = ("only the requested fields (plus identity/verdict keys, and the "
+                               "*_retail_only/*_candidate_only deltas of any bag requested) "
+                               "were returned")
     return out
 
 
@@ -2312,6 +2323,30 @@ def unit_triage(unit: str, attempts: int = 8) -> dict:
         out["hint"] = dict(rec) if rec else None
     finally:
         con.close()
+    # DEFECT #1037: three stores reported three different numbers for one body (atlas 10.86,
+    # body_measure 16.99, a finding 60.04) and each was undated, so a lane had to re-measure
+    # before it could trust any of them. Every number now carries its age, and the newest
+    # measurement is named.
+    import time as _t  # noqa: PLC0415
+    _now = _t.time()
+    for _key in ("findings", "attempts", "bodies"):
+        for _row in out.get(_key) or []:
+            _ts = _row.get("ts")
+            if isinstance(_ts, (int, float)) and _ts > 0:
+                _row["age_hours"] = round((_now - _ts) / 3600.0, 2)
+    _bodies = [b for b in (out.get("bodies") or []) if b.get("ts")]
+    if _bodies:
+        _newest = max(_bodies, key=lambda b: b["ts"])
+        out["freshness"] = {
+            "newest_measurement_age_hours": _newest.get("age_hours"),
+            "newest_measurement": {"seq_exact": _newest.get("seq_exact"),
+                                   "folded_exact": _newest.get("folded_exact"),
+                                   "compiler": _newest.get("compiler"),
+                                   "size_equal": _newest.get("size_equal")},
+            "note": ("numbers in findings/atlas/bodies come from different stores and can be "
+                     "weeks apart; the body_measure row above is the newest and is what to "
+                     "trust, or re-measure to replace all of them"),
+        }
     walls = [f for f in out["findings"] if (f.get("claim") or "").lower().startswith(
         ("wall", "not admissible"))]
     out["verdict"] = ("parked: " + walls[0]["claim"][:160] if walls

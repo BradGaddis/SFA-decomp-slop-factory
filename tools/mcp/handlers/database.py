@@ -99,8 +99,20 @@ def db_query(sql: str, limit: int = 200) -> dict:
                 if cols:
                     detail.append(f"{table}({', '.join(cols[:14])}"
                                   f"{', ...' if len(cols) > 14 else ''})")
+            hint = ""
+            if re.search(r"no such column:\s*[A-Za-z_]+\.[A-Za-z_]", msg):
+                # Key SHAPE, not a typo: body_measure/finding_unit store 'module:unit' in one
+                # `unit` column while `queue` and `unit` store module and name separately, so
+                # the join is q.module||':'||q.unit. A qualified column that does not exist is
+                # what that mismatch looks like (laneExtabK #1036).
+                hint = ("; the reference is qualified, so this may be a KEY-SHAPE mismatch "
+                        "rather than a typo: body_measure/finding_unit/candidate store "
+                        "'module:unit' in one `unit` column, while `queue` stores module and "
+                        "unit separately - join on q.module||':'||q.unit (the queue_measured "
+                        "view already does)")
             raise ValueError(f"{msg}; columns of the referenced tables: "
-                             + ("; ".join(detail) if detail else "none resolved")) from None
+                             + ("; ".join(detail) if detail else "none resolved")
+                             + hint) from None
         tables = ", ".join(sorted(t[0] for t in conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")))
         raise ValueError(f"{exc}; available tables: {tables}") from None

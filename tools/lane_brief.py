@@ -915,6 +915,41 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
     # One walk per brief, not two: the same call was evaluated twice in this dict and the
     # second evaluation repeated the whole archive scan.
     _ondisk = _unindexed_bodies(name, wave=wave)
+    # DEFECT #1034: `start_from` is materialised[0], and materialised is ordered for "most
+    # promising to edit", which can be a size-equal body 57 folded points BELOW the unit's best
+    # measured body (800FEFBC: 23.29 vs 80.47). A lane that starts from it and "regresses" has
+    # simply followed the brief. Name the better body and the sha1 it lives at.
+    _floor = None
+    try:
+        _best_folded = (best or {}).get("folded_exact")
+        _start_folded = materialised[0].get("folded_exact") if materialised else None
+        if (_best_folded is not None and _start_folded is not None
+                and float(_best_folded) - float(_start_folded) > 10.0):
+            _floor_path = None
+            try:
+                import sqlite3 as _sqf  # noqa: PLC0415
+                from reuse import connect as _rcf  # noqa: PLC0415
+                _cf = _rcf()
+                try:
+                    _rf = _cf.execute(
+                        "SELECT path FROM candidate WHERE unit=? AND sha1=? LIMIT 1",
+                        (full, (best or {}).get("sha1"))).fetchone()
+                finally:
+                    _cf.close()
+                _floor_path = _rf["path"] if _rf else None
+            except Exception:  # noqa: BLE001 - a floor is advice, never a gate
+                _floor_path = None
+            _floor = {"folded_exact": _best_folded,
+                      "seq_exact": (best or {}).get("seq_exact"),
+                      "sha1": (best or {}).get("sha1"),
+                      "src": _floor_path,
+                      "delta_vs_start_from": round(float(_best_folded) - float(_start_folded), 2),
+                      "note": ("the unit's best measured body is above start_from. Do not "
+                               "regress below this. If src is null, re-measure the body with "
+                               "this sha1 (body_measure has its recipe) and work from that "
+                               "file instead of start_from")}
+    except Exception:  # noqa: BLE001
+        _floor = None
     result = {
         "unit": full,
         "status": info.get("status"),
@@ -962,6 +997,7 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # One unambiguous instruction, not a ranked list to interpret: the factory exists to
         # lift code so a lane does not re-derive it, so name the file to OPEN FIRST and what
         # it already measures.
+        **({"start_from_floor": _floor} if _floor else {}),
         **({"start_from": {
             "src": materialised[0].get("src"),
             "factory_wave": materialised[0].get("factory_wave"),
