@@ -799,6 +799,22 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     `lift_matrix` uses this to enumerate structurally different bodies from the
     SAME retail object.  The defaults are unchanged when it is omitted.
     """
+
+    # A multi-function TRANSLATION UNIT cannot be lifted as one body: m2c reconstructs a single
+    # function, so `tu_*`/`auto_tu_*` units produce a body that can never compile and the factory
+    # spends a lift per pass rediscovering that. Say so in the stub instead - these units need the
+    # TU path (tools/tu_join.py / tools/tu_batch.py), not a single-body lift.
+    if unit.startswith(("tu_", "auto_tu_")):
+        if out is None:
+            out = WORK / f"{module}__{unit}.c"
+        out = Path(out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        asm_path = unit_paths(module, unit)["asm"]
+        asm_text = asm_path.read_text(errors="replace") if asm_path.is_file() else ""
+        out.write_text(_lift_stub(unit, asm_text,
+                                  "multi-function translation unit: a single-body lift cannot "
+                                  "represent it (needs the TU path)"))
+        return out
     paths = unit_paths(module, unit)
     if not paths["asm"].is_file():
         sys.exit(f"missing asm {paths['asm']}")
