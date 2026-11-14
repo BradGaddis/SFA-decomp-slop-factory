@@ -6000,5 +6000,7 @@
  "vprintf": "GC/1.3",
  "wcstombs": "GC/1.3",
  "main:auto_fn_80089A30_text": "GC/2.6",
- "auto_fn_80089A30_text": "GC/2.6"
+ "auto_fn_80089A30_text": "GC/2.6",
+ "main:auto_fn_8002AAE8_text": "GC/3.0a3",
+ "auto_fn_8002AAE8_text": "GC/3.0a3"
 }
