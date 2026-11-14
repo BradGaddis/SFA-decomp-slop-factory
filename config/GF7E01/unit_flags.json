@@ -24070,7 +24070,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m9:fn_12_34FC": [
   "-O4,p",
