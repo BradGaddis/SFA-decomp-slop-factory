@@ -1155,6 +1155,11 @@ EPOCH_FILES = (
     "tools/mcp/handlers/memo.py",
 )
 
+# DEFECT #1102: the ONE thing a maintainer must bump when a change alters what a trial
+# PRODUCES (a new generator stage, a different scoring rule, a changed repair ladder). A
+# cosmetic edit to any of these modules must NOT invalidate the memo.
+GENERATOR_VERSION = "2026-11-14.1"
+
 _EPOCH_CACHE: dict[str, str] = {}
 # Kill switch: SFA_REPEAT_GUARD=0 re-runs every dispatch every wave.
 REPEAT_GUARD = (os.environ.get("SFA_REPEAT_GUARD") or "1") != "0"
@@ -1184,13 +1189,21 @@ def inputs_epoch(budgets: tuple | None = None) -> str:
     if cached:
         return cached
     h = hashlib.sha1()
-    for rel in EPOCH_FILES:
-        p = ROOT / rel
-        h.update(rel.encode())
-        try:
-            h.update(p.read_bytes())
-        except OSError:
-            h.update(b"missing")  # a tool that vanished is itself a change of inputs
+    # DEFECT #1102: the fingerprint hashed the BYTES of eleven modules, so a purely additive
+    # change (a new optional kwarg whose default path is byte-identical) invalidated every
+    # memo cell in the project and re-ran 1.6 M compiles for nothing. Fingerprint the DECLARED
+    # generator version instead - a maintainer bumps it when a change alters what a trial
+    # PRODUCES - and keep every input that is genuinely data (fixer vocabulary, strategy and
+    # shape libraries, budgets). SFA_EPOCH_STRICT=1 restores the file hashing when a consumer
+    # wants a paranoid answer.
+    h.update(f"generator:{GENERATOR_VERSION}".encode())
+    if (os.environ.get("SFA_EPOCH_STRICT") or "0") != "0":
+        for rel in EPOCH_FILES:
+            h.update(rel.encode())
+            try:
+                h.update((ROOT / rel).read_bytes())
+            except OSError:
+                h.update(b"missing")  # a tool that vanished is itself a change of inputs
     try:
         from handlers.protofast import FIXERS  # noqa: PLC0415
         h.update("|".join(sorted(FIXERS)).encode())
@@ -1209,7 +1222,50 @@ def inputs_epoch(budgets: tuple | None = None) -> str:
     h.update(key.encode())
     out = h.hexdigest()[:16]
     _EPOCH_CACHE[key] = out
+    _record_epoch(out)
     return out
+
+
+def _record_epoch(epoch: str) -> None:
+    """Publish the current epoch so freshness is answerable from SQL (defect #1101).
+
+    `candidate.inputs_epoch` is a float timestamp while `candidate_try.epoch` is this
+    fingerprint, so "was this unit searched under the current inputs?" could only be answered
+    by importing this module. The `candidate_freshness` view joins candidate to
+    candidate_try and to the newest row here.
+    """
+    try:
+        con = advisory_connect(1500)
+        try:
+            con.execute("CREATE TABLE IF NOT EXISTS inputs_epoch ("
+                        "epoch TEXT PRIMARY KEY, ts REAL NOT NULL)")
+            con.execute("INSERT OR REPLACE INTO inputs_epoch(epoch, ts) VALUES(?,?)",
+                        (epoch, time.time()))
+            # The freshness view lives here, not in db.SCHEMA: ensure_schema's marker check
+            # skips the full script on an existing database, and adding the view to
+            # _EXTRA_SCHEMA would put another write-lock no-op on every connection.
+            con.execute(
+                "CREATE VIEW IF NOT EXISTS candidate_freshness AS "
+                "SELECT c.wave, c.unit, c.name, c.sha1, c.path, c.built, c.installable, c.ts, "
+                "c.inputs_epoch AS candidate_epoch_ts, "
+                "(SELECT e.epoch FROM inputs_epoch e ORDER BY e.ts DESC LIMIT 1) "
+                "AS current_epoch, "
+                "(SELECT MAX(t.epoch) FROM candidate_try t WHERE t.unit = c.unit) "
+                "AS newest_tried_epoch, "
+                "((SELECT MAX(t.epoch) FROM candidate_try t WHERE t.unit = c.unit) "
+                " = (SELECT e.epoch FROM inputs_epoch e ORDER BY e.ts DESC LIMIT 1)) "
+                "AS fresh, "
+                "CASE WHEN (SELECT MAX(t.epoch) FROM candidate_try t WHERE t.unit = c.unit) "
+                " = (SELECT e.epoch FROM inputs_epoch e ORDER BY e.ts DESC LIMIT 1) "
+                "THEN 'searched under the current generator' "
+                "ELSE 'STALE: last searched under an older generator/inputs epoch' END "
+                "AS freshness "
+                "FROM candidate c")
+            con.commit()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - publishing the epoch must never break a search
+        pass
 
 
 def prior_cells(unit: str, epoch: str) -> set:
