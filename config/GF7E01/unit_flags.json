@@ -34220,5 +34220,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "mb05:fn_17_370C": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_17_370C": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
