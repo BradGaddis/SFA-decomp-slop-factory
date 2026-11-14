@@ -34172,5 +34172,15 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:fn_801FBCBC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801FBCBC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
