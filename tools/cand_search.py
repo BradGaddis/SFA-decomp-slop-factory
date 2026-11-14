@@ -2593,7 +2593,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     if _owns_extab(None, unit):
                         class_levers = ["transform:aligned16_local",
                                         "transform:dead_store_guard",
-                                        "transform:global_direct"]
+                                        "transform:global_direct",
+                                        "transform:fp_assoc"]
                         base_sha = best.get("src_sha1") or ""
                         if not _repeat("extablever", "+".join(class_levers), base_sha):
                             cl = permute_run(

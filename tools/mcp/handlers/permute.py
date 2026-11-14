@@ -686,6 +686,102 @@ def _t_dead_store_guard(text: str, budget: int):
     return out
 
 
+def _t_fp_assoc(text: str, budget: int):
+    """Reassociate a three-factor product so MWCC cannot fuse it into fmsubs.
+
+    Measured in the extab class: retail keeps a separate `fmuls` + `fmadds`/`fsubs` where
+    the body's `a * b * c` fuses into one `fmsubs`. The association is the only source
+    freedom there (the operands are the same), so both groupings are generated.
+    """
+    out = []
+    # Simple operands only: identifiers, field/deref chains and one-level calls.
+    atom = r"[A-Za-z_]\w*(?:->\w+|\.\w+|\[[^\]]*\]|\([^()]*(?:\([^()]*\))?[^()]*\))*"
+    rx = re.compile(rf"(?P<a>{atom})\s*\*\s*(?P<b>{atom})\s*\*\s*(?P<c>{atom})")
+    for m in rx.finditer(text):
+        a, b, c = m.group("a"), m.group("b"), m.group("c")
+        if a == b == c:
+            continue
+        out.append((f"fp_right:{m.start()}",
+                    text[:m.start()] + f"{a} * ({b} * {c})" + text[m.end():]))
+        if len(out) >= budget:
+            break
+    for m in rx.finditer(text):
+        a, b, c = m.group("a"), m.group("b"), m.group("c")
+        if a == b == c:
+            continue
+        out.append((f"fp_left:{m.start()}",
+                    text[:m.start()] + f"({a} * {b}) * {c}" + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_LABEL_RX = re.compile(r"[ \t]*(?:case\s+[^:\n]+|default)\s*:")
+_BLOCK_END = re.compile(r"(break|return|goto|continue)\b[^;]*;\s*$")
+
+
+def _t_default_case_first(text: str, budget: int):
+    """Emit the switch's `default:` block FIRST, which is the layout retail's switch has.
+
+    Measured on m9:fn_12_330: retail emits the default arm's block before `case 5:`'s, so
+    the original source wrote `default:` first; moving it lifted 93.97 -> 95.29 folded at
+    unchanged size. MWCC keeps the requested block order, so the source order is the lever.
+    Only applied when every top-level arm is terminated (break/return/goto/continue), which
+    is what makes the reorder semantics-preserving.
+    """
+    out = []
+    for sw in re.finditer(r"switch\s*\([^)]*\)\s*\{", text):
+        depth, i = 1, sw.end()
+        while i < len(text) and depth:
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+            i += 1
+        if depth:
+            continue
+        body_start, body_end = sw.end(), i - 1
+        body = text[body_start:body_end]
+        # Top-level arms: a label at brace depth 0 inside the switch body.
+        arms, depth, cur = [], 0, None
+        for m in _LABEL_RX.finditer(body):
+            depth = body.count("{", 0, m.start()) - body.count("}", 0, m.start())
+            if depth:
+                continue
+            if cur is not None:
+                arms.append((cur, m.start()))
+            cur = m.start()
+        if cur is None:
+            continue
+        arms.append((cur, len(body)))
+        if len(arms) < 3:
+            continue  # default + one arm cannot be reordered without changing an if
+        chunks = []
+        for start, end in arms:
+            chunk = body[start:end]
+            label = _LABEL_RX.match(chunk)
+            stmts = chunk[label.end():] if label else chunk
+            if stmts.strip() and not _BLOCK_END.search(stmts.rstrip()):
+                chunks = []
+                break
+            chunks.append((label.group(0).strip() if label else "", chunk))
+        if not chunks:
+            continue
+        dflt = [c for c in chunks if c[0].startswith("default")]
+        if not dflt or chunks[0][0].startswith("default"):
+            continue
+        order = dflt + [c for c in chunks if not c[0].startswith("default")]
+        # Keep the switch body's own opening whitespace: the moved arm comes from the
+        # middle of the body and would otherwise glue itself to the `{`.
+        lead = re.match(r"\s*", body)
+        new_body = "".join((lead.group(0) if lead else "") + c[1].lstrip() for c in order)
+        out.append(("default_first",
+                    text[:body_start] + new_body + text[body_end:]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -699,6 +795,9 @@ TRANSFORMS = {
     "aligned16_local": _t_aligned16_local,
     "global_direct": _t_global_direct,
     "dead_store_guard": _t_dead_store_guard,
+    # two more measured levers, same reason: they are structural, so they transfer.
+    "fp_assoc": _t_fp_assoc,
+    "default_case_first": _t_default_case_first,
 }
 
 
