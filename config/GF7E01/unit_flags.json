@@ -34276,5 +34276,31 @@
   "on",
   "-opt",
   "nocommonsubs"
+ ],
+ "main:fn_80176D58": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_80176D58": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
