@@ -1465,13 +1465,65 @@ def _t_bitor_swap(text: str, budget: int):
     masked-multiset delta fell 8 -> 4 and the chain finished the unit). One site per variant so
     the measurement says which merge was wrong.
     """
+    BOUND = set(" ,;=(?:<>!+-*/&|\n")
+    BOUND |= {"*"}
+
+    def _match_left(t: str, close: int) -> int:
+        depth = 0
+        j = close
+        while j >= 0:
+            if t[j] == ")":
+                depth += 1
+            elif t[j] == "(":
+                depth -= 1
+                if depth == 0:
+                    return j
+            j -= 1
+        return close
+
+    def _match_right(t: str, open_: int) -> int:
+        depth = 0
+        j = open_
+        while j < len(t):
+            if t[j] == "(":
+                depth += 1
+            elif t[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    return j
+            j += 1
+        return open_
+
+    def _left(t: str, i: int) -> int:
+        j = i - 1
+        while j >= 0 and t[j] in " \t":
+            j -= 1
+        if j >= 0 and t[j] == ")":
+            return _match_left(t, j)
+        while j >= 0 and t[j] not in BOUND:
+            j -= 1
+        return j + 1
+
+    def _right(t: str, i: int) -> int:
+        j = i
+        while j < len(t) and t[j] in " \t":
+            j += 1
+        if j < len(t) and t[j] == "(":
+            return _match_right(t, j) + 1
+        while j < len(t) and t[j] not in BOUND:
+            j += 1
+        return j
+
     out = []
-    for m in _OR_SITE.finditer(text):
-        l, r = m.group("l"), m.group("r")
-        if l.strip() == r.strip():
+    for pos, ch in enumerate(text):
+        if ch != "|":
             continue
-        out.append((f"bitor_swap:{l.strip()[:12]}",
-                    text[:m.start()] + f"{r} | {l}" + text[m.end():]))
+        lo, hi = _left(text, pos), _right(text, pos + 1)
+        left, right = text[lo:pos].strip(), text[pos + 1:hi].strip()
+        if not left or not right or left == right:
+            continue
+        out.append((f"bitor_swap:{left[:14]}",
+                    text[:lo] + right + " | " + left + text[hi:]))
         if len(out) >= budget:
             break
     return out[:budget]
@@ -1493,8 +1545,12 @@ def _t_extern_c_proto(text: str, budget: int):
     """
     out = []
     for m in _PROTO.finditer(text):
-        if m.group("pre"):
-            continue          # already `extern "C"` or a plain extern we do not touch
+        # `extern M2C_UNK fn_...` is NOT C linkage - only the literal `extern "C"` is. The
+        # first version skipped every line that had any `extern`, which skipped exactly the
+        # lines it was written to fix.
+        head = text[max(0, m.start() - 12):m.end()]
+        if 'extern "C"' in head:
+            continue
         rep = f'{m.group("ind")}extern "C" {m.group("ty").strip()} {m.group("name")}('
         out.append((f"extern_c:{m.group('name')}",
                     text[:m.start()] + rep + text[m.end():]))
