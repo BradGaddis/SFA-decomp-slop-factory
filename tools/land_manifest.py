@@ -294,6 +294,19 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     out["build_scope_after"] = {k: after.get(k) for k in ("ok", "total_edges", "deps_bytes")}
     out["timings"] = timings
     out["ok"] = drained["rc"] == 0 and not missing
+    # Keep the record of what the land cost. The next question about landing speed should be
+    # answered by numbers from the last ten lands, not by re-deriving them.
+    try:
+        rec = ROOT / "build" / "scratch" / "land"
+        rec.mkdir(parents=True, exist_ok=True)
+        (rec / f"{wave}.json").write_text(json.dumps(
+            {"wave": wave, "rows": len(rows), "landed": len(landed),
+             "refused": len(refused), "timings": timings,
+             "edges_before": scope.get("total_edges"),
+             "edges_after": after.get("total_edges"),
+             "deps_bytes": after.get("deps_bytes")}, indent=1) + "\n")
+    except OSError:
+        pass
     if after.get("deps_bytes") and scope.get("deps_bytes"):
         if after["deps_bytes"] * 2 < scope["deps_bytes"]:
             out["ok"] = False
