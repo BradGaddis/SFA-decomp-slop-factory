@@ -123,6 +123,13 @@ def _save_set(words: list[int]) -> tuple[list[int], list[int]]:
     return sorted(gprs), sorted(fprs)
 
 
+_STWU = 37  # stwu rD, d(rA): the frame-setup instruction
+
+
+def _frame_setups(words: list[int]) -> int:
+    return sum(1 for w in words if (w >> 26) == _STWU)
+
+
 def metrics(obj, retail) -> dict:
     """The progress tuple for two objects, without compiling anything.
 
@@ -186,6 +193,11 @@ def metrics(obj, retail) -> dict:
         "folded_exact": round(folded_exact * 100, 2),
         # The saved-register set is the one property size_equal/folded cannot see.
         "save_set": _save_report(cw, rw),
+        # ...and so is the frame setup count: a body carrying two prologues is the size of a
+        # correct one, and the fixer wrapper (post_step) can only revert a step it saw happen.
+        # Reporting it here makes a spliced prologue visible in every report.
+        "frame_setups": {"cand": _frame_setups(cw), "retail": _frame_setups(rw),
+                         "equal": _frame_setups(cw) == _frame_setups(rw)},
         "opcode_bag": _fmt(opcode_bag),
         "opcode_bag_retail_only": _fmt(opcode_bag_r),
         # DEFECT #1031: the two bags above only ever say what RETAIL has more of (or what the
