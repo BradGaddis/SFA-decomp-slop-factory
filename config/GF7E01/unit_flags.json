@@ -15216,6 +15216,13 @@
  "fn_801FC4C8": [
   "-O4,p"
  ],
+ "fn_801FCC9C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801FD1FC": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -29753,6 +29760,13 @@
  "main:fn_801FC4C8": [
   "-O4,p"
  ],
+ "main:fn_801FCC9C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801FD1FC": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -33678,19 +33692,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:fn_801FCC9C": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_801FCC9C": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
