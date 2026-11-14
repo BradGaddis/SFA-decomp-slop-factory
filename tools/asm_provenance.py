@@ -468,11 +468,23 @@ def main(argv: list[str]) -> int:
         for r in viol:
             print(f"  VIOLATION {r['src']} ({r['unit']}): {r['why']}")
         bad += viol
+    base = _baseline()
+    known = sum(1 for u in units
+                if not provenance(u)["proven"]
+                and (u in base or u.rpartition(":")[2] in base))
     if bad:
         print(f"asm_provenance: {len(bad)} unit(s) use or allow asm without proof that the "
               f"original authors wrote assembly")
         return 1
-    print(f"asm_provenance: every one of {len(units)} unit(s) is proven assembly")
+    # Say exactly what was established: proven, or baselined with a recorded reason. Claiming
+    # "every one is proven" while nine print KNOWN-UNPROVEN would be the kind of quiet lie this
+    # project's rules forbid.
+    if known:
+        print(f"asm_provenance: {len(units) - known} of {len(units)} unit(s) proven assembly; "
+              f"{known} are KNOWN-UNPROVEN on the recorded baseline "
+              f"({BASELINE.relative_to(ROOT)}) - debt, not proof")
+    else:
+        print(f"asm_provenance: every one of {len(units)} unit(s) is proven assembly")
     return 0
 
 
