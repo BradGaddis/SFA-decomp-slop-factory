@@ -186,13 +186,27 @@ def stage(units: list[dict], check: bool) -> list[str]:
             # which CREATES 8 B .extab + 12 B .extabindex when retail owns neither - the drain
             # then drops a byte-exact unit as "extra=['extab','extabindex']" (lane73b's
             # fn_8_3258C, after unit_sections had called it 100 %).
+            _owns = False
+            try:
+                import match as _M  # noqa: PLC0415
+                _retail = _M.unit_paths(module if module not in ("", "main") else "main",
+                                        stem)["retail"]
+                _have = _M.section_bytes(_retail) if _retail.is_file() else {}
+                _owns = "extab" in _have or "extabindex" in _have
+            except Exception:  # noqa: BLE001 - no retail object is not a reason to skip staging
+                _owns = False
+            if _owns and any(str(f).strip() == "off" for f in staged_flags):
+                # DEFECT #1023: verification retries a row with `-Cpp_exceptions on` whenever
+                # retail owns the tables (match.build_like_install), but the build used the
+                # manifest's EXPLICIT `off`, so the object lost its 8 B .extab + 12 B
+                # .extabindex and the image moved - `main:auto_fn_80029178_text` measured
+                # ok:true/pct 100 and then failed the link on a byte-exact body. A row may not
+                # ask the build for a flag that deletes sections the retail object owns; the
+                # verification measurement would be describing a different object.
+                staged_flags = [f for f in staged_flags
+                                if str(f).strip() != "off"] + ["-Cpp_exceptions", "on"]
             if not any("Cpp_exceptions" in str(f) for f in staged_flags):
                 try:
-                    import match as _M  # noqa: PLC0415
-                    _retail = _M.unit_paths(module if module not in ("", "main") else "main",
-                                            stem)["retail"]
-                    _have = _M.section_bytes(_retail) if _retail.is_file() else {}
-                    _owns = "extab" in _have or "extabindex" in _have
                     # Retail OWNS the tables: the build must compile C++ bodies with
                     # exceptions on whatever the source SUFFIX is. Gating this on `.cp`
                     # left 18 registered units recording only `-O4,p` while
