@@ -98,9 +98,16 @@ def factory_build_offenders() -> list[str]:
     return out
 
 
-def connect():
+def connect(busy_ms: int | None = None):
     import db  # noqa: PLC0415
     con = db.connect()
+    if busy_ms is not None:
+        # `db.connect()` waits 120 s for a writer. That is right for a measurement and wrong
+        # for a bookkeeping insert: the MCP capture cap kills the call at 30-60 s and the
+        # caller sees "handler exceeded 30s; long work belongs in a job tool" instead of
+        # "the project database is write-locked" (defect #983). A short wait turns a hang
+        # into a diagnosable refusal.
+        con.execute(f"PRAGMA busy_timeout={int(busy_ms)}")
     db.ensure_schema(con)
     con.executescript(_CAL_SCHEMA)
     con.commit()
@@ -1168,7 +1175,9 @@ def defect_add(tool: str, detail: str, severity: str = "warn", unit: str | None 
     """Record a broken tool, separately from matching knowledge."""
     if severity not in ("info", "warn", "error"):
         raise ValueError("severity must be info, warn or error")
-    con = connect()
+    import sqlite3  # noqa: PLC0415
+
+    con = connect(busy_ms=4000)
     try:
         cur = con.execute(
             "INSERT INTO tool_defect(ts, tool, severity, detail, unit, wave, repro, status) "
@@ -1178,6 +1187,10 @@ def defect_add(tool: str, detail: str, severity: str = "warn", unit: str | None 
         return {"id": cur.lastrowid, "tool": tool, "severity": severity,
                 "open_defects": con.execute(
                     "SELECT COUNT(*) FROM tool_defect WHERE status='open'").fetchone()[0]}
+    except sqlite3.OperationalError as exc:
+        # Do not lose the caller's evidence to a transient writer: say so in one line.
+        return {"ok": False, "error": f"project.db write-locked: {exc}",
+                "retry": "call defect_add again; the row was NOT recorded"}
     finally:
         con.close()
 

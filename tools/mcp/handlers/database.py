@@ -143,24 +143,30 @@ def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence:
     """
     import time
 
-    con = _ensure_finding_unit(db.connect())
+    con = _write_con()
     ts = time.time()
-    con.execute(
-        "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
-        (ts, topic, claim, evidence, confidence))
-    structured = bool(unit or klass)
-    if structured:
-        mod = module
-        u = unit or ""
-        if ":" in u:
-            mod, _, u = u.partition(":")
+    try:
         con.execute(
-            "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, evidence, "
-            "confidence, recipe, source, wave, author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (ts, mod or "", u, klass or "general", offset, topic, claim, evidence,
-             confidence, recipe or "", "", wave or "", author or "mcp:finding_add"))
-    con.commit()
-    row = con.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
+            "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
+            (ts, topic, claim, evidence, confidence))
+        structured = bool(unit or klass)
+        if structured:
+            mod = module
+            u = unit or ""
+            if ":" in u:
+                mod, _, u = u.partition(":")
+            con.execute(
+                "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, evidence, "
+                "confidence, recipe, source, wave, author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (ts, mod or "", u, klass or "general", offset, topic, claim, evidence,
+                 confidence, recipe or "", "", wave or "", author or "mcp:finding_add"))
+        con.commit()
+        row = con.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
+    except sqlite3.OperationalError as exc:
+        return {"ok": False, "error": f"project.db write-locked: {exc}",
+                "retry": "call finding_add again; the row was NOT recorded"}
+    finally:
+        con.close()
     return {"recorded": True, "topic": topic, "structured": structured, "findings_total": row}
 
 
@@ -170,7 +176,15 @@ def _ensure_finding_unit(conn):
     `finding` stays the human-readable playbook; it cannot carry unit/class/offset columns
     because positional INSERTs across the tree assume its five-column shape. This sidecar is
     additive: (module, unit) + the residual-class vocabulary + the byte offset of the bad word.
+
+    The table usually EXISTS, and `CREATE TABLE IF NOT EXISTS` still asks for the schema
+    write lock even when it changes nothing (defect #1109 is the same pattern in db.py).
+    Check with a read first so a findings call never contends with a running writer.
     """
+    have = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='finding_unit'").fetchone()
+    if have:
+        return conn
     conn.execute(
         "CREATE TABLE IF NOT EXISTS finding_unit ("
         "ts REAL, module TEXT, unit TEXT, klass TEXT, off INTEGER, topic TEXT, claim TEXT, "
@@ -178,6 +192,14 @@ def _ensure_finding_unit(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS idx_finding_unit_unit "
                  "ON finding_unit(module, unit)")
     return conn
+
+
+def _write_con(busy_ms: int = 4000):
+    """A connection for a bookkeeping INSERT: short lock wait, so a held lock is an answer
+    ("project.db write-locked") instead of a capture-cap timeout (defect #983)."""
+    con = db.connect()
+    con.execute(f"PRAGMA busy_timeout={int(busy_ms)}")
+    return _ensure_finding_unit(con)
 
 
 _FINDING_CLASSES = {"register-home", "color-conflict", "color-tie", "extra-word",
@@ -202,7 +224,7 @@ def wave_findings(findings: list, wave: str = "") -> dict:
     """
     import time
 
-    con = _ensure_finding_unit(db.connect())
+    con = _write_con()
     ts = time.time()
     kept, skipped = 0, []
     per_unit: dict[str, int] = {}
