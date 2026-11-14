@@ -229,6 +229,53 @@ def unit_functions(unit: str) -> dict:
                     "functions are not measured separately"}
 
 
+def _dedupe_flag_groups(raw) -> list[str]:
+    """A flag list with repeated option GROUPS collapsed, parsed from any stored spelling.
+
+    DEFECT #1077: body_measure.flags was handed to `.split()`, which on a JSON list turns
+    `["-O4,p", "-opt", "nocse"]` into tokens with quotes and brackets and, when the same groups
+    were written several times by successive registers, reports them all:
+    `-sdata 0 -sdata2 0 -sdata 0 -sdata2 0 -use_lmw_stmw off x5 -opt nocommonsubs x3`. The
+    recipe still compiles (mwcc ignores a repeat) but `recipe_disagreement` then reports a false
+    mismatch and a reader cannot see the real recipe. Groups are an option and its argument.
+    """
+    import json as _json  # noqa: PLC0415
+    toks: list[str]
+    if isinstance(raw, (list, tuple)):
+        toks = [str(t) for t in raw]
+    else:
+        text = str(raw or "").strip()
+        if text.startswith("[") or text.startswith("(\""):
+            try:
+                toks = [str(t) for t in _json.loads(text)]
+            except ValueError:
+                toks = text.split()
+        else:
+            toks = text.split()
+    out: list[str] = []
+    seen: set[tuple] = set()
+    i = 0
+    while i < len(toks):
+        tok = toks[i].strip().strip('"\'')
+        if not tok:
+            i += 1
+            continue
+        arg = None
+        if (tok.startswith("-") and i + 1 < len(toks)
+                and not str(toks[i + 1]).startswith("-")
+                and "," not in tok):
+            arg = str(toks[i + 1]).strip().strip('"\'')
+        group = (tok, arg)
+        step = 2 if arg is not None else 1
+        if group not in seen:
+            seen.add(group)
+            out.append(tok)
+            if arg is not None:
+                out.append(arg)
+        i += step
+    return out
+
+
 def unit_build_flags(unit: str) -> dict:
     """The compiler and flags the build actually uses for a unit.
 
@@ -299,7 +346,8 @@ def unit_build_flags(unit: str) -> dict:
                     (f"{module}:{name}",)).fetchone()
                 _c.close()
                 if _row:
-                    observed = {"compiler": _row[0], "flags": (_row[1] or "").split(),
+                    observed = {"compiler": _row[0],
+                                "flags": _dedupe_flag_groups(_row[1]),
                                 "seq_exact": _row[2]}
             except Exception:  # noqa: BLE001
                 observed = None
