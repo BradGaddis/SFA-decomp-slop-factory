@@ -26183,6 +26183,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800A22B4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nopropagation"
+ ],
  "main:auto_fn_800A3804_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -33915,12 +33922,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:auto_fn_800A22B4_text": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "on",
-  "-opt",
-  "nopropagation"
  ]
 }
