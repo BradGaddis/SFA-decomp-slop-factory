@@ -39,6 +39,11 @@ DB = ROOT / "scratch" / "data" / "project.db"
 #: One body per generator, written to trigger exactly that lever. The bodies are m2c-shaped
 #: on purpose: that is what the factory lifts.
 SAMPLES: dict[str, str] = {
+    "extern_array_form": """extern u8 *lbl_80215100;
+void f(void) {
+    lbl_80215100[0] = 1;
+}
+""",
     "const_param": """void f(u8 *a) {
     a[0] = 1;
 }
@@ -184,6 +189,63 @@ SAMPLES["fp_assoc"] = SAMPLES["fp_assoc"].replace(" Thing", "")
 RECIPE_TRANSFORM_NAMES = frozenset({"fp_contract_off"})
 
 
+def check_spellings() -> dict:
+    """Every `kind='spelling'` row must compile and reference only groups it defines.
+
+    A spelling is a regex generator, so a typo in the pattern (Python needs `(?P<name>`,
+    not the .NET `(?<name>`) or a `\\k<name>` back-reference makes the row match NOTHING and
+    look like a lever that simply never applies. Four rows were broken this way: three with
+    .NET syntax and one whose replacement was the empty string, which the loader read as a
+    missing key.
+    """
+    import re  # noqa: PLC0415
+
+    db = ROOT / "scratch" / "data" / "project.db"
+    if not db.is_file():
+        return {"checked": 0, "bad": []}
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = list(con.execute(
+            "SELECT name, params FROM permute_strategy WHERE kind='spelling' "
+            "AND COALESCE(scope,'') <> '__retired__'"))
+    finally:
+        con.close()
+    checked, bad = 0, []
+    for name, params in rows:
+        checked += 1
+        try:
+            p = json.loads(params or "{}")
+        except ValueError as exc:
+            bad.append({"name": name, "why": f"params: {exc}"})
+            continue
+        pat = p.get("pattern")
+        if not pat:
+            bad.append({"name": name, "why": "no pattern"})
+            continue
+        if "replacement" not in p and "replace" not in p:
+            bad.append({"name": name, "why": "no replacement key (use \"\" to delete)"})
+            continue
+        rep = p.get("replacement")
+        rep = p.get("replace") if rep is None else rep
+        try:
+            rx = re.compile(pat)
+        except re.error as exc:
+            bad.append({"name": name, "why": f"regex: {exc}"})
+            continue
+        for grp in set(re.findall(r"\\g<(\w+)>", rep or "")) | set(
+                re.findall(r"\{(\w+)\}", rep or "")):
+            if grp not in rx.groupindex:
+                bad.append({"name": name,
+                            "why": f"replacement group {grp!r} is not defined by the pattern"})
+                break
+        for bad_ref in re.findall(r"\\k<(\w+)>", rep or ""):
+            bad.append({"name": name,
+                        "why": f"\\k<{bad_ref}> back-reference is .NET, not Python - use "
+                               f"\\g<{bad_ref}>"})
+            break
+    return {"checked": checked, "bad": bad}
+
+
 def registered(con: sqlite3.Connection) -> list[tuple[str, str]]:
     """(row name, transform name) for every row that names a generator."""
     out = []
@@ -241,14 +303,16 @@ def main(argv: list[str]) -> int:
             ok.append({"strategy": row_name, "name": tname, "variants": len(distinct),
                        "sample": distinct[0][0]})
 
+    spelling_report = check_spellings()
+
     if only_list:
         print(json.dumps({"ok": ok, "unknown": unknown, "empty": empty, "recipe": recipe},
                          indent=1))
         return 1 if (unknown or empty) else 0
 
     report = {"registered": len(rows), "generate": len(ok), "unknown": unknown,
-              "empty": empty, "recipe": recipe,
-              "verdict": "pass" if not (unknown or empty) else "FAIL"}
+              "empty": empty, "recipe": recipe, "spellings": spelling_report,
+              "verdict": "pass" if not (unknown or empty or spelling_report["bad"]) else "FAIL"}
     if as_json:
         print(json.dumps(report, indent=1))
     else:
@@ -262,8 +326,13 @@ def main(argv: list[str]) -> int:
                   file=sys.stderr)
         for row in empty:
             print(f"  EMPTY   {row['strategy']:<46} {row['why']}", file=sys.stderr)
+        print(f"  spellings: {spelling_report['checked']} checked, "
+              f"{len(spelling_report['bad'])} broken")
+        for row in spelling_report["bad"]:
+            print(f"  BAD SPELLING {row['name']:<40} {row['why']}", file=sys.stderr)
         print(f"\ntransform_selftest: {len(ok)} generate, {len(recipe)} recipe, "
-              f"{len(unknown)} unknown, {len(empty)} empty -> {report['verdict']}")
+              f"{len(unknown)} unknown, {len(empty)} empty, "
+              f"{spelling_report['checked']} spelling(s) -> {report['verdict']}")
     return 0 if report["verdict"] == "pass" else 1
 
 

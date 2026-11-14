@@ -1172,6 +1172,35 @@ def _t_index_scale(text: str, budget: int):
     return out[:budget]
 
 
+
+_EXTERN_PTR = re.compile(r"extern\s+(?P<t>[A-Za-z_]\w*)\s*\*\s*(?P<n>lbl_\w+)\s*;")
+_EXTERN_ARR = re.compile(r"extern\s+(?P<t>[A-Za-z_]\w*)\s+(?P<n>lbl_\w+)\s*\[\s*\]\s*;")
+
+
+def _t_extern_array_form(text: str, budget: int):
+    """`extern u8 *lbl;` and `extern u8 lbl[];` compile to DIFFERENT address code.
+
+    The pointer form makes MWCC load the pointer (`lwz r0,lbl(0)`); the array form makes it
+    materialise the address (`lis`/`addi`), which is what retail has in that class - a word
+    and eight wrong statements apart on laneExtabH's auto_fn_8001DF1C_text. Both directions
+    are generated because the body may declare either.
+    """
+    out = []
+    for m in _EXTERN_PTR.finditer(text):
+        out.append((f"extern_array:{m.group('n')}",
+                    text[:m.start()] + f"extern {m.group('t')} {m.group('n')}[];"
+                    + text[m.end():]))
+        if len(out) >= budget:
+            return out[:budget]
+    for m in _EXTERN_ARR.finditer(text):
+        out.append((f"extern_ptr:{m.group('n')}",
+                    text[:m.start()] + f"extern {m.group('t')} *{m.group('n')};"
+                    + text[m.end():]))
+        if len(out) >= budget:
+            return out[:budget]
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1201,6 +1230,7 @@ TRANSFORMS = {
     "flat_loop": _t_flat_loop,
     "struct_pad": _t_struct_pad,
     "index_scale": _t_index_scale,
+    "extern_array_form": _t_extern_array_form,
 }
 
 
