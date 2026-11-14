@@ -10783,6 +10783,15 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_6_CF40": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_6_D830": [
   "-O4,p",
   "-sdata",
@@ -16698,6 +16707,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m2:fn_6_CF40": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m2:fn_6_D218": [
   "-O4,p"
@@ -33738,23 +33756,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "m2:fn_6_CF40": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_6_CF40": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
