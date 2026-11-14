@@ -7270,6 +7270,13 @@
   "on"
  ],
  "auto_fn_800EA548_text": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34400,5 +34407,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:auto_fn_800EA548_text": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
