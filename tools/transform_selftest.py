@@ -39,6 +39,14 @@ DB = ROOT / "scratch" / "data" / "project.db"
 #: One body per generator, written to trigger exactly that lever. The bodies are m2c-shaped
 #: on purpose: that is what the factory lifts.
 SAMPLES: dict[str, str] = {
+    "plain_f32_cast": """void f(u32 n, f32 *o) {
+    union { u64 u; f64 d; } cvt;
+    f32 v;
+    cvt.u = 0x4330000000000000ULL | (u64) ((u32) n ^ 0x80000000U);
+    v = (f32) (cvt.d - lbl_80389838);
+    o[0] = v;
+}
+""",
     "split_base_pointer": """void f(u8 *arg0, s32 n) {
     u8 *p = arg0 + 0x260;
     if (p[0] != 0) {

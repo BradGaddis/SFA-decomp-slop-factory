@@ -1315,6 +1315,34 @@ def _t_split_base_pointer(text: str, budget: int):
     return out[:budget]
 
 
+_CvtPair = re.compile(
+    r"(?P<ind>[ \t]*)(?P<cvt>[A-Za-z_]\w*)\.u[ \t]*=[ \t]*0x4330000000000000ULL[ \t]*\|[ \t]*"
+    r"\(u64\)[ \t]*\([ \t]*\([ \t]*u32[ \t]*\)[ \t]*(?P<v>[A-Za-z_]\w*)[ \t]*\^[ \t]*0x80000000U[ \t]*\)[ \t]*;\s*\n"
+    r"[ \t]*(?P<dst>[A-Za-z_]\w*)[ \t]*=[ \t]*\([ \t]*f32[ \t]*\)[ \t]*\([ \t]*(?P=cvt)\.d[ \t]*-[ \t]*"
+    r"(?P<magic>[A-Za-z_]\w*|[0-9.]+)[ \t]*\)[ \t]*;")
+
+
+def _t_plain_f32_cast(text: str, budget: int):
+    """The u32->f32 magic-double idiom, spelled as the plain cast it is.
+
+    m2c lifts a signed-int-to-float conversion into an explicit union plus the
+    0x4330000000000000 magic, and MWCC compiles THAT as `fsub` followed by `frsp` where retail
+    has a single `fsubs`. Writing `x = (f32) i;` makes MWCC emit the idiom itself - lis
+    0x43300000, xoris, stw, stw, lfd, fsubs - which is retail's exact shape (measured on
+    main:auto_fn_800ECC2C_text: the cast turned `fsub; frsp` into `fsubs` and 93.31 folded
+    into 94.14 at the right size). The magic constant must already live in rodata for the
+    address to line up, so this is a spelling variant, not a rewrite of the semantics.
+    """
+    out = []
+    for m in _CvtPair.finditer(text):
+        ind, v, dst = m.group("ind"), m.group("v"), m.group("dst")
+        rep = f"{ind}{dst} = (f32) {v};"
+        out.append((f"plain_f32_cast:{dst}", text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1348,6 +1376,7 @@ TRANSFORMS = {
     "negated_sum": _t_negated_sum,
     "strip_m2c_error_args": _t_strip_m2c_error_args,
     "split_base_pointer": _t_split_base_pointer,
+    "plain_f32_cast": _t_plain_f32_cast,
 }
 
 
