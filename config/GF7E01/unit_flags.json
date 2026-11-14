@@ -34120,5 +34120,35 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "m8:fn_11_27304": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "fn_11_27304": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocommonsubs"
  ]
 }
