@@ -7033,6 +7033,7 @@
   "on"
  ],
  "auto_fn_800E15B0_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34342,5 +34343,10 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:auto_fn_800E15B0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
