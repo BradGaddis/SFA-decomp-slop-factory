@@ -33996,5 +33996,27 @@
   "off",
   "-Cpp_exceptions",
   "off"
+ ],
+ "mbg2:fn_21_8F40": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_21_8F40": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
