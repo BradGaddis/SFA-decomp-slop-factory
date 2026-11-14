@@ -3123,6 +3123,13 @@
   "on"
  ],
  "auto_fn_8003ACC4_text": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloopinvariants",
+  "-fp_contract",
+  "off",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34418,5 +34425,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:auto_fn_8003ACC4_text": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloopinvariants",
+  "-fp_contract",
+  "off",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
